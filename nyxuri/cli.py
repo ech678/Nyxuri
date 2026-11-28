@@ -41,7 +41,8 @@ from nyxuri.state import (
 )
 from nyxuri.system import shell as bridge
 from nyxuri.system.net import safe_git_checkout_ref, safe_git_pull
-from nyxuri.ui.tui import press_any_key, prompt_confirm, select_language
+from nyxuri.system.ask import prompt_confirm
+from nyxuri.ui.tui import press_any_key, select_language
 from nyxuri.ui.menus import main_menu_loop
 from nyxuri.ui.workflows import (
     check_new_deps_post_update,

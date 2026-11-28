@@ -1594,3 +1594,423 @@ en = "Config goes to the archive, the live dir is wiped (__custom__ files stay)"
 [tui_off_cascade]
 zh = "连带停用：{0}"
 en = "Also disables: {0}"
+
+[tui_menu_hint]
+zh = "↑↓ 选择 · ⏎ 进入 · esc 退出"
+en = "↑↓ select · ⏎ open · esc quit"
+
+[tui_check_hint]
+zh = "↑↓ 选择 · space 勾选 · a 全选 · n 清空 · ⏎ 确认 · esc 返回"
+en = "↑↓ select · space toggle · a all · n none · ⏎ confirm · esc back"
+
+[tui_text_hint]
+zh = "⏎ 确认 · esc 返回"
+en = "⏎ confirm · esc back"
+
+[tui_tail_hint]
+zh = "ctrl+c 中止"
+en = "ctrl+c abort"
+
+[tui_choice_yes]
+zh = "是"
+en = "Yes"
+
+[tui_choice_no]
+zh = "否"
+en = "No"
+
+[tui_choice_confirm]
+zh = "确认"
+en = "Confirm"
+
+[tui_choice_delete]
+zh = "删除"
+en = "Delete"
+
+[tui_done]
+zh = "完成"
+en = "done"
+
+[tui_failed]
+zh = "没成功，原因见上面"
+en = "failed, see above"
+
+[tui_sudo_once]
+zh = "下面要用 sudo，先验证一次："
+en = "sudo is needed next; verify once:"
+
+[tui_tail_failed]
+zh = "{0} 退出码 {1}"
+en = "{0} exited with {1}"
+
+[tui_group_plugins]
+zh = "插件"
+en = "Plugins"
+
+[tui_group_setup]
+zh = "安装与软件"
+en = "Setup & software"
+
+[tui_group_look]
+zh = "外观"
+en = "Look"
+
+[tui_group_upkeep]
+zh = "维护"
+en = "Upkeep"
+
+[tui_group_checks]
+zh = "诊断"
+en = "Checks"
+
+[tui_menu_forms]
+zh = "切换形态"
+en = "Switch form"
+
+[tui_menu_add]
+zh = "添加第三方插件"
+en = "Add a third-party plugin"
+
+[tui_menu_update_plugin]
+zh = "更新第三方插件"
+en = "Update a third-party plugin"
+
+[tui_menu_remove]
+zh = "移除第三方插件"
+en = "Remove a third-party plugin"
+
+[tui_menu_install]
+zh = "整装部署"
+en = "Full install"
+
+[tui_menu_self_update]
+zh = "更新 Nyxuri"
+en = "Update Nyxuri"
+
+[tui_menu_deps]
+zh = "核心依赖"
+en = "Core dependencies"
+
+[tui_menu_pkg]
+zh = "软件包"
+en = "Packages"
+
+[tui_menu_theme]
+zh = "明暗主题"
+en = "Light / dark"
+
+[tui_menu_shell]
+zh = "桌面外壳"
+en = "Desktop shell"
+
+[tui_menu_clean]
+zh = "缓存清理"
+en = "Cache cleaner"
+
+[tui_menu_snapshot]
+zh = "快照与回滚"
+en = "Snapshots & rollback"
+
+[tui_menu_uninstall]
+zh = "卸载"
+en = "Uninstall"
+
+[tui_menu_doctor]
+zh = "系统诊断"
+en = "Diagnostics"
+
+[tui_menu_bug]
+zh = "导出问题报告"
+en = "Export bug report"
+
+[tui_menu_language]
+zh = "语言 / Language"
+en = "Language / 语言"
+
+[tui_step_doctor]
+zh = "{0} 的状态"
+en = "{0} status"
+
+[tui_step_doctor_all]
+zh = "系统诊断"
+en = "Diagnostics"
+
+[tui_step_bug]
+zh = "导出问题报告"
+en = "Export bug report"
+
+[tui_no_third_party]
+zh = "还没有第三方插件"
+en = "No third-party plugins yet"
+
+[tui_add_prompt]
+zh = "插件来源：git 地址或本地目录"
+en = "Plugin source: git URL or local directory"
+
+[tui_add_enable]
+zh = "装好后直接启用？"
+en = "Enable it right away?"
+
+[tui_step_add]
+zh = "添加 {0}"
+en = "Add {0}"
+
+[tui_remove_title]
+zh = "移除哪个插件"
+en = "Remove which plugin"
+
+[tui_step_remove]
+zh = "移除 {0}"
+en = "Remove {0}"
+
+[tui_update_plugin_title]
+zh = "更新哪个插件"
+en = "Update which plugin"
+
+[tui_step_update_plugin]
+zh = "更新 {0}"
+en = "Update {0}"
+
+[tui_forms_title]
+zh = "给哪个插件换形态"
+en = "Switch forms for which plugin"
+
+[tui_forms_of]
+zh = "{0} 的形态"
+en = "{0} forms"
+
+[tui_forms_slots]
+zh = "槽位…"
+en = "Slots…"
+
+[tui_forms_save]
+zh = "把当前配置存成新形态…"
+en = "Save current config as a form…"
+
+[tui_forms_edit]
+zh = "编辑用户形态…"
+en = "Edit a user form…"
+
+[tui_forms_delete]
+zh = "删除用户形态…"
+en = "Delete a user form…"
+
+[tui_forms_save_prompt]
+zh = "新形态的名字"
+en = "Name for the new form"
+
+[tui_forms_pick]
+zh = "选一个用户形态"
+en = "Pick a user form"
+
+[tui_forms_no_user]
+zh = "没有用户形态，官方形态只读"
+en = "No user forms; official ones are read-only"
+
+[tui_forms_delete_body]
+zh = "删除 {0} 的形态 {1}，删了就没了"
+en = "Delete form {1} of {0}; this can't be undone"
+
+[tui_step_use]
+zh = "{0} 换成 {1}"
+en = "Switch {0} to {1}"
+
+[tui_step_save]
+zh = "{0} 存为 {1}"
+en = "Save {0} as {1}"
+
+[tui_step_edit]
+zh = "编辑 {0} / {1}"
+en = "Edit {0} / {1}"
+
+[tui_step_delete]
+zh = "删除 {0} / {1}"
+en = "Delete {0} / {1}"
+
+[tui_step_slot]
+zh = "{0} 槽位 {1} 换成 {2}"
+en = "Set {0} slot {1} to {2}"
+
+[tui_install_title]
+zh = "整装部署"
+en = "Full install"
+
+[tui_install_full]
+zh = "全部：依赖 + 配置"
+en = "Everything: dependencies + configs"
+
+[tui_install_config]
+zh = "只部署配置"
+en = "Configs only"
+
+[tui_step_self_update]
+zh = "更新 Nyxuri"
+en = "Update Nyxuri"
+
+[tui_self_update_restart]
+zh = "代码已更新，换新版本接着走"
+en = "Code updated; continuing on the new version"
+
+[tui_step_after_update]
+zh = "部署更新"
+en = "Deploy the update"
+
+[tui_step_deps]
+zh = "核心依赖"
+en = "Core dependencies"
+
+[tui_pkg_title]
+zh = "软件包"
+en = "Packages"
+
+[tui_pkg_search]
+zh = "搜索并安装"
+en = "Search and install"
+
+[tui_pkg_installed]
+zh = "已安装"
+en = "Installed"
+
+[tui_pkg_upgrade]
+zh = "全部升级"
+en = "Upgrade everything"
+
+[tui_pkg_search_prompt]
+zh = "搜什么"
+en = "Search for"
+
+[tui_pkg_filter_prompt]
+zh = "按名字过滤（留空列全部）"
+en = "Filter by name (empty lists all)"
+
+[tui_pkg_search_step]
+zh = "搜索 {0}"
+en = "Search {0}"
+
+[tui_pkg_none]
+zh = "什么都没找到"
+en = "Nothing found"
+
+[tui_pkg_info]
+zh = "详情"
+en = "Details"
+
+[tui_pkg_install]
+zh = "安装"
+en = "Install"
+
+[tui_pkg_remove]
+zh = "卸载"
+en = "Remove"
+
+[tui_pkg_info_step]
+zh = "{0} 详情"
+en = "{0} details"
+
+[tui_pkg_install_step]
+zh = "安装 {0}"
+en = "Install {0}"
+
+[tui_pkg_remove_step]
+zh = "卸载 {0}"
+en = "Remove {0}"
+
+[tui_pkg_remove_body]
+zh = "卸载 {0} 及其不再需要的依赖"
+en = "Remove {0} and the dependencies nothing else needs"
+
+[tui_pkg_upgrade_body]
+zh = "同步并升级整个系统"
+en = "Sync and upgrade the whole system"
+
+[tui_pkg_no_aur]
+zh = "AUR 包要先有 paru、yay 或 shelly"
+en = "AUR packages need paru, yay or shelly"
+
+[tui_theme_title]
+zh = "明暗主题"
+en = "Light / dark"
+
+[tui_theme_toggle]
+zh = "切换明暗"
+en = "Toggle"
+
+[tui_theme_dark]
+zh = "暗色"
+en = "Dark"
+
+[tui_theme_light]
+zh = "亮色"
+en = "Light"
+
+[tui_theme_sync]
+zh = "跟随系统重新同步"
+en = "Re-sync with the system"
+
+[tui_theme_status]
+zh = "查看当前状态"
+en = "Show status"
+
+[tui_shell_title]
+zh = "桌面外壳"
+en = "Desktop shell"
+
+[tui_shell_status]
+zh = "查看状态"
+en = "Status"
+
+[tui_shell_noctalia]
+zh = "切到 Noctalia"
+en = "Switch to Noctalia"
+
+[tui_shell_nyxuri]
+zh = "切到 Nyxuri Shell（实验）"
+en = "Switch to Nyxuri Shell (experimental)"
+
+[tui_shell_bin]
+zh = "指定 Nyxuri Shell 程序路径…"
+en = "Use a custom Nyxuri Shell binary…"
+
+[tui_shell_bin_prompt]
+zh = "Nyxuri Shell 程序路径"
+en = "Path to the Nyxuri Shell binary"
+
+[tui_shell_restart]
+zh = "重启外壳"
+en = "Restart the shell"
+
+[tui_clean_title]
+zh = "缓存清理"
+en = "Cache cleaner"
+
+[tui_clean_run]
+zh = "挑选并清理"
+en = "Pick and clean"
+
+[tui_clean_dry]
+zh = "干跑：只看能回收多少"
+en = "Dry run: just show what would go"
+
+[tui_snapshot_title]
+zh = "快照与回滚"
+en = "Snapshots & rollback"
+
+[tui_snapshot_note]
+zh = "快照备注（可以留空）"
+en = "Snapshot note (optional)"
+
+[tui_snapshot_rollback_keep]
+zh = "回滚但保留现在的 __custom__ 文件"
+en = "Restore, keeping current __custom__ files"
+
+[tui_uninstall_title]
+zh = "卸载"
+en = "Uninstall"
+
+[tui_uninstall_pick]
+zh = "挑选要移除的内容"
+en = "Pick what to remove"
+
+[tui_uninstall_purge]
+zh = "全部清除（不留存档）"
+en = "Purge everything (no archive)"

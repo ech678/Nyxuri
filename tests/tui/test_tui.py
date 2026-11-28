@@ -161,10 +161,10 @@ class TestPilot(unittest.TestCase):
         from nyxuri.tui import flow
         from nyxuri.tui.record import Record
 
-        out = io.StringIO()
-        with patch.object(flow, "_confirm", return_value=0), \
+        s = flow.Session(Record(io.StringIO()))
+        with patch.object(s, "confirm", return_value=0), \
                 patch("nyxuri.deploy.engine.plugin_off") as off:
-            self.assertTrue(flow._switch_off(Record(out), "kitty"))
+            flow._switch_off(s, "kitty")
         off.assert_not_called()
 
     def test_switch_on_reports_engine_steps(self):
@@ -173,13 +173,231 @@ class TestPilot(unittest.TestCase):
         from nyxuri.tui.record import Record
 
         out = io.StringIO()
+        s = flow.Session(Record(out))
         with patch("nyxuri.deploy.engine.missing_packages", return_value=[]), \
                 patch("nyxuri.deploy.engine.plugin_on", return_value=[Step("kitty", True, "enabled")]) as on:
-            self.assertTrue(flow._switch_on(Record(out), "kitty"))
+            flow._switch_on(s, "kitty")
         self.assertEqual(on.call_args.args, ("kitty",))
         self.assertIn("install_packages", on.call_args.kwargs)
         self.assertIn("✓", out.getvalue())
 
+    def test_choose_skips_group_headers(self):
+        from nyxuri.tui.app import Choose
+
+        items = [("a", "G1"), ("b", None), ("c", "G2")]
+        self.assertEqual(self._run(Choose("t", items), ["enter"]), 0)
+        self.assertEqual(self._run(Choose("t", items), ["down", "down", "enter"]), 2)
+        self.assertEqual(self._run(Choose("t", items), ["3"]), 2)
+        self.assertIsNone(self._run(Choose("t", items), ["escape"]))
+
+    def test_checklist_toggles_radio_and_all(self):
+        from nyxuri.system.ask import CheckboxEntry
+        from nyxuri.tui.app import CANCEL, Checklist
+
+        def entries():
+            return [
+                CheckboxEntry("sep", "Group", is_separator=True),
+                CheckboxEntry("niri", "niri", checked=True, radio_group="wm"),
+                CheckboxEntry("mango", "mango", radio_group="wm"),
+                CheckboxEntry("kitty", "kitty"),
+            ]
+
+        self.assertEqual(self._run(Checklist("t", entries()), ["enter"]), ["niri"])
+        self.assertEqual(self._run(Checklist("t", entries()), ["down", "space", "enter"]), ["mango"])
+        self.assertEqual(self._run(Checklist("t", entries()), ["a", "enter"]), ["niri", "kitty"])
+        self.assertEqual(self._run(Checklist("t", entries()), ["3", "enter"]), ["niri", "kitty"])
+        self.assertIsNone(self._run(Checklist("t", entries()), ["escape"]))
+        self.assertEqual(self._run(Checklist("t", entries()), ["ctrl+c"]), CANCEL)
+
+    def test_text_prompt(self):
+        from nyxuri.tui.app import TextPrompt
+
+        self.assertEqual(self._run(TextPrompt("note"), ["h", "i", "enter"]), "hi")
+        self.assertIsNone(self._run(TextPrompt("note"), ["q", "escape"]))
+
+    def test_tail_streams_and_returns_code(self):
+        from nyxuri.tui.app import Tail
+
+        async def drive():
+            app = Tail("t", [sys.executable, "-c", "print('one'); print('two'); raise SystemExit(3)"], 30)
+            async with app.run_test(size=(100, 30)) as pilot:
+                for _ in range(100):
+                    await pilot.pause(0.05)
+                    if app.return_value is not None:
+                        break
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), (3, ["one", "two"]))
+
+
+class TestBackend(unittest.TestCase):
+    """The Textual answer to the ask seam: no engine question falls to line mode."""
+
+    def setUp(self):
+        self.env = TempEnv()
+        self.env.__enter__()
+        self.addCleanup(self.env.__exit__, None, None, None)
+        from nyxuri.tui.backend import TuiBackend
+        from nyxuri.tui.record import Record
+
+        self.out = io.StringIO()
+        self.backend = TuiBackend(Record(self.out))
+
+    def _answer(self, answer):
+        return patch("nyxuri.tui.backend.TuiBackend._answer", return_value=answer)
+
+    def test_destructive_confirm_focuses_cancel(self):
+        with patch("nyxuri.tui.backend.Confirm") as box, \
+                patch.object(box.return_value, "run_inline", return_value=1):
+            self.assertTrue(self.backend.confirm("purge_prompt", "n", True))
+        body, choices, focus = box.call_args.args
+        self.assertEqual(focus, 0)
+        self.assertNotIn("[y/N]", body[0])
+
+    def test_cancelled_answers_are_safe_and_marked(self):
+        from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem
+        from nyxuri.tui.app import CANCEL
+
+        with patch("nyxuri.tui.backend.Confirm.run_inline", return_value=CANCEL):
+            self.assertFalse(self.backend.confirm("delete_prompt", "y", False))
+        self.assertTrue(self.backend.cancelled)
+        with self._answer(CANCEL):
+            menu = Menu("menu_title", [MenuItem("a"), MenuItem("b")])
+            self.assertEqual(self.backend.select(menu, 0), 1)
+            chk = CheckboxList("clean_menu_title", [CheckboxEntry("x", "x")])
+            self.assertIsNone(self.backend.checklist(chk, False))
+            self.assertIsNone(self.backend.text("snapshot_note_prompt"))
+
+    def test_seam_routes_to_installed_backend(self):
+        from nyxuri.system import ask
+
+        ask.set_backend(self.backend)
+        self.addCleanup(ask.set_backend, None)
+        with self._answer(["x"]), patch("builtins.input") as raw:
+            chk = ask.CheckboxList("clean_menu_title", [ask.CheckboxEntry("x", "x")])
+            self.assertEqual(chk.run(), ["x"])
+        raw.assert_not_called()
+
+    def test_unattended_package_command_gets_a_tail(self):
+        argv = ["sudo", "pacman", "-S", "--needed", "--noconfirm", "fish"]
+        with patch("nyxuri.tui.backend.subprocess.run") as run, \
+                patch("nyxuri.tui.backend.Tail") as tail, \
+                patch.object(tail.return_value, "run_inline", return_value=(0, ["ok"])):
+            run.return_value = subprocess.CompletedProcess(["sudo", "-v"], 0)
+            self.assertEqual(self.backend.run(argv, 60).returncode, 0)
+        run.assert_called_once_with(["sudo", "-v"], check=False)
+        self.assertEqual(tail.call_args.args[1], ["sudo", "-n", "pacman", "-S", "--needed", "--noconfirm", "fish"])
+        self.assertIn("✓", self.out.getvalue())
+
+    def test_failed_tail_lands_in_the_record(self):
+        argv = ["paru", "-S", "--noconfirm", "x"]
+        self.backend.sudo_ready = True
+        with patch("nyxuri.tui.backend.Tail") as tail, \
+                patch.object(tail.return_value, "run_inline", return_value=(1, ["error: target not found"])):
+            self.assertEqual(self.backend.run(argv, 60).returncode, 1)
+        self.assertIn("error: target not found", self.out.getvalue())
+
+    def test_interactive_commands_own_the_terminal(self):
+        with patch("nyxuri.tui.backend.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0)
+            self.backend.run(["sudo", "pacman", "-Syu"], 60)
+        run.assert_called_once_with(["sudo", "pacman", "-Syu"], check=False, text=True, timeout=60)
+
+
+class TestFlow(unittest.TestCase):
+    def setUp(self):
+        self.env = TempEnv()
+        self.env.__enter__()
+        self.addCleanup(self.env.__exit__, None, None, None)
+
+    def test_every_cli_verb_has_a_tui_entry(self):
+        from nyxuri.cli import COMMANDS
+        from nyxuri.tui import flow
+
+        entries = {action for _, group in flow.MENU for _, action in group}
+        self.assertEqual(set(COMMANDS) - flow.NOT_IN_TUI, set(flow.VERBS))
+        self.assertLessEqual(set(flow.VERBS.values()), entries)
+
+    def test_menu_labels_resolve_in_both_languages(self):
+        from nyxuri.system import i18n
+        from nyxuri.tui import flow
+
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        for lang in ("zh", "en"):
+            i18n.set_lang(lang)
+            items, actions = flow.menu_items()
+            self.assertEqual(len(items), len(actions))
+            for label, header in items:
+                self.assertFalse(label.startswith("tui_"), label)
+
+    def test_act_answers_engine_questions_in_the_activity_area(self):
+        from nyxuri.system import ask
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        out = io.StringIO()
+        s = flow.Session(Record(out))
+
+        def engine_step():
+            print("\033[H\033[Jworking")
+            return ask.prompt_confirm("purge_prompt", "n", destructive=True)
+
+        with patch.object(s.backend, "confirm", return_value=True) as answered, \
+                patch("builtins.input") as raw, patch.object(sys, "stdout", out):
+            self.assertTrue(s.act(engine_step))
+        answered.assert_called_once()
+        raw.assert_not_called()
+        self.assertIsInstance(ask.get_backend(), ask.LineBackend)
+        self.assertNotIn("\033[H", out.getvalue())
+        self.assertIn("working", out.getvalue())
+
+    def test_ctrl_c_inside_engine_unwinds(self):
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        s = flow.Session(Record(io.StringIO()))
+
+        def engine_step():
+            s.backend.cancelled = True
+            return False
+
+        with self.assertRaises(flow.Cancelled):
+            s.act(engine_step)
+
+    def test_main_menu_dispatches_and_returns(self):
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        s = flow.Session(Record(io.StringIO()))
+        _, actions = flow.menu_items()
+        seen = []
+        target = actions.index(flow.doctor)
+        with patch.object(s, "ask", side_effect=[target, None]), \
+                patch.object(flow, "MENU", tuple((g, tuple((k, (lambda s, a=a: seen.append(a)) if a is flow.doctor else a)
+                                                          for k, a in e)) for g, e in flow.MENU)):
+            flow.main_menu(s)
+        self.assertEqual(seen, [flow.doctor])
+
+    def test_snapshot_create_passes_the_note(self):
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        s = flow.Session(Record(io.StringIO()))
+        with patch.object(s, "choose", side_effect=[0, None]), \
+                patch.object(s, "text", return_value="before tweak"), \
+                patch("nyxuri.state.backup_configs", return_value=Path("/x")) as make:
+            flow.snapshots(s)
+        make.assert_called_once_with(note="before tweak", interactive=True)
+
+    def test_uninstall_purge_routes_to_all(self):
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        s = flow.Session(Record(io.StringIO()))
+        with patch.object(s, "choose", return_value=1), \
+                patch("nyxuri.state.uninstall_nyxuri", return_value=True) as go:
+            flow.uninstall(s)
+        go.assert_called_once_with("all")
 
 if __name__ == "__main__":
     unittest.main()

@@ -121,8 +121,8 @@ S0 的 niri 适配层（`CompositorDriver` + `NiriDriver` 单文件方言）已�
 | --- | --- | --- | --- |
 | M0 美学定稿 | [tui-design-system](llms-wiki/tui-design-system.md)：记录 + 活动区、Omarchy 式居中栏、跟随终端 16 色（强调 = ANSI magenta）、符号、空间、交互、线框 | 作者确认后冻结，冻结前不写 TUI 代码 | 已完成 |
 | M1 inline 实测 | `nyxuri/tui/` 骨架 + `nyxuri.tcss` + 自有 ANSI 主题 + 插件工坊一屏接真实数据；逐条回答上面 6 项待实测 | kitty 实机：单次 inline 运行启动 < 300ms、6 项待实测全部有结论并回写本节、换主题颜色跟随；**作者看过点头，否则停** | 已完成 |
-| M2 接缝 | `deploy` / `backup` / `uninstall` / `pkg` / `net` / `clean` 不再 import `nyxuri.ui.tui`；引擎交互点抽成“提问”接口（确认 / 单选 / 多选 / 输入 / 进度），行式和 TUI 各给一份实现；`textual` 隔离断言入库 | `python3 -I -S` 导入引擎绿；路由表对应定向单测绿；TUI 实现下引擎零 `input()` 调用 | 待开始 |
-| M3 全动词 | 无参数启动切到 TUI，同时 launcher 去 `-S`、PKGBUILD `depends` 加 `python-textual`（M1 合入 main 时刻意不带，免得用户先装上用不到的依赖）；主菜单覆盖全部动词：插件（list / on / off / use / add / remove / update / doctor）、整装与自更新、主题、外壳、依赖、包管理、清理、快照 / 回滚、卸载、诊断导出、语言 | 动词对等测试（`COMMANDS` ⊆ TUI 入口 − 例外）绿；各流程 pilot 测试；transaction / forms 现有测试零退化 | 待开始 |
+| M2 接缝 | `deploy` / `backup` / `uninstall` / `pkg` / `net` / `clean` 不再 import `nyxuri.ui.tui`；引擎交互点抽成“提问”接口（确认 / 单选 / 多选 / 输入 / 进度），行式和 TUI 各给一份实现；`textual` 隔离断言入库 | `python3 -I -S` 导入引擎绿；路由表对应定向单测绿；TUI 实现下引擎零 `input()` 调用 | 已完成（`cee588ed`；接缝在 `nyxuri/system/ask.py`，行式后端原样保留旧 TUI） |
+| M3 全动词 | 无参数启动切到 TUI，同时 launcher 去 `-S`、PKGBUILD `depends` 加 `python-textual`（M1 合入 main 时刻意不带，免得用户先装上用不到的依赖）；主菜单覆盖全部动词：插件（list / on / off / use / add / remove / update / doctor）、整装与自更新、主题、外壳、依赖、包管理、清理、快照 / 回滚、卸载、诊断导出、语言 | 动词对等测试（`COMMANDS` ⊆ TUI 入口 − 例外）绿；各流程 pilot 测试；transaction / forms 现有测试零退化 | 进行中：全动词主菜单 + Textual 提问后端已入 main，仅经 `python3 -m nyxuri.tui` 进入；无参启动切换、launcher 去 `-S`、PKGBUILD 依赖暂缓，旧 TUI 暂不动 |
 | M4 退役 | 删 `nyxuri/ui/tui.py`、`menus.py`，清 i18n 孤儿键；同步 AGENTS 不变量 3、overview、operation-map、tui-charter、PKGBUILD、CHANGELOG | 全量回归 + 沙箱部署 | 待开始 |
 | M5 验收 | 80 / 120 / 200 列逐屏过目，清过渡代码 | 作者实机确认 | 待开始 |
 

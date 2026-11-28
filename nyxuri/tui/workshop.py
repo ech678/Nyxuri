@@ -58,11 +58,12 @@ def detail(uid: str) -> str:
 
 
 class Workshop(InlineApp):
-    """Returns ("on" | "off", uid), None (esc) or CANCEL."""
+    """Returns ("on" | "off" | "doctor", uid), None (esc) or CANCEL."""
 
     BINDINGS = [
         Binding("o", "switch('on')", show=False),
         Binding("f", "switch('off')", show=False),
+        Binding("d", "switch('doctor')", show=False),
     ]
 
     def __init__(self, focus: Optional[str] = None):
