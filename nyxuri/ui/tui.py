@@ -10,16 +10,15 @@ import sys
 import termios
 import time
 import tty
-import unicodedata
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from nyxuri.system.env import Colors, get_env_var, Environment, get_env
 from nyxuri.system.i18n import msg, text
-
-ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-
+from nyxuri.system.ask import CheckboxEntry, MenuItem
+from nyxuri.system.steps import describe_steps
+from nyxuri.system.width import ANSI_ESCAPE_RE, display_width, pad_display, truncate_display  # noqa: F401
 
 def stdin_fd() -> Optional[int]:
     try:
@@ -73,58 +72,6 @@ class TerminalGuard:
 
 
 TerminalGuard.init()
-
-
-# --- Geometric Column Alignment ---
-def _char_width(ch: str) -> int:
-    if unicodedata.combining(ch) or unicodedata.category(ch) in ("Cf", "Mn", "Me"):
-        return 0
-    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
-
-
-def display_width(text: str) -> int:
-    """Calculate the real physical terminal column width of a string (CJK = 2 cols)."""
-    clean_text = ANSI_ESCAPE_RE.sub("", text)
-    return sum(_char_width(ch) for ch in clean_text)
-
-
-def pad_display(text: str, width: int) -> str:
-    """Pad string with trailing spaces to achieve exact visual column alignment."""
-    curr = display_width(text)
-    if curr < width:
-        return text + (" " * (width - curr))
-    return text
-
-
-def truncate_display(text: str, width: int, suffix: str = "…") -> str:
-    """Clip ANSI-styled text to a physical terminal width without splitting CJK glyphs."""
-    if width <= 0:
-        return ""
-    if display_width(text) <= width:
-        return text
-
-    suffix_width = display_width(suffix)
-    if suffix_width > width:
-        return truncate_display(suffix, width, suffix="")
-    content_width = width - suffix_width
-    output: List[str] = []
-    used = 0
-    pos = 0
-    while pos < len(text):
-        match = ANSI_ESCAPE_RE.match(text, pos)
-        if match:
-            output.append(match.group(0))
-            pos = match.end()
-            continue
-        char = text[pos]
-        char_width = _char_width(char)
-        if used + char_width > content_width:
-            break
-        output.append(char)
-        used += char_width
-        pos += 1
-    reset = Colors.RESET if ANSI_ESCAPE_RE.search(text) else ""
-    return "".join(output) + suffix + reset
 
 
 def responsive_hint(key: str) -> str:
@@ -548,14 +495,6 @@ def prompt_confirm(prompt_key: str, default: str = "y", destructive: bool = Fals
     return False  # n/N/Esc/Ctrl+C/any other → No (safe cancel)
 
 # --- Component: Interactive Menu ---
-@dataclass
-class MenuItem:
-    label: str
-    action: Any = None
-    style: str = "normal"
-    group_header: Optional[str] = None
-
-
 class Menu:
     def __init__(self, title_key: str, items: List[MenuItem], hint_key: str = "menu_hint", compact: bool = False):
         self.title_key = title_key
@@ -635,15 +574,6 @@ class Menu:
                     return max_idx
 
 # --- Component: Checkbox Checklist ---
-@dataclass
-class CheckboxEntry:
-    key: str
-    label: str
-    checked: bool = False
-    is_separator: bool = False
-    radio_group: Optional[str] = None
-
-
 class CheckboxList:
     def __init__(self, title_key: str, entries: List[CheckboxEntry], hint_key: str = "selective_hint", compact: bool = False):
         self.title_key = title_key
@@ -1337,55 +1267,6 @@ class FormSwitcher:
 
 # --- Component: Plugin Workshop (KM3 dual-pane parts bench) --------------------
 
-def describe_steps(steps) -> List[Tuple[str, str]]:
-    """Execution Steps → (kind, prose) pairs; kind is ok / skip / fail.
-
-    The one wording source for every surface: format_steps colors it for the
-    line-mode CLI, the Textual TUI draws its own marks from `kind`.
-    """
-    out: List[Tuple[str, str]] = []
-    for step in steps:
-        head, *extra = step.detail.split("; ")
-        kind = "ok"
-        key = ""
-        arg = ""
-        if head == "enabled":
-            key = "cli_step_enabled"
-        elif head == "already-enabled":
-            key, kind = "cli_step_already_enabled", "skip"
-        elif head == "disabled":
-            key = "cli_step_disabled"
-        elif head == "already-disabled":
-            key, kind = "cli_step_already_disabled", "skip"
-        elif head == "deploy-failed":
-            key, kind = "cli_step_deploy_failed", "fail"
-        elif head.startswith("missing-packages: "):
-            key, arg = "cli_step_missing_packages", head.split(": ", 1)[1]
-        elif head.startswith("blocked-by-enabled-dependents: "):
-            key, arg = "cli_step_blocked", head.split(": ", 1)[1]
-        elif head.startswith("invalid-form: "):
-            key, arg, kind = "cli_step_invalid_form", head.split(": ", 1)[1], "fail"
-        elif head.startswith("form-not-found: "):
-            key, arg, kind = "cli_step_form_not_found", head.split(": ", 1)[1], "fail"
-        else:
-            key, kind = "cli_step_failed", "fail"
-        notes = []
-        for part in extra:
-            if part.startswith("archived: "):
-                notes.append(msg("cli_step_archived", part.split(": ", 1)[1]))
-            elif part.startswith("foreign-left: "):
-                notes.append(msg("cli_step_foreign", part.split(": ", 1)[1]))
-            elif part.startswith("packages-left: "):
-                notes.append(msg("cli_step_packages_left", part.split(": ", 1)[1]))
-            elif part.startswith("drift-archived: "):
-                notes.append(msg("cli_step_drift_archived", part.split(": ", 1)[1]))
-        line = msg(key, step.plugin, arg) if arg else msg(key, step.plugin)
-        if notes:
-            line += " (" + "; ".join(notes) + ")"
-        out.append((kind, line))
-    return out
-
-
 _STEP_MARKS = {
     "ok": (Colors.BOLD_GREEN, "[✓]"),
     "skip": (Colors.DIM, "[•]"),
@@ -1611,3 +1492,50 @@ def select_language() -> str:
                 return chosen
             elif key in ("ESC", "EXIT", "EOF"):
                 sys.exit(130)
+
+
+# --- Component: Completion Next Steps ---
+def next_steps_menu(render_body: Callable[[], None]) -> None:
+    """Completion summary + star / exit choice (line-mode answer of ask.next_steps)."""
+    from nyxuri.system.env import REPO_URL, timed_run
+
+    focus = 0
+    sys.stdout.write(Colors.CURSOR_HIDE)
+    fd = sys.stdin.fileno()
+    stack = ExitStack()
+    stack.enter_context(raw_input_mode(fd))
+    try:
+        _drain_pending(fd)
+        while True:
+            sys.stdout.write(Colors.CLEAR_SCREEN)
+            show_logo()
+            render_body()
+
+            sys.stdout.write(msg("summary_action_title"))
+            render_menu_item(0, msg("summary_action_star"), focus)
+            render_menu_item(1, msg("summary_action_exit"), focus, style="subtle")
+
+            sys.stdout.write(f"\n{responsive_hint('summary_action_hint')}\n")
+            sys.stdout.flush()
+
+            key = read_key()
+            if key in ("UP", "k", "K"):
+                focus = 1 if focus <= 0 else focus - 1
+            elif key in ("DOWN", "j", "J"):
+                focus = 0 if focus >= 1 else focus + 1
+            elif key in ("ENTER", "SPACE"):
+                if focus == 0:
+                    star_url = REPO_URL.removesuffix(".git")
+                    if shutil.which("xdg-open"):
+                        timed_run(["xdg-open", star_url], 5, check=False)
+                    print(msg("msg_star_opened", star_url))
+                    time.sleep(1.2)
+                elif focus == 1:
+                    break
+            elif key in ("0", "q", "Q", "ESC", "EXIT"):
+                break
+    finally:
+        _drain_pending(fd, debounce=True)
+        stack.close()
+        sys.stdout.write(Colors.CURSOR_SHOW)
+        sys.stdout.flush()

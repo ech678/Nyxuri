@@ -35,16 +35,9 @@ from nyxuri.state import (
 )
 from nyxuri.system.i18n import msg
 from nyxuri.system.net import safe_git_pull
-from nyxuri.ui.tui import (
-    CheckboxEntry,
-    CheckboxList,
-    MenuItem,
-    Menu,
-    FormSwitcher,
-    drain_stdin,
-    pad_display,
-    press_any_key,
-)
+from nyxuri.system.ask import text_input
+from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem
+from nyxuri.ui.tui import FormSwitcher, press_any_key
 
 def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Optional[dict]:
     """Interactive checklist for choosing configs, wallpapers, and backup behavior."""
@@ -145,10 +138,7 @@ def snapshot_menu_loop() -> None:
         menu = Menu("snapshot_menu_title", items, hint_key="submenu_hint", compact=True)
         choice = menu.run()
         if choice == 0:
-            sys.stdout.write(msg("snapshot_note_prompt"))
-            sys.stdout.flush()
-            drain_stdin()
-            note = sys.stdin.readline().strip()
+            note = text_input("snapshot_note_prompt") or ""
             backup_configs(note=note, interactive=True)
             press_any_key()
         elif choice == 1:

@@ -10,7 +10,8 @@ from typing import List, Optional
 
 from nyxuri.system.env import Colors, copy_path, get_env, log_msg, register_temp_path
 from nyxuri.system.i18n import msg
-from nyxuri.ui.tui import CheckboxEntry, CheckboxList, Menu, MenuItem, prompt_confirm, truncate_display
+from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, prompt_confirm
+from nyxuri.system.width import truncate_display
 
 
 _MANAGED_SNAPSHOT_RE = re.compile(

@@ -12,12 +12,8 @@ from typing import Dict, List, Optional
 
 from nyxuri.system.env import AUR_DEPS, CORE_DEPS, log_msg, timed_run
 from nyxuri.system.i18n import msg
-from nyxuri.ui.tui import (
-    CheckboxEntry,
-    CheckboxList,
-    pad_display,
-    prompt_confirm,
-)
+from nyxuri.system.ask import CheckboxEntry, CheckboxList, prompt_confirm, run_command
+from nyxuri.system.width import pad_display
 
 QUERY_TIMEOUT = 30
 INSTALL_TIMEOUT = 1800
@@ -27,8 +23,11 @@ FLATHUB_REMOTE_URL = "https://dl.flathub.org/repo/flathub.remote"
 def run(argv: list[str], *, capture: bool = False, timeout: int = INSTALL_TIMEOUT):
     """Keep external failures and timeouts visible as ordinary exit codes."""
     try:
-        options = {"env": {**os.environ, "LC_ALL": "C"}} if capture else {}
-        result = subprocess.run(argv, check=False, capture_output=capture, text=True, timeout=timeout, **options)
+        if capture:
+            result = subprocess.run(argv, check=False, capture_output=True, text=True, timeout=timeout,
+                                    env={**os.environ, "LC_ALL": "C"})
+        else:
+            result = run_command(argv, timeout)
         if result.returncode >= 0:
             return result
         return subprocess.CompletedProcess(

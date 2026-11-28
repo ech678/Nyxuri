@@ -25,7 +25,8 @@ from nyxuri.system.env import (
     clear_nyxuri_cli_symlink_marker,
 )
 from nyxuri.system.i18n import msg
-from nyxuri.ui.tui import CheckboxEntry, CheckboxList, drain_stdin, prompt_confirm
+from nyxuri.system.ask import CheckboxEntry, CheckboxList, prompt_confirm
+from nyxuri.system.ask import drain as drain_stdin
 from nyxuri.state.backup import get_all_backups, rollback_configs
 
 

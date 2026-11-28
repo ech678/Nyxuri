@@ -4,7 +4,7 @@ from nyxuri.system.i18n import msg
 from nyxuri.tui.app import CANCEL, Confirm
 from nyxuri.tui.record import Record
 from nyxuri.tui.workshop import Workshop
-from nyxuri.ui.tui import describe_steps
+from nyxuri.system.steps import describe_steps
 
 
 def _confirm(record: Record, body, choices, default=0):

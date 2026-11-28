@@ -9,7 +9,7 @@ import shutil
 import sys
 from typing import Optional
 
-from nyxuri.ui.tui import truncate_display
+from nyxuri.system.width import truncate_display
 
 COLUMN = 72
 

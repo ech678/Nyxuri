@@ -36,6 +36,22 @@ class TestTextualIsolation(unittest.TestCase):
                     leaks.append(f"{path.relative_to(REPO_ROOT)}: {name}")
         self.assertEqual(leaks, [])
 
+    def test_engine_asks_through_the_seam(self):
+        """Engine modules never import a surface; questions go through nyxuri.system.ask."""
+        leaks = []
+        for path in ENGINE.rglob("*.py"):
+            rel = path.relative_to(ENGINE)
+            if rel.parts[0] in ("ui", "tui", "_vendor") or rel.name in ("cli.py", "ask.py"):
+                continue
+            for name in _imports(path):
+                if name.startswith(("nyxuri.ui", "nyxuri.tui")):
+                    leaks.append(f"{rel}: {name}")
+            source = path.read_text(encoding="utf-8")
+            for needle in ("input(", "sys.stdin.readline"):
+                if needle in source:
+                    leaks.append(f"{rel}: {needle}")
+        self.assertEqual(leaks, [])
+
     def test_engine_imports_without_site_packages(self):
         code = (
             "import sys; sys.path.insert(0, sys.argv[1]);"

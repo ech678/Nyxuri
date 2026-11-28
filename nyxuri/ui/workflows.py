@@ -24,7 +24,8 @@ from nyxuri.deploy.deploy import (
 from nyxuri.system.pkg import get_missing_deps, install_selected_deps, plugin_package_installer
 from nyxuri.deploy import catalog, engine
 from nyxuri.system.i18n import msg
-from nyxuri.ui.tui import MenuItem, Menu, format_steps, prompt_confirm
+from nyxuri.system.ask import Menu, MenuItem, prompt_confirm
+from nyxuri.ui.tui import format_steps
 from nyxuri.ui.menus import run_master_component_menu
 from nyxuri.deploy.atomic import CarryPolicy
 

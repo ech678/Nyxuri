@@ -16,7 +16,7 @@ from typing import Any, List, Optional, Tuple
 
 from nyxuri.system.env import Colors, RAW_MIRROR_TEMPLATES, get_env, log_msg, register_temp_path, timed_run
 from nyxuri.system.i18n import msg
-from nyxuri.ui.tui import prompt_confirm
+from nyxuri.system.ask import prompt_confirm
 
 _GIT_NET = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15", "-c", "http.connectTimeout=10", "-c", "http.timeout=20"]
 

@@ -9,14 +9,13 @@ assets (wallpapers), manifest (app discovery), forms
 import os
 import shutil
 import sys
-import time
-from contextlib import ExitStack
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from nyxuri.system.env import Colors, REPO_URL, THEME_ENGINE, get_env, log_msg, timed_run
+from nyxuri.system.env import Colors, THEME_ENGINE, get_env, log_msg, timed_run
 from nyxuri.system.i18n import msg
-from nyxuri.ui.tui import read_key, responsive_hint, show_logo, raw_input_mode, _drain_pending
+from nyxuri.system import ask
+from nyxuri.system.ask import banner as show_logo
 
 from nyxuri.deploy.atomic import (
     CarryPolicy,
@@ -440,48 +439,7 @@ def render_completion_screen(
         sys.stdout.write(f"    {msg('summary_next_panel')}\n\n")
         return
 
-    # Interactive Next Steps Menu
-    focus = 0
-    sys.stdout.write(Colors.CURSOR_HIDE)
-    fd = sys.stdin.fileno()
-    stack = ExitStack()
-    stack.enter_context(raw_input_mode(fd))
-    try:
-        _drain_pending(fd)
-        while True:
-            sys.stdout.write(Colors.CLEAR_SCREEN)
-            show_logo()
-            _render_body()
-
-            sys.stdout.write(msg("summary_action_title"))
-            from nyxuri.ui.tui import render_menu_item
-            render_menu_item(0, msg("summary_action_star"), focus)
-            render_menu_item(1, msg("summary_action_exit"), focus, style="subtle")
-
-            sys.stdout.write(f"\n{responsive_hint('summary_action_hint')}\n")
-            sys.stdout.flush()
-
-            key = read_key()
-            if key in ("UP", "k", "K"):
-                focus = 1 if focus <= 0 else focus - 1
-            elif key in ("DOWN", "j", "J"):
-                focus = 0 if focus >= 1 else focus + 1
-            elif key in ("ENTER", "SPACE"):
-                if focus == 0:
-                    star_url = REPO_URL.removesuffix(".git")
-                    if shutil.which("xdg-open"):
-                        timed_run(["xdg-open", star_url], 5, check=False)
-                    print(msg("msg_star_opened", star_url))
-                    time.sleep(1.2)
-                elif focus == 1:
-                    break
-            elif key in ("0", "q", "Q", "ESC", "EXIT"):
-                break
-    finally:
-        _drain_pending(fd, debounce=True)
-        stack.close()
-        sys.stdout.write(Colors.CURSOR_SHOW)
-        sys.stdout.flush()
+    ask.next_steps(_render_body)
 
 def deploy_selected_configs(
     do_backup: bool = False,

@@ -18,7 +18,8 @@ from pathlib import Path
 
 from nyxuri.system.env import CLI_CMD, Colors, PROJECT_NAME
 from nyxuri.system.i18n import text
-from nyxuri.ui.tui import CheckboxEntry, CheckboxList, display_width, pad_display, stdin_fd
+from nyxuri.system.ask import CheckboxEntry, CheckboxList, interactive, pause
+from nyxuri.system.width import display_width, pad_display
 
 VERSION = "4.1"
 
@@ -430,7 +431,7 @@ def _big_folders():
 
 def _checkbox(tasks):
     """交互勾选。返回选中 key 列表；Esc/q 取消返回 None。"""
-    if stdin_fd() is None:
+    if not interactive():
         return None  # no usable tty: never guess consent
     entries = [
         CheckboxEntry(
@@ -480,11 +481,7 @@ def _run_task(x):
 
 
 def _pause():
-    if sys.stdin.isatty():
-        try:
-            input(t("\n按回车退出…", "\nPress Enter to exit..."))
-        except EOFError:
-            pass
+    pause(t("\n按回车退出…", "\nPress Enter to exit..."))
 
 
 def _set_only(spec):

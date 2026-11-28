@@ -10,7 +10,7 @@ from textual.widgets import OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.tui.app import InlineApp, PointerList, Wordmark
-from nyxuri.ui.tui import pad_display, truncate_display
+from nyxuri.system.width import pad_display, truncate_display
 
 ID_WIDTH = 24
 FORM_WIDTH = 12
