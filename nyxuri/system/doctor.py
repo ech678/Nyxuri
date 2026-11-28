@@ -34,9 +34,16 @@ from nyxuri.system.env import (
     THEME_ENGINE,
     get_env_var,
 )
+from nyxuri.system import ask
 from nyxuri.system.compositors import COMPOSITORS, MAIN_WM, get_compositor, portal_conf_name, session_wm
 from nyxuri.system.env import get_env, get_pics_dir, log_msg, timed_run
 from nyxuri.system.i18n import msg, text
+
+
+def _enable_hint(plugin: str) -> str:
+    if ask.owns_tty():
+        return f"nyxuri on {plugin}"
+    return text(f"在插件工坊启用 {plugin}", f"enable {plugin} in Plugin workshop")
 
 
 def _check_compositor(env) -> None:
@@ -358,8 +365,8 @@ def _check_fcitx_skin(env) -> None:
             print(msg("doctor_ok", text("Fcitx5: NyxMellow 皮肤已启用", "Fcitx5: NyxMellow skin is enabled")))
         else:
             print(msg("doctor_warn", text(
-                f"Fcitx5: {FCITX_THEME} 皮肤未启用（nyxuri on fcitx5-rime）",
-                f"Fcitx5: {FCITX_THEME} skin not enabled (nyxuri on fcitx5-rime)",
+                f"Fcitx5: {FCITX_THEME} 皮肤未启用（{_enable_hint('fcitx5-rime')}）",
+                f"Fcitx5: {FCITX_THEME} skin not enabled ({_enable_hint('fcitx5-rime')})",
             )))
 
 def _check_gtk_theme(env) -> None:
@@ -385,8 +392,8 @@ def _check_gtk_theme(env) -> None:
         print(msg("doctor_ok", text("GTK 主题: 已渲染并跟随壁纸", "GTK theme: rendered, following wallpaper")))
     elif registered:
         print(msg("doctor_warn", text(
-            "GTK 主题: 模板已注册但未渲染，运行 nyxuri on noctalia",
-            "GTK theme: registered but not rendered, run nyxuri on noctalia",
+            f"GTK 主题: 模板已注册但未渲染，请{_enable_hint('noctalia')}",
+            f"GTK theme: registered but not rendered; {_enable_hint('noctalia')}",
         )))
     else:
         print(msg("doctor_warn", text("GTK 主题: 未注册", "GTK theme: not registered")))
@@ -401,8 +408,8 @@ def _check_gtk_theme(env) -> None:
             pass
     if (targets_adw or rendered or registered) and not adw_installed:
         print(msg("doctor_warn", text(
-            "GTK 主题: 缺少 adw-gtk-theme（GTK3 应用将回退原生 Adwaita，运行 nyxuri on theme 补齐）",
-            "GTK theme: adw-gtk-theme is missing (GTK3 apps fallback to default Adwaita; run nyxuri on theme)",
+            f"GTK 主题: 缺少 adw-gtk-theme（GTK3 应用将回退原生 Adwaita，请{_enable_hint('theme')} 补齐）",
+            f"GTK theme: adw-gtk-theme is missing (GTK3 apps fallback to default Adwaita; {_enable_hint('theme')})",
         )))
 
 def _check_vm(env) -> None:
@@ -431,8 +438,8 @@ def _check_greeter(env) -> None:
         print(msg("doctor_ok", text(f"greetd 配置: 已使用 {GREETER_PKG}", f"greetd config: using {GREETER_PKG}")))
     else:
         print(msg("doctor_warn", text(
-            f"greetd 配置未使用 {GREETER_PKG}（nyxuri on greeter）",
-            f"greetd config does not use {GREETER_PKG} (nyxuri on greeter)",
+            f"greetd 配置未使用 {GREETER_PKG}（{_enable_hint('greeter')}）",
+            f"greetd config does not use {GREETER_PKG} ({_enable_hint('greeter')})",
         )))
     if shutil.which("systemctl"):
         enabled = subprocess.run(

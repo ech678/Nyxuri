@@ -14,7 +14,16 @@ COLUMN = 72
 # only ever grows downward, so terminal-control escapes are stripped.
 _SCREEN_CONTROL = re.compile(r"\x1b\[(?:H|J|2J|K|2K|\?25[hl])|\r(?!\n)")
 _CLI_PREFIX = re.compile(r"^(\s*(?:\x1b\[[0-9;]*m)*)::\s+")
-_CLI_BRACKET_MARK = re.compile(r"\[(✓|✗|!|·)\]")
+_CLI_BRACKET_MARK = re.compile(r"\[(✓|✗|!|·|\?)\]")
+
+
+def is_ok(value: object) -> bool:
+    """True when a task or engine return value indicates success."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value == 0
+    return value is None
 
 DIM = "\033[90m"
 RESET = "\033[0m"

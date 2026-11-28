@@ -927,5 +927,6 @@ def edit_form(app: str, name: str) -> bool:
     except OSError:
         print(msg("preset_not_found", app, name))
         return False
-    print(msg("preset_edit_opened", app, name))
+    if ask.owns_tty():
+        print(msg("preset_edit_opened", app, name))
     return True

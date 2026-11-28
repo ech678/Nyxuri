@@ -8,7 +8,8 @@ pagers) briefly suspend the app cleanly and resume right back into the TUI.
 
 import contextlib
 import subprocess
-from typing import List, Optional
+import time
+from typing import List, Optional, Sequence
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import ANSI_ESCAPE_RE
@@ -25,7 +26,7 @@ from nyxuri.tui.app import (
 from nyxuri.tui.record import Record
 
 UNATTENDED = ("--noconfirm", "--no-confirm", "--noninteractive")
-NEEDS_SUDO = ("sudo", "paru", "yay")
+NEEDS_SUDO = ("sudo", "paru", "yay", "shelly")
 
 
 def _label(text: str) -> str:
@@ -38,14 +39,19 @@ class TuiBackend:
         self.record = record or Record()
         self.active_task = None
         self.cancelled = False
+        self.dismissed = False
         self.sudo_ready = False
+        self._sudo_at = 0.0
 
     def _answer(self, screen_factory):
+        self.dismissed = False
         if self.app is None:
             return None
         answer = self.app.push_and_wait(screen_factory)
         if answer == CANCEL:
             self.cancelled = True
+        elif answer is None:
+            self.dismissed = True
         return answer
 
     def interactive(self) -> bool:
@@ -71,14 +77,27 @@ class TuiBackend:
         else:
             self.record.result(kind, text)
 
-    def confirm(self, prompt_key: str, default: str, destructive: bool) -> bool:
-        question = plain(msg(prompt_key))
+    def confirm(
+        self,
+        prompt_key: str,
+        default: str,
+        destructive: bool,
+        *,
+        args: tuple = (),
+        context: Sequence[str] = (),
+    ) -> bool:
+        question = plain(msg(prompt_key, *args))
+        ctx = [line.rstrip() for line in context if line is not None and line.strip()]
         if destructive:
             choices, yes, focus = [msg("tui_choice_cancel"), msg("tui_choice_confirm")], 1, 0
         else:
             choices, yes = [msg("tui_choice_yes"), msg("tui_choice_no")], 0
             focus = 0 if default.lower().startswith("y") else 1
-        answer = self._answer(lambda: ConfirmScreen([question], choices, focus))
+        answer = self._answer(
+            lambda: ConfirmScreen([question], choices, focus, context=ctx)
+            if ctx
+            else ConfirmScreen([question], choices, focus)
+        )
         agreed = answer == yes
         self._log_line(f"? {question}")
         self._log_result(None, choices[answer] if isinstance(answer, int) else msg("tui_cancelled"))
@@ -96,8 +115,8 @@ class TuiBackend:
         answer = self._answer(lambda: ChecklistScreen(plain(msg(chk.title_key)), chk.entries))
         return answer if isinstance(answer, list) else None
 
-    def text(self, prompt_key: str) -> Optional[str]:
-        answer = self._answer(lambda: TextPromptScreen(plain(msg(prompt_key))))
+    def text(self, prompt_key: str, *, allow_empty: bool = True) -> Optional[str]:
+        answer = self._answer(lambda: TextPromptScreen(plain(msg(prompt_key)), allow_empty=allow_empty))
         return answer.strip() if isinstance(answer, str) and answer != CANCEL else None
 
     def pause(self, message: Optional[str]) -> None:
@@ -145,15 +164,20 @@ class TuiBackend:
 
     def ensure_sudo(self) -> bool:
         """Verify sudo inside the TUI using a centered password modal when needed."""
-        if self.sudo_ready:
+        if self.sudo_ready and (self._sudo_at == 0.0 or (time.monotonic() - self._sudo_at) < 240.0):
             return True
         if self._probe_sudo():
             self.sudo_ready = True
+            self._sudo_at = time.monotonic()
             return True
+        self.sudo_ready = False
+        self._sudo_at = 0.0
         if self.app is None:
             return False
         ok = self._answer(lambda: PasswordPromptScreen(self._verify_sudo_password))
         self.sudo_ready = bool(ok is True)
+        if self.sudo_ready:
+            self._sudo_at = time.monotonic()
         return self.sudo_ready
 
     def run(self, argv: List[str], timeout: int) -> subprocess.CompletedProcess:

@@ -249,12 +249,12 @@ def safe_git_pull(target_dir: Path) -> Optional[bool]:
             print(msg("update_cancelled_dirty"))
             log_msg("WARN", f"Skipped update for dirty cache (non-interactive): {target_dir}")
             return False
-        if not prompt_confirm("dirty_tree_confirm", "n", destructive=True):
+        if not prompt_confirm("dirty_tree_confirm", "n", destructive=True, context=[msg("dirty_tree_warn", str(target_dir))]):
             print(msg("update_cancelled_dirty"))
             return None
         # Best-effort cleanup: a stalled reset must not crash the update flow.
-        timed_run(["git", "reset", "--hard", "HEAD"], 15, cwd=target_dir, check=False, env=env)
-        timed_run(["git", "clean", "-fd"], 15, cwd=target_dir, check=False, env=env)
+        timed_run(["git", "reset", "--hard", "HEAD"], 15, cwd=target_dir, check=False, capture_output=True, text=True, env=env)
+        timed_run(["git", "clean", "-fd"], 15, cwd=target_dir, check=False, capture_output=True, text=True, env=env)
 
     # A prior pinned checkout may leave HEAD detached. Never pass that state
     # to `git pull`: local development repos are left untouched, while the

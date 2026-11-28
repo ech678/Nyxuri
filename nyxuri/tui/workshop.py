@@ -34,12 +34,18 @@ def snapshot(with_audit: bool = True) -> Tuple[List[str], Dict[str, dict], Dict[
 
 def row(uid: str, rec: dict, audit: str) -> Content:
     on = rec.get("state") == "enabled"
-    parts: list = [("◉ " if on else "◯ ")]
+    parts: list = ["◉ " if on else ("◯ ", "$nyx-dim")]
     parts.append(pad_display(truncate_display(uid, ID_WIDTH - 1), ID_WIDTH))
-    parts.append(pad_display(rec.get("form") or "—", FORM_WIDTH))
+    form_text = pad_display(truncate_display(rec.get("form") or "—", FORM_WIDTH - 1), FORM_WIDTH)
+    parts.append(form_text if on else (form_text, "$nyx-dim"))
     if audit:
-        parts.append((audit.lower(), "$nyx-dim" if audit == "Synced" else ""))
-        if audit != "Synced":
+        if audit == "Synced":
+            parts.append(("synced", "$nyx-dim"))
+        elif audit == "Ghost":
+            parts.append(("ghost", ""))
+            parts.append((" ✗", "$error"))
+        else:
+            parts.append((audit.lower(), ""))
             parts.append((" !", "$warning"))
     return Content.assemble(*parts)
 
@@ -57,6 +63,8 @@ def detail(uid: str, known_ids: Optional[set] = None) -> str:
         pkgs = (*m.packages_repo, *m.packages_aur, *m.packages_flatpak)
         if m.label and m.label != uid:
             bits.append(m.label)
+        if m.requires_root or m.system_paths:
+            bits.append(msg("tui_detail_privilege"))
         if pkgs:
             bits.append(msg("tui_detail_packages", ", ".join(pkgs)))
         if m.dependencies:
@@ -81,6 +89,7 @@ class WorkshopScreen(Screen):
         Binding("k", "cursor('up')", show=False),
         Binding("o", "switch('on')", show=False),
         Binding("f", "switch('off')", show=False),
+        Binding("u", "switch('use')", show=False),
         Binding("d", "switch('doctor')", show=False),
         Binding("r", "refresh_audit", show=False),
     ]
@@ -147,6 +156,8 @@ class WorkshopScreen(Screen):
             pass
 
     def _apply_loaded(self, audit: Dict[str, str], details: Dict[str, str]) -> None:
+        if not self.is_attached:
+            return
         self.audit = audit
         self.details = details
         self._has_audit = True

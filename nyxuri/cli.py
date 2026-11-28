@@ -18,7 +18,7 @@ from nyxuri.system.env import (
     get_env,
     init_logger,
 )
-from nyxuri.system.i18n import msg
+from nyxuri.system.i18n import msg, text
 from nyxuri.deploy import test_deploy
 from nyxuri.deploy.forms import (
     apply_form,
@@ -39,7 +39,7 @@ from nyxuri.state import (
     rollback_configs,
     uninstall_nyxuri,
 )
-from nyxuri.system import shell as bridge
+from nyxuri.system import ask, shell as bridge
 from nyxuri.system.net import safe_git_checkout_ref, safe_git_pull
 from nyxuri.system.ask import prompt_confirm
 from nyxuri.ui.tui import press_any_key, select_language
@@ -115,12 +115,15 @@ def _cmd_on(sub_args: List[str]) -> int:
     if incoming:
         print(msg("cli_plan_on", " → ".join(incoming)))
     need_install: List[str] = []
+    pkg_lines: List[str] = []
     for uid in incoming:
         missing = engine.missing_packages(catalog.load_plugin(uid))
         if missing:
             need_install.extend(missing)
-            print(msg("cli_plan_packages", uid, ", ".join(missing)))
-    if need_install and not prompt_confirm("cli_confirm_install", "y"):
+            line = msg("cli_plan_packages", uid, ", ".join(missing))
+            pkg_lines.append(line)
+            print(line)
+    if need_install and not prompt_confirm("cli_confirm_install", "y", context=pkg_lines):
         print(msg("cli_aborted"), file=sys.stderr)
         return 1
     return _report_steps(
@@ -179,7 +182,7 @@ def _cmd_add(sub_args: List[str]) -> int:
     if enable:
         print(msg("cli_add_enabling", result["id"]))
         return _cmd_on([result["id"]])
-    print(msg("cli_add_off_hint", result["id"]))
+    print(msg("cli_add_off_hint" if ask.owns_tty() else "tui_add_off_hint", result["id"]))
     return 0
 
 
@@ -206,7 +209,7 @@ def _cmd_remove(sub_args: List[str]) -> int:
         print(msg("cli_remove_official", plugin, str(exc)), file=sys.stderr)
         return 2
     if not yes and sys.stdin.isatty():
-        if not prompt_confirm("cli_confirm_remove", "n", destructive=True):
+        if not prompt_confirm("cli_confirm_remove", "n", destructive=True, args=(plugin,)):
             print(msg("cli_aborted"), file=sys.stderr)
             return 1
     result = lifecycle.remove(plugin)
@@ -315,9 +318,9 @@ def _print_audit(report: dict) -> None:
     # The three states are verdicts with an action now (#139): drift is a
     # protected user change, a ghost is an adoptable plugin — say so.
     if engine.STATE_DRIFTED in report.values():
-        print(msg("cli_audit_drifted_hint"))
+        print(msg("cli_audit_drifted_hint" if ask.owns_tty() else "tui_audit_drifted_hint"))
     if engine.STATE_GHOST in report.values():
-        print(msg("cli_audit_ghost_hint"))
+        print(msg("cli_audit_ghost_hint" if ask.owns_tty() else "tui_audit_ghost_hint"))
 
 
 def _cmd_doctor(sub_args: List[str]) -> int:
@@ -486,6 +489,11 @@ def _cmd_shell(sub_args: List[str]) -> int:
     from nyxuri.state.store import active_shell, nyxuri_shell_bin
     from nyxuri.system.shell import (normalize_shell_name, probe_running_shell, resolve_custom_bin,
                                      hot_switch_shell, restart_shell)
+    tui_mode = not ask.owns_tty()
+    exp_note = text(
+        "[实验性] Nyxuri Shell 仍在积极开发中，界面与功能尚未定型，暂不建议作为主力日常使用。",
+        _SHELL_EXPERIMENTAL_NOTE,
+    ) if tui_mode else _SHELL_EXPERIMENTAL_NOTE
     if sub == "get":
         if len(sub_args) > 1:
             exit_usage(usage)
@@ -497,24 +505,37 @@ def _cmd_shell(sub_args: List[str]) -> int:
         current = active_shell()
         cbin = nyxuri_shell_bin()
         if current == "nyxuri-shell":
-            print(_SHELL_EXPERIMENTAL_NOTE)
+            print(exp_note)
         effective_bin = resolve_custom_bin(cbin)
         running_name, running_pid = probe_running_shell()
-        print(f"Active Shell: {current}")
-        print(f"Running Instance: {running_name}" + (f" (PID: {running_pid})" if running_pid else " (not running)"))
-        if current in ("nyxuri-shell", "custom") or cbin:
-            print(f"Nyxuri Shell Binary: {cbin or effective_bin or '<unset>'}")
-            if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
-                print("Nyxuri Shell Status: Ready")
-            else:
-                print("Nyxuri Shell Status: Not executable (will fallback to Noctalia)")
+        if tui_mode:
+            print(text(f"当前外壳: {current}", f"Active Shell: {current}"))
+            run_desc = (f"PID {running_pid}" if running_pid else text("未运行", "not running"))
+            print(text(f"运行实例: {running_name} ({run_desc})", f"Running Instance: {running_name} ({run_desc})"))
+            if current in ("nyxuri-shell", "custom") or cbin:
+                print(text(f"Nyxuri Shell 程序: {cbin or effective_bin or '<未设置>'}",
+                           f"Nyxuri Shell Binary: {cbin or effective_bin or '<unset>'}"))
+                if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
+                    print(text("Nyxuri Shell 状态: 就绪", "Nyxuri Shell Status: Ready"))
+                else:
+                    print(text("Nyxuri Shell 状态: 不可执行（将回退到 Noctalia）",
+                               "Nyxuri Shell Status: Not executable (will fallback to Noctalia)"))
+        else:
+            print(f"Active Shell: {current}")
+            print(f"Running Instance: {running_name}" + (f" (PID: {running_pid})" if running_pid else " (not running)"))
+            if current in ("nyxuri-shell", "custom") or cbin:
+                print(f"Nyxuri Shell Binary: {cbin or effective_bin or '<unset>'}")
+                if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
+                    print("Nyxuri Shell Status: Ready")
+                else:
+                    print("Nyxuri Shell Status: Not executable (will fallback to Noctalia)")
         return 0
     elif sub == "restart":
         if len(sub_args) > 1:
             exit_usage(usage)
         running_name, _ = probe_running_shell()
         if running_name == "nyxuri-shell":
-            print(_SHELL_EXPERIMENTAL_NOTE)
+            print(exp_note)
         success, message = restart_shell()
         if success:
             print(f"[✓] {message}")
@@ -536,12 +557,15 @@ def _cmd_shell(sub_args: List[str]) -> int:
             bin_path = sub_args[2] if len(sub_args) > 2 else None
 
         if target == "nyxuri-shell":
-            print(_SHELL_EXPERIMENTAL_NOTE)
+            print(exp_note)
 
         success, message = hot_switch_shell(target, bin_path)
         if success:
-            action_verb = "switched" if sub == "switch" else "set"
-            print(f"Shell {action_verb} to: {target}" + (f" ({bin_path})" if bin_path else ""))
+            if tui_mode:
+                print(text(f"已切换外壳到: {target}", f"Shell set to: {target}") + (f" ({bin_path})" if bin_path else ""))
+            else:
+                action_verb = "switched" if sub == "switch" else "set"
+                print(f"Shell {action_verb} to: {target}" + (f" ({bin_path})" if bin_path else ""))
             print(f"[✓] {message}")
             return 0
         else:
@@ -581,7 +605,8 @@ def _cmd_update_plugin(sub_args: List[str]) -> int:
         print(msg("cli_update_no_diff"))
         return 0
     if not yes and sys.stdin.isatty():
-        if not prompt_confirm("cli_confirm_update", "y"):
+        ctx = [msg("cli_update_preview", plugin, preview["ref"]), *diff.splitlines()]
+        if not prompt_confirm("cli_confirm_update", "y", context=ctx):
             print(msg("cli_aborted"), file=sys.stderr)
             return 1
     try:
@@ -593,7 +618,7 @@ def _cmd_update_plugin(sub_args: List[str]) -> int:
     if applied.get("redeployed"):
         print(msg("cli_update_redeployed", plugin))
     else:
-        print(msg("cli_update_disabled_hint", plugin))
+        print(msg("cli_update_disabled_hint" if ask.owns_tty() else "tui_update_disabled_hint", plugin))
     return 0
 
 

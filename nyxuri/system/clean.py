@@ -19,7 +19,7 @@ from pathlib import Path
 from nyxuri.system.env import CLI_CMD, Colors, PROJECT_NAME
 from nyxuri.system.i18n import text
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, ensure_sudo, interactive, owns_tty, pause
-from nyxuri.system.width import display_width, pad_display
+from nyxuri.system.width import display_width, pad_display, truncate_display
 
 VERSION = "4.1"
 
@@ -115,9 +115,23 @@ def act(cmd, sudo=False, input_text=None, quiet=False):
     if DRY:
         print(t("  [干跑] 将执行: ", "  [dry-run] would run: ") + " ".join(full))
         return None
+    stream_to_stdout = not quiet and (not owns_tty() or sys.stdout is not sys.__stdout__)
     try:
-        r = subprocess.run(full, input=input_text, text=True, timeout=1800,
-                           capture_output=quiet)
+        if stream_to_stdout:
+            r = subprocess.run(
+                full,
+                input=input_text,
+                text=True,
+                timeout=1800,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+            )
+            if r.stdout:
+                sys.stdout.write(r.stdout)
+                sys.stdout.flush()
+        else:
+            r = subprocess.run(full, input=input_text, text=True, timeout=1800,
+                               capture_output=quiet)
     except (subprocess.TimeoutExpired, OSError) as exc:
         ACT_WARNED = True
         warn(" ".join(full) + f": {exc}")
@@ -436,7 +450,11 @@ def _checkbox(tasks):
     entries = [
         CheckboxEntry(
             key=x["key"],
-            label=f"{x['label']}  {x['target']}  {human(x['size']) if x['size'] else '—'}",
+            label=(
+                f"{pad_display(truncate_display(x['label'], 29), 30)} "
+                f"{pad_display(human(x['size']) if x['size'] else '—', 10)} "
+                f"{x['target']}"
+            ),
             checked=x["key"] not in DEFAULT_OFF,
         )
         for x in tasks

@@ -30,6 +30,20 @@ from nyxuri.ui.tui import format_steps
 from nyxuri.ui.menus import run_master_component_menu
 from nyxuri.deploy.atomic import CarryPolicy
 
+def _configs_need_root(chosen_configs: List[str]) -> bool:
+    known = set(catalog.plugin_ids())
+    for uid in chosen_configs:
+        if uid not in known:
+            continue
+        try:
+            m = catalog.load_plugin(uid)
+        except Exception:
+            continue
+        if m.requires_root or m.system_paths:
+            return True
+    return False
+
+
 def _phase_preflight_check(
     mode: str,
     chosen_configs: List[str],
@@ -37,7 +51,7 @@ def _phase_preflight_check(
     do_backup: bool,
 ) -> None:
     """Pre-flight checklist & upfront sudo access validation."""
-    needs_sudo = mode == "full"
+    needs_sudo = mode == "full" or _configs_need_root(chosen_configs)
 
     print(msg("preflight_express_summary"))
     print(msg("preflight_comp_config", len(chosen_configs)))
@@ -376,7 +390,7 @@ def check_new_deps_post_update() -> None:
         log_msg("INFO", f"Auto-installing new deps non-interactively: {' '.join(missing)}")
         install_selected_deps(missing)
         return
-    if prompt_confirm("prompt_install_missing_deps", "y"):
+    if prompt_confirm("prompt_install_missing_deps", "y", context=[msg("new_deps_detected", " ".join(missing))]):
         install_selected_deps(missing)
-    else:
+    elif ask.owns_tty():
         print(msg("deps_install_skipped"))

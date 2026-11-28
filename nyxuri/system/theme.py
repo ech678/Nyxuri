@@ -320,8 +320,8 @@ def sync(mode: str = "sync") -> int:
         scheme_val = "prefer-dark" if dark else "prefer-light"
         gtk = get_env_var("GTK_THEME_DARK" if dark else "GTK_THEME_LIGHT", "adw-gtk3-dark" if dark else "adw-gtk3")
         if shutil.which("gsettings"):
-            timed_run(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme_val], 5, check=False)
-            timed_run(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", gtk], 5, check=False)
+            timed_run(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme_val], 5, check=False, capture_output=True)
+            timed_run(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", gtk], 5, check=False, capture_output=True)
         for version in ("gtk-3.0", "gtk-4.0"):
             path = env.config_dir / version / "settings.ini"
             _write_ini(path, "gtk-application-prefer-dark-theme", "true" if dark else "false")
@@ -337,7 +337,7 @@ def sync(mode: str = "sync") -> int:
         # Notify Kitty right after the toolkit writes so it flips in the same
         # beat as GTK apps instead of trailing the compositor reload.
         if shutil.which("pkill"):
-            timed_run(["pkill", "-SIGUSR1", "-x", "kitty"], 2, check=False)
+            timed_run(["pkill", "-SIGUSR1", "-x", "kitty"], 2, check=False, capture_output=True)
 
         _sync_glow_layout(current)
 
@@ -346,7 +346,8 @@ def sync(mode: str = "sync") -> int:
         active_comp = get_compositor(detect_preferred_wm())
         _reload_compositor(active_comp, timeout=2)
 
-        if sys.stdout.isatty() and mode != "sync":
+        from nyxuri.system import ask as _ask
+        if (sys.stdout.isatty() or not _ask.owns_tty()) and mode != "sync":
             channel_label = {"noctalia": "shell: noctalia",
                              "nyxuri-shell": "shell: nyxuri",
                              "shell-initiated": "shell: nyxuri (initiator)",

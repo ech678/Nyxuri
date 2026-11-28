@@ -240,7 +240,7 @@ def check_mpvpaper_leak() -> None:
         print(msg("mpvpaper_version_ok", version))
     else:
         print(msg("mpvpaper_leak_warn", version))
-        if prompt_confirm("mpvpaper_upgrade_prompt", "n"):
+        if prompt_confirm("mpvpaper_upgrade_prompt", "n", context=[msg("mpvpaper_leak_warn", version)]):
             mgr = aur_helper_usable()
             if not mgr:
                 mgr = ensure_aur_helper()

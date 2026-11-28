@@ -25,6 +25,7 @@ from nyxuri.system.env import (
     clear_nyxuri_cli_symlink_marker,
 )
 from nyxuri.system.i18n import msg
+from nyxuri.system import ask
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, prompt_confirm
 from nyxuri.system.ask import drain as drain_stdin
 from nyxuri.state.backup import get_all_backups, rollback_configs
@@ -109,7 +110,7 @@ def uninstall_nyxuri(mode: str = "") -> bool:
         archive_configs = False  # purge = delete, no archive
         if sys.stdin.isatty():
             print(msg("purge_warning"))
-            if not prompt_confirm("purge_prompt", "n", destructive=True):
+            if not prompt_confirm("purge_prompt", "n", destructive=True, context=[msg("purge_warning")]):
                 print(msg("purge_cancelled"))
                 return False
             print(msg("purge_start"))
@@ -146,6 +147,19 @@ def uninstall_nyxuri(mode: str = "") -> bool:
     # 1. Enabled hook plugins FIRST — `off` vaults customs and wipes to white
     #    paper (side-domain cleanup via each plugin's post_remove hook).
     #    nyx_dir/state must outlive these.
+    need_sudo = False
+    for uid in enabled_hooked:
+        if f"plugin:{uid}" in selected:
+            try:
+                m = catalog.load_plugin(uid)
+                if m.requires_root or m.system_paths:
+                    need_sudo = True
+            except Exception:
+                pass
+    if need_sudo and not ask.ensure_sudo():
+        print(msg("err_sudo_aborted"))
+        return False
+
     for uid in enabled_hooked:
         if f"plugin:{uid}" in selected:
             try:

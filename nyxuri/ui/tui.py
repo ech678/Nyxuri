@@ -469,7 +469,7 @@ def press_any_key() -> None:
             _drain_pending(fd, debounce=True)
         sys.stdout.write("\n")
 
-def prompt_confirm(prompt_key: str, default: str = "y", destructive: bool = False) -> bool:
+def prompt_confirm(prompt_key: str, default: str = "y", destructive: bool = False, *, args: tuple = ()) -> bool:
     """Bilingual prompt confirmation (True for Yes, False for No).
 
     Single-key raw read (y/n/Enter=default/Esc/Ctrl+C=No). Only the first char
@@ -483,7 +483,7 @@ def prompt_confirm(prompt_key: str, default: str = "y", destructive: bool = Fals
     if get_env_var("AUTO_YES", "0") == "1" and not destructive:
         return True
 
-    sys.stdout.write(msg(prompt_key))
+    sys.stdout.write(msg(prompt_key, *args))
     sys.stdout.flush()
     fd = stdin_fd()
     if fd is None:

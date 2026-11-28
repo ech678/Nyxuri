@@ -202,7 +202,7 @@ def rollback_configs(target_arg: str = "", keep_custom: bool = False) -> bool:
             MenuItem(label=_snapshot_label(idx, b))
             for idx, b in enumerate(backups, start=1)
         ]
-        items.append(MenuItem(label=msg("menu_opt0"), style="subtle"))
+        items.append(MenuItem(label=msg("tui_choice_cancel"), style="subtle"))
         choice = Menu("rollback_select_title", items, hint_key="rollback_select_hint", compact=True).run()
         if choice == len(items) - 1:
             print(msg("delete_cancelled"))
@@ -302,7 +302,7 @@ def delete_backup(target_arg: str = "") -> bool:
         print(msg("delete_confirm_many", len(selected)))
         for backup in selected:
             print(f"    {backup.name}")
-    if not prompt_confirm("delete_prompt", "n", destructive=True):
+    if not prompt_confirm("delete_prompt", "n", destructive=True, context=[b.name for b in selected]):
         print(msg("delete_cancelled"))
         return False
 

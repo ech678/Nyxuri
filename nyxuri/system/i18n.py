@@ -7,7 +7,12 @@ from typing import Any, Dict
 
 from nyxuri.system.env import CLI_CMD, Colors, PROJECT_NAME, STORAGE_NAME
 
-_LOCALE_SOURCE: str = os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG", "")
+_LOCALE_SOURCE: str = (
+    os.environ.get("NYXURI_LANG")
+    or os.environ.get("LC_ALL")
+    or os.environ.get("LC_MESSAGES")
+    or os.environ.get("LANG", "")
+)
 _CURRENT_LANG: str = "zh" if "zh" in _LOCALE_SOURCE.lower() else "en"
 
 

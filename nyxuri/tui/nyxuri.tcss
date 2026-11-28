@@ -67,7 +67,7 @@ ModalScreen.-narrow #box {
 
 PointerList {
     height: auto;
-    max-height: 12;
+    max-height: 15;
     border: none;
     padding: 0;
     background: $background;
@@ -78,12 +78,12 @@ PointerList {
 
 Screen.-short PointerList,
 ModalScreen.-short PointerList {
-    max-height: 8;
+    max-height: 13;
 }
 
 Screen.-tall PointerList,
 ModalScreen.-tall PointerList {
-    max-height: 15;
+    max-height: 22;
 }
 
 PointerList:focus {
@@ -114,6 +114,21 @@ Input:focus {
     border: none;
 }
 
+.input-row {
+    height: auto;
+    width: 100%;
+}
+
+.input-prefix {
+    width: 2;
+    height: 1;
+    color: $accent;
+}
+
+.input-row Input {
+    width: 1fr;
+}
+
 .error-line {
     height: auto;
     color: $error;
@@ -124,21 +139,67 @@ Input:focus {
     display: block;
 }
 
+.status-line {
+    height: auto;
+    color: $nyx-dim;
+    display: none;
+}
+
+.is-verifying .status-line {
+    display: block;
+}
+
+#filter-row {
+    height: auto;
+    width: 100%;
+    display: none;
+    margin-bottom: 1;
+}
+
+.filtering #filter-row {
+    display: block;
+}
+
+#filter-empty {
+    height: auto;
+    color: $nyx-dim;
+    display: none;
+}
+
+.filter-empty #filter-empty {
+    display: block;
+}
+
+#confirm-context {
+    height: auto;
+    max-height: 10;
+    background: $background;
+    scrollbar-size: 0 0;
+    padding: 0;
+    margin-bottom: 1;
+}
+
+.confirm-context-line {
+    height: auto;
+    color: $nyx-dim;
+}
+
 #task-log {
     height: auto;
-    min-height: 1;
-    max-height: 14;
+    min-height: 3;
+    max-height: 15;
     background: $background;
     scrollbar-size: 0 0;
     padding: 0;
 }
 
 Screen.-short #task-log {
-    max-height: 9;
+    min-height: 2;
+    max-height: 10;
 }
 
 Screen.-tall #task-log {
-    max-height: 18;
+    max-height: 20;
 }
 
 #task-tail-title {
@@ -146,12 +207,16 @@ Screen.-tall #task-log {
     color: $accent;
     margin-top: 1;
     display: none;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
 
 #task-tail-log {
     height: auto;
     color: $nyx-dim;
     display: none;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
 
 .has-tail #task-tail-title,
@@ -166,7 +231,13 @@ Screen.-tall #task-log {
     text-overflow: ellipsis;
 }
 
-.detail,
+.detail {
+    height: auto;
+    max-height: 2;
+    padding: 0 2;
+    color: $nyx-dim;
+}
+
 .hint {
     height: auto;
     padding: 0 2;

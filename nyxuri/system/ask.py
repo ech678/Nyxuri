@@ -55,9 +55,17 @@ class LineBackend:
         from nyxuri.ui.tui import stdin_fd
         return stdin_fd() is not None
 
-    def confirm(self, prompt_key: str, default: str, destructive: bool) -> bool:
+    def confirm(
+        self,
+        prompt_key: str,
+        default: str,
+        destructive: bool,
+        *,
+        args: tuple = (),
+        context: Sequence[str] = (),
+    ) -> bool:
         from nyxuri.ui.tui import prompt_confirm
-        return prompt_confirm(prompt_key, default, destructive=destructive)
+        return prompt_confirm(prompt_key, default, destructive=destructive, args=args)
 
     def select(self, menu: "Menu", initial_focus: int) -> int:
         from nyxuri.ui import tui
@@ -135,11 +143,23 @@ def interactive() -> bool:
     return get_backend().interactive()
 
 
-def prompt_confirm(prompt_key: str, default: str = "y", destructive: bool = False) -> bool:
+def prompt_confirm(
+    prompt_key: str,
+    default: str = "y",
+    destructive: bool = False,
+    *,
+    args: tuple = (),
+    context: Sequence[str] = (),
+) -> bool:
     """Yes / no. Destructive questions are asked even under NYXURI_AUTO_YES."""
     if get_env_var("AUTO_YES", "0") == "1" and not destructive:
         return True
-    return get_backend().confirm(prompt_key, default, destructive)
+    kwargs = {}
+    if args:
+        kwargs["args"] = args
+    if context:
+        kwargs["context"] = context
+    return get_backend().confirm(prompt_key, default, destructive, **kwargs)
 
 
 class Menu:

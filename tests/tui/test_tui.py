@@ -575,6 +575,126 @@ class TestFlow(unittest.TestCase):
             flow.uninstall(s)
         go.assert_called_once_with("all")
 
+    def test_is_ok_distinguishes_false_from_zero(self):
+        from nyxuri.tui.record import is_ok
+
+        self.assertFalse(is_ok(False))
+        self.assertTrue(is_ok(True))
+        self.assertTrue(is_ok(0))
+        self.assertFalse(is_ok(1))
+        self.assertTrue(is_ok(None))
+
+    def test_theme_status_calls_status_without_args(self):
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        s = flow.Session(Record(io.StringIO()))
+        with patch.object(s, "choose", side_effect=[4, None]), \
+                patch("nyxuri.system.theme.status", return_value=0) as status_fn:
+            flow.theme(s)
+        status_fn.assert_called_once_with()
+
+    def test_cli_confirm_remove_formats_plugin_name(self):
+        from nyxuri import cli
+
+        with patch("nyxuri.deploy.sources.require_third_party", return_value=Path("/x")), \
+                patch("sys.stdin.isatty", return_value=True), \
+                patch("nyxuri.cli.prompt_confirm", return_value=False) as confirm:
+            self.assertEqual(cli._cmd_remove(["org.demo.plugin"]), 1)
+        self.assertEqual(confirm.call_args.kwargs.get("args"), ("org.demo.plugin",))
+
+    def test_choose_inline_filter_and_escape_reset(self):
+        from nyxuri.tui.app import ChooseScreen, NyxuriApp
+
+        items = [("alpha", "G1"), ("beta", None), ("gamma", "G2")]
+
+        async def drive():
+            app = NyxuriApp(initial_screen_factory=lambda: ChooseScreen("Pick", items))
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause()
+                await pilot.press("slash", "g", "a", "m")
+                await pilot.pause()
+                await pilot.press("escape")
+                await pilot.pause()
+                self.assertFalse(app.screen.query_one("#box").has_class("filtering"))
+                await pilot.press("slash", "g", "a", "m", "enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), 2)
+
+    def test_text_prompt_rejects_empty_when_required(self):
+        from nyxuri.tui.app import NyxuriApp, TextPromptScreen
+
+        async def drive():
+            app = NyxuriApp(initial_screen_factory=lambda: TextPromptScreen("Prompt", allow_empty=False))
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                await pilot.press("enter")
+                await pilot.pause()
+                self.assertTrue(app.screen.query_one("#box").has_class("has-error"))
+                await pilot.press("o", "k", "enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), "ok")
+
+    def test_confirm_screen_renders_scrollable_context(self):
+        from nyxuri.tui.app import ConfirmScreen, NyxuriApp
+
+        async def drive():
+            app = NyxuriApp(
+                initial_screen_factory=lambda: ConfirmScreen(
+                    ["Apply?"], ["Yes", "No"], 0, context=["L1", "L2", "L3", "L4"]
+                )
+            )
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                self.assertEqual(len(app.screen.query_one("#confirm-context").lines), 4)
+                await pilot.press("enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), 0)
+
+    def test_workshop_use_key_and_long_form_truncation(self):
+        from nyxuri.deploy import catalog
+        from nyxuri.tui.workshop import WorkshopScreen, row
+
+        ids = sorted(catalog.plugin_ids())
+        app_screen = TestPilot._run_screen
+        self.assertEqual(app_screen(self, lambda: WorkshopScreen(), ["u"]), ("use", ids[0]))
+        rendered = str(row("kitty", {"state": "enabled", "form": "very-long-user-form-name"}, "Drifted"))
+        self.assertIn("drifted !", rendered)
+        self.assertNotIn("namedrifted", rendered)
+
+    def test_main_menu_number_key_syncs_highlight(self):
+        from nyxuri.tui import flow
+        from nyxuri.tui.app import NyxuriApp, PointerList
+
+        seen = []
+        patched_menu = tuple(
+            (g, tuple((k, (lambda s, a=a: seen.append(a)) if a is flow.forms else a) for k, a in e))
+            for g, e in flow.MENU
+        )
+
+        async def drive():
+            app = NyxuriApp()
+            with patch.object(flow, "MENU", patched_menu):
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause()
+                    await pilot.press("2")
+                    for _ in range(20):
+                        await pilot.pause(0.02)
+                        if not app._menu_screen.busy:
+                            break
+                    pl = app._menu_screen.query_one(PointerList)
+                    return pl.highlighted, app._menu_screen.index_of.index(1)
+
+        highlighted, expected = asyncio.run(drive())
+        self.assertEqual(seen, [flow.forms])
+        self.assertEqual(highlighted, expected)
+
 
 if __name__ == "__main__":
     unittest.main()

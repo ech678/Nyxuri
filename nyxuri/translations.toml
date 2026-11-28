@@ -1560,8 +1560,8 @@ zh = "{0} 个插件（校验中…）"
 en = "{0} plugins (auditing…)"
 
 [tui_workshop_hint]
-zh = "↑↓ 选择 · ⏎ 切换 · o 启用 · f 停用 · d 详情 · r 刷新 · esc 返回"
-en = "↑↓ select · ⏎ toggle · o on · f off · d info · r refresh · esc back"
+zh = "↑↓ · o 启用 · f 停用 · u 形态 · d 详情 · r 刷新 · esc"
+en = "↑↓ · o on · f off · u form · d info · r refresh · esc"
 
 [tui_detail_packages]
 zh = "包 {0}"
@@ -1600,8 +1600,8 @@ zh = "↑↓ 选择 · ⏎ 进入 · esc 退出"
 en = "↑↓ select · ⏎ open · esc quit"
 
 [tui_check_hint]
-zh = "↑↓ 选择 · space 勾选 · a 全选 · n 清空 · ⏎ 确认 · esc 返回"
-en = "↑↓ select · space toggle · a all · n none · ⏎ confirm · esc back"
+zh = "↑↓ · space 勾选 · a/n 全/空 · ⏎ 确认 · esc"
+en = "↑↓ · space toggle · a/n all/none · ⏎ ok · esc"
 
 [tui_text_hint]
 zh = "⏎ 确认 · esc 返回"
@@ -2042,3 +2042,67 @@ en = "Searching packages…"
 [tui_loading_installed]
 zh = "正在读取已安装包…"
 en = "Loading installed packages…"
+
+[tui_task_done_short_hint]
+zh = "⏎ / esc 返回"
+en = "⏎ / esc back"
+
+[tui_sudo_verifying]
+zh = "正在验证密码…"
+en = "Verifying password…"
+
+[tui_sudo_aborted]
+zh = "sudo 提权已取消或失败"
+en = "sudo authentication cancelled or failed"
+
+[tui_text_empty]
+zh = "内容不能为空"
+en = "Input cannot be empty"
+
+[tui_detail_privilege]
+zh = "需 root"
+en = "root"
+
+[tui_add_off_hint]
+zh = "已装好（默认停用）；可在「插件工坊」启用"
+en = "Installed disabled; enable in Plugin workshop"
+
+[tui_update_disabled_hint]
+zh = "已更新（当前停用）；可在「插件工坊」启用"
+en = "Updated (disabled); enable in Plugin workshop"
+
+[tui_audit_drifted_hint]
+zh = "[!] Drifted = 存在你的改动，更新会原样保留"
+en = "[!] Drifted = your changes are present; updates keep them"
+
+[tui_audit_ghost_hint]
+zh = "[✗] Ghost = 未登记但目录存在；可在「插件工坊」启用收编"
+en = "[✗] Ghost = untracked live dir; enable in Plugin workshop to adopt"
+
+[tui_forms_edit_apply]
+zh = "已关闭编辑器。立即应用对 {0} / {1} 的修改？"
+en = "Editor closed. Apply edits to {0} / {1} now?"
+
+[tui_self_update_uptodate]
+zh = "当前已是最新版本"
+en = "Already up to date"
+
+[tui_filter_placeholder]
+zh = "输入关键词过滤…"
+en = "Type to filter…"
+
+[tui_pkg_found]
+zh = "{0}：找到 {1} 个包（/ 过滤）"
+en = "{0}: {1} found (/ filter)"
+
+[tui_pkg_installed_count]
+zh = "已安装（{0} 个，/ 过滤）"
+en = "Installed ({0}, / filter)"
+
+[tui_pkg_aur_warn]
+zh = "AUR 查询失败：{0}"
+en = "AUR search failed: {0}"
+
+[tui_pkg_none_filtered]
+zh = "没有匹配过滤条件的项目"
+en = "No items match the filter"

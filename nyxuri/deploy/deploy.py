@@ -293,7 +293,17 @@ def run_user_hooks() -> List[str]:
         key=lambda path: path.name,
     )
     for hook in hooks:
-        result = timed_run(["bash", str(hook)], USER_HOOK_TIMEOUT, check=False)
+        if not ask.owns_tty():
+            result = timed_run(
+                ["bash", str(hook)], USER_HOOK_TIMEOUT, check=False, capture_output=True, text=True
+            )
+            if result is not None:
+                if result.stdout:
+                    sys.stdout.write(result.stdout)
+                if result.stderr:
+                    sys.stderr.write(result.stderr)
+        else:
+            result = timed_run(["bash", str(hook)], USER_HOOK_TIMEOUT, check=False)
         if result is None:
             log_msg("WARN", f"User deploy hook {hook.name} timed out after {USER_HOOK_TIMEOUT}s")
             diagnostic = msg("user_hook_timeout", hook.name, USER_HOOK_TIMEOUT)

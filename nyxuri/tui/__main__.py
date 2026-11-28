@@ -5,7 +5,7 @@ import sys
 
 
 def _main() -> int:
-    from nyxuri.system.env import acquire_lock, get_env, init_logger
+    from nyxuri.system.env import acquire_lock, ensure_nyxuri_symlink, get_env, init_logger
     from nyxuri.system.i18n import msg
 
     if os.geteuid() == 0:
@@ -22,8 +22,15 @@ def _main() -> int:
     acquire_lock()
     init_logger()
     get_env()
+    try:
+        from nyxuri.deploy.atomic import recover_interrupted_swaps
+
+        recover_interrupted_swaps()
+    except Exception:
+        pass
     from nyxuri.system import shell as bridge
     bridge.wire()
+    ensure_nyxuri_symlink()
     from nyxuri.tui import main
     return main()
 
