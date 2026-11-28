@@ -20,6 +20,7 @@ Runtime plugins declare payload-less existence (living area absent, no vault):
 import hashlib
 import os
 import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
@@ -634,6 +635,25 @@ def _run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> boo
     try:
         # Hooks own their runtime (network fetches, schema compilers) — no
         # timeout here; the hook itself is the declared plugin boundary.
+        # When stdout is captured by a TUI, stream hook output through
+        # sys.stdout so raw fd 1/2 writes never corrupt the terminal screen.
+        if sys.stdout is not sys.__stdout__:
+            proc = subprocess.Popen(
+                [str(script)],
+                env=hook_env,
+                cwd=str(script.parent.parent),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+                bufsize=1,
+            )
+            if proc.stdout is not None:
+                for line in proc.stdout:
+                    sys.stdout.write(line)
+                proc.stdout.close()
+            return proc.wait() == 0
         result = subprocess.run(
             [str(script)], env=hook_env, cwd=str(script.parent.parent), check=False
         )
@@ -846,12 +866,13 @@ def audit_plugins(plugin_id: Optional[str] = None) -> Dict[str, str]:
     living files. Never-switched white plugins are absent from the report.
     """
     known = catalog.plugin_ids()
+    plugins_map = store.all_plugins()
     if plugin_id is not None:
-        if plugin_id not in known and plugin_id not in store.all_plugins():
+        if plugin_id not in known and plugin_id not in plugins_map:
             raise KeyError(f"unknown plugin: {plugin_id}")
         candidates = [plugin_id]
     else:
-        candidates = sorted(set(known) | set(store.all_plugins()))
+        candidates = sorted(set(known) | set(plugins_map))
     report: Dict[str, str] = {}
     for uid in candidates:
         if catalog.plugin_dir(uid) is None:
@@ -865,7 +886,7 @@ def audit_plugins(plugin_id: Optional[str] = None) -> Dict[str, str]:
             log_msg("WARN", f"audit: skipping unloadable plugin {uid}: {exc}")
             report[uid] = STATE_GHOST
             continue
-        rec = store.get_plugin(uid)
+        rec = plugins_map.get(uid)
         if _is_runtime(manifest) or _is_declaration_only(manifest):
             # Nothing on disk belongs to a runtime or declaration-only unit —
             # the state record is the whole existence, so there is nothing

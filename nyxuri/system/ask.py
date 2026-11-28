@@ -7,6 +7,7 @@ is active answers. The default backend is the line-mode terminal base
 `set_backend()`. Pure standard library.
 """
 
+import contextlib
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -103,6 +104,15 @@ class LineBackend:
     def run(self, argv: List[str], timeout: int) -> subprocess.CompletedProcess:
         return subprocess.run(argv, check=False, capture_output=False, text=True, timeout=timeout)
 
+    def owns_tty(self) -> bool:
+        return True
+
+    def suspend(self):
+        return contextlib.nullcontext()
+
+    def ensure_sudo(self) -> bool:
+        return True
+
 
 _BACKEND: Any = None
 
@@ -185,3 +195,18 @@ def next_steps(render_body: Callable[[], None]) -> None:
 def run_command(argv: List[str], timeout: int) -> subprocess.CompletedProcess:
     """Run an external program in front of the user (pacman, AUR helpers, flatpak)."""
     return get_backend().run(argv, timeout)
+
+
+def owns_tty() -> bool:
+    """Whether engine code directly owns stdin/termios (False when a TUI manages it)."""
+    return get_backend().owns_tty()
+
+
+def suspend():
+    """Temporarily yield terminal control to an interactive child ($EDITOR, sudo -v, pager)."""
+    return get_backend().suspend()
+
+
+def ensure_sudo() -> bool:
+    """Verify sudo credentials on the active backend (TUI password modal or CLI)."""
+    return get_backend().ensure_sudo()

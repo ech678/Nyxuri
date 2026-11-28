@@ -1,9 +1,4 @@
-"""The record: what already happened, written as plain terminal text.
-
-Pure standard library. Runs between two inline Textual runs, so sudo,
-pacman and $EDITOR can own the terminal in the gaps. The column math here
-must stay identical to nyxuri.tcss (Screen padding 0 1, #column width 72).
-"""
+"""Formatting and sanitization helpers for TUI task logs and exit records."""
 
 import re
 import shutil
@@ -15,9 +10,11 @@ from nyxuri.system.width import truncate_display
 
 COLUMN = 72
 
-# Cursor homing / screen and line clears from the line-mode base: the record
-# only ever grows downward, so they are dropped on the way through.
+# Cursor homing / screen and line clears from the line-mode base: the TUI log
+# only ever grows downward, so terminal-control escapes are stripped.
 _SCREEN_CONTROL = re.compile(r"\x1b\[(?:H|J|2J|K|2K|\?25[hl])|\r(?!\n)")
+_CLI_PREFIX = re.compile(r"^(\s*(?:\x1b\[[0-9;]*m)*)::\s+")
+_CLI_BRACKET_MARK = re.compile(r"\[(✓|✗|!|·)\]")
 
 DIM = "\033[90m"
 RESET = "\033[0m"
@@ -26,6 +23,16 @@ MARKS = {
     "fail": "\033[31m✗\033[0m",
     "warn": "\033[33m!\033[0m",
 }
+
+
+def sanitize_line(line: str) -> str:
+    """Turn legacy CLI output lines into clean TUI-native symbols."""
+    cleaned = _SCREEN_CONTROL.sub("", line).rstrip()
+    if not cleaned:
+        return ""
+    cleaned = _CLI_PREFIX.sub(r"\1● ", cleaned)
+    cleaned = _CLI_BRACKET_MARK.sub(r"\1", cleaned)
+    return cleaned
 
 
 def column(width: int) -> tuple:

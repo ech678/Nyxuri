@@ -1,17 +1,27 @@
-"""The Textual answer to nyxuri.system.ask: one inline run per engine question.
+"""The Textual answer to nyxuri.system.ask: centered modals & in-TUI task output.
 
-Engine code always runs between two inline runs, so the terminal is free
-when a question arrives; each answer is its own short run, and the decision
-is written into the record afterwards. Ctrl+C answers the safe way (no /
-cancel) and marks the session so the flow exits 130 once the engine returns.
+Engine code runs inside a TaskScreen worker thread while NyxuriApp remains active
+on the main thread. Questions raised on the ask seam push centered ModalScreens
+on top of the active screen; external interactive programs ($EDITOR, sudo -v,
+pagers) briefly suspend the app cleanly and resume right back into the TUI.
 """
 
+import contextlib
 import subprocess
 from typing import List, Optional
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import ANSI_ESCAPE_RE
-from nyxuri.tui.app import CANCEL, Checklist, Choose, Confirm, Tail, TextPrompt, plain
+from nyxuri.tui.app import (
+    CANCEL,
+    ChecklistScreen,
+    ChooseScreen,
+    ConfirmScreen,
+    PasswordPromptScreen,
+    TAIL_LINES,
+    TextPromptScreen,
+    plain,
+)
 from nyxuri.tui.record import Record
 
 UNATTENDED = ("--noconfirm", "--no-confirm", "--noninteractive")
@@ -23,19 +33,43 @@ def _label(text: str) -> str:
 
 
 class TuiBackend:
-    def __init__(self, record: Record):
-        self.record = record
+    def __init__(self, record: Optional[Record] = None, app=None):
+        self.app = app
+        self.record = record or Record()
+        self.active_task = None
         self.cancelled = False
         self.sudo_ready = False
 
-    def _answer(self, app):
-        answer = app.run_inline()
+    def _answer(self, screen_factory):
+        if self.app is None:
+            return None
+        answer = self.app.push_and_wait(screen_factory)
         if answer == CANCEL:
             self.cancelled = True
         return answer
 
     def interactive(self) -> bool:
         return True
+
+    def owns_tty(self) -> bool:
+        return False
+
+    def suspend(self):
+        if self.app is None:
+            return contextlib.nullcontext()
+        return self.app.suspend_from_worker()
+
+    def _log_line(self, line: str) -> None:
+        if self.active_task is not None:
+            self.active_task.post_line(line)
+        else:
+            self.record.line(line)
+
+    def _log_result(self, kind: Optional[str], text: str) -> None:
+        if self.active_task is not None:
+            self.active_task.post_result(kind, text)
+        else:
+            self.record.result(kind, text)
 
     def confirm(self, prompt_key: str, default: str, destructive: bool) -> bool:
         question = plain(msg(prompt_key))
@@ -44,65 +78,156 @@ class TuiBackend:
         else:
             choices, yes = [msg("tui_choice_yes"), msg("tui_choice_no")], 0
             focus = 0 if default.lower().startswith("y") else 1
-        answer = self._answer(Confirm([question], choices, focus))
+        answer = self._answer(lambda: ConfirmScreen([question], choices, focus))
         agreed = answer == yes
-        self.record.line(f"? {question}")
-        self.record.result(None, choices[answer] if isinstance(answer, int) else msg("tui_cancelled"))
+        self._log_line(f"? {question}")
+        self._log_result(None, choices[answer] if isinstance(answer, int) else msg("tui_cancelled"))
         return agreed
 
     def select(self, menu, initial_focus: int) -> int:
         items = [(_label(i.label), plain(i.group_header) if i.group_header else None) for i in menu.items]
-        answer = self._answer(Choose(plain(msg(menu.title_key)), items, initial_focus))
+        answer = self._answer(lambda: ChooseScreen(plain(msg(menu.title_key)), items, initial_focus))
         last = len(menu.items) - 1
         return answer if isinstance(answer, int) else last
 
     def checklist(self, chk, accept_defaults: bool) -> Optional[List[str]]:
         if not any(not e.is_separator for e in chk.entries):
             return []
-        answer = self._answer(Checklist(plain(msg(chk.title_key)), chk.entries))
+        answer = self._answer(lambda: ChecklistScreen(plain(msg(chk.title_key)), chk.entries))
         return answer if isinstance(answer, list) else None
 
     def text(self, prompt_key: str) -> Optional[str]:
-        answer = self._answer(TextPrompt(plain(msg(prompt_key))))
+        answer = self._answer(lambda: TextPromptScreen(plain(msg(prompt_key))))
         return answer.strip() if isinstance(answer, str) and answer != CANCEL else None
 
     def pause(self, message: Optional[str]) -> None:
-        """The record stays in history; there is nothing to hold."""
+        """Keep the TaskScreen open so the user can read the output inside the TUI."""
+        if self.active_task is not None:
+            self.active_task.hold_open = True
 
     def drain(self) -> None:
         """Textual reads its own keys; nothing stale is left behind."""
 
     def banner(self) -> None:
-        """The wordmark belongs to the main menu's activity area only."""
+        """The wordmark belongs to the main menu only."""
 
     def next_steps(self, render_body) -> None:
+        if self.active_task is not None:
+            self.active_task.hold_open = True
         render_body()
 
-    def _sudo(self) -> bool:
+    def _probe_sudo(self) -> bool:
+        try:
+            return (
+                subprocess.run(
+                    ["sudo", "-n", "/bin/sh", "-c", ":"],
+                    check=False,
+                    capture_output=True,
+                ).returncode
+                == 0
+            )
+        except OSError:
+            return False
+
+    def _verify_sudo_password(self, password: str) -> bool:
+        try:
+            res = subprocess.run(
+                ["sudo", "-S", "-p", "", "-v"],
+                input=password + "\n",
+                text=True,
+                capture_output=True,
+                check=False,
+                timeout=15,
+            )
+            return res.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+
+    def ensure_sudo(self) -> bool:
+        """Verify sudo inside the TUI using a centered password modal when needed."""
         if self.sudo_ready:
             return True
-        self.record.line(msg("tui_sudo_once"))
-        ok = subprocess.run(["sudo", "-v"], check=False).returncode == 0
-        self.sudo_ready = ok
-        return ok
+        if self._probe_sudo():
+            self.sudo_ready = True
+            return True
+        if self.app is None:
+            return False
+        ok = self._answer(lambda: PasswordPromptScreen(self._verify_sudo_password))
+        self.sudo_ready = bool(ok is True)
+        return self.sudo_ready
 
     def run(self, argv: List[str], timeout: int) -> subprocess.CompletedProcess:
-        """Unattended package commands get a log tail; anything else owns the terminal."""
+        """Stream unattended package installs in the task box; suspend for interactive tools."""
         if not any(flag in argv for flag in UNATTENDED) or argv[0] not in (*NEEDS_SUDO, "flatpak"):
-            return subprocess.run(argv, check=False, text=True, timeout=timeout)
-        if argv[0] in NEEDS_SUDO and not self._sudo():
+            with self.suspend():
+                return subprocess.run(argv, check=False, text=True, timeout=timeout)
+        if argv[0] in NEEDS_SUDO and not self.ensure_sudo():
             return subprocess.CompletedProcess(argv, 1)
         shown = argv[1:] if argv[0] == "sudo" else argv
         run_argv = ["sudo", "-n", *argv[1:]] if argv[0] == "sudo" else argv
-        answer = self._answer(Tail(" ".join(shown), run_argv, timeout))
-        if answer == CANCEL:
-            self.record.result("fail", msg("tui_cancelled"))
+        title = " ".join(shown)
+        code, tail = self._stream_tail(title, run_argv, timeout)
+        if code == 130 and self.cancelled:
+            self._log_result("fail", msg("tui_cancelled"))
             return subprocess.CompletedProcess(argv, 130)
-        code, tail = answer
         if code:
-            self.record.result("fail", msg("tui_tail_failed", " ".join(shown), code))
-            for line in tail[-8:]:
-                self.record.line(f"    {line}")
+            self._log_result("fail", msg("tui_tail_failed", title, code))
+            for line in tail[-TAIL_LINES:]:
+                self._log_line(f"    {line}")
         else:
-            self.record.result("ok", " ".join(shown))
+            self._log_result("ok", title)
         return subprocess.CompletedProcess(argv, code)
+
+    def _stream_tail(self, title: str, argv: List[str], timeout: int) -> tuple[int, List[str]]:
+        import threading
+
+        tail: List[str] = []
+        try:
+            proc = subprocess.Popen(
+                argv,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+                bufsize=1,
+            )
+        except OSError as exc:
+            return 127, [str(exc)]
+
+        task = self.active_task
+        if task is not None:
+            task.active_proc = proc
+            task.post_tail(title, tail)
+
+        timed_out: List[bool] = []
+
+        def expire() -> None:
+            timed_out.append(True)
+            proc.kill()
+
+        timer = threading.Timer(timeout, expire)
+        timer.start()
+        try:
+            if proc.stdout is not None:
+                for raw in proc.stdout:
+                    line = ANSI_ESCAPE_RE.sub("", raw.rstrip("\n").split("\r")[-1]).rstrip()
+                    if line:
+                        tail = (tail + [line])[-20:]
+                        if task is not None:
+                            task.post_tail(title, tail)
+            code = proc.wait()
+        finally:
+            timer.cancel()
+            if proc.stdout is not None:
+                proc.stdout.close()
+            if task is not None:
+                task.active_proc = None
+                task.post_clear_tail()
+
+        if task is not None and task.cancelled:
+            self.cancelled = True
+            return 130, tail
+        if timed_out:
+            code = 124
+        return (128 - code if code < 0 else code), tail

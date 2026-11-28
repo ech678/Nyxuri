@@ -1531,10 +1531,6 @@ en = "TUI can't start: python-textual is missing ({0}). Install it with sudo pac
 zh = "已取消"
 en = "cancelled"
 
-[tui_skipped]
-zh = "没动"
-en = "left as is"
-
 [tui_confirm_hint]
 zh = "↑↓ 选择 · ⏎ 确认 · esc 返回"
 en = "↑↓ select · ⏎ confirm · esc back"
@@ -1559,9 +1555,13 @@ en = "Plugin workshop"
 zh = "{0} 个插件，{1} 个偏离"
 en = "{0} plugins, {1} off baseline"
 
+[tui_workshop_auditing]
+zh = "{0} 个插件（校验中…）"
+en = "{0} plugins (auditing…)"
+
 [tui_workshop_hint]
-zh = "↑↓ 选择 · ⏎ 切换 · o 启用 · f 停用 · esc 返回"
-en = "↑↓ select · ⏎ toggle · o on · f off · esc back"
+zh = "↑↓ 选择 · ⏎ 切换 · o 启用 · f 停用 · d 详情 · r 刷新 · esc 返回"
+en = "↑↓ select · ⏎ toggle · o on · f off · d info · r refresh · esc back"
 
 [tui_detail_packages]
 zh = "包 {0}"
@@ -1635,9 +1635,21 @@ en = "done"
 zh = "没成功，原因见上面"
 en = "failed, see above"
 
-[tui_sudo_once]
-zh = "下面要用 sudo，先验证一次："
-en = "sudo is needed next; verify once:"
+[tui_sudo_title]
+zh = "sudo 提权验证"
+en = "sudo authentication"
+
+[tui_sudo_prompt]
+zh = "请输入 sudo 密码："
+en = "Enter your sudo password:"
+
+[tui_sudo_wrong]
+zh = "密码错误，请重试（剩余 {0} 次）"
+en = "Incorrect password, try again ({0} left)"
+
+[tui_password_hint]
+zh = "⏎ 确认 · esc 取消"
+en = "⏎ confirm · esc cancel"
 
 [tui_tail_failed]
 zh = "{0} 退出码 {1}"
@@ -2014,3 +2026,19 @@ en = "Pick what to remove"
 [tui_uninstall_purge]
 zh = "全部清除（不留存档）"
 en = "Purge everything (no archive)"
+
+[tui_task_done_hint]
+zh = "↑↓ 滚动 · ⏎ / esc 返回"
+en = "↑↓ scroll · ⏎ / esc back"
+
+[tui_loading_deps]
+zh = "正在检查依赖…"
+en = "Checking dependencies…"
+
+[tui_loading_pkg]
+zh = "正在搜索软件包…"
+en = "Searching packages…"
+
+[tui_loading_installed]
+zh = "正在读取已安装包…"
+en = "Loading installed packages…"

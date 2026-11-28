@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from nyxuri.system import ask
 from nyxuri.system.env import STORAGE_NAME, Colors, get_env, is_safe_leaf_name, log_msg, safe_child, timed_run
 from nyxuri.system.i18n import msg
 
@@ -917,11 +918,12 @@ def edit_form(app: str, name: str) -> bool:
                 print(msg("preset_edit_notty", env.forms_dir / app / name))
                 return False
             editor = os.environ.get("EDITOR") or os.environ.get("VISUAL") or "nano"
-            subprocess.run(
-                [editor, f"/proc/self/fd/{target_fd}"],
-                check=False,
-                pass_fds=(target_fd,),
-            )
+            with ask.suspend():
+                subprocess.run(
+                    [editor, f"/proc/self/fd/{target_fd}"],
+                    check=False,
+                    pass_fds=(target_fd,),
+                )
     except OSError:
         print(msg("preset_not_found", app, name))
         return False

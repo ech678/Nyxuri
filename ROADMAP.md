@@ -21,7 +21,7 @@
 | D卷 | 设计统一：契约基石 → bar 快修 → SystemIcons QS 化 → 自定义引擎（D4a–D4h）→ 跨表面统一与联动（D5） | 进行中 |
 | T4 | Shell 可控性与透明化（开工时立细则） | 待开始 |
 | T5 | 多合成器解耦（门禁触发型） | 待开始 |
-| T2 | TUI Textual inline 重写：美学定稿 → inline 实测 → 引擎/界面接缝 → 逐屏 → 旧界面退役 → 实机验收 | 进行中 |
+| T2 | TUI Textual 重写：美学定稿 → 实测 → 引擎/界面接缝 → 全动词与单实例居中重构 → 旧界面退役 → 实机验收 | 进行中 |
 
 ### T4 Shell 可控性与透明化（立项三件套）
 
@@ -38,10 +38,10 @@ S0 的 niri 适配层（`CompositorDriver` + `NiriDriver` 单文件方言）已�
 第三个合成器接入前收编残余字面量（债务登记见
 [delayed-decisions](llms-wiki/delayed-decisions.md)）。
 
-### T2 TUI Textual inline 重写
+### T2 TUI Textual 重写
 
-从零重写，形态参照 Claude Code / Codex CLI 的“记录 + 活动区”（原地展开，退出后历史还在），
-版式参照 Omarchy 安装器的居中栏。
+以单一常驻 Textual `NyxuriApp`（`inline=False, mouse=False`）承载全栈交互与任务执行，
+版式参照 Omarchy 安装器的水平与垂直居中栏（`align: center middle`），外部交互工具（`sudo -v` / `$EDITOR` / `less`）经 `ask.suspend()` 挂起恢复，杜绝 TUI 退回裸 CLI 割裂体验。
 `archive/t2-textual-market` 与 `refactor/t2-tui-pytermgui` 两条分支放弃，代码不沿用。
 视觉契约见 [tui-design-system](llms-wiki/tui-design-system.md)，交互原则见
 [tui-charter](llms-wiki/tui-charter.md)。
@@ -63,30 +63,26 @@ S0 的 niri 适配层（`CompositorDriver` + `NiriDriver` 单文件方言）已�
 
 | 设计需求 | Textual 能力 | 出处 |
 | --- | --- | --- |
-| 原地展开 | `App.run(inline=True)` | [Style Inline Apps](https://textual.textualize.io/how-to/style-inline-apps/) |
-| 退出后历史还在 | `run(inline_no_clear=True)` | [App Basics](https://textual.textualize.io/guide/app/)；`app.py` `run_async` 参数 |
+| 单实例居中全屏 | `App.run(inline=False, mouse=False)` + `Screen` / `ModalScreen` | [App Basics](https://textual.textualize.io/guide/app/)；[Screens](https://textual.textualize.io/guide/screens/) |
+| 外部交互挂起 | `App.suspend()`（经 `ask.suspend()` 封装） | `app.py` `App.suspend` |
 | 鼠标不追踪 | `run(mouse=False)` | `App.run` 签名 |
-| 去掉顶部空行 | `INLINE_PADDING = 0` | Style Inline Apps |
-| inline 专属样式 | `:inline` 伪类；`Screen:inline` 默认带上下 `tall` 边框，需覆盖为 `none` | Style Inline Apps；`screen.py` 默认 CSS |
 | 跟随终端 16 色 | `ansi_color=True` + `ansi_*` 颜色；`register_theme()` 注册自有主题 | [Themes](https://textual.textualize.io/guide/design/) |
 | 强调色 = magenta | 内置 `ansi-dark` 的 accent 是 `ansi_green`，不合用；自有主题以 `ansi-dark` 为底，`accent` / `primary` 改 `ansi_magenta` | `theme.py` `BUILTIN_THEMES` |
-| 居中栏 | `Screen { align: center top; }` + 容器 `width: 72; max-width: 100%` | [Center things](https://textual.textualize.io/how-to/center-things/)；[Align](https://textual.textualize.io/styles/align/)、[Max-width](https://textual.textualize.io/styles/max_width/) |
+| 水平与垂直居中栏 | `Screen, ModalScreen { align: center middle; }` + `#column { width: 72; max-width: 100%; }` | [Center things](https://textual.textualize.io/how-to/center-things/)；[Align](https://textual.textualize.io/styles/align/)、[Max-width](https://textual.textualize.io/styles/max_width/) |
 | 单选 / 菜单 | `OptionList` | [OptionList](https://textual.textualize.io/widgets/option_list/) |
-| 多选 / 勾选 | `SelectionList` | [SelectionList](https://textual.textualize.io/widgets/selection_list/) |
+| 多选 / 勾选 | `OptionList`（`◉`/`◯`） | [OptionList](https://textual.textualize.io/widgets/option_list/) |
 | 输入 | `Input` | [Input](https://textual.textualize.io/widgets/input/) |
-| 装包日志尾 | `Log` | [Log](https://textual.textualize.io/widgets/log/) |
-| spinner | `LoadingIndicator` | [LoadingIndicator](https://textual.textualize.io/widgets/loading_indicator/) |
-| 文本 / 详情行 | `Static` / `Label` | [Static](https://textual.textualize.io/widgets/static/) |
-| 引擎调用不卡界面 | `run_worker()` / `@work(thread=True)` | [Workers](https://textual.textualize.io/guide/workers/) |
+| 任务输出与日志尾 | `RichLog` + 底部 8 行尾 | [RichLog](https://textual.textualize.io/widgets/rich_log/) |
+| spinner | 帧动画 `Static` | [Timers](https://textual.textualize.io/guide/actions/) |
+| 文本 / 详情行 | `Static` | [Static](https://textual.textualize.io/widgets/static/) |
+| 引擎调用不卡界面 | `run_worker(..., thread=True)` + `call_from_thread` | [Workers](https://textual.textualize.io/guide/workers/) |
 | 键位 | `BINDINGS` / actions | [Input](https://textual.textualize.io/guide/input/)、[Actions](https://textual.textualize.io/guide/actions/) |
-| 结束并返回结果 | `App.exit(result, return_code, message)` | `App.exit` |
+| 结束并返回结果 | `App.exit(result)` / `Screen.dismiss(result)` | `app.py` / `screen.py` |
 | 测试 | `run_test()` + `Pilot` | [Testing](https://textual.textualize.io/guide/testing/) |
 
-**已知限制（源码核实）**
+**实现说明（源码核实）**
 
-- `App.suspend()` 在 inline 模式不可用：`LinuxInlineDriver` 沿用基类 `can_suspend = False`，
-  调用抛 `SuspendNotSupported`。所以 sudo / pacman / `$EDITOR` 只能放在两次 inline 运行之间，
-  不能在一次运行里挂起。
+- 原 M1 曾试行 `inline=True`（结论留档如下），实机反馈出现“有时不竖直居中”与“退出后倾泻裸 CLI 再重绘割裂感”及反复重启延迟，现已演进为单实例常驻 `NyxuriApp(inline=False)` + `TaskScreen` 内收任务输出 + `App.suspend()` 挂起外部交互工具。
 - 内置 `Header` / `Footer` 和默认主题都不用，样式只写在 `nyxuri.tcss`。
 
 **待实测（文档没写，M1 出结论前不当成事实）**

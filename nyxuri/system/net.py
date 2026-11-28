@@ -16,7 +16,7 @@ from typing import Any, List, Optional, Tuple
 
 from nyxuri.system.env import Colors, RAW_MIRROR_TEMPLATES, get_env, log_msg, register_temp_path, timed_run
 from nyxuri.system.i18n import msg
-from nyxuri.system.ask import prompt_confirm
+from nyxuri.system.ask import owns_tty, prompt_confirm
 
 _GIT_NET = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15", "-c", "http.connectTimeout=10", "-c", "http.timeout=20"]
 
@@ -31,11 +31,12 @@ def _run_cancellable_process(
     command: List[str], capture_stdout: bool = False, show_output: bool = False, **kwargs: Any
 ) -> _ProcessAttempt:
     """Run a process while allowing Esc/Ctrl+C to cancel only this attempt."""
-    if not sys.stdin.isatty():
+    if not sys.stdin.isatty() or not owns_tty():
+        redirect_output = show_output and not owns_tty() and not capture_stdout
         process = subprocess.Popen(
             command,
-            stdout=subprocess.PIPE if capture_stdout else (None if show_output else subprocess.DEVNULL),
-            stderr=None if show_output else subprocess.DEVNULL,
+            stdout=subprocess.PIPE if (capture_stdout or redirect_output) else (None if show_output else subprocess.DEVNULL),
+            stderr=subprocess.STDOUT if redirect_output else (None if show_output else subprocess.DEVNULL),
             text=True,
             **kwargs,
         )
@@ -45,6 +46,9 @@ def _run_cancellable_process(
             process.kill()
             process.wait(timeout=5)
             return _ProcessAttempt(-1, "")
+        if redirect_output and stdout:
+            sys.stdout.write(stdout)
+            sys.stdout.flush()
         return _ProcessAttempt(process.returncode, stdout or "")
 
     process = subprocess.Popen(
@@ -86,7 +90,7 @@ def _run_cancellable_process(
 
 def _with_git_progress(command: List[str]) -> Tuple[List[str], bool]:
     """Force native Git progress only when stderr is attached to a terminal."""
-    show_progress = sys.stderr.isatty()
+    show_progress = sys.stderr.isatty() and owns_tty()
     if not show_progress:
         return command, False
     # Locate the git subcommand (first positional token after git and its

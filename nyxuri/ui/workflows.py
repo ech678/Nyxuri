@@ -24,6 +24,7 @@ from nyxuri.deploy.deploy import (
 from nyxuri.system.pkg import get_missing_deps, install_selected_deps, plugin_package_installer
 from nyxuri.deploy import catalog, engine
 from nyxuri.system.i18n import msg
+from nyxuri.system import ask
 from nyxuri.system.ask import Menu, MenuItem, prompt_confirm
 from nyxuri.ui.tui import format_steps
 from nyxuri.ui.menus import run_master_component_menu
@@ -50,17 +51,24 @@ def _phase_preflight_check(
     if needs_sudo:
         sys.stdout.write(msg("preflight_sudo_prompt") + "\n")
         sys.stdout.flush()
-        try:
-            res = subprocess.run(["sudo", "-n", "/bin/sh", "-c", ":"], check=False)
+        if not ask.owns_tty():
+            if not ask.ensure_sudo():
+                print(msg("err_sudo_aborted"))
+                sys.exit(1)
+        else:
+            try:
+                res = subprocess.run(["sudo", "-n", "/bin/sh", "-c", ":"], check=False)
+                if res.returncode != 0:
+                    if sys.stdin.isatty():
+                        res = subprocess.run(["sudo", "-v"], check=False)
+                    else:
+                        res = subprocess.run(["sudo", "-n", "-v"], check=False)
+            except FileNotFoundError:
+                print(msg("err_sudo_missing"), file=sys.stderr)
+                sys.exit(1)
             if res.returncode != 0:
-                sudo_command = ["sudo", "-v"] if sys.stdin.isatty() else ["sudo", "-n", "-v"]
-                res = subprocess.run(sudo_command, check=False)
-        except FileNotFoundError:
-            print(msg("err_sudo_missing"), file=sys.stderr)
-            sys.exit(1)
-        if res.returncode != 0:
-            print(msg("err_sudo_aborted"))
-            sys.exit(1)
+                print(msg("err_sudo_aborted"))
+                sys.exit(1)
         log_msg("INFO", "Sudo access verified upfront during pre-flight.")
 
 
@@ -337,21 +345,22 @@ def offer_overwrite_upgrade(flag: str = "") -> bool:
             if src.exists() and dest.exists():
                 diff_cmds.append(["diff", "-urN", "--color=always", str(dest), str(src)])
         if diff_cmds:
-            if shutil.which("less"):
-                pager = subprocess.Popen(["less", "-R"], stdin=subprocess.PIPE, text=True)
-                for cmd in diff_cmds:
-                    if pager.poll() is not None:
-                        break
-                    subprocess.run(cmd, stdout=pager.stdin, stderr=subprocess.STDOUT, check=False)
-                if pager.stdin:
-                    try:
-                        pager.stdin.close()
-                    except (BrokenPipeError, OSError):
-                        pass
-                pager.wait()
-            else:
-                for cmd in diff_cmds:
-                    subprocess.run(cmd, check=False)
+            with ask.suspend():
+                if shutil.which("less"):
+                    pager = subprocess.Popen(["less", "-R"], stdin=subprocess.PIPE, text=True)
+                    for cmd in diff_cmds:
+                        if pager.poll() is not None:
+                            break
+                        subprocess.run(cmd, stdout=pager.stdin, stderr=subprocess.STDOUT, check=False)
+                    if pager.stdin:
+                        try:
+                            pager.stdin.close()
+                        except (BrokenPipeError, OSError):
+                            pass
+                    pager.wait()
+                else:
+                    for cmd in diff_cmds:
+                        subprocess.run(cmd, check=False)
     else:
         print(msg("log_config_deploy_skipped"))
     return True

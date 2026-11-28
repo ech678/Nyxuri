@@ -24,7 +24,8 @@ from nyxuri.deploy.forms import (
     save_form,
 )
 from nyxuri.deploy.deploy import wallpapers_pack_present
-from nyxuri.system.pkg import is_dep_installed, run_dep_menu_loop
+from nyxuri.system.pkg import DependencyProbe, is_dep_installed, run_dep_menu_loop
+_ORIG_IS_DEP_INSTALLED = is_dep_installed
 from nyxuri.system.doctor import generate_bug_report, run_doctor
 from nyxuri.state import (
     backup_configs,
@@ -41,12 +42,17 @@ from nyxuri.ui.tui import FormSwitcher, press_any_key
 
 def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Optional[dict]:
     """Interactive checklist for choosing configs, wallpapers, and backup behavior."""
+    manifests = dict(discover_manifest_apps())
     if is_update:
         items = discover_config_items()
     else:
-        manifests = dict(discover_manifest_apps())
         items = [name for name, m in manifests.items() if not m.is_merge and not m.is_runtime]
     entries: List[CheckboxEntry] = []
+    probe_installed = (
+        is_dep_installed
+        if is_dep_installed is not _ORIG_IS_DEP_INSTALLED
+        else DependencyProbe().installed
+    )
 
     wm_items = [i for i in items if i in COMPOSITORS]
     app_items = [i for i in items if i not in COMPOSITORS]
@@ -59,7 +65,7 @@ def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Op
         for wm in wm_items:
             label = msg("master_item_config", wm)
             is_running = (wm in desktop_env or desktop_env in wm) if desktop_env else False
-            is_inst = is_dep_installed(wm)
+            is_inst = probe_installed(wm)
             if is_running:
                 label = f"{label}  {msg('running')}"
             elif is_inst:
@@ -79,7 +85,6 @@ def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Op
     if app_items:
         entries.append(CheckboxEntry(key="sep_apps", label=msg("master_item_apps_section"), is_separator=True))
         optional_set = set(discover_optional_apps())
-        manifests = dict(discover_manifest_apps())
         for item in app_items:
             label = msg("master_item_config", item)
             checked = True
@@ -89,7 +94,7 @@ def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Op
                     # 已装判定用声明包名（仓库包优先，退 AUR；flatpak 另有通道）
                     probe = m.packages_repo[0] if m.packages_repo else (
                         m.packages_aur[0] if m.packages_aur else item)
-                    is_inst = is_dep_installed(probe)
+                    is_inst = probe_installed(probe)
                     label = f"{label}  {msg('installed') if is_inst else msg('missing')}"
                     if not is_inst:
                         checked = False

@@ -18,7 +18,7 @@ from pathlib import Path
 
 from nyxuri.system.env import CLI_CMD, Colors, PROJECT_NAME
 from nyxuri.system.i18n import text
-from nyxuri.system.ask import CheckboxEntry, CheckboxList, interactive, pause
+from nyxuri.system.ask import CheckboxEntry, CheckboxList, ensure_sudo, interactive, owns_tty, pause
 from nyxuri.system.width import display_width, pad_display
 
 VERSION = "4.1"
@@ -455,6 +455,11 @@ def _elevate(sudo_tasks):
         return False
     print()
     print(t("  提权以执行系统级清理…", "  Elevating for system cleanup..."))
+    if not owns_tty():
+        if ensure_sudo():
+            return True
+        warn(t("提权失败，系统级任务跳过", "elevation failed; system tasks skipped"))
+        return False
     try:
         rc = subprocess.run(["sudo", "-v"]).returncode
     except OSError as exc:

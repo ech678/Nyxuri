@@ -1,4 +1,4 @@
-"""T2 Textual TUI: isolation contract + pilot tests for the M1 surface."""
+"""T2 Textual TUI: isolation contract, centering, TaskScreen, backend, and flow tests."""
 
 import ast
 import asyncio
@@ -85,6 +85,13 @@ class TestRecordColumn(unittest.TestCase):
         self.assertEqual(lines[0], " " * 14 + "● 插件工坊")
         self.assertTrue(lines[1].startswith(" " * 16 + "└ "))
 
+    def test_sanitize_line_strips_cli_noise(self):
+        from nyxuri.tui.record import sanitize_line
+
+        self.assertEqual(sanitize_line("\033[H\033[J:: Changes to apply:"), "● Changes to apply:")
+        self.assertEqual(sanitize_line("  [✓] Configs: 10 installed"), "  ✓ Configs: 10 installed")
+        self.assertEqual(sanitize_line("  [·] niri: already enabled"), "  · niri: already enabled")
+
 
 class TestPilot(unittest.TestCase):
     def setUp(self):
@@ -92,8 +99,11 @@ class TestPilot(unittest.TestCase):
         self.env.__enter__()
         self.addCleanup(self.env.__exit__, None, None, None)
 
-    def _run(self, app, keys, size=(100, 30)):
+    def _run_screen(self, screen_factory, keys, size=(100, 36)):
+        from nyxuri.tui.app import NyxuriApp
+
         async def drive():
+            app = NyxuriApp(initial_screen_factory=screen_factory)
             async with app.run_test(size=size) as pilot:
                 await pilot.pause()
                 for key in keys:
@@ -103,96 +113,107 @@ class TestPilot(unittest.TestCase):
 
         return asyncio.run(drive())
 
-    def test_workshop_column_is_centered(self):
-        from nyxuri.tui.workshop import Workshop
+    def test_screens_are_horizontally_and_vertically_centered(self):
+        from nyxuri.tui.app import ChooseScreen, NyxuriApp
+        from nyxuri.tui.workshop import WorkshopScreen
 
-        async def drive():
-            app = Workshop()
-            async with app.run_test(size=(100, 30)) as pilot:
+        async def measure(factory, size=(100, 40)):
+            app = NyxuriApp(initial_screen_factory=factory)
+            async with app.run_test(size=size) as pilot:
                 await pilot.pause()
-                return app.query_one("#column").region
+                col = app.screen.query_one("#column").region
+                return col
 
-        region = asyncio.run(drive())
-        self.assertEqual((region.x, region.width), (14, 72))
+        for factory in (
+            lambda: ChooseScreen("Title", [("Item A", None), ("Item B", None)]),
+            lambda: WorkshopScreen(),
+        ):
+            col = asyncio.run(measure(factory, (100, 40)))
+            self.assertEqual((col.x, col.width), (14, 72))
+            self.assertGreater(col.y, 0)
+            bottom_gap = 40 - (col.y + col.height)
+            self.assertLessEqual(abs(col.y - bottom_gap), 2)
 
-    def test_wordmark_is_centered_and_redrawn_with_the_area(self):
-        from nyxuri.tui.app import WORDMARK
-        from nyxuri.tui.workshop import Workshop
+        async def measure_root(size=(100, 40)):
+            app = NyxuriApp()
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause()
+                return app.screen.query_one("#column").region
+
+        root_col = asyncio.run(measure_root((100, 40)))
+        self.assertEqual((root_col.x, root_col.width), (14, 72))
+        self.assertGreater(root_col.y, 0)
+        self.assertLessEqual(abs(root_col.y - (40 - (root_col.y + root_col.height))), 2)
+
+    def test_wordmark_responsive_breakpoints(self):
+        from nyxuri.tui.app import WORDMARK, NyxuriApp
+        from nyxuri.tui.workshop import WorkshopScreen
 
         art_width = len(WORDMARK.splitlines()[0])
 
         async def drive(size):
-            app = Workshop()
+            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen())
             async with app.run_test(size=size) as pilot:
                 await pilot.pause()
-                art = app.query_one("#wordmark-art")
-                return art.display, art.content_region, app.query_one("#column").region
+                art = app.screen.query_one("#wordmark-art")
+                return art.display, art.content_region, app.screen.query_one("#column").region
 
         shown, art, col = asyncio.run(drive((100, 40)))
         self.assertTrue(shown)
         pad_left = art.x - col.x + (art.width - art_width) // 2
         self.assertLessEqual(abs(pad_left - (col.width - art_width - pad_left)), 1)
-        for size in ((56, 40), (100, 18)):
+        for size in ((56, 40), (100, 22)):
             self.assertFalse(asyncio.run(drive(size))[0], size)
 
-    def test_workshop_switch_keys(self):
+    def test_workshop_switch_keys_and_detail_cache(self):
         from nyxuri.deploy import catalog
-        from nyxuri.tui.workshop import Workshop
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.workshop import WorkshopScreen
 
         ids = sorted(catalog.plugin_ids())
-        self.assertEqual(self._run(Workshop(), ["j", "o"]), ("on", ids[1]))
-        self.assertEqual(self._run(Workshop(), ["f"]), ("off", ids[0]))
-        self.assertEqual(self._run(Workshop(), ["enter"]), ("on", ids[0]))
+        cache = {}
+        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["j", "o"]), ("on", ids[1]))
+        self.assertIn("details", cache)
+        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["f"]), ("off", ids[0]))
+        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["d"]), ("doctor", ids[0]))
+        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["enter"]), ("on", ids[0]))
+
+        async def check_refresh():
+            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(cache={"audit": {ids[0]: "Synced"}}))
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause()
+                with patch("nyxuri.deploy.engine.audit_plugins", return_value={ids[0]: "Drifted"}) as audit:
+                    await pilot.press("r")
+                    await pilot.pause(0.1)
+                audit.assert_called_once()
+
+        asyncio.run(check_refresh())
 
     def test_escape_and_ctrl_c(self):
         from nyxuri.tui.app import CANCEL
-        from nyxuri.tui.workshop import Workshop
+        from nyxuri.tui.workshop import WorkshopScreen
 
-        self.assertIsNone(self._run(Workshop(), ["escape"]))
-        self.assertEqual(self._run(Workshop(), ["ctrl+c"]), CANCEL)
+        self.assertIsNone(self._run_screen(lambda: WorkshopScreen(), ["escape"]))
+        self.assertEqual(self._run_screen(lambda: WorkshopScreen(), ["ctrl+c"]), CANCEL)
 
     def test_destructive_confirm_defaults_to_cancel(self):
-        from nyxuri.tui.app import Confirm
+        from nyxuri.tui.app import ConfirmScreen
 
-        self.assertEqual(self._run(Confirm(["body"], ["取消", "停用"]), ["enter"]), 0)
-        self.assertEqual(self._run(Confirm(["body"], ["取消", "停用"]), ["2"]), 1)
-
-    def test_switch_off_cancel_never_touches_engine(self):
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
-
-        s = flow.Session(Record(io.StringIO()))
-        with patch.object(s, "confirm", return_value=0), \
-                patch("nyxuri.deploy.engine.plugin_off") as off:
-            flow._switch_off(s, "kitty")
-        off.assert_not_called()
-
-    def test_switch_on_reports_engine_steps(self):
-        from nyxuri.deploy.engine import Step
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
-
-        out = io.StringIO()
-        s = flow.Session(Record(out))
-        with patch("nyxuri.deploy.engine.missing_packages", return_value=[]), \
-                patch("nyxuri.deploy.engine.plugin_on", return_value=[Step("kitty", True, "enabled")]) as on:
-            flow._switch_on(s, "kitty")
-        self.assertEqual(on.call_args.args, ("kitty",))
-        self.assertIn("install_packages", on.call_args.kwargs)
-        self.assertIn("✓", out.getvalue())
+        self.assertEqual(self._run_screen(lambda: ConfirmScreen(["body"], ["取消", "停用"]), ["enter"]), 0)
+        self.assertEqual(self._run_screen(lambda: ConfirmScreen(["body"], ["取消", "停用"]), ["2"]), 1)
 
     def test_choose_skips_group_headers(self):
-        from nyxuri.tui.app import Choose
+        from nyxuri.tui.app import ChooseScreen
 
         items = [("a", "G1"), ("b", None), ("c", "G2")]
-        self.assertEqual(self._run(Choose("t", items), ["enter"]), 0)
-        self.assertEqual(self._run(Choose("t", items), ["down", "down", "enter"]), 2)
-        self.assertEqual(self._run(Choose("t", items), ["3"]), 2)
-        self.assertIsNone(self._run(Choose("t", items), ["escape"]))
+        self.assertEqual(self._run_screen(lambda: ChooseScreen("t", items), ["enter"]), 0)
+        self.assertEqual(self._run_screen(lambda: ChooseScreen("t", items), ["down", "down", "enter"]), 2)
+        self.assertEqual(self._run_screen(lambda: ChooseScreen("t", items), ["3"]), 2)
+        self.assertIsNone(self._run_screen(lambda: ChooseScreen("t", items), ["escape"]))
 
     def test_checklist_toggles_radio_and_all(self):
         from nyxuri.system.ask import CheckboxEntry
-        from nyxuri.tui.app import CANCEL, Checklist
+        from nyxuri.tui.app import CANCEL, ChecklistScreen
 
         def entries():
             return [
@@ -202,36 +223,132 @@ class TestPilot(unittest.TestCase):
                 CheckboxEntry("kitty", "kitty"),
             ]
 
-        self.assertEqual(self._run(Checklist("t", entries()), ["enter"]), ["niri"])
-        self.assertEqual(self._run(Checklist("t", entries()), ["down", "space", "enter"]), ["mango"])
-        self.assertEqual(self._run(Checklist("t", entries()), ["a", "enter"]), ["niri", "kitty"])
-        self.assertEqual(self._run(Checklist("t", entries()), ["3", "enter"]), ["niri", "kitty"])
-        self.assertIsNone(self._run(Checklist("t", entries()), ["escape"]))
-        self.assertEqual(self._run(Checklist("t", entries()), ["ctrl+c"]), CANCEL)
+        self.assertEqual(self._run_screen(lambda: ChecklistScreen("t", entries()), ["enter"]), ["niri"])
+        self.assertEqual(self._run_screen(lambda: ChecklistScreen("t", entries()), ["down", "space", "enter"]), ["mango"])
+        self.assertEqual(self._run_screen(lambda: ChecklistScreen("t", entries()), ["a", "enter"]), ["niri", "kitty"])
+        self.assertEqual(self._run_screen(lambda: ChecklistScreen("t", entries()), ["3", "enter"]), ["niri", "kitty"])
+        self.assertIsNone(self._run_screen(lambda: ChecklistScreen("t", entries()), ["escape"]))
+        self.assertEqual(self._run_screen(lambda: ChecklistScreen("t", entries()), ["ctrl+c"]), CANCEL)
 
     def test_text_prompt(self):
-        from nyxuri.tui.app import TextPrompt
+        from nyxuri.tui.app import TextPromptScreen
 
-        self.assertEqual(self._run(TextPrompt("note"), ["h", "i", "enter"]), "hi")
-        self.assertIsNone(self._run(TextPrompt("note"), ["q", "escape"]))
+        self.assertEqual(self._run_screen(lambda: TextPromptScreen("note"), ["h", "i", "enter"]), "hi")
+        self.assertIsNone(self._run_screen(lambda: TextPromptScreen("note"), ["q", "escape"]))
 
-    def test_tail_streams_and_returns_code(self):
-        from nyxuri.tui.app import Tail
+    def test_password_prompt_masks_retries_and_dismisses(self):
+        from textual.widgets import Input
+        from nyxuri.tui.app import CANCEL, NyxuriApp, PasswordPromptScreen
+
+        async def drive_retry_success():
+            seen = []
+
+            def verify(pw: str) -> bool:
+                seen.append(pw)
+                return pw == "ok"
+
+            app = NyxuriApp(initial_screen_factory=lambda: PasswordPromptScreen(verify))
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause()
+                inp = app.screen.query_one("#password-input", Input)
+                self.assertTrue(inp.password)
+                await pilot.press("b", "a", "d", "enter")
+                for _ in range(30):
+                    await pilot.pause(0.02)
+                    if not app.screen._verifying:
+                        break
+                self.assertEqual(inp.value, "")
+                self.assertTrue(app.screen.query_one("#box").has_class("has-error"))
+                self.assertEqual(app.screen.attempts_left, 2)
+                await pilot.press("o", "k", "enter")
+                for _ in range(30):
+                    await pilot.pause(0.02)
+                    if app.return_value is not None:
+                        break
+            return seen, app.return_value
+
+        seen, res = asyncio.run(drive_retry_success())
+        self.assertEqual(seen, ["bad", "ok"])
+        self.assertTrue(res)
+
+        self.assertFalse(self._run_screen(lambda: PasswordPromptScreen(lambda _: False), ["escape"]))
+        self.assertEqual(self._run_screen(lambda: PasswordPromptScreen(lambda _: False), ["ctrl+c"]), CANCEL)
+
+    def test_task_screen_captures_and_holds_output(self):
+        from nyxuri.tui.app import NyxuriApp, TaskScreen
+
+        def work(task: TaskScreen):
+            task.post_line(":: Changes to apply:")
+            task.post_line("  [✓] Configs: 2 installed")
+            task.post_result("ok", "done")
+            return 42
 
         async def drive():
-            app = Tail("t", [sys.executable, "-c", "print('one'); print('two'); raise SystemExit(3)"], 30)
-            async with app.run_test(size=(100, 30)) as pilot:
-                for _ in range(100):
-                    await pilot.pause(0.05)
+            app = NyxuriApp(initial_screen_factory=lambda: TaskScreen("Install", work, hold_on_output=True))
+            async with app.run_test(size=(100, 36)) as pilot:
+                for _ in range(40):
+                    await pilot.pause(0.02)
+                    if getattr(app.screen, "finished", False):
+                        break
+                self.assertTrue(app.screen.finished)
+                await pilot.press("enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), 42)
+
+    def test_loading_screen_returns_worker_result(self):
+        from nyxuri.tui.app import LoadingScreen, NyxuriApp
+
+        async def drive():
+            app = NyxuriApp(initial_screen_factory=lambda: LoadingScreen("Loading", lambda: ["a", "b"]))
+            async with app.run_test(size=(100, 36)) as pilot:
+                for _ in range(40):
+                    await pilot.pause(0.02)
                     if app.return_value is not None:
                         break
             return app.return_value
 
-        self.assertEqual(asyncio.run(drive()), (3, ["one", "two"]))
+        self.assertEqual(asyncio.run(drive()), ("ok", ["a", "b"]))
+
+    def test_main_menu_opens_full_install(self):
+        from nyxuri.tui.app import ChooseScreen, NyxuriApp, TaskScreen
+        from nyxuri.tui.flow import install, menu_items
+
+        _, actions = menu_items()
+        install_idx = actions.index(install)
+
+        async def drive():
+            app = NyxuriApp()
+            with patch("nyxuri.ui.workflows.install_configs_workflow", return_value=True) as wf:
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause()
+                    opts = app.screen.query_one("PointerList")
+                    opts.highlighted = app.screen.index_of.index(install_idx)
+                    await pilot.pause()
+                    await pilot.press("enter")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, ChooseScreen):
+                            break
+                    self.assertIsInstance(app.screen, ChooseScreen)
+                    await pilot.press("down", "enter")
+                    for _ in range(40):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, TaskScreen) and app.screen.finished:
+                            break
+                    self.assertIsInstance(app.screen, TaskScreen)
+                    self.assertTrue(app.screen.finished)
+                    await pilot.press("enter")
+                    await pilot.pause(0.05)
+                    self.assertIs(app.screen, app._menu_screen)
+                wf.assert_called_once_with("config")
+
+        asyncio.run(drive())
 
 
 class TestBackend(unittest.TestCase):
-    """The Textual answer to the ask seam: no engine question falls to line mode."""
+    """The Textual answer to the ask seam: modals, suspend, and streamed tail."""
 
     def setUp(self):
         self.env = TempEnv()
@@ -246,27 +363,42 @@ class TestBackend(unittest.TestCase):
     def _answer(self, answer):
         return patch("nyxuri.tui.backend.TuiBackend._answer", return_value=answer)
 
+    def test_owns_tty_is_false(self):
+        from nyxuri.system import ask
+
+        self.assertTrue(ask.owns_tty())
+        ask.set_backend(self.backend)
+        self.addCleanup(ask.set_backend, None)
+        self.assertFalse(ask.owns_tty())
+
     def test_destructive_confirm_focuses_cancel(self):
-        with patch("nyxuri.tui.backend.Confirm") as box, \
-                patch.object(box.return_value, "run_inline", return_value=1):
+        captured = {}
+
+        def spy(factory):
+            with patch("nyxuri.tui.backend.ConfirmScreen", side_effect=lambda *a: captured.setdefault("args", a)):
+                factory()
+            return 1
+
+        with patch.object(self.backend, "_answer", side_effect=spy):
             self.assertTrue(self.backend.confirm("purge_prompt", "n", True))
-        body, choices, focus = box.call_args.args
+        body, choices, focus = captured["args"]
         self.assertEqual(focus, 0)
         self.assertNotIn("[y/N]", body[0])
 
     def test_cancelled_answers_are_safe_and_marked(self):
+        from unittest.mock import MagicMock
         from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem
         from nyxuri.tui.app import CANCEL
 
-        with patch("nyxuri.tui.backend.Confirm.run_inline", return_value=CANCEL):
-            self.assertFalse(self.backend.confirm("delete_prompt", "y", False))
+        self.backend.app = MagicMock()
+        self.backend.app.push_and_wait.return_value = CANCEL
+        self.assertFalse(self.backend.confirm("delete_prompt", "y", False))
         self.assertTrue(self.backend.cancelled)
-        with self._answer(CANCEL):
-            menu = Menu("menu_title", [MenuItem("a"), MenuItem("b")])
-            self.assertEqual(self.backend.select(menu, 0), 1)
-            chk = CheckboxList("clean_menu_title", [CheckboxEntry("x", "x")])
-            self.assertIsNone(self.backend.checklist(chk, False))
-            self.assertIsNone(self.backend.text("snapshot_note_prompt"))
+        menu = Menu("menu_title", [MenuItem("a"), MenuItem("b")])
+        self.assertEqual(self.backend.select(menu, 0), 1)
+        chk = CheckboxList("clean_menu_title", [CheckboxEntry("x", "x")])
+        self.assertIsNone(self.backend.checklist(chk, False))
+        self.assertIsNone(self.backend.text("snapshot_note_prompt"))
 
     def test_seam_routes_to_installed_backend(self):
         from nyxuri.system import ask
@@ -278,30 +410,50 @@ class TestBackend(unittest.TestCase):
             self.assertEqual(chk.run(), ["x"])
         raw.assert_not_called()
 
-    def test_unattended_package_command_gets_a_tail(self):
+    def test_unattended_package_command_streams_tail(self):
         argv = ["sudo", "pacman", "-S", "--needed", "--noconfirm", "fish"]
-        with patch("nyxuri.tui.backend.subprocess.run") as run, \
-                patch("nyxuri.tui.backend.Tail") as tail, \
-                patch.object(tail.return_value, "run_inline", return_value=(0, ["ok"])):
-            run.return_value = subprocess.CompletedProcess(["sudo", "-v"], 0)
+        with patch.object(self.backend, "ensure_sudo", return_value=True) as sudo_check, \
+                patch.object(self.backend, "_stream_tail", return_value=(0, ["ok"])) as tail:
             self.assertEqual(self.backend.run(argv, 60).returncode, 0)
-        run.assert_called_once_with(["sudo", "-v"], check=False)
+        sudo_check.assert_called_once()
         self.assertEqual(tail.call_args.args[1], ["sudo", "-n", "pacman", "-S", "--needed", "--noconfirm", "fish"])
         self.assertIn("✓", self.out.getvalue())
 
     def test_failed_tail_lands_in_the_record(self):
         argv = ["paru", "-S", "--noconfirm", "x"]
         self.backend.sudo_ready = True
-        with patch("nyxuri.tui.backend.Tail") as tail, \
-                patch.object(tail.return_value, "run_inline", return_value=(1, ["error: target not found"])):
+        with patch.object(self.backend, "_stream_tail", return_value=(1, ["error: target not found"])):
             self.assertEqual(self.backend.run(argv, 60).returncode, 1)
         self.assertIn("error: target not found", self.out.getvalue())
 
-    def test_interactive_commands_own_the_terminal(self):
+    def test_interactive_commands_suspend_tui(self):
         with patch("nyxuri.tui.backend.subprocess.run") as run:
             run.return_value = subprocess.CompletedProcess([], 0)
             self.backend.run(["sudo", "pacman", "-Syu"], 60)
         run.assert_called_once_with(["sudo", "pacman", "-Syu"], check=False, text=True, timeout=60)
+
+    def test_ensure_sudo_uses_password_modal_and_stdin_pipe(self):
+        from unittest.mock import MagicMock
+
+        self.backend.app = MagicMock()
+        with patch.object(self.backend, "_probe_sudo", return_value=True), \
+                patch.object(self.backend, "_answer") as ask_pw:
+            self.assertTrue(self.backend.ensure_sudo())
+        ask_pw.assert_not_called()
+
+        self.backend.sudo_ready = False
+        with patch.object(self.backend, "_probe_sudo", return_value=False), \
+                patch.object(self.backend, "_answer", return_value=True) as ask_pw:
+            self.assertTrue(self.backend.ensure_sudo())
+        ask_pw.assert_called_once()
+
+        with patch("nyxuri.tui.backend.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0)
+            self.assertTrue(self.backend._verify_sudo_password("s3cr3t"))
+        args, kwargs = run.call_args
+        self.assertEqual(args[0], ["sudo", "-S", "-p", "", "-v"])
+        self.assertEqual(kwargs["input"], "s3cr3t\n")
+        self.assertTrue(kwargs["capture_output"])
 
 
 class TestFlow(unittest.TestCase):
@@ -364,6 +516,30 @@ class TestFlow(unittest.TestCase):
         with self.assertRaises(flow.Cancelled):
             s.act(engine_step)
 
+    def test_switch_off_cancel_never_touches_engine(self):
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        s = flow.Session(Record(io.StringIO()))
+        with patch.object(s, "confirm", return_value=0), \
+                patch("nyxuri.deploy.engine.plugin_off") as off:
+            flow._switch_off(s, "kitty")
+        off.assert_not_called()
+
+    def test_switch_on_reports_engine_steps(self):
+        from nyxuri.deploy.engine import Step
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        out = io.StringIO()
+        s = flow.Session(Record(out))
+        with patch("nyxuri.deploy.engine.missing_packages", return_value=[]), \
+                patch("nyxuri.deploy.engine.plugin_on", return_value=[Step("kitty", True, "enabled")]) as on:
+            flow._switch_on(s, "kitty")
+        self.assertEqual(on.call_args.args, ("kitty",))
+        self.assertIn("install_packages", on.call_args.kwargs)
+        self.assertIn("✓", out.getvalue())
+
     def test_main_menu_dispatches_and_returns(self):
         from nyxuri.tui import flow
         from nyxuri.tui.record import Record
@@ -398,6 +574,7 @@ class TestFlow(unittest.TestCase):
                 patch("nyxuri.state.uninstall_nyxuri", return_value=True) as go:
             flow.uninstall(s)
         go.assert_called_once_with("all")
+
 
 if __name__ == "__main__":
     unittest.main()

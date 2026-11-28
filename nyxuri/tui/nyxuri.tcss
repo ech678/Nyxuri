@@ -1,21 +1,25 @@
-/* Nyxuri TUI — the only stylesheet. Contract: llms-wiki/tui-design-system.md
-   Column math mirrors nyxuri/tui/record.py: padding 0 1, width 72. */
+/* Nyxuri TUI — the only stylesheet.
+   Full-screen centered layout with transparent ansi_default background. */
 
-Screen {
-    align: center top;
+Screen,
+ModalScreen {
+    align: center middle;
     background: $background;
-    padding: 0 1;
+    padding: 1 1;
 }
 
-Screen:inline {
-    border: none;
-    height: auto;
+Screen.-short,
+Screen.-narrow,
+ModalScreen.-short,
+ModalScreen.-narrow {
+    padding: 0 1;
 }
 
 #column {
     width: 72;
     max-width: 100%;
     height: auto;
+    max-height: 100%;
 }
 
 Wordmark {
@@ -38,7 +42,9 @@ Wordmark {
 }
 
 Screen.-narrow #wordmark-art,
-Screen.-short #wordmark-art {
+Screen.-short #wordmark-art,
+ModalScreen.-narrow #wordmark-art,
+ModalScreen.-short #wordmark-art {
     display: none;
 }
 
@@ -48,7 +54,8 @@ Screen.-short #wordmark-art {
     padding: 0 1;
 }
 
-Screen.-narrow #box {
+Screen.-narrow #box,
+ModalScreen.-narrow #box {
     border: none;
     padding: 0;
 }
@@ -69,6 +76,16 @@ PointerList {
     text-overflow: ellipsis;
 }
 
+Screen.-short PointerList,
+ModalScreen.-short PointerList {
+    max-height: 8;
+}
+
+Screen.-tall PointerList,
+ModalScreen.-tall PointerList {
+    max-height: 15;
+}
+
 PointerList:focus {
     border: none;
     background-tint: $foreground 0%;
@@ -85,6 +102,61 @@ PointerList > .option-list--option-highlighted,
 PointerList:focus > .option-list--option-highlighted {
     color: $accent;
     text-style: none;
+}
+
+Input {
+    background: $background;
+    border: none;
+    padding: 0;
+}
+
+Input:focus {
+    border: none;
+}
+
+.error-line {
+    height: auto;
+    color: $error;
+    display: none;
+}
+
+.has-error .error-line {
+    display: block;
+}
+
+#task-log {
+    height: auto;
+    min-height: 1;
+    max-height: 14;
+    background: $background;
+    scrollbar-size: 0 0;
+    padding: 0;
+}
+
+Screen.-short #task-log {
+    max-height: 9;
+}
+
+Screen.-tall #task-log {
+    max-height: 18;
+}
+
+#task-tail-title {
+    height: auto;
+    color: $accent;
+    margin-top: 1;
+    display: none;
+}
+
+#task-tail-log {
+    height: auto;
+    color: $nyx-dim;
+    display: none;
+}
+
+.has-tail #task-tail-title,
+.has-tail #task-tail-log {
+    display: block;
 }
 
 .lead {

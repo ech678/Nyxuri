@@ -8,6 +8,7 @@ import shutil
 import signal
 import sys
 import termios
+import threading
 import time
 import tty
 from contextlib import ExitStack, contextmanager
@@ -37,6 +38,11 @@ class TerminalGuard:
     @classmethod
     def init(cls) -> None:
         if cls._initialized:
+            return
+        from nyxuri.system import ask
+
+        if threading.current_thread() is not threading.main_thread() or not ask.owns_tty():
+            cls._initialized = True
             return
         if sys.stdin.isatty():
             try:

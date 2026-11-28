@@ -1,74 +1,204 @@
-"""Glue between inline runs: decide in the activity area, act, write the record.
+"""Flows bridging NyxuriApp screens and engine operations.
 
 The main menu reaches every CLI verb (VERBS maps each one to its entry).
-Engine work always runs between two inline runs, with the Textual backend
-installed on the ask seam so any question the engine raises is answered in
-the activity area, never by a line-mode prompt.
+Engine work runs inside TaskScreen worker threads with TuiBackend installed on
+the ask seam so every prompt, confirmation, checklist, and output stays cleanly
+inside the centered TUI.
 """
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stderr, redirect_stdout
 import io
 import os
 import sys
-from contextlib import redirect_stdout
 from typing import Callable, Dict, List, Optional
 
 from nyxuri.system import ask
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import describe_steps
-from nyxuri.tui.app import CANCEL, Choose, Confirm, TextPrompt
+from nyxuri.tui.app import (
+    CANCEL,
+    ChooseScreen,
+    ConfirmScreen,
+    LoadingScreen,
+    NyxuriApp,
+    TaskScreen,
+    TextPromptScreen,
+)
 from nyxuri.tui.backend import TuiBackend
 from nyxuri.tui.record import Record
-from nyxuri.tui.workshop import Workshop
+from nyxuri.tui.workshop import WorkshopScreen
 
 
 class Cancelled(Exception):
-    """Ctrl+C in an activity area: unwind to the top and leave with 130."""
+    """Ctrl+C in a screen: unwind to the top and leave cleanly."""
+
+
+class _TaskStream:
+    """Line-buffered stdout/stderr stand-in streaming into an active TaskScreen."""
+
+    def __init__(self, task: TaskScreen, encoding: str = "utf-8"):
+        self.task = task
+        self.encoding = encoding
+        self._pending = ""
+
+    def write(self, text: str) -> int:
+        if not text:
+            return 0
+        self._pending += text
+        *lines, self._pending = self._pending.split("\n")
+        for line in lines:
+            self.task.post_line(line.split("\r")[-1])
+        return len(text)
+
+    def flush(self) -> None:
+        if self._pending:
+            self.task.post_line(self._pending.split("\r")[-1])
+            self._pending = ""
+
+    def isatty(self) -> bool:
+        return False
 
 
 class Session:
-    def __init__(self, record: Optional[Record] = None):
-        self.record = record or Record()
-        self.backend = TuiBackend(self.record)
+    def __init__(self, record: Optional[Record] = None, app: Optional[NyxuriApp] = None):
+        from nyxuri.system.env import PENDING_UPGRADE_ENV
 
-    def ask(self, app):
-        answer = app.run_inline()
+        self.app = app
+        self.record = record or Record()
+        self.backend = TuiBackend(self.record, app=app)
+        self.workshop_cache: dict = {}
+        self.pending_upgrade_flag: Optional[str] = os.environ.pop(PENDING_UPGRADE_ENV, None)
+
+    def invalidate_workshop(self) -> None:
+        self.workshop_cache.pop("audit", None)
+
+    def ask(self, screen_factory):
+        if self.app is None:
+            raise RuntimeError("Session.ask called without an active NyxuriApp")
+        answer = self.app.push_and_wait(screen_factory)
         if answer == CANCEL:
             raise Cancelled
         return answer
 
     def choose(self, title: str, labels: List[str], focus: int = 0) -> Optional[int]:
-        return self.ask(Choose(title, [(label, None) for label in labels], focus))
+        return self.ask(lambda: ChooseScreen(title, [(label, None) for label in labels], focus))
 
     def confirm(self, body: List[str], choices: List[str], default: int = 0) -> Optional[int]:
-        return self.ask(Confirm(body, choices, default))
+        return self.ask(lambda: ConfirmScreen(body, choices, default))
 
     def text(self, prompt: str, value: str = "") -> Optional[str]:
-        answer = self.ask(TextPrompt(prompt, value))
+        answer = self.ask(lambda: TextPromptScreen(prompt, value))
         return answer.strip() if isinstance(answer, str) else None
 
-    def act(self, fn: Callable, *args, **kwargs):
-        """Run engine code in the record, with every engine question answered here."""
-        ask.set_backend(self.backend)
-        try:
-            with self.record.passthrough():
-                try:
-                    result = fn(*args, **kwargs)
-                except SystemExit as exc:
-                    result = exc.code in (0, None)
-        finally:
-            ask.set_backend(None)
-        if self.backend.cancelled:
+    def loading(self, title: str, work_fn: Callable[[], object]):
+        status, payload = self.ask(lambda: LoadingScreen(title, work_fn))
+        if status == "cancel":
+            raise Cancelled
+        if status == "err":
+            raise payload
+        return payload
+
+    def run_task(
+        self,
+        title: str,
+        fn: Callable[[TaskScreen], object],
+        *,
+        hold_on_output: bool = True,
+    ):
+        if self.app is None:
+            return self.act(lambda: fn(_DummyTask(self.record)))
+        res = self.app.push_and_wait(lambda: TaskScreen(title, fn, hold_on_output=hold_on_output))
+        if res == CANCEL or self.backend.cancelled:
             self.backend.cancelled = False
             raise Cancelled
-        return result
+        return res
+
+    def act(self, fn: Callable, *args, **kwargs):
+        """Run engine code with TuiBackend installed and stdout/stderr routed cleanly."""
+        if self.backend.active_task is not None or self.app is None:
+            ask.set_backend(self.backend)
+            try:
+                if self.backend.active_task is not None:
+                    try:
+                        return fn(*args, **kwargs)
+                    except SystemExit as exc:
+                        return exc.code in (0, None)
+                with self.record.passthrough():
+                    try:
+                        return fn(*args, **kwargs)
+                    except SystemExit as exc:
+                        return exc.code in (0, None)
+            finally:
+                ask.set_backend(None)
+                if self.backend.cancelled:
+                    self.backend.cancelled = False
+                    raise Cancelled
+
+        return self.run_task(
+            kwargs.pop("_task_title", fn.__name__),
+            lambda task: self._run_in_task(task, fn, *args, **kwargs),
+        )
+
+    def _run_in_task(self, task: TaskScreen, fn: Callable, *args, **kwargs):
+        ask.set_backend(self.backend)
+        self.backend.active_task = task
+        stream = _TaskStream(task)
+        orig_out, orig_err = sys.stdout, sys.stderr
+        sys.stdout = stream
+        sys.stderr = stream
+        try:
+            try:
+                return fn(*args, **kwargs)
+            except SystemExit as exc:
+                return exc.code in (0, None)
+        finally:
+            stream.flush()
+            sys.stdout = orig_out
+            sys.stderr = orig_err
+            self.backend.active_task = None
+            ask.set_backend(None)
 
     def outcome(self, ok) -> None:
         good = ok is None or ok is True or ok == 0
-        self.record.result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+        text = msg("tui_done") if good else msg("tui_failed")
+        kind = "ok" if good else "fail"
+        if self.backend.active_task is not None:
+            self.backend.active_task.post_result(kind, text)
+        elif self.app is None:
+            self.record.result(kind, text)
 
     def report(self, steps) -> None:
         for kind, line in describe_steps(steps):
-            self.record.result(kind, line)
+            if self.backend.active_task is not None:
+                self.backend.active_task.post_result(kind, line)
+            else:
+                self.record.result(kind, line)
+
+
+class _DummyTask:
+    def __init__(self, record: Record):
+        self.record = record
+        self.hold_open = False
+
+    def post_line(self, line: str) -> None:
+        self.record.line(line)
+
+    def post_result(self, kind: Optional[str], text: str) -> None:
+        self.record.result(kind, text)
+
+
+def _needs_root(uids: List[str]) -> bool:
+    from nyxuri.deploy import catalog
+
+    for uid in uids:
+        try:
+            m = catalog.load_plugin(uid)
+        except Exception:
+            continue
+        if m.requires_root or m.system_paths:
+            return True
+    return False
 
 
 # --- Plugins -------------------------------------------------------------------
@@ -78,7 +208,6 @@ def _switch_on(s: Session, uid: str) -> None:
     from nyxuri.state import store
     from nyxuri.system.pkg import plugin_package_installer
 
-    s.record.step(msg("tui_step_on", uid))
     enabled = {u for u, r in store.all_plugins().items() if r.get("state") == "enabled"}
     incoming = [u for u in engine.plan_on(uid) if u not in enabled]
     missing = [p for u in incoming for p in engine.missing_packages(catalog.load_plugin(u))]
@@ -87,36 +216,76 @@ def _switch_on(s: Session, uid: str) -> None:
         if len(incoming) > 1:
             body.insert(0, msg("tui_on_closure", " → ".join(incoming)))
         if s.confirm(body, [msg("tui_choice_install"), msg("tui_choice_cancel")]) != 0:
-            s.record.result(None, msg("tui_skipped"))
             return
-    s.report(s.act(engine.plugin_on, uid, install_packages=plugin_package_installer))
+
+    def _work(task: TaskScreen):
+        if _needs_root(incoming) and not s.backend.ensure_sudo():
+            s.outcome(False)
+            return False
+        steps = s._run_in_task(task, engine.plugin_on, uid, install_packages=plugin_package_installer)
+        for kind, line in describe_steps(steps):
+            task.post_result(kind, line)
+        task.hold_open = True
+        return all(st.ok for st in steps) if steps else True
+
+    if s.app is None:
+        s.record.step(msg("tui_step_on", uid))
+        s.report(s.act(engine.plugin_on, uid, install_packages=plugin_package_installer))
+    else:
+        s.run_task(msg("tui_step_on", uid), _work, hold_on_output=True)
+    s.invalidate_workshop()
 
 
 def _switch_off(s: Session, uid: str) -> None:
     from nyxuri.deploy import engine
 
-    s.record.step(msg("tui_step_off", uid))
     dependents = [u for u in engine.plan_off(uid) if u != uid]
     body = [msg("tui_off_body")]
     if dependents:
         body.append(msg("tui_off_cascade", ", ".join(dependents)))
     if s.confirm(body, [msg("tui_choice_cancel"), msg("tui_choice_off")], default=0) != 1:
-        s.record.result(None, msg("tui_skipped"))
         return
-    s.report(s.act(engine.plugin_off, uid, cascade=bool(dependents)))
+
+    affected = [uid, *dependents]
+
+    def _work(task: TaskScreen):
+        if _needs_root(affected) and not s.backend.ensure_sudo():
+            s.outcome(False)
+            return False
+        steps = s._run_in_task(task, engine.plugin_off, uid, cascade=bool(dependents))
+        for kind, line in describe_steps(steps):
+            task.post_result(kind, line)
+        task.hold_open = True
+        return all(st.ok for st in steps) if steps else True
+
+    if s.app is None:
+        s.record.step(msg("tui_step_off", uid))
+        s.report(s.act(engine.plugin_off, uid, cascade=bool(dependents)))
+    else:
+        s.run_task(msg("tui_step_off", uid), _work, hold_on_output=True)
+    s.invalidate_workshop()
 
 
 def _plugin_doctor(s: Session, uid: str) -> None:
     from nyxuri import cli
 
-    s.record.step(msg("tui_step_doctor", uid))
-    s.act(cli._show_plugin_detail, uid)
+    s.run_task(
+        msg("tui_step_doctor", uid),
+        lambda task: _call_with_hold(s, task, cli._show_plugin_detail, uid),
+        hold_on_output=True,
+    )
+
+
+def _call_with_hold(s: Session, task: TaskScreen, fn: Callable, *args, **kwargs):
+    res = s._run_in_task(task, fn, *args, **kwargs)
+    task.hold_open = True
+    return res
 
 
 def workshop(s: Session) -> None:
     focus = None
     while True:
-        answer = s.ask(Workshop(focus))
+        answer = s.ask(lambda: WorkshopScreen(focus, cache=s.workshop_cache))
         if answer is None:
             return
         verb, focus = answer
@@ -124,8 +293,7 @@ def workshop(s: Session) -> None:
 
 
 def _third_party() -> List[str]:
-    from nyxuri.deploy import catalog
-    from nyxuri.deploy import sources
+    from nyxuri.deploy import catalog, sources
 
     out = []
     for uid in catalog.plugin_ids():
@@ -140,8 +308,7 @@ def _third_party() -> List[str]:
 def _pick_third_party(s: Session, title: str) -> Optional[str]:
     ids = _third_party()
     if not ids:
-        s.record.step(title)
-        s.record.result(None, msg("tui_no_third_party"))
+        s.run_task(title, lambda task: task.post_result(None, msg("tui_no_third_party")), hold_on_output=True)
         return None
     index = s.choose(title, ids)
     return None if index is None else ids[index]
@@ -153,9 +320,17 @@ def add_plugin(s: Session) -> None:
     source = s.text(msg("tui_add_prompt"))
     if not source:
         return
-    s.record.step(msg("tui_step_add", source))
     enable = s.confirm([msg("tui_add_enable")], [msg("tui_choice_yes"), msg("tui_choice_no")]) == 0
-    s.outcome(s.act(cli._cmd_add, [source, *(["--enable"] if enable else [])]))
+
+    def _work(task: TaskScreen):
+        ok = s._run_in_task(task, cli._cmd_add, [source, *(["--enable"] if enable else [])])
+        good = ok is None or ok is True or ok == 0
+        task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+        task.hold_open = True
+        return ok
+
+    s.run_task(msg("tui_step_add", source), _work, hold_on_output=True)
+    s.invalidate_workshop()
 
 
 def remove_plugin(s: Session) -> None:
@@ -163,8 +338,15 @@ def remove_plugin(s: Session) -> None:
 
     uid = _pick_third_party(s, msg("tui_remove_title"))
     if uid:
-        s.record.step(msg("tui_step_remove", uid))
-        s.outcome(s.act(cli._cmd_remove, [uid]))
+        def _work(task: TaskScreen):
+            ok = s._run_in_task(task, cli._cmd_remove, [uid])
+            good = ok is None or ok is True or ok == 0
+            task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+            task.hold_open = True
+            return ok
+
+        s.run_task(msg("tui_step_remove", uid), _work, hold_on_output=True)
+        s.invalidate_workshop()
 
 
 def update_plugin(s: Session) -> None:
@@ -172,8 +354,15 @@ def update_plugin(s: Session) -> None:
 
     uid = _pick_third_party(s, msg("tui_update_plugin_title"))
     if uid:
-        s.record.step(msg("tui_step_update_plugin", uid))
-        s.outcome(s.act(cli._cmd_update_plugin, [uid]))
+        def _work(task: TaskScreen):
+            ok = s._run_in_task(task, cli._cmd_update_plugin, [uid])
+            good = ok is None or ok is True or ok == 0
+            task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+            task.hold_open = True
+            return ok
+
+        s.run_task(msg("tui_step_update_plugin", uid), _work, hold_on_output=True)
+        s.invalidate_workshop()
 
 
 # --- Forms (use) -----------------------------------------------------------------
@@ -208,33 +397,33 @@ def forms(s: Session) -> None:
             return
         verb, name = actions[index]
         if verb == "apply":
-            s.record.step(msg("tui_step_use", app, name))
-            s.outcome(s.act(f.apply_form, app, name))
+            _run_outcome_task(s, msg("tui_step_use", app, name), f.apply_form, app, name)
+            s.invalidate_workshop()
         elif verb == "slots":
             _slot(s, app, slots)
         elif verb == "save":
-            name = s.text(msg("tui_forms_save_prompt"))
-            if name:
-                s.record.step(msg("tui_step_save", app, name))
-                s.outcome(s.act(f.save_form, app, name))
+            new_name = s.text(msg("tui_forms_save_prompt"))
+            if new_name:
+                _run_outcome_task(s, msg("tui_step_save", app, new_name), f.save_form, app, new_name)
         else:
             names = _form_names(app, editable_only=True)
             if not names:
-                s.record.step(msg("tui_forms_of", app))
-                s.record.result(None, msg("tui_forms_no_user"))
+                s.run_task(
+                    msg("tui_forms_of", app),
+                    lambda task: task.post_result(None, msg("tui_forms_no_user")),
+                    hold_on_output=True,
+                )
                 continue
             pick = s.choose(msg("tui_forms_pick"), names)
             if pick is None:
                 continue
-            name = names[pick]
+            target = names[pick]
             if verb == "edit":
-                s.record.step(msg("tui_step_edit", app, name))
-                s.outcome(s.act(f.edit_form, app, name))
+                _run_outcome_task(s, msg("tui_step_edit", app, target), f.edit_form, app, target)
                 continue
-            if s.confirm([msg("tui_forms_delete_body", app, name)],
+            if s.confirm([msg("tui_forms_delete_body", app, target)],
                          [msg("tui_choice_cancel"), msg("tui_choice_delete")]) == 1:
-                s.record.step(msg("tui_step_delete", app, name))
-                s.outcome(s.act(f.delete_form, app, name))
+                _run_outcome_task(s, msg("tui_step_delete", app, target), f.delete_form, app, target)
 
 
 def _slot(s: Session, app: str, slots: Dict[str, dict]) -> None:
@@ -249,8 +438,27 @@ def _slot(s: Session, app: str, slots: Dict[str, dict]) -> None:
     current = f.get_active_slot(app, axis)
     pick = s.choose(axis, [f"{'◉' if v == current else '◯'} {v}" for v in variants])
     if pick is not None:
-        s.record.step(msg("tui_step_slot", app, axis, variants[pick]))
-        s.outcome(s.act(f.use_form, app, axis, variants[pick]))
+        _run_outcome_task(
+            s,
+            msg("tui_step_slot", app, axis, variants[pick]),
+            f.use_form,
+            app,
+            axis,
+            variants[pick],
+        )
+        s.invalidate_workshop()
+
+
+def _run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
+    def _work(task: TaskScreen):
+        ok = s._run_in_task(task, fn, *args, **kwargs)
+        good = ok is None or ok is True or ok == 0
+        task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+        task.hold_open = True
+        return ok
+
+    res = s.run_task(title, _work, hold_on_output=True)
+    return res
 
 
 # --- Setup ----------------------------------------------------------------------
@@ -261,54 +469,88 @@ def install(s: Session) -> None:
     index = s.choose(msg("tui_install_title"), [msg("tui_install_full"), msg("tui_install_config")])
     if index is not None:
         mode = ("full", "config")[index]
-        s.record.step(msg("tui_install_title"))
-        s.outcome(s.act(install_configs_workflow, mode))
+        _run_outcome_task(s, msg("tui_install_title"), install_configs_workflow, mode)
+        s.invalidate_workshop()
 
 
 def self_update(s: Session) -> None:
-    from nyxuri.system.env import PENDING_UPGRADE_ENV, check_path_occlusion, get_env
+    from nyxuri.system.env import get_env
     from nyxuri.system.net import safe_git_pull
 
     env = get_env()
-    s.record.step(msg("tui_step_self_update"))
-    s.act(check_path_occlusion)
-    pulled = s.act(safe_git_pull, env.repo_dir)
-    if pulled is not True:
-        s.outcome(pulled is None)
-        return
-    _resnap_head(env)
-    s.record.result("ok", msg("tui_self_update_restart"))
-    # The deploy offer must run on the freshly pulled engine, not on the
-    # modules this process loaded before the pull.
-    code = ("import sys; sys.path.insert(0, sys.argv[1]); "
-            "from nyxuri.tui.__main__ import _main; sys.exit(_main())")
-    os.execve(sys.executable, [sys.executable, "-c", code, str(env.repo_dir)],
-              {**os.environ, PENDING_UPGRADE_ENV: ""})
+
+    def _work(task: TaskScreen):
+        from nyxuri.system.env import check_path_occlusion
+
+        s._run_in_task(task, check_path_occlusion)
+        pulled = s._run_in_task(task, safe_git_pull, env.repo_dir)
+        if pulled is not True:
+            good = pulled is None
+            task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+            task.hold_open = True
+            return pulled
+        _resnap_head(env)
+        task.post_result("ok", msg("tui_self_update_restart"))
+        return "reexec"
+
+    res = s.run_task(msg("tui_step_self_update"), _work, hold_on_output=False)
+    if res == "reexec" and s.app is not None:
+        s.app.call_from_thread(s.app.exit, ("reexec", str(env.repo_dir)))
 
 
 def _resnap_head(env) -> None:
     import subprocess
 
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=env.repo_dir,
-                          capture_output=True, text=True, check=False)
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=env.repo_dir,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if head.returncode == 0 and head.stdout.strip():
         from nyxuri.state.store import update_state
+
         update_state(last_update_head=head.stdout.strip())
 
 
 def pending_upgrade(s: Session, flag: str) -> None:
     from nyxuri.ui.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
-    s.record.step(msg("tui_step_after_update"))
-    s.outcome(s.act(offer_overwrite_upgrade, flag))
-    s.act(check_new_deps_post_update)
+    def _work(task: TaskScreen):
+        ok = s._run_in_task(task, offer_overwrite_upgrade, flag)
+        s._run_in_task(task, check_new_deps_post_update)
+        good = ok is None or ok is True or ok == 0
+        task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+        task.hold_open = True
+        return ok
+
+    s.run_task(msg("tui_step_after_update"), _work, hold_on_output=True)
+    s.invalidate_workshop()
 
 
 def deps(s: Session) -> None:
-    from nyxuri.system.pkg import run_dep_menu_loop
+    from nyxuri.system.ask import CheckboxEntry, CheckboxList
+    from nyxuri.system.env import CORE_DEPS
+    from nyxuri.system.pkg import check_all_deps, install_selected_deps
+    from nyxuri.system.width import pad_display
 
-    s.record.step(msg("tui_step_deps"))
-    s.outcome(s.act(run_dep_menu_loop))
+    status_map = s.loading(msg("tui_loading_deps"), check_all_deps)
+    entries = []
+    for dep in CORE_DEPS:
+        is_inst = status_map[dep]
+        status_tag = msg("installed") if is_inst else msg("missing")
+        label = f"{pad_display(dep, 24)} {status_tag}"
+        entries.append(CheckboxEntry(key=dep, label=label, checked=not is_inst))
+
+    chk = CheckboxList("dep_menu_title", entries, hint_key="dep_menu_hint")
+    chosen = s.backend.checklist(chk, False)
+    if s.backend.cancelled:
+        s.backend.cancelled = False
+        raise Cancelled
+    if not chosen:
+        return
+    _run_outcome_task(s, msg("tui_step_deps"), install_selected_deps, chosen)
 
 
 def packages(s: Session) -> None:
@@ -327,7 +569,7 @@ def packages(s: Session) -> None:
 
 def _captured(fn, *args) -> List[str]:
     out = io.StringIO()
-    with redirect_stdout(out):
+    with redirect_stdout(out), redirect_stderr(io.StringIO()):
         fn(*args)
     return out.getvalue().splitlines()
 
@@ -338,15 +580,27 @@ def _pkg_search(s: Session) -> None:
     query = s.text(msg("tui_pkg_search_prompt"))
     if not query:
         return
-    hits = []
-    for source in ("repo", "aur"):
-        for line in _captured(pkg.search, f"{source} {query}"):
-            tag, _, name = line.partition(" ")
-            if name:
-                hits.append((source, name))
+
+    def _search_both():
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            f_repo = pool.submit(_captured, pkg.search, f"repo {query}")
+            f_aur = pool.submit(_captured, pkg.search, f"aur {query}")
+            results = [("repo", f_repo.result()), ("aur", f_aur.result())]
+        found = []
+        for source, lines in results:
+            for line in lines:
+                _, _, name = line.partition(" ")
+                if name:
+                    found.append((source, name))
+        return found
+
+    hits = s.loading(msg("tui_loading_pkg"), _search_both)
     if not hits:
-        s.record.step(msg("tui_pkg_search_step", query))
-        s.record.result(None, msg("tui_pkg_none"))
+        s.run_task(
+            msg("tui_pkg_search_step", query),
+            lambda task: task.post_result(None, msg("tui_pkg_none")),
+            hold_on_output=True,
+        )
         return
     pick = s.choose(msg("tui_pkg_search_step", query), [f"{n}  {src}" for src, n in hits])
     if pick is None:
@@ -354,15 +608,21 @@ def _pkg_search(s: Session) -> None:
     source, name = hits[pick]
     action = s.choose(name, [msg("tui_pkg_info"), msg("tui_pkg_install")])
     if action == 0:
-        s.record.step(msg("tui_pkg_info_step", name))
-        s.act(pkg.main, ["info", name])
+        s.run_task(
+            msg("tui_pkg_info_step", name),
+            lambda task: _call_with_hold(s, task, pkg.main, ["info", name]),
+            hold_on_output=True,
+        )
     elif action == 1:
-        s.record.step(msg("tui_pkg_install_step", name))
         manager = pkg.preferred_manager()
         if source == "aur" and manager == "pacman":
-            s.record.result("fail", msg("tui_pkg_no_aur"))
+            s.run_task(
+                msg("tui_pkg_install_step", name),
+                lambda task: task.post_result("fail", msg("tui_pkg_no_aur")),
+                hold_on_output=True,
+            )
             return
-        s.outcome(s.act(pkg.install, [name], source=source, manager=manager))
+        _run_outcome_task(s, msg("tui_pkg_install_step", name), pkg.install, [name], source=source, manager=manager)
 
 
 def _pkg_installed(s: Session) -> None:
@@ -371,10 +631,13 @@ def _pkg_installed(s: Session) -> None:
     query = s.text(msg("tui_pkg_filter_prompt"))
     if query is None:
         return
-    names = _captured(pkg.main, ["installed", *query.split()])
+    names = s.loading(msg("tui_loading_installed"), lambda: _captured(pkg.main, ["installed", *query.split()]))
     if not names:
-        s.record.step(msg("tui_pkg_installed"))
-        s.record.result(None, msg("tui_pkg_none"))
+        s.run_task(
+            msg("tui_pkg_installed"),
+            lambda task: task.post_result(None, msg("tui_pkg_none")),
+            hold_on_output=True,
+        )
         return
     pick = s.choose(msg("tui_pkg_installed"), names)
     if pick is None:
@@ -382,21 +645,22 @@ def _pkg_installed(s: Session) -> None:
     name = names[pick]
     action = s.choose(name, [msg("tui_pkg_info"), msg("tui_pkg_remove")])
     if action == 0:
-        s.record.step(msg("tui_pkg_info_step", name))
-        s.act(pkg.main, ["info", name])
+        s.run_task(
+            msg("tui_pkg_info_step", name),
+            lambda task: _call_with_hold(s, task, pkg.main, ["info", name]),
+            hold_on_output=True,
+        )
     elif action == 1:
         if s.confirm([msg("tui_pkg_remove_body", name)],
                      [msg("tui_choice_cancel"), msg("tui_pkg_remove")]) != 1:
             return
-        s.record.step(msg("tui_pkg_remove_step", name))
-        s.outcome(s.act(_pkg_run, "remove", [name]))
+        _run_outcome_task(s, msg("tui_pkg_remove_step", name), _pkg_run, "remove", [name])
 
 
 def _pkg_upgrade(s: Session) -> None:
     if s.confirm([msg("tui_pkg_upgrade_body")], [msg("tui_pkg_upgrade"), msg("tui_choice_cancel")]) != 0:
         return
-    s.record.step(msg("tui_pkg_upgrade"))
-    s.outcome(s.act(_pkg_run, "upgrade", []))
+    _run_outcome_task(s, msg("tui_pkg_upgrade"), _pkg_run, "upgrade", [])
 
 
 def _pkg_run(action: str, names: List[str]) -> int:
@@ -416,21 +680,30 @@ def theme(s: Session) -> None:
     from nyxuri.system import theme as t
 
     subs = ["toggle", "dark", "light", "sync", "status"]
-    labels = [msg("tui_theme_toggle"), msg("tui_theme_dark"), msg("tui_theme_light"),
-              msg("tui_theme_sync"), msg("tui_theme_status")]
+    labels = [
+        msg("tui_theme_toggle"),
+        msg("tui_theme_dark"),
+        msg("tui_theme_light"),
+        msg("tui_theme_sync"),
+        msg("tui_theme_status"),
+    ]
     index = s.choose(msg("tui_theme_title"), labels)
     if index is None:
         return
-    s.record.step(msg("tui_theme_title"))
     sub = subs[index]
-    s.outcome(s.act(t.status) if sub == "status" else s.act(t.sync, sub))
+    _run_outcome_task(s, msg("tui_theme_title"), t.status if sub == "status" else t.sync, sub)
 
 
 def shell(s: Session) -> None:
     from nyxuri import cli
 
-    labels = [msg("tui_shell_status"), msg("tui_shell_noctalia"), msg("tui_shell_nyxuri"),
-              msg("tui_shell_bin"), msg("tui_shell_restart")]
+    labels = [
+        msg("tui_shell_status"),
+        msg("tui_shell_noctalia"),
+        msg("tui_shell_nyxuri"),
+        msg("tui_shell_bin"),
+        msg("tui_shell_restart"),
+    ]
     index = s.choose(msg("tui_shell_title"), labels)
     if index is None:
         return
@@ -441,8 +714,7 @@ def shell(s: Session) -> None:
         args = ["set", "nyxuri-shell", path]
     else:
         args = [["status"], ["set", "noctalia"], ["set", "nyxuri-shell"], None, ["restart"]][index]
-    s.record.step(labels[index])
-    s.outcome(s.act(cli._cmd_shell, args))
+    _run_outcome_task(s, labels[index], cli._cmd_shell, args)
 
 
 # --- Upkeep ---------------------------------------------------------------------
@@ -454,15 +726,19 @@ def clean(s: Session) -> None:
     if index is None:
         return
     c.DRY, c.ONLY_KEYS, c.WARN_COUNT, c.ACT_WARNED = False, None, 0, False
-    s.record.step(msg("tui_clean_title"))
-    s.outcome(s.act(c.main, ["-n"] if index == 1 else []))
+    _run_outcome_task(s, msg("tui_clean_title"), c.main, ["-n"] if index == 1 else [])
 
 
 def snapshots(s: Session) -> None:
     from nyxuri.state import backup_configs, delete_backup, list_backups, rollback_configs
 
-    labels = [msg("snapshot_sub_create"), msg("snapshot_sub_list"), msg("snapshot_sub_rollback"),
-              msg("tui_snapshot_rollback_keep"), msg("snapshot_sub_delete")]
+    labels = [
+        msg("snapshot_sub_create"),
+        msg("snapshot_sub_list"),
+        msg("snapshot_sub_rollback"),
+        msg("tui_snapshot_rollback_keep"),
+        msg("snapshot_sub_delete"),
+    ]
     while True:
         index = s.choose(msg("tui_snapshot_title"), labels)
         if index is None:
@@ -471,16 +747,15 @@ def snapshots(s: Session) -> None:
             note = s.text(msg("tui_snapshot_note"))
             if note is None:
                 continue
-            s.record.step(labels[0])
-            s.outcome(bool(s.act(backup_configs, note=note, interactive=True)))
+            _run_outcome_task(s, labels[0], lambda n=note: bool(backup_configs(note=n, interactive=True)))
             continue
-        s.record.step(labels[index])
         if index == 1:
-            s.act(list_backups)
+            s.run_task(labels[1], lambda task: _call_with_hold(s, task, list_backups), hold_on_output=True)
         elif index in (2, 3):
-            s.outcome(s.act(rollback_configs, "", keep_custom=index == 3))
+            _run_outcome_task(s, labels[index], rollback_configs, "", keep_custom=index == 3)
+            s.invalidate_workshop()
         else:
-            s.outcome(s.act(delete_backup, ""))
+            _run_outcome_task(s, labels[index], delete_backup, "")
 
 
 def uninstall(s: Session) -> None:
@@ -489,8 +764,8 @@ def uninstall(s: Session) -> None:
     index = s.choose(msg("tui_uninstall_title"), [msg("tui_uninstall_pick"), msg("tui_uninstall_purge")])
     if index is None:
         return
-    s.record.step(msg("tui_uninstall_title"))
-    s.outcome(s.act(uninstall_nyxuri, "" if index == 0 else "all"))
+    _run_outcome_task(s, msg("tui_uninstall_title"), uninstall_nyxuri, "" if index == 0 else "all")
+    s.invalidate_workshop()
 
 
 # --- Checks ---------------------------------------------------------------------
@@ -498,15 +773,17 @@ def uninstall(s: Session) -> None:
 def doctor(s: Session) -> None:
     from nyxuri import cli
 
-    s.record.step(msg("tui_step_doctor_all"))
-    s.act(cli._cmd_doctor, [])
+    s.run_task(
+        msg("tui_step_doctor_all"),
+        lambda task: _call_with_hold(s, task, cli._cmd_doctor, []),
+        hold_on_output=True,
+    )
 
 
 def bug(s: Session) -> None:
     from nyxuri.system.doctor import generate_bug_report
 
-    s.record.step(msg("tui_step_bug"))
-    s.outcome(s.act(generate_bug_report) is not None)
+    _run_outcome_task(s, msg("tui_step_bug"), lambda: generate_bug_report() is not None)
 
 
 def language(s: Session) -> None:
@@ -550,7 +827,7 @@ MENU = (
     )),
 )
 
-# Every CLI verb → the menu entry that serves it (tui-design-system §6).
+# Every CLI verb -> the menu entry that serves it (tui-design-system §6).
 VERBS = {
     "list": workshop, "on": workshop, "off": workshop,
     "use": forms, "add": add_plugin, "remove": remove_plugin,
@@ -572,10 +849,11 @@ def menu_items():
 
 
 def main_menu(s: Session) -> None:
+    """Imperative menu loop (used when driving Session directly in tests)."""
     focus = 0
     while True:
         items, actions = menu_items()
-        index = s.ask(Choose("", items, focus, hint_key="tui_menu_hint", wordmark=True))
+        index = s.ask(lambda: ChooseScreen("", items, focus, hint_key="tui_menu_hint", wordmark=True))
         if index is None:
             return
         focus = index
@@ -585,13 +863,19 @@ def main_menu(s: Session) -> None:
 def run() -> int:
     from nyxuri.system.env import PENDING_UPGRADE_ENV
 
-    s = Session()
-    try:
-        flag = os.environ.pop(PENDING_UPGRADE_ENV, None)
-        if flag is not None:
-            pending_upgrade(s, flag)
-        main_menu(s)
-    except (Cancelled, KeyboardInterrupt):
-        s.record.result(None, msg("tui_cancelled"))
+    app = NyxuriApp()
+    result = app.run_persistent()
+    if isinstance(result, tuple) and len(result) == 2 and result[0] == "reexec":
+        repo_dir = result[1]
+        code = (
+            "import sys; sys.path.insert(0, sys.argv[1]); "
+            "from nyxuri.tui.__main__ import _main; sys.exit(_main())"
+        )
+        os.execve(
+            sys.executable,
+            [sys.executable, "-c", code, repo_dir],
+            {**os.environ, PENDING_UPGRADE_ENV: ""},
+        )
+    if result == CANCEL:
         return 130
     return 0
