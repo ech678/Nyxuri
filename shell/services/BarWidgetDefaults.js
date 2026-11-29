@@ -145,6 +145,7 @@ var DEFAULTS = {
     island: {
         satellite: "clock",
         showAvatar: false,
+        showMediaFace: true,
         showMediaControls: false,
         visualizerStyle: "dots",
         hideDate: true

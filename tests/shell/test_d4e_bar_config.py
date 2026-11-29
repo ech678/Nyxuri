@@ -285,6 +285,10 @@ class IslandFoldingE5Test(unittest.TestCase):
         self.assertIn("var CURRENT_VERSION = 7", self.migrations)
         self.assertIn("function migrateIslandGlobals(config, seed)", self.migrations)
         self.assertIn("if (version < 6)", self.migrations)
+        # showMediaFace (2026-11-29): user gate on the media face itself,
+        # end4 parity default. A brand-new axis with no flat-key history,
+        # so it stays out of MIGRATED_ISLAND_KEYS.
+        self.assertIn("showMediaFace: true", self.defaults)
 
     def test_island_runtime_reads_entry_and_bar_lanes(self):
         self.assertIn("function islandEntry()", self.pc)
@@ -300,12 +304,20 @@ class IslandFoldingE5Test(unittest.TestCase):
         self.assertIn("di.widgetBar.lanes", idle)
         self.assertIn('di.option("visualizerStyle")', media)
         self.assertIn('di.option("showMediaControls")', media)
+        # The media provider itself is gated by the face switch, so the
+        # island stays idle even with a registered (paused) MPRIS player.
+        self.assertIn('active: root.hasMedia && root.option("showMediaFace")', di)
 
     def test_island_options_registered(self):
         opts = os.path.join(self.bar_dir, "options", "IslandOptions.qml")
         self.assertTrue(os.path.isfile(opts))
         cat = read(os.path.join(SHELL, "ui", "BarWidgetCatalog.qml"))
         self.assertIn('island: "IslandOptions.qml"', cat)
+        # The face switch is reachable from the entry editor, with the
+        # sparse write pattern of a default-true key.
+        page = read(opts)
+        self.assertIn('root.page.value("showMediaFace")', page)
+        self.assertIn('root.page.set("showMediaFace", checked === true ? undefined : checked)', page)
 
 
 class DensityAndPerBarLeafE6Test(unittest.TestCase):

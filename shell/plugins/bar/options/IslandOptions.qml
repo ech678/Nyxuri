@@ -6,9 +6,14 @@ import qs.ui
 import qs.commons.i18n
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 
-// Island entry options (D4e e5): the island's five per-entry appearance
+// Island entry options (D4e e5): the island's per-entry appearance
 // axes (folded from [island] in v6) plus navigation shortcuts to the shared
 // horizontal clock style subpage and keyboard indicators page.
+// Toggle write patterns follow the sparse protocol: a value equal to the
+// entry's default is never stored (setBarEntryOverride deletes it), so
+// default-true keys write `checked === true ? undefined : checked` and
+// default-false keys write `checked || undefined` — flipped patterns
+// dead-lock the toggle on its default.
 ColumnLayout {
     id: root
 
@@ -26,7 +31,7 @@ ColumnLayout {
             text: I18n.tr("Show avatar")
             checked: root.page.value("showAvatar")
             modified: root.page.value("showAvatar") !== BarWidgetDefaults.DEFAULTS.island.showAvatar
-            onToggled: root.page.set("showAvatar", checked === true ? undefined : checked)
+            onToggled: root.page.set("showAvatar", checked || undefined)
             onResetRequested: root.page.set("showAvatar", undefined)
         }
 
@@ -38,6 +43,14 @@ ColumnLayout {
             modified: root.page.value("satellite") !== BarWidgetDefaults.DEFAULTS.island.satellite
             onSelected: value => root.page.set("satellite", String(value) === "clock" ? undefined : String(value))
             onResetRequested: root.page.set("satellite", undefined)
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Show media face")
+            checked: root.page.value("showMediaFace")
+            modified: root.page.value("showMediaFace") !== BarWidgetDefaults.DEFAULTS.island.showMediaFace
+            onToggled: root.page.set("showMediaFace", checked === true ? undefined : checked)
+            onResetRequested: root.page.set("showMediaFace", undefined)
         }
 
         PreferenceToggle {
@@ -62,7 +75,7 @@ ColumnLayout {
             text: I18n.tr("Hide date")
             checked: root.page.value("hideDate")
             modified: root.page.value("hideDate") !== BarWidgetDefaults.DEFAULTS.island.hideDate
-            onToggled: root.page.set("hideDate", checked || undefined)
+            onToggled: root.page.set("hideDate", checked === true ? undefined : checked)
             onResetRequested: root.page.set("hideDate", undefined)
         }
     }

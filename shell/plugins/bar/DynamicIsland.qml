@@ -328,7 +328,11 @@ Item {
         },
         {
             id: "media",
-            active: root.hasMedia,
+            // showMediaFace (2026-11-29): user gate on the face itself —
+            // end4 parity default true; false keeps the island idle even
+            // with an MPRIS player registered. showMediaControls only
+            // drives the buttons inside the face, never the face.
+            active: root.hasMedia && root.option("showMediaFace"),
             component: mediaComponent,
             width: root.mediaWidth,
             railLength: 76

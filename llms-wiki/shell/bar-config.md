@@ -13,6 +13,7 @@
 审美。用户调整是宪法之上的表达自由，高自定义与统一性不冲突。
 
 - **当前默认视觉基线**（2026-11-29 升级）：`backplate = false`、`lanePill = true`、`tint = true`、`edgeMargin = 12`、`sideMargin = 16`、`barOpacity = 0.97`、`blurEnabled = false`；顶栏默认三轨 `left = ["workspaces", "media"]`、`middle = [{ id = "island", hideDate = true, showAvatar = false }]`、`right = ["tray", "systemIcons", "powerButton"]`、`bar.showNames = true`、`bar.tray.invertPinnedItems = true`（旧版 `backplate = true, edgeMargin = 5` 外观仍保留于 `BarStylePresets` 配方）。
+- **岛媒体面开关**（2026-11-29）：`DEFAULTS.island` 增第六轴 `showMediaFace`（默认 `true` = end4 原样，MPRIS 在册且有曲名/播放即切媒体面）；设 `false` 时媒体在册岛保持 idle 面。`showMediaControls` 只管媒体面内三按钮，不构成面开关；入口在岛条目编辑页 `IslandOptions.qml`。
 
 ## barConfigs schema（D4a）
 
