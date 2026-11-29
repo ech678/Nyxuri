@@ -821,14 +821,14 @@ class BenchmarkRuntimeTests(unittest.TestCase):
     def test_qml_census_registers_central_fileviews_and_picker_windows(self):
         startup = (ROOT / "services" / "ShellStartupService.qml").read_text(encoding="utf-8")
         state_projection = (ROOT / "services" / "StateProjection.qml").read_text(encoding="utf-8")
-        plugin_settings = (ROOT / "services" / "PluginSettings.qml").read_text(encoding="utf-8")
+        session_state = (ROOT / "services" / "SessionState.qml").read_text(encoding="utf-8")
         file_picker = (ROOT / "services" / "FilePickerWindow.qml").read_text(encoding="utf-8")
 
         self.assertIn('"windows": resourceCounts.window || 0', startup)
         self.assertIn('"fileviews": resourceCounts.fileview || 0', startup)
         for source, owner, object_name in (
             (state_projection, "StateProjection", "configFile"),
-            (plugin_settings, "PluginSettings", "storeFile"),
+            (session_state, "SessionState", "sessionFile"),
         ):
             self.assertIn(
                 f'ShellStartupService.registerQmlResource("{owner}", "fileview", {object_name})',

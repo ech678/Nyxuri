@@ -32,6 +32,17 @@ ConnectedRect {
     signal committed(real value)
     signal resetRequested
 
+    // Every emitted value lands on the stepSize lattice: the drag path
+    // computes from raw position fractions and bypasses slider.value, so
+    // stepSize alone never snapped (autoHideDelay persisted 651 ms, not
+    // 650 ms). Continuous for stepSize 0 (opacity-style sliders).
+    function snapValue(raw) {
+        if (root.stepSize <= 0)
+            return Math.max(root.from, Math.min(root.to, raw));
+        const steps = Math.round((raw - root.from) / root.stepSize);
+        return Math.max(root.from, Math.min(root.to, root.from + steps * root.stepSize));
+    }
+
     Layout.fillWidth: true
     implicitHeight: column.implicitHeight + NexusStyle.padding.medium * 2
 
@@ -159,14 +170,15 @@ ConnectedRect {
                         }
                         onPositionChanged: event => {
                             dragArea.dragMovement = (event.x - dragArea.pressStartX) / width;
-                            root.moved(slider.from + slider.pos * (slider.to - slider.from));
+                            root.moved(root.snapValue(slider.from + slider.pos * (slider.to - slider.from)));
                         }
                         onReleased: event => {
-                            const next = dragArea.dragMovement === 0 ? slider.from + Math.max(0, Math.min(1,
-                                                                                                          event.x / width))
+                            const raw = dragArea.dragMovement === 0 ? slider.from + Math.max(0, Math.min(1,
+                                                                                                      event.x / width))
                                                                        * (slider.to - slider.from) :
                                                                        slider.from + slider.pos * (slider.to
                                                                                                    - slider.from);
+                            const next = root.snapValue(raw);
                             root.moved(next);
                             root.committed(next);
                             dragArea.dragMovement = 0;

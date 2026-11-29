@@ -26,9 +26,9 @@ var DEFAULTS = {
     autoHide: false,
     screenList: [],
     // D4f atomic style & composition axes (replaces cornerStyle/borderless/showBackground)
-    backplate: true,
-    lanePill: false,
-    tint: false,
+    backplate: false,
+    lanePill: true,
+    tint: true,
     widgetStyle: "fused",
     capsuleRadius: "pill",
     widgetRadius: -1,
@@ -37,9 +37,9 @@ var DEFAULTS = {
     // sideMargin -1 = Auto -> gapsOut on floating backplate, 0 otherwise).
     barThickness: 36,
     verticalThickness: 36,
-    edgeMargin: 5,
+    edgeMargin: 12,
     innerMargin: 0,
-    sideMargin: -1,
+    sideMargin: 16,
     // D4c geometry axes (sentinel -1 = derived baseline).
     spacing: -1,
     innerPadding: -1,
@@ -55,8 +55,8 @@ var DEFAULTS = {
     fontScale: 1.0,
     iconScale: 1.0,
     // Bar overall opacity, blur, and surface (the bar's own background shell).
-    barOpacity: 1.0,
-    blurEnabled: true,
+    barOpacity: 0.97,
+    blurEnabled: false,
     surfaceColor: "default",
     surfaceTransparency: -1,
     // Bar surface border.
@@ -140,9 +140,9 @@ function deriveStyle(axes, gapsOut) {
     const a = axes || DEFAULTS;
     const gap = gapsOut !== undefined ? gapsOut : 5;
     const edgeMargin = typeof a.edgeMargin === "number" ? a.edgeMargin : DEFAULTS.edgeMargin;
-    const backplate = a.backplate !== false;
-    const lanePill = a.lanePill === true;
-    const tint = a.tint === true;
+    const backplate = typeof a.backplate === "boolean" ? a.backplate : DEFAULTS.backplate;
+    const lanePill = typeof a.lanePill === "boolean" ? a.lanePill : DEFAULTS.lanePill;
+    const tint = typeof a.tint === "boolean" ? a.tint : DEFAULTS.tint;
     const widgetStyle = WIDGET_STYLES.indexOf(a.widgetStyle) !== -1 ? a.widgetStyle : DEFAULTS.widgetStyle;
     const capsuleRadius = CAPSULE_RADII.indexOf(a.capsuleRadius) !== -1 ? a.capsuleRadius : DEFAULTS.capsuleRadius;
     const groupColor = typeof a.groupColor === "string" && a.groupColor !== "" ? a.groupColor : DEFAULTS.groupColor;

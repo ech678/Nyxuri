@@ -8,9 +8,11 @@ Pins the D4e e1 contract (shell/ROADMAP.md, D4e row; bar-config.md D4e):
   bar so per-entry mutation never crosses bars;
 - the entry gains a root-level enabled flag (machinery key, not a style
   axis; hidden-not-deleted follows the dux shape);
-- minimal write goes per-entry: every entry persists while multi (a pristine
-  sibling persists as its id — dropping it would delete that bar), a single
-  factory-default bar still writes nothing;
+- minimal write goes per-entry against the EFFECTIVE LOWER LAYER (factory
+  defaults ⊕ the bar's declaration in config.toml/conf.d): every entry
+  persists while multi (a pristine sibling persists as its id — dropping it
+  would delete that bar), a single bar indistinguishable from the
+  declarative layer writes nothing;
 - mutation core is per-id (withBarConfig) and the settings face routes
   through the selected entry (selectedBarId session state, never persisted);
 - store APIs: addBarConfig / deleteBarConfig (factory entry and last-bar
@@ -90,11 +92,44 @@ class MultiBarStoreTest(unittest.TestCase):
     def test_sparse_write_per_entry(self):
         body = self.fn("sparseBarConfigs")
         self.assertIn("const keepPristine = configs.length > 1;", body)
-        self.assertIn("sparseBarConfigEntry(truth, fallback, keepPristine)", body)
+        # The diff baseline comes from the declarative layer per entry.
+        self.assertIn('ConfigService.declarativeSection("bar.configs", [])', body)
+        self.assertIn(
+            "sparseBarConfigEntry(truth, fallback, keepPristine, root.declaredBarConfig(declaredConfigs, truth.id))",
+            body)
         entry = self.fn("sparseBarConfigEntry")
         self.assertIn('truth.id === "default"', entry)
         self.assertIn("if (pristine && !keepPristine)", entry)
         self.assertIn("return null;", entry)
+
+    def test_sparse_baseline_is_the_declarative_layer(self):
+        # A GUI value equal to the config.toml declaration is not a
+        # deviation: after a promote, re-serializing the section must not
+        # re-pollute overrides.toml (the load-time pruning in ConfigService
+        # and the write-time emitter must not fight).
+        entry = self.fn("sparseBarConfigEntry")
+        self.assertIn("const declaredAxes =", entry)
+        self.assertIn("const declaredLanes =", entry)
+        # Axes: declared value wins over the factory fallback per key.
+        self.assertIn(
+            "const dflt = declaredAxes && declaredAxes[key] !== undefined ? declaredAxes[key] : fallback.axes[key];",
+            entry)
+        # Lanes: a declared zone replaces the orientation-aware factory seed.
+        self.assertIn(
+            "const seed = declaredLanes && Array.isArray(declaredLanes[zone]) ? declaredLanes[zone] : laneDefaults[zone];",
+            entry)
+        # Name: declared name is the baseline too.
+        self.assertIn(
+            "const declaredName = declared && declared.name !== undefined ? declared.name : fallback.name;",
+            entry)
+        self.assertIn("function declaredBarConfig(declaredConfigs, id)", self.pc)
+
+    def test_config_service_exposes_the_declarative_layer(self):
+        service = read(os.path.join(SERVICES_DIR, "ConfigService.qml"))
+        self.assertIn("function declarativeSection(path, fallback)", service)
+        # It reads userBase — factory defaults ⊕ config.toml ⊕ conf.d, the
+        # tree without overrides.toml — not the effective view.
+        self.assertIn("return LayerEngine.getAtPath(root.userBase, path, fallback);", service)
 
     def test_per_id_mutation_core(self):
         self.assertIn("function withBarConfig(barId, mutator)", self.pc)

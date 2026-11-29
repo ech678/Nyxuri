@@ -2102,13 +2102,19 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn('split(home).join("~")', diagnostics_js)
         self.assertIn("/home/", diagnostics_js)
 
-        # 5. The opt-in switch is persisted and defaults to off.
+        # 5. The opt-in switch is persisted and defaults to off. Session-scoped
+        #    state lives in SessionState (~/.local/state), never in config.toml;
+        #    UiPreferences only projects it into the settings page.
         prefs = read("services/UiPreferences.qml")
-        self.assertIn("property bool controlPlaneResourceSampling: false", prefs)
+        self.assertIn(
+            "property bool controlPlaneResourceSampling: SessionState.controlPlaneResourceSampling",
+            prefs)
         self.assertIn("function setControlPlaneResourceSampling(", prefs)
-        self.assertIn('controlPlaneResourceSampling: root.controlPlaneResourceSampling', prefs)
-        self.assertIn("root.controlPlaneResourceSampling = parsed.controlPlaneResourceSampling === true;",
-                      prefs)
+        self.assertIn("SessionState.setControlPlaneResourceSampling(enabled)", prefs)
+        state = read("services/SessionState.qml")
+        self.assertIn("property bool controlPlaneResourceSampling: false", state)
+        self.assertIn("function setControlPlaneResourceSampling(", state)
+        self.assertIn("atomicWrites: true", state)
 
         # 6. Compositor reconnection is publicly visible and recoverable.
         niri = read("services/NiriDriver.qml")

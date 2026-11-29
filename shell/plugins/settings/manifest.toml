@@ -244,7 +244,7 @@ aliases = ["general.network.section.wired-connections"]
 [[settings]]
 id = "shell.section.diagnostics"
 route = "shell"
-title = "Diagnostics & paths"
+title = "Configuration & paths"
 context = "ShellPage"
 icon = "bug_report"
 aliases = ["diagnostics", "export", "paths", "config folder", "cache"]

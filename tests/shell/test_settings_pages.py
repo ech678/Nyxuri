@@ -485,7 +485,7 @@ class TestShellPageRebuild(unittest.TestCase):
         self.assertIn('title: SpotlightCatalog.title("shell")', source)
         # Section headers live in the [ShellPage] translation section; an
         # explicit context keeps the runtime lookup and the i18n gate honest.
-        for key in ("Modules & dependencies", "Session log", "Resource sampling", "Diagnostics & paths"):
+        for key in ("Modules & dependencies", "Session log", "Resource sampling", "Configuration & paths"):
             # Assembled from pieces: the i18n gate scans tests too and would
             # otherwise parse a template literal as a real call with key "{key}".
             call = "I18n." + "tr(" + '"' + key + '", "ShellPage")'

@@ -183,7 +183,13 @@ Singleton {
     property bool perMonitorWallpaper: false
     property var monitorWallpapers: ({})
     property var monitorWallpaperFillModes: ({})
-    property var recentWallpaperColors: []
+    property var recentWallpaperColors: SessionState.recentWallpaperColors
+    Connections {
+        target: SessionState
+        function onRecentWallpaperColorsChanged() {
+            root.recentWallpaperColors = SessionState.recentWallpaperColors;
+        }
+    }
     property string wallpaperFillMode: "Fill"
     property string desktopWallpaperBackend: "quickshell"
     property bool autoCycleEnabled: false
@@ -193,9 +199,9 @@ Singleton {
     property string wallpaperTransitionType: "fade"
     property var includedTransitions: root.baseTransitions
     property int transitionDurationMs: 1000
-    property string transitionEasingMode: "customBezier"
+    property string transitionEasingMode: "sine"
     property var transitionBezierCurve: [0.43, 1.19, 1, 0.4, 1, 1]
-    property bool overviewEnabled: true
+    property bool overviewEnabled: false
     property bool overviewUseDesktopWallpaper: true
     property string overviewWallpaperPath: ""
     property string overviewWallpaperFillMode: "Fill"
@@ -213,7 +219,7 @@ Singleton {
     property bool parallaxFollowTiledColumns: false
     property real parallaxPreferredScale: 1.1
     property int parallaxTiledColumnSpan: 6
-    property string matugenScheme: "scheme-tonal-spot"
+    property string matugenScheme: "scheme-content"
     property var matugenTemplates: ({})
     readonly property var lockScreenStyles: [
         {
@@ -259,7 +265,7 @@ Singleton {
     readonly property int lyricFontSizeMax: 40
     property int lyricFontSize: 26
 
-    property bool lyricAlbumArtTint: true
+    property bool lyricAlbumArtTint: false
 
     property bool lyricShowTranslation: true
 
@@ -484,7 +490,7 @@ Singleton {
     // across all buttons), so they stay flat [bar] keys — the UI entry
     // rides the utility buttons options page (D4b).
     property bool barShowValues: true
-    property bool barShowNames: false
+    property bool barShowNames: true
     // D4b: the resources/workspace/divider/tray per-instance axes (meters,
     // icon style, skins, indicator shape, divider style, tint...) moved to
     // lane-entry overrides — see BarWidgetDefaults.DEFAULTS and the
@@ -704,10 +710,10 @@ Singleton {
     // A lane missing from storage reads as the default lane; an explicitly
     // empty lane stays empty (the minimal writer omits default-equal lanes
     // only).
-    readonly property var defaultBarLayoutLeft: ["launcherButton", "workspaces", "activeWindow"]
+    readonly property var defaultBarLayoutLeft: ["workspaces", "media"]
     // B3-1: the island is a first-class middle widget, not a reserved gap.
     readonly property var defaultBarLayoutMiddle: ["island"]
-    readonly property var defaultBarLayoutRight: ["tray", "quickSettings", "systemIcons", "powerButton"]
+    readonly property var defaultBarLayoutRight: ["tray", "systemIcons", "powerButton"]
     // D4g 批四 (D-9): a rail is not a rotated bar, so it carries its own
     // default lane set. Zone names stay storage-named (left = track start,
     // middle = centered, right = track end). activeWindow drops until its
@@ -767,7 +773,7 @@ Singleton {
     property bool keyboardShowPanel: true
     property bool keyboardPopupLayout: true
     property bool keyboardPopupCaps: true
-    property bool keyboardPopupNum: false
+    property bool keyboardPopupNum: true
     property bool keyboardPanelLayout: true
     property bool keyboardPanelCaps: true
     property bool keyboardPanelNum: false
@@ -924,7 +930,7 @@ Singleton {
     property real shellCornerRadiusScale: 1.0
     property bool shellGlobalBorderEnabled: false
     property real shellGlobalBorderOpacity: 0.35
-    property bool shellBlurEnabled: false
+    property bool shellBlurEnabled: true
     property bool shellBlurXray: true
     property bool keepSidebarsLoaded: true
     property int sidebarWidth: 420
@@ -1151,18 +1157,7 @@ Singleton {
     }
 
     function addRecentWallpaperColor(color) {
-        const value = String(color || "").trim().toLowerCase();
-        if (!/^#([0-9a-f]{6}|[0-9a-f]{8})$/.test(value))
-            return;
-
-        const next = [value];
-        const source = normalizedRecentColors(root.recentWallpaperColors);
-        for (let i = 0; i < source.length && next.length < 5; i += 1) {
-            if (source[i] !== value)
-                next.push(source[i]);
-        }
-        root.recentWallpaperColors = next;
-        root.save();
+        root.recentWallpaperColors = SessionState.pushRecentWallpaperColor(color);
     }
 
     function setAutoCycleEnabled(value) {
@@ -2202,7 +2197,7 @@ Singleton {
             verticalThickness: root.clampedBarInt(raw.verticalThickness, 28, 64, d.verticalThickness),
             edgeMargin: root.normalizedBoundedInt(raw.edgeMargin, d.edgeMargin, 0, 48),
             innerMargin: root.normalizedBoundedInt(raw.innerMargin, d.innerMargin, 0, 48),
-            sideMargin: root.clampedBarSentinelInt(raw.sideMargin, -1, 0, 96),
+            sideMargin: root.clampedBarSentinelInt(raw.sideMargin, d.sideMargin, 0, 96),
             sideMarginPercent: root.normalizedBoundedInt(raw.sideMarginPercent, 0, 0, 49),
             lengthMode: BarDefaults.LENGTH_MODES.indexOf(raw.lengthMode) !== -1 ? raw.lengthMode : d.lengthMode,
             spacing: root.clampedBarSentinelInt(raw.spacing, -1, 0, 64),
@@ -2212,8 +2207,8 @@ Singleton {
             radius: root.clampedBarSentinelInt(raw.radius, -1, 0, 32),
             fontScale: scaled(raw.fontScale, 1),
             iconScale: scaled(raw.iconScale, 1),
-            barOpacity: fraction(raw.barOpacity, 1),
-            blurEnabled: raw.blurEnabled !== false,
+            barOpacity: fraction(raw.barOpacity, d.barOpacity),
+            blurEnabled: typeof raw.blurEnabled === "boolean" ? raw.blurEnabled : d.blurEnabled,
             surfaceColor: typeof raw.surfaceColor === "string" && raw.surfaceColor.length <= 32 ? raw.surfaceColor : "default",
             surfaceTransparency: raw.surfaceTransparency === -1 ? -1 : fraction(raw.surfaceTransparency, -1),
             borderEnabled: raw.borderEnabled === true,
@@ -2334,41 +2329,50 @@ Singleton {
     }
 
     // D4e minimal write, per entry: an entry indistinguishable from the
-    // factory default (id "default", stock name, enabled, default axes and
-    // lanes) serializes to nothing — but only while it is the SOLE entry.
-    // With multiple bars every entry persists (its id alone is a deviation;
-    // dropping a pristine sibling would delete that bar on reload).
-    function sparseBarConfigEntry(truth, fallback, keepPristine) {
+    // EFFECTIVE LOWER LAYER (factory defaults ⊕ the bar's declaration in
+    // config.toml/conf.d) serializes to nothing — but only while it is the
+    // SOLE entry. With multiple bars every entry persists (its id alone is
+    // a deviation; dropping a pristine sibling would delete that bar on
+    // reload). Diffing against the lower layer — not factory defaults
+    // alone — keeps overrides.toml empty after a promote: the declared
+    // autoHideDelay must not re-persist just because any GUI save
+    // re-serializes the section.
+    function sparseBarConfigEntry(truth, fallback, keepPristine, declared) {
+        const declaredAxes = declared && declared.axes && typeof declared.axes === "object" && !Array.isArray(declared.axes) ? declared.axes : null;
+        const declaredLanes = declared && declared.lanes && typeof declared.lanes === "object" && !Array.isArray(declared.lanes) ? declared.lanes : null;
         // Lane defaults are orientation-aware (D4g 批四), so the compare
         // asks for THIS entry's defaults: comparing a rail entry against
         // the horizontal fallback would persist a zero-touch rail bar's
-        // whole lane set and break the minimal write.
+        // whole lane set and break the minimal write. A declared lane zone
+        // (config layer) replaces the factory seed for that zone.
         const laneDefaults = root.defaultBarLayoutsFor(truth.axes.position);
         const lanes = {};
         ["left", "middle", "right"].forEach(zone => {
             const mine = truth.lanes[zone].map(root.serializeBarEntry);
-            const dflt = root.normalizeLaneEntries(laneDefaults[zone], zone, [], "sparse-default").map(root.serializeBarEntry);
+            const seed = declaredLanes && Array.isArray(declaredLanes[zone]) ? declaredLanes[zone] : laneDefaults[zone];
+            const dflt = root.normalizeLaneEntries(seed, zone, [], declaredLanes ? truth.id : "sparse-default").map(root.serializeBarEntry);
             if (JSON.stringify(mine) !== JSON.stringify(dflt))
                 lanes[zone] = mine;
         });
         // Bar-level axes ride the same sparse rule: only deviations from
-        // BarDefaults.DEFAULTS persist (sorted for stable diffs); screenList
-        // compares by content.
+        // the declared-⊕-factory baseline persist (sorted for stable diffs);
+        // screenList compares by content.
         const axes = {};
         Object.keys(BarDefaults.DEFAULTS).sort().forEach(key => {
             const mine = truth.axes[key];
-            const dflt = fallback.axes[key];
+            const dflt = declaredAxes && declaredAxes[key] !== undefined ? declaredAxes[key] : fallback.axes[key];
             const same = Array.isArray(mine) ? JSON.stringify(mine) === JSON.stringify(dflt) : mine === dflt;
             if (!same)
                 axes[key] = mine;
         });
-        const pristine = truth.id === "default" && truth.name === fallback.name && truth.enabled !== false && Object.keys(axes).length === 0 && Object.keys(lanes).length === 0;
+        const declaredName = declared && declared.name !== undefined ? declared.name : fallback.name;
+        const pristine = truth.id === "default" && truth.name === declaredName && truth.enabled !== false && Object.keys(axes).length === 0 && Object.keys(lanes).length === 0;
         if (pristine && !keepPristine)
             return null;
         const out = {
             id: truth.id
         };
-        if (truth.name !== fallback.name)
+        if (truth.name !== declaredName)
             out.name = truth.name;
         if (truth.enabled === false)
             out.enabled = false;
@@ -2378,13 +2382,27 @@ Singleton {
         return out;
     }
 
+    // The bar's declaration in the config layer (config.toml/conf.d), or
+    // null when the files do not mention this id.
+    function declaredBarConfig(declaredConfigs, id) {
+        if (!Array.isArray(declaredConfigs))
+            return null;
+        for (let index = 0; index < declaredConfigs.length; index += 1) {
+            const entry = declaredConfigs[index];
+            if (entry && entry.id === id)
+                return entry;
+        }
+        return null;
+    }
+
     function sparseBarConfigs() {
         const fallback = root.defaultBarConfigs()[0];
         const configs = Array.isArray(root.barConfigs) ? root.barConfigs : [];
         const keepPristine = configs.length > 1;
+        const declaredConfigs = ConfigService.declarativeSection("bar.configs", []);
         const out = [];
         configs.forEach(truth => {
-            const entry = root.sparseBarConfigEntry(truth, fallback, keepPristine);
+            const entry = root.sparseBarConfigEntry(truth, fallback, keepPristine, root.declaredBarConfig(declaredConfigs, truth.id));
             if (entry)
                 out.push(entry);
         });
@@ -3215,7 +3233,6 @@ Singleton {
                 "perMonitor": root.perMonitorWallpaper,
                 "monitorWallpapers": root.monitorWallpapers,
                 "monitorFillModes": root.monitorWallpaperFillModes,
-                "recentColors": root.recentWallpaperColors,
                 "fillMode": root.wallpaperFillMode,
                 "desktopBackend": root.desktopWallpaperBackend,
                 "autoCycle": {
@@ -3381,12 +3398,46 @@ Singleton {
     function barSectionDefaults() {
         return {
             "showValues": true,
-            "showNames": false,
+            "showNames": true,
             "quickSettingsComponents": root.defaultQuickSettingsComponents.slice(),
             "tray": {
                 "pinnedItems": [],
                 "invertPinnedItems": true
-            }
+            },
+            "quickToggles": [
+                {
+                    "type": "network",
+                    "size": 2
+                },
+                {
+                    "type": "bluetooth",
+                    "size": 2
+                },
+                {
+                    "type": "caffeine",
+                    "size": 1
+                },
+                {
+                    "type": "mic",
+                    "size": 1
+                },
+                {
+                    "type": "audio",
+                    "size": 2
+                },
+                {
+                    "type": "theme",
+                    "size": 2
+                },
+                {
+                    "type": "dnd",
+                    "size": 1
+                },
+                {
+                    "type": "night",
+                    "size": 2
+                }
+            ]
         };
     }
 
@@ -3499,7 +3550,6 @@ Singleton {
         root.perMonitorWallpaper = !!wallpaper.perMonitor;
         root.monitorWallpapers = normalizedStringMap(wallpaper.monitorWallpapers);
         root.monitorWallpaperFillModes = normalizedFillModeMap(wallpaper.monitorFillModes);
-        root.recentWallpaperColors = normalizedRecentColors(wallpaper.recentColors);
         root.wallpaperFillMode = normalizedOption(root.desktopFillModes, wallpaper.fillMode, "Fill");
         root.desktopWallpaperBackend = "quickshell";
         root.autoCycleEnabled = !!autoCycle.enabled;
@@ -3511,9 +3561,9 @@ Singleton {
         root.wallpaperTransitionType = normalizedTransition(transition.type || "fade");
         root.includedTransitions = normalizedIncluded(transition.included);
         root.transitionDurationMs = normalizedDurationMs(transition.durationMs, 1000);
-        root.transitionEasingMode = normalizedEasingMode(transition.easingMode || "customBezier");
+        root.transitionEasingMode = normalizedEasingMode(transition.easingMode || "sine");
         root.transitionBezierCurve = normalizedBezier(transition.bezierCurve);
-        root.overviewEnabled = overview.enabled === undefined ? true : !!overview.enabled;
+        root.overviewEnabled = overview.enabled === undefined ? false : !!overview.enabled;
         root.overviewUseDesktopWallpaper = overview.useDesktopWallpaper === undefined ? true : !!overview.useDesktopWallpaper;
         root.overviewWallpaperPath = String(overview.path || "");
         root.overviewWallpaperFillMode = normalizedOption(root.fillModes, overview.fillMode, "Fill");
@@ -3531,7 +3581,7 @@ Singleton {
         root.parallaxFollowTiledColumns = !!parallax.followTiledColumns;
         root.parallaxPreferredScale = normalizedBoundedReal(parallax.preferredScale, 1.1, 1, 1.35);
         root.parallaxTiledColumnSpan = normalizedBoundedInt(parallax.tiledColumnSpan, 6, 2, 12);
-        root.matugenScheme = normalizedOption(root.matugenSchemes, theme.matugenScheme, "scheme-tonal-spot");
+        root.matugenScheme = normalizedOption(root.matugenSchemes, theme.matugenScheme, "scheme-content");
         root.matugenTemplates = normalizedMatugenTemplates(theme.matugenTemplates);
         root.lockScreenStyle = normalizedOption(root.lockScreenStyles, theme.lockScreenStyle, "default");
         root.settingsPanelStyle = normalizedOption(root.settingsPanelStyles, theme.settingsPanelStyle, "default");
@@ -3555,7 +3605,7 @@ Singleton {
         root.shellCornerRadiusScale = normalizedBoundedReal(effects.shellCornerRadiusScale, 1.0, 0.0, 2.0);
         root.shellGlobalBorderEnabled = effects.shellGlobalBorderEnabled === true;
         root.shellGlobalBorderOpacity = normalizedBoundedReal(effects.shellGlobalBorderOpacity, 0.35, 0, 1);
-        root.shellBlurEnabled = typeof effects.shellBlurEnabled === "boolean" ? effects.shellBlurEnabled : false;
+        root.shellBlurEnabled = typeof effects.shellBlurEnabled === "boolean" ? effects.shellBlurEnabled : true;
         root.shellBlurXray = typeof effects.shellBlurXray === "boolean" ? effects.shellBlurXray : true;
         root.sidebarWidth = root.normalizedBoundedInt(sidebar.width, 420, 320, 640);
         root.sidebarOpacity = (sidebar.opacity === undefined || Number(sidebar.opacity) < 0) ? -1 : normalizedBoundedReal(sidebar.opacity, 1, 0, 1);
@@ -3580,7 +3630,7 @@ Singleton {
         root.keyboardShowPanel = typeof keyboard.showPanel === "boolean" ? keyboard.showPanel : true;
         root.keyboardPopupLayout = typeof keyboardPopup.layout === "boolean" ? keyboardPopup.layout : true;
         root.keyboardPopupCaps = typeof keyboardPopup.caps === "boolean" ? keyboardPopup.caps : (typeof island.capsLockOsd === "boolean" ? island.capsLockOsd : true);
-        root.keyboardPopupNum = typeof keyboardPopup.num === "boolean" ? keyboardPopup.num : (typeof island.numLockOsd === "boolean" ? island.numLockOsd : false);
+        root.keyboardPopupNum = typeof keyboardPopup.num === "boolean" ? keyboardPopup.num : (typeof island.numLockOsd === "boolean" ? island.numLockOsd : true);
         root.keyboardPanelLayout = typeof keyboardPanel.layout === "boolean" ? keyboardPanel.layout : true;
         root.keyboardPanelCaps = typeof keyboardPanel.caps === "boolean" ? keyboardPanel.caps : true;
         root.keyboardPanelNum = typeof keyboardPanel.num === "boolean" ? keyboardPanel.num : false;
@@ -3588,7 +3638,7 @@ Singleton {
         root.horizontalClockAxes = root.normalizedHorizontalClockAxes(horizontalClock.axes);
         root.horizontalClockDigits = root.normalizedHorizontalClockDigits(horizontalClock.digits);
         root.barShowValues = typeof bar.showValues === "boolean" ? bar.showValues : typeof bar.showMonitorValues === "boolean" ? bar.showMonitorValues : true;
-        root.barShowNames = typeof bar.showNames === "boolean" ? bar.showNames : false;
+        root.barShowNames = typeof bar.showNames === "boolean" ? bar.showNames : true;
         // D4c: the bar-level axes (position/cornerStyle/borderless/thickness/
         // margins/widgetStyles...) arrive folded onto the [[bar.configs]]
         // entry by the v5 migration — the flat [bar] keys no longer exist
@@ -3656,7 +3706,6 @@ Singleton {
         else
             section[scope.field] = source;
         const seed = WallpaperSource.primary(source);
-        candidate.wallpaper.recentColors = root.normalizedRecentColors([seed].concat(root.recentWallpaperColors));
         ConfigService.updateSections(candidate);
         ConfigService.saveNow();
 
@@ -3673,7 +3722,7 @@ Singleton {
             const propertyName = scope.target === "overview" ? "overviewWallpaperPath" : scope.field === "pathLight" ? "wallpaperPathLight" : scope.field === "pathDark" ? "wallpaperPathDark" : "wallpaperPath";
             root[propertyName] = source;
         }
-        root.recentWallpaperColors = candidate.wallpaper.recentColors;
+        root.recentWallpaperColors = SessionState.pushRecentWallpaperColor(seed);
         return true;
     }
 
@@ -3702,12 +3751,9 @@ Singleton {
             const pendingValue = pending[name];
             const baseValue = base[name];
             const targetValue = source[name];
-            if (pendingValue && typeof pendingValue === "object" && !Array.isArray(pendingValue) && baseValue
-                    && typeof baseValue === "object" && !Array.isArray(baseValue) && targetValue
-                    && typeof targetValue === "object" && !Array.isArray(targetValue)) {
+            if (pendingValue && typeof pendingValue === "object" && !Array.isArray(pendingValue) && baseValue && typeof baseValue === "object" && !Array.isArray(baseValue) && targetValue && typeof targetValue === "object" && !Array.isArray(targetValue)) {
                 merged[name] = root.mergeDirty(targetValue, baseValue, pendingValue);
-            } else if (pendingValue !== undefined
-                       && JSON.stringify(pendingValue) !== JSON.stringify(baseValue)) {
+            } else if (pendingValue !== undefined && JSON.stringify(pendingValue) !== JSON.stringify(baseValue)) {
                 merged[name] = pendingValue;
             } else if (targetValue !== undefined) {
                 merged[name] = targetValue;

@@ -37,7 +37,13 @@ Singleton {
     readonly property bool policyStoreReady: ConfigService.storeReady
     property bool policyLoading: true
 
-    property bool inhibited: false
+    property bool inhibited: SessionState.idleInhibited
+    Connections {
+        target: SessionState
+        function onIdleInhibitedChanged() {
+            root.inhibited = SessionState.idleInhibited;
+        }
+    }
     property bool dimmed: false
     property bool displaysOff: false
     readonly property bool busy: lockPending || _displayPowerBusy || suspendPending
@@ -95,7 +101,7 @@ Singleton {
         root.lastError = "";
         root.operationStarted("set-inhibited");
         root.inhibited = requested;
-        root.savePolicy();
+        SessionState.setIdleInhibited(requested);
         root.operationSucceeded("set-inhibited");
     }
 
@@ -149,7 +155,6 @@ Singleton {
 
     function _policyDefaults() {
         return {
-            "inhibited": false,
             "policyEnabled": true,
             "dimEnabled": false,
             "dimTimeout": 300,
@@ -179,41 +184,32 @@ Singleton {
     }
 
     function needsPolicyMigration(data) {
-        return !data || typeof data !== "object" || Array.isArray(data) || typeof data.inhibited
-                !== "boolean";
-
+        return !data || typeof data !== "object" || Array.isArray(data);
     }
 
     function loadPolicy(data) {
         const values = data && typeof data === "object" ? data : {};
         const defaults = root._policyDefaults();
         root.policyLoading = true;
-        root.inhibited = root._policyBool(values, "inhibited", defaults.inhibited);
         root.policyEnabled = root._policyBool(values, "policyEnabled", defaults.policyEnabled);
         root.dimEnabled = root._policyBool(values, "dimEnabled", defaults.dimEnabled);
         root.dimTimeout = root._policyNumber(values, "dimTimeout", defaults.dimTimeout, 0, 86400);
-        root.dimRespectInhibitors = root._policyBool(values, "dimRespectInhibitors",
-                                                     defaults.dimRespectInhibitors);
+        root.dimRespectInhibitors = root._policyBool(values, "dimRespectInhibitors", defaults.dimRespectInhibitors);
         root.dimFraction = root._policyNumber(values, "dimFraction", defaults.dimFraction, 0.05, 1);
         root.lockEnabled = root._policyBool(values, "lockEnabled", defaults.lockEnabled);
         root.lockTimeout = root._policyNumber(values, "lockTimeout", defaults.lockTimeout, 0, 86400);
-        root.lockRespectInhibitors = root._policyBool(values, "lockRespectInhibitors",
-                                                      defaults.lockRespectInhibitors);
+        root.lockRespectInhibitors = root._policyBool(values, "lockRespectInhibitors", defaults.lockRespectInhibitors);
         root.displayOffEnabled = root._policyBool(values, "displayOffEnabled", defaults.displayOffEnabled);
-        root.displayOffTimeout = root._policyNumber(values, "displayOffTimeout", defaults.displayOffTimeout, 0,
-                                                    86400);
-        root.displayOffRespectInhibitors = root._policyBool(values, "displayOffRespectInhibitors",
-                                                            defaults.displayOffRespectInhibitors);
+        root.displayOffTimeout = root._policyNumber(values, "displayOffTimeout", defaults.displayOffTimeout, 0, 86400);
+        root.displayOffRespectInhibitors = root._policyBool(values, "displayOffRespectInhibitors", defaults.displayOffRespectInhibitors);
         root.suspendEnabled = root._policyBool(values, "suspendEnabled", defaults.suspendEnabled);
         root.suspendTimeout = root._policyNumber(values, "suspendTimeout", defaults.suspendTimeout, 0, 86400);
-        root.suspendRespectInhibitors = root._policyBool(values, "suspendRespectInhibitors",
-                                                         defaults.suspendRespectInhibitors);
+        root.suspendRespectInhibitors = root._policyBool(values, "suspendRespectInhibitors", defaults.suspendRespectInhibitors);
         root.policyLoading = false;
     }
 
     function policyJson() {
         return {
-            "inhibited": root.inhibited,
             "policyEnabled": root.policyEnabled,
             "dimEnabled": root.dimEnabled,
             "dimTimeout": root.dimTimeout,
@@ -271,9 +267,7 @@ Singleton {
                 if (!monitor || !monitor.screen)
                     continue;
                 saved[monitor.screenName] = Number(monitor.brightness);
-                BrightnessService.setBrightnessForScreen(monitor.screen, Math.max(0.05, Number(
-                                                                                      monitor.brightness)
-                                                                                  * root.dimFraction));
+                BrightnessService.setBrightnessForScreen(monitor.screen, Math.max(0.05, Number(monitor.brightness) * root.dimFraction));
             }
             root._savedBrightness = saved;
             root.dimmed = true;
@@ -320,8 +314,7 @@ Singleton {
 
         root._displayCommandTargetOff = root._desiredDisplaysOff;
         root.lastError = "";
-        const accepted = CompositorDriver.setMonitorsPower(root._displayCommandTargetOff, exitCode
-                                                           => root._finishDisplayPower(exitCode));
+        const accepted = CompositorDriver.setMonitorsPower(root._displayCommandTargetOff, exitCode => root._finishDisplayPower(exitCode));
         if (!accepted)
             return;
         root._displayPowerBusy = true;
@@ -398,8 +391,7 @@ Singleton {
         id: displayOffMonitor
         timeout: Math.max(1, root.displayOffTimeout)
         respectInhibitors: root.displayOffRespectInhibitors
-        enabled: root._monitorEnabled(root.displayOffEnabled, root.displayOffTimeout,
-                                      root.displayOffRespectInhibitors)
+        enabled: root._monitorEnabled(root.displayOffEnabled, root.displayOffTimeout, root.displayOffRespectInhibitors)
 
         onIsIdleChanged: root._setDisplaysOff(isIdle)
     }

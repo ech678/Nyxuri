@@ -136,6 +136,11 @@ class TestRowAtoms(unittest.TestCase):
         self.assertIn("import QtQuick.Templates", source)
         self.assertIn("property real pos: visualPosition", source)
         self.assertIn("when: dragArea.pressed", source)
+        # Drag commits land on the stepSize lattice: the drag path computes
+        # from raw position fractions and bypasses slider.value, so
+        # snapMode alone cannot snap (651 ms instead of 650 ms).
+        self.assertIn("function snapValue(raw)", source)
+        self.assertIn("root.snapValue(", source)
 
     def test_input_row(self):
         source = _source("PreferenceInput.qml")

@@ -19,8 +19,24 @@ Singleton {
     property string spotlightAppOrder: "name"
     property string spotlightAppStyle: "list"
     property string spotlightClipboardStyle: "default"
-    property bool dndEnabled: false
+    property bool dndEnabled: SessionState.dndEnabled
     property bool darkMode: PersonalizationConfig.themeMode === "dark"
+
+    Connections {
+        target: SessionState
+        function onDndEnabledChanged() {
+            root.dndEnabled = SessionState.dndEnabled;
+        }
+        function onControlPlaneResourceSamplingChanged() {
+            root.controlPlaneResourceSampling = SessionState.controlPlaneResourceSampling;
+        }
+        function onDrawerGridLayoutChanged() {
+            root.drawerGridLayout = SessionState.drawerGridLayout;
+        }
+        function onSystemCardsChanged() {
+            root.systemCards = SessionState.systemCards;
+        }
+    }
 
     Connections {
         target: PersonalizationConfig
@@ -43,13 +59,12 @@ Singleton {
     property string systemMonitorNetworkInterface: ""
     property string storageCapacityDiskDevice: "follow-io"
     property int systemMonitorIntervalMs: 2000
-    // R11 control-plane self sampling. Default off: the sampler only ever
-    // runs while the Shell page is mounted AND this flag is true.
-    property bool controlPlaneResourceSampling: false
+    // R11 control-plane self sampling. Default off: persisted in SessionState.
+    property bool controlPlaneResourceSampling: SessionState.controlPlaneResourceSampling
     property bool useTwelveHourClock: true
     property string sidebarClockStyle: "digital"
     property int sidebarCookieSides: 14
-    property bool sidebarCookieConstantlyRotate: false
+    property bool sidebarCookieConstantlyRotate: true
     property bool sidebarCookieHourMarks: false
     property bool sidebarCookieTimeIndicators: true
     property string sidebarCookieDialStyle: "full"
@@ -66,20 +81,12 @@ Singleton {
     property bool requestedDarkMode: false
     property bool startupAligned: false
     property string systemThemeLastError: ""
-    property var drawerGridLayout: ({})
-    property var systemCards: ({})
-    readonly property string defaultRecordingVideoDirectory: root.standardDirectory(
-                                                                 StandardPaths.MoviesLocation, "Videos")
-                                                             + "/Recordings"
-    readonly property string defaultRecordingGifDirectory: root.standardDirectory(
-                                                               StandardPaths.PicturesLocation, "Pictures")
-                                                           + "/GIFs"
-    readonly property string defaultRecordingMicrophoneDirectory: root.standardDirectory(
-                                                                      StandardPaths.MusicLocation, "Music")
-                                                                  + "/Recordings/Microphone"
-    readonly property string defaultRecordingSystemAudioDirectory: root.standardDirectory(
-                                                                       StandardPaths.MusicLocation, "Music")
-                                                                   + "/Recordings/System"
+    property var drawerGridLayout: SessionState.drawerGridLayout
+    property var systemCards: SessionState.systemCards
+    readonly property string defaultRecordingVideoDirectory: root.standardDirectory(StandardPaths.MoviesLocation, "Videos") + "/Recordings"
+    readonly property string defaultRecordingGifDirectory: root.standardDirectory(StandardPaths.PicturesLocation, "Pictures") + "/GIFs"
+    readonly property string defaultRecordingMicrophoneDirectory: root.standardDirectory(StandardPaths.MusicLocation, "Music") + "/Recordings/Microphone"
+    readonly property string defaultRecordingSystemAudioDirectory: root.standardDirectory(StandardPaths.MusicLocation, "Music") + "/Recordings/System"
     property string recordingVideoDirectory: defaultRecordingVideoDirectory
     property string recordingGifDirectory: defaultRecordingGifDirectory
     property string recordingMicrophoneDirectory: defaultRecordingMicrophoneDirectory
@@ -130,8 +137,9 @@ Singleton {
     }
 
     function setDndEnabled(value) {
-        root.dndEnabled = value;
-        root.save();
+        const next = !!value;
+        root.dndEnabled = next;
+        SessionState.setDndEnabled(next);
     }
 
     function toggleDnd() {
@@ -252,7 +260,7 @@ Singleton {
             return;
 
         root.controlPlaneResourceSampling = enabled;
-        root.save();
+        SessionState.setControlPlaneResourceSampling(enabled);
     }
 
     function allowedValue(value, allowed, fallback) {
@@ -305,26 +313,22 @@ Singleton {
     }
 
     function setSidebarCookieHourHandStyle(value) {
-        root.sidebarCookieHourHandStyle = root.allowedValue(value, ["hide", "classic", "hollow", "fill"],
-                                                            "fill");
+        root.sidebarCookieHourHandStyle = root.allowedValue(value, ["hide", "classic", "hollow", "fill"], "fill");
         root.save();
     }
 
     function setSidebarCookieMinuteHandStyle(value) {
-        root.sidebarCookieMinuteHandStyle = root.allowedValue(value, ["hide", "classic", "thin", "medium",
-                                                                      "bold"], "medium");
+        root.sidebarCookieMinuteHandStyle = root.allowedValue(value, ["hide", "classic", "thin", "medium", "bold"], "medium");
         root.save();
     }
 
     function setSidebarCookieSecondHandStyle(value) {
-        root.sidebarCookieSecondHandStyle = root.allowedValue(value, ["hide", "classic", "line", "dot"],
-                                                              "dot");
+        root.sidebarCookieSecondHandStyle = root.allowedValue(value, ["hide", "classic", "line", "dot"], "dot");
         root.save();
     }
 
     function setSidebarCookieDateStyle(value) {
-        root.sidebarCookieDateStyle = root.allowedValue(value, ["hide", "bubble", "border", "rect"],
-                                                        "bubble");
+        root.sidebarCookieDateStyle = root.allowedValue(value, ["hide", "bubble", "border", "rect"], "bubble");
         root.save();
     }
 
@@ -396,28 +400,28 @@ Singleton {
         }
         root.systemThemeWriteQueued = false;
         root.systemThemeLastError = "";
-        systemThemeWriter.command = [Paths.binHome + "/nyxuri", "theme", root.requestedDarkMode ? "dark" :
-                                                                                                  "light"];
+        systemThemeWriter.command = [Paths.binHome + "/nyxuri", "theme", root.requestedDarkMode ? "dark" : "light"];
         systemThemeWriter.running = true;
     }
 
-    // Publish both documents before scheduling their single durable write.
+    // Publish both documents before scheduling their single durable write in SessionState.
     function setCardLayouts(cards, layout) {
         const nextCards = JSON.parse(JSON.stringify(cards));
         const nextLayout = JSON.parse(JSON.stringify(layout));
         root.systemCards = nextCards;
         root.drawerGridLayout = nextLayout;
-        root.save();
+        SessionState.setCardLayouts(nextCards, nextLayout);
     }
 
     function setSystemCards(cards) {
         try {
-            root.systemCards = JSON.parse(JSON.stringify(cards || {}));
+            const nextCards = JSON.parse(JSON.stringify(cards || {}));
+            root.systemCards = nextCards;
+            SessionState.setCardLayouts(nextCards, undefined);
         } catch (error) {
             console.warn("UiPreferences rejected system card state:", error);
             return;
         }
-        root.save();
     }
 
     function normalizedLocalPath(value) {
@@ -470,7 +474,6 @@ Singleton {
 
     function exportPreferences() {
         return {
-            dndEnabled: root.dndEnabled,
             language: root.language,
             weatherTemperatureUnit: root.weatherTemperatureUnit,
             systemTemperatureUnit: root.systemTemperatureUnit,
@@ -483,7 +486,6 @@ Singleton {
             systemMonitorNetworkInterface: root.systemMonitorNetworkInterface,
             storageCapacityDiskDevice: root.storageCapacityDiskDevice,
             systemMonitorIntervalMs: root.systemMonitorIntervalMs,
-            controlPlaneResourceSampling: root.controlPlaneResourceSampling,
             useTwelveHourClock: root.useTwelveHourClock,
             sidebarClockStyle: root.sidebarClockStyle,
             sidebarCookieSides: root.sidebarCookieSides,
@@ -495,8 +497,6 @@ Singleton {
             sidebarCookieMinuteHandStyle: root.sidebarCookieMinuteHandStyle,
             sidebarCookieSecondHandStyle: root.sidebarCookieSecondHandStyle,
             sidebarCookieDateStyle: root.sidebarCookieDateStyle,
-            drawerGridLayout: root.drawerGridLayout,
-            systemCards: root.systemCards,
             recordingVideoDirectory: root.recordingVideoDirectory,
             recordingGifDirectory: root.recordingGifDirectory,
             recordingMicrophoneDirectory: root.recordingMicrophoneDirectory,
@@ -529,8 +529,6 @@ Singleton {
     function loadFromObject(parsed) {
         if (!parsed || typeof parsed !== "object")
             return;
-        if (typeof parsed.dndEnabled === "boolean")
-            root.dndEnabled = parsed.dndEnabled;
 
         root.language = root.normalizedLanguage(parsed.language || root.systemLanguage);
         root.weatherTemperatureUnit = root.normalizedTemperatureUnit(parsed.weatherTemperatureUnit);
@@ -545,11 +543,10 @@ Singleton {
         root.storageCapacityDiskDevice = root.normalizedDiskDevice(parsed.storageCapacityDiskDevice, "follow-io");
         const monitorInterval = root.normalizedSystemMonitorIntervalMs(parsed.systemMonitorIntervalMs === undefined ? 2000 : parsed.systemMonitorIntervalMs);
         root.systemMonitorIntervalMs = monitorInterval < 0 ? 2000 : monitorInterval;
-        root.controlPlaneResourceSampling = parsed.controlPlaneResourceSampling === true;
         root.useTwelveHourClock = typeof parsed.useTwelveHourClock === "boolean" ? parsed.useTwelveHourClock : true;
         root.sidebarClockStyle = root.allowedValue(parsed.sidebarClockStyle, ["digital", "cookie"], "digital");
         root.sidebarCookieSides = Math.max(0, Math.min(40, Math.round(Number(parsed.sidebarCookieSides === undefined ? 14 : parsed.sidebarCookieSides) || 0)));
-        root.sidebarCookieConstantlyRotate = !!parsed.sidebarCookieConstantlyRotate;
+        root.sidebarCookieConstantlyRotate = parsed.sidebarCookieConstantlyRotate === undefined ? true : !!parsed.sidebarCookieConstantlyRotate;
         root.sidebarCookieHourMarks = !!parsed.sidebarCookieHourMarks;
         root.sidebarCookieTimeIndicators = parsed.sidebarCookieTimeIndicators === undefined ? true : !!parsed.sidebarCookieTimeIndicators;
         root.sidebarCookieDialStyle = root.allowedValue(parsed.sidebarCookieDialStyle, ["none", "dots", "full", "numbers"], "full");
@@ -562,12 +559,6 @@ Singleton {
 
         if (root.sidebarCookieDialStyle === "numbers")
             root.sidebarCookieTimeIndicators = false;
-
-        if (parsed.drawerGridLayout && typeof parsed.drawerGridLayout === "object")
-            root.drawerGridLayout = parsed.drawerGridLayout;
-
-        if (parsed.systemCards && typeof parsed.systemCards === "object" && !Array.isArray(parsed.systemCards))
-            root.systemCards = parsed.systemCards;
 
         root.recordingVideoDirectory = root.normalizedRecordingDirectory(parsed.recordingVideoDirectory, root.defaultRecordingVideoDirectory);
         root.recordingGifDirectory = root.normalizedRecordingDirectory(parsed.recordingGifDirectory, root.defaultRecordingGifDirectory);
@@ -659,8 +650,7 @@ Singleton {
 
         onExited: exitCode => {
             if (exitCode !== 0) {
-                root.systemThemeLastError = systemThemeWriteError.text.trim() || I18n.tr(
-                            "Unable to sync the system color scheme");
+                root.systemThemeLastError = systemThemeWriteError.text.trim() || I18n.tr("Unable to sync the system color scheme");
                 console.warn("UiPreferences failed to set system color scheme:", root.systemThemeLastError);
             }
             if (root.systemThemeWriteQueued) {

@@ -46,6 +46,6 @@ stable+git 双 AUR 包、Nix 式纯函数引擎、按 PCI 设备选驱动变量�
 | QML 侧插件协议 | 整包采纳 Omarchy 协议与骨架（目录小写化），不引任何第三方框架 | 同生态（Quickshell 0.3.2）实跑验证；pluggy / stevedore 管 Python-import 式扩展，与「声明 + 文件 + 钩子」形状不符；Caelestia C++ Blobs 延续不移植裁决 |
 | Python 侧插件框架 | 不建框架 | 引擎即插件管理器本体，一套协议两个运行时；entry points（stdlib）为预留通道，第二个真实用例出现才建；pkg 后端走窄驱动（pacman/apt） |
 | 插件沙箱 | 不做运行时沙箱 | 插件是用户信任的代码，明说不沙箱、不做安全剧场；替代 = 第三方 v1 拒绝钩子 + 能力声明静态审计 |
-| **开关状态存储** | 不抄 Omarchy `shell.json` | 单一开关真相已在本引擎账本，不留第二本账。widget 设置值与 bar 布局的落点随 S0-3 定稿（2026-11-01）：**bar 三轨布局 = PersonalizationConfig 外观轴（现状即终态）**；**schema 控件值 = 宿主 `PluginSettings` 存储（`~/.config/nyxuri/plugin-settings.json`，键 `<pluginId>.<key>`）**；dashboard 网格版面（Catalog 分区/卡序）= dashwindow 表现层数据，非用户状态 |
+| **开关状态存储** | 不抄 Omarchy `shell.json` | 单一开关真相已在本引擎账本，不留第二本账。widget 设置值与 bar 布局的落点随 S0-3 定稿并经分层 TOML 升级（2026-11-29）：**bar 三轨布局 = PersonalizationConfig 外观轴**；**schema 控件值 = 宿主 `PluginSettings` 委托 `ConfigService` 存 `[plugins."<pluginId>"]` TOML 节**（自旧 `plugin-settings.json` 吸收）；dashboard 网格版面（Catalog 分区/卡序）= dashwindow 表现层数据，非用户状态 |
 | v1 非目标 | 插件间依赖声明、schemaVersion 迁移框架均不做 | 包依赖走 manifest packages、运行冲突走槽仲裁已覆盖；未知版本直接拒绝 |
 | 导入语义 | 配置导入与插件导入两条线永不混合 | 用户已有配置走保留策略（carry / vault）；第三方插件走 add/validate/remove |

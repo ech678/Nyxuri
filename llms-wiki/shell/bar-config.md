@@ -12,9 +12,11 @@
 所有可调轴的默认值来自 [design-system](design-system.md) 契约；自定义引擎不另立默认
 审美。用户调整是宪法之上的表达自由，高自定义与统一性不冲突。
 
+- **当前默认视觉基线**（2026-11-29 升级）：`backplate = false`、`lanePill = true`、`tint = true`、`edgeMargin = 12`、`sideMargin = 16`、`barOpacity = 0.97`、`blurEnabled = false`；顶栏默认三轨 `left = ["workspaces", "media"]`、`middle = [{ id = "island", hideDate = true, showAvatar = false }]`、`right = ["tray", "systemIcons", "powerButton"]`、`bar.showNames = true`、`bar.tray.invertPinnedItems = true`（旧版 `backplate = true, edgeMargin = 5` 外观仍保留于 `BarStylePresets` 配方）。
+
 ## barConfigs schema（D4a）
 
-存储真相是 `[[bar.configs]]` 数组（`config.toml`），**单条起步、多 bar 就绪**
+存储真值是 `[[bar.configs]]` 数组（`config.toml` 用户声明层 + `overrides.toml` GUI 差量覆写层，详见 [config-architecture](config-architecture.md)），**单条起步、多 bar 就绪**
 （D4e 解锁多实例）。每条 bar：
 
 ```toml
@@ -475,6 +477,13 @@ e3 轴穿线）；设置面（WidgetsTab 列表式/barSelector/reset 感知）�
   - **sparse 方向感知**（坑修复）：`sparseBarConfigEntry` 的 lane 比较基线改
     `defaultBarLayoutsFor(truth.axes.position)`——原实现拿横排 fallback 比较，
     零定制轨条目会整段落盘，破最小化写入。
+  - **分层差分基线（2026-11-29）**：axes/name/enabled/lanes 的差分基线从纯
+    工厂默认升为**有效下层**（工厂默认 ⊕ config.toml/conf.d 同 id 声明，经
+    `ConfigService.declarativeSection` 读 `userBase`）——与 config-architecture.md
+    第 1 节「仅保存与内置默认+用户层不同的键」契约对齐。此前实现与加载端
+    `diffAgainstBase` 剪除互相打架：promote 后同值重拖/任意无关保存都会把
+    已声明键重新发射进 overrides.toml。lane 声明区按区替换工厂种子，未声明
+    区维持方向感知默认。
   - **落盘合并根因修复**（批四踩响的既有潜伏 bug）：`updateSections` 按键合并
     覆盖，而 `toJson` 对全默认段 `delete json.bar`——段「非默认→变默认」的那次
     保存清不掉 `rawConfig` 里上一轮的旧段，debounce 落盘写回瞬态（翻边

@@ -27,6 +27,7 @@
 - [shell-startup-resource-map](shell/startup-resource-map.md): Shell 启动路径、按需资源 owner 与创建回收条件
 - [shell-known-issues](shell/known-issues.md): 已知问题、暂缓缺口与历史修复记录
 - [shell-architecture-matrix](shell/architecture-matrix.md): 五层纯 QML 架构边界分层、所有者与 import 白名单（S0-1）
+- [shell-config-architecture](shell/config-architecture.md): Shell 分层 TOML 配置契约（只读用户层 config.toml/conf.d + 差量 overrides.toml + 会话态 session.toml + 声明式 JS Schema）
 - [shell-theme-pipeline](shell/theme-pipeline.md): 取色→双模式色板→模板渲染队列→hook 的管线契约与 Quickshell 0.3.1 平台约束
 - [shell-loader-form](shell/loader-form.md): qs-import 扫描闭包缺陷根因与注册表 file:// URL 装载形态定案（S0-0）
 - [shell-development](shell/development.md): 纯 QML 调试循环、双 Shell 热切换与分类测试验证

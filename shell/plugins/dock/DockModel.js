@@ -5,10 +5,10 @@ function defaults() {
         // "enabled" retired at KM4: unit existence lives in the ledger
         // (StateProjection), not in dock.json.
         position: "bottom",
-        iconSize: 48,
+        iconSize: 40,
         magnification: true,
         magnificationScale: 1.5,
-        autoHide: false,
+        autoHide: true,
         launchBounce: true,
         showIndicators: true,
         showRecent: true,

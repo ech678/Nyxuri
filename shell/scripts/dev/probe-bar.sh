@@ -264,17 +264,18 @@ if ipc islandInLayout false >/dev/null 2>&1; then
     ipc reload >/dev/null 2>&1 || true
     sleep 0.8
     island_restored_state=$(ipc layout 2>/dev/null || true)
-    for _ in $(seq 1 20); do
-        idle_face_state=$(ipc idleFace 2>/dev/null || true)
-        [[ ${idle_face_state} == *'"found":true'* ]] && break
-        sleep 0.1
-    done
     idle_face_no_avatar=""
-    if ipc islandAvatar false >/dev/null 2>&1; then
+    if ipc islandAvatar true >/dev/null 2>&1; then
         sleep 0.4
-        idle_face_no_avatar=$(ipc idleFace 2>/dev/null || true)
-        ipc islandAvatar true >/dev/null 2>&1 || true
-        sleep 0.4
+        for _ in $(seq 1 20); do
+            idle_face_state=$(ipc idleFace 2>/dev/null || true)
+            [[ ${idle_face_state} == *'"found":true'* ]] && break
+            sleep 0.1
+        done
+        if ipc islandAvatar false >/dev/null 2>&1; then
+            sleep 0.4
+            idle_face_no_avatar=$(ipc idleFace 2>/dev/null || true)
+        fi
     fi
 fi
 
@@ -457,14 +458,13 @@ if ipc stylePreset floating >/dev/null 2>&1; then
     b97_persisted=false
     # Minimal write (D4a/D4b): default-equal entries collapse, so
     # write-through is proven with one axis pushed off its default (the
-    # override lands as a flat entry key in config.toml). The default lane
-    # carries the quickSettings id (same component as utilButtons).
-    ipc d4bSet quickSettings micToggle true >/dev/null 2>&1 || true
+    # override lands in state/nyxuri/overrides.toml).
+    ipc d4bSet workspaces showAppIcons true >/dev/null 2>&1 || true
     sleep 0.3
-    if grep -q 'micToggle' "${tmp}/config/nyxuri/config.toml" 2>/dev/null; then
+    if grep -q 'showAppIcons' "${tmp}/state/nyxuri/overrides.toml" 2>/dev/null; then
         b97_persisted=true
     fi
-    ipc d4bSet quickSettings micToggle false >/dev/null 2>&1 || true
+    ipc d4bSet workspaces showAppIcons false >/dev/null 2>&1 || true
 fi
 
 # D4b: per-instance engine — v4 migration (flat keys + [time].dateFormat
@@ -601,7 +601,7 @@ PY
             tray_hidden=$(ipc tray 2>/dev/null || true)
             ipc trayClose >/dev/null 2>&1 || true
             tray_closed=$(ipc tray 2>/dev/null || true)
-            if grep -q 'pinnedItems' "${tmp}/config/nyxuri/config.toml" 2>/dev/null; then
+            if grep -q 'pinnedItems' "${tmp}/state/nyxuri/overrides.toml" 2>/dev/null; then
                 tray_persisted=true
             fi
             ipc trayReset >/dev/null 2>&1 || true
@@ -705,12 +705,12 @@ rail_defaults_store=$(ipc railDefaults 2>/dev/null || true)
 if [[ -n ${rail_defaults_store} ]]; then
     ipc reload >/dev/null 2>&1 || true
     sleep 0.7
-    rail_defaults_stored=$(bar_entry_state "${tmp}/config/nyxuri/config.toml")
+    rail_defaults_stored=$(bar_entry_state "${tmp}/state/nyxuri/overrides.toml")
     ipc edge top >/dev/null 2>&1 || true
     ipc reload >/dev/null 2>&1 || true
     sleep 0.8
     top_defaults_store=$(ipc railDefaults 2>/dev/null || true)
-    top_defaults_stored=$(bar_entry_state "${tmp}/config/nyxuri/config.toml")
+    top_defaults_stored=$(bar_entry_state "${tmp}/state/nyxuri/overrides.toml")
     d4g_defaults_state=$(python3 - "${rail_defaults_store}" "${rail_defaults_stored}" "${top_defaults_store}" "${top_defaults_stored}" <<'PY' 2>/dev/null || true
 import json, sys
 
@@ -1946,15 +1946,15 @@ d4g_defaults_ok = bool(
     and _d4g_rail_defaults.get("right") == ["tray", "systemIcons", "powerButton"]
     and _d4g_rail_defaults_stored == "left\t0"
     and _d4g_top_defaults_position == "top"
-    and _d4g_top_defaults.get("left") == ["launcherButton", "workspaces", "activeWindow"]
+    and _d4g_top_defaults.get("left") == ["workspaces", "media"]
     and _d4g_top_defaults.get("middle") == ["island"]
-    and _d4g_top_defaults.get("right") == ["tray", "quickSettings", "systemIcons", "powerButton"]
+    and _d4g_top_defaults.get("right") == ["tray", "systemIcons", "powerButton"]
     and _d4g_top_defaults_stored == "top\t0"
 )
 
 # 批四b: the corner junction projection. Default floating axes put both
-# bands at 41 (36 thickness + 5 edge margin); the seam gap is 4, so the
-# later bar tucks by 45. configOrder decides from both join orders, and
+# bands at 48 (36 thickness + 12 edge margin); the seam gap is 4, so the
+# later bar tucks by 52. configOrder decides from both join orders, and
 # an autoHide rail reserves nothing (the tuck collapses with it).
 d4g_avoid = {}
 if d4g_avoid_state.strip():
@@ -1974,14 +1974,14 @@ _d4g_reversed_rail_tuck = _d4g_reversed.get("railTuck") or {}
 d4g_avoid_ok = bool(
     _d4g_solo.get("top", 0) > 0
     and _d4g_solo.get("left") == 0
-    and abs(_d4g_joined.get("topBand", 0) - 41) <= 0.01
-    and abs(_d4g_joined.get("leftBand", 0) - 41) <= 0.01
-    and abs(_d4g_joined_rail_tuck.get("top", 0) - 45) <= 0.01
+    and abs(_d4g_joined.get("topBand", 0) - 48) <= 0.01
+    and abs(_d4g_joined.get("leftBand", 0) - 48) <= 0.01
+    and abs(_d4g_joined_rail_tuck.get("top", 0) - 52) <= 0.01
     and _d4g_joined_rail_tuck.get("left") == 0
     and all((_d4g_joined_top_tuck or {}).get(side) == 0 for side in ("top", "bottom", "left", "right"))
     and _d4g_hidden.get("leftBand") == 0
     and all((_d4g_hidden_top_tuck or {}).get(side) == 0 for side in ("top", "bottom", "left", "right"))
-    and abs(_d4g_reversed_top_tuck.get("left", 0) - 45) <= 0.01
+    and abs(_d4g_reversed_top_tuck.get("left", 0) - 52) <= 0.01
     and _d4g_reversed_top_tuck.get("right") == 0
     and all((_d4g_reversed_rail_tuck or {}).get(side) == 0 for side in ("top", "bottom", "left", "right"))
 )
@@ -2011,9 +2011,9 @@ d4g_windows_ok = bool(
     and _d4g_rail_win.get("w", 0) > 0
     and _d4g_rail_win_screen_h > 0
     and abs(_d4g_rail_tuck_win.get("top", 0) - (_d4g_rail_win_bands.get("top", 0) + 4)) <= 0.01
-    and abs(_d4g_rail_win_margins.get("top", 0) - (5 + _d4g_rail_tuck_win.get("top", 0))) <= 0.01
-    and abs(_d4g_rail_win_margins.get("bottom", 0) - (5 + _d4g_rail_tuck_win.get("bottom", 0))) <= 0.01
-    and abs(_d4g_top_win_margins.get("top", 0) - 5) <= 0.01
+    and abs(_d4g_rail_win_margins.get("top", 0) - (16 + _d4g_rail_tuck_win.get("top", 0))) <= 0.01
+    and abs(_d4g_rail_win_margins.get("bottom", 0) - (16 + _d4g_rail_tuck_win.get("bottom", 0))) <= 0.01
+    and abs(_d4g_top_win_margins.get("top", 0) - 12) <= 0.01
     and 0 < _d4g_rail_win.get("h", 0) <= _d4g_rail_win_screen_h - _d4g_rail_margins_sum
     and _d4g_rail_win.get("h", 0) >= _d4g_rail_win_screen_h - _d4g_rail_margins_sum - 200
 )

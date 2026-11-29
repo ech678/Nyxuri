@@ -562,7 +562,7 @@ ShellRoot {
         // autoHide drops its reservation and the tuck re-resolves to zero.
         function d4gAvoid(): string {
             PersonalizationConfig.selectedBarId = "";
-            PersonalizationConfig.barConfigs.map(config => config.id).filter(id => id !== "default").forEach(id => PersonalizationConfig.deleteBarConfig(id));
+            PersonalizationConfig.barConfigs = PersonalizationConfig.defaultBarConfigs();
             const screen = Quickshell.screens[0];
             const solo = {
                 "top": ScreenBarLayout.reservation(screen, "top"),
@@ -614,7 +614,7 @@ ShellRoot {
         // height must shrink by the tuck inset (margins carry it).
         function d4gWindowsSet(scene: string): string {
             PersonalizationConfig.selectedBarId = "";
-            PersonalizationConfig.barConfigs.map(config => config.id).filter(id => id !== "default").forEach(id => PersonalizationConfig.deleteBarConfig(id));
+            PersonalizationConfig.barConfigs = PersonalizationConfig.defaultBarConfigs();
             if (scene === "rail") {
                 const railId = PersonalizationConfig.addBarConfig();
                 PersonalizationConfig.selectedBarId = railId;
@@ -912,7 +912,8 @@ ShellRoot {
         // serializes as {id, enabled=false} while its default-equal sibling
         // lane collapses to plain strings (or disappears).
         function d4aPersistence(): string {
-            PersonalizationConfig.setBarLayouts(PersonalizationConfig.defaultBarLayoutLeft.slice(), PersonalizationConfig.defaultBarLayoutMiddle.slice(), PersonalizationConfig.defaultBarLayoutRight.slice());
+            PersonalizationConfig.barConfigs = PersonalizationConfig.defaultBarConfigs();
+            PersonalizationConfig.save();
             const barDefault = PersonalizationConfig.toJson().bar;
             PersonalizationConfig.setBarThickness(40);
             const barOneKey = PersonalizationConfig.toJson().bar;
@@ -922,7 +923,8 @@ ShellRoot {
             PersonalizationConfig.toggleBarEntryEnabled(PersonalizationConfig.barLayoutEntriesLeft[0].uid);
             const disabledSparse = PersonalizationConfig.sparseBarConfigs();
             const disabledIds = PersonalizationConfig.barLayoutEnabledIds("left");
-            PersonalizationConfig.setBarLayouts(PersonalizationConfig.defaultBarLayoutLeft.slice(), PersonalizationConfig.defaultBarLayoutMiddle.slice(), PersonalizationConfig.defaultBarLayoutRight.slice());
+            PersonalizationConfig.barConfigs = PersonalizationConfig.defaultBarConfigs();
+            PersonalizationConfig.save();
             return JSON.stringify({
                 "defaultEmpty": barDefault === undefined || Object.keys(barDefault).length === 0,
                 "singleKey": barOneKey !== undefined && Object.keys(barOneKey).length === 1 && barOneKey.configs !== undefined && barOneKey.configs.length === 1 && Object.keys(barOneKey.configs[0]).length === 2 && barOneKey.configs[0].barThickness === 40,
@@ -1514,7 +1516,7 @@ ShellRoot {
                     "cornerStyle": 2,
                     "borderless": "segmented",
                     "barThickness": 44,
-                    "edgeMargin": 12,
+                    "edgeMargin": 20,
                     "showValues": true,
                     "widgetStyles": [
                         {
@@ -1546,10 +1548,10 @@ ShellRoot {
                 "changed": first.changed,
                 "version": first.config.configVersion,
                 "positionFolded": entry.position === "bottom",
-                "cornerStyleFolded": entry.backplate === false && entry.lanePill === undefined && entry.tint === undefined && entry.cornerStyle === undefined,
+                "cornerStyleFolded": entry.backplate === undefined && entry.lanePill === false && entry.tint === false && entry.cornerStyle === undefined,
                 "borderlessFolded": entry.widgetStyle === undefined && entry.groupColor === "layer0" && entry.widgetOutlineEnabled === true && entry.borderless === undefined,
                 "thicknessFolded": entry.barThickness === 44,
-                "edgeMarginFolded": entry.edgeMargin === 12,
+                "edgeMarginFolded": entry.edgeMargin === 20,
                 "defaultsSkipped": entry.sideMargin === undefined && entry.autoHide === undefined && entry.capsuleRadius === undefined,
                 "activeModeStyleFolded": workspaces.color === "primary" && workspaces.padding === 9,
                 "otherModeStyleDropped": JSON.stringify(first.config.bar.configs).indexOf("error") === -1,
@@ -1942,9 +1944,9 @@ ShellRoot {
                 },
                 "island": {
                     "satellite": "weather",
-                    "showAvatar": false,
+                    "showAvatar": true,
                     "visualizerStyle": "dots",
-                    "hideDate": true,
+                    "hideDate": false,
                     "layoutMigrated": true,
                     "horizontalClock": {
                         "hourFormat": "hh"
@@ -1964,7 +1966,7 @@ ShellRoot {
             return JSON.stringify({
                 "changed": first.changed,
                 "version": first.config.configVersion,
-                "foldedOnEntry": entry.id === "island" && entry.satellite === "weather" && entry.showAvatar === false && entry.hideDate === true,
+                "foldedOnEntry": entry.id === "island" && entry.satellite === "weather" && entry.showAvatar === true && entry.hideDate === false,
                 "defaultsSkipped": entry.visualizerStyle === undefined,
                 "clockKept": Boolean(first.config.island && first.config.island.horizontalClock && first.config.island.horizontalClock.hourFormat === "hh"),
                 "flatStripped": Boolean(first.config.island && first.config.island.satellite === undefined && first.config.island.showAvatar === undefined && first.config.island.hideDate === undefined && first.config.island.layoutMigrated === undefined),
@@ -1998,7 +2000,7 @@ ShellRoot {
             const first = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(legacy)), seed);
             const second = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(first.config)), seed);
             const migratedEntry = first.config.bar.configs[0];
-            const v7Migrated = first.changed === true && first.config.configVersion === 7 && migratedEntry.backplate === false && migratedEntry.lanePill === true && migratedEntry.tint === true && migratedEntry.edgeMargin === undefined && migratedEntry.widgetStyle === undefined && migratedEntry.groupColor === "transparent" && migratedEntry.widgetOutlineEnabled === undefined && migratedEntry.cornerStyle === undefined && migratedEntry.borderless === undefined && migratedEntry.showBackground === undefined && migratedEntry.position === "bottom" && first.config.bar.cornerStyle === undefined && second.changed === false;
+            const v7Migrated = first.changed === true && first.config.configVersion === 7 && migratedEntry.backplate === undefined && migratedEntry.lanePill === undefined && migratedEntry.tint === undefined && migratedEntry.edgeMargin === 5 && migratedEntry.widgetStyle === undefined && migratedEntry.groupColor === "transparent" && migratedEntry.widgetOutlineEnabled === undefined && migratedEntry.cornerStyle === undefined && migratedEntry.borderless === undefined && migratedEntry.showBackground === undefined && migratedEntry.position === "bottom" && first.config.bar.cornerStyle === undefined && second.changed === false;
 
             PersonalizationConfig.applyBarStylePreset("islands");
             const islandsPreset = BarStylePresets.currentPreset(PersonalizationConfig.barAxes);

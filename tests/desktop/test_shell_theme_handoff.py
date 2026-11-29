@@ -75,6 +75,28 @@ class TestShellThemeHandoff(unittest.TestCase):
         self.assertEqual(mode, "dark")
         self.assertEqual(wallpaper, wp_dark)
 
+    def test_capture_from_nyxuri_shell_via_layered_conf_d_and_overrides(self):
+        from nyxuri.system.shell import capture_active_theme_state
+
+        wp_user = str(self.ctx.home / "Pictures" / "user.png")
+        wp_ovr = str(self.ctx.home / "Pictures" / "ovr.png")
+        Path(wp_user).touch()
+        Path(wp_ovr).touch()
+
+        cfg_dir = self.ctx.home / ".config" / "nyxuri"
+        (cfg_dir / "conf.d").mkdir(parents=True, exist_ok=True)
+        (cfg_dir / "config.toml").write_text(f'[theme]\nmode = "dark"\n\n[wallpaper]\npath = "{wp_user}"\n')
+        (cfg_dir / "conf.d" / "10-theme.toml").write_text('[theme]\nmode = "light"\n')
+        ovr_dir = self.ctx.home / ".local" / "state" / "nyxuri"
+        ovr_dir.mkdir(parents=True, exist_ok=True)
+        (ovr_dir / "overrides.toml").write_text(f'[wallpaper]\npathLight = "{wp_ovr}"\n')
+
+        with patch("nyxuri.system.theme._nyxuri_shell_ipc", return_value=None):
+            mode, wallpaper = capture_active_theme_state("nyxuri-shell")
+
+        self.assertEqual(mode, "light")
+        self.assertEqual(wallpaper, wp_ovr)
+
     def test_capture_from_nyxuri_shell_via_config_json(self):
         from nyxuri.system.shell import capture_active_theme_state
 

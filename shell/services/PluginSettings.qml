@@ -2,27 +2,21 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import "config/ConfigLayerEngine.js" as LayerEngine
 
-// PluginSettings — the host-owned value store for schema-declared settings
-// controls (S0-3b). A route that declares `controls` instead of `source`
-// renders through the generic schema page; its values live here, keyed
-// "<pluginId>.<controlKey>" (the plugin namespace keeps third-party and
-// domain plugins apart without a per-plugin file). This is the replacement
-// face for Omarchy's shell.json widget values — declaration in the manifest,
-// storage host-side, never a second switch truth.
+// PluginSettings — host-owned value store for schema-declared settings
+// controls (S0-3b), backed by the unified TOML layered ConfigService under
+// [plugins."<pluginId>"].
 Singleton {
     id: root
 
     signal valueChanged(string key)
 
     property var values: ({})
-    property bool storeReady: false
-    property bool savePending: false
-    property bool degraded: false
-    property string saveError: ""
-
-    readonly property string filePath: Paths.configHome + "/plugin-settings.json"
+    readonly property bool storeReady: ConfigService.storeReady
+    readonly property bool degraded: ConfigService.degraded
+    readonly property string saveError: ConfigService.lastError
+    readonly property string filePath: ConfigService.filePath
 
     function fullKey(pluginId, key) {
         return pluginId + "." + key;
@@ -36,15 +30,24 @@ Singleton {
         return stored;
     }
 
-    function setValue(pluginId, key, value) {
+    function _syncToConfigService(pluginId, key, val) {
+        const pluginsSection = LayerEngine.cloneValue(ConfigService.getSection("plugins", {}) || {});
+        if (!LayerEngine.isPlainObject(pluginsSection[pluginId]))
+            pluginsSection[pluginId] = {};
+        pluginsSection[pluginId][key] = val;
+        ConfigService.updateSection("plugins", pluginsSection);
+    }
+
+    function setValue(pluginId, key, val) {
         const id = root.fullKey(pluginId, key);
-        if (root.values[id] === value)
+        if (root.values[id] === val)
             return;
         const next = Object.assign({}, root.values);
-        next[id] = value;
+        next[id] = val;
         root.values = next;
         root.valueChanged(id);
-        root.save();
+        if (ConfigService.storeReady)
+            root._syncToConfigService(pluginId, key, val);
     }
 
     function resetPlugin(pluginId) {
@@ -60,82 +63,47 @@ Singleton {
                 root.valueChanged(k);
             }
         }
-        if (changed) {
+        if (changed)
             root.values = next;
-            root.save();
+
+        const pluginsSection = LayerEngine.cloneValue(ConfigService.getSection("plugins", {}) || {});
+        if (pluginsSection[pluginId] !== undefined) {
+            delete pluginsSection[pluginId];
+            ConfigService.updateSection("plugins", pluginsSection);
         }
     }
 
-    function save() {
-        if (root.degraded) {
-            root.savePending = false;
-            return;
-        }
-        if (!root.storeReady) {
-            root.savePending = true;
-            return;
-        }
-        root.savePending = false;
-        storeFile.setText(JSON.stringify(root.values, null, 2) + "\n");
-    }
-
-    FileView {
-        id: storeFile
-
-        path: root.filePath
-        watchChanges: true
-        blockLoading: true
-        blockWrites: true
-        atomicWrites: true
-        onFileChanged: reloadDebounce.restart()
-        onLoaded: {
-            try {
-                const parsed = JSON.parse(storeFile.text().trim() || "{}");
-                if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-                    root.values = parsed;
-                    root.degraded = false;
-                } else {
-                    root.degraded = true;
-                }
-            } catch (error) {
-                root.degraded = true;
-                console.warn("[PluginSettings] cannot parse " + root.filePath + "; refusing to overwrite it:",
-                             error);
+    function _loadFromConfigService() {
+        const plugins = ConfigService.getSection("plugins", null);
+        const flat = {};
+        if (LayerEngine.isPlainObject(plugins)) {
+            const pluginIds = Object.keys(plugins);
+            for (let i = 0; i < pluginIds.length; ++i) {
+                const pid = pluginIds[i];
+                const table = plugins[pid];
+                if (!LayerEngine.isPlainObject(table))
+                    continue;
+                const keys = Object.keys(table);
+                for (let j = 0; j < keys.length; ++j)
+                    flat[pid + "." + keys[j]] = table[keys[j]];
             }
-            root.storeReady = true;
-            if (root.savePending && !root.degraded)
-                root.save();
         }
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
-                root.degraded = false;
-            else {
-                root.degraded = true;
-                console.warn("[PluginSettings] cannot read " + root.filePath + "; refusing to overwrite it:", error);
-            }
-            root.storeReady = true;
-            if (root.savePending && !root.degraded)
-                root.save();
-        }
-        onSaved: root.saveError = ""
-        onSaveFailed: error => {
-            root.saveError = FileViewError.toString(error);
-            console.warn("[PluginSettings] cannot write " + root.filePath + ":", root.saveError);
-        }
+        root.values = flat;
     }
 
-    Timer {
-        id: reloadDebounce
-        interval: 150
-        onTriggered: storeFile.reload()
+    Connections {
+        target: ConfigService
+        function onConfigLoaded() {
+            root._loadFromConfigService();
+        }
+        function onSectionChanged(path, data) {
+            if (path === "plugins")
+                root._loadFromConfigService();
+        }
     }
 
     Component.onCompleted: {
-        ShellStartupService.registerQmlResource("PluginSettings", "fileview", storeFile);
-        storeFile.reload();
-    }
-
-    Component.onDestruction: {
-        ShellStartupService.unregisterQmlResource("PluginSettings", "fileview", storeFile);
+        if (ConfigService.storeReady)
+            root._loadFromConfigService();
     }
 }

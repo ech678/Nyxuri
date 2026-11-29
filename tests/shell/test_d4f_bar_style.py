@@ -56,10 +56,10 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         self.assertNotIn("BORDERLESS_MODES", self.defaults)
 
     def test_atomic_axes_and_vocabularies(self):
-        for axis in ("backplate: true,", "lanePill: false,", "tint: false,",
+        for axis in ("backplate: false,", "lanePill: true,", "tint: true,",
                      'widgetStyle: "fused",', 'capsuleRadius: "pill",',
                      "widgetRadius: -1,", 'groupColor: "layer1",',
-                     "edgeMargin: 5,", "sideMargin: -1,"):
+                     "edgeMargin: 12,", "sideMargin: 16,"):
             self.assertIn(axis, self.defaults, f"missing axis default: {axis}")
         self.assertIn('var WIDGET_STYLES = ["fused", "separate", "flat"];', self.defaults)
         self.assertIn('var CAPSULE_RADII = ["pill", "rounded", "px"];', self.defaults)
@@ -179,7 +179,7 @@ class BarOpacityAndBlurTest(unittest.TestCase):
     def test_bar_opacity_and_blur_axes_and_unclamped_range(self):
         defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
         pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
-        for axis in ("barOpacity: 1.0,", "blurEnabled: true,", "capsuleVerticalInset: 4,",
+        for axis in ("barOpacity: 0.97,", "blurEnabled: false,", "capsuleVerticalInset: 4,",
                      'widgetTextColor: "default",', 'lengthMode: "full",',
                      'leftScrollAction: "brightness",', 'rightScrollAction: "volume",',
                      "showScrollHints: true,"):

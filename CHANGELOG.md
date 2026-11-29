@@ -26,6 +26,7 @@
 - zen-palette 着色器的三个高位 uint 常量触发 Qt shader baker 缺陷（"negative int conversion"）：改为运行时等价拼装，11 个 .qsb 全量可重编
 
 ### Changed
+- Shell 的 GUI 调整只把真正改动的项写进覆盖文件：与 config.toml 已写明的值相同不再重复记录；勿扰、仪表盘拖放等易变状态另存会话文件，config.toml 保持干净、可进 dotfiles
 - 深浅主题切换更快：不再有固定等待，GTK 应用与 Kitty 终端几乎同拍翻转
 - Shell 编译缓存按源码内容和 Quickshell 身份隔离复用，不再每次启动全部清空；内容变化会更换缓存，身份检查不再另起 Qt 进程。
 - 启动时减少字体、语言、系统身份和主题的重复初始化，字体选项列表在真实首帧之后构建；当前配置跳过无须执行的迁移，日志与应用历史目录改在写入时创建。

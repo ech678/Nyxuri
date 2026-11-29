@@ -25,7 +25,8 @@
 | Cava | 域内媒体 backend | 可见消费者需要音频谱 | 无消费者或停播 |
 | 日志目录与轮转 | LogService | 首次 flush | 短进程退出，不在构造时单独 mkdir |
 | 应用使用历史目录 | SpotlightAppUsage | 首次保存 | mkdir 完成后写入；读取不要求预建目录 |
-| 配置迁移 Python | ConfigService | 缺 schema 戳或存在旧 keystone 配置 | 迁移完成；当前配置直接读取 |
+| 配置分层加载与覆写写回 | ConfigService | 启动探测用户 `config.toml`、`conf.d/*.toml` 与 `overrides.toml`（必要时触发旧 JSON 吸收） | 仅写 `~/.local/state/nyxuri/overrides.toml`（diff-only）；解析出错保持只读降级 |
+| 运行时会话状态 | SessionState | 首次读写 `~/.local/state/nyxuri/session.toml`（`dnd` / `idle.inhibited` / 卡片布局 / 近期色板） | 随服务生命周期析构并停表 |
 | Niri IPC / 版本探测 | NiriDriver | 原版 Niri 能力存在 | 断连、超时或服务销毁 |
 
 ## 观察方式

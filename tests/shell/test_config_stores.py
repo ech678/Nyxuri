@@ -223,3 +223,137 @@ class TestUiPreferencesDarkModeMirror(unittest.TestCase):
         source = self._source()
         self.assertNotIn("readonly property bool darkMode", source)
         self.assertIn("root.darkMode = enabled;", source)
+
+
+class TestLayeredTomlEngine(unittest.TestCase):
+    """Layered merge, diff-against-base, schema validation, and session split."""
+
+    def _run_js(self, script_body):
+        import shutil
+        if not shutil.which("node"):
+            self.skipTest("node required for JS engine tests")
+        cfg_dir = Path(__file__).resolve().parents[2] / "shell" / "services" / "config"
+        def load_pragma_lib(name):
+            src = (cfg_dir / name).read_text(encoding="utf-8")
+            return "\n".join(line for line in src.splitlines() if not line.strip().startswith(".pragma"))
+
+        bundle = (
+            "const Engine = (() => {\n" + load_pragma_lib("ConfigLayerEngine.js")
+            + "\nreturn { isPlainObject, deepEqual, deepMerge, diffAgainstBase, buildLayeredConfig, getAtPath, setAtPath, deleteAtPath, changedTopSections };\n})();\n"
+            + "const Schema = (() => {\n" + load_pragma_lib("ConfigSchema.js")
+            + "\nreturn { buildDefaults, normalizeTree };\n})();\n"
+            + "const Defs = (() => {\n" + load_pragma_lib("SchemaDefs.js")
+            + "\nreturn { SCHEMA };\n})();\n"
+            + script_body
+        )
+        res = subprocess.run(["node", "-e", bundle], capture_output=True, text=True, check=True)
+        return json.loads(res.stdout)
+
+    def test_layered_merge_origins_and_minimal_diff(self):
+        result = self._run_js("""
+            const ctx = {
+                defaultWallpaperFolder: "/home/u/Pictures/Wallpapers",
+                currentWallpaper: "/state/current",
+                systemLanguage: "en_US",
+                defaultRecordingVideoDirectory: "/home/u/Videos/Recordings",
+                defaultRecordingGifDirectory: "/home/u/Pictures/GIFs",
+                defaultRecordingMicrophoneDirectory: "/home/u/Music/Recordings/Microphone",
+                defaultRecordingSystemAudioDirectory: "/home/u/Music/Recordings/System"
+            };
+            const defaults = Schema.buildDefaults(Defs.SCHEMA, ctx);
+            const layered = Engine.buildLayeredConfig(
+                defaults,
+                [
+                    { label: "config.toml", data: { theme: { mode: "light" }, effects: { shellBlurEnabled: false } } },
+                    { label: "conf.d/10-effects.toml", data: { effects: { shellBlurEnabled: true }, notifications: { width: 420 } } }
+                ],
+                { theme: { mode: "dark" } }
+            );
+            const diffReset = Engine.diffAgainstBase(
+                Engine.setAtPath(layered.effective, "theme.mode", "light"),
+                layered.userBase
+            );
+            console.log(JSON.stringify({
+                mode: layered.effective.theme.mode,
+                blur: layered.effective.effects.shellBlurEnabled,
+                notifW: layered.effective.notifications.width,
+                originMode: layered.origins["theme.mode"],
+                originNotif: layered.origins["notifications.width"],
+                diffReset: diffReset || null,
+                changedSections: Engine.changedTopSections(layered.userBase, layered.effective)
+            }));
+        """)
+        self.assertEqual(result["mode"], "dark")
+        self.assertTrue(result["blur"])
+        self.assertEqual(result["notifW"], 420)
+        self.assertEqual(result["originMode"], {"layer": "override", "source": "overrides.toml"})
+        self.assertEqual(result["originNotif"], {"layer": "user", "source": "conf.d/10-effects.toml"})
+        # Reverting theme.mode back to userBase ("light") empties the override diff completely!
+        self.assertIsNone(result["diffReset"])
+        self.assertEqual(result["changedSections"], ["theme"])
+
+    def test_schema_normalizes_invalid_fields_without_dropping_siblings(self):
+        result = self._run_js("""
+            const ctx = {
+                defaultWallpaperFolder: "/w",
+                currentWallpaper: "/s/current",
+                systemLanguage: "en_US",
+                defaultRecordingVideoDirectory: "/v",
+                defaultRecordingGifDirectory: "/g",
+                defaultRecordingMicrophoneDirectory: "/m",
+                defaultRecordingSystemAudioDirectory: "/a"
+            };
+            const diags = [];
+            const normalized = Schema.normalizeTree({
+                theme: { mode: "neon", cursorSize: 999 },
+                notifications: { width: "bad", timeoutMs: 2500 },
+                plugins: { "demo.plugin": { enabledOption: true } }
+            }, Defs.SCHEMA, ctx, diags);
+            console.log(JSON.stringify({ normalized, diags }));
+        """)
+        n = result["normalized"]
+        self.assertEqual(n["theme"]["mode"], "dark")
+        self.assertEqual(n["theme"]["cursorSize"], 128)
+        self.assertEqual(n["notifications"]["width"], 380)
+        self.assertEqual(n["notifications"]["timeoutMs"], 2500)
+        self.assertEqual(n["plugins"]["demo.plugin"]["enabledOption"], True)
+        paths = {d["path"] for d in result["diags"]}
+        self.assertIn("theme.mode", paths)
+        self.assertIn("notifications.width", paths)
+
+
+class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
+    """Volatile runtime state lives in SessionState; PluginSettings delegates to ConfigService."""
+
+    def _service(self, name):
+        return (Path(__file__).resolve().parents[2] / "shell" / "services" / name).read_text(encoding="utf-8")
+
+    def test_plugin_settings_delegates_to_config_service_without_fileview(self):
+        src = self._service("PluginSettings.qml")
+        self.assertNotIn("FileView {", src)
+        self.assertIn("ConfigService", src)
+        self.assertIn('"plugins"', src)
+
+    def test_volatile_state_excluded_from_config_serialization(self):
+        idle = self._service("IdleService.qml")
+        idle_policy_json = idle[idle.index("function policyJson()"):idle.index("function savePolicy()")]
+        self.assertNotIn("inhibited", idle_policy_json)
+        self.assertIn("SessionState.setIdleInhibited", idle)
+
+        uip = self._service("UiPreferences.qml")
+        uip_export = uip[uip.index("function exportPreferences()"):uip.index("function save()")]
+        for volatile in ("dndEnabled", "drawerGridLayout", "systemCards", "controlPlaneResourceSampling"):
+            self.assertNotIn(volatile, uip_export)
+        self.assertIn("SessionState.setDndEnabled", uip)
+        self.assertIn("SessionState.setCardLayouts", uip)
+
+        pc = self._service("PersonalizationConfig.qml")
+        pc_json = pc[pc.index("function toJson()"):pc.index("function barSectionJson()")]
+        self.assertNotIn("recentColors", pc_json)
+        self.assertIn("SessionState.pushRecentWallpaperColor", pc)
+
+    def test_session_state_has_safe_file_handling(self):
+        ss = self._service("SessionState.qml")
+        self.assertIn("FileViewError.FileNotFound", ss)
+        self.assertIn("_writeInFlight", ss)
+        self.assertIn("leaving existing session state untouched", ss)

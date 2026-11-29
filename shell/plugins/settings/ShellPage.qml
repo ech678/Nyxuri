@@ -42,10 +42,7 @@ NexusPageBase {
             first: true
             icon: "rocket_launch"
             label: I18n.tr("Startup stage")
-            subtext: ShellStartupService.currentStage === ShellStartupService.stageFailed
-                     ? ShellStartupService.failureReason : ShellStartupService.currentStage + " · " + (
-                           Math.max(0, Date.now() - ShellStartupService.initTimestampMs) / 1000).toFixed(1)
-                       + "s"
+            subtext: ShellStartupService.currentStage === ShellStartupService.stageFailed ? ShellStartupService.failureReason : ShellStartupService.currentStage + " · " + (Math.max(0, Date.now() - ShellStartupService.initTimestampMs) / 1000).toFixed(1) + "s"
 
             SettingsSearchAnchor {
                 id: modulesAnchor
@@ -57,11 +54,7 @@ NexusPageBase {
         PreferenceAction {
             icon: "hub"
             text: I18n.tr("Niri integration")
-            subtext: !CompositorDriver.available ? I18n.tr("Niri session not detected") :
-                                                   CompositorDriver.connected ? I18n.tr("Connected") :
-                                                                                CompositorDriver.reconnecting
-                                                                                ? I18n.tr("Reconnecting") :
-                                                                                  I18n.tr("Disconnected")
+            subtext: !CompositorDriver.available ? I18n.tr("Niri session not detected") : CompositorDriver.connected ? I18n.tr("Connected") : CompositorDriver.reconnecting ? I18n.tr("Reconnecting") : I18n.tr("Disconnected")
             trailingIcon: CompositorDriver.available && !CompositorDriver.connected ? "restart_alt" : ""
             onClicked: {
                 if (CompositorDriver.available && !CompositorDriver.connected)
@@ -78,15 +71,13 @@ NexusPageBase {
         PreferenceInfo {
             icon: "wifi"
             label: I18n.tr("Network")
-            subtext: NetworkService.available ? I18n.tr("Available") : I18n.tr(
-                                                    "NetworkManager backend unavailable")
+            subtext: NetworkService.available ? I18n.tr("Available") : I18n.tr("NetworkManager backend unavailable")
         }
 
         PreferenceInfo {
             icon: "bluetooth"
             label: I18n.tr("Bluetooth")
-            subtext: BluetoothService.available ? I18n.tr("Available") : I18n.tr(
-                                                      "No Bluetooth adapter detected")
+            subtext: BluetoothService.available ? I18n.tr("Available") : I18n.tr("No Bluetooth adapter detected")
         }
 
         PreferenceInfo {
@@ -95,8 +86,7 @@ NexusPageBase {
             subtext: {
                 const deps = ClipboardService.dependencies || ({});
                 const mark = value => value === true ? "✓" : "✗";
-                return "cliphist " + mark(deps.cliphist) + " · wl-copy " + mark(deps.wlCopy) + " · wl-paste "
-                        + mark(deps.wlPaste);
+                return "cliphist " + mark(deps.cliphist) + " · wl-copy " + mark(deps.wlCopy) + " · wl-paste " + mark(deps.wlPaste);
             }
         }
 
@@ -150,8 +140,7 @@ NexusPageBase {
             Layout.fillWidth: true
             Layout.leftMargin: NexusStyle.padding.extraSmall
             Layout.rightMargin: NexusStyle.padding.extraSmall
-            text: I18n.tr(
-                      "notify-send availability cannot be probed; a missing notification daemon degrades at the environment level.")
+            text: I18n.tr("notify-send availability cannot be probed; a missing notification daemon degrades at the environment level.")
             color: Appearance.m3colors.m3onSurfaceVariant
             font.pixelSize: NexusStyle.font.bodySmall
             wrapMode: Text.Wrap
@@ -182,8 +171,7 @@ NexusPageBase {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: I18n.tr(
-                              "Last 40 entries of this session — theme generation, template renders and unit switches report here. The full log plus one previous session live under the state directory.")
+                    text: I18n.tr("Last 40 entries of this session — theme generation, template renders and unit switches report here. The full log plus one previous session live under the state directory.")
                     color: Appearance.m3colors.m3onSurfaceVariant
                     font.pixelSize: NexusStyle.font.bodySmall
                     wrapMode: Text.Wrap
@@ -226,8 +214,7 @@ NexusPageBase {
             first: true
             last: !ShellControlService.samplingActive
             text: I18n.tr("Show resource usage")
-            subtext: I18n.tr(
-                         "Numbers describe this shell process only. Sampling runs solely while this page is open and the switch is on; closing the page leaves no timer behind.")
+            subtext: I18n.tr("Numbers describe this shell process only. Sampling runs solely while this page is open and the switch is on; closing the page leaves no timer behind.")
             checked: UiPreferences.controlPlaneResourceSampling
             onToggled: UiPreferences.setControlPlaneResourceSampling(checked)
 
@@ -249,9 +236,7 @@ NexusPageBase {
             visible: ShellControlService.samplingActive
             icon: "developer_board"
             label: I18n.tr("Memory (RSS)")
-            value: ShellControlService.rssKb >= 0 ? (ShellControlService.rssKb / 1024).toFixed(1) + " MB" :
-                                                    "—"
-
+            value: ShellControlService.rssKb >= 0 ? (ShellControlService.rssKb / 1024).toFixed(1) + " MB" : "—"
         }
 
         PreferenceInfo {
@@ -266,30 +251,61 @@ NexusPageBase {
             last: true
             icon: "schedule"
             label: I18n.tr("Updated")
-            value: ShellControlService.lastSampleMs > 0 ? Qt.formatDateTime(new Date(
-                                                                                ShellControlService.lastSampleMs),
-                                                                            "hh:mm:ss") : "—"
+            value: ShellControlService.lastSampleMs > 0 ? Qt.formatDateTime(new Date(ShellControlService.lastSampleMs), "hh:mm:ss") : "—"
         }
 
-        // Diagnostics & paths
+        // Configuration & paths
         PreferenceHeader {
-            text: I18n.tr("Diagnostics & paths", "ShellPage")
+            text: I18n.tr("Configuration & paths", "ShellPage")
         }
 
         PreferenceAction {
             id: configPathRow
 
+            first: true
             icon: "folder"
-            text: I18n.tr("Configuration")
-            subtext: Paths.configHome
+            text: I18n.tr("User configuration")
+            subtext: ConfigService.userConfigPath
             trailingIcon: "open_in_new"
-            onClicked: ApplicationService.openUrl(Paths.fileUrl(Paths.configHome))
+            onClicked: ApplicationService.openUrl(Paths.fileUrl(ConfigService.userConfigExists ? ConfigService.userConfigPath : Paths.configHome))
 
             SettingsSearchAnchor {
                 id: diagnosticsAnchor
                 target: configPathRow
                 anchorId: "shell.section.diagnostics"
             }
+        }
+
+        PreferenceAction {
+            icon: "tune"
+            text: I18n.tr("GUI overrides")
+            subtext: ConfigService.overridesPath + "  ·  " + (ConfigService.overrideCount > 0 ? ConfigService.overrideCount + " " + I18n.tr("active") : I18n.tr("None"))
+            trailingIcon: "open_in_new"
+            onClicked: ApplicationService.openUrl(Paths.fileUrl(ConfigService.overridesExists ? ConfigService.overridesPath : Paths.stateHome))
+        }
+
+        PreferenceAction {
+            icon: "history"
+            text: I18n.tr("Session state")
+            subtext: SessionState.filePath
+            trailingIcon: "open_in_new"
+            onClicked: ApplicationService.openUrl(Paths.fileUrl(Paths.stateHome))
+        }
+
+        PreferenceAction {
+            icon: "merge_type"
+            text: I18n.tr("Merge GUI overrides into config.toml")
+            subtext: I18n.tr("Writes the effective settings to config.toml and clears overrides.toml.")
+            enabled: ConfigService.overrideCount > 0 && !ConfigService.degraded
+            onClicked: ConfigService.promoteOverridesToUserConfig()
+        }
+
+        PreferenceAction {
+            icon: "restart_alt"
+            text: I18n.tr("Reset GUI overrides")
+            subtext: I18n.tr("Clears overrides.toml and reverts to config.toml and built-in defaults.")
+            enabled: ConfigService.overrideCount > 0 && !ConfigService.degraded
+            onClicked: ConfigService.resetAllOverrides()
         }
 
         PreferenceAction {
@@ -328,19 +344,15 @@ NexusPageBase {
             last: true
             icon: "download"
             text: I18n.tr("Export sanitized diagnostics")
-            subtext: I18n.tr(
-                         "Writes a filtered JSON file to the cache directory; no environment variables or configuration contents are included.")
+            subtext: I18n.tr("Writes a filtered JSON file to the cache directory; no environment variables or configuration contents are included.")
             onClicked: ShellControlService.exportDiagnostics()
         }
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            visible: ShellControlService.lastExportError.length > 0
-                     || ShellControlService.lastExportPath.length > 0
+            visible: ShellControlService.lastExportError.length > 0 || ShellControlService.lastExportPath.length > 0
             tone: ShellControlService.lastExportError.length > 0 ? "error" : "info"
-            message: ShellControlService.lastExportError.length > 0 ? ShellControlService.lastExportError :
-                                                                      I18n.tr("Diagnostics exported") + ": "
-                                                                      + ShellControlService.lastExportPath
+            message: ShellControlService.lastExportError.length > 0 ? ShellControlService.lastExportError : I18n.tr("Diagnostics exported") + ": " + ShellControlService.lastExportPath
         }
     }
 }

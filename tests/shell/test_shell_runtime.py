@@ -828,7 +828,7 @@ ShellRoot {
 class ShellConfigStoreTests(unittest.TestCase):
     """A config store that cannot be read must survive, and a first run must create it."""
 
-    CONFIG_RELATIVE = ".config/nyxuri/config.toml"
+    CONFIG_RELATIVE = ".local/state/nyxuri/overrides.toml"
 
     def setUp(self):
         self.ctx = TempEnv()
@@ -955,7 +955,7 @@ ShellRoot {
         self.assertIn("leaving existing config untouched", self.log_text())
 
     def test_missing_config_is_created_with_defaults(self):
-        """The first run still has to materialise the store."""
+        """The first run still has to materialise the diff-only overrides store."""
         import tomllib
         self.assertFalse(self.config_path.exists())
         self.wait_until_ready()
@@ -963,9 +963,10 @@ ShellRoot {
         while time.monotonic() < deadline and not self.config_path.exists():
             time.sleep(0.5)
         self.assertTrue(self.config_path.exists(), "the store was never created")
-        parsed = tomllib.loads(self.config_path.read_text(encoding="utf-8"))
-        self.assertIn("theme", parsed)
-        self.assertIn(parsed["theme"]["mode"], ("dark", "light"))
+        text = self.config_path.read_text(encoding="utf-8")
+        self.assertIn("# nyxuri-config-schema: 7", text)
+        parsed = tomllib.loads(text)
+        self.assertIsInstance(parsed, dict)
 
     def test_corrupt_auxiliary_stores_are_left_untouched(self):
         """The tray, quick toggle and idle stores must survive a parse failure too."""

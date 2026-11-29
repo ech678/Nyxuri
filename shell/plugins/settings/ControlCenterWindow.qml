@@ -25,19 +25,11 @@ FloatingWindow {
     property int _lastPage: 0
     property real _animOffset: 0
     property string pendingPageSection: ""
-    readonly property var pages: SpotlightCatalog.routes.filter(entry => entry.path.length === 1
-                                                                      && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))).map(entry
-                                                                                                      => Object.assign(
-                                                                                                             {}, entry,
-                                                                                                             {
-                                                                                                                 title: SpotlightCatalog.title(
-                                                                                                                            entry.id),
-                                                                                                                 sourceTitle:
-                                                                                                                 entry.title,
-                                                                                                                 description:
-                                                                                                                 SpotlightCatalog.description(
-                                                                                                                     entry.id)
-                                                                                                             }))
+    readonly property var pages: SpotlightCatalog.routes.filter(entry => entry.path.length === 1 && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))).map(entry => Object.assign({}, entry, {
+            title: SpotlightCatalog.title(entry.id),
+            sourceTitle: entry.title,
+            description: SpotlightCatalog.description(entry.id)
+        }))
     readonly property string currentRouteId: pages && pages[currentPage] ? pages[currentPage].id : ""
     onPagesChanged: {
         if (pages && pages.length > 0 && currentPage >= pages.length) {
@@ -68,8 +60,7 @@ FloatingWindow {
         if (!pageLoader.ready || !pageLoader.item)
             return "loading";
         const page = pageLoader.item;
-        const state = typeof page.openSearchPath === "function" ? page.openSearchPath(entry.path.slice(1),
-                                                                                      serial) : "ready";
+        const state = typeof page.openSearchPath === "function" ? page.openSearchPath(entry.path.slice(1), serial) : "ready";
         searchLeaf = page.searchLeaf || page;
         return state;
     }
@@ -170,8 +161,7 @@ FloatingWindow {
                     // B1 tab merge: a dotted route (bar.island, bar.island-clock)
                     // addresses a subpage — push it through the section hook
                     // so IPC opens land on the subpage, not just the tab.
-                    if (!targetRoute.anchor && targetRoute.path.length > 1
-                            && typeof targetRoute.path[1] === "string") {
+                    if (!targetRoute.anchor && targetRoute.path.length > 1 && typeof targetRoute.path[1] === "string") {
                         root.pendingPageSection = targetRoute.path[1];
                         root.applyPendingPageSection();
                     }
@@ -225,8 +215,7 @@ FloatingWindow {
     // at 800x500 via the Math.max guards. (Never assign explicit size
     // minimums: Quickshell 0.3.2 collapses the window to the floor when they
     // are set — the 2026-10-25 width incident.)
-    implicitHeight: Math.max(NexusStyle.minHeight, Math.round((root.screen ? root.screen.height : 900)
-                                                              * NexusStyle.heightMult))
+    implicitHeight: Math.max(NexusStyle.minHeight, Math.round((root.screen ? root.screen.height : 900) * NexusStyle.heightMult))
     implicitWidth: Math.max(NexusStyle.minWidth, Math.round(root.implicitHeight * NexusStyle.ratio))
     color: "transparent"
     Material.theme: PersonalizationConfig.themeMode === "light" ? Material.Light : Material.Dark
@@ -240,8 +229,7 @@ FloatingWindow {
         }
     }
     onCurrentPageChanged: {
-        if (SettingsSearch.searchTarget && !SettingsSearch.applyingSearch && searchRequestSerial
-                === SettingsSearch.searchSerial)
+        if (SettingsSearch.searchTarget && !SettingsSearch.applyingSearch && searchRequestSerial === SettingsSearch.searchSerial)
             SettingsSearch.cancelSearch();
         root.closeChildWindows();
         SettingsSearch.retrySearch();
@@ -380,6 +368,18 @@ FloatingWindow {
                         id: configErrorHover
                     }
                 }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: !ConfigService.degraded && ConfigService.diagnostics.length > 0
+                    tone: "warning"
+                    message: {
+                        if (ConfigService.diagnostics.length === 0)
+                            return "";
+                        const first = ConfigService.diagnostics[0];
+                        return (first.source ? first.source + ": " : "") + first.path + " — " + first.message;
+                    }
+                }
             }
 
             ColumnLayout {
@@ -410,8 +410,7 @@ FloatingWindow {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.pages && root.pages[root.currentPage] ? root.pages[root.currentPage].title :
-                                                                           ""
+                        text: root.pages && root.pages[root.currentPage] ? root.pages[root.currentPage].title : ""
                         color: Appearance.m3colors.m3onSurface
                         font.pixelSize: NexusStyle.font.titleLarge
                         font.weight: NexusStyle.font.titleWeight

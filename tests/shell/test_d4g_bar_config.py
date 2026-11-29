@@ -320,9 +320,9 @@ class RailDefaultLayoutTest(unittest.TestCase):
         self.assertIn('readonly property var defaultRailLayoutMiddle: ["island"]', self.store)
         self.assertIn('readonly property var defaultRailLayoutRight: ["tray", "systemIcons", "powerButton"]', self.store)
         # The horizontal set stays the shipped B3-1 lanes.
-        self.assertIn('readonly property var defaultBarLayoutLeft: ["launcherButton", "workspaces", "activeWindow"]', self.store)
+        self.assertIn('readonly property var defaultBarLayoutLeft: ["workspaces", "media"]', self.store)
         self.assertIn('readonly property var defaultBarLayoutMiddle: ["island"]', self.store)
-        self.assertIn('readonly property var defaultBarLayoutRight: ["tray", "quickSettings", "systemIcons", "powerButton"]', self.store)
+        self.assertIn('readonly property var defaultBarLayoutRight: ["tray", "systemIcons", "powerButton"]', self.store)
 
     def test_one_orientation_defaults_helper(self):
         self.assertIn("function defaultBarLayoutsFor(position)", self.store)

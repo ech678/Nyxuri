@@ -144,10 +144,10 @@ var DEFAULTS = {
     },
     island: {
         satellite: "clock",
-        showAvatar: true,
+        showAvatar: false,
         showMediaControls: false,
         visualizerStyle: "dots",
-        hideDate: false
+        hideDate: true
     },
     visualizer: {},
     systemIcons: {},
