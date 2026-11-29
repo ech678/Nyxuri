@@ -88,6 +88,18 @@ WidgetPanel {
 
         SettingsRow {
         Layout.fillWidth: true
+        iconName: "power"
+        title: I18n.tr("Keep awake when plugged in")
+        trailing: StyledSwitch {
+        checked: IdleService.keepAwakeOnPower
+        enabled: IdleService.policyReady
+        Accessible.name: I18n.tr("Keep awake when plugged in")
+        onToggled: IdleService.setKeepAwakeOnPower(checked)
+    }
+    }
+
+        SettingsRow {
+        Layout.fillWidth: true
         iconName: "schedule"
         title: I18n.tr("Automatic idle")
         trailing: StyledSwitch {

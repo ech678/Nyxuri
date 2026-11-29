@@ -380,7 +380,8 @@ var SCHEMA = {
         displayOffRespectInhibitors: { type: "bool", default: true },
         suspendEnabled: { type: "bool", default: false },
         suspendTimeout: { type: "real", min: 0, max: 86400, default: 1800 },
-        suspendRespectInhibitors: { type: "bool", default: true }
+        suspendRespectInhibitors: { type: "bool", default: true },
+        keepAwakeOnPower: { type: "bool", default: false }
     },
 
     display: {

@@ -340,6 +340,13 @@ class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
         self.assertNotIn("inhibited", idle_policy_json)
         self.assertIn("SessionState.setIdleInhibited", idle)
 
+    def test_idle_keep_awake_on_power_is_persistent_policy_and_forces_idle_inhibition(self):
+        idle = self._service("IdleService.qml")
+        self.assertIn('"keepAwakeOnPower": root.keepAwakeOnPower', idle)
+        self.assertIn('root.keepAwakeOnPower = root._policyBool(values, "keepAwakeOnPower", defaults.keepAwakeOnPower)', idle)
+        self.assertIn("PowerService.present && PowerService.powerConnected", idle)
+        self.assertIn("root.powerConnectedInhibited || (respectInhibitors && root.inhibited)", idle)
+
         uip = self._service("UiPreferences.qml")
         uip_export = uip[uip.index("function exportPreferences()"):uip.index("function save()")]
         for volatile in ("dndEnabled", "drawerGridLayout", "systemCards", "controlPlaneResourceSampling"):

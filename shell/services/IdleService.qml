@@ -31,6 +31,8 @@ Singleton {
     property real suspendTimeout: 1800
     property bool suspendRespectInhibitors: true
 
+    property bool keepAwakeOnPower: false
+
     readonly property string policyConfigDir: Paths.configHome
     readonly property string policyConfigPath: ConfigService.filePath
     readonly property bool policyReady: policyStoreReady && !policyLoading
@@ -44,6 +46,8 @@ Singleton {
             root.inhibited = SessionState.idleInhibited;
         }
     }
+    readonly property bool powerConnectedInhibited: root.keepAwakeOnPower && PowerService.present && PowerService.powerConnected
+    readonly property bool effectiveInhibited: root.inhibited || root.powerConnectedInhibited
     property bool dimmed: false
     property bool displaysOff: false
     readonly property bool busy: lockPending || _displayPowerBusy || suspendPending
@@ -109,6 +113,17 @@ Singleton {
         root.setInhibited(!root.inhibited);
     }
 
+    function setKeepAwakeOnPower(value) {
+        const requested = !!value;
+        if (root.keepAwakeOnPower === requested)
+            return;
+        root.lastError = "";
+        root.operationStarted("set-keep-awake-on-power");
+        root.keepAwakeOnPower = requested;
+        root.savePolicy();
+        root.operationSucceeded("set-keep-awake-on-power");
+    }
+
     function toggle() {
         root.toggleInhibited();
     }
@@ -168,7 +183,8 @@ Singleton {
             "displayOffRespectInhibitors": true,
             "suspendEnabled": false,
             "suspendTimeout": 1800,
-            "suspendRespectInhibitors": true
+            "suspendRespectInhibitors": true,
+            "keepAwakeOnPower": false
         };
     }
 
@@ -205,6 +221,7 @@ Singleton {
         root.suspendEnabled = root._policyBool(values, "suspendEnabled", defaults.suspendEnabled);
         root.suspendTimeout = root._policyNumber(values, "suspendTimeout", defaults.suspendTimeout, 0, 86400);
         root.suspendRespectInhibitors = root._policyBool(values, "suspendRespectInhibitors", defaults.suspendRespectInhibitors);
+        root.keepAwakeOnPower = root._policyBool(values, "keepAwakeOnPower", defaults.keepAwakeOnPower);
         root.policyLoading = false;
     }
 
@@ -223,7 +240,8 @@ Singleton {
             "displayOffRespectInhibitors": root.displayOffRespectInhibitors,
             "suspendEnabled": root.suspendEnabled,
             "suspendTimeout": root.suspendTimeout,
-            "suspendRespectInhibitors": root.suspendRespectInhibitors
+            "suspendRespectInhibitors": root.suspendRespectInhibitors,
+            "keepAwakeOnPower": root.keepAwakeOnPower
         };
     }
 
@@ -253,7 +271,8 @@ Singleton {
     }
 
     function _monitorEnabled(stageEnabled, timeout, respectInhibitors) {
-        return root.policyEnabled && stageEnabled && timeout > 0 && !(respectInhibitors && root.inhibited);
+        const inhibited = root.powerConnectedInhibited || (respectInhibitors && root.inhibited);
+        return root.policyEnabled && stageEnabled && timeout > 0 && !inhibited;
     }
 
     function _setDimmed(value) {
@@ -363,7 +382,7 @@ Singleton {
 
     IdleInhibitor {
         window: inhibitorSurface
-        enabled: root.inhibited
+        enabled: root.effectiveInhibited
     }
 
     IdleMonitor {
@@ -413,8 +432,8 @@ Singleton {
             root.loadFromConfigStore();
     }
 
-    onInhibitedChanged: {
-        if (inhibited) {
+    onEffectiveInhibitedChanged: {
+        if (effectiveInhibited) {
             root._setDimmed(false);
             root._setDisplaysOff(false);
         }
