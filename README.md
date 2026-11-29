@@ -19,12 +19,12 @@
 <a href="LICENSE"><img height="22" src="https://ziadoua.github.io/m3-Markdown-Badges/badges/LicenceGPLv3/licencegplv33.svg" alt="GPL-3.0" /></a>
 </p>
 
-<a href="https://github.com/user-attachments/assets/9ef4da30-54c0-491b-916f-2f2a3beac6be">
-<img src="https://github.com/user-attachments/assets/9ef4da30-54c0-491b-916f-2f2a3beac6be" alt="Nyxuri Preview" width="92%" />
+<a href="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797">
+<img src="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797" alt="Nyxuri Preview" title="Nyxuri + Noctalia — TUI is a work-in-progress preview" width="92%" />
 </a>
 
 <p>
-<a href="https://nyxniri.com">Website</a> · <a href="https://www.bilibili.com/video/BV1c63n6dEEG">Demo</a> · <a href="https://www.reddit.com/r/niri/comments/1vf53le/nyxniri_a_material_you_desktop_config_for_niri/">Reddit</a> · <a href="https://github.com/ech678/Nyxuri/wiki/Home">Wiki</a>
+<a href="https://nyxuri.pages.dev">Website</a> · <a href="https://www.bilibili.com/video/BV1c63n6dEEG">Demo</a> · <a href="https://www.reddit.com/r/niri/comments/1vf53le/nyxniri_a_material_you_desktop_config_for_niri/">Reddit</a> · <a href="https://github.com/ech678/Nyxuri/wiki/Home">Wiki</a>
 </p>
 
 </div>
