@@ -307,6 +307,7 @@ class TestLayeredTomlEngine(unittest.TestCase):
             const normalized = Schema.normalizeTree({
                 theme: { mode: "neon", cursorSize: 999 },
                 notifications: { width: "bad", timeoutMs: 2500 },
+                idle: { pluggedIn: { lockEnabled: true, lockTimeout: 600 } },
                 plugins: { "demo.plugin": { enabledOption: true } }
             }, Defs.SCHEMA, ctx, diags);
             console.log(JSON.stringify({ normalized, diags }));
@@ -316,6 +317,10 @@ class TestLayeredTomlEngine(unittest.TestCase):
         self.assertEqual(n["theme"]["cursorSize"], 128)
         self.assertEqual(n["notifications"]["width"], 380)
         self.assertEqual(n["notifications"]["timeoutMs"], 2500)
+        self.assertTrue(n["idle"]["pluggedIn"]["lockEnabled"])
+        self.assertEqual(n["idle"]["pluggedIn"]["lockTimeout"], 600)
+        self.assertFalse(n["idle"]["pluggedIn"]["displayOffEnabled"])
+        self.assertFalse(n["idle"]["pluggedIn"]["suspendEnabled"])
         self.assertEqual(n["plugins"]["demo.plugin"]["enabledOption"], True)
         paths = {d["path"] for d in result["diags"]}
         self.assertIn("theme.mode", paths)
@@ -340,12 +345,12 @@ class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
         self.assertNotIn("inhibited", idle_policy_json)
         self.assertIn("SessionState.setIdleInhibited", idle)
 
-    def test_idle_keep_awake_on_power_is_persistent_policy_and_forces_idle_inhibition(self):
+    def test_idle_plugged_in_policy_is_persistent_and_selects_power_mode(self):
         idle = self._service("IdleService.qml")
-        self.assertIn('"keepAwakeOnPower": root.keepAwakeOnPower', idle)
-        self.assertIn('root.keepAwakeOnPower = root._policyBool(values, "keepAwakeOnPower", defaults.keepAwakeOnPower)', idle)
+        self.assertIn('"pluggedIn": {', idle)
+        self.assertIn('root.pluggedInLockEnabled = root._policyBool(pluggedInValues, "lockEnabled", defaults.pluggedInLockEnabled)', idle)
         self.assertIn("PowerService.present && PowerService.powerConnected", idle)
-        self.assertIn("root.powerConnectedInhibited || (respectInhibitors && root.inhibited)", idle)
+        self.assertIn("root.powerConnected ? root.pluggedInLockEnabled : root.lockEnabled", idle)
 
         uip = self._service("UiPreferences.qml")
         uip_export = uip[uip.index("function exportPreferences()"):uip.index("function save()")]

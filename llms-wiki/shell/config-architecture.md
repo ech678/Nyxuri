@@ -31,7 +31,17 @@
 - `shell/services/config/SchemaDefs.js` 与 `ConfigSchema.js` 定义各域字段类型、取值枚举、边界与动态默认值回调（`StandardPaths` / `$LANG`）。
 - 任一字段损坏仅局部回退默认值并在 `ConfigService.diagnostics` 记录诊断条目（设置页横幅提示），绝不抹除相邻有效键；整个文件语法错误进入 `degraded` 只读降级模式，**原文件一字节不动**。
 - `ConfigService` 与 `SessionState` 均采用 `_writeInFlight` + 最近写入文本比对，消除自写触发 `FileView` 监视器导致的全量重载风暴，并按节级差量仅对真实变更的域发 `sectionChanged`。
-- `[idle] keepAwakeOnPower = true` 可在接入电源时启用 idle inhibitor，自动跳过尊重 inhibitor 的调暗、锁屏、关屏和挂起阶段；拔掉电源后恢复这些阶段的原有策略。
+- `[idle.pluggedIn]` 为接电策略，接电时覆盖普通 `[idle]` 的各阶段启用状态与等待时间；默认调暗、锁屏、关屏和挂起均关闭。手动「保持唤醒」仍沿用普通策略的 inhibitor 选项。
+
+例如接电后只在 600 秒后锁定会话：
+
+```toml
+[idle.pluggedIn]
+lockEnabled = true
+lockTimeout = 600
+displayOffEnabled = false
+suspendEnabled = false
+```
 
 ## 4. Python CLI 对齐与一次性迁移
 

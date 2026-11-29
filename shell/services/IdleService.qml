@@ -31,7 +31,17 @@ Singleton {
     property real suspendTimeout: 1800
     property bool suspendRespectInhibitors: true
 
-    property bool keepAwakeOnPower: false
+    // Plugged-in mode has its own action policy. Inhibitor behavior remains
+    // inherited from the regular policy so the manual Keep awake toggle works
+    // consistently in both power states.
+    property bool pluggedInDimEnabled: false
+    property real pluggedInDimTimeout: 300
+    property bool pluggedInLockEnabled: false
+    property real pluggedInLockTimeout: 600
+    property bool pluggedInDisplayOffEnabled: false
+    property real pluggedInDisplayOffTimeout: 900
+    property bool pluggedInSuspendEnabled: false
+    property real pluggedInSuspendTimeout: 1800
 
     readonly property string policyConfigDir: Paths.configHome
     readonly property string policyConfigPath: ConfigService.filePath
@@ -46,8 +56,15 @@ Singleton {
             root.inhibited = SessionState.idleInhibited;
         }
     }
-    readonly property bool powerConnectedInhibited: root.keepAwakeOnPower && PowerService.present && PowerService.powerConnected
-    readonly property bool effectiveInhibited: root.inhibited || root.powerConnectedInhibited
+    readonly property bool powerConnected: PowerService.present && PowerService.powerConnected
+    readonly property bool activeDimEnabled: root.powerConnected ? root.pluggedInDimEnabled : root.dimEnabled
+    readonly property real activeDimTimeout: root.powerConnected ? root.pluggedInDimTimeout : root.dimTimeout
+    readonly property bool activeLockEnabled: root.powerConnected ? root.pluggedInLockEnabled : root.lockEnabled
+    readonly property real activeLockTimeout: root.powerConnected ? root.pluggedInLockTimeout : root.lockTimeout
+    readonly property bool activeDisplayOffEnabled: root.powerConnected ? root.pluggedInDisplayOffEnabled : root.displayOffEnabled
+    readonly property real activeDisplayOffTimeout: root.powerConnected ? root.pluggedInDisplayOffTimeout : root.displayOffTimeout
+    readonly property bool activeSuspendEnabled: root.powerConnected ? root.pluggedInSuspendEnabled : root.suspendEnabled
+    readonly property real activeSuspendTimeout: root.powerConnected ? root.pluggedInSuspendTimeout : root.suspendTimeout
     property bool dimmed: false
     property bool displaysOff: false
     readonly property bool busy: lockPending || _displayPowerBusy || suspendPending
@@ -56,29 +73,29 @@ Singleton {
     readonly property var stages: [
         {
             "name": "dim",
-            "enabled": dimEnabled,
-            "timeout": dimTimeout,
+            "enabled": activeDimEnabled,
+            "timeout": activeDimTimeout,
             "respectInhibitors": dimRespectInhibitors,
             "active": dimMonitor.isIdle
         },
         {
             "name": "lock",
-            "enabled": lockEnabled,
-            "timeout": lockTimeout,
+            "enabled": activeLockEnabled,
+            "timeout": activeLockTimeout,
             "respectInhibitors": lockRespectInhibitors,
             "active": lockMonitor.isIdle
         },
         {
             "name": "displayOff",
-            "enabled": displayOffEnabled,
-            "timeout": displayOffTimeout,
+            "enabled": activeDisplayOffEnabled,
+            "timeout": activeDisplayOffTimeout,
             "respectInhibitors": displayOffRespectInhibitors,
             "active": displayOffMonitor.isIdle
         },
         {
             "name": "suspend",
-            "enabled": suspendEnabled,
-            "timeout": suspendTimeout,
+            "enabled": activeSuspendEnabled,
+            "timeout": activeSuspendTimeout,
             "respectInhibitors": suspendRespectInhibitors,
             "active": suspendMonitor.isIdle
         }
@@ -113,17 +130,6 @@ Singleton {
         root.setInhibited(!root.inhibited);
     }
 
-    function setKeepAwakeOnPower(value) {
-        const requested = !!value;
-        if (root.keepAwakeOnPower === requested)
-            return;
-        root.lastError = "";
-        root.operationStarted("set-keep-awake-on-power");
-        root.keepAwakeOnPower = requested;
-        root.savePolicy();
-        root.operationSucceeded("set-keep-awake-on-power");
-    }
-
     function toggle() {
         root.toggleInhibited();
     }
@@ -150,9 +156,19 @@ Singleton {
         root.operationSucceeded("set-dim-fraction");
     }
 
-    function configureStage(stage, enabled, timeout, respectInhibitors = true) {
+    function stagePropertyPrefix(stage, pluggedIn) {
         const name = String(stage || "");
-        if (["dim", "lock", "displayOff", "suspend"].indexOf(name) === -1) {
+        if (["dim", "lock", "displayOff", "suspend"].indexOf(name) === -1)
+            return "";
+        if (!pluggedIn)
+            return name;
+        return "pluggedIn" + name.charAt(0).toUpperCase() + name.slice(1);
+    }
+
+    function configureStage(stage, enabled, timeout, respectInhibitors = true, pluggedIn = false) {
+        const name = String(stage || "");
+        const prefix = root.stagePropertyPrefix(name, pluggedIn);
+        if (prefix.length === 0) {
             root.lastError = I18n.tr("Unknown idle stage: ") + name;
             root.operationFailed("configure-stage", root.lastError);
             return;
@@ -161,9 +177,10 @@ Singleton {
         const normalizedTimeout = Math.max(0, Number(timeout || 0));
         root.lastError = "";
         root.operationStarted("configure-stage");
-        root[name + "Enabled"] = !!enabled;
-        root[name + "Timeout"] = normalizedTimeout;
-        root[name + "RespectInhibitors"] = !!respectInhibitors;
+        root[prefix + "Enabled"] = !!enabled;
+        root[prefix + "Timeout"] = normalizedTimeout;
+        if (!pluggedIn)
+            root[prefix + "RespectInhibitors"] = !!respectInhibitors;
         root.savePolicy();
         root.operationSucceeded("configure-stage");
     }
@@ -184,7 +201,14 @@ Singleton {
             "suspendEnabled": false,
             "suspendTimeout": 1800,
             "suspendRespectInhibitors": true,
-            "keepAwakeOnPower": false
+            "pluggedInDimEnabled": false,
+            "pluggedInDimTimeout": 300,
+            "pluggedInLockEnabled": false,
+            "pluggedInLockTimeout": 600,
+            "pluggedInDisplayOffEnabled": false,
+            "pluggedInDisplayOffTimeout": 900,
+            "pluggedInSuspendEnabled": false,
+            "pluggedInSuspendTimeout": 1800
         };
     }
 
@@ -206,6 +230,8 @@ Singleton {
     function loadPolicy(data) {
         const values = data && typeof data === "object" ? data : {};
         const defaults = root._policyDefaults();
+        const pluggedInValues = values.pluggedIn && typeof values.pluggedIn === "object" && !Array.isArray(values.pluggedIn)
+                                ? values.pluggedIn : {};
         root.policyLoading = true;
         root.policyEnabled = root._policyBool(values, "policyEnabled", defaults.policyEnabled);
         root.dimEnabled = root._policyBool(values, "dimEnabled", defaults.dimEnabled);
@@ -221,7 +247,14 @@ Singleton {
         root.suspendEnabled = root._policyBool(values, "suspendEnabled", defaults.suspendEnabled);
         root.suspendTimeout = root._policyNumber(values, "suspendTimeout", defaults.suspendTimeout, 0, 86400);
         root.suspendRespectInhibitors = root._policyBool(values, "suspendRespectInhibitors", defaults.suspendRespectInhibitors);
-        root.keepAwakeOnPower = root._policyBool(values, "keepAwakeOnPower", defaults.keepAwakeOnPower);
+        root.pluggedInDimEnabled = root._policyBool(pluggedInValues, "dimEnabled", defaults.pluggedInDimEnabled);
+        root.pluggedInDimTimeout = root._policyNumber(pluggedInValues, "dimTimeout", defaults.pluggedInDimTimeout, 0, 86400);
+        root.pluggedInLockEnabled = root._policyBool(pluggedInValues, "lockEnabled", defaults.pluggedInLockEnabled);
+        root.pluggedInLockTimeout = root._policyNumber(pluggedInValues, "lockTimeout", defaults.pluggedInLockTimeout, 0, 86400);
+        root.pluggedInDisplayOffEnabled = root._policyBool(pluggedInValues, "displayOffEnabled", defaults.pluggedInDisplayOffEnabled);
+        root.pluggedInDisplayOffTimeout = root._policyNumber(pluggedInValues, "displayOffTimeout", defaults.pluggedInDisplayOffTimeout, 0, 86400);
+        root.pluggedInSuspendEnabled = root._policyBool(pluggedInValues, "suspendEnabled", defaults.pluggedInSuspendEnabled);
+        root.pluggedInSuspendTimeout = root._policyNumber(pluggedInValues, "suspendTimeout", defaults.pluggedInSuspendTimeout, 0, 86400);
         root.policyLoading = false;
     }
 
@@ -241,7 +274,16 @@ Singleton {
             "suspendEnabled": root.suspendEnabled,
             "suspendTimeout": root.suspendTimeout,
             "suspendRespectInhibitors": root.suspendRespectInhibitors,
-            "keepAwakeOnPower": root.keepAwakeOnPower
+            "pluggedIn": {
+                "dimEnabled": root.pluggedInDimEnabled,
+                "dimTimeout": root.pluggedInDimTimeout,
+                "lockEnabled": root.pluggedInLockEnabled,
+                "lockTimeout": root.pluggedInLockTimeout,
+                "displayOffEnabled": root.pluggedInDisplayOffEnabled,
+                "displayOffTimeout": root.pluggedInDisplayOffTimeout,
+                "suspendEnabled": root.pluggedInSuspendEnabled,
+                "suspendTimeout": root.pluggedInSuspendTimeout
+            }
         };
     }
 
@@ -271,7 +313,7 @@ Singleton {
     }
 
     function _monitorEnabled(stageEnabled, timeout, respectInhibitors) {
-        const inhibited = root.powerConnectedInhibited || (respectInhibitors && root.inhibited);
+        const inhibited = respectInhibitors && root.inhibited;
         return root.policyEnabled && stageEnabled && timeout > 0 && !inhibited;
     }
 
@@ -382,23 +424,23 @@ Singleton {
 
     IdleInhibitor {
         window: inhibitorSurface
-        enabled: root.effectiveInhibited
+        enabled: root.inhibited
     }
 
     IdleMonitor {
         id: dimMonitor
-        timeout: Math.max(1, root.dimTimeout)
+        timeout: Math.max(1, root.activeDimTimeout)
         respectInhibitors: root.dimRespectInhibitors
-        enabled: root._monitorEnabled(root.dimEnabled, root.dimTimeout, root.dimRespectInhibitors)
+        enabled: root._monitorEnabled(root.activeDimEnabled, root.activeDimTimeout, root.dimRespectInhibitors)
 
         onIsIdleChanged: root._setDimmed(isIdle)
     }
 
     IdleMonitor {
         id: lockMonitor
-        timeout: Math.max(1, root.lockTimeout)
+        timeout: Math.max(1, root.activeLockTimeout)
         respectInhibitors: root.lockRespectInhibitors
-        enabled: root._monitorEnabled(root.lockEnabled, root.lockTimeout, root.lockRespectInhibitors)
+        enabled: root._monitorEnabled(root.activeLockEnabled, root.activeLockTimeout, root.lockRespectInhibitors)
 
         onIsIdleChanged: {
             if (isIdle)
@@ -408,18 +450,18 @@ Singleton {
 
     IdleMonitor {
         id: displayOffMonitor
-        timeout: Math.max(1, root.displayOffTimeout)
+        timeout: Math.max(1, root.activeDisplayOffTimeout)
         respectInhibitors: root.displayOffRespectInhibitors
-        enabled: root._monitorEnabled(root.displayOffEnabled, root.displayOffTimeout, root.displayOffRespectInhibitors)
+        enabled: root._monitorEnabled(root.activeDisplayOffEnabled, root.activeDisplayOffTimeout, root.displayOffRespectInhibitors)
 
         onIsIdleChanged: root._setDisplaysOff(isIdle)
     }
 
     IdleMonitor {
         id: suspendMonitor
-        timeout: Math.max(1, root.suspendTimeout)
+        timeout: Math.max(1, root.activeSuspendTimeout)
         respectInhibitors: root.suspendRespectInhibitors
-        enabled: root._monitorEnabled(root.suspendEnabled, root.suspendTimeout, root.suspendRespectInhibitors)
+        enabled: root._monitorEnabled(root.activeSuspendEnabled, root.activeSuspendTimeout, root.suspendRespectInhibitors)
 
         onIsIdleChanged: {
             if (isIdle)
@@ -432,8 +474,8 @@ Singleton {
             root.loadFromConfigStore();
     }
 
-    onEffectiveInhibitedChanged: {
-        if (effectiveInhibited) {
+    onInhibitedChanged: {
+        if (inhibited) {
             root._setDimmed(false);
             root._setDisplaysOff(false);
         }

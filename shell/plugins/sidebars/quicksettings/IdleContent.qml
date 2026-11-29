@@ -88,18 +88,6 @@ WidgetPanel {
 
         SettingsRow {
         Layout.fillWidth: true
-        iconName: "power"
-        title: I18n.tr("Keep awake when plugged in")
-        trailing: StyledSwitch {
-        checked: IdleService.keepAwakeOnPower
-        enabled: IdleService.policyReady
-        Accessible.name: I18n.tr("Keep awake when plugged in")
-        onToggled: IdleService.setKeepAwakeOnPower(checked)
-    }
-    }
-
-        SettingsRow {
-        Layout.fillWidth: true
         iconName: "schedule"
         title: I18n.tr("Automatic idle")
         trailing: StyledSwitch {
@@ -144,6 +132,47 @@ WidgetPanel {
         stageTitle: I18n.tr("Suspend system")
         stageIcon: "mode_standby"
     }
+
+        SettingsSection {
+        Layout.fillWidth: true
+        title: I18n.tr("Plugged-in policy")
+        iconName: "power"
+        supportingText: I18n.tr("These idle actions apply while external power is connected.")
+        flat: true
+    }
+
+        StageEditor {
+        Layout.topMargin: sidebarScroll.gapFor(6, 1)
+        Layout.fillWidth: true
+        stageName: "dim"
+        stageTitle: I18n.tr("Dim screen when plugged in")
+        stageIcon: "brightness_4"
+        pluggedIn: true
+    }
+        StageEditor {
+        Layout.topMargin: sidebarScroll.gapFor(7, 1)
+        Layout.fillWidth: true
+        stageName: "lock"
+        stageTitle: I18n.tr("Lock session when plugged in")
+        stageIcon: "lock"
+        pluggedIn: true
+    }
+        StageEditor {
+        Layout.topMargin: sidebarScroll.gapFor(8, 1)
+        Layout.fillWidth: true
+        stageName: "displayOff"
+        stageTitle: I18n.tr("Turn off displays when plugged in")
+        stageIcon: "display_settings"
+        pluggedIn: true
+    }
+        StageEditor {
+        Layout.topMargin: sidebarScroll.gapFor(9, 1)
+        Layout.fillWidth: true
+        stageName: "suspend"
+        stageTitle: I18n.tr("Suspend system when plugged in")
+        stageIcon: "mode_standby"
+        pluggedIn: true
+    }
     }
     }
 
@@ -154,10 +183,12 @@ WidgetPanel {
         required property string stageName
         required property string stageTitle
         required property string stageIcon
+        property bool pluggedIn: false
         property bool showDimFraction: false
-        readonly property bool stageEnabled: !!IdleService[stageName + "Enabled"]
-        readonly property real stageTimeout: Number(IdleService[stageName + "Timeout"] || 0)
-        readonly property bool respectInhibitors: !!IdleService[stageName + "RespectInhibitors"]
+        readonly property string propertyPrefix: IdleService.stagePropertyPrefix(stageName, pluggedIn)
+        readonly property bool stageEnabled: !!IdleService[propertyPrefix + "Enabled"]
+        readonly property real stageTimeout: Number(IdleService[propertyPrefix + "Timeout"] || 0)
+        readonly property bool respectInhibitors: pluggedIn ? true : !!IdleService[propertyPrefix + "RespectInhibitors"]
         readonly property bool stageActive: IdleService.stages.some(stage => stage.name === stageName
         && stage.active)
         contentSpacing: Metrics.spacingS
@@ -172,7 +203,7 @@ WidgetPanel {
         enabled: IdleService.policyReady
         Accessible.name: stageEditor.stageTitle
         onToggled: IdleService.configureStage(stageEditor.stageName, checked, stageEditor.stageTimeout,
-        stageEditor.respectInhibitors)
+        stageEditor.respectInhibitors, stageEditor.pluggedIn)
     }
     }
 
@@ -191,7 +222,7 @@ WidgetPanel {
         enabled: IdleService.policyReady
         Accessible.name: I18n.tr("%1 wait time").arg(stageEditor.stageTitle)
         onAccepted: value => IdleService.configureStage(stageEditor.stageName, stageEditor.stageEnabled,
-        Number(value), stageEditor.respectInhibitors)
+        Number(value), stageEditor.respectInhibitors, stageEditor.pluggedIn)
     }
     }
 
@@ -235,6 +266,7 @@ WidgetPanel {
 
         SettingsRow {
         Layout.fillWidth: true
+        visible: !stageEditor.pluggedIn
         iconName: "coffee"
         title: I18n.tr("Skip while keeping awake")
         trailing: StyledSwitch {
