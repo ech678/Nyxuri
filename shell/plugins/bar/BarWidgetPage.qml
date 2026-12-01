@@ -183,6 +183,7 @@ Item {
 
                 // Per-widget capsule style overrides (shared with BarGroupStylePopup).
                 PreferenceCollapsibleGroup {
+                    id: appearanceGroup
                     visible: root.entryAlive && root.widgetId !== "island" && root.widgetId !== "spacer" && root.widgetId !== "separator"
                     title: I18n.tr("Appearance")
                     subtitle: I18n.tr("Per-widget color, opacity, corner radius, and padding")
@@ -234,7 +235,7 @@ Item {
                     ]
 
                     PreferenceControlledBy {
-                        visible: parent.tintedBar
+                        visible: appearanceGroup.tintedBar
                         icon: "palette"
                         title: I18n.tr("Controlled by Material tint")
                         reason: I18n.tr("Material tint overrides per-widget colors")
@@ -243,9 +244,9 @@ Item {
                     }
 
                     PreferenceSelect {
-                        visible: !parent.tintedBar
+                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Background color")
-                        model: parent.styleColors
+                        model: appearanceGroup.styleColors
                         currentValue: {
                             const c = root.entry?.overrides?.color ?? "";
                             return BarDefaults.isCustomColor(String(c)) ? "custom" : String(c);
@@ -265,7 +266,7 @@ Item {
                     }
 
                     PreferenceInput {
-                        visible: !parent.tintedBar && BarDefaults.isCustomColor(String(root.entry?.overrides?.color ?? ""))
+                        visible: !appearanceGroup.tintedBar && BarDefaults.isCustomColor(String(root.entry?.overrides?.color ?? ""))
                         label: I18n.tr("Custom background color")
                         placeholderText: "#252b2d"
                         value: String(root.entry?.overrides?.color ?? "")
@@ -275,7 +276,7 @@ Item {
                     }
 
                     PreferenceSlider {
-                        visible: !parent.tintedBar
+                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Background opacity")
                         value: Math.round((root.entry?.overrides?.opacity ?? PersonalizationConfig.barAxes.widgetTransparency ?? 1) * 100)
                         valueLabel: root.entry?.overrides?.opacity === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.opacity * 100) + " %"
@@ -288,7 +289,7 @@ Item {
                     }
 
                     PreferenceSlider {
-                        visible: !parent.tintedBar
+                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Corner radius")
                         value: root.entry?.overrides?.radius ?? -1
                         valueLabel: (root.entry?.overrides?.radius ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.radius) + " px"
@@ -301,7 +302,7 @@ Item {
                     }
 
                     PreferenceSlider {
-                        visible: !parent.tintedBar
+                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Padding")
                         value: root.entry?.overrides?.padding ?? -1
                         valueLabel: (root.entry?.overrides?.padding ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.padding) + " px"
@@ -314,7 +315,7 @@ Item {
                     }
 
                     PreferenceSlider {
-                        visible: !parent.tintedBar
+                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Border width")
                         value: root.entry?.overrides?.borderWidth ?? -1
                         valueLabel: (root.entry?.overrides?.borderWidth ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.borderWidth) + " px"

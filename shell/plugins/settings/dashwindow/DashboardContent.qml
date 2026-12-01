@@ -85,47 +85,8 @@ Item {
         pageActive: root.mediaImplemented
     }
 
-    readonly property var pageNames: [
-        {
-            "id": "home",
-            "name": I18n.tr("Home", "DashboardContent"),
-            "icon": "home"
-        },
-        {
-            "id": "wallpapers",
-            "name": I18n.tr("Wallpapers"),
-            "icon": "wallpaper"
-        },
-        {
-            "id": "themes",
-            "name": I18n.tr("Themes"),
-            "icon": "palette"
-        },
-        {
-            "id": "media",
-            "name": I18n.tr("Media"),
-            "icon": "play_circle"
-        },
-        {
-            "id": "settings",
-            "name": I18n.tr("Settings"),
-            "icon": "settings"
-        }
-    ]
-
-    // The dashboard has no rail of its own, so external callers (the settings
-    // IPC target) address pages by id. nyxuri route ids are accepted as aliases
-    // so a route id like "theme" still lands somewhere sensible.
-    readonly property var pageAliases: ({
-            "wallpaper": "wallpapers",
-            "preset": "themes",
-            "account": "settings",
-            "general": "settings",
-            "theme": "themes",
-            "bar.island": "settings",
-            "advanced": "settings",
-            "shell": "settings"
-        })
+    readonly property var pageNames: DashboardPages.pages
+    readonly property var pageAliases: DashboardPages.aliases
 
     readonly property string currentRouteId: pageNames[currentPage] ? pageNames[currentPage].id : "home"
 
@@ -135,8 +96,7 @@ Item {
     }
 
     function knowsPage(pageId) {
-        const wanted = root.pageAliases[pageId] ?? pageId;
-        if (root.pageNames.findIndex(page => page.id === wanted) >= 0)
+        if (DashboardPages.knowsPage(pageId))
             return true;
         const route = typeof SpotlightCatalog.route === "function" ? SpotlightCatalog.route(pageId) : null;
         if (!route || !route.path || route.path.length === 0)
@@ -146,7 +106,7 @@ Item {
     }
 
     function openPage(pageId) {
-        const wanted = root.pageAliases[pageId] ?? pageId;
+        const wanted = DashboardPages.resolve(pageId);
         const index = root.pageNames.findIndex(page => page.id === wanted);
         if (index >= 0) {
             if (index !== root.currentPage) {

@@ -28,6 +28,8 @@ Scope {
             return true;
         if (typeof SpotlightCatalog.setting === "function" && SpotlightCatalog.setting(wanted) !== null)
             return true;
+        if (root.dashboardStyle && DashboardPages.knowsPage(wanted))
+            return true;
         if (root.activeWindow && typeof root.activeWindow.knowsPage === "function")
             return root.activeWindow.knowsPage(wanted);
         return typeof SpotlightCatalog.route !== "function";

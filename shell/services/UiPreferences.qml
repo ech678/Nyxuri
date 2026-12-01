@@ -81,6 +81,7 @@ Singleton {
     property bool requestedDarkMode: false
     property bool startupAligned: false
     property string systemThemeLastError: ""
+    property bool _systemThemeWriterStarted: false
     property var drawerGridLayout: SessionState.drawerGridLayout
     property var systemCards: SessionState.systemCards
     readonly property string defaultRecordingVideoDirectory: root.standardDirectory(StandardPaths.MoviesLocation, "Videos") + "/Recordings"
@@ -400,8 +401,10 @@ Singleton {
         }
         root.systemThemeWriteQueued = false;
         root.systemThemeLastError = "";
+        root._systemThemeWriterStarted = false;
         systemThemeWriter.command = [Paths.binHome + "/nyxuri", "theme", root.requestedDarkMode ? "dark" : "light"];
         systemThemeWriter.running = true;
+        systemThemeWriterSpawnWatch.restart();
     }
 
     // Publish both documents before scheduling their single durable write in SessionState.
@@ -648,7 +651,9 @@ Singleton {
                 "NYXURI_THEME_SOURCE": "shell"
             })
 
+        onStarted: root._systemThemeWriterStarted = true
         onExited: exitCode => {
+            systemThemeWriterSpawnWatch.stop();
             if (exitCode !== 0) {
                 root.systemThemeLastError = systemThemeWriteError.text.trim() || I18n.tr("Unable to sync the system color scheme");
                 console.warn("UiPreferences failed to set system color scheme:", root.systemThemeLastError);
@@ -662,6 +667,22 @@ Singleton {
 
         stderr: StdioCollector {
             id: systemThemeWriteError
+        }
+    }
+
+    Timer {
+        id: systemThemeWriterSpawnWatch
+
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (root._systemThemeWriterStarted)
+                return;
+            systemThemeWriter.running = false;
+            root.systemThemeWriteQueued = false;
+            root.systemThemeLastError = I18n.tr("Unable to sync the system color scheme");
+            console.warn("UiPreferences system color scheme writer could not start");
+            themeDebounce.restart();
         }
     }
 

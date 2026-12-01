@@ -64,6 +64,10 @@ Singleton {
     property int _actionExitCode: -1
 
     property var _inspectQueue: []
+    property bool _configStarted: false
+    property bool _listStarted: false
+    property bool _actionStarted: false
+    property bool _inspectStarted: false
     property string _priorityInspectId: ""
     property string _inspectId: ""
     property string _inspectOutput: ""
@@ -247,11 +251,50 @@ Singleton {
 
     function startProcessWatchdog(kind) {
         const next = root._watchdogKinds.filter(entry => entry.kind !== kind);
+        const now = Date.now();
         next.push({
                       "kind": kind,
-                      "deadline": Date.now() + 10000
+                      "deadline": now + 10000,
+                      "spawnDeadline": now + 1500,
+                      "spawnChecked": false
                   });
         root._watchdogKinds = next;
+    }
+
+    function processStartedFor(kind) {
+        if (kind === "config")
+            return root._configStarted;
+        if (kind === "list")
+            return root._listStarted;
+        if (kind === "action")
+            return root._actionStarted;
+        if (kind === "inspect")
+            return root._inspectStarted;
+        return true;
+    }
+
+    function handleProcessSpawnFailure(kind) {
+        if (kind === "config") {
+            root._configExitCode = -1;
+            root._configExited = true;
+            root._configStdoutFinished = true;
+            root.finalizeConfigIfReady();
+        } else if (kind === "list") {
+            root._listExitCode = -1;
+            root._listExited = true;
+            root._listStdoutFinished = true;
+            root.finalizeListIfReady();
+        } else if (kind === "action") {
+            root._actionExitCode = -1;
+            root._actionExited = true;
+            root._actionStdoutFinished = true;
+            root.finalizeActionIfReady();
+        } else if (kind === "inspect") {
+            root._inspectExitCode = -1;
+            root._inspectExited = true;
+            root._inspectStdoutFinished = true;
+            root.finalizeInspectIfReady();
+        }
     }
 
     function stopProcessWatchdog(kind) {
@@ -275,6 +318,7 @@ Singleton {
         else
             root.historyConfigLoaded = false;
         configProcess.command = command;
+        root._configStarted = false;
         configProcess.running = true;
         root.startProcessWatchdog("config");
         return true;
@@ -313,6 +357,7 @@ Singleton {
         listProcess.command = [root.commandName, "clipboard", "list", "--format", "json", "--limit", String(
                                    safeLimit)];
         listProcess.running = true;
+        root._listStarted = false;
         root.startProcessWatchdog("list");
         return true;
     }
@@ -353,6 +398,7 @@ Singleton {
         root._actionStdoutFinished = false;
         root._actionExitCode = -1;
         actionProcess.command = command;
+        root._actionStarted = false;
         actionProcess.running = true;
         root.startProcessWatchdog("action");
         return true;
@@ -487,6 +533,7 @@ Singleton {
         root.inspecting = true;
         inspectProcess.command = [root.commandName, "clipboard", "inspect", root._inspectId, "--format",
                                   "json"];
+        root._inspectStarted = false;
         inspectProcess.running = true;
         root.startProcessWatchdog("inspect");
     }
@@ -532,6 +579,7 @@ Singleton {
                 root.finalizeConfigIfReady();
             }
         }
+        onStarted: root._configStarted = true
         onExited: exitCode => {
             root._configExitCode = exitCode;
             root._configExited = true;
@@ -556,6 +604,7 @@ Singleton {
         stderr: StdioCollector {
             onStreamFinished: root._listErrorOutput = this.text
         }
+        onStarted: root._listStarted = true
         onExited: exitCode => {
             root._listExitCode = exitCode;
             root._listExited = true;
@@ -580,6 +629,7 @@ Singleton {
         stderr: StdioCollector {
             onStreamFinished: root._actionErrorOutput = this.text
         }
+        onStarted: root._actionStarted = true
         onExited: exitCode => {
             root._actionExitCode = exitCode;
             root._actionExited = true;
@@ -601,6 +651,7 @@ Singleton {
                 root.finalizeInspectIfReady();
             }
         }
+        onStarted: root._inspectStarted = true
         onExited: exitCode => {
             root._inspectExitCode = exitCode;
             root._inspectExited = true;
@@ -616,6 +667,28 @@ Singleton {
         onTriggered: {
             const now = Date.now();
             const expired = root._watchdogKinds.filter(entry => entry.deadline <= now);
+            const unconfirmed = root._watchdogKinds.filter(entry => !entry.spawnChecked
+                                                              && entry.spawnDeadline <= now);
+            let spawnFailed = null;
+            if (unconfirmed.length > 0) {
+                const next = [];
+                for (let i = 0; i < root._watchdogKinds.length; i += 1) {
+                    const entry = root._watchdogKinds[i];
+                    if (unconfirmed.indexOf(entry) === -1) {
+                        next.push(entry);
+                        continue;
+                    }
+                    entry.spawnChecked = true;
+                    if (!root.processStartedFor(entry.kind)) {
+                        spawnFailed = entry.kind;
+                        continue;
+                    }
+                    next.push(entry);
+                }
+                root._watchdogKinds = next;
+                if (spawnFailed !== null)
+                    root.handleProcessSpawnFailure(spawnFailed);
+            }
             if (expired.length === 0)
                 return;
             root._watchdogKinds = root._watchdogKinds.filter(entry => entry.deadline > now);

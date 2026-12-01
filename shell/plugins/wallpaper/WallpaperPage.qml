@@ -235,6 +235,20 @@ NexusPageBase {
             message: WallpaperService.lastDesktopError
         }
 
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: WallpaperService.scanError !== ""
+            tone: "error"
+            message: WallpaperService.scanError
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: WallpaperService.wallpaperError !== ""
+            tone: "error"
+            message: WallpaperService.wallpaperError
+        }
+
         ConnectedRect {
             id: currentWallpaperCard
 

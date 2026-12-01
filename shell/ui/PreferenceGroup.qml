@@ -1,4 +1,5 @@
 import QtQuick
+import QtQml.Models
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
@@ -29,7 +30,7 @@ ColumnLayout {
     onChildrenChanged: Qt.callLater(root.syncEdges)
     Component.onCompleted: root.syncEdges()
 
-    Repeater {
+    Instantiator {
         // Observe visibility changes on direct row children without polling.
         model: root.children.length
         delegate: Connections {
@@ -39,5 +40,7 @@ ColumnLayout {
                 root.syncEdges();
             }
         }
+
+        Component.onCompleted: root.syncEdges()
     }
 }
