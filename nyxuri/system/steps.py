@@ -25,6 +25,10 @@ def describe_steps(steps) -> List[Tuple[str, str]]:
             key = "cli_step_disabled"
         elif head == "already-disabled":
             key, kind = "cli_step_already_disabled", "skip"
+        elif head == "hook-replayed":
+            key, kind = "cli_step_hook_replayed", "skip"
+        elif head.startswith("hook-failed: "):
+            key, arg, kind = "cli_step_hook_failed", head.split(": ", 1)[1], "fail"
         elif head == "deploy-failed":
             key, kind = "cli_step_deploy_failed", "fail"
         elif head.startswith("missing-packages: "):

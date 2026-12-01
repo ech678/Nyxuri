@@ -941,6 +941,14 @@ en = "{0}: disabled, living area wiped"
 zh = "{0}: 本已停用，无动作"
 en = "{0}: already disabled, no-op"
 
+[cli_step_hook_replayed]
+zh = "{0}: 已补写系统配置"
+en = "{0}: system configuration re-applied"
+
+[cli_step_hook_failed]
+zh = "{0}: 系统配置写入失败: {1}"
+en = "{0}: system configuration failed: {1}"
+
 [cli_step_failed]
 zh = "{0}: 操作失败"
 en = "{0}: operation failed"

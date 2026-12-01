@@ -146,6 +146,58 @@ class TestPluginOn(unittest.TestCase):
             self.assertFalse(dest.exists())
             self.assertEqual(store.get_plugin("starship")["state"], "disabled")
 
+    def test_on_already_enabled_replays_post_install_hook(self):
+        with TempEnv() as ctx:
+            counter = ctx.home / "hook-count.txt"
+            _stage(ctx, {"hooked": {
+                "manifest": 'morphology = "hook-only"\npost_install = "activate"\n',
+                "files": {},
+            }})
+            hook = ctx.env.plugins_src / "hooked" / "hooks" / "activate"
+            hook.parent.mkdir(parents=True, exist_ok=True)
+            hook.write_text(
+                '#!/bin/sh\necho x >> "' + str(counter) + '"\n', encoding="utf-8"
+            )
+            hook.chmod(0o755)
+            first = engine.plugin_on("hooked")
+            self.assertEqual([s.detail for s in first], ["enabled"], str(first))
+            second = engine.plugin_on("hooked")
+            self.assertEqual(second[0].detail, "already-enabled", str(second))
+            self.assertEqual(second[1].detail, "hook-replayed", str(second))
+            self.assertEqual(len(counter.read_text().splitlines()), 2)
+
+    def test_on_already_enabled_missing_packages_are_disclosed(self):
+        with TempEnv() as ctx:
+            _stage(ctx, {"kitty": {"manifest": 'packages = ["greetd"]\n',
+                                   "files": {"kitty.conf": "x\n"}}})
+            with mock.patch.object(engine, "missing_packages", return_value=[]):
+                engine.plugin_on("kitty")
+            calls = []
+
+            def installer(uid, pkgs):
+                calls.append((uid, list(pkgs)))
+                return True
+
+            with mock.patch.object(engine, "missing_packages",
+                                   side_effect=[["greetd"], [], ["greetd"], []]):
+                steps = engine.plugin_on("kitty", install_packages=installer)
+            self.assertTrue(steps[0].ok, str(steps))
+            self.assertEqual(steps[0].detail, "already-enabled")
+            self.assertEqual(calls, [("kitty", ["greetd"])])
+
+    def test_on_already_enabled_unresolved_packages_block(self):
+        with TempEnv() as ctx:
+            _stage(ctx, {"kitty": {"manifest": 'packages = ["greetd"]\n',
+                                   "files": {"kitty.conf": "x\n"}}})
+            with mock.patch.object(engine, "missing_packages", return_value=[]):
+                engine.plugin_on("kitty")
+            with mock.patch.object(engine, "missing_packages",
+                                   side_effect=[["greetd"], ["greetd"]]):
+                steps = engine.plugin_on("kitty")
+            self.assertFalse(steps[0].ok, str(steps))
+            self.assertIn("missing-packages", steps[0].detail)
+            self.assertIn("greetd", steps[0].detail)
+
     def test_unknown_unit_raises(self):
         with TempEnv() as ctx:
             _stage(ctx, {})

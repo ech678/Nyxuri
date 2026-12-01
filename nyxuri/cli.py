@@ -116,7 +116,7 @@ def _cmd_on(sub_args: List[str]) -> int:
         print(msg("cli_plan_on", " → ".join(incoming)))
     need_install: List[str] = []
     pkg_lines: List[str] = []
-    for uid in incoming:
+    for uid in incoming or [plugin]:
         missing = engine.missing_packages(catalog.load_plugin(uid))
         if missing:
             need_install.extend(missing)
