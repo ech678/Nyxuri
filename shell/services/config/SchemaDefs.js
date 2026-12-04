@@ -380,7 +380,17 @@ var SCHEMA = {
         displayOffRespectInhibitors: { type: "bool", default: true },
         suspendEnabled: { type: "bool", default: false },
         suspendTimeout: { type: "real", min: 0, max: 86400, default: 1800 },
-        suspendRespectInhibitors: { type: "bool", default: true }
+        suspendRespectInhibitors: { type: "bool", default: true },
+        pluggedIn: {
+            dimEnabled: { type: "bool", default: false },
+            dimTimeout: { type: "real", min: 0, max: 86400, default: 300 },
+            lockEnabled: { type: "bool", default: false },
+            lockTimeout: { type: "real", min: 0, max: 86400, default: 600 },
+            displayOffEnabled: { type: "bool", default: false },
+            displayOffTimeout: { type: "real", min: 0, max: 86400, default: 900 },
+            suspendEnabled: { type: "bool", default: false },
+            suspendTimeout: { type: "real", min: 0, max: 86400, default: 1800 }
+        }
     },
 
     display: {
