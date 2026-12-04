@@ -57,6 +57,9 @@ Singleton {
     property var _legacyAbsorbed: null
     property var _legacyPluginValues: null
     property bool _legacySessionChecked: false
+    property bool legacyCleanupPending: false
+    property bool writeFailed: false
+    property string writeError: ""
 
     signal configLoaded
     signal sectionChanged(string path, var data)
@@ -457,7 +460,7 @@ Singleton {
 
     Process {
         id: initProcess
-        command: ["python3", Paths.systemScriptsDir + "/migrate_config.py", "--config-dir", Paths.configHome, "--state-file", Paths.stateHome + "/state.json", "--cleanup"]
+        command: ["python3", Paths.systemScriptsDir + "/migrate_config.py", "--config-dir", Paths.configHome, "--state-file", Paths.stateHome + "/state.json"]
         running: false
         stdout: StdioCollector {
             id: migrationStdout
@@ -471,6 +474,7 @@ Singleton {
                     const parsed = JSON.parse(raw);
                     if (LayerEngine.isPlainObject(parsed) && Object.keys(parsed).length > 0) {
                         root._legacyAbsorbed = parsed;
+                        root.legacyCleanupPending = true;
                         root.savePending = true;
                     }
                 }
@@ -478,6 +482,16 @@ Singleton {
                 console.warn("[ConfigService] legacy absorption parse failed:", e);
             }
             root.storeReady = true;
+        }
+    }
+
+    Process {
+        id: cleanupProcess
+        command: ["python3", Paths.systemScriptsDir + "/migrate_config.py", "--config-dir", Paths.configHome, "--state-file", Paths.stateHome + "/state.json", "--cleanup"]
+        running: false
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                console.warn("[ConfigService] legacy file cleanup failed (exit " + exitCode + ")");
         }
     }
 
@@ -659,8 +673,18 @@ Singleton {
                 root._rebuildEffective();
             }
         }
+        onSaved: {
+            root.writeFailed = false;
+            root.writeError = "";
+            if (root.legacyCleanupPending) {
+                root.legacyCleanupPending = false;
+                cleanupProcess.running = true;
+            }
+        }
         onSaveFailed: error => {
             root._writeInFlight = false;
+            root.writeFailed = true;
+            root.writeError = String(error);
             console.warn("[ConfigService] save failed to disk:", error);
         }
     }
@@ -677,6 +701,8 @@ Singleton {
         writeGuard.stop();
         if (initProcess)
             initProcess.running = false;
+        if (cleanupProcess)
+            cleanupProcess.running = false;
         ShellStartupService.unregisterQmlResource("ConfigService", "fileview", configFile);
         ShellStartupService.unregisterQmlResource("ConfigServiceUser", "fileview", userConfigFile);
     }

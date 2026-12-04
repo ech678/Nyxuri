@@ -258,6 +258,15 @@ Singleton {
         registry.scanFinished();
     }
 
+    property string scanError: ""
+    property int _scanAttempts: 0
+
+    property Timer scanRetry: Timer {
+        interval: 1500
+        repeat: false
+        onTriggered: registry.rescan()
+    }
+
     property Timer scanTimeout: Timer {
         interval: 10000
         repeat: false
@@ -267,20 +276,41 @@ Singleton {
             scanProcess.running = false;
             registry.scanning = false;
             console.warn("PluginRegistry: manifest scan timed out; retaining previous registry");
+            if (registry._scanAttempts < 3) {
+                registry._scanAttempts += 1;
+                registry.scanRetry.restart();
+            } else {
+                registry.scanError = I18n.tr("Unable to scan plugins");
+            }
         }
     }
 
     property Process scanProcess: Process {
         onExited: function (exitCode) {
             scanTimeout.stop();
-            // An empty registry must never look like a successful scan.
-            if (exitCode !== 0)
-                console.warn("PluginRegistry: manifest scan exited with " + exitCode);
+            registry.scanning = false;
+            if (exitCode !== 0) {
+                const detail = String(scanStderr.text || "").trim();
+                console.warn("PluginRegistry: manifest scan failed with exit " + exitCode
+                             + (detail !== "" ? ": " + detail.split("\n").pop() : ""));
+                if (registry._scanAttempts < 3) {
+                    registry._scanAttempts += 1;
+                    registry.scanRetry.restart();
+                } else {
+                    registry.scanError = detail.split("\n").pop() || I18n.tr("Unable to scan plugins");
+                }
+                return;
+            }
+            registry._scanAttempts = 0;
+            registry.scanError = "";
             registry.parseScanOutput(scanStdout.text || "");
         }
         stdout: StdioCollector {
             id: scanStdout
             waitForEnd: true
+        }
+        stderr: StdioCollector {
+            id: scanStderr
         }
     }
 
@@ -382,7 +412,9 @@ Singleton {
                 + "scan_root() { local kind=\"$1\"; local dir=\"$2\"; " + "  [[ -d \"$dir\" ]] || return 0; "
                 + "  while IFS= read -r manifest; do emit_manifest \"$kind\" \"$manifest\"; "
                 + "  done < <(find \"$dir\" -mindepth 2 -maxdepth 2 -type f -name manifest.toml | sort); "
-                + "}; " + "scan_root firstparty \"$0\"; " + "scan_root thirdparty \"$1\"";
+                + "}; "
+                + "command -v find >/dev/null 2>&1 || { echo 'find is required for the plugin scan' >&2; exit 1; }; "
+                + "scan_root firstparty \"$0\"; " + "scan_root thirdparty \"$1\"";
         scanProcess.command = ["bash", "-c", script, registry.firstPartyDir, registry.pluginsDir];
         scanProcess.running = true;
         scanTimeout.restart();

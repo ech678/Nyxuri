@@ -58,17 +58,17 @@ Scope {
     // Returns true when a fresh marker proves the previous shell instance died
     // while the session was locked, meaning this instance must take over.
     function previousInstanceDiedLocked() {
-        const raw = lockMarkerFile.text().trim();
-        if (raw === "")
+        const raw = String(lockMarkerFile.text() || "");
+        if (raw.trim() === "")
             return false;
 
         const parts = raw.split("\n");
-        const markerSession = parts[0] || "";
-        const markerAge = Date.now() - (Number(parts[1]) || 0);
+        const markerSession = parts.length >= 2 ? String(parts[0] || "") : "";
+        const markerAge = Date.now() - Number(parts[parts.length - 1] || 0);
         const currentSession = Quickshell.env("XDG_SESSION_ID") || "";
         if (markerSession !== "" && markerSession !== currentSession)
             return false;
-        if (markerAge < 0 || markerAge > root.lockMarkerMaxAgeMs)
+        if (!isFinite(markerAge) || markerAge < 0 || markerAge > root.lockMarkerMaxAgeMs)
             return false;
         return true;
     }

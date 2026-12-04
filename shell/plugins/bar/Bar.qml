@@ -675,13 +675,14 @@ Scope {
 
                                         Item {
                                             id: hoverMaskRegion
-                                            anchors {
-                                                fill: barRoot.barContent?.barBackgroundItem ?? contentLoader
-                                                topMargin: barRoot.vertical ? 0 : -Config.options.bar.autoHide.hoverRegionWidth
-                                                bottomMargin: barRoot.vertical ? 0 : -Config.options.bar.autoHide.hoverRegionWidth
-                                                leftMargin: barRoot.vertical ? -Config.options.bar.autoHide.hoverRegionWidth : 0
-                                                rightMargin: barRoot.vertical ? -Config.options.bar.autoHide.hoverRegionWidth : 0
-                                            }
+                                            readonly property Item backgroundItem: barRoot.barContent?.barBackgroundItem ?? null
+                                            readonly property real hoverExtent: Math.max(1, Config.options?.bar?.autoHide?.hoverRegionWidth ?? 2)
+                                            readonly property real spanWidth: backgroundItem ? backgroundItem.width : contentLoader.width
+                                            readonly property real spanHeight: backgroundItem ? backgroundItem.height : contentLoader.height
+                                            x: contentLoader.x + (backgroundItem ? backgroundItem.x : 0) + (barRoot.vertical ? -hoverExtent : 0)
+                                            y: contentLoader.y + (backgroundItem ? backgroundItem.y : 0) + (barRoot.vertical ? 0 : -hoverExtent)
+                                            width: barRoot.vertical ? spanWidth + hoverExtent * 2 : spanWidth
+                                            height: barRoot.vertical ? spanHeight : spanHeight + hoverExtent * 2
                                         }
 
                                         RoundCorner {

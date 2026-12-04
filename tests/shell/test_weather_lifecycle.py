@@ -262,10 +262,10 @@ def probe_decides(text):
     return run_node(script)
 
 
-def init_argv(config_dir, state_home):
-    '''Evaluate the real initProcess.command array with Paths pointed at temp dirs.'''
+def init_argv(config_dir, state_home, process_id='initProcess'):
+    '''Evaluate the real process command array with Paths pointed at temp dirs.'''
     src = config_src()
-    start = src.index('id: initProcess')
+    start = src.index('id: ' + process_id)
     arr = balanced(src, src.index('command:', start), '[', ']')
     paths = {'systemScriptsDir': str(REPO / 'shell' / 'scripts' / 'system'),
              'configHome': str(config_dir), 'stateHome': str(state_home)}
@@ -322,8 +322,18 @@ class TestMigrateScriptViaInitArgv(unittest.TestCase):
             argv, cfg, state, res = self.run_real(ctx, '[theme]\nmode = 1\n')
             script = REPO / 'shell' / 'scripts' / 'system' / 'migrate_config.py'
             self.assertEqual(argv, ['python3', str(script), '--config-dir', str(cfg),
-                                    '--state-file', str(state / 'state.json'), '--cleanup'])
+                                    '--state-file', str(state / 'state.json')])
             self.assertIsInstance(json.loads(res.stdout), dict)
+
+    def test_legacy_cleanup_is_a_second_phase_after_the_write(self):
+        with TempEnv() as ctx:
+            cfg = ctx.home / '.config' / 'nyxuri'
+            state = ctx.home / '.local' / 'state' / 'nyxuri'
+            cfg.mkdir(parents=True, exist_ok=True)
+            argv = init_argv(cfg, state, 'cleanupProcess')
+            script = REPO / 'shell' / 'scripts' / 'system' / 'migrate_config.py'
+            self.assertEqual(argv, ['python3', str(script), '--config-dir', str(cfg),
+                                    '--state-file', str(state / 'state.json'), '--cleanup'])
 
     def test_unstamped_keystone_is_renamed_and_stamp_comes_from_save(self):
         with TempEnv() as ctx:

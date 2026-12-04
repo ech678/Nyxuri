@@ -380,6 +380,34 @@ FloatingWindow {
                         return (first.source ? first.source + ": " : "") + first.path + " — " + first.message;
                     }
                 }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: ConfigService.writeFailed
+                    tone: "error"
+                    message: I18n.tr("The configuration file could not be written; changes will be lost on restart")
+                    StyledToolTip {
+                        extraVisibleCondition: configWriteErrorHover.hovered
+                        text: ConfigService.writeError
+                    }
+                    HoverHandler {
+                        id: configWriteErrorHover
+                    }
+                }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: NotificationService.historyDegraded
+                    tone: "error"
+                    message: I18n.tr("Notification history could not be read; it will be replaced on the next save")
+                }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: NotificationService.historySaveFailed
+                    tone: "error"
+                    message: I18n.tr("Notification history could not be written; it will be lost on restart")
+                }
             }
 
             ColumnLayout {

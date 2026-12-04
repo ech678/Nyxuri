@@ -22,6 +22,7 @@ Singleton {
 
     property bool historyReady: false
     property bool historyDegraded: false
+    property bool historySaveFailed: false
     property var pendingSavedFiles: []
     property int unread: 0
     property int idOffset: 0
@@ -357,7 +358,14 @@ Singleton {
             }
         }
 
-        onSaveFailed: error => console.warn("NotificationService failed to save:", error)
+        onSaved: {
+            root.historySaveFailed = false;
+            root.historyDegraded = false;
+        }
+        onSaveFailed: error => {
+            root.historySaveFailed = true;
+            console.warn("NotificationService failed to save:", error);
+        }
     }
 
     function notificationById(id) {

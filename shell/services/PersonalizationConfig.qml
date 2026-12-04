@@ -1029,8 +1029,12 @@ Singleton {
         if (!raw || typeof raw !== "object" || Array.isArray(raw))
             return result;
 
-        for (let key in raw)
-            result[String(key)] = String(raw[key] || "");
+        for (let key in raw) {
+            const value = raw[key];
+            if (typeof value !== "string")
+                continue;
+            result[String(key)] = value;
+        }
         return result;
     }
 
@@ -1072,7 +1076,10 @@ Singleton {
 
         const result = [];
         for (let i = 0; i < raw.length && result.length < 5; i += 1) {
-            const value = String(raw[i] || "").trim().toLowerCase();
+            const entry = raw[i];
+            if (typeof entry !== "string")
+                continue;
+            const value = entry.trim().toLowerCase();
             if (/^#([0-9a-f]{6}|[0-9a-f]{8})$/.test(value) && result.indexOf(value) === -1)
                 result.push(value);
         }
@@ -3565,7 +3572,7 @@ Singleton {
         root.transitionBezierCurve = normalizedBezier(transition.bezierCurve);
         root.overviewEnabled = overview.enabled === undefined ? false : !!overview.enabled;
         root.overviewUseDesktopWallpaper = overview.useDesktopWallpaper === undefined ? true : !!overview.useDesktopWallpaper;
-        root.overviewWallpaperPath = String(overview.path || "");
+        root.overviewWallpaperPath = typeof overview.path === "string" ? overview.path : "";
         root.overviewWallpaperFillMode = normalizedOption(root.fillModes, overview.fillMode, "Fill");
         root.overviewPerMonitorWallpaper = !!overview.perMonitor;
         root.overviewMonitorWallpapers = normalizedStringMap(overview.monitorWallpapers);
@@ -3612,7 +3619,8 @@ Singleton {
         root.sidebarBlurEnabled = sidebar.blurEnabled !== false;
         const notif = configSection(source.notifications);
         const validNotifPos = ["top-right", "top-left", "top-center", "bottom-right", "bottom-left", "bottom-center"];
-        root.notificationPosition = validNotifPos.indexOf(String(notif.position || "")) !== -1 ? String(notif.position) : "top-right";
+        const notifPosition = typeof notif.position === "string" ? notif.position : "";
+        root.notificationPosition = validNotifPos.indexOf(notifPosition) !== -1 ? notifPosition : "top-right";
         root.notificationWidth = root.normalizedBoundedInt(notif.width, 380, 280, 560);
         root.notificationOpacity = (notif.opacity === undefined || Number(notif.opacity) < 0) ? -1 : normalizedBoundedReal(notif.opacity, 1, 0, 1);
         root.notificationTimeoutMs = root.normalizedBoundedInt(notif.timeoutMs, 5000, 1000, 30000);

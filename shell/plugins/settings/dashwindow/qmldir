@@ -1,2 +1,3 @@
+singleton DashboardPages 1.0 DashboardPages.qml
 singleton DashboardSettingsCatalog 1.0 DashboardSettingsCatalog.qml
 singleton SettingsControlCatalog 1.0 SettingsControlCatalog.qml

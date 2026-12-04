@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import qs.commons
+import qs.commons.i18n
 
 // PluginManagerService — coordinates third-party plugin lifecycle operations
 // (add, remove, update) and config resets (P1 / lain-connect).
@@ -18,6 +19,7 @@ Singleton {
     property string targetPluginId: ""
     property string lastOutput: ""
     property string lastError: ""
+    property bool _started: false
 
     signal operationFinished(string op, string pluginId, bool success, string message)
 
@@ -31,6 +33,7 @@ Singleton {
         proc.command = args;
         proc.running = true;
         watchdog.restart();
+        spawnWatch.restart();
         LogService.info("plugins", "dispatch install: " + source);
         return true;
     }
@@ -42,6 +45,7 @@ Singleton {
         proc.command = [Paths.binHome + "/nyxuri", "update", pluginId, "-y"];
         proc.running = true;
         watchdog.restart();
+        spawnWatch.restart();
         LogService.info("plugins", "dispatch update: " + pluginId);
         return true;
     }
@@ -53,6 +57,7 @@ Singleton {
         proc.command = [Paths.binHome + "/nyxuri", "remove", pluginId, "-y"];
         proc.running = true;
         watchdog.restart();
+        spawnWatch.restart();
         LogService.info("plugins", "dispatch remove: " + pluginId);
         return true;
     }
@@ -67,6 +72,7 @@ Singleton {
         proc.command = [Paths.binHome + "/nyxuri", "use", domain || pluginId, "default"];
         proc.running = true;
         watchdog.restart();
+        spawnWatch.restart();
         LogService.info("plugins", "dispatch reset: " + pluginId);
         return true;
     }
@@ -83,10 +89,28 @@ Singleton {
         root.targetPluginId = pluginId;
         root.lastOutput = "";
         root.lastError = "";
+        root._started = false;
+    }
+
+    function _spawnWatchCheck() {
+        if (root._started || root.activeOp === "")
+            return;
+        proc.running = false;
+        watchdog.stop();
+        const op = root.activeOp;
+        const target = root.targetPluginId;
+        root.lastError = I18n.tr("The nyxuri command line tool is unavailable");
+        LogService.error("plugins", root.lastError);
+        root.operationFinished(op, target, false, root.lastError);
+        root.activeOp = "";
+        root.targetPluginId = "";
     }
 
     function _finish(code) {
         watchdog.stop();
+        spawnWatch.stop();
+        if (root.activeOp === "")
+            return;
         const stdoutText = (outCollector.text || "").trim();
         const stderrText = (errCollector.text || "").trim();
         root.lastOutput = stdoutText;
@@ -121,7 +145,16 @@ Singleton {
         stderr: StdioCollector {
             id: errCollector
         }
+        onStarted: root._started = true
         onExited: (code, status) => root._finish(code)
+    }
+
+    Timer {
+        id: spawnWatch
+
+        interval: 1500
+        repeat: false
+        onTriggered: root._spawnWatchCheck()
     }
 
     Timer {
