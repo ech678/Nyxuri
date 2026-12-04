@@ -684,7 +684,28 @@ def plugin_on(
     plan = _enable_closure(plugin_id)
     enabled = _enabled_set()
     if plugin_id in enabled and form is None:
-        return [Step(plugin_id, True, "already-enabled")]
+        manifest = catalog.load_plugin(plugin_id)
+        results: List[Step] = [Step(plugin_id, True, "already-enabled")]
+        missing = missing_packages(manifest)
+        if missing:
+            installed = False
+            if install_packages is not None:
+                try:
+                    installed = bool(install_packages(plugin_id, list(missing)))
+                except Exception as exc:
+                    log_msg("WARN", f"package installer failed for {plugin_id}: {exc}")
+            if not installed or missing_packages(manifest):
+                return [Step(plugin_id, False, "missing-packages: " + ", ".join(missing))]
+        if manifest.post_install:
+            replayed = _run_plugin_hook(plugin_id, manifest, manifest.post_install)
+            results.append(
+                Step(
+                    plugin_id,
+                    replayed,
+                    "hook-replayed" if replayed else f"hook-failed: {manifest.post_install}",
+                )
+            )
+        return results
     if form is not None:
         from nyxuri.system.env import is_safe_leaf_name
 
