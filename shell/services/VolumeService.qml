@@ -17,7 +17,7 @@ Singleton {
                                                                                          && node.isSink))
     readonly property var inputDevices: root.sortedNodes(root.audioNodes.filter(node => !node.isStream &&
                                                                                         !node.isSink))
-    readonly property var playbackStreams: root.playbackNodes(playbackTracker.linkGroups)
+    readonly property var playbackStreams: root.allOutputStreams(playbackTracker.linkGroups, root.audioNodes)
     readonly property bool available: root.ready && (root.outputDevices.length > 0
                                                      || root.inputDevices.length > 0)
     readonly property bool outputAvailable: root.sink !== null && root.sink !== undefined
@@ -68,6 +68,44 @@ Singleton {
         for (let index = 0; index < groups.length; index += 1) {
             const node = groups[index] ? groups[index].source : null;
             if (!node || !node.audio || !node.isStream)
+                continue;
+
+            const id = root.nodeId(node);
+            if (seenIds[id])
+                continue;
+
+            seenIds[id] = true;
+            streams.push(node);
+        }
+
+        return root.sortedNodes(streams);
+    }
+
+    function allOutputStreams(groups, nodes) {
+        const streams = [];
+        const seenIds = {};
+
+        for (let index = 0; index < groups.length; index += 1) {
+            const node = groups[index] ? groups[index].source : null;
+            if (!node || !node.audio || !node.isStream)
+                continue;
+
+            const id = root.nodeId(node);
+            if (seenIds[id])
+                continue;
+
+            seenIds[id] = true;
+            streams.push(node);
+        }
+
+        for (let index = 0; index < nodes.length; index += 1) {
+            const node = nodes[index];
+            if (!node || !node.audio || !node.isStream)
+                continue;
+
+            const mediaClass = node.properties ? String(node.properties["media.class"] || "") : "";
+            const isOutputStream = mediaClass === "Stream/Output/Audio" || (mediaClass === "" && !node.isSink);
+            if (!isOutputStream)
                 continue;
 
             const id = root.nodeId(node);
@@ -175,7 +213,10 @@ Singleton {
     }
 
     function nodeVolume(node) {
-        return node && node.audio ? Math.max(0, Math.min(1, node.audio.volume)) : 0;
+        if (!node || !node.audio)
+            return 0;
+        const maxVol = node.isSink ? 1.5 : 1.0;
+        return Math.max(0, Math.min(maxVol, node.audio.volume));
     }
 
     function nodeMuted(node) {
@@ -225,7 +266,8 @@ Singleton {
         if (!node || !node.audio)
             return root.fail("set-volume", I18n.tr("The audio object is no longer available"));
 
-        const safeVolume = Math.max(0, Math.min(1, Number(volume)));
+        const maxVol = node.isSink ? 1.5 : 1.0;
+        const safeVolume = Math.max(0, Math.min(maxVol, Number(volume)));
         if (isNaN(safeVolume))
             return root.fail("set-volume", I18n.tr("Invalid volume value"));
 
@@ -246,18 +288,26 @@ Singleton {
     }
 
     function toggleSinkMute() {
+        if (WidgetState.volumeLocked)
+            return false;
         return root.toggleNodeMute(root.sink);
     }
 
     function setSinkVolume(volume) {
+        if (WidgetState.volumeLocked)
+            return false;
         return root.setNodeVolume(root.sink, volume);
     }
 
     function toggleSourceMute() {
+        if (WidgetState.micLocked)
+            return false;
         return root.toggleNodeMute(root.source);
     }
 
     function setSourceVolume(volume) {
+        if (WidgetState.micLocked)
+            return false;
         return root.setNodeVolume(root.source, volume);
     }
 

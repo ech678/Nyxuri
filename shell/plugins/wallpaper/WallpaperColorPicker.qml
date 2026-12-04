@@ -44,7 +44,6 @@ Item {
     }
     FloatingWindow {
         id: window
-        parentWindow: root.parentModal
         title: "nyxuri-control-center-color-picker"
         visible: root.shouldBeVisible
         color: "transparent"

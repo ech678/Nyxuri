@@ -73,8 +73,12 @@ Item {
         const candidate = configured && configured[id] ? configured[id] : fallback;
         if (candidate.colorRole === "custom" && /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(candidate.customColor || "")))
             return candidate.customColor;
+        if (candidate.colorRole === "secondary")
+            return Appearance.colors.colSecondary;
+        if (candidate.colorRole === "tertiary")
+            return Appearance.colors.colTertiary;
 
-        return candidate.colorRole === "inversePrimary" ? Appearance.colors.colInversePrimary : Appearance.colors.colPrimary;
+        return Appearance.colors.colPrimary;
     }
 
     function formatDate(date) {

@@ -24,6 +24,8 @@ Item {
         radius: Metrics.cornerM
         color: root.selected ? root.style.selectedColor : mouse.containsMouse ? root.style.hoverColor :
                                                                                 "transparent"
+        border.color: root.selected ? root.style.selectedBorderColor : "transparent"
+        border.width: root.selected ? 1 : 0
 
         Item {
             id: artworkFrame
@@ -86,7 +88,7 @@ Item {
                 textFormat: Text.PlainText
                 font.family: Fonts.ui
                 font.pixelSize: root.horizontal ? 13 : 15
-                color: root.selected ? root.style.selectedContentColor : Appearance.colors.colOnSurface
+                color: Appearance.colors.colOnSurface
                 horizontalAlignment: root.horizontal ? Text.AlignHCenter : Text.AlignLeft
                 maximumLineCount: 1
                 wrapMode: Text.NoWrap
@@ -99,7 +101,7 @@ Item {
                 textFormat: Text.PlainText
                 font.family: Fonts.ui
                 font.pixelSize: 12
-                color: root.selected ? root.style.selectedContentColor : Appearance.colors.colOnSurfaceVariant
+                color: Appearance.colors.colOnSurfaceVariant
                 elide: Text.ElideMiddle
             }
         }

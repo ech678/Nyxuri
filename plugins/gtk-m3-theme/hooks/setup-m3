@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Post-install hook for gtk-m3-theme.
+
+Deploys M3 GTK3/GTK4 templates, renders CSS, configures browsers,
+and integrates with Nyxuri TemplateService.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+BACKUP_DIR = Path.home() / ".local/state/nyxuri/backup-gtk-m3"
+TEMPLATES_TARGET = Path.home() / ".config/nyxuri/templates"
+MATUGEN_CONFIG = Path.home() / ".config/nyxuri/matugen/config.toml"
+
+
+def backup_originals(source_dir: Path) -> None:
+    """Backup original templates before replacing."""
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    for fname in ["gtk-3.0.css", "gtk-4.0.css"]:
+        src = TEMPLATES_TARGET / fname
+        dest = BACKUP_DIR / fname
+        if src.is_file() and not dest.is_file():
+            shutil.copy2(src, dest)
+            print(f"[✓] Backed up original template: {fname}")
+
+
+def deploy_templates(plugin_dir: Path) -> bool:
+    """Deploy our enhanced M3 templates to ~/.config/nyxuri/templates."""
+    src_templates = plugin_dir / "templates"
+    if not src_templates.is_dir():
+        print(f"[!] Source templates directory missing: {src_templates}", file=sys.stderr)
+        return False
+
+    TEMPLATES_TARGET.mkdir(parents=True, exist_ok=True)
+    for item in src_templates.glob("*.css"):
+        shutil.copy2(item, TEMPLATES_TARGET / item.name)
+        print(f"[✓] Deployed template to shared pool: {item.name}")
+    return True
+
+
+def register_matugen_hook(plugin_dir: Path) -> None:
+    """Register browser_m3 template in ~/.config/nyxuri/matugen/config.toml."""
+    MATUGEN_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    sync_script = plugin_dir / "scripts/browser-sync.py"
+
+    header = "\n# Managed by gtk-m3-theme plugin\n"
+    block = f"""[templates.browser_m3]
+input_path = "~/.config/nyxuri/templates/firefox-userChrome.css"
+output_path = "~/.cache/nyxuri/firefox-userChrome.css"
+post_hook = "python3 {sync_script}"
+"""
+    existing = MATUGEN_CONFIG.read_text(encoding="utf-8") if MATUGEN_CONFIG.is_file() else ""
+    if "[templates.browser_m3]" not in existing:
+        MATUGEN_CONFIG.write_text(existing.rstrip() + header + block, encoding="utf-8")
+        print("[✓] Registered browser_m3 hook into Nyxuri matugen config")
+
+
+def main() -> int:
+    plugin_dir = Path(__file__).resolve().parent.parent
+
+    print("[*] Setting up GTK & Browser Material 3 Theme adaptation...")
+
+    # 1. Backup original templates
+    backup_originals(TEMPLATES_TARGET)
+
+    # 2. Deploy enhanced templates to ~/.config/nyxuri/templates
+    if not deploy_templates(plugin_dir):
+        return 1
+
+    # 3. Render all templates
+    render_script = plugin_dir / "scripts/render-templates.py"
+    res = subprocess.run([sys.executable, str(render_script), "--all"], check=False)
+    if res.returncode != 0:
+        print("[!] Warning: Initial template render failed", file=sys.stderr)
+
+    # 4. Sync browser configurations
+    browser_script = plugin_dir / "scripts/browser-sync.py"
+    res = subprocess.run([sys.executable, str(browser_script)], check=False)
+    if res.returncode != 0:
+        print("[!] Warning: Browser sync failed", file=sys.stderr)
+
+    # 5. Register in matugen config for dynamic re-renders
+    register_matugen_hook(plugin_dir)
+
+    print("[✓] GTK and Browser Material 3 adaptation successfully installed and active!")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

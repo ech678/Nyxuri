@@ -272,17 +272,21 @@ NexusPageBase {
             wallpaperComponent: Component {
                 Item {
                     id: pwRoot
-                    property string sourcePath: ""
-                    property string previewPath: ""
+                    property string sourcePath: accountHeader.wallpaperPath
+                    property string previewPath: accountHeader.previewWallpaperPath
+                    readonly property bool ready: !WallpaperSource.isImage(sourcePath) || pwImage.status === Image.Ready || pwImage.status === Image.Null
+
                     Image {
+                        id: pwImage
                         anchors.fill: parent
                         source: WallpaperSource.isImage(pwRoot.sourcePath) ? Paths.fileUrl(pwRoot.sourcePath) : ""
                         fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
                         visible: source !== ""
                     }
                 }
             }
-            wallpaperPath: bannerEditor.source
+            wallpaperPath: bannerEditor.source || PersonalizationConfig.wallpaperPath || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "")
             previewWallpaperPath: bannerEditor.previewSource
             colorWallpaper: WallpaperSource.isSolid(wallpaperPath)
             avatarUrl: AvatarService.avatarUrl

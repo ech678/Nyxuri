@@ -527,7 +527,7 @@ class TestRealRepoManifests(unittest.TestCase):
         m = manifest.load_manifest(self.env.plugins_src / "noctalia")
         self.assertEqual(m.preserve_values,
                          {"noctalia-config.toml": ["enable_ddcutil"]})
-        self.assertEqual(m.preserve, [])
+        self.assertEqual(m.preserve, ["noctalia-config.toml"])
 
     def test_starship_target_unit(self):
         m = manifest.load_manifest(self.env.plugins_src / "starship")
@@ -621,7 +621,7 @@ class TestRealRepoManifests(unittest.TestCase):
         self.assertIn("zed", manifest.discover_deployable_apps())
 
     def test_all_optional_units_categorized(self):
-        known = {"dev", "system"}
+        known = {"dev", "system", "theme"}
         for _name, m in manifest.discover_manifest_apps():
             if m.is_optional:
                 self.assertIn(m.category, known, f"{_name} has unknown category")

@@ -43,6 +43,11 @@ Item {
         return notifUtils.processNotificationBody(body).replace(/\n/g, "<br/>");
     }
 
+    function processedSingleLineBody() {
+        const body = root.notificationObject ? root.notificationObject.body : "";
+        return notifUtils.processNotificationBody(body).replace(/[\r\n]+/g, " ");
+    }
+
     function destroyWithAnimation(left = false) {
         if (root.dragHost)
             root.dragHost.resetDrag();
@@ -178,7 +183,8 @@ Item {
 
                 visible: !root.onlyNotification
                 Layout.fillWidth: true
-                implicitHeight: summaryText.implicitHeight
+                implicitHeight: Math.max(summaryText.implicitHeight, summaryBodyText.implicitHeight)
+                clip: true
 
                 Text {
                     id: summaryText
@@ -195,12 +201,14 @@ Item {
                 }
 
                 Text {
+                    id: summaryBodyText
+
                     opacity: !root.expanded ? 1 : 0
                     visible: opacity > 0
                     Layout.fillWidth: true
-                    text: root.processedBody()
+                    text: root.processedSingleLineBody()
                     textFormat: Text.StyledText
-                    wrapMode: Text.Wrap
+                    wrapMode: Text.NoWrap
                     maximumLineCount: 1
                     elide: Text.ElideRight
                     font.family: Fonts.ui

@@ -2,11 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Trimmed for Nyxuri: token names point at Appearance (the M3Palette bridge
-// stays only in the widgets that need pill ink). The button toggles the
-// session unit through ActionGateway (matching Mod+X).
+// stays only in the widgets that need pill ink). The button opens the
+// session unit through GlobalStates, same as before the re-fork.
 
 import QtQuick
-import Quickshell
 import qs.services
 import qs.commons
 import qs.ui
@@ -29,7 +28,7 @@ RippleButton {
     colRipple: isMaterial ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer1Active
 
     onClicked: {
-        ActionGateway.requestSessionToggle(root.QsWindow.window?.screen);
+        ActionGateway.requestSessionToggle(root.QsWindow?.screen);
     }
 
     MaterialSymbol {

@@ -38,7 +38,6 @@ FloatingWindow {
     readonly property real headerInfoWidth: 168
 
     visible: false
-    parentWindow: root.parentModal
     // Stable compositor rule identity; visible headings remain localized.
     title: "nyxuri-control-center-bezier-editor"
     implicitWidth: 980

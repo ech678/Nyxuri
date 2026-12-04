@@ -17,33 +17,23 @@ PopupWindow {
     property bool opened: false
     property bool registeredContextMenu: false
 
+    grabFocus: true
+
     signal menuClosed
     signal menuOpened(qsWindow: var) // Correct type is QsWindow, but QML does not like that
 
     color: "transparent"
-    grabFocus: CompositorDriver.available
     property real padding: Appearance.sizes.elevationMargin
     onVisibleChanged: {
         if (!visible)
             root.finishClose();
     }
 
-    implicitHeight: {
-        let result = 0;
-        for (let child of stackView.children) {
-            result = Math.max(child.implicitHeight, result);
-        }
-        return result + popupBackground.padding * 2 + root.padding * 2;
-    }
-    implicitWidth: {
-        let result = 0;
-        for (let child of stackView.children) {
-            result = Math.max(child.implicitWidth, result);
-        }
-        return result + popupBackground.padding * 2 + root.padding * 2;
-    }
+    implicitHeight: popupBackground.implicitHeight + root.padding * 2
+    implicitWidth: popupBackground.implicitWidth + root.padding * 2
 
     function open() {
+        console.log("[SysTrayMenu] open() called, id=" + root.trayItemId + " handle=" + root.trayItemMenuHandle);
         root.opened = true;
         root.visible = true;
         if (!root.registeredContextMenu) {
@@ -75,24 +65,7 @@ PopupWindow {
         root.visible = false;
     }
 
-    PanelWindow {
-        visible: root.visible && CompositorDriver.available
-        color: "transparent"
-        exclusiveZone: 0
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell:m3TrayMenuBackdrop"
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.close()
-        }
-    }
+    Component.onCompleted: root.open()
 
     MouseArea {
         anchors.fill: parent
@@ -111,11 +84,7 @@ PopupWindow {
             id: popupBackground
             readonly property real padding: 4
             anchors {
-                left: parent.left
-                right: parent.right
-                verticalCenter: Config.options.bar.vertical ? parent.verticalCenter : undefined
-                top: Config.options.bar.vertical ? undefined : Config.options.bar.bottom ? undefined : parent.top
-                bottom: Config.options.bar.vertical ? undefined : Config.options.bar.bottom ? parent.bottom : undefined
+                fill: parent
                 margins: root.padding
             }
 
@@ -130,8 +99,8 @@ PopupWindow {
 
             opacity: 0
             Component.onCompleted: opacity = 1
-            implicitWidth: stackView.implicitWidth + popupBackground.padding * 2
-            implicitHeight: stackView.implicitHeight + popupBackground.padding * 2
+            implicitWidth: Math.max(160, (stackView.currentItem ? stackView.currentItem.implicitWidth : 0) + popupBackground.padding * 2)
+            implicitHeight: (stackView.currentItem ? stackView.currentItem.implicitHeight : 0) + popupBackground.padding * 2
 
             Behavior on opacity {
                 animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
@@ -154,8 +123,8 @@ PopupWindow {
                 popEnter: NoAnim {}
                 popExit: NoAnim {}
 
-                implicitWidth: currentItem.implicitWidth
-                implicitHeight: currentItem.implicitHeight
+                implicitWidth: currentItem ? currentItem.implicitWidth : 0
+                implicitHeight: currentItem ? currentItem.implicitHeight : 0
 
                 initialItem: SubMenu {
                     handle: root.trayItemMenuHandle
@@ -181,7 +150,10 @@ PopupWindow {
             animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
         }
 
-        Component.onCompleted: shown = true
+        Component.onCompleted: {
+            shown = true;
+            console.log("[SubMenu] created, handle=" + submenu.handle);
+        }
         StackView.onActivating: shown = true
         StackView.onDeactivating: shown = false
         StackView.onRemoved: destroy()
@@ -221,6 +193,7 @@ PopupWindow {
                     }
                     StyledText {
                         Layout.fillWidth: true
+                        font.pixelSize: Appearance.font.pixelSize.smallie
                         text: Translation.tr("Back")
                     }
                 }
@@ -262,6 +235,7 @@ PopupWindow {
 
                 StyledText {
                     Layout.fillWidth: true
+                    font.pixelSize: Appearance.font.pixelSize.smallie
                     text: TrayService.pinnedItems.some(i => i.id === root.trayItemId) ? Translation.tr("Unpin") : Translation.tr("Pin")
                 }
             }
@@ -278,15 +252,23 @@ PopupWindow {
         Repeater {
             id: menuEntriesRepeater
             property bool iconColumnNeeded: {
-                for (let i = 0; i < menuOpener.children.values.length; i++) {
-                    if (menuOpener.children.values[i].icon.length > 0)
+                const list = menuOpener.children;
+                if (!list)
+                    return false;
+                const arr = list.values ?? list;
+                for (let i = 0; i < arr.length; i++) {
+                    if (arr[i] && arr[i].icon && arr[i].icon.length > 0)
                         return true;
                 }
                 return false;
             }
             property bool specialInteractionColumnNeeded: {
-                for (let i = 0; i < menuOpener.children.values.length; i++) {
-                    if (menuOpener.children.values[i].buttonType !== QsMenuButtonType.None)
+                const list = menuOpener.children;
+                if (!list)
+                    return false;
+                const arr = list.values ?? list;
+                for (let i = 0; i < arr.length; i++) {
+                    if (arr[i] && arr[i].buttonType !== undefined && arr[i].buttonType !== QsMenuButtonType.None)
                         return true;
                 }
                 return false;

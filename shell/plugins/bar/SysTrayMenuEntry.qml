@@ -37,6 +37,7 @@ RippleButton {
     Layout.fillWidth: true
 
     releaseAction: () => {
+        console.log("[SysTrayMenuEntry] releaseAction called: text=" + menuEntry.text + " hasChildren=" + menuEntry.hasChildren);
         if (menuEntry.hasChildren) {
             root.openSubmenu(root.menuEntry);
             return;

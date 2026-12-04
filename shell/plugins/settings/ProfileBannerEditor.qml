@@ -28,7 +28,6 @@ Item {
     }
     FilePickerWindow {
         id: filePicker
-        parentWindow: root.parentModal
         requiresParentWindow: true
         selectionMode: FilePickerWindow.Files
         dialogTitle: I18n.tr("Choose banner image", "AccountProfileHeader")

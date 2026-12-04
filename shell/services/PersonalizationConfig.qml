@@ -707,7 +707,7 @@ Singleton {
                     "x": 0,
                     "y": -2,
                     "rotation": -3,
-                    "colorRole": "inversePrimary",
+                    "colorRole": "primary",
                     "customColor": ""
                 }),
             "h1": ({
@@ -721,7 +721,7 @@ Singleton {
                     "x": 0,
                     "y": -1,
                     "rotation": -2,
-                    "colorRole": "inversePrimary",
+                    "colorRole": "primary",
                     "customColor": ""
                 }),
             "m1": ({
@@ -735,7 +735,7 @@ Singleton {
                     "x": 1,
                     "y": -2,
                     "rotation": -2,
-                    "colorRole": "inversePrimary",
+                    "colorRole": "primary",
                     "customColor": ""
                 }),
             "periodM": ({
@@ -767,7 +767,7 @@ Singleton {
                     "x": 0,
                     "y": -2,
                     "rotation": -3,
-                    "colorRole": "inversePrimary",
+                    "colorRole": "primary",
                     "customColor": ""
                 }),
             "h1": ({
@@ -781,7 +781,7 @@ Singleton {
                     "x": 0,
                     "y": -1,
                     "rotation": -2,
-                    "colorRole": "inversePrimary",
+                    "colorRole": "primary",
                     "customColor": ""
                 }),
             "m1": ({
@@ -795,7 +795,7 @@ Singleton {
                     "x": 1,
                     "y": -2,
                     "rotation": -2,
-                    "colorRole": "inversePrimary",
+                    "colorRole": "primary",
                     "customColor": ""
                 }),
             "periodM": ({

@@ -46,7 +46,9 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         radius: width / 2
-        color: Appearance.colors.colPrimaryContainer
+        color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.8)
+        border.color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.5)
+        border.width: 1
 
         Image {
             id: avatarImage
@@ -74,7 +76,7 @@ Item {
             visible: avatarImage.status !== Image.Ready
             text: "person"
             iconSize: di.isMaterial ? Appearance.font.pixelSize.large : Appearance.font.pixelSize.normal
-            color: Appearance.colors.colOnPrimaryContainer
+            color: Appearance.colors.colPrimary
         }
     }
 

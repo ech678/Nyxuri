@@ -304,7 +304,6 @@ Item {
     FilePickerWindow {
         id: wallpaperBrowser
 
-        parentWindow: root.pager
         requiresParentWindow: true
         selectionMode: FilePickerWindow.FilesAndFolders
         dialogTitle: I18n.tr("Select wallpaper or folder")

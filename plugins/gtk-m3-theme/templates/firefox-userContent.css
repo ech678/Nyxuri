@@ -1,0 +1,31 @@
+/* ========================================================================== */
+/* Firefox Material 3 Content Stylesheet (userContent.css)                    */
+/* ========================================================================== */
+
+@-moz-document url("about:newtab"), url("about:home"), url("about:blank") {
+    body {
+        background-color: {{ colors.background.default.hex }} !important;
+        color: {{ colors.on_background.default.hex }} !important;
+    }
+
+    .search-wrapper input {
+        background-color: {{ colors.surface_container_high.default.hex }} !important;
+        color: {{ colors.on_surface.default.hex }} !important;
+        border: 1px solid rgba({{ colors.outline.default.rgb_csv }}, 0.2) !important;
+        border-radius: 24px !important;
+    }
+
+    .search-wrapper input:focus {
+        border-color: {{ colors.primary.default.hex }} !important;
+        box-shadow: 0 0 0 2px rgba({{ colors.primary.default.rgb_csv }}, 0.25) !important;
+    }
+
+    .top-site-outer .tile {
+        background-color: {{ colors.surface_container.default.hex }} !important;
+        border-radius: 16px !important;
+    }
+
+    .top-site-outer:hover .tile {
+        background-color: {{ colors.surface_container_high.default.hex }} !important;
+    }
+}

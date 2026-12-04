@@ -13,6 +13,10 @@ Rectangle {
     color: BlurService.opaqueBackgroundColor(Appearance.m3colors.m3surfaceContainerLow)
     clip: true
 
+    readonly property real desiredContentHeight: NotificationService.list.length === 0
+                                                 ? 180
+                                                 : Math.max(180, listView.contentHeight + statusRow.height + 26)
+
     NotificationListView {
         id: listView
         anchors.left: parent.left
@@ -23,14 +27,6 @@ Rectangle {
         anchors.bottomMargin: 8
 
         clip: true
-        layer.enabled: true
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: listView.width
-                height: listView.height
-                radius: Appearance.rounding.normal
-            }
-        }
 
         popup: false
     }

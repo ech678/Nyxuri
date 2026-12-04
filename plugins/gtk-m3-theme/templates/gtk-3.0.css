@@ -1,0 +1,564 @@
+/*
+ * GTK3 Material You 主题模板
+ * 移植自 HyprYou gtk3.scss，SCSS 已展平为纯 CSS + Noctalia Jinja2 模板。
+ * 转换规则与维护指南见 notes/gtk-material-you-port.md
+ *
+ * 由 Noctalia 在壁纸/明暗切换时渲染到 ~/.config/gtk-3.0/gtk.css
+ */
+
+/* --- GTK3 legacy named colors → M3 映射（让旧 GTK3 应用也跟随壁纸） --- */
+@define-color theme_fg_color                   {{ colors.on_background.default.hex }};
+@define-color theme_text_color                 {{ colors.on_background.default.hex }};
+@define-color theme_bg_color                   {{ colors.background.default.hex }};
+@define-color theme_base_color                 {{ colors.surface.default.hex }};
+@define-color theme_selected_bg_color          {{ colors.primary.default.hex }};
+@define-color theme_selected_fg_color          {{ colors.on_primary.default.hex }};
+@define-color insensitive_bg_color             {{ colors.surface.default.hex }};
+@define-color insensitive_fg_color             rgba({{ colors.on_surface.default.rgb_csv }}, 0.5);
+@define-color insensitive_base_color           {{ colors.surface_container.default.hex }};
+@define-color theme_unfocused_fg_color         {{ colors.on_background.default.hex }};
+@define-color theme_unfocused_text_color       {{ colors.on_surface_variant.default.hex }};
+@define-color theme_unfocused_bg_color         {{ colors.background.default.hex }};
+@define-color theme_unfocused_base_color       {{ colors.surface.default.hex }};
+@define-color theme_unfocused_selected_bg_color {{ colors.secondary.default.hex }};
+@define-color theme_unfocused_selected_fg_color {{ colors.on_secondary.default.hex }};
+@define-color unfocused_insensitive_color      rgba({{ colors.on_surface.default.rgb_csv }}, 0.5);
+@define-color borders                          rgba({{ colors.outline.default.rgb_csv }}, 0.12);
+@define-color unfocused_borders                rgba({{ colors.outline.default.rgb_csv }}, 0.12);
+@define-color warning_color                    #FDD633;
+@define-color error_color                      {{ colors.error.default.hex }};
+@define-color success_color                    #81C995;
+@define-color wm_title                         {{ colors.on_background.default.hex }};
+@define-color wm_unfocused_title               rgba({{ colors.on_surface_variant.default.rgb_csv }}, 0.7);
+@define-color wm_highlight                     rgba({{ colors.on_surface_variant.default.rgb_csv }}, 0.1);
+@define-color wm_bg                            {{ colors.background.default.hex }};
+@define-color wm_unfocused_bg                  {{ colors.background.default.hex }};
+@define-color wm_button_close_icon             {{ colors.background.default.hex }};
+@define-color wm_button_close_hover_bg         {{ colors.secondary.default.hex }};
+@define-color wm_button_close_active_bg        {{ colors.outline.default.hex }};
+@define-color content_view_bg                  {{ colors.surface.default.hex }};
+@define-color placeholder_text_color           {{ colors.on_surface.default.hex }};
+@define-color text_view_bg                     {{ colors.surface_container_low.default.hex }};
+
+/* --- 语义色（不应跟随壁纸，保留硬编码） --- */
+@define-color STRAWBERRY_100             #FF9262;
+@define-color STRAWBERRY_300             #FF793E;
+@define-color STRAWBERRY_500             #F15D22;
+@define-color STRAWBERRY_700             #CF3B00;
+@define-color STRAWBERRY_900             #AC1800;
+@define-color ORANGE_100                 #FFDB91;
+@define-color ORANGE_300                 #FFCA40;
+@define-color ORANGE_500                 #FAA41A;
+@define-color ORANGE_700                 #DE8800;
+@define-color ORANGE_900                 #C26C00;
+@define-color BANANA_100                 #FFFFA8;
+@define-color BANANA_300                 #FFFA7D;
+@define-color BANANA_500                 #FFCE51;
+@define-color BANANA_700                 #D1A023;
+@define-color BANANA_900                 #A27100;
+@define-color LIME_100                   #A2F3BE;
+@define-color LIME_300                   #8ADBA6;
+@define-color LIME_500                   #73C48F;
+@define-color LIME_700                   #479863;
+@define-color LIME_900                   #1C6D38;
+@define-color BLUEBERRY_100              #94A6FF;
+@define-color BLUEBERRY_300              #6A7CE0;
+@define-color BLUEBERRY_500              #3F51B5;
+@define-color BLUEBERRY_700              #213397;
+@define-color BLUEBERRY_900              #031579;
+@define-color GRAPE_100                  #D25DE6;
+@define-color GRAPE_300                  #B84ACB;
+@define-color GRAPE_500                  #9C27B0;
+@define-color GRAPE_700                  #830E97;
+@define-color GRAPE_900                  #6A007E;
+@define-color COCOA_100                  #9F9792;
+@define-color COCOA_300                  #7B736E;
+@define-color COCOA_500                  #574F4A;
+@define-color COCOA_700                  #463E39;
+@define-color COCOA_900                  #342C27;
+@define-color SILVER_100                 #EEE;
+@define-color SILVER_300                 #CCC;
+@define-color SILVER_500                 #AAA;
+@define-color SILVER_700                 #888;
+@define-color SILVER_900                 #666;
+@define-color SLATE_100                  #888;
+@define-color SLATE_300                  #666;
+@define-color SLATE_500                  #444;
+@define-color SLATE_700                  #222;
+@define-color SLATE_900                  #111;
+@define-color BLACK_100                  #474341;
+@define-color BLACK_300                  #403C3A;
+@define-color BLACK_500                  #393634;
+@define-color BLACK_700                  #33302F;
+@define-color BLACK_900                  #2B2928;
+
+/* --- libadwaita / adw-gtk3 named colors → M3 映射 --- */
+@define-color accent_bg_color            {{ colors.primary.default.hex }};
+@define-color accent_fg_color            {{ colors.on_primary.default.hex }};
+@define-color accent_color               {{ colors.primary.default.hex }};
+@define-color destructive_bg_color       {{ colors.error.default.hex }};
+@define-color destructive_fg_color       {{ colors.on_error.default.hex }};
+@define-color destructive_color          {{ colors.error.default.hex }};
+@define-color success_bg_color           #C5E1A5;
+@define-color success_fg_color           #33691E;
+@define-color warning_bg_color           #FFE082;
+@define-color warning_fg_color           #E65100;
+@define-color error_bg_color             {{ colors.error.default.hex }};
+@define-color error_fg_color             {{ colors.on_error.default.hex }};
+@define-color window_bg_color            {{ colors.background.default.hex }};
+@define-color window_fg_color            {{ colors.on_background.default.hex }};
+@define-color view_bg_color              {{ colors.surface.default.hex }};
+@define-color view_fg_color              {{ colors.on_surface.default.hex }};
+@define-color headerbar_bg_color         {{ colors.surface_container_low.default.hex }};
+@define-color headerbar_fg_color         {{ colors.on_secondary_container.default.hex }};
+@define-color headerbar_border_color     {{ colors.secondary_container.default.hex }};
+@define-color headerbar_backdrop_color   @headerbar_bg_color;
+@define-color headerbar_shade_color      rgba(0, 0, 0, 0.09);
+@define-color card_bg_color              {{ colors.surface_container_lowest.default.hex }};
+@define-color card_fg_color              {{ colors.on_secondary_container.default.hex }};
+@define-color card_shade_color           rgba(0, 0, 0, 0.09);
+@define-color dialog_bg_color            {{ colors.surface_container.default.hex }};
+@define-color dialog_fg_color            {{ colors.on_secondary_container.default.hex }};
+@define-color popover_bg_color           {{ colors.surface_container.default.hex }};
+@define-color popover_fg_color           {{ colors.on_secondary_container.default.hex }};
+@define-color thumbnail_bg_color         {{ colors.surface.default.hex }};
+@define-color thumbnail_fg_color         {{ colors.on_background.default.hex }};
+@define-color shade_color                rgba(0, 0, 0, 0.36);
+@define-color scrollbar_outline_color    rgba(0, 0, 0, 0.5);
+@define-color sidebar_bg_color           {{ colors.surface.default.hex }};
+@define-color sidebar_fg_color           {{ colors.on_surface.default.hex }};
+@define-color sidebar_border_color       {{ colors.surface.default.hex }};
+@define-color sidebar_backdrop_color     {{ colors.surface.default.hex }};
+
+/* --- Widget rules --- */
+
+.navigation-sidebar {
+    background-color: {{ colors.surface.default.hex }};
+}
+
+.navigation-sidebar label {
+    color: {{ colors.outline.default.hex }};
+}
+
+.navigation-sidebar row {
+    border-radius: 100px;
+}
+
+.navigation-sidebar row:selected {
+    background-color: {{ colors.secondary_container.default.hex }};
+}
+
+.navigation-sidebar row:selected label {
+    color: {{ colors.on_secondary_container.default.hex }};
+    background-color: transparent;
+}
+
+.navigation-sidebar row:active {
+    background-color: {{ colors.secondary_container.default.hex }};
+    background-color: color-mix(in srgb, {{ colors.secondary_container.default.hex }} 90%, {{ colors.on_secondary_container.default.hex }});
+}
+
+.navigation-sidebar row:active label {
+    color: {{ colors.on_secondary_container.default.hex }};
+    background-color: transparent;
+}
+
+tooltip {
+    background-color: {{ colors.surface_container.default.hex }};
+    color: {{ colors.on_background.default.hex }};
+    border-radius: 11px;
+    border: 0px solid;
+}
+
+tooltip label {
+    color: {{ colors.on_background.default.hex }};
+    font-weight: 300;
+}
+
+menu * {
+    border-radius: 0px;
+}
+
+separator {
+    color: {{ colors.outline.default.hex }};
+}
+
+menu {
+    padding: 8px 0px 8px 0px;
+    background-color: {{ colors.surface_container.default.hex }};
+}
+
+menu separator {
+    color: {{ colors.outline.default.hex }};
+    margin-right: 0px;
+    margin-left: 0px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    padding: 0px;
+}
+
+button:not(.combo),
+entry:not(.combo) {
+    border-radius: 100px;
+    outline: none;
+}
+
+switch {
+    border: 2px solid;
+    border-radius: 100px;
+    border-color: {{ colors.outline.default.hex }};
+    background-color: {{ colors.surface_container_highest.default.hex }};
+    transition: all 0.2s ease-in-out;
+    transition-property: color, background, background-color, border-color;
+}
+
+switch slider {
+    border-radius: 100%;
+    background-color: {{ colors.outline.default.hex }};
+    transition: all 0.2s ease-in-out;
+    transition-property: color, background, background-color;
+}
+
+switch:hover {
+    background-color: {{ colors.surface_container_highest.default.hex }};
+    background-color: color-mix(in srgb, {{ colors.surface_container_highest.default.hex }} 92%, {{ colors.on_surface.default.hex }});
+}
+
+switch:hover slider {
+    background-color: {{ colors.on_surface_variant.default.hex }};
+}
+
+switch:disabled {
+    background-color: rgba({{ colors.surface_container_highest.default.rgb_csv }}, 0.38);
+    border-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.38);
+}
+
+switch:disabled slider {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.38);
+}
+
+switch:checked {
+    background-color: {{ colors.primary.default.hex }};
+    border-color: transparent;
+}
+
+switch:checked slider {
+    background-color: {{ colors.on_primary.default.hex }};
+    border-color: transparent;
+}
+
+switch:checked:hover {
+    background-color: {{ colors.primary.default.hex }};
+}
+
+switch:checked:hover slider {
+    background-color: {{ colors.primary_container.default.hex }};
+}
+
+switch:checked:disabled {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.38);
+    border-color: transparent;
+}
+
+switch:checked:disabled slider {
+    background-color: rgba({{ colors.surface.default.rgb_csv }}, 0.38);
+}
+
+progressbar.horizontal trough,
+progressbar.horizontal progress,
+progressbar.horizontal {
+    min-height: 6px;
+}
+
+progressbar.vertical trough,
+progressbar.vertical progress,
+progressbar.vertical {
+    min-width: 6px;
+}
+
+progressbar trough {
+    background-color: {{ colors.secondary_container.default.hex }};
+}
+
+progressbar progress {
+    background-color: {{ colors.primary.default.hex }};
+}
+
+levelbar.horizontal block {
+    min-height: 6px;
+}
+
+levelbar.vertical block {
+    min-width: 6px;
+}
+
+levelbar block.empty {
+    background-color: {{ colors.secondary_container.default.hex }};
+}
+
+scale trough {
+    background-color: {{ colors.secondary_container.default.hex }};
+}
+
+scale highlight {
+    background-color: {{ colors.primary.default.hex }};
+}
+
+scale slider {
+    background-image: none;
+}
+
+scale.horizontal trough {
+    min-height: 0.188rem;
+}
+
+scale.horizontal slider {
+    min-height: 1.5rem;
+    min-width: 0.5rem;
+    margin: 0;
+    margin-top: -0.75rem;
+    margin-bottom: -0.75rem;
+    border-radius: 0.75rem;
+    background-color: {{ colors.primary.default.hex }};
+}
+
+scale.vertical trough {
+    min-width: 0.188rem;
+}
+
+scale.vertical slider {
+    min-width: 1.5rem;
+    min-height: 0.5rem;
+    margin: 0;
+    margin-left: -0.75rem;
+    margin-right: -0.75rem;
+    border-radius: 0.75rem;
+    background-color: {{ colors.primary.default.hex }};
+}
+
+spinbutton button.down,
+spinbutton button.up {
+    border-radius: 0;
+}
+
+/* ========================================================================== */
+/* Material 3 Adaptation: Chromium / Google Chrome / Edge / Brave / Chromium  */
+/* ========================================================================== */
+
+/* Browser Window Frame & Header */
+window.background.chromium,
+window.chromium,
+.chromium {
+    background-color: {{ colors.surface_container.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+}
+
+window.background.chromium headerbar.titlebar,
+window.chromium headerbar.titlebar,
+window.background.chromium .titlebar,
+headerbar.titlebar.chromium {
+    background-color: {{ colors.surface_container.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-bottom: 1px solid rgba({{ colors.outline.default.rgb_csv }}, 0.12);
+    box-shadow: none;
+}
+
+window.background.chromium headerbar.titlebar:backdrop,
+window.chromium headerbar.titlebar:backdrop {
+    background-color: {{ colors.surface.default.hex }};
+    color: {{ colors.on_surface_variant.default.hex }};
+}
+
+/* Browser Tab Strip */
+window.background.chromium tab-strip,
+window.background.chromium .tab-strip,
+tab-strip {
+    background-color: {{ colors.surface_container.default.hex }};
+    border: none;
+}
+
+/* Browser Tabs */
+window.background.chromium tab,
+tab.chromium {
+    background-color: transparent;
+    color: {{ colors.on_surface_variant.default.hex }};
+    border-radius: 12px 12px 0 0;
+    margin: 4px 2px 0 2px;
+    padding: 6px 14px;
+    border: none;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+window.background.chromium tab:hover {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.08);
+    color: {{ colors.on_surface.default.hex }};
+}
+
+window.background.chromium tab:checked,
+window.background.chromium tab:selected,
+window.background.chromium tab.active {
+    background-color: {{ colors.surface.default.hex }};
+    color: {{ colors.primary.default.hex }};
+    box-shadow: inset 0 -2px 0 {{ colors.primary.default.hex }};
+}
+
+/* Omnibox / URL Location Bar */
+window.background.chromium #omnibox,
+window.background.chromium entry#omnibox,
+window.background.chromium .location-bar,
+window.background.chromium entry.location-bar,
+#omnibox,
+entry#omnibox {
+    background-color: {{ colors.surface_container_highest.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-radius: 24px;
+    border: 1px solid transparent;
+    padding: 6px 16px;
+    outline: none;
+    box-shadow: none;
+    transition: all 150ms ease;
+}
+
+window.background.chromium #omnibox:focus,
+window.background.chromium entry#omnibox:focus,
+window.background.chromium .location-bar:focus-within,
+#omnibox:focus,
+entry#omnibox:focus {
+    background-color: {{ colors.surface_container_high.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-color: {{ colors.primary.default.hex }};
+    box-shadow: 0 0 0 2px rgba({{ colors.primary.default.rgb_csv }}, 0.25);
+}
+
+/* Toolbar & Action Buttons */
+window.background.chromium toolbar#toolbar,
+window.background.chromium toolbar,
+toolbar#toolbar {
+    background-color: {{ colors.surface.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-bottom: 1px solid rgba({{ colors.outline.default.rgb_csv }}, 0.12);
+    padding: 4px 8px;
+}
+
+window.background.chromium toolbar button,
+window.background.chromium button.flat {
+    border-radius: 50%;
+    background-color: transparent;
+    color: {{ colors.on_surface_variant.default.hex }};
+    padding: 6px;
+    border: none;
+    box-shadow: none;
+}
+
+window.background.chromium toolbar button:hover,
+window.background.chromium button.flat:hover {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.08);
+    color: {{ colors.on_surface.default.hex }};
+}
+
+window.background.chromium toolbar button:active,
+window.background.chromium button.flat:active {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.14);
+    color: {{ colors.on_surface.default.hex }};
+}
+
+/* Browser Menus & Popups */
+window.background.chromium menu,
+window.background.chromium .popup-menu,
+menu.chromium {
+    background-color: {{ colors.surface_container_high.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-radius: 12px;
+    border: 1px solid rgba({{ colors.outline_variant.default.rgb_csv }}, 0.3);
+    padding: 6px 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.24);
+}
+
+window.background.chromium menuitem,
+menuitem.chromium {
+    padding: 8px 16px;
+    color: {{ colors.on_surface.default.hex }};
+    border-radius: 8px;
+    margin: 2px 6px;
+}
+
+window.background.chromium menuitem:hover,
+menuitem.chromium:hover {
+    background-color: {{ colors.secondary_container.default.hex }};
+    color: {{ colors.on_secondary_container.default.hex }};
+}
+
+/* ========================================================================== */
+/* Material 3 Native GTK3 Application Widgets Adaptation                      */
+/* ========================================================================== */
+
+/* HeaderBar & TitleBar for standard GTK3 Apps */
+headerbar {
+    background-color: {{ colors.surface_container.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-bottom: 1px solid rgba({{ colors.outline.default.rgb_csv }}, 0.12);
+}
+
+headerbar:backdrop {
+    background-color: {{ colors.surface.default.hex }};
+    color: {{ colors.on_surface_variant.default.hex }};
+}
+
+headerbar .title {
+    font-weight: bold;
+    color: {{ colors.on_surface.default.hex }};
+}
+
+headerbar .subtitle {
+    color: {{ colors.on_surface_variant.default.hex }};
+}
+
+/* Dialogs & Message Dialogs */
+dialog,
+messagedialog {
+    background-color: {{ colors.surface_container_high.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-radius: 16px;
+}
+
+dialog .dialog-action-area button {
+    border-radius: 20px;
+    padding: 6px 16px;
+}
+
+/* Selection & Checkboxes */
+checkbutton check,
+radiobutton radio {
+    border-radius: 4px;
+    border: 2px solid {{ colors.outline.default.hex }};
+    background-color: transparent;
+    min-width: 18px;
+    min-height: 18px;
+}
+
+radiobutton radio {
+    border-radius: 50%;
+}
+
+checkbutton check:checked,
+radiobutton radio:checked {
+    background-color: {{ colors.primary.default.hex }};
+    border-color: {{ colors.primary.default.hex }};
+    color: {{ colors.on_primary.default.hex }};
+}
+
+/* Popover & Toast */
+popover {
+    background-color: {{ colors.surface_container_high.default.hex }};
+    color: {{ colors.on_surface.default.hex }};
+    border-radius: 12px;
+    border: 1px solid rgba({{ colors.outline_variant.default.rgb_csv }}, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.toast {
+    background-color: {{ colors.inverse_surface.default.hex }};
+    color: {{ colors.inverse_on_surface.default.hex }};
+    border-radius: 16px;
+    padding: 8px 16px;
+}

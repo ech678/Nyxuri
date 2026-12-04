@@ -231,12 +231,15 @@ MouseArea {
                     implicitHeight: contentHeight
                     spacing: root.expanded ? 5 : 3
                     interactive: false
-                    animateAppearance: true
+                    animateAppearance: false
                     animateMovement: false
                     showVerticalScrollBar: false
-                    clip: false
+                    clip: true
 
+                    add: Transition {}
+                    addDisplaced: Transition {}
                     remove: Transition {}
+                    removeDisplaced: Transition {}
 
                     Behavior on spacing {
                         NumberAnimation {
@@ -247,8 +250,8 @@ MouseArea {
                     }
 
                     model: ScriptModel {
-                        values: root.expanded ? root.notifications.slice().reverse() : root.notifications.slice(
-                                                    ).reverse().slice(0, 2)
+                        values: root.expanded ? root.notifications.slice().reverse().slice(0, 20)
+                                              : root.notifications.slice().reverse().slice(0, 2)
                         objectProp: "notificationId"
                     }
 

@@ -9,23 +9,15 @@ Singleton {
     id: root
 
     property var applications: []
-    readonly property string settingsIconName: {
-        // Re-evaluate availability after Qt has applied the selected theme.
-        const revision = ThemeService.iconThemeRevision;
-        for (const name of ["preferences-system", "preferences-desktop"]) {
-            if (Quickshell.hasThemeIcon(name))
-                return name;
-        }
-        return "";
-    }
+    readonly property string settingsIconName: ""
     readonly property var settingsApplication: ({
                                                     id: "org.nyxuri.Settings",
                                                     name: I18n.tr("Settings", "ControlCenterWindow"),
                                                     genericName: "Nyxuri",
                                                     keywords: ["Nyxuri", "settings", "preferences",
                                                         "control center"],
-                                                    symbol: root.settingsIconName ? "" : "settings",
-                                                    icon: root.settingsIconName
+                                                    symbol: "settings",
+                                                    icon: ""
                                                 })
     readonly property var spaceApplication: ({
                                                  id: "org.nyxuri.Space",

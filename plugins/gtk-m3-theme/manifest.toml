@@ -1,0 +1,16 @@
+# GTK & Browser Material 3 主题适配系统插件
+# 为所有使用 GTK 的原生应用（GTK3/GTK4/libadwaita）以及 Chromium 内核浏览器
+# （Google Chrome, Microsoft Edge, Chromium, Brave）和 Firefox/Zen 浏览器
+# 提供动态 Material 3 (M3) 取色与样式适配。
+schemaVersion = 1
+id = "gtk-m3-theme"
+kinds = ["config"]
+morphology = "merge"
+target = "~/.config/nyxuri/templates"
+optional = true
+packages = ["adw-gtk-theme"]
+dependencies = ["theme"]
+label = "GTK & Browser M3 Adaptation"
+category = "theme"
+post_install = "setup-m3"
+post_remove = "clean-m3"

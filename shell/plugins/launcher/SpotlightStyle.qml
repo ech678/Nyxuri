@@ -6,10 +6,9 @@ QtObject {
     readonly property color surfaceColor: BlurService.backgroundColor(
                                               Appearance.m3colors.m3surfaceContainerHigh)
     readonly property color panelColor: BlurService.backgroundColor(Appearance.m3colors.m3surfaceContainer)
-    readonly property color selectedColor: Appearance.applyAlpha(Appearance.m3colors.m3primaryContainer,
-                                                                 Math.max(0.46,
-                                                                          PersonalizationConfig.shellBackgroundOpacity))
-    readonly property color selectedContentColor: Appearance.m3colors.m3onPrimaryContainer
+    readonly property color selectedColor: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.82)
+    readonly property color selectedBorderColor: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.45)
+    readonly property color selectedContentColor: Appearance.colors.colPrimary
     readonly property color hoverColor: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainerHighest,
                                                               Math.max(0.30,
                                                                        PersonalizationConfig.shellBackgroundOpacity))

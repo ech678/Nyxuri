@@ -228,6 +228,9 @@ ShellRoot {
             }
         }
 
+        // Right-edge MIUI-style volume OSD
+        MiuiVolumeOsd {}
+
         // Freeze file watching for the duration of the lock
         Binding {
             target: Quickshell

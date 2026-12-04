@@ -29,7 +29,7 @@ RippleButton {
     colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
     colRippleToggled: Appearance.colors.colSecondaryContainerActive
 
-    onPressed: ActionGateway.executeIntent({
+    onClicked: ActionGateway.executeIntent({
         "target": "launcher"
     })
 

@@ -356,7 +356,7 @@ def wait_shell_ready(shell_name: str, proc: subprocess.Popen, bin_path: str, tim
 
         if norm == "nyxuri-shell":
             try:
-                res = subprocess.run([bin_path, "--check-ready"], timeout=0.5, capture_output=True, check=False)
+                res = subprocess.run([bin_path, "--check-ready"], timeout=1.5, capture_output=True, check=False)
                 if res.returncode == 0:
                     return True
             except Exception:
@@ -686,7 +686,7 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
         return False, f"Failed to spawn target shell: {e}"
 
     # Bounded readiness probe
-    is_ready = wait_shell_ready(target, new_proc, target_bin, timeout=4.0)
+    is_ready = wait_shell_ready(target, new_proc, target_bin, timeout=6.0)
     if not is_ready:
         # Target failed to report ready or crashed: cleanup the whole field —
         # this spawn AND any residue from earlier switches — so the rollback
@@ -710,7 +710,7 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
             except Exception:
                 pass
 
-        fail_msg = f"Target shell {target} failed readiness probe within 4.0s."
+        fail_msg = f"Target shell {target} failed readiness probe within 6.0s."
         if restored:
             handoff_theme_state(current_name, captured_mode, captured_wallpaper)
             fail_msg += f" Successfully recovered and rolled back to {current_name}."

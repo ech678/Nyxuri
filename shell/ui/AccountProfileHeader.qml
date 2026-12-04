@@ -75,7 +75,7 @@ Rectangle {
         height: root.coverHeight
         topLeftRadius: root.radius
         topRightRadius: root.radius
-        color: root.colorWallpaper ? root.wallpaperPath : Appearance.colors.colPrimaryContainer
+        color: root.colorWallpaper ? root.wallpaperPath : Appearance.m3colors.m3surfaceContainerHighest
 
         gradient: !root.wallpaperIsImage && !root.colorWallpaper ? fallbackGradient : null
 
@@ -84,11 +84,11 @@ Rectangle {
             orientation: Gradient.Horizontal
             GradientStop {
                 position: 0
-                color: Appearance.colors.colPrimaryContainer
+                color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.7)
             }
             GradientStop {
                 position: 1
-                color: Appearance.colors.colTertiaryContainer
+                color: Appearance.colors.colLayer1
             }
         }
 
@@ -165,7 +165,9 @@ Rectangle {
 
             anchors.fill: parent
             radius: Appearance.rounding.full
-            color: Appearance.colors.colPrimaryContainer
+            color: Appearance.colors.colSurfaceContainerHigh
+            border.color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.4)
+            border.width: 2
 
             Image {
                 id: fallbackAvatar
@@ -209,7 +211,7 @@ Rectangle {
                 visible: profileAvatar.status !== Image.Ready && fallbackAvatar.status !== Image.Ready
                 text: "account_circle"
                 iconSize: 42
-                color: Appearance.colors.colOnPrimaryContainer
+                color: Appearance.colors.colPrimary
             }
 
             Rectangle {

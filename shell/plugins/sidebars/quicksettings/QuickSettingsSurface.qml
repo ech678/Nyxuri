@@ -10,6 +10,10 @@ WidgetPanel {
     id: root
 
     property var screen: null
+    property bool foreground: false
+    property string activeSubView: ""
+    readonly property real desiredHeight: Appearance.spacing.panelPadding * 2 + 40 + 16
+                                          + pageContent.implicitHeight
 
     Component.onCompleted: DisplayColor.setConsumer("quicksettings." + String(root.screen ? root.screen.name : "default"), true)
     Component.onDestruction: DisplayColor.setConsumer("quicksettings." + String(root.screen ? root.screen.name : "default"), false)
@@ -236,7 +240,7 @@ WidgetPanel {
 
         if (view.length === 0)
             return;
-        WidgetState.quickSettingsView = view;
+        WidgetState.quickSettingsView = WidgetState.quickSettingsView === view ? "settings" : view;
         WidgetState.quickSettingsOpen = true;
     }
 
@@ -429,52 +433,6 @@ WidgetPanel {
                                     }
                                 }
                             }
-                        }
-                    }
-                }
-            }
-
-            SettingsSection {
-                pullExpansion: sidebarScroll.detailExpansion
-                Layout.topMargin: sidebarScroll.gapFor(2, 1)
-
-                Layout.fillWidth: true
-                title: I18n.tr("Device settings")
-
-                Repeater {
-                    model: ["network", "bluetooth", "audio", "mic", "caffeine", "night"]
-
-                    SettingsRow {
-                        required property string modelData
-                        Layout.fillWidth: true
-                        Layout.minimumHeight: 64
-                        title: modelData === "caffeine" ? I18n.tr("Idle management") : root.titleForType(
-                                                              modelData)
-                        iconName: root.iconForType(modelData)
-                        supportingText: {
-                            switch (modelData) {
-                            case "network":
-                                return NetworkService.connected ? NetworkService.activeConnection : "";
-                            case "bluetooth":
-                                return BluetoothService.connectedName;
-                            case "audio":
-                                return VolumeService.sinkName;
-                            case "mic":
-                                return VolumeService.sourceName;
-                            case "night":
-                                return DisplayColor.preferences.nightEnabled ? I18n.tr("%1 K").arg(
-                                                                                   DisplayColor.schedule.temperature) :
-                                                                               "";
-                            default:
-                                return "";
-                            }
-                        }
-                        interactive: true
-                        onClicked: root.altType(modelData)
-                        trailing: MaterialSymbol {
-                            text: "chevron_right"
-                            iconSize: Metrics.iconM
-                            color: Appearance.colors.colOnSurfaceVariant
                         }
                     }
                 }

@@ -52,10 +52,10 @@ Item {
         if (strength >= 75)
             return "signal_wifi_4_bar";
         if (strength >= 50)
-            return "signal_wifi_3_bar";
+            return "network_wifi_3_bar";
         if (strength >= 25)
-            return "signal_wifi_2_bar";
-        return "signal_wifi_1_bar";
+            return "network_wifi_2_bar";
+        return "network_wifi_1_bar";
     }
 
     function peripheralIcon(type): string {
@@ -198,11 +198,11 @@ Item {
 
             isMaterial: root.isMaterial
             vertical: root.vertical
-            visible: NotificationService.silent || NotificationService.unread > 0
+            visible: true
             contentColor: root.iconColor
             contentColorOverridden: true
-            toolTipText: I18n.tr("Notifications")
-            onClicked: root.openQuickSettings("settings")
+            toolTipText: NotificationService.unread > 0 ? `${I18n.tr("Notifications")} (${NotificationService.unread})` : I18n.tr("Notifications")
+            onClicked: ActionGateway.requestSidebarToggle("dashboard")
 
             Item {
                 width: 26

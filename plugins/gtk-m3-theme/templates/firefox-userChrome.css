@@ -1,0 +1,121 @@
+/* ========================================================================== */
+/* Firefox Material 3 UI Stylesheet (userChrome.css)                          */
+/* ========================================================================== */
+
+:root {
+    --toolbar-bgcolor: {{ colors.surface.default.hex }} !important;
+    --toolbar-color: {{ colors.on_surface.default.hex }} !important;
+    --toolbar-field-background-color: {{ colors.surface_container_highest.default.hex }} !important;
+    --toolbar-field-color: {{ colors.on_surface.default.hex }} !important;
+    --toolbar-field-focus-background-color: {{ colors.surface_container_high.default.hex }} !important;
+    --toolbar-field-focus-color: {{ colors.on_surface.default.hex }} !important;
+    --toolbar-field-border-color: transparent !important;
+    --toolbar-field-focus-border-color: {{ colors.primary.default.hex }} !important;
+    --lwt-accent-color: {{ colors.surface_container.default.hex }} !important;
+    --lwt-text-color: {{ colors.on_surface.default.hex }} !important;
+    --tab-selected-bgcolor: {{ colors.surface.default.hex }} !important;
+    --tab-selected-textcolor: {{ colors.primary.default.hex }} !important;
+    --tab-hover-background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.08) !important;
+    --arrowpanel-background: {{ colors.surface_container_high.default.hex }} !important;
+    --arrowpanel-color: {{ colors.on_surface.default.hex }} !important;
+    --arrowpanel-border-color: rgba({{ colors.outline_variant.default.rgb_csv }}, 0.3) !important;
+    --autocomplete-popup-background: {{ colors.surface_container_high.default.hex }} !important;
+    --autocomplete-popup-color: {{ colors.on_surface.default.hex }} !important;
+}
+
+/* Tab Bar and Header */
+#TabsToolbar {
+    background-color: {{ colors.surface_container.default.hex }} !important;
+    color: {{ colors.on_surface.default.hex }} !important;
+}
+
+.tabbrowser-tab {
+    padding: 0 !important;
+    margin: 4px 2px 0 2px !important;
+}
+
+.tabbrowser-tab .tab-background {
+    border-radius: 12px 12px 0 0 !important;
+    border: none !important;
+    transition: background-color 150ms ease !important;
+}
+
+.tabbrowser-tab[selected="true"] .tab-background {
+    background-color: {{ colors.surface.default.hex }} !important;
+    box-shadow: inset 0 -2px 0 {{ colors.primary.default.hex }} !important;
+}
+
+.tabbrowser-tab:hover:not([selected="true"]) .tab-background {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.08) !important;
+}
+
+.tabbrowser-tab[selected="true"] .tab-label {
+    color: {{ colors.primary.default.hex }} !important;
+    font-weight: 500 !important;
+}
+
+.tabbrowser-tab:not([selected="true"]) .tab-label {
+    color: {{ colors.on_surface_variant.default.hex }} !important;
+}
+
+/* Nav Bar & Toolbar */
+#nav-bar {
+    background-color: {{ colors.surface.default.hex }} !important;
+    color: {{ colors.on_surface.default.hex }} !important;
+    border-bottom: 1px solid rgba({{ colors.outline.default.rgb_csv }}, 0.12) !important;
+    box-shadow: none !important;
+    padding: 4px 8px !important;
+}
+
+/* Omnibox / URL Bar */
+#urlbar-background {
+    background-color: {{ colors.surface_container_highest.default.hex }} !important;
+    border-radius: 24px !important;
+    border: 1px solid transparent !important;
+    transition: all 150ms ease !important;
+}
+
+#urlbar[focused="true"] > #urlbar-background {
+    background-color: {{ colors.surface_container_high.default.hex }} !important;
+    border-color: {{ colors.primary.default.hex }} !important;
+    box-shadow: 0 0 0 2px rgba({{ colors.primary.default.rgb_csv }}, 0.25) !important;
+}
+
+#urlbar-input {
+    color: {{ colors.on_surface.default.hex }} !important;
+}
+
+/* Toolbar Buttons */
+toolbarbutton {
+    border-radius: 50% !important;
+    color: {{ colors.on_surface_variant.default.hex }} !important;
+}
+
+toolbarbutton:hover {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.08) !important;
+    color: {{ colors.on_surface.default.hex }} !important;
+}
+
+toolbarbutton:active {
+    background-color: rgba({{ colors.on_surface.default.rgb_csv }}, 0.14) !important;
+}
+
+/* Popups & Context Menus */
+menupopup,
+panelmultiview {
+    --panel-background: {{ colors.surface_container_high.default.hex }} !important;
+    --panel-color: {{ colors.on_surface.default.hex }} !important;
+    --panel-border-color: rgba({{ colors.outline_variant.default.rgb_csv }}, 0.3) !important;
+    --panel-border-radius: 12px !important;
+    background-color: {{ colors.surface_container_high.default.hex }} !important;
+    color: {{ colors.on_surface.default.hex }} !important;
+    border-radius: 12px !important;
+    border: 1px solid rgba({{ colors.outline_variant.default.rgb_csv }}, 0.3) !important;
+}
+
+menuitem:hover,
+menupopup menuitem:hover {
+    background-color: {{ colors.secondary_container.default.hex }} !important;
+    color: {{ colors.on_secondary_container.default.hex }} !important;
+    border-radius: 8px !important;
+}

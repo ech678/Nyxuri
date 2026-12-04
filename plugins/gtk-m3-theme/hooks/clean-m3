@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Post-remove hook for gtk-m3-theme.
+
+Restores original GTK templates, cleans up browser hooks,
+and restores previous state.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+BACKUP_DIR = Path.home() / ".local/state/nyxuri/backup-gtk-m3"
+TEMPLATES_TARGET = Path.home() / ".config/nyxuri/templates"
+MATUGEN_CONFIG = Path.home() / ".config/nyxuri/matugen/config.toml"
+
+
+def restore_originals() -> None:
+    """Restore original templates from backup."""
+    if BACKUP_DIR.is_dir():
+        for fname in ["gtk-3.0.css", "gtk-4.0.css"]:
+            src = BACKUP_DIR / fname
+            dest = TEMPLATES_TARGET / fname
+            if src.is_file():
+                shutil.copy2(src, dest)
+                print(f"[✓] Restored original template: {fname}")
+        shutil.rmtree(BACKUP_DIR, ignore_errors=True)
+
+    # Remove extra firefox templates from shared templates pool
+    for extra in ["firefox-userChrome.css", "firefox-userContent.css"]:
+        p = TEMPLATES_TARGET / extra
+        if p.is_file():
+            p.unlink(missing_ok=True)
+
+
+def unregister_matugen_hook() -> None:
+    """Remove browser_m3 template from matugen config.toml."""
+    if MATUGEN_CONFIG.is_file():
+        content = MATUGEN_CONFIG.read_text(encoding="utf-8")
+        if "[templates.browser_m3]" in content:
+            # Simple cleanup of section
+            lines = content.splitlines()
+            new_lines = []
+            skipping = False
+            for line in lines:
+                if line.strip() == "[templates.browser_m3]":
+                    skipping = True
+                    continue
+                if skipping:
+                    if line.startswith("["):
+                        skipping = False
+                        new_lines.append(line)
+                    continue
+                new_lines.append(line)
+            MATUGEN_CONFIG.write_text("\n".join(new_lines).strip() + "\n", encoding="utf-8")
+            print("[✓] Unregistered browser_m3 hook from Nyxuri matugen config")
+
+
+def reload_gtk() -> None:
+    """Reload GTK settings via gsettings."""
+    try:
+        res = subprocess.run(
+            ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=2,
+        )
+        current = res.stdout.strip().strip("'") or "adw-gtk3-dark"
+        subprocess.run(
+            ["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", current],
+            check=False,
+            timeout=2,
+        )
+        print(f"[✓] Refreshed GTK theme setting: {current}")
+    except Exception:
+        pass
+
+
+def main() -> int:
+    print("[*] Cleaning up GTK & Browser Material 3 Theme adaptation...")
+    restore_originals()
+    unregister_matugen_hook()
+    reload_gtk()
+    print("[✓] GTK and Browser Material 3 adaptation successfully removed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

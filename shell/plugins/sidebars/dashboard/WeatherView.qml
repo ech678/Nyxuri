@@ -545,6 +545,7 @@ Item {
             anchors.right: parent.right
             anchors.top: fixedHeader.bottom
             anchors.bottom: parent.bottom
+            anchors.topMargin: root.contentMargin
             anchors.leftMargin: root.contentMargin
             anchors.rightMargin: root.contentMargin
             anchors.bottomMargin: root.contentMargin

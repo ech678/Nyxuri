@@ -63,14 +63,14 @@ Rectangle {
             Layout.preferredWidth: Metrics.controlHeightM
             Layout.preferredHeight: Metrics.controlHeightM
             radius: Appearance.rounding.full
-            color: root.highlighted ? Appearance.colors.colPrimaryContainer : Appearance.colors.colLayer2
+            color: root.highlighted ? Appearance.colors.colPrimary : Appearance.colors.colLayer2
 
             MaterialSymbol {
                 anchors.centerIn: parent
                 text: root.iconName
                 iconSize: Metrics.iconM - Metrics.spacingXXS
                 fill: root.iconFill
-                color: root.highlighted ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer2
+                color: root.highlighted ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
             }
 
         }

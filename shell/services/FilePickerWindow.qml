@@ -72,7 +72,6 @@ FloatingWindow {
     signal rejected
 
     visible: false
-    parentWindow: root.parentModal
     title: "nyxuri-file-picker"
     implicitWidth: 920
     implicitHeight: 600

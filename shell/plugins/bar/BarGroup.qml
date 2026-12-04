@@ -47,7 +47,7 @@ Item {
             root.setStyle(key, preview[key]);
     }
 
-    readonly property bool rightClickFree: !["updatesCount", "weatherBar", "bluetooth", "workspaces", "sysTray", "media", "docktoPanel"].includes(root.widgetName)
+    readonly property bool rightClickFree: !["updatesCount", "weatherBar", "weather", "bluetooth", "workspaces", "sysTray", "tray", "media", "docktoPanel"].includes(root.widgetName)
 
     readonly property Item loadedWidget: gridLayout.children[0]?.item ?? null
     // Qt Quick Layouts can leave GridLayout.implicitWidth stale (child Loader
