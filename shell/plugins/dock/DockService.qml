@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.commons
 import qs.services
 import "./DockModel.js" as DockModel
@@ -12,97 +11,38 @@ Singleton {
     id: root
 
     readonly property string filePath: ConfigService.filePath
-    readonly property string dragMimeType: "application/x-nyxuri-dock"
-    readonly property bool supportsThumbnails: false
-    readonly property bool showThumbnails: root._options.showThumbnails
-    readonly property int previewSize: root._options.previewSize
-    readonly property bool supportsMinimize: CompositorDriver.supportsMinimize
-    readonly property bool supportsMinimizeEffects: CompositorDriver.minimizeEffects.indexOf("scale") >= 0 && CompositorDriver.minimizeEffects.indexOf("genie") >= 0
-    property alias model: entries
-    readonly property var pinnedEntries: root._pinned
-    readonly property int pinnedAppCount: root._pinned.filter(entry => !DockModel.isFile(entry)).length
-    readonly property int fileStartIndex: {
-        const revision = root._revision;
-        for (let i = 0; i < entries.count; ++i)
-            if (DockModel.isFile(entries.get(i)) || entries.get(i).kind === "trash")
-                return i;
-        return entries.count;
-    }
-    property string fileError: ""
-    function pinIndexForSlot(index, kind) {
-        return kind === "file" || kind === "folder" ? Math.max(root.pinnedAppCount, Math.min(root._pinned.length, root.pinnedAppCount + index - root.fileStartIndex)) : Math.min(root.pinnedAppCount, index);
-    }
-    function fileRow(pin) {
-        const info = DesktopFiles.info(pin.url);
-        return {
-            key: DockModel.pinnedKey(pin),
-            kind: pin.kind,
-            desktopId: "",
-            name: info.name || pin.url,
-            icon: !info.available && pin.kind === "folder" ? "folder" : info.icon || "text-x-generic",
-            symbol: "",
-            pinned: true,
-            windowCount: 0,
-            focused: false,
-            launching: false,
-            available: !!info.available,
-            url: pin.url,
-            view: pin.view || "fan",
-            sort: pin.sort || "name",
-            display: pin.display || "folder"
-        };
-    }
-    function folderOption(key, name, value) {
-        const allowed = {
-            view: ["fan", "grid", "list"],
-            sort: ["name", "modified", "created", "kind", "size"],
-            display: ["folder", "stack"]
-        };
-        if (!allowed[name] || allowed[name].indexOf(value) < 0)
-            return false;
-        const next = root._pinned.map(entry => DockModel.pinnedKey(entry) === key && entry.kind === "folder" ? Object.assign({}, entry, {
-                [name]: value
-            }) : entry);
-        return root.commitPinned(next);
-    }
     readonly property int revision: root._revision
-    // The dock unit's existence is the ledger's (unit-model.md §6): this
-    // projection gates the domain's own background work (rebuilds,
-    // subscriptions) exactly while the unit is on.
     readonly property bool enabled: StateProjection.isEnabled("dock")
     onEnabledChanged: root.rebuild()
+
+    // Dock options (persisted via ConfigService under [dock.options])
     readonly property string position: root._options.position
-    readonly property string surfaceStyle: root._options.surfaceStyle
+    readonly property string style: root._options.style
+    readonly property string revealMode: root._options.revealMode
     readonly property int iconSize: root._options.iconSize
-    readonly property bool magnification: root._options.magnification
-    readonly property real magnificationScale: root._options.magnificationScale
-    readonly property bool autoHide: root._options.autoHide
-    readonly property bool launchBounce: root._options.launchBounce
-    readonly property bool showIndicators: root._options.showIndicators
-    readonly property bool showRecent: root._options.showRecent
-    readonly property bool contextPinning: root._options.contextPinning
-    readonly property real opacity: root._options.opacity
+    readonly property int dockHeight: root._options.dockHeight
+    readonly property bool showBackground: root._options.showBackground
     readonly property bool blurEnabled: root._options.blurEnabled
     readonly property int edgeMargin: root._options.edgeMargin
-    readonly property int cornerRadius: root._options.cornerRadius
-    readonly property bool borderEnabled: root._options.borderEnabled
-    property bool externalDragActive: ActionGateway.externalDragActive
-    onExternalDragActiveChanged: {
-        if (ActionGateway.externalDragActive !== externalDragActive)
-            ActionGateway.externalDragActive = externalDragActive;
-    }
-    property bool fileDragActive: false
-    function finishFileDrag(operation) {
-        ActionGateway.externalDragActive = false;
-        root.externalDragActive = false;
-        root.fileDragActive = false;
-        if (operation)
-            operation();
-    }
+    readonly property bool enableDragReorder: root._options.enableDragReorder
+    readonly property bool smartIndicator: root._options.smartIndicator
+    readonly property bool showAllWindowDots: root._options.showAllWindowDots
+    readonly property bool showOnOverview: root._options.showOnOverview
+    readonly property int revealDelayMs: root._options.revealDelayMs
+
+    // Live compositor state (projected from CompositorDriver only)
+    readonly property var focusedWindow: CompositorDriver.focusedWindow
+    readonly property int focusedWindowId: focusedWindow && focusedWindow.id !== undefined ? Number(focusedWindow.id) : -1
+    readonly property bool hasActiveWindow: focusedWindow !== null && focusedWindow !== undefined
+    readonly property bool screenLocked: GlobalStates.screenLocked
+
+    // Reactive item model & live window map
+    property var dockItems: []
+    property var toplevelsByKey: ({})
+
     property bool ready: false
     property bool writable: false
     property string configError: ""
-    property bool _storeReady: false
     property var _options: DockModel.defaults()
     property var _pinned: [
         {
@@ -110,13 +50,13 @@ Singleton {
             desktopId: "org.nyxuri.Settings"
         }
     ]
+    property var _runningOrder: []
     property var _windowsByKey: ({})
     property var _focusOrder: ({})
     property var _pendingLaunches: ({})
     property int _focusSerial: 0
-    property string _focusedWindowId: ""
+    property string _focusedWindowIdStr: ""
     property int _revision: 0
-    readonly property var _dataRoots: [Paths.xdgDataHome].concat(String(Quickshell.env("XDG_DATA_DIRS") || "/usr/local/share:/usr/share").split(":").filter(path => path.startsWith("/")))
 
     signal activated(string key)
 
@@ -124,37 +64,58 @@ Singleton {
         id: entries
     }
 
-    function rowIndex(key) {
-        for (let index = 0; index < entries.count; index++) {
-            if (entries.get(index).key === key)
-                return index;
-        }
-        return -1;
-    }
-
-    function entryFor(key) {
-        const index = root.rowIndex(key);
-        return index < 0 ? null : entries.get(index);
+    function itemFor(key) {
+        return root.dockItems.find(item => item.key === key) || null;
     }
 
     function windowsFor(key) {
         return (root._windowsByKey[key] || []).slice();
     }
 
-    function appRow(key, application, windows, pinned) {
-        const first = windows.length ? windows[0] : null;
-        const id = application ? DockModel.desktopId(application.id) : key.startsWith("app:") ? key.slice(4) : "";
+    function _appDisplayName(application, windows, desktopId) {
+        if (application && application.name)
+            return String(application.name);
+        if (windows && windows.length > 0) {
+            const first = windows[0];
+            if (first.appName)
+                return String(first.appName);
+            if (first.appId)
+                return String(first.appId);
+        }
+        return String(desktopId || "");
+    }
+
+    function _appIconName(application, windows, desktopId) {
+        if (application && application.icon)
+            return String(application.icon);
+        if (windows && windows.length > 0 && windows[0].iconPath)
+            return String(windows[0].iconPath);
+        return String(desktopId || "");
+    }
+
+    function iconSourceFor(iconName, desktopId) {
+        const candidate = String(iconName || "").trim();
+        if (candidate.length > 0)
+            return ApplicationService.iconSource(candidate);
+        const app = desktopId ? ApplicationService.findById(desktopId) : null;
+        if (app && app.icon)
+            return ApplicationService.iconSource(app.icon);
+        return ApplicationService.iconSource(desktopId || "application-x-executable");
+    }
+
+    function _buildItem(key, application, windows, pinned) {
+        const first = windows.length > 0 ? windows[0] : null;
+        const id = application ? DockModel.desktopId(application.id)
+            : key.startsWith("app:") ? key.slice(4)
+            : (first ? String(first.appId || "") : "");
         return {
             key: key,
-            kind: "app",
             desktopId: id,
-            name: String(application ? application.name || application.id : first ? first.appName || first.appId || first.title : id),
-            icon: application ? application.icon : first ? first.iconPath : "",
-            symbol: String(application && application.symbol || ""),
+            name: root._appDisplayName(application, windows, id),
+            icon: root._appIconName(application, windows, id),
+            symbol: String((application && application.symbol) || ""),
             pinned: pinned,
-            windowCount: windows.length,
-            focused: windows.some(window => window.isFocused),
-            launching: !!root._pendingLaunches[key],
+            isSeparator: false,
             available: !!application || windows.length > 0
         };
     }
@@ -163,6 +124,10 @@ Singleton {
         if (!root.enabled) {
             if (entries.count > 0)
                 entries.clear();
+            if (root.dockItems.length > 0)
+                root.dockItems = [];
+            if (Object.keys(root.toplevelsByKey).length > 0)
+                root.toplevelsByKey = ({});
             launchTimeout.stop();
             return;
         }
@@ -173,112 +138,95 @@ Singleton {
         for (const window of windows)
             focusOrder[window.id] = root._focusOrder[window.id] || 0;
         const focused = windows.find(window => window.isFocused);
-        if (focused && String(focused.id) !== root._focusedWindowId)
+        if (focused && String(focused.id) !== root._focusedWindowIdStr)
             focusOrder[focused.id] = ++root._focusSerial;
-        root._focusedWindowId = focused ? String(focused.id) : "";
+        root._focusedWindowIdStr = focused ? String(focused.id) : "";
         root._focusOrder = focusOrder;
+
         const groups = DockModel.groupWindows(windows, applications, focusOrder);
         const pending = DockModel.pendingLaunches(root._pendingLaunches, groups, Date.now());
         root._pendingLaunches = pending;
-        const rows = [];
-        const used = new Set();
+
         const byKey = Object.create(null);
         for (const key of Object.keys(groups))
             byKey[key] = groups[key].windows;
         root._windowsByKey = byKey;
-        for (const pinned of root._pinned.filter(entry => !DockModel.isFile(entry))) {
+
+        const nextItems = [];
+        const used = new Set();
+
+        // 1. Pinned apps (keep configured order; skip uninstalled only if not running)
+        for (const pinned of root._pinned) {
             const key = DockModel.pinnedKey(pinned);
+            const app = ApplicationService.findById(pinned.desktopId);
+            const wins = byKey[key] || [];
+            if (!app && wins.length === 0)
+                continue;
             used.add(key);
-            if (DockModel.isSpacer(pinned)) {
-                rows.push({
-                    key: key,
-                    kind: pinned.kind,
-                    desktopId: "",
-                    name: pinned.kind === "small-spacer" ? I18n.tr("Small Space", "ApplicationService") : I18n.tr("Space", "ApplicationService"),
-                    icon: "",
-                    symbol: "",
-                    pinned: true,
-                    windowCount: 0,
-                    focused: false,
-                    launching: false,
-                    available: true
-                });
-            } else {
-                rows.push(root.appRow(key, ApplicationService.findById(pinned.desktopId), byKey[key] || [], true));
-            }
+            nextItems.push(root._buildItem(key, app, wins, true));
         }
-        // Existing running applications keep their slots across focus/title changes.
-        const running = Object.keys(groups).filter(key => !used.has(key));
-        running.sort((left, right) => {
-            const leftIndex = root.rowIndex(left);
-            const rightIndex = root.rowIndex(right);
-            return (leftIndex < 0 ? Number.MAX_SAFE_INTEGER : leftIndex) - (rightIndex < 0 ? Number.MAX_SAFE_INTEGER : rightIndex) || Number(groups[left].windows[0].id) - Number(groups[right].windows[0].id);
-        });
-        for (const key of running) {
-            rows.push(root.appRow(key, groups[key].application, groups[key].windows, false));
+
+        // 2. Unpinned running apps in stable first-seen order
+        const runningKeys = Object.keys(groups).filter(key => !used.has(key));
+        const runningSet = new Set(runningKeys);
+        const nextRunningOrder = root._runningOrder.filter(key => runningSet.has(key));
+        for (const key of runningKeys) {
+            if (nextRunningOrder.indexOf(key) < 0)
+                nextRunningOrder.push(key);
+        }
+        root._runningOrder = nextRunningOrder;
+
+        // Pending launches that are not yet running or pinned
+        const pendingKeys = Object.keys(pending).filter(key => !used.has(key) && !runningSet.has(key));
+
+        if (nextItems.length > 0 && (nextRunningOrder.length > 0 || pendingKeys.length > 0)) {
+            nextItems.push({
+                key: "separator",
+                desktopId: "",
+                name: "",
+                icon: "",
+                symbol: "",
+                pinned: false,
+                isSeparator: true,
+                available: true
+            });
+        }
+
+        for (const key of nextRunningOrder) {
+            nextItems.push(root._buildItem(key, groups[key].application, groups[key].windows, false));
             used.add(key);
         }
-        if (root.showRecent) {
-            for (const id of DockModel.recentIds(SpotlightAppUsage.records, applications, used, 3)) {
-                const key = "app:" + id;
-                rows.push(root.appRow(key, ApplicationService.findById(id), [], false));
-                used.add(key);
-            }
+
+        for (const key of pendingKeys) {
+            const app = ApplicationService.findById(key.slice(4));
+            nextItems.push(root._buildItem(key, app, [], false));
+            used.add(key);
         }
-        // Keep a submitted launch visible until it opens or its timeout expires,
-        // including launches from a recent slot while recent apps are hidden.
-        for (const key of Object.keys(pending)) {
-            if (!used.has(key))
-                rows.push(root.appRow(key, ApplicationService.findById(key.slice(4)), [], false));
-        }
-        for (const pin of root._pinned.filter(DockModel.isFile))
-            rows.push(root.fileRow(pin));
-        rows.push({
-            key: "trash",
-            kind: "trash",
-            desktopId: "",
-            name: I18n.tr("Trash"),
-            icon: DesktopFiles.trashCount > 0 ? "user-trash-full" : "user-trash",
-            symbol: "",
-            pinned: false,
-            windowCount: 0,
-            focused: false,
-            launching: false,
-            available: true
-        });
-        DockModel.reconcile(entries, rows);
+
+        const tlMap = {};
+        for (const item of nextItems)
+            tlMap[item.key] = item.isSeparator ? [] : (byKey[item.key] || []);
+        root.toplevelsByKey = tlMap;
+
+        if (!DockModel.itemsEqual(root.dockItems, nextItems))
+            root.dockItems = nextItems;
+
         root._revision++;
         launchTimeout.running = Object.keys(pending).length > 0;
     }
 
-    function activate(key, outputName) {
-        const entry = root.entryFor(key);
-        if (entry && (DockModel.isFile(entry) || entry.kind === "trash")) {
-            if (entry.kind !== "trash" && !DesktopFiles.info(entry.url).available) {
-                root.fileError = I18n.tr("This file or folder is unavailable.");
-                return false;
-            }
-            return ApplicationService.openUrl(entry.kind === "trash" ? "trash:///" : entry.url);
-        }
-        const windows = root.windowsFor(key);
-        const choice = DockModel.activation(windows, root.supportsMinimize);
-        const success = choice.action === "launch" ? root.launch(key) : choice.action === "minimize" ? root.minimizeWindow(choice.id) : root.focusWindow(choice.id, outputName);
-        if (success)
-            root.activated(key);
-        return success;
-    }
-
-    function launch(key) {
-        const entry = root.entryFor(key);
-        if (!entry || !entry.desktopId)
+    function launch(keyOrDesktopId) {
+        const raw = String(keyOrDesktopId || "");
+        const item = root.itemFor(raw);
+        const desktopId = item ? item.desktopId : DockModel.desktopId(raw.startsWith("app:") ? raw.slice(4) : raw);
+        if (!desktopId)
             return false;
+        const key = "app:" + desktopId;
         if (root._pendingLaunches[key] && root._pendingLaunches[key].deadline > Date.now())
             return true;
-        const desktopId = entry.desktopId;
         const initialWindows = root.windowsFor(key).map(window => String(window.id));
         if (!SpotlightAppUsage.launch(desktopId))
             return false;
-        // Settings is a shell window and opens synchronously through its service.
         if (desktopId !== ApplicationService.settingsApplication.id) {
             const next = Object.assign({}, root._pendingLaunches);
             next[key] = {
@@ -291,26 +239,55 @@ Singleton {
         return true;
     }
 
-    function focusWindow(id, outputName) {
+    function activate(key) {
+        const windows = root.windowsFor(key);
+        if (windows.length === 0)
+            return root.launch(key);
+        const ok = root.focusWindow(windows[0].id);
+        if (ok)
+            root.activated(key);
+        return ok;
+    }
+
+    function focusWindow(windowId) {
         if (!CompositorDriver.connected)
             return false;
-        const window = CompositorDriver.windowById(id);
-        if (!window || !window.id)
+        const win = CompositorDriver.windowById(windowId);
+        if (!win || !win.id)
             return false;
-        return window.isMinimized ? CompositorDriver.restoreWindow(id, String(outputName || "")) : CompositorDriver.focusWindow(id);
+        return CompositorDriver.focusWindow(win.id);
     }
 
-    function minimizeWindow(id) {
-        if (!root.supportsMinimize)
-            return false;
-        const window = CompositorDriver.windowById(id);
-        if (!window || !window.id || window.isMinimized)
-            return false;
-        return CompositorDriver.minimizeWindow(id);
+    function closeWindow(windowId) {
+        return CompositorDriver.connected && CompositorDriver.closeWindow(windowId);
     }
 
-    function closeWindow(id) {
-        return CompositorDriver.connected && CompositorDriver.closeWindow(id);
+    function closeAllWindows(key) {
+        if (!CompositorDriver.connected)
+            return false;
+        const wins = root.windowsFor(key);
+        let any = false;
+        for (const w of wins) {
+            if (CompositorDriver.closeWindow(w.id))
+                any = true;
+        }
+        return any;
+    }
+
+    function toggleOverview() {
+        return CompositorDriver.toggleOverview();
+    }
+
+    function desktopActions(desktopId) {
+        if (!desktopId)
+            return [];
+        return ApplicationService.actionsForApplication(desktopId);
+    }
+
+    function launchDesktopAction(desktopId, actionId) {
+        if (!desktopId || !actionId)
+            return false;
+        return ApplicationService.launchApplicationAction(desktopId, actionId);
     }
 
     function setOption(name, value) {
@@ -330,8 +307,7 @@ Singleton {
     function commitPinned(next) {
         if (!root.ready || next.length > 128)
             return false;
-        root._pinned = DockModel.groupPins(next);
-        DesktopFiles.watchUrls(root._pinned.filter(DockModel.isFile).map(entry => entry.url));
+        root._pinned = next;
         root.rebuild();
         root.save();
         return true;
@@ -344,80 +320,68 @@ Singleton {
         const id = DockModel.desktopId(application.id);
         const key = "app:" + id;
         if (root._pinned.some(entry => DockModel.pinnedKey(entry) === key))
-            return index === undefined || index < 0 ? true : root.movePinned(key, index);
+            return true;
         const next = root._pinned.slice();
-        next.splice(DockModel.insertionIndex(index, next.length), 0, {
-            kind: "app",
-            desktopId: id
-        });
+        const insertAt = typeof index === "number" && isFinite(index) && index >= 0
+            ? Math.min(next.length, Math.floor(index))
+            : next.length;
+        next.splice(insertAt, 0, { kind: "app", desktopId: id });
         return root.commitPinned(next);
     }
 
-    function unpin(key) {
+    function unpin(keyOrDesktopId) {
+        const raw = String(keyOrDesktopId || "");
+        const key = raw.startsWith("app:") ? raw : "app:" + DockModel.desktopId(raw);
         const next = root._pinned.filter(entry => DockModel.pinnedKey(entry) !== key);
         return next.length !== root._pinned.length && root.commitPinned(next);
     }
 
-    function movePinned(key, index) {
-        const next = DockModel.movePinned(root._pinned, key, index);
-        return next !== null && root.commitPinned(next);
+    function togglePin(keyOrDesktopId) {
+        const raw = String(keyOrDesktopId || "");
+        const item = root.itemFor(raw);
+        if (item && item.pinned)
+            return root.unpin(item.key);
+        const targetId = item ? item.desktopId : DockModel.desktopId(raw.startsWith("app:") ? raw.slice(4) : raw);
+        const key = "app:" + targetId;
+        if (root._pinned.some(entry => DockModel.pinnedKey(entry) === key))
+            return root.unpin(key);
+        return root.pin(targetId);
     }
 
-    function dropEntries(mimeText, urls) {
-        if (mimeText) {
-            const payload = DockModel.dropPayload(String(mimeText));
-            const application = payload && payload.kind === "app" ? ApplicationService.findById(payload.desktopId) : null;
-            if (!payload || (payload.kind === "app" && (!application || application.dragOnly)))
-                return [];
-            return [payload];
+    function reorderApps(fromKey, toKey) {
+        if (!fromKey || !toKey || fromKey === toKey)
+            return false;
+        const fromItem = root.itemFor(fromKey);
+        const toItem = root.itemFor(toKey);
+        if (!fromItem || !toItem || fromItem.isSeparator || toItem.isSeparator)
+            return false;
+
+        if (fromItem.pinned && toItem.pinned) {
+            const next = DockModel.movePinned(root._pinned, fromItem.key, toItem.key);
+            return next !== null && root.commitPinned(next);
         }
-        const result = [];
-        const seen = new Set();
-        for (const url of Array.from(urls || [])) {
-            const info = DesktopFiles.info(url);
-            if (!info.url || !info.available && !info.isLink)
-                return [];
-            const id = DockModel.desktopIdForPath(info.path, root._dataRoots);
-            const entry = id && ApplicationService.findById(id) ? {
-                kind: "app",
-                desktopId: id
-            } : {
-                kind: info.isDirectory ? "folder" : "file",
-                url: info.url
-            };
-            const key = DockModel.pinnedKey(entry);
-            if (!seen.has(key)) {
-                seen.add(key);
-                result.push(entry);
+
+        if (!fromItem.pinned && toItem.pinned) {
+            // Dragging a running app into the pinned section pins it at that position.
+            const targetIdx = root._pinned.findIndex(entry => DockModel.pinnedKey(entry) === toItem.key);
+            if (targetIdx < 0)
+                return false;
+            return root.pin(fromItem.desktopId, targetIdx);
+        }
+
+        if (!fromItem.pinned && !toItem.pinned) {
+            const fromIdx = root._runningOrder.indexOf(fromItem.key);
+            const toIdx = root._runningOrder.indexOf(toItem.key);
+            if (fromIdx >= 0 && toIdx >= 0) {
+                const next = root._runningOrder.slice();
+                const moved = next.splice(fromIdx, 1)[0];
+                next.splice(toIdx, 0, moved);
+                root._runningOrder = next;
+                root.rebuild();
+                return true;
             }
         }
-        return result;
-    }
-
-    function canDrop(mimeText, urls) {
-        return root.ready && root.dropEntries(mimeText, urls).length > 0;
-    }
-
-    function acceptDrop(mimeText, urls, index) {
-        const dropped = root.dropEntries(mimeText, urls);
-        if (!root.ready || !dropped.length)
-            return false;
-        const incoming = dropped.map(entry => DockModel.isSpacer(entry) ? {
-                kind: entry.kind,
-                id: Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10)
-            } : entry);
-        const keys = new Set(incoming.map(entry => DockModel.pinnedKey(entry)));
-        const gap = DockModel.insertionIndex(index, root._pinned.length);
-        let position = 0;
-        for (let before = 0; before < gap; ++before) {
-            if (!keys.has(DockModel.pinnedKey(root._pinned[before])))
-                position++;
-        }
-        const next = root._pinned.filter(entry => !keys.has(DockModel.pinnedKey(entry)));
-        next.splice(position, 0, ...incoming);
-        // Validate the whole operation before publishing/saving, so a large
-        // drop never partially pins a selection then reports failure.
-        return root.commitPinned(next);
+        return false;
     }
 
     function save() {
@@ -434,10 +398,21 @@ Singleton {
         const dockData = ConfigService.getSection("dock", null);
         if (dockData) {
             const config = DockModel.decodeConfig(dockData);
-            root.loaded(config, true, "");
+            root.loaded(config, true, config ? "" : I18n.tr("Dock configuration is invalid."));
         } else {
             root.loaded(null, true, "");
         }
+    }
+
+    function loaded(config, canWrite, error) {
+        if (config) {
+            root._options = config.options;
+            root._pinned = config.pinned;
+        }
+        root.writable = canWrite;
+        root.configError = error;
+        root.ready = true;
+        root.rebuild();
     }
 
     Connections {
@@ -451,33 +426,6 @@ Singleton {
         }
     }
 
-    function loaded(config, canWrite, error) {
-        if (config) {
-            root._options = config.options;
-            root._pinned = config.pinned;
-        }
-        root.writable = canWrite;
-        root.configError = error;
-        root.ready = true;
-        DesktopFiles.watchUrls(root._pinned.filter(DockModel.isFile).map(entry => entry.url));
-        root.rebuild();
-    }
-
-    Connections {
-        target: DesktopFiles
-        function onTrashChanged() {
-            if (root.ready)
-                root.rebuild();
-        }
-        function onFilesChanged() {
-            if (root.ready)
-                root.rebuild();
-        }
-        function onFinished(action, succeeded, errors) {
-            if (errors.length)
-                root.fileError = (succeeded > 0 ? I18n.tr("Some files could not be processed.") : I18n.tr("The file operation failed.")) + "\n" + errors.join("\n");
-        }
-    }
     Timer {
         id: launchTimeout
         interval: 500

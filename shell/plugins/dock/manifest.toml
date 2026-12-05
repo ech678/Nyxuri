@@ -17,7 +17,7 @@ edge = "DockHost.qml"
 id = "dock"
 source = "DockPage.qml"
 title = "Dock"
-description = "Position, size, and behavior"
+description = "Position, style, and behavior"
 context = "ControlCenterWindow"
 icon = "dock_to_bottom"
 group = "surfaces"
@@ -30,7 +30,15 @@ route = "dock"
 title = "Appearance"
 context = "DockPage"
 icon = "dock_to_bottom"
-aliases = ["general.dock.section.appearance", "size", "position", "magnification", "surface style", "notch"]
+aliases = ["general.dock.section.appearance", "size", "position", "style", "float", "floating", "panel", "pill", "height", "blur"]
+
+[[settings]]
+id = "dock.section.autohide"
+route = "dock"
+title = "Auto-hide"
+context = "DockPage"
+icon = "visibility_off"
+aliases = ["general.dock.section.autohide", "auto hide", "smart", "reveal", "delay", "overview"]
 
 [[settings]]
 id = "dock.section.behavior"
@@ -38,12 +46,4 @@ route = "dock"
 title = "Behavior"
 context = "DockPage"
 icon = "touch_app"
-aliases = ["general.dock.section.behavior", "auto hide", "bounce", "recent", "indicators", "pin", "minimize", "animation", "genie", "scale"]
-
-[[settings]]
-id = "dock.section.previews"
-route = "dock"
-title = "Window previews"
-context = "DockPage"
-icon = "preview"
-aliases = ["general.dock.section.previews", "thumbnails", "hover"]
+aliases = ["general.dock.section.behavior", "reorder", "indicators", "dots", "pin"]

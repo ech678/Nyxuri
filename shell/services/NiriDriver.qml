@@ -1046,7 +1046,7 @@ Singleton {
         if (!name || !Array.isArray(root.windows))
             return false;
         const ids = {};
-        for (const ws of root.workspaces) {
+        for (const ws of Object.values(root.workspacesMap || {})) {
             if (ws.output === name)
                 ids[Number(ws.id)] = true;
         }

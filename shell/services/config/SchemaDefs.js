@@ -453,22 +453,18 @@ var SCHEMA = {
                 schemaVersion: 1,
                 options: {
                     position: "bottom",
+                    style: "float",
+                    revealMode: "hover",
                     iconSize: 40,
-                    magnification: true,
-                    magnificationScale: 1.5,
-                    autoHide: true,
-                    launchBounce: true,
-                    showIndicators: true,
-                    showRecent: true,
-                    showThumbnails: true,
-                    previewSize: 160,
-                    contextPinning: true,
-                    surfaceStyle: "default",
-                    opacity: -1,
+                    dockHeight: 68,
+                    showBackground: true,
                     blurEnabled: true,
                     edgeMargin: 8,
-                    cornerRadius: 20,
-                    borderEnabled: true
+                    enableDragReorder: true,
+                    smartIndicator: true,
+                    showAllWindowDots: true,
+                    showOnOverview: true,
+                    revealDelayMs: 80
                 },
                 pinned: [{ kind: "app", desktopId: "org.nyxuri.Settings" }]
             };

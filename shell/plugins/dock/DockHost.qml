@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-import qs.services
+import "."
 
 Item {
     id: root
@@ -12,6 +12,14 @@ Item {
             required property var modelData
             screen: modelData
             edge: "bottom"
+        }
+    }
+    Variants {
+        model: DockService.enabled && DockService.position === "top" ? Quickshell.screens : []
+        DockSurface {
+            required property var modelData
+            screen: modelData
+            edge: "top"
         }
     }
     Variants {

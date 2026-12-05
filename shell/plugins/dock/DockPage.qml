@@ -4,11 +4,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui
+import "."
 
-// Dock page (T3 M4): NexusPageBase scaffold + M1 atom rows. The first-run
-// integration prompt and the config error banner stay above the groups; the
-// minimize-animation row folds its busy state into the subtext.
 NexusPageBase {
     id: root
 
@@ -25,18 +22,6 @@ NexusPageBase {
         anchors.top: parent.top
         width: root.cappedWidth
         spacing: NexusStyle.padding.extraSmall / 2
-
-        NiriSetupPrompt {
-            Layout.fillWidth: true
-            visible: DockService.supportsMinimizeEffects && integrationState !== "ready" && (integrationState !== "loading" || error.length > 0)
-            title: I18n.tr("First-time setup")
-            description: I18n.tr("Set up window minimization animations.")
-            integrationState: NiriConfigService.state("minimize-animation")
-            busy: NiriConfigService.busy && NiriConfigService.activeFeature === "minimize-animation"
-            blocked: NiriConfigService.busy
-            error: NiriConfigService.errorFeature === "minimize-animation" ? NiriConfigService.error : NiriConfigService.readError
-            onSetupRequested: NiriConfigService.setup("minimize-animation")
-        }
 
         InlineStatusBanner {
             Layout.fillWidth: true
@@ -58,12 +43,16 @@ NexusPageBase {
             label: I18n.tr("Screen edge")
             model: [
                 {
-                    "label": I18n.tr("Left"),
-                    "value": "left"
-                },
-                {
                     "label": I18n.tr("Bottom"),
                     "value": "bottom"
+                },
+                {
+                    "label": I18n.tr("Top"),
+                    "value": "top"
+                },
+                {
+                    "label": I18n.tr("Left"),
+                    "value": "left"
                 },
                 {
                     "label": I18n.tr("Right"),
@@ -81,77 +70,64 @@ NexusPageBase {
             }
         }
 
+        PreferenceSelect {
+            label: I18n.tr("Dock style")
+            model: [
+                {
+                    "label": I18n.tr("Floating"),
+                    "value": "float"
+                },
+                {
+                    "label": I18n.tr("Panel"),
+                    "value": "panel"
+                },
+                {
+                    "label": I18n.tr("Pill"),
+                    "value": "pill"
+                }
+            ]
+            currentValue: DockService.style
+            inputRegionService: PopupInputRegionService
+            onSelected: value => DockService.setOption("style", String(value))
+        }
+
         PreferenceSlider {
             label: I18n.tr("Icon size")
             valueLabel: Math.round(DockService.iconSize) + " px"
             value: DockService.iconSize
-            from: 32
-            to: 80
+            from: 28
+            to: 64
             stepSize: 2
             onMoved: value => DockService.setOption("iconSize", Math.round(value))
         }
 
-        PreferenceToggle {
-            text: I18n.tr("Magnify on hover")
-            checked: DockService.magnification
-            onToggled: DockService.setOption("magnification", checked)
-        }
-
         PreferenceSlider {
-            label: I18n.tr("Magnification")
-            enabled: DockService.magnification
-            valueLabel: Math.round(DockService.magnificationScale * 100) + "%"
-            value: DockService.magnificationScale * 100
-            from: 100
-            to: 200
-            stepSize: 5
-            onMoved: value => DockService.setOption("magnificationScale", Math.round(value) / 100)
-        }
-
-        PreferenceSelect {
-            label: I18n.tr("Surface style")
-            model: [
-                {
-                    "label": I18n.tr("Default"),
-                    "value": "default"
-                },
-                {
-                    "label": I18n.tr("Notch"),
-                    "value": "notch"
-                }
-            ]
-            currentValue: DockService.surfaceStyle
-            inputRegionService: PopupInputRegionService
-            onSelected: value => DockService.setOption("surfaceStyle", String(value))
-        }
-
-        PreferenceToggle {
-            text: I18n.tr("Follow theme opacity")
-            checked: DockService.opacity < 0
-            onToggled: DockService.setOption("opacity", checked ? -1 : PersonalizationConfig.shellBackgroundOpacity)
-        }
-
-        PreferenceSlider {
-            visible: DockService.opacity >= 0
-            label: I18n.tr("Dock opacity")
-            valueLabel: Math.round(Math.max(0, DockService.opacity) * 100) + " %"
-            value: Math.round(Math.max(0, DockService.opacity) * 100)
-            from: 0
+            label: I18n.tr("Dock height")
+            valueLabel: Math.round(DockService.dockHeight) + " px"
+            value: DockService.dockHeight
+            from: 48
             to: 100
-            stepSize: 5
-            onMoved: value => DockService.setOption("opacity", Math.round(value) / 100)
+            stepSize: 2
+            onMoved: value => DockService.setOption("dockHeight", Math.round(value))
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Show background")
+            checked: DockService.showBackground
+            onToggled: DockService.setOption("showBackground", checked)
         }
 
         PreferenceToggle {
             text: I18n.tr("Background blur")
-            enabled: BlurService.enabled
+            enabled: BlurService.enabled && DockService.showBackground && DockService.style !== "pill"
             checked: DockService.blurEnabled
             onToggled: DockService.setOption("blurEnabled", checked)
         }
 
         PreferenceSlider {
-            visible: DockService.surfaceStyle !== "notch"
+            last: true
             label: I18n.tr("Screen edge margin")
+            enabled: DockService.style !== "panel"
             valueLabel: Math.round(DockService.edgeMargin) + " px"
             value: DockService.edgeMargin
             from: 0
@@ -160,21 +136,57 @@ NexusPageBase {
             onMoved: value => DockService.setOption("edgeMargin", Math.round(value))
         }
 
+        // Auto-hide
+        PreferenceHeader {
+            text: I18n.tr("Auto-hide")
+        }
+
+        PreferenceSelect {
+            id: revealSelect
+
+            first: true
+            label: I18n.tr("Reveal mode")
+            model: [
+                {
+                    "label": I18n.tr("Hover"),
+                    "value": "hover"
+                },
+                {
+                    "label": I18n.tr("Smart (hide with windows)"),
+                    "value": "desktop"
+                },
+                {
+                    "label": I18n.tr("Always visible"),
+                    "value": "pinned"
+                }
+            ]
+            currentValue: DockService.revealMode
+            inputRegionService: PopupInputRegionService
+            onSelected: value => DockService.setOption("revealMode", String(value))
+
+            SettingsSearchAnchor {
+                id: autohideAnchor
+                target: revealSelect
+                anchorId: "dock.section.autohide"
+            }
+        }
+
         PreferenceSlider {
-            label: I18n.tr("Corner radius")
-            valueLabel: Math.round(DockService.cornerRadius) + " px"
-            value: DockService.cornerRadius
+            label: I18n.tr("Reveal delay")
+            enabled: DockService.revealMode !== "pinned"
+            valueLabel: Math.round(DockService.revealDelayMs) + " ms"
+            value: DockService.revealDelayMs
             from: 0
-            to: 36
-            stepSize: 1
-            onMoved: value => DockService.setOption("cornerRadius", Math.round(value))
+            to: 600
+            stepSize: 50
+            onMoved: value => DockService.setOption("revealDelayMs", Math.round(value))
         }
 
         PreferenceToggle {
             last: true
-            text: I18n.tr("Surface border")
-            checked: DockService.borderEnabled
-            onToggled: DockService.setOption("borderEnabled", checked)
+            text: I18n.tr("Show on overview")
+            checked: DockService.showOnOverview
+            onToggled: DockService.setOption("showOnOverview", checked)
         }
 
         // Behavior
@@ -183,105 +195,31 @@ NexusPageBase {
         }
 
         PreferenceToggle {
-            id: autoHideToggle
+            id: reorderToggle
 
             first: true
-            text: I18n.tr("Automatically hide")
-            checked: DockService.autoHide
-            onToggled: DockService.setOption("autoHide", checked)
+            text: I18n.tr("Drag to reorder")
+            checked: DockService.enableDragReorder
+            onToggled: DockService.setOption("enableDragReorder", checked)
 
             SettingsSearchAnchor {
                 id: behaviorAnchor
-                target: autoHideToggle
+                target: reorderToggle
                 anchorId: "dock.section.behavior"
             }
         }
 
         PreferenceToggle {
-            text: I18n.tr("Bounce when launching")
-            checked: DockService.launchBounce
-            onToggled: DockService.setOption("launchBounce", checked)
-        }
-
-        PreferenceToggle {
-            text: I18n.tr("Show running indicators")
-            checked: DockService.showIndicators
-            onToggled: DockService.setOption("showIndicators", checked)
-        }
-
-        PreferenceSelect {
-            visible: !DockService.supportsMinimizeEffects || NiriConfigService.ready("minimize-animation")
-            label: I18n.tr("Minimize animation")
-            subtext: !DockService.supportsMinimizeEffects ? I18n.tr("Window animation selection is unavailable in this session") : NiriConfigService.minimizeAnimationsDisabled ? I18n.tr("Animations are disabled in your configuration") : NiriConfigService.busy && NiriConfigService.activeFeature === "minimize-animation" ? I18n.tr("Checking…") : ""
-            enabled: DockService.supportsMinimizeEffects && NiriConfigService.ready("minimize-animation") && !NiriConfigService.busy
-            model: [
-                {
-                    "label": I18n.tr("Genie"),
-                    "value": "genie"
-                },
-                {
-                    "label": I18n.tr("Scale"),
-                    "value": "scale"
-                }
-            ]
-            currentValue: NiriConfigService.minimizeEffect
-            inputRegionService: PopupInputRegionService
-            onSelected: value => NiriConfigService.setMinimizeEffect(String(value))
-        }
-
-        PreferenceToggle {
-            text: I18n.tr("Show recent applications")
-            checked: DockService.showRecent
-            onToggled: DockService.setOption("showRecent", checked)
+            text: I18n.tr("Smart window indicator")
+            checked: DockService.smartIndicator
+            onToggled: DockService.setOption("smartIndicator", checked)
         }
 
         PreferenceToggle {
             last: true
-            text: I18n.tr("Pin applications from the menu")
-            checked: DockService.contextPinning
-            onToggled: DockService.setOption("contextPinning", checked)
-        }
-
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: NiriConfigService.ready("minimize-animation") && NiriConfigService.errorFeature === "minimize-animation" && NiriConfigService.error.length > 0
-            tone: "error"
-            message: NiriConfigService.error
-        }
-
-        // Window previews
-        PreferenceHeader {
-            visible: DockService.supportsThumbnails
-            text: I18n.tr("Window previews")
-        }
-
-        PreferenceToggle {
-            id: thumbnailsToggle
-
-            visible: DockService.supportsThumbnails
-            first: true
-            text: I18n.tr("Show window thumbnails")
-            checked: DockService.showThumbnails
-            onToggled: DockService.setOption("showThumbnails", checked)
-
-            SettingsSearchAnchor {
-                id: previewsAnchor
-                target: thumbnailsToggle
-                anchorId: "dock.section.previews"
-            }
-        }
-
-        PreferenceSlider {
-            visible: DockService.supportsThumbnails
-            last: true
-            label: I18n.tr("Preview size")
-            enabled: DockService.showThumbnails
-            valueLabel: Math.round(DockService.previewSize) + " px"
-            value: DockService.previewSize
-            from: 96
-            to: 240
-            stepSize: 8
-            onMoved: value => DockService.setOption("previewSize", Math.round(value))
+            text: I18n.tr("Show all window dots")
+            checked: DockService.showAllWindowDots
+            onToggled: DockService.setOption("showAllWindowDots", checked)
         }
     }
 }

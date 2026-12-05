@@ -2010,11 +2010,10 @@ class TestShellManagement(unittest.TestCase):
         for allowlisted in ("plugins/lock/Lock.qml", "plugins/lock/PreLockCapture.qml"):
             self.assertIn(allowlisted, audit_src)
 
-        # 7. Dock force-quit is a gateway action, not a popup-owned Process.
-        popup = read("plugins/dock/DockPreviewPopup.qml")
+        # 7. Dock context menu stays free of direct Process execution.
+        popup = read("plugins/dock/DockContextMenu.qml")
         self.assertNotIn("Process {", popup)
         self.assertNotIn("property Process", popup)
-        self.assertIn('"dock:force-quit"', popup)
 
         # 8. Color picker and screenshot actions route via GlobalActions / ActionGateway.
         util_path = os.path.join(shell_dir, "plugins", "bar", "UtilButtons.qml")

@@ -2,25 +2,19 @@
 
 function defaults() {
     return {
-        // "enabled" retired at KM4: unit existence lives in the ledger
-        // (StateProjection), not in dock.json.
         position: "bottom",
+        style: "float",
+        revealMode: "hover",
         iconSize: 40,
-        magnification: true,
-        magnificationScale: 1.5,
-        autoHide: true,
-        launchBounce: true,
-        showIndicators: true,
-        showRecent: true,
-        showThumbnails: true,
-        previewSize: 160,
-        contextPinning: true,
-        surfaceStyle: "default",
-        opacity: -1,
+        dockHeight: 68,
+        showBackground: true,
         blurEnabled: true,
         edgeMargin: 8,
-        cornerRadius: 20,
-        borderEnabled: true
+        enableDragReorder: true,
+        smartIndicator: true,
+        showAllWindowDots: true,
+        showOnOverview: true,
+        revealDelayMs: 80
     };
 }
 
@@ -38,15 +32,17 @@ function option(name, value) {
     const standard = defaults();
     if (!Object.prototype.hasOwnProperty.call(standard, name)) return undefined;
     if (typeof standard[name] === "boolean") return typeof value === "boolean" ? value : undefined;
-    if (name === "position") return ["bottom", "left", "right"].indexOf(value) >= 0 ? value : undefined;
-    if (name === "surfaceStyle") return ["default", "notch"].indexOf(value) >= 0 ? value : undefined;
+    if (name === "position") return ["bottom", "top", "left", "right"].indexOf(value) >= 0 ? value : undefined;
+    if (name === "style") {
+        if (value === "macos") return "float";
+        return ["float", "panel", "pill"].indexOf(value) >= 0 ? value : undefined;
+    }
+    if (name === "revealMode") return ["hover", "desktop", "pinned"].indexOf(value) >= 0 ? value : undefined;
     if (typeof value !== "number" || !isFinite(value)) return undefined;
-    if (name === "previewSize") return Math.round(Math.max(96, Math.min(240, value)));
-    if (name === "iconSize") return Math.round(Math.max(32, Math.min(80, value)));
-    if (name === "magnificationScale") return Math.max(1, Math.min(2, value));
-    if (name === "opacity") return value < 0 ? -1 : Math.max(0, Math.min(1, Math.round(value * 100) / 100));
+    if (name === "iconSize") return Math.round(Math.max(28, Math.min(64, value)));
+    if (name === "dockHeight") return Math.round(Math.max(48, Math.min(100, value)));
     if (name === "edgeMargin") return Math.round(Math.max(0, Math.min(32, value)));
-    if (name === "cornerRadius") return Math.round(Math.max(0, Math.min(36, value)));
+    if (name === "revealDelayMs") return Math.round(Math.max(0, Math.min(600, value)));
     return undefined;
 }
 
@@ -57,78 +53,57 @@ function decodeConfig(text) {
                 || value.pinned.length > 128 || !value.options || typeof value.options !== "object"
                 || Array.isArray(value.options)) return null;
         const options = defaults();
-        for (const name of Object.keys(value.options)) {
-            // Retired/unknown keys (e.g. "enabled" since KM4) are dropped,
-            // not rejected: the next save writes a clean schema, while a
-            // key that still exists with a corrupt value keeps the strict
-            // rejection gate below.
+        const rawOptions = value.options;
+
+        // Legacy option mappings when new keys are absent.
+        if (rawOptions.revealMode === undefined && typeof rawOptions.autoHide === "boolean") {
+            options.revealMode = rawOptions.autoHide ? "hover" : "pinned";
+        }
+        if (rawOptions.style === undefined && typeof rawOptions.surfaceStyle === "string") {
+            options.style = rawOptions.surfaceStyle === "notch" ? "panel" : "float";
+        }
+
+        for (const name of Object.keys(rawOptions)) {
             if (!Object.prototype.hasOwnProperty.call(options, name)) continue;
-            // Legacy manual separators now occupy full icon slots. Discard
-            // their old width while preserving all other configuration checks.
-            if (name === "separatorSize") {
-                if (typeof value.options[name] !== "number" || !isFinite(value.options[name])) return null;
-                continue;
-            }
-            const normalized = option(name, value.options[name]);
+            const normalized = option(name, rawOptions[name]);
             if (normalized === undefined) return null;
             options[name] = normalized;
         }
+
         const pinned = [];
         const keys = new Set();
         for (const entry of value.pinned) {
             if (!entry || typeof entry !== "object") return null;
-            let normalized;
-            if (entry.kind === "app" && validDesktopId(entry.desktopId)) {
-                normalized = { kind: "app", desktopId: desktopId(entry.desktopId) };
-            } else if ((isSpacer(entry) || entry.kind === "separator") && typeof entry.id === "string"
-                    && /^[A-Za-z0-9_-]{1,80}$/.test(entry.id)) {
-                normalized = { kind: entry.kind === "small-spacer" ? "small-spacer" : "spacer", id: entry.id };
-            } else if (isFile(entry) && validFileUrl(entry.url)) {
-                normalized = { kind: entry.kind, url: entry.url };
-                if (entry.kind === "folder") {
-                    normalized.view = ["fan", "grid", "list"].indexOf(entry.view) >= 0 ? entry.view : "fan";
-                    normalized.sort = ["name", "modified", "created", "kind", "size"].indexOf(entry.sort) >= 0 ? entry.sort : "name";
-                    normalized.display = entry.display === "stack" ? "stack" : "folder";
-                }
-            } else return null;
+            // Silently drop retired file/folder/spacer entries on upgrade.
+            if (entry.kind !== "app") continue;
+            if (!validDesktopId(entry.desktopId)) return null;
+            const normalized = { kind: "app", desktopId: desktopId(entry.desktopId) };
             const key = pinnedKey(normalized);
-            if (keys.has(key)) return null;
+            if (keys.has(key)) continue;
             keys.add(key);
             pinned.push(normalized);
         }
-        return { schemaVersion: 1, options: options, pinned: groupPins(pinned) };
+        return { schemaVersion: 1, options: options, pinned: pinned };
     } catch (error) {
         return null;
     }
 }
 
-function isSpacer(entry) { return entry.kind === "spacer" || entry.kind === "small-spacer"; }
-
-function isFile(entry) { return entry.kind === "file" || entry.kind === "folder"; }
-function validFileUrl(value) {
-    if (typeof value !== "string" || !value.startsWith("file:///") || /[?#\u0000-\u001f]/.test(value)) return false;
-    try { return !decodeURIComponent(value).includes("\u0000"); } catch (error) { return false; }
-}
-function groupPins(pins) { return pins.filter(entry => !isFile(entry)).concat(pins.filter(isFile)); }
-
 function pinnedKey(entry) {
-    if (isFile(entry)) return "file:" + entry.url;
-    return isSpacer(entry) ? "spacer:" + entry.id : "app:" + desktopId(entry.desktopId);
+    return "app:" + desktopId(entry.desktopId);
 }
 
 function applicationForWindow(window, applications) {
-    // The shell's internal Settings window does not have a desktop file.
     if (window.title === "nyxuri-settings" || window.title === "nyxuri-control-center") {
         return applications.find(application => application.id === "org.nyxuri.Settings") || null;
     }
-    const identity = desktopId(window.appId);
+    const rawId = String(window.appId || window.app_id || "");
+    const identity = desktopId(rawId);
     if (!identity || identity === "unknown") return null;
     const exact = applications.find(application => desktopId(application.id) === identity);
     if (exact) return exact;
-    const byClass = applications.filter(application => String(application.startupClass || "") === window.appId);
+    const byClass = applications.filter(application => String(application.startupClass || "") === rawId);
     if (byClass.length === 1) return byClass[0];
-    // Some XWayland applications differ only in case. Ambiguous names must
-    // remain separate instead of being attached to an arbitrary installed app.
     const folded = identity.toLowerCase();
     const fallback = applications.filter(application => desktopId(application.id).toLowerCase() === folded
             || String(application.startupClass || "").toLowerCase() === folded);
@@ -137,8 +112,8 @@ function applicationForWindow(window, applications) {
 
 function windowKey(window, application) {
     if (application) return "app:" + desktopId(application.id);
-    const identity = String(window.appId || "");
-    return identity && identity !== "unknown" ? "window-app:" + identity : "window:" + window.id;
+    const identity = String(window.appId || window.app_id || "");
+    return identity && identity !== "unknown" ? "window-app:" + identity.toLowerCase() : "window:" + window.id;
 }
 
 function groupWindows(windows, applications, focusOrder) {
@@ -159,63 +134,6 @@ function groupWindows(windows, applications, focusOrder) {
     return groups;
 }
 
-function recentIds(history, applications, excluded, limit) {
-    const byId = Object.create(null);
-    for (const application of applications) byId[desktopId(application.id)] = application;
-    const dates = Object.create(null);
-    for (const id of Object.keys(history)) {
-        const canonical = desktopId(id);
-        const record = history[id];
-        if (!byId[canonical] || excluded.has("app:" + canonical) || !record
-                || !(Number(record.lastLaunchedAt) > 0)) continue;
-        dates[canonical] = Math.max(dates[canonical] || 0, Number(record.lastLaunchedAt));
-    }
-    return Object.keys(dates).sort((left, right) => dates[right] - dates[left]
-            || left.localeCompare(right)).slice(0, limit);
-}
-
-function dropPayload(text) {
-    try {
-        const value = JSON.parse(text);
-        if (!value || value.schemaVersion !== 1) return null;
-        if (isSpacer(value)) return { kind: value.kind };
-        return value.kind === "app" && validDesktopId(value.desktopId)
-                ? { kind: "app", desktopId: desktopId(value.desktopId) } : null;
-    } catch (error) {
-        return null;
-    }
-}
-
-function desktopIdForPath(path, roots) {
-    if (typeof path !== "string" || !path.endsWith(".desktop")) return "";
-    for (const root of roots) {
-        const prefix = root.replace(/\/+$/, "") + "/applications/";
-        if (!path.startsWith(prefix)) continue;
-        const relative = path.slice(prefix.length);
-        if (relative.split("/").some(part => part === ".." || part === "." || !part)) return "";
-        const id = desktopId(relative.replace(/\//g, "-"));
-        return validDesktopId(id) ? id : "";
-    }
-    return "";
-}
-
-function insertionIndex(value, length) {
-    return typeof value === "number" && isFinite(value) && value >= 0
-            ? Math.min(length, Math.floor(value)) : length;
-}
-
-function movePinned(pinned, key, index) {
-    const current = pinned.findIndex(entry => pinnedKey(entry) === key);
-    if (current < 0) return null;
-    // The UI points at a gap in the current list. Removing an earlier item
-    // shifts that gap left; dropping on either side of itself is a no-op.
-    const gap = insertionIndex(index, pinned.length);
-    const next = pinned.slice();
-    const entry = next.splice(current, 1)[0];
-    next.splice(gap > current ? gap - 1 : gap, 0, entry);
-    return next;
-}
-
 function pendingLaunches(pending, groups, now) {
     const result = Object.create(null);
     for (const key of Object.keys(pending)) {
@@ -227,34 +145,25 @@ function pendingLaunches(pending, groups, now) {
     return result;
 }
 
-// An application click never minimizes an entire group or launches a duplicate
-// merely because all of its windows are minimized.
-function activation(windows, supportsMinimize) {
-    if (!windows.length) return { action: "launch" };
-    const window = windows[0];
-    const action = window.isMinimized ? "restore"
-        : supportsMinimize && windows.length === 1 && window.isFocused ? "minimize" : "focus";
-    return { action: action, id: window.id };
+function movePinned(pinned, fromKey, toKey) {
+    const fromIndex = pinned.findIndex(entry => pinnedKey(entry) === fromKey);
+    const toIndex = pinned.findIndex(entry => pinnedKey(entry) === toKey);
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return null;
+    const next = pinned.slice();
+    const moved = next.splice(fromIndex, 1)[0];
+    next.splice(toIndex, 0, moved);
+    return next;
 }
 
-// Preserve delegate identity on window metadata changes and application
-// arrivals/removals. This only emits the insert/move/remove operations needed.
-function reconcile(model, rows) {
-    const wanted = new Set(rows.map(row => row.key));
-    for (let index = model.count - 1; index >= 0; index--) {
-        if (!wanted.has(model.get(index).key)) model.remove(index);
-    }
-    for (let index = 0; index < rows.length; index++) {
-        const row = rows[index];
-        let current = index;
-        while (current < model.count && model.get(current).key !== row.key) current++;
-        if (current === model.count) model.insert(index, row);
-        else {
-            if (current !== index) model.move(current, index, 1);
-            const previous = model.get(index);
-            for (const role of Object.keys(row)) {
-                if (previous[role] !== row[role]) model.setProperty(index, role, row[role]);
-            }
+function itemsEqual(oldItems, newItems) {
+    if (oldItems.length !== newItems.length) return false;
+    for (let i = 0; i < oldItems.length; i++) {
+        const o = oldItems[i];
+        const n = newItems[i];
+        if (o.key !== n.key || o.pinned !== n.pinned || o.isSeparator !== n.isSeparator
+                || o.desktopId !== n.desktopId || o.name !== n.name || o.icon !== n.icon) {
+            return false;
         }
     }
+    return true;
 }

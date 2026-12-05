@@ -124,7 +124,6 @@ class StateLayerUnificationTest(unittest.TestCase):
                 self.assertNotRegex(content, r"\b(?:M3ToolTip|StyledToolTip)\s*\{", name)
 
         relocated = [
-            ("AttachedEdgeCurve.qml", os.path.join(SHELL, "plugins", "dock", "AttachedEdgeCurve.qml")),
             ("PlayPauseButton.qml", os.path.join(SHELL, "plugins", "lock", "cards", "PlayPauseButton.qml")),
             ("ThinReadOnlySlider.qml", os.path.join(SHELL, "plugins", "settings", "ThinReadOnlySlider.qml")),
             ("QuickToggleButton.qml", os.path.join(SHELL, "plugins", "sidebars", "quicksettings", "QuickToggleButton.qml")),

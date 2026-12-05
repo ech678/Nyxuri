@@ -52,103 +52,28 @@ class TestDisabledOutputDetection(unittest.TestCase):
         self.assertIn("enabled: !!out.logical,", source)
         self.assertNotIn("out.disabled", source)
 
-class TestDockFolderMenuModelAccess(unittest.TestCase):
+class TestDockInirStructure(unittest.TestCase):
+    """Refreshed iNiR-based Dock stays free of Qt5Compat, direct Niri dialects, and legacy tooltips."""
 
-    def _shell(self):
-        return Path(__file__).resolve().parents[2] / "shell"
+    def _dock_dir(self):
+        return Path(__file__).resolve().parents[2] / "shell" / "plugins" / "dock"
 
-    def test_list_view_reads_entries_through_the_folder_model_wrapper(self):
-        menu = (self._shell() / "plugins" / "dock" / "DockFolderMenu.qml").read_text(
-            encoding="utf-8")
-        self.assertIn("root.contents.get(i)", menu)
-        self.assertNotIn("root.contents.model.get(", menu)
+    def test_dock_qml_files_follow_nyxuri_invariants(self):
+        dock_dir = self._dock_dir()
+        qml_files = sorted(dock_dir.glob("*.qml"))
+        self.assertTrue(qml_files, "shell/plugins/dock must contain QML files")
+        for qml_file in qml_files:
+            content = qml_file.read_text(encoding="utf-8")
+            self.assertNotIn("Qt5Compat.GraphicalEffects", content, qml_file.name)
+            self.assertNotIn("NiriService", content, qml_file.name)
+            self.assertNotIn("Clavis.Niri", content, qml_file.name)
+            self.assertNotRegex(content, r"\b(?:M3ToolTip|StyledToolTip)\s*\{", qml_file.name)
 
-    def test_the_wrapper_owns_the_model_alias_that_the_menu_must_not_index(self):
-        model = (self._shell() / "plugins" / "dock" / "DockFolderModel.qml").read_text(
-            encoding="utf-8")
-        self.assertIn("function get(index)", model)
-        self.assertIn("readonly property alias model: dirModel", model)
-        for field in ("name:", "url:", "isDirectory:"):
-            self.assertIn(field, model)
-
-class TestFolderListModelRoleNames(unittest.TestCase):
-
-    def _shell(self):
-        return Path(__file__).resolve().parents[2] / "shell"
-
-    def _source(self, relative):
-        return (self._shell() / relative).read_text(encoding="utf-8")
-
-    def test_the_wrapper_reads_the_role_the_plugin_exposes(self):
-        source = self._source("plugins/dock/DockFolderModel.qml")
-        self.assertIn('directory.get(index, "fileUrl")', source)
-        self.assertNotIn("fileURL", source)
-        self.assertNotIn("fileInfo", source)
-
-    def test_the_fan_view_indexes_the_wrapper_instead_of_the_raw_model(self):
-        fan = self._source("plugins/dock/DockFolderFan.qml")
-        self.assertIn("model: root.count", fan)
-        self.assertIn("required property int index", fan)
-        self.assertIn("readonly property var fileInfo: root.model ? root.model.get(index) : ({})", fan)
-        popup = self._source("plugins/dock/DockFilePopup.qml")
-        self.assertIn("model: root.presented && directory.item ? directory.item : null", popup)
-
-    def test_the_deployed_wrapper_returns_real_urls(self):
-        runner = Path("/usr/lib/qt6/bin/qml")
-        if not runner.exists():
-            self.skipTest("qml runtime not available")
-        probe = """import QtQuick
-import qs.plugins.dock
-Item {
-    DockFolderModel { id: model; folder: "___FOLDER___" }
-    Timer {
-        interval: 100; running: true; repeat: true
-        onTriggered: {
-            if (!model.ready || model.count < 1)
-                return;
-            running = false;
-            for (var i = 0; i < model.count; ++i)
-                console.log("PROBE " + model.get(i).name + "=" + JSON.stringify(model.get(i).url));
-            Qt.quit();
-        }
-    }
-    Timer {
-        interval: 20000; running: true
-        onTriggered: Qt.quit()
-    }
-}
-"""
-        with tempfile.TemporaryDirectory() as workspace:
-            root = Path(workspace)
-            shell = self._shell()
-            (root / "dir" / "sub").mkdir(parents=True)
-            (root / "dir" / "a.txt").write_text("x", encoding="utf-8")
-            imports = root / "imports"
-            (imports / "qs" / "app").mkdir(parents=True)
-            (imports / "qs" / "services").mkdir(parents=True)
-            (imports / "qs" / "plugins" / "dock").mkdir(parents=True)
-            (imports / "qs" / "qmldir").write_text("module qs\n", encoding="utf-8")
-            (imports / "qs" / "app" / "qmldir").write_text("module qs.app\n", encoding="utf-8")
-            (imports / "qs" / "plugins" / "qmldir").write_text("module qs.plugins\n", encoding="utf-8")
-            (imports / "qs" / "services" / "qmldir").write_text(
-                "module qs.services\nsingleton DesktopFiles 1.0 DesktopFiles.qml\n", encoding="utf-8")
-            (imports / "qs" / "plugins" / "dock" / "qmldir").write_text(
-                "module qs.plugins.dock\nDockFolderModel 1.0 DockFolderModel.qml\n", encoding="utf-8")
-            os.symlink(shell / "plugins" / "dock" / "DesktopFiles.qml",
-                       imports / "qs" / "services" / "DesktopFiles.qml")
-            os.symlink(shell / "plugins" / "dock" / "DockFolderModel.qml",
-                       imports / "qs" / "plugins" / "dock" / "DockFolderModel.qml")
-            script = root / "probe.qml"
-            script.write_text(probe.replace("___FOLDER___", "file://" + str(root / "dir")), encoding="utf-8")
-            result = subprocess.run([str(runner), str(script)], capture_output=True, text=True, timeout=120,
-                                    cwd=str(root), env={**os.environ, "QT_QPA_PLATFORM": "offscreen",
-                                                        "QT_FORCE_STDERR_LOGGING": "1",
-                                                        "QML_IMPORT_PATH": str(imports),
-                                                        "QML2_IMPORT_PATH": str(imports),
-                                                        "LC_ALL": "C.UTF-8"})
-        output = result.stdout + result.stderr
-        self.assertRegex(output, r'PROBE a\.txt="file://[^"]+/dir/a\.txt"')
-        self.assertRegex(output, r'PROBE sub="file://[^"]+/dir/sub"')
+    def test_dock_uses_compositor_driver(self):
+        dock_dir = self._dock_dir()
+        for name in ("DockService.qml", "DockSurface.qml"):
+            content = (dock_dir / name).read_text(encoding="utf-8")
+            self.assertIn("CompositorDriver", content, f"{name} must bind CompositorDriver")
 
 class TestDesktopCardHostStructure(unittest.TestCase):
 

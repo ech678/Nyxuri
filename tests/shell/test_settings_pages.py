@@ -78,8 +78,8 @@ ANCHOR_IDS = {
     ),
     "DockPage.qml": (
         "dock.section.appearance",
+        "dock.section.autohide",
         "dock.section.behavior",
-        "dock.section.previews",
     ),
     "GeneralSidebarPage.qml": (
         "sidebar.section.sidebars",
@@ -703,7 +703,7 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
 
 
 class TestDockPageRebuild(unittest.TestCase):
-    """Dock: atom rows, first-run integration prompt kept above the groups."""
+    """Dock: atom rows for iNiR-based Dock options and search anchors."""
 
     def test_nexus_scaffold_with_self_rendered_title(self):
         source = _read("DockPage.qml")
@@ -730,34 +730,25 @@ class TestDockPageRebuild(unittest.TestCase):
         for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSlider", "PreferenceSelect"):
             self.assertIn(atom, source, f"DockPage must use the atom: {atom}")
         self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3,
-                         "edge / surface style / minimize animation selects register input regions")
-
-    def test_setup_prompt_and_busy_semantics_survive(self):
-        source = _read("DockPage.qml")
-        self.assertIn("NiriSetupPrompt {", source, "the first-run integration prompt stays")
-        self.assertIn('NiriConfigService.setup("minimize-animation")', source)
-        self.assertIn('NiriConfigService.setMinimizeEffect(', source)
-        # The busy state folded into the subtext instead of a side spinner.
-        self.assertIn('NiriConfigService.activeFeature === "minimize-animation"', source)
+                         "edge / dock style / reveal mode selects register input regions")
 
     def test_business_owners_unchanged(self):
         source = _read("DockPage.qml")
         for owner in (
             'DockService.setOption("position"',
+            'DockService.setOption("style"',
             'DockService.setOption("iconSize"',
-            'DockService.setOption("magnification"',
-            'DockService.setOption("magnificationScale"',
-            'DockService.setOption("surfaceStyle"',
-            'DockService.setOption("autoHide"',
-            'DockService.setOption("launchBounce"',
-            'DockService.setOption("showIndicators"',
-            'DockService.setOption("showRecent"',
-            'DockService.setOption("contextPinning"',
-            'DockService.setOption("showThumbnails"',
-            'DockService.setOption("previewSize"',
+            'DockService.setOption("dockHeight"',
+            'DockService.setOption("showBackground"',
+            'DockService.setOption("blurEnabled"',
+            'DockService.setOption("edgeMargin"',
+            'DockService.setOption("revealMode"',
+            'DockService.setOption("revealDelayMs"',
+            'DockService.setOption("showOnOverview"',
+            'DockService.setOption("enableDragReorder"',
+            'DockService.setOption("smartIndicator"',
+            'DockService.setOption("showAllWindowDots"',
             "DockService.configError",
-            "DockService.supportsThumbnails",
-            "DockService.supportsMinimizeEffects",
         ):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
 
