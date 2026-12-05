@@ -426,7 +426,7 @@ ColumnLayout {
                     }
                 }
             }
-            StyledToolTip {
+            PopupToolTip {
                 text: I18n.tr("Opacity: %1%").arg(Math.round(root.paletteState.opacity * 100))
                 extraVisibleCondition: opacitySlider.hovered || opacitySlider.pressed
             }
@@ -538,7 +538,7 @@ ColumnLayout {
                         updateValue(mouse);
                 }
             }
-            StyledToolTip {
+            PopupToolTip {
                 text: I18n.tr("Grain: %1%").arg(Math.round(root.paletteState.grain * 100))
                 extraVisibleCondition: knobMouse.containsMouse
             }

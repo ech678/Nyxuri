@@ -172,7 +172,7 @@ Rectangle {
                 color: Appearance.colors.colOnLayer1
             }
 
-            StyledToolTip {
+            PopupToolTip {
                 text: I18n.tr("Expand tools")
                 alternativeVisibleCondition: expandButton.activeFocus
             }
@@ -228,7 +228,7 @@ Rectangle {
                     color: Appearance.colors.colOnLayer1
                 }
 
-                StyledToolTip {
+                PopupToolTip {
                     text: I18n.tr("Collapse tools")
                     alternativeVisibleCondition: collapseButton.activeFocus
                 }

@@ -169,7 +169,7 @@ Button {
         }
     }
 
-    StyledToolTip {
+    PopupToolTip {
         text: root.title
         textFormat: Text.PlainText
         extraVisibleCondition: root.hovered && headerTitle.truncated && !closeButton.pointerHovered &&

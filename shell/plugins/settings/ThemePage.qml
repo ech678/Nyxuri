@@ -292,7 +292,7 @@ NexusPageBase {
             visible: UiPreferences.systemThemeLastError !== ""
             tone: "error"
             message: I18n.tr("Unable to sync the system color scheme")
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: systemThemeErrorHover.hovered
                 text: UiPreferences.systemThemeLastError
             }
@@ -590,7 +590,7 @@ NexusPageBase {
                                 superStyle: superChoice.modelData.value
                             }
                         }
-                        StyledToolTip {
+                        PopupToolTip {
                             text: parent.modelData.label
                             visible: parent.hovered
                         }
@@ -787,7 +787,7 @@ NexusPageBase {
             visible: ThemeService.generationError !== "" || TemplateService.mirrorError !== ""
             tone: "error"
             message: ThemeService.generationError !== "" ? I18n.tr("Failed to generate Matugen colors") : I18n.tr("Failed to write the Noctalia palette mirror")
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: errorHover.hovered
                 text: ThemeService.generationError || TemplateService.mirrorError
             }
@@ -801,7 +801,7 @@ NexusPageBase {
             visible: TemplateService.paletteError !== ""
             tone: "error"
             message: I18n.tr("Unable to read the generated palette")
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: paletteErrorHover.hovered
                 text: TemplateService.paletteError
             }
@@ -917,7 +917,7 @@ NexusPageBase {
                                     HoverHandler {
                                         id: hookHover
                                     }
-                                    StyledToolTip {
+                                    PopupToolTip {
                                         extraVisibleCondition: hookHover.hovered
                                         text: I18n.tr("Run after each generation:\n%1").arg(templateRow.modelData.postHook)
                                     }

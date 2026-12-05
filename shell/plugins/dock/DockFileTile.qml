@@ -112,7 +112,7 @@ Item {
                 root.activated(root.fileInfo);
         }
     }
-    StyledToolTip {
+    PopupToolTip {
         text: root.fileInfo.name || ""
         textFormat: Text.PlainText
         extraVisibleCondition: root.visible && root.opacity === 1 && root.labelReveal === 1 && pointer.hovered

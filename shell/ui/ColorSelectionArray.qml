@@ -98,7 +98,7 @@ RowLayout {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.selected(slot.modelData)
 
-                    StyledToolTip {
+                    PopupToolTip {
                         extraVisibleCondition: root.showTooltip
                         text: slot.modelData
                     }

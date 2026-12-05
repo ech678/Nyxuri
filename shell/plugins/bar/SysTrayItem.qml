@@ -99,7 +99,7 @@ MouseArea {
         }
     }
 
-    M3ToolTip {
+    PopupToolTip {
         id: tooltip
         extraVisibleCondition: root.containsMouse
         alternativeVisibleCondition: extraVisibleCondition

@@ -231,7 +231,7 @@ Slider {
             }
         }
 
-        StyledToolTip {
+        PopupToolTip {
             extraVisibleCondition: root.showTooltipOnHover ? root.hovered : root.pressed
             text: root.tooltipContent
             font.family: Fonts.numeric

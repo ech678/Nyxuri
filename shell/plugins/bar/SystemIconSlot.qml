@@ -206,7 +206,7 @@ Item {
         }
     }
 
-    M3ToolTip {
+    PopupToolTip {
         text: root.toolTipText
         extraVisibleCondition: root.toolTipText.length > 0 && mouseArea.containsMouse
         alternativeVisibleCondition: extraVisibleCondition

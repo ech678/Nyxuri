@@ -9,12 +9,12 @@
 | --- | --- | --- |
 | T2 新 TUI | Textual 上线并退役旧界面：M0–M4 完成，待 M5 实机验收（[tui-design-system](llms-wiki/tui-design-system.md)） | 进行中 |
 | A6/A8 性能收尾 | Shell 性能与资源治理遗留收尾（[performance-plan](llms-wiki/shell/performance-plan.md)） | 进行中 |
+| D5 跨表面统一 | 几何一张表 → 外形语言全局刻度 → 窗口增长基建 → bar/sidebar/launcher 同窗联动与七条检查表过堂（已收口 tooltip 与首批单域控件归位，[design-system](llms-wiki/shell/design-system.md)） | 进行中 |
 
 ## 待办队列（执行前补充细则）
 
 | 项 | 域 | 范围 | 状态 |
 | --- | --- | --- | --- |
-| D5 跨表面统一 | Shell | 几何一张表 → 外形语言全局刻度 → 窗口增长基建 → bar/sidebar/launcher 同窗联动与七条检查表过堂（[design-system](llms-wiki/shell/design-system.md)） | 待开始 |
 | Settings 优化 | Shell | Settings 界面继续优化 | 待开始 |
 | 桌面表面 | Shell | Dock、Launcher、桌面小部件 | 待开始 |
 | 侧栏审查 | Shell | 侧栏（Sidebar / QuickSettings）审查 | 待开始 |
@@ -25,7 +25,6 @@
 | 硬件测试 | 全局 | 所有涉及硬件功能的实机测试 | 待开始 |
 | 代码重整 | 全局 | 代码去冗余（去屎山）、彻底解耦、彻底优雅、彻底诗化 | 待开始 |
 | README | 文档 | 丰富 README（保留原意，不添油加醋） | 待开始 |
-| T4 可控与透明 | 跨端 | 启动失败反馈、`doctor`/`shell status` 诊断透明度、UI 插件崩溃熔断 | 待开始 |
 | T5 多合成器解耦 | 跨端 | 门禁触发：第三个合成器接入前收编残余字面量（[delayed-decisions](llms-wiki/delayed-decisions.md)） | 待开始 |
 | P6 整体验收 | Shell | D 卷主体完成后，验收离线、缺设备、锁屏、崩溃恢复与多合成器适配 | 待开始 |
 
@@ -35,6 +34,7 @@
 | --- | --- | --- |
 | 存量待过目 | B9.0–B9.7、D1–D2、D4a–D4h、T3 M3/M4、P4 机器证据已齐，攒批人工实机验收（[b9-baseline-matrix](llms-wiki/archive/b9-baseline-matrix.md) / [shell-roadmap-ledger](llms-wiki/archive/shell-roadmap-ledger.md) / [bar-config](llms-wiki/shell/bar-config.md)） | 待验收 |
 | Bar 重整 | Bar 去冗余并接入 Noctalia v4 解耦与自由风格化体系，保持现行外观可复现（[bar-config](llms-wiki/shell/bar-config.md)） | 待验收 |
+| T4 可控与透明 | 启动失败反馈、`doctor`/`shell status` 诊断透明度、UI 插件崩溃熔断已落地，待实机过目 | 待验收 |
 
 ## 已交付与归档
 

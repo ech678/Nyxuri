@@ -144,7 +144,7 @@ class BarEnd4ContractTest(unittest.TestCase):
         slot = read_bar_file("SystemIconSlot.qml")
         self.assertNotIn("hovered ? 54 : 26", slot)
         self.assertIn("readonly property int slotSize: 26", slot)
-        self.assertIn("M3ToolTip {", slot)
+        self.assertIn("PopupToolTip {", slot)
         self.assertIn("signal wheeled(real delta)", slot)
         self.assertFalse(os.path.exists(os.path.join(BAR_DIR, "NotificationUnreadCount.qml")),
                          "the embedded notification widget must fold into the status slot")
@@ -315,11 +315,13 @@ class BarEnd4ContractTest(unittest.TestCase):
             self.assertNotIn("angelEverywhere", menu, name)
             self.assertNotIn("inirEverywhere", menu, name)
         self.assertIn("Appearance.rounding.windowRounding", read_bar_file("SysTrayMenu.qml"))
-        # Tooltips keep end4's outer margins.
-        with open(os.path.join(REPO_ROOT, "shell", "ui", "M3ToolTip.qml"), "r", encoding="utf-8") as f:
+        # Tooltips keep end4's outer margins (D5 unified into PopupToolTip).
+        with open(os.path.join(REPO_ROOT, "shell", "ui", "PopupToolTip.qml"), "r", encoding="utf-8") as f:
             tooltip = f.read()
         self.assertNotIn("horizontalMargin: 0", tooltip)
         self.assertNotIn("verticalMargin: 0", tooltip)
+        self.assertFalse(os.path.exists(os.path.join(REPO_ROOT, "shell", "ui", "M3ToolTip.qml")))
+        self.assertFalse(os.path.exists(os.path.join(REPO_ROOT, "shell", "ui", "StyledToolTip.qml")))
         # The style editor speaks end4's slider language and closes on outside click.
         style_popup = read_bar_file("BarGroupStylePopup.qml")
         self.assertIn("ConfigSlider {", style_popup)

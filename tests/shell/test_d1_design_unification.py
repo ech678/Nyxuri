@@ -107,6 +107,33 @@ class StateLayerUnificationTest(unittest.TestCase):
                 content = read(os.path.join(root_dir, name))
                 self.assertIsNone(pattern.search(content), f"{name} re-adds stateLayerOpacity")
 
+    def test_d5_tooltip_unification_and_single_domain_relocation(self):
+        """D5 ledger cleanup: PopupToolTip is the single tooltip canonical,
+        and single-domain controls sit in their sole owning plugins."""
+        for retired_tip in ("M3ToolTip.qml", "StyledToolTip.qml"):
+            self.assertFalse(os.path.exists(os.path.join(UI_DIR, retired_tip)), retired_tip)
+        self.assertTrue(os.path.isfile(os.path.join(UI_DIR, "PopupToolTip.qml")))
+
+        for root_dir, dirs, files in os.walk(SHELL):
+            if any(part in root_dir for part in ("references", "vendor", "archive")):
+                continue
+            for name in files:
+                if not name.endswith(".qml"):
+                    continue
+                content = read(os.path.join(root_dir, name))
+                self.assertNotRegex(content, r"\b(?:M3ToolTip|StyledToolTip)\s*\{", name)
+
+        relocated = [
+            ("AttachedEdgeCurve.qml", os.path.join(SHELL, "plugins", "dock", "AttachedEdgeCurve.qml")),
+            ("PlayPauseButton.qml", os.path.join(SHELL, "plugins", "lock", "cards", "PlayPauseButton.qml")),
+            ("ThinReadOnlySlider.qml", os.path.join(SHELL, "plugins", "settings", "ThinReadOnlySlider.qml")),
+            ("QuickToggleButton.qml", os.path.join(SHELL, "plugins", "sidebars", "quicksettings", "QuickToggleButton.qml")),
+            ("QuickToggleGroup.qml", os.path.join(SHELL, "plugins", "sidebars", "quicksettings", "QuickToggleGroup.qml")),
+        ]
+        for ui_name, dest_path in relocated:
+            self.assertFalse(os.path.exists(os.path.join(UI_DIR, ui_name)), ui_name)
+            self.assertTrue(os.path.isfile(dest_path), dest_path)
+
 
 class MediaFillContractTest(unittest.TestCase):
     """D1 quick fix: the material row fills the clamped widget and elides

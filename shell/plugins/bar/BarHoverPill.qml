@@ -208,7 +208,7 @@ Item {
         onWheel: wheel => root.wheeled(wheel.angleDelta.y)
     }
 
-    M3ToolTip {
+    PopupToolTip {
         text: root.tooltipText
         extraVisibleCondition: root.hovered && root.tooltipText !== ""
     }

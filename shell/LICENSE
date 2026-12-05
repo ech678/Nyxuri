@@ -146,7 +146,7 @@ Source: [noctalia-dev/noctalia](https://github.com/noctalia-dev/noctalia)
 | Upstream file | Nyxuri adaptation |
 | --- | --- |
 | `Modules/MainScreen/Backgrounds/BarBackground.qml`, `BarExclusionZone.qml`, `ShapeCornerHelper.qml` | `shell/plugins/bar/BarFrameOverlay.qml` & `ShapeCornerHelper.js`: lazy on-demand frame `PanelWindow` (`mask: Region {}` + `OddEvenFill`) active only when `shellMode === "framed"` |
-| `Modules/Bar/Extras/BarPill.qml`, `BarPillHorizontal.qml`, `BarPillVertical.qml` | `shell/plugins/bar/BarHoverPill.qml`: dual-orientation expandable hover capsule using `Appearance`/`NexusStyle`/`BarScale`/`M3ToolTip` |
+| `Modules/Bar/Extras/BarPill.qml`, `BarPillHorizontal.qml`, `BarPillVertical.qml` | `shell/plugins/bar/BarHoverPill.qml`: dual-orientation expandable hover capsule using `Appearance`/`NexusStyle`/`BarScale`/`PopupToolTip` |
 | `Modules/Bar/Widgets/CustomButton.qml`, `Taskbar.qml`, `LockKeys.qml` | `shell/plugins/bar/CustomButton.qml` (argv-only `ActionGateway` / `Process`), `Taskbar.qml` (`CompositorDriver`), `LockKeys.qml` (`KeyboardIndicators`) |
 | `Widgets/NSectionEditor.qml` | `shell/plugins/bar/BarSectionGrid.qml`: horizontal 3-zone capsule editor + modal `BarWidgetPage` |
 

@@ -1143,7 +1143,7 @@ FloatingWindow {
                                        Appearance.colors.colOnSurface
         }
 
-        StyledToolTip {
+        PopupToolTip {
             extraVisibleCondition: toolButton.pointerHovered && toolButton.tooltipText !== ""
             text: toolButton.tooltipText
         }

@@ -168,7 +168,7 @@ Item {
                 color: Appearance.colors.colOnSurface
             }
         }
-        StyledToolTip {
+        PopupToolTip {
             text: root.dropTarget ? root.dropHint : root.name
             textFormat: Text.PlainText
             extraVisibleCondition: root.dropTarget || root.showTooltip && pointer.containsMouse &&

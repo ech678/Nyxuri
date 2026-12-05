@@ -77,7 +77,7 @@ Item {
         }
     }
 
-    StyledToolTip {
+    PopupToolTip {
         text: root.tooltipText
         extraVisibleCondition: root.tooltipText.length > 0 && root.pointerHovered
     }

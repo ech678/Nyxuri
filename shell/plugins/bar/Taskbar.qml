@@ -123,7 +123,7 @@ Item {
                     }
                 }
 
-                M3ToolTip {
+                PopupToolTip {
                     text: String(modelData?.title || modelData?.appId || "")
                     extraVisibleCondition: taskMouse.containsMouse && text !== ""
                 }

@@ -190,7 +190,7 @@ Item {
             }
         }
 
-        StyledToolTip {
+        PopupToolTip {
             text: headerButton.tooltipText
             alternativeVisibleCondition: headerButton.activeFocus
             visible: headerButton.tooltipText.length > 0

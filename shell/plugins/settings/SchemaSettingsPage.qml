@@ -74,7 +74,7 @@ NexusPageBase {
             tone: "error"
             message: PluginSettings.saveError !== "" ? I18n.tr("Plugin settings could not be saved") : I18n.tr(
                                                            "The plugin settings file is unreadable; changes are not being saved")
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: schemaSettingsErrorHover.hovered
                 text: PluginSettings.saveError !== "" ? PluginSettings.saveError : I18n.tr(
                                                             "The plugin settings file is unreadable; changes are not being saved")

@@ -360,7 +360,7 @@ FloatingWindow {
                     visible: ConfigService.degraded
                     tone: "error"
                     message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved")
-                    StyledToolTip {
+                    PopupToolTip {
                         extraVisibleCondition: configErrorHover.hovered
                         text: ConfigService.lastError
                     }
@@ -386,7 +386,7 @@ FloatingWindow {
                     visible: ConfigService.writeFailed
                     tone: "error"
                     message: I18n.tr("The configuration file could not be written; changes will be lost on restart")
-                    StyledToolTip {
+                    PopupToolTip {
                         extraVisibleCondition: configWriteErrorHover.hovered
                         text: ConfigService.writeError
                     }

@@ -133,7 +133,7 @@ Item {
             desktopId: root.kind === "apps" && root.result.appObject ? String(root.result.appObject.id) : ""
             iconItem: artworkFrame
         }
-        StyledToolTip {
+        PopupToolTip {
             extraVisibleCondition: false
             alternativeVisibleCondition: mouse.containsMouse && (title.truncated || !!root.result.appObject
                                                                  ?.dragOnly) &&

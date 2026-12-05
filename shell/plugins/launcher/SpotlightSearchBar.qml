@@ -213,7 +213,7 @@ Item {
             Accessible.name: I18n.tr("Search (Ctrl+0)")
             onClicked: root.searchRequested()
             Accessible.onPressAction: root.searchRequested()
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: returnSearchMouse.containsMouse
                 text: I18n.tr("Search (Ctrl+0)")
             }
@@ -275,7 +275,7 @@ Item {
                 color: Appearance.colors.colOnSecondaryContainer
                 opacity: root.webEngineProgress
             }
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: pillClose.containsMouse
                 text: I18n.tr("Return to previous context (Backspace)")
             }
@@ -369,7 +369,7 @@ Item {
                 HoverHandler {
                     id: inputHover
                 }
-                StyledToolTip {
+                PopupToolTip {
                     extraVisibleCondition: inputHover.hovered && root.pillError.length > 0
                     text: root.pillError
                 }
@@ -473,7 +473,7 @@ Item {
                 }
             }
 
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: modeMouse.containsMouse && modeMouse.enabled
                 text: I18n.tr("%1 (Ctrl+%2)").arg(modeButton.modelData.label).arg(modeButton.index + 1)
             }

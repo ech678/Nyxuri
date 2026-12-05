@@ -34,7 +34,7 @@ Revealer { // Scroll hint
             onTriggered: mouseArea.showHintTimedOut = true
         }
 
-        M3ToolTip {
+        PopupToolTip {
             extraVisibleCondition: (tooltipText.length > 0 && mouseArea.showHintTimedOut)
             text: tooltipText
         }

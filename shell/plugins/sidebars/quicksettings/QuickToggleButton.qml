@@ -295,7 +295,7 @@ Rectangle {
         }
     }
 
-    StyledToolTip {
+    PopupToolTip {
         extraVisibleCondition: root.tooltipText.length > 0 && (buttonMouse.containsMouse
                                                                || iconMouseArea.containsMouse)
         text: root.tooltipText

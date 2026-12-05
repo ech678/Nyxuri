@@ -718,7 +718,7 @@ FocusScope {
                                 enabled: optionItem.tooltipText !== ""
                             }
 
-                            StyledToolTip {
+                            PopupToolTip {
                                 extraVisibleCondition: optionHover.hovered && optionItem.tooltipText !== ""
                                 text: optionItem.tooltipText
                             }

@@ -235,7 +235,7 @@ RowLayout {
                 z: 3
             }
 
-            StyledToolTip {
+            PopupToolTip {
                 extraVisibleCondition: segmentMouse.containsMouse && segment.tooltipText !== ""
                 text: segment.tooltipText
             }

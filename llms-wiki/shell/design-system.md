@@ -160,10 +160,10 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
   `RippleButton.colBackgroundToggledHover/Toggled` 死属性激活、
   `hoverOpacity` 默认链直取本页 8%/10%/10%/16%；门禁
   `tests/shell/test_d1_design_unification.py`。
-- **tooltip 双套**（`M3ToolTip`/`PopupToolTip`）合一（D5）。
-- **ui/ 单域控件归位**：quicksettings 专用群（QuickToggle* 等 15 个）、dock 的
-  `AttachedEdgeCurve`、lock 的 `PlayPauseButton`/`RippleEffect`、settings 的
-  ThinReadOnlySlider 群——归唯一消费单元或升格真共享，二选一。
+- ~~**tooltip 双套**（`M3ToolTip`/`PopupToolTip`）合一（D5）~~ **已清（2026-12-05）**：`M3ToolTip.qml` 与 `StyledToolTip.qml` 两个零增量包装层退役删除，全库统一为 `ui/PopupToolTip.qml`（配 `StyledToolTipContent`）。
+- **ui/ 单域控件归位**：
+  - **已清（2026-12-05）**：`QuickToggleButton`/`QuickToggleGroup` 归入 `plugins/sidebars/quicksettings/`、`AttachedEdgeCurve` 归入 `plugins/dock/`、`PlayPauseButton` 归入 `plugins/lock/cards/`、`ThinReadOnlySlider` 归入 `plugins/settings/`；`RippleEffect` 因跨 `ui/RippleButton` + `lock/AuthCard` + `sidebars/ToolSecondaryTabButton` 三域消费，确认为真共享留守 `ui/`。
+  - **待续（D5）**：其余仍在 `ui/` 的单域控件随各表面 D5 过堂进一步收口。
 
 ## 验收方式
 
