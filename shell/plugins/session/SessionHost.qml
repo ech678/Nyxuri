@@ -12,7 +12,10 @@ Scope {
     signal actionTriggered(string action)
 
     function open(screen) {
-        screen = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        if (!screen || !screen.name) {
+            const currentName = CompositorDriver.currentOutput;
+            screen = (Quickshell.screens.find(s => s.name === currentName)) || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
+        }
         if (!screen || !screen.name)
             return false;
 

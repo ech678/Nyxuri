@@ -676,11 +676,16 @@ Item {
     function initCloudBands() {
         const bands = []
         const count = cloudBandCount()
+        const wide = Math.max(width, 1)
         for (let i = 0; i < count; ++i) {
             const sourceIndex = cloudSourceIndex(i)
             const profile = cloudProfile(sourceIndex)
+            const existing = i < cloudBands.length ? cloudBands[i] : null
+            const preservedOffset = existing && typeof existing.offset === "number"
+                                    ? (existing.offset % wide)
+                                    : Math.random() * wide
             bands.push({
-                offset: Math.random() * Math.max(width, 1),
+                offset: preservedOffset,
                 height: profile.h,
                 arch: profile.arch,
                 speed: profile.speed,
@@ -694,7 +699,7 @@ Item {
     function driftBaseSpeed() {
         if (!hasCloudBands())
             return 0
-        return windy ? 3.05 : 1.05
+        return windy ? 0.25 : 0.12
     }
 
     function makeRainDrop() {

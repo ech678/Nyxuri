@@ -31,7 +31,7 @@ RippleButton {
 
             Text {
                 visible: root.count > 1
-                text: root.count
+                text: root.count > 20 ? "20+" : root.count
                 font.family: Fonts.numeric
                 font.pixelSize: root.fontSize
                 font.weight: Font.Medium

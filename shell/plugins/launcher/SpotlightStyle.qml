@@ -6,8 +6,9 @@ QtObject {
     readonly property real effectiveOpacity: PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity
     readonly property color surfaceColor: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainerHigh, effectiveOpacity)
     readonly property color panelColor: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainer, effectiveOpacity)
-    readonly property color selectedColor: Appearance.applyAlpha(Appearance.m3colors.m3primaryContainer, Math.max(0.46, PersonalizationConfig.shellBackgroundOpacity))
-    readonly property color selectedContentColor: Appearance.m3colors.m3onPrimaryContainer
+    readonly property color selectedColor: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.82)
+    readonly property color selectedBorderColor: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.45)
+    readonly property color selectedContentColor: Appearance.colors.colPrimary
     readonly property color hoverColor: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainerHighest, Math.max(0.30, PersonalizationConfig.shellBackgroundOpacity))
     readonly property color shadowColor: Appearance.applyAlpha(Appearance.m3colors.m3shadow, Appearance.m3colors.darkmode ? 0.34 : 0.20)
 

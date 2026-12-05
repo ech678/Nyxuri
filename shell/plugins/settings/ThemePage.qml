@@ -323,9 +323,72 @@ NexusPageBase {
         }
 
         ConnectedRect {
-            id: schemeRow
+            id: wallpaperExtractCard
 
             first: true
+            last: false
+            Layout.fillWidth: true
+            implicitHeight: extractRow.implicitHeight + NexusStyle.padding.medium * 2
+
+            SettingsSearchAnchor {
+                target: wallpaperExtractCard
+                anchorId: "theme.section.matugen-extract"
+            }
+
+            RowLayout {
+                id: extractRow
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: NexusStyle.padding.largeIncreased
+                anchors.rightMargin: NexusStyle.padding.largeIncreased
+                spacing: NexusStyle.padding.medium
+
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: "palette"
+                    iconSize: 24
+                    fill: 1
+                    color: Appearance.colors.colPrimary
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 2
+
+                    StyledText {
+                        text: I18n.tr("Extract M3 colors from wallpaper")
+                        font.pixelSize: NexusStyle.font.bodyMedium
+                        font.weight: Font.Medium
+                        color: Appearance.colors.colOnLayer0
+                    }
+
+                    StyledText {
+                        text: I18n.tr("Re-generate dynamic Material 3 palette from the active wallpaper")
+                        font.pixelSize: NexusStyle.font.bodySmall
+                        color: Appearance.colors.colOnLayer1
+                    }
+                }
+
+                ActionButton {
+                    Layout.alignment: Qt.AlignVCenter
+                    filled: true
+                    iconName: ThemeService.generating ? "sync" : "colorize"
+                    text: ThemeService.generating ? I18n.tr("Extracting...") : I18n.tr("Extract now")
+                    enabled: !ThemeService.generating
+                    onClicked: {
+                        ThemeService.regenerateFromCurrentWallpaper();
+                    }
+                }
+            }
+        }
+
+        ConnectedRect {
+            id: schemeRow
+
+            first: false
             last: true
             Layout.fillWidth: true
             implicitHeight: schemeColumn.implicitHeight + NexusStyle.padding.medium * 2

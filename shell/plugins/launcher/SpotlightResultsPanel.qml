@@ -305,6 +305,8 @@ Item {
                                                                               appMouse.containsMouse
                                                                               ? root.style.hoverColor :
                                                                                 "transparent")
+                        border.color: appDelegate.index === root.selectedIndex ? root.style.selectedBorderColor : "transparent"
+                        border.width: appDelegate.index === root.selectedIndex ? 1 : 0
                     }
 
                     RowLayout {
@@ -791,6 +793,8 @@ Item {
                                                                                     (clipboardMouse.containsMouse
                                                                                      ? root.style.hoverColor :
                                                                                        "transparent")
+                            border.color: clipboardDelegate.index === root.selectedIndex ? root.style.selectedBorderColor : "transparent"
+                            border.width: clipboardDelegate.index === root.selectedIndex ? 1 : 0
                         }
 
                         RowLayout {

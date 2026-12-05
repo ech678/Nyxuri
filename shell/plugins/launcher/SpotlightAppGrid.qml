@@ -51,6 +51,8 @@ GridView {
                                                                              tileMouse.containsMouse
                                                                              ? root.style.hoverColor :
                                                                                "transparent"))
+            border.color: (root.searchActive && tile.selected) ? root.style.selectedBorderColor : "transparent"
+            border.width: (root.searchActive && tile.selected) ? 1 : 0
             scale: tileMouse.pressed ? root.style.appGridPressedScale : 1
 
             Behavior on scale {

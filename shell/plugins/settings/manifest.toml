@@ -326,6 +326,13 @@ context = "ThemePage"
 icon = "palette"
 
 [[settings]]
+id = "theme.section.matugen-extract"
+route = "theme"
+title = "Color scheme"
+context = "ThemePage"
+icon = "palette"
+
+[[settings]]
 id = "theme.section.matugen-color-scheme"
 route = "theme"
 title = "matugen color scheme"

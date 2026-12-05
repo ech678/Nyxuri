@@ -14,6 +14,30 @@ Rectangle {
     property bool showBackButton: false
     property var backAction: closeAction
 
+    function findFlickableContentHeight(item) {
+        if (!item || !item.children)
+            return 0;
+        for (let i = 0; i < item.children.length; i += 1) {
+            const child = item.children[i];
+            if (!child || !child.visible)
+                continue;
+            if (child.flickableDirection !== undefined && typeof child.contentHeight === "number"
+                    && child.contentHeight > 0) {
+                return child.contentHeight;
+            }
+            const nested = findFlickableContentHeight(child);
+            if (nested > 0)
+                return nested;
+        }
+        return 0;
+    }
+
+    readonly property real desiredContentHeight: {
+        const flickHeight = findFlickableContentHeight(contentLayout);
+        const bodyHeight = flickHeight > 0 ? flickHeight : contentLayout.implicitHeight;
+        return Appearance.spacing.panelPadding * 2 + 40 + 16 + bodyHeight;
+    }
+
     // 剥离背景色与边框，让底部固定的液态遮罩透出来！
     color: "transparent"
     border.color: "transparent"
