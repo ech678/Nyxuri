@@ -32,12 +32,25 @@ def _phase_render_templates(only_app: Optional[str] = None) -> None:
             content = content.replace("/home/user", str(home))
             noctalia_conf.write_text(content, encoding="utf-8")
 
+    pics_dir = get_pics_dir()
+    try:
+        rel_pics = "~/" + str(pics_dir.relative_to(home))
+    except ValueError:
+        rel_pics = str(pics_dir)
+    screenshot_target = f'screenshot-path "{rel_pics}/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"'
+
     for comp in COMPOSITORS.values():
         if comp.config_relpath and only_app in (None, comp.id):
             conf_file = config_dir / comp.config_relpath
             if conf_file.is_file():
                 content = conf_file.read_text(encoding="utf-8", errors="replace")
                 content = content.replace("/home/user", str(home))
+                content = re.sub(
+                    r'^\s*(//)?\s*screenshot-path\s+.*',
+                    lambda _m: screenshot_target,
+                    content,
+                    flags=re.MULTILINE,
+                )
                 conf_file.write_text(content, encoding="utf-8")
 
     if only_app in (None, "fish"):

@@ -93,9 +93,10 @@ class TestGpuContracts(unittest.TestCase):
 
     def test_default_redeploy_removes_variables_and_preserves_custom(self):
         target = self._old_config()
+        custom_pics = self.ctx.home / "media" / "pictures"
         with patch("nyxuri.deploy.deploy._phase_post_install_services"), \
-             patch("nyxuri.system.env.get_pics_dir", return_value=self.ctx.home / "Pictures"), \
-             patch("nyxuri.deploy.templates.get_pics_dir", return_value=self.ctx.home / "Pictures"), \
+             patch("nyxuri.system.env.get_pics_dir", return_value=custom_pics), \
+             patch("nyxuri.deploy.templates.get_pics_dir", return_value=custom_pics), \
              patch("subprocess.run", side_effect=AssertionError("Unexpected external command")):
             self.assertEqual(deploy_selected_configs(items_to_deploy=["niri"]), [])
             first = (target / "config.kdl").read_bytes()
@@ -103,7 +104,8 @@ class TestGpuContracts(unittest.TestCase):
             self.assertEqual((target / "config.kdl").read_bytes(), first)
         for variable in REMOVED_VARIABLES:
             self.assertNotIn(variable.encode(), first)
-        self.assertIn(b'~/Pictures/Screenshots/', first)
+        self.assertIn(b'~/media/pictures/Screenshots/', first)
+        self.assertNotIn(b'~/Pictures/Screenshots/', first)
         self.assertNotIn(b"/home/user", first)
         self.assertEqual((target / "__custom__.kdl").read_text(), OLD_CONFIG)
 
