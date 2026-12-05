@@ -1,0 +1,284 @@
+"""D4i bar decoupling & canvas customizability contract tests (Batch 1).
+
+Pins the Batch 1 bar decoupling contracts while preserving 100% of Nyxuri's
+default bar visual appearance:
+- Baseline BarDefaults.DEFAULTS preserves backplate=false, lanePill=true,
+  tint=true, edgeMargin=12, sideMargin=16, barOpacity=0.97;
+- BarDefaults exposes the new canvas/behavior axes (shellMode, frameThickness,
+  frameRadius, outerCorners, shadowEnabled, shadowOpacity, nonExclusive,
+  autoShowDelay, hideOnOverview, bleedInset, reverseScroll, scrollWrap,
+  middleClickAction/Command, rightClickAction/Command) and "content" scroll;
+- DensityPresets includes the "mini" tier;
+- BarStylePresets preserves the 6-item starter ORDER while adding
+  EXTENDED_ORDER (nyxuri, noctaliaSimple, noctaliaFloating, noctaliaFramed,
+  minimal) and ALL_ORDER;
+- BarContent uses a single unified Repeater tree (3 Repeaters, no 6-Repeater
+  material/island fork), hosts RectangularShadow, empty-bar mouse actions,
+  reverseScroll, and "content" column scroll via CompositorDriver;
+- Bar.qml wires nonExclusive, bleedInset, autoShowDelay, hideOnOverview,
+  shadowPad, and lazy BarFrameOverlay (OddEvenFill + empty mask Region);
+- BarGroup unlocks per-widget tint across all painted widgets and supports
+  independent iconColor / textColor overrides;
+- BarLivePreview renders live miniature preview in GeneralBarPage.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import unittest
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SHELL = os.path.join(REPO_ROOT, "shell")
+BAR_DIR = os.path.join(SHELL, "plugins", "bar")
+SERVICES_DIR = os.path.join(SHELL, "services")
+
+
+def read(path: str) -> str:
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read()
+
+
+class BarCanvasDefaultsTest(unittest.TestCase):
+    """Preserve baseline Nyxuri bar visual defaults alongside new decoupling axes."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bar_defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        cls.density = read(os.path.join(SERVICES_DIR, "DensityPresets.js"))
+        cls.presets = read(os.path.join(SERVICES_DIR, "BarStylePresets.js"))
+        cls.config = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
+
+    def test_baseline_visual_defaults_preserved(self):
+        for token in (
+            "backplate: false",
+            "lanePill: true",
+            "tint: true",
+            "edgeMargin: 12",
+            "sideMargin: 16",
+            "barOpacity: 0.97",
+        ):
+            self.assertIn(token, self.bar_defaults)
+
+    def test_new_canvas_and_behavior_axes_present(self):
+        self.assertIn("SHELL_MODES", self.bar_defaults)
+        self.assertIn("CLICK_ACTIONS", self.bar_defaults)
+        self.assertIn('"content"', self.bar_defaults)
+        for token in (
+            'shellMode: "auto"',
+            "frameThickness: 8",
+            "frameRadius: 12",
+            "outerCorners: true",
+            "shadowEnabled: false",
+            "shadowOpacity: 0.45",
+            "nonExclusive: false",
+            "autoShowDelay: 0",
+            "hideOnOverview: false",
+            "bleedInset: false",
+            "reverseScroll: false",
+            "scrollWrap: true",
+            'middleClickAction: "none"',
+            'rightClickAction: "none"',
+        ):
+            self.assertIn(token, self.bar_defaults)
+
+    def test_density_mini_tier_and_extended_presets(self):
+        self.assertIn('"mini"', self.density)
+        self.assertIn("EXTENDED_ORDER", self.presets)
+        self.assertIn("ALL_ORDER", self.presets)
+        for pid in ("nyxuri", "noctaliaSimple", "noctaliaFloating", "noctaliaFramed", "noctaliaMinimal"):
+            self.assertIn(pid + ":", self.presets)
+
+    def test_personalization_widens_ranges_and_exposes_setters(self):
+        for fn in (
+            "setBarShellMode",
+            "setBarFrameThickness",
+            "setBarFrameRadius",
+            "setBarOuterCorners",
+            "setBarShadowEnabled",
+            "setBarShadowOpacity",
+            "setBarNonExclusive",
+            "setBarAutoShowDelay",
+            "setBarHideOnOverview",
+            "setBarBleedInset",
+            "setBarReverseScroll",
+            "setBarScrollWrap",
+            "setBarMiddleClickAction",
+            "setBarMiddleClickCommand",
+            "setBarRightClickAction",
+            "setBarRightClickCommand",
+        ):
+            self.assertIn(f"function {fn}(", self.config)
+
+
+class SingleTreeAndFrameOverlayTest(unittest.TestCase):
+    """Single-tree BarContent, BarFrameOverlay, tint unlock, and live preview."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bar = read(os.path.join(BAR_DIR, "Bar.qml"))
+        cls.content = read(os.path.join(BAR_DIR, "BarContent.qml"))
+        cls.frame = read(os.path.join(BAR_DIR, "BarFrameOverlay.qml"))
+        cls.corners = read(os.path.join(BAR_DIR, "ShapeCornerHelper.js"))
+        cls.group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
+        cls.group_popup = read(os.path.join(BAR_DIR, "BarGroupStylePopup.qml"))
+        cls.widget_page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
+        cls.general = read(os.path.join(BAR_DIR, "GeneralBarPage.qml"))
+        cls.preview = read(os.path.join(BAR_DIR, "BarLivePreview.qml"))
+
+    def test_bar_content_uses_three_repeaters_only(self):
+        count = len(re.findall(r"\bRepeater\s*\{", self.content))
+        self.assertEqual(count, 3)
+        for rid in ("leftGroups", "middleGroups", "rightGroups"):
+            self.assertIn(f"id: {rid}", self.content)
+        for pid in ("leftMaterialPill", "centerMaterialPill", "rightMaterialPill"):
+            self.assertIn(f"id: {pid}", self.content)
+
+    def test_bar_content_wires_shadow_empty_clicks_and_content_scroll(self):
+        self.assertIn("RectangularShadow", self.content)
+        self.assertIn("middleClickAction", self.content)
+        self.assertIn("rightClickAction", self.content)
+        self.assertIn("reverseScroll", self.content)
+        self.assertIn("scrollWorkspaceContent", self.content)
+
+    def test_bar_window_and_frame_overlay_contracts(self):
+        self.assertIn("BarFrameOverlay", self.bar)
+        self.assertIn("nonExclusive", self.bar)
+        self.assertIn("bleedInset", self.bar)
+        self.assertIn("showDelayTimer", self.bar)
+        self.assertIn("hideForOverview", self.bar)
+        self.assertIn("shadowPad", self.bar)
+        self.assertIn("OpacityMask", self.frame)
+        self.assertIn("invert: true", self.frame)
+        self.assertIn("mask: Region {}", self.frame)
+        self.assertIn("SPDX-License-Identifier: MIT", self.frame)
+        self.assertIn("noctalia-legacy-v4", self.frame)
+        self.assertIn("getFlattenedRadius", self.corners)
+
+    def test_bargroup_unlocks_tint_and_color_overrides(self):
+        self.assertIn('styleEditable: root.widgetName !== ""', self.group)
+        self.assertIn("textColor", self.group)
+        self.assertIn("iconColor", self.group)
+        self.assertIn("textColor", self.group_popup)
+        self.assertIn("Text color", self.widget_page)
+        self.assertIn("Icon color", self.widget_page)
+
+    def test_live_preview_embedded_in_general_bar_page(self):
+        self.assertIn("BarLivePreview", self.general)
+        self.assertIn("previewBar", self.preview)
+
+
+class HoverPillAndWidgetOptionsTest(unittest.TestCase):
+    """Batch 2: BarHoverPill + per-widget Noctalia options across existing widgets."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.hover_pill = read(os.path.join(BAR_DIR, "BarHoverPill.qml"))
+        cls.catalog = read(os.path.join(SHELL, "ui", "BarWidgetCatalog.qml"))
+        cls.battery = read(os.path.join(BAR_DIR, "BatteryIndicator.qml"))
+        cls.clock = read(os.path.join(BAR_DIR, "ClockWidget.qml"))
+        cls.visualizer = read(os.path.join(BAR_DIR, "Visualizer.qml"))
+        cls.sys_icons = read(os.path.join(BAR_DIR, "SystemIcons.qml"))
+
+    def test_hover_pill_dual_orientation_and_license(self):
+        self.assertIn("SPDX-License-Identifier: MIT", self.hover_pill)
+        self.assertIn("noctalia-legacy-v4", self.hover_pill)
+        self.assertIn("property bool vertical", self.hover_pill)
+        self.assertIn("property string displayMode", self.hover_pill)
+
+    def test_previously_empty_widgets_have_options_pages(self):
+        self.assertIn('visualizer: "VisualizerOptions.qml"', self.catalog)
+        self.assertIn('systemIcons: "SystemIconsOptions.qml"', self.catalog)
+        self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "VisualizerOptions.qml")))
+        self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "SystemIconsOptions.qml")))
+
+    def test_existing_widgets_wire_new_axes(self):
+        self.assertIn("BarHoverPill", self.battery)
+        self.assertIn('displayMode', self.battery)
+        self.assertIn("usePrimaryColor", self.clock)
+        self.assertIn("hideWhenIdle", self.visualizer)
+        self.assertIn("showPeripheralBattery", self.sys_icons)
+
+
+class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
+    """Batch 3: customButton (argv-only), taskbar, lockKeys, 12 split widgets, BarSectionGrid."""
+
+    SPLIT_FILES = (
+        "VolumeWidget.qml",
+        "BrightnessWidget.qml",
+        "MicrophoneWidget.qml",
+        "NetworkWidget.qml",
+        "BluetoothWidget.qml",
+        "KeyboardLayoutWidget.qml",
+        "NotificationHistoryWidget.qml",
+        "DarkModeWidget.qml",
+        "KeepAwakeWidget.qml",
+        "NightLightWidget.qml",
+        "PowerProfileWidget.qml",
+        "SettingsButtonWidget.qml",
+        "CpuUsageWidget.qml",
+        "MemoryUsageWidget.qml",
+        "CpuTempWidget.qml",
+        "DiskUsageWidget.qml",
+        "SwapUsageWidget.qml",
+        "ScreenSnipWidget.qml",
+        "ColorPickerWidget.qml",
+    )
+
+    def test_custom_button_argv_only_never_spawns_shell(self):
+        custom = read(os.path.join(BAR_DIR, "CustomButton.qml"))
+        opts = read(os.path.join(BAR_DIR, "options", "CustomButtonOptions.qml"))
+        for forbidden in ('"sh"', '"bash"', '"-c"'):
+            self.assertNotIn(forbidden, custom)
+        self.assertIn("ActionGateway.execute(", custom)
+        self.assertIn("parseJson", custom)
+        self.assertIn("textIntervalMs", opts)
+
+    def test_taskbar_and_lock_keys_use_nyxuri_drivers(self):
+        taskbar = read(os.path.join(BAR_DIR, "Taskbar.qml"))
+        lock_keys = read(os.path.join(BAR_DIR, "LockKeys.qml"))
+        self.assertIn("CompositorDriver.focusWindow", taskbar)
+        self.assertIn("CompositorDriver.closeWindow", taskbar)
+        self.assertIn("KeyboardIndicators.capsLock", lock_keys)
+        self.assertIn("KeyboardIndicators.numLock", lock_keys)
+
+    def test_all_12_atomic_split_widgets_exist_and_wrap_hover_pill(self):
+        atomic = read(os.path.join(BAR_DIR, "AtomicBarPillWidget.qml"))
+        self.assertIn("BarHoverPill", atomic)
+        for name in self.SPLIT_FILES:
+            content = read(os.path.join(BAR_DIR, name))
+            self.assertIn("AtomicBarPillWidget", content, name)
+
+    def test_bar_section_grid_integrated_into_modules_section(self):
+        grid = read(os.path.join(BAR_DIR, "BarSectionGrid.qml"))
+        modules = read(os.path.join(BAR_DIR, "BarModulesSection.qml"))
+        self.assertIn("noctalia-legacy-v4", grid)
+        self.assertIn("columns: 3", grid)
+        self.assertIn("explodeBundledBarEntries", grid)
+        self.assertIn("BarWidgetPage", grid)
+        self.assertIn("BarSectionGrid", modules)
+        self.assertIn("dropTargetAt", modules)
+
+    def test_per_widget_visual_freedom_and_no_preset_bloat(self):
+        scale = read(os.path.join(BAR_DIR, "BarScale.qml"))
+        group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
+        appearance = read(os.path.join(BAR_DIR, "BarAppearanceSection.qml"))
+        page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
+        popup = read(os.path.join(BAR_DIR, "BarGroupStylePopup.qml"))
+        pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
+        self.assertIn("function fontFor(widgetBar, widgetEntry)", scale)
+        self.assertIn("function iconFor(widgetBar, widgetEntry)", scale)
+        self.assertIn('readonly property bool styleEditable: root.widgetName !== ""', group)
+        self.assertIn("root.style.verticalInset", group)
+        self.assertNotIn('previewMode: "barStyle"', appearance)
+        self.assertIn("applyBarNoctaliaMode", appearance)
+        self.assertIn("fontScale", page)
+        self.assertIn("iconScale", page)
+        self.assertIn("verticalInset", page)
+        self.assertIn("fontScale", popup)
+        self.assertIn("iconScale", popup)
+        self.assertIn("function explodeBundledBarEntries()", pc)
+
+
+if __name__ == "__main__":
+    unittest.main()

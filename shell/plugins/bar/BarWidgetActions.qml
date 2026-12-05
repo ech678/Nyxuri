@@ -15,7 +15,7 @@ import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 QtObject {
     id: root
 
-    readonly property var ids: ["default", "none", "dashboard", "quicksettings", "launcher", "overview", "power-menu", "lock", "command"]
+    readonly property var ids: ["default", "none", "dashboard", "quicksettings", "launcher", "settings", "overview", "power-menu", "lock", "command"]
 
     // Labels resolve lazily: the dictionary loads after singleton
     // construction (BarWidgetCatalog.displayName precedent).
@@ -28,9 +28,12 @@ QtObject {
         case "dashboard":
             return I18n.tr("Dashboard");
         case "quicksettings":
+        case "controlCenter":
             return I18n.tr("Quick settings");
         case "launcher":
             return I18n.tr("Launcher");
+        case "settings":
+            return I18n.tr("Settings");
         case "overview":
             return I18n.tr("Overview");
         case "power-menu":
@@ -68,10 +71,16 @@ QtObject {
         case "dashboard":
             return ActionGateway.requestSidebarToggle("dashboard");
         case "quicksettings":
+        case "controlCenter":
             return ActionGateway.requestSidebarToggle("quicksettings");
         case "launcher":
             ActionGateway.executeIntent({
                 "target": "launcher"
+            });
+            return true;
+        case "settings":
+            ActionGateway.executeIntent({
+                "target": "settings"
             });
             return true;
         case "overview":

@@ -28,7 +28,29 @@ var FILES = {
     activeWindow: "ActiveWindow.qml",
     media: "Media.qml",
     separator: "Divisor.qml",
-    spacer: "Spacer.qml"
+    spacer: "Spacer.qml",
+    customButton: "CustomButton.qml",
+    taskbar: "Taskbar.qml",
+    lockKeys: "LockKeys.qml",
+    volume: "VolumeWidget.qml",
+    brightness: "BrightnessWidget.qml",
+    microphone: "MicrophoneWidget.qml",
+    network: "NetworkWidget.qml",
+    bluetooth: "BluetoothWidget.qml",
+    keyboardLayout: "KeyboardLayoutWidget.qml",
+    notificationHistory: "NotificationHistoryWidget.qml",
+    darkMode: "DarkModeWidget.qml",
+    keepAwake: "KeepAwakeWidget.qml",
+    nightLight: "NightLightWidget.qml",
+    powerProfile: "PowerProfileWidget.qml",
+    settingsButton: "SettingsButtonWidget.qml",
+    cpuUsage: "CpuUsageWidget.qml",
+    memoryUsage: "MemoryUsageWidget.qml",
+    cpuTemp: "CpuTempWidget.qml",
+    diskUsage: "DiskUsageWidget.qml",
+    swapUsage: "SwapUsageWidget.qml",
+    screenSnip: "ScreenSnipWidget.qml",
+    colorPicker: "ColorPickerWidget.qml"
 };
 
 function fileFor(id) {

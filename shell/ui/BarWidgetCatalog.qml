@@ -188,6 +188,160 @@ QtObject {
             orientations: ["horizontal", "vertical"],
             // Extent runs along the rail.
             verticalMode: "stack"
+        },
+        {
+            id: "customButton",
+            label: "Custom Button",
+            icon: "terminal",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "taskbar",
+            label: "Taskbar",
+            icon: "apps",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "lockKeys",
+            label: "Lock Keys",
+            icon: "keyboard_capslock",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "volume",
+            label: "Volume",
+            icon: "volume_up",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "brightness",
+            label: "Brightness",
+            icon: "brightness_medium",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "microphone",
+            label: "Microphone",
+            icon: "mic",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "network",
+            label: "Network",
+            icon: "wifi",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "bluetooth",
+            label: "Bluetooth",
+            icon: "bluetooth",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "keyboardLayout",
+            label: "Keyboard Layout",
+            icon: "language",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "notificationHistory",
+            label: "Notifications",
+            icon: "notifications",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "darkMode",
+            label: "Dark Mode",
+            icon: "dark_mode",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "keepAwake",
+            label: "Keep Awake",
+            icon: "coffee",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "nightLight",
+            label: "Night Light",
+            icon: "bedtime",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "powerProfile",
+            label: "Power Profile",
+            icon: "airwave",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "settingsButton",
+            label: "Settings Button",
+            icon: "settings",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "cpuUsage",
+            label: "CPU Usage",
+            icon: "planner_review",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "memoryUsage",
+            label: "Memory Usage",
+            icon: "memory",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "cpuTemp",
+            label: "CPU Temperature",
+            icon: "thermostat",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "diskUsage",
+            label: "Disk Usage",
+            icon: "hard_drive",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "swapUsage",
+            label: "Swap Usage",
+            icon: "swap_horiz",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "screenSnip",
+            label: "Screenshot",
+            icon: "screenshot_region",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "colorPicker",
+            label: "Color Picker",
+            icon: "colorize",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
         }
     ]
 
@@ -195,12 +349,14 @@ QtObject {
         return I18n.tr(entry.label);
     }
 
-    // D4b/D4e per-instance options pages (files live in plugins/bar/options/).
+    // D4b/D4e/D4i per-instance options pages (files live in plugins/bar/options/).
     readonly property var optionsFiles: ({
             island: "IslandOptions.qml",
             clock: "ClockOptions.qml",
             workspaces: "WorkspacesOptions.qml",
             systemMonitor: "SystemMonitorOptions.qml",
+            systemIcons: "SystemIconsOptions.qml",
+            visualizer: "VisualizerOptions.qml",
             utilButtons: "UtilButtonsOptions.qml",
             quickSettings: "UtilButtonsOptions.qml",
             tray: "TrayOptions.qml",
@@ -211,7 +367,29 @@ QtObject {
             powerButton: "PowerButtonOptions.qml",
             weather: "WeatherOptions.qml",
             separator: "SeparatorOptions.qml",
-            spacer: "SpacerOptions.qml"
+            spacer: "SpacerOptions.qml",
+            customButton: "CustomButtonOptions.qml",
+            taskbar: "TaskbarOptions.qml",
+            lockKeys: "LockKeysOptions.qml",
+            volume: "AtomicPillOptions.qml",
+            brightness: "AtomicPillOptions.qml",
+            microphone: "AtomicPillOptions.qml",
+            network: "AtomicPillOptions.qml",
+            bluetooth: "AtomicPillOptions.qml",
+            keyboardLayout: "AtomicPillOptions.qml",
+            notificationHistory: "AtomicPillOptions.qml",
+            darkMode: "AtomicPillOptions.qml",
+            keepAwake: "AtomicPillOptions.qml",
+            nightLight: "AtomicPillOptions.qml",
+            powerProfile: "AtomicPillOptions.qml",
+            settingsButton: "AtomicPillOptions.qml",
+            cpuUsage: "AtomicPillOptions.qml",
+            memoryUsage: "AtomicPillOptions.qml",
+            cpuTemp: "AtomicPillOptions.qml",
+            diskUsage: "AtomicPillOptions.qml",
+            swapUsage: "AtomicPillOptions.qml",
+            screenSnip: "AtomicPillOptions.qml",
+            colorPicker: "AtomicPillOptions.qml"
         })
 
     function optionsFile(id) {

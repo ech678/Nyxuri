@@ -37,9 +37,22 @@ ColumnLayout {
     }
 
     PreferenceToggle {
+        visible: root.page.value("showIcon")
+        text: I18n.tr("Colorize app icon")
+        checked: root.page.value("colorizeIcons")
+        onToggled: checked => root.page.set("colorizeIcons", checked === true ? undefined : checked)
+    }
+
+    PreferenceToggle {
         text: I18n.tr("Compact single-line")
         checked: root.page.value("compactMode")
         onToggled: checked => root.page.set("compactMode", checked || undefined)
+    }
+
+    PreferenceToggle {
+        text: I18n.tr("Fixed maximum width")
+        checked: root.page.value("useFixedWidth")
+        onToggled: checked => root.page.set("useFixedWidth", checked || undefined)
     }
 
     PreferenceToggle {

@@ -26,14 +26,18 @@ Item {
 
     property color contentColor: Appearance.colors.colOnLayer0
     property bool contentColorOverridden: false
+    property color iconColor: Appearance.colors.colOnLayer0
+    property bool iconColorOverridden: false
     property bool vertical: false
     property var widgetEntry: null
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     readonly property real maxWidth: BarWidgetDefaults.option("activeWindow", root.widgetEntry, "maxWidth")
     readonly property bool showIcon: BarWidgetDefaults.option("activeWindow", root.widgetEntry, "showIcon")
+    readonly property bool colorizeIcons: BarWidgetDefaults.option("activeWindow", root.widgetEntry, "colorizeIcons")
     readonly property bool compactMode: BarWidgetDefaults.option("activeWindow", root.widgetEntry, "compactMode")
     readonly property bool hideWhenEmpty: BarWidgetDefaults.option("activeWindow", root.widgetEntry, "hideWhenEmpty")
+    readonly property bool useFixedWidth: BarWidgetDefaults.option("activeWindow", root.widgetEntry, "useFixedWidth")
     readonly property bool barWidgetVisible: !root.hideWhenEmpty || root.activeTitle !== ""
 
     readonly property string outputName: root.QsWindow.window?.screen?.name ?? ""
@@ -50,7 +54,7 @@ Item {
     readonly property color subtextColor: root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.7) : Appearance.colors.colSubtext
 
     visible: root.barWidgetVisible
-    implicitWidth: !root.barWidgetVisible ? 0 : root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : Math.min(rowWrap.implicitWidth + 12, root.maxWidth)
+    implicitWidth: !root.barWidgetVisible ? 0 : root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : (root.useFixedWidth ? root.maxWidth : Math.min(rowWrap.implicitWidth + 12, root.maxWidth))
     implicitHeight: !root.barWidgetVisible ? 0 : root.vertical ? 22 : PersonalizationConfig.resolvedBarHeight(root.barAxes)
 
     // D4b click axes: transparent to the lane unless an action consumed
@@ -97,7 +101,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             visible: root.showIcon && root.activeIcon !== ""
             source: root.activeIcon
-            implicitSize: Math.round(16 * BarScale.iconFor(root.widgetBar))
+            implicitSize: Math.round(16 * BarScale.iconFor(root.widgetBar, root.widgetEntry))
         }
 
         ColumnLayout {
@@ -110,7 +114,7 @@ Item {
             StyledText {
                 visible: !root.compactMode
                 Layout.fillWidth: true
-                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
+                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 color: root.subtextColor
                 elide: Text.ElideRight
                 text: root.activeAppClass !== "" ? root.activeAppClass : Translation.tr("Desktop")
@@ -118,7 +122,7 @@ Item {
 
             StyledText {
                 Layout.fillWidth: true
-                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
+                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 color: root.contentColor
                 elide: Text.ElideRight
                 text: root.activeTitle !== "" ? root.activeTitle : root.workspaceFallbackTitle

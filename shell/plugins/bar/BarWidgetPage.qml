@@ -185,12 +185,11 @@ Item {
                 PreferenceCollapsibleGroup {
                     id: appearanceGroup
                     visible: root.entryAlive && root.widgetId !== "island" && root.widgetId !== "spacer" && root.widgetId !== "separator"
-                    title: I18n.tr("Appearance")
-                    subtitle: I18n.tr("Per-widget color, opacity, corner radius, and padding")
+                    title: I18n.tr("Style & Appearance")
+                    subtitle: I18n.tr("Corner radius, font & icon scale, colors, opacity, padding, border")
                     icon: "palette"
-                    expanded: !!(root.entry && root.entry.overrides && (root.entry.overrides.color !== undefined || root.entry.overrides.opacity !== undefined || root.entry.overrides.radius !== undefined || root.entry.overrides.padding !== undefined || root.entry.overrides.borderWidth !== undefined))
+                    expanded: true
 
-                    readonly property bool tintedBar: BarStyle.isTinted(PersonalizationConfig.barAxes)
                     readonly property var styleColors: [
                         {
                             value: "",
@@ -229,22 +228,51 @@ Item {
                             label: I18n.tr("Primary")
                         },
                         {
+                            value: "errorContainer",
+                            label: I18n.tr("Error container")
+                        },
+                        {
                             value: "custom",
                             label: I18n.tr("Custom")
                         }
                     ]
 
-                    PreferenceControlledBy {
-                        visible: appearanceGroup.tintedBar
-                        icon: "palette"
-                        title: I18n.tr("Controlled by Material tint")
-                        reason: I18n.tr("Material tint overrides per-widget colors")
-                        actionLabel: I18n.tr("Disable tint")
-                        onActionClicked: PersonalizationConfig.setBarTint(false)
-                    }
+                    readonly property var inkColors: [
+                        {
+                            value: "",
+                            label: I18n.tr("Bar default")
+                        },
+                        {
+                            value: "onSurface",
+                            label: I18n.tr("On surface")
+                        },
+                        {
+                            value: "primary",
+                            label: I18n.tr("Primary")
+                        },
+                        {
+                            value: "secondary",
+                            label: I18n.tr("Secondary")
+                        },
+                        {
+                            value: "tertiary",
+                            label: I18n.tr("Tertiary")
+                        },
+                        {
+                            value: "error",
+                            label: I18n.tr("Error")
+                        },
+                        {
+                            value: "onPrimaryContainer",
+                            label: I18n.tr("On primary container")
+                        },
+                        {
+                            value: "custom",
+                            label: I18n.tr("Custom")
+                        }
+                    ]
 
                     PreferenceSelect {
-                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Background color")
                         model: appearanceGroup.styleColors
                         currentValue: {
@@ -266,7 +294,7 @@ Item {
                     }
 
                     PreferenceInput {
-                        visible: !appearanceGroup.tintedBar && BarDefaults.isCustomColor(String(root.entry?.overrides?.color ?? ""))
+                        visible: BarDefaults.isCustomColor(String(root.entry?.overrides?.color ?? ""))
                         label: I18n.tr("Custom background color")
                         placeholderText: "#252b2d"
                         value: String(root.entry?.overrides?.color ?? "")
@@ -275,8 +303,69 @@ Item {
                         onEditingFinished: value => root.set("color", String(value || "").trim() || undefined)
                     }
 
+                    PreferenceSelect {
+                        label: I18n.tr("Text color")
+                        model: appearanceGroup.inkColors
+                        currentValue: {
+                            const c = root.entry?.overrides?.textColor ?? "";
+                            return BarDefaults.isCustomColor(String(c)) ? "custom" : String(c);
+                        }
+                        inputRegionService: PopupInputRegionService
+                        modified: !!(root.entry?.overrides?.textColor !== undefined)
+                        onSelected: value => {
+                            const v = String(value);
+                            if (v === "")
+                                root.set("textColor", undefined);
+                            else if (v === "custom")
+                                root.set("textColor", BarDefaults.isCustomColor(String(root.entry?.overrides?.textColor ?? "")) ? root.entry.overrides.textColor : "#ffffff");
+                            else
+                                root.set("textColor", v);
+                        }
+                        onResetRequested: root.set("textColor", undefined)
+                    }
+
+                    PreferenceInput {
+                        visible: BarDefaults.isCustomColor(String(root.entry?.overrides?.textColor ?? ""))
+                        label: I18n.tr("Custom text color")
+                        placeholderText: "#ffffff"
+                        value: String(root.entry?.overrides?.textColor ?? "")
+                        validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+                        errorText: I18n.tr("Hex color, e.g. #ffffff")
+                        onEditingFinished: value => root.set("textColor", String(value || "").trim() || undefined)
+                    }
+
+                    PreferenceSelect {
+                        label: I18n.tr("Icon color")
+                        model: appearanceGroup.inkColors
+                        currentValue: {
+                            const c = root.entry?.overrides?.iconColor ?? "";
+                            return BarDefaults.isCustomColor(String(c)) ? "custom" : String(c);
+                        }
+                        inputRegionService: PopupInputRegionService
+                        modified: !!(root.entry?.overrides?.iconColor !== undefined)
+                        onSelected: value => {
+                            const v = String(value);
+                            if (v === "")
+                                root.set("iconColor", undefined);
+                            else if (v === "custom")
+                                root.set("iconColor", BarDefaults.isCustomColor(String(root.entry?.overrides?.iconColor ?? "")) ? root.entry.overrides.iconColor : "#ffffff");
+                            else
+                                root.set("iconColor", v);
+                        }
+                        onResetRequested: root.set("iconColor", undefined)
+                    }
+
+                    PreferenceInput {
+                        visible: BarDefaults.isCustomColor(String(root.entry?.overrides?.iconColor ?? ""))
+                        label: I18n.tr("Custom icon color")
+                        placeholderText: "#ffffff"
+                        value: String(root.entry?.overrides?.iconColor ?? "")
+                        validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+                        errorText: I18n.tr("Hex color, e.g. #ffffff")
+                        onEditingFinished: value => root.set("iconColor", String(value || "").trim() || undefined)
+                    }
+
                     PreferenceSlider {
-                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Background opacity")
                         value: Math.round((root.entry?.overrides?.opacity ?? PersonalizationConfig.barAxes.widgetTransparency ?? 1) * 100)
                         valueLabel: root.entry?.overrides?.opacity === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.opacity * 100) + " %"
@@ -289,12 +378,11 @@ Item {
                     }
 
                     PreferenceSlider {
-                        visible: !appearanceGroup.tintedBar
                         label: I18n.tr("Corner radius")
                         value: root.entry?.overrides?.radius ?? -1
                         valueLabel: (root.entry?.overrides?.radius ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.radius) + " px"
                         from: -1
-                        to: 30
+                        to: 32
                         stepSize: 1
                         modified: root.entry?.overrides?.radius !== undefined
                         onMoved: value => root.set("radius", Math.round(value) < 0 ? undefined : Math.round(value))
@@ -302,12 +390,41 @@ Item {
                     }
 
                     PreferenceSlider {
-                        visible: !appearanceGroup.tintedBar
+                        label: I18n.tr("Font size scale")
+                        value: root.entry?.overrides?.fontScale ?? 1.0
+                        valueLabel: root.entry?.overrides?.fontScale === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.fontScale * 100) + " %"
+                        from: 0.5
+                        to: 2.0
+                        stepSize: 0.05
+                        modified: root.entry?.overrides?.fontScale !== undefined
+                        onMoved: value => {
+                            const snapped = Math.round(value * 20) / 20;
+                            root.set("fontScale", Math.abs(snapped - 1.0) < 0.01 ? undefined : snapped);
+                        }
+                        onResetRequested: root.set("fontScale", undefined)
+                    }
+
+                    PreferenceSlider {
+                        label: I18n.tr("Icon size scale")
+                        value: root.entry?.overrides?.iconScale ?? 1.0
+                        valueLabel: root.entry?.overrides?.iconScale === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.iconScale * 100) + " %"
+                        from: 0.5
+                        to: 2.0
+                        stepSize: 0.05
+                        modified: root.entry?.overrides?.iconScale !== undefined
+                        onMoved: value => {
+                            const snapped = Math.round(value * 20) / 20;
+                            root.set("iconScale", Math.abs(snapped - 1.0) < 0.01 ? undefined : snapped);
+                        }
+                        onResetRequested: root.set("iconScale", undefined)
+                    }
+
+                    PreferenceSlider {
                         label: I18n.tr("Padding")
                         value: root.entry?.overrides?.padding ?? -1
                         valueLabel: (root.entry?.overrides?.padding ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.padding) + " px"
                         from: -1
-                        to: 15
+                        to: 24
                         stepSize: 1
                         modified: root.entry?.overrides?.padding !== undefined
                         onMoved: value => root.set("padding", Math.round(value) < 0 ? undefined : Math.round(value))
@@ -315,16 +432,59 @@ Item {
                     }
 
                     PreferenceSlider {
-                        visible: !appearanceGroup.tintedBar
+                        label: I18n.tr("Vertical inset")
+                        value: root.entry?.overrides?.verticalInset ?? -1
+                        valueLabel: (root.entry?.overrides?.verticalInset ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.verticalInset) + " px"
+                        from: -1
+                        to: 12
+                        stepSize: 1
+                        modified: root.entry?.overrides?.verticalInset !== undefined
+                        onMoved: value => root.set("verticalInset", Math.round(value) < 0 ? undefined : Math.round(value))
+                        onResetRequested: root.set("verticalInset", undefined)
+                    }
+
+                    PreferenceSlider {
                         label: I18n.tr("Border width")
                         value: root.entry?.overrides?.borderWidth ?? -1
                         valueLabel: (root.entry?.overrides?.borderWidth ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.borderWidth) + " px"
                         from: -1
-                        to: 4
+                        to: 6
                         stepSize: 1
                         modified: root.entry?.overrides?.borderWidth !== undefined
                         onMoved: value => root.set("borderWidth", Math.round(value) < 0 ? undefined : Math.round(value))
                         onResetRequested: root.set("borderWidth", undefined)
+                    }
+
+                    PreferenceSelect {
+                        visible: (root.entry?.overrides?.borderWidth ?? 0) > 0
+                        label: I18n.tr("Border color")
+                        model: appearanceGroup.styleColors
+                        currentValue: {
+                            const c = root.entry?.overrides?.borderColor ?? "";
+                            return BarDefaults.isCustomColor(String(c)) ? "custom" : String(c);
+                        }
+                        inputRegionService: PopupInputRegionService
+                        modified: !!(root.entry?.overrides?.borderColor !== undefined)
+                        onSelected: value => {
+                            const v = String(value);
+                            if (v === "")
+                                root.set("borderColor", undefined);
+                            else if (v === "custom")
+                                root.set("borderColor", BarDefaults.isCustomColor(String(root.entry?.overrides?.borderColor ?? "")) ? root.entry.overrides.borderColor : "#6750A4");
+                            else
+                                root.set("borderColor", v);
+                        }
+                        onResetRequested: root.set("borderColor", undefined)
+                    }
+
+                    PreferenceInput {
+                        visible: (root.entry?.overrides?.borderWidth ?? 0) > 0 && BarDefaults.isCustomColor(String(root.entry?.overrides?.borderColor ?? ""))
+                        label: I18n.tr("Custom border color")
+                        placeholderText: "#6750A4"
+                        value: String(root.entry?.overrides?.borderColor ?? "")
+                        validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+                        errorText: I18n.tr("Hex color, e.g. #6750A4")
+                        onEditingFinished: value => root.set("borderColor", String(value || "").trim() || undefined)
                     }
                 }
 

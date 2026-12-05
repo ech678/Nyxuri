@@ -42,7 +42,7 @@ Singleton {
             inputs.push({
                 id: config.id,
                 edge: axes.position,
-                reservation: axes.autoHide === true ? 0 : zone
+                reservation: (axes.autoHide === true || axes.nonExclusive === true) ? 0 : zone
             });
         });
         return BarScreenLayout.resolveScreen(inputs, screen.name);

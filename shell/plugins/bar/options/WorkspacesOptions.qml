@@ -147,7 +147,6 @@ ColumnLayout {
     }
 
     PreferenceSlider {
-        last: true
         label: I18n.tr("Shown workspaces")
         value: root.page.value("shown")
         valueLabel: Math.round(root.page.value("shown")) + ""
@@ -155,6 +154,26 @@ ColumnLayout {
         to: 50
         stepSize: 1
         onMoved: value => root.page.set("shown", Math.round(value) === 10 ? undefined : Math.round(value))
+    }
+
+    PreferenceSlider {
+        label: I18n.tr("Pill size")
+        value: root.page.value("pillSize")
+        valueLabel: Math.round(root.page.value("pillSize") * 100) + "%"
+        from: 0.4
+        to: 1.0
+        stepSize: 0.05
+        onMoved: value => {
+            const snapped = Math.round(value * 20) / 20;
+            root.page.set("pillSize", Math.abs(snapped - 0.6) < 0.01 ? undefined : snapped);
+        }
+    }
+
+    PreferenceToggle {
+        last: true
+        text: I18n.tr("Follow focused screen")
+        checked: root.page.value("followFocusedScreen")
+        onToggled: checked => root.page.set("followFocusedScreen", checked || undefined)
     }
 
     PreferenceHeader {

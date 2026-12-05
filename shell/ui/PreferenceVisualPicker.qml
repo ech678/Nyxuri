@@ -173,28 +173,28 @@ ConnectedRect {
                                 }
                             }
 
-                            // Material / Material hug: per-lane tinted pills
+                            // Material / Material hug / Nyxuri default: per-lane tinted pills
                             Row {
-                                visible: barStylePreview.preset === "material" || barStylePreview.preset === "materialHug"
+                                visible: barStylePreview.preset === "material" || barStylePreview.preset === "materialHug" || barStylePreview.preset === "nyxuri"
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.topMargin: barStylePreview.preset === "material" ? 3 : 0
-                                anchors.leftMargin: barStylePreview.preset === "material" ? 3 : 0
-                                anchors.rightMargin: barStylePreview.preset === "material" ? 3 : 0
+                                anchors.topMargin: barStylePreview.preset === "materialHug" ? 0 : 3
+                                anchors.leftMargin: barStylePreview.preset === "materialHug" ? 0 : 3
+                                anchors.rightMargin: barStylePreview.preset === "materialHug" ? 0 : 3
                                 spacing: 4
 
                                 Rectangle {
                                     width: 15
                                     height: 9
-                                    radius: barStylePreview.preset === "material" ? NexusStyle.rounding.full : 0
+                                    radius: barStylePreview.preset === "materialHug" ? 0 : NexusStyle.rounding.full
                                     bottomRightRadius: NexusStyle.rounding.extraSmall
                                     color: barStylePreview.barAccent
                                 }
                                 Rectangle {
                                     width: 14
                                     height: 9
-                                    radius: barStylePreview.preset === "material" ? NexusStyle.rounding.full : 0
+                                    radius: barStylePreview.preset === "materialHug" ? 0 : NexusStyle.rounding.full
                                     bottomLeftRadius: NexusStyle.rounding.extraSmall
                                     bottomRightRadius: NexusStyle.rounding.extraSmall
                                     color: barStylePreview.barSubtle
@@ -202,8 +202,83 @@ ConnectedRect {
                                 Rectangle {
                                     width: 15
                                     height: 9
-                                    radius: barStylePreview.preset === "material" ? NexusStyle.rounding.full : 0
+                                    radius: barStylePreview.preset === "materialHug" ? 0 : NexusStyle.rounding.full
                                     bottomLeftRadius: NexusStyle.rounding.extraSmall
+                                    color: barStylePreview.barAccent
+                                }
+                            }
+
+                            // Noctalia Simple / Floating: clean bar rectangle with separate inner pills
+                            Rectangle {
+                                visible: barStylePreview.preset === "noctaliaSimple" || barStylePreview.preset === "noctaliaFloating"
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.margins: barStylePreview.preset === "noctaliaFloating" ? 3 : 0
+                                height: 10
+                                radius: barStylePreview.preset === "noctaliaFloating" ? NexusStyle.rounding.full : 0
+                                color: barStylePreview.barSubtle
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 4
+
+                                    Rectangle {
+                                        width: 12
+                                        height: 6
+                                        radius: 3
+                                        color: barStylePreview.barAccent
+                                    }
+                                    Rectangle {
+                                        width: 12
+                                        height: 6
+                                        radius: 3
+                                        color: barStylePreview.barAccent
+                                    }
+                                    Rectangle {
+                                        width: 12
+                                        height: 6
+                                        radius: 3
+                                        color: barStylePreview.barAccent
+                                    }
+                                }
+                            }
+
+                            // Noctalia Framed: full 4-edge frame around viewport
+                            Rectangle {
+                                visible: barStylePreview.preset === "noctaliaFramed"
+                                anchors.fill: parent
+                                radius: NexusStyle.rounding.extraSmall
+                                color: "transparent"
+                                border.width: 4
+                                border.color: barStylePreview.barAccent
+                            }
+
+                            // Noctalia Minimal: transparent canvas, clean flat icons/dots
+                            Row {
+                                visible: barStylePreview.preset === "noctaliaMinimal"
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.margins: 5
+                                spacing: 8
+
+                                Rectangle {
+                                    width: 10
+                                    height: 4
+                                    radius: 2
+                                    color: barStylePreview.barAccent
+                                }
+                                Rectangle {
+                                    width: 14
+                                    height: 4
+                                    radius: 2
+                                    color: barStylePreview.barSubtle
+                                }
+                                Rectangle {
+                                    width: 10
+                                    height: 4
+                                    radius: 2
                                     color: barStylePreview.barAccent
                                 }
                             }

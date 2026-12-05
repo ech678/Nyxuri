@@ -16,6 +16,20 @@ ColumnLayout {
 
     PreferenceHeader {
         first: true
+        text: I18n.tr("Power")
+    }
+
+    PreferenceInput {
+        first: true
+        last: true
+        label: I18n.tr("Icon name")
+        placeholderText: "power_settings_new"
+        value: root.page.value("iconName") ?? ""
+        emptyIsValid: true
+        onEditingFinished: value => root.page.set("iconName", String(value || "").trim() || undefined)
+    }
+
+    PreferenceHeader {
         text: I18n.tr("Actions")
     }
 

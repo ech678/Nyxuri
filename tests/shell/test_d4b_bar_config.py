@@ -151,14 +151,17 @@ class DefaultsAxesTest(unittest.TestCase):
         self.assertEqual(axes["showValue"], "false")
 
     def test_tray_battery_media_active_window(self):
-        self.assertEqual(self.axes("tray"), {
-            "tintIcons": "true", "hidePassive": "true", "showItemId": "false",
-        })
-        self.assertEqual(self.axes("battery"), {
-            "showPercent": "true", "showPower": "false",
-            "clickAction": '"none"', "middleClickAction": '"none"',
-            "rightClickAction": '"none"', "clickCommand": "[]",
-        })
+        tray = self.axes("tray")
+        self.assertEqual(tray["tintIcons"], "true")
+        self.assertEqual(tray["hidePassive"], "true")
+        self.assertEqual(tray["showItemId"], "false")
+        battery = self.axes("battery")
+        self.assertEqual(battery["showPercent"], "true")
+        self.assertEqual(battery["showPower"], "false")
+        self.assertEqual(battery["clickAction"], '"none"')
+        self.assertEqual(battery["middleClickAction"], '"none"')
+        self.assertEqual(battery["rightClickAction"], '"none"')
+        self.assertEqual(battery["clickCommand"], "[]")
         media = self.axes("media")
         self.assertEqual(media["minWidth"], "160")
         self.assertEqual(media["maxWidth"], "300")
@@ -308,7 +311,7 @@ class ClickActionsTest(unittest.TestCase):
         assert match
         ids = re.findall(r'"([a-z-]+)"', match.group(1))
         self.assertEqual(ids, ["default", "none", "dashboard", "quicksettings",
-                               "launcher", "overview", "power-menu", "lock", "command"])
+                               "launcher", "settings", "overview", "power-menu", "lock", "command"])
 
     def test_argv_only_never_a_shell_string(self):
         self.assertNotIn('"sh"', self.actions)

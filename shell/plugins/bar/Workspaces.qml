@@ -47,6 +47,9 @@ ButtonMouseArea {
     readonly property bool monochromeIcons: BarWidgetDefaults.option("workspaces", root.widgetEntry, "monochromeIcons")
     readonly property string indicatorStyle: BarWidgetDefaults.option("workspaces", root.widgetEntry, "indicatorStyle")
     readonly property var numberMap: BarWidgetDefaults.workspaceNumberMap(BarWidgetDefaults.option("workspaces", root.widgetEntry, "numberStyle"))
+    readonly property string labelMode: BarWidgetDefaults.option("workspaces", root.widgetEntry, "labelMode")
+    readonly property real pillSize: BarWidgetDefaults.option("workspaces", root.widgetEntry, "pillSize")
+    readonly property bool followFocusedScreen: BarWidgetDefaults.option("workspaces", root.widgetEntry, "followFocusedScreen")
     // State colors (default skin): active = the trailing pill, occupied =
     // the number/dot ink of slots holding windows. "none" renders
     // occupied slots like empty ones.
@@ -64,7 +67,14 @@ ButtonMouseArea {
     }
 
     // ---- Data plane: end4 WorkspaceModel interface, Niri projection ----
-    readonly property string monitorName: root.QsWindow.window?.screen?.name ?? ""
+    readonly property string monitorName: {
+        if (root.followFocusedScreen) {
+            const focusedWs = (CompositorDriver.workspaceList ?? []).find(w => w && w.isFocused);
+            if (focusedWs && focusedWs.output)
+                return String(focusedWs.output);
+        }
+        return root.QsWindow.window?.screen?.name ?? "";
+    }
 
     // Fixed slot budget with group paging: pages stay stable (1-10,
     // 11-20, …) on the budget so the active workspace always lands inside
@@ -523,7 +533,7 @@ ButtonMouseArea {
                     id: iconComponent
                     MaterialSymbol {
                         anchors.centerIn: parent
-                        iconSize: root.workspaceButtonWidth * 0.50
+                        iconSize: root.workspaceButtonWidth * 0.50 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                         color: wsNum.contentColor
                         text: {
                             switch (wsNum.wsId) {
@@ -560,7 +570,7 @@ ButtonMouseArea {
             anchors.centerIn: parent
             StyledText {
                 anchors.centerIn: parent
-                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar) - ((text.length - 1) * (text !== "10") * 2)
+                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry) - ((text.length - 1) * (text !== "10") * 2)
                 color: wsNum.contentColor
                 text: root.numberMap[wsNum.wsId - 1] || wsNum.wsId
             }

@@ -20,7 +20,7 @@
 | L1 设计宪法 | 字号/圆角/间距/色彩角色/动效数值 | **caelestia**（M3 官方数值） | 任何树的原件进库先换血成本页 token |
 | L2 交互语言 | 状态层/ripple/hover 生长/形态 morph | **caelestia 语义**（hover 8%/press 10%）+ **end4 的 bar 密度语法**（26↔54 槽位展开） | iNiR/dux 只借参数（如 150ms 防误触） |
 | L3 组件原子 | 按钮/滑杆/开关/行/卡/弹层/tooltip | **caelestia nexus 套件**为正典（T3 已入，6 域服役） | **同类禁止第二实现**；表面特有类（胶囊/槽位/岛面）除外 |
-| L4 表面骨架 | 窗口/面板/布局壳 | 分表面认亲：bar=end4 · settings=caelestia · launcher=orbit 自研 · 数据壳=iNiR | omarchy=宿主架构（已收口） |
+| L4 表面骨架 | 窗口/面板/布局壳 | 分表面认亲：bar = end4（Nyxuri 经典融合与岛基线）× noctalia-legacy-v4（解耦矩形底布/散装原子部件/NSectionEditor） · settings=caelestia · launcher=orbit 自研 · 数据壳=iNiR | omarchy=宿主架构（已收口） |
 | L5 数据服务 | niri 面/投影 | iNiR + 自研 | 用户不可见，与统一无关 |
 
 ### 抄件四问（任何新组件需求必走）
@@ -85,8 +85,7 @@ extraLargeIncreased 32 · extraExtraLarge 48 · full(=圆形)`。
 
 固定惯例：**面板/弹层/大卡片 = extraLarge(28)**；**按钮圆角 morph：default=large(16)、
 checked=medium(12)、pressed=small(8)**；**圆形元素（头像/开关/滑块手柄/搜索条）= full**。
-列表容器 ConnectedRect：首尾 extraLarge(28)、中间 extraSmall(4)。bar 胶囊
-`fullRadius=height/2` 为 end4 表面特例，保留。
+列表容器 ConnectedRect：首尾 extraLarge(28)、中间 extraSmall(4)。bar 胶囊在经典兼容态默认 `fullRadius=height/2`，在解耦/自由定制模式下由 `0..32px` 全局或逐控件圆角自由裁定，不强制固定为半高圆形。
 
 ## 间距（8 档，两个职责）
 

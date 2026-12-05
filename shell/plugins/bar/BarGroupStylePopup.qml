@@ -177,6 +177,34 @@ PopupWindow {
                 }
 
                 ContentSubsectionLabel {
+                    text: Translation.tr("Text")
+                }
+                ColorSelectionArray {
+                    Layout.leftMargin: 0
+                    Layout.rightMargin: 0
+                    showLabel: false
+                    showTooltip: true
+                    itemSpacing: 2
+                    options: root.colorOptions
+                    currentValue: root.group.style.textColor ?? ""
+                    onSelected: newValue => root.group.setStyle("textColor", newValue)
+                }
+
+                ContentSubsectionLabel {
+                    text: Translation.tr("Icon")
+                }
+                ColorSelectionArray {
+                    Layout.leftMargin: 0
+                    Layout.rightMargin: 0
+                    showLabel: false
+                    showTooltip: true
+                    itemSpacing: 2
+                    options: root.colorOptions
+                    currentValue: root.group.style.iconColor ?? ""
+                    onSelected: newValue => root.group.setStyle("iconColor", newValue)
+                }
+
+                ContentSubsectionLabel {
                     text: Translation.tr("Border")
                 }
                 ColorSelectionArray {
@@ -213,10 +241,40 @@ PopupWindow {
                     textWidth: 90
                     usePercentTooltip: false
                     from: 0
-                    to: 30
+                    to: 32
                     stepSize: 1
                     value: root.group.currentRadius
                     onMoved: root.group.previewStyle("radius", Math.round(value))
+                    onPressedChanged: if (!pressed)
+                        root.group.commitPreview()
+                }
+                ConfigSlider {
+                    Layout.leftMargin: 0
+                    Layout.rightMargin: 0
+                    buttonIcon: "format_size"
+                    text: Translation.tr("Font size")
+                    textWidth: 90
+                    usePercentTooltip: true
+                    from: 50
+                    to: 200
+                    stepSize: 5
+                    value: Math.round((root.group.style.fontScale ?? 1.0) * 100)
+                    onMoved: root.group.previewStyle("fontScale", Math.round(value) / 100)
+                    onPressedChanged: if (!pressed)
+                        root.group.commitPreview()
+                }
+                ConfigSlider {
+                    Layout.leftMargin: 0
+                    Layout.rightMargin: 0
+                    buttonIcon: "apps"
+                    text: Translation.tr("Icon size")
+                    textWidth: 90
+                    usePercentTooltip: true
+                    from: 50
+                    to: 200
+                    stepSize: 5
+                    value: Math.round((root.group.style.iconScale ?? 1.0) * 100)
+                    onMoved: root.group.previewStyle("iconScale", Math.round(value) / 100)
                     onPressedChanged: if (!pressed)
                         root.group.commitPreview()
                 }
@@ -228,7 +286,7 @@ PopupWindow {
                     textWidth: 90
                     usePercentTooltip: false
                     from: 0
-                    to: 15
+                    to: 24
                     stepSize: 1
                     value: root.group.padding
                     onMoved: root.group.previewStyle("padding", Math.round(value))
@@ -243,7 +301,7 @@ PopupWindow {
                     textWidth: 90
                     usePercentTooltip: false
                     from: 0
-                    to: 4
+                    to: 6
                     stepSize: 1
                     value: root.group.currentBorderWidth
                     onMoved: root.group.previewStyle("borderWidth", Math.round(value))

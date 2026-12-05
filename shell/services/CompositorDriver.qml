@@ -89,6 +89,14 @@ Singleton {
         return NiriDriver.focusWorkspaceDown();
     }
 
+    function scrollWorkspaceContent(direction) {
+        return NiriDriver.scrollWorkspaceContent(direction);
+    }
+
+    function switchKeyboardLayout() {
+        return NiriDriver.switchKeyboardLayout();
+    }
+
     function focusWindow(windowId) {
         return NiriDriver.focusWindow(windowId);
     }

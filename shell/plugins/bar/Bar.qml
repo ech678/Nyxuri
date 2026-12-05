@@ -361,7 +361,9 @@ Scope {
                                     // The margins and the reserved exclusive zone share one pure
                                     // implementation (commons/BarGeometry.js) with the probe.
                                     readonly property var windowMargins: {
-                                        const own = BarGeometry.margins(barRoot.edge, barRoot.vertical, barRoot.edgeMargin, barRoot.sideMarginPx, barRoot.autoHideEnabled, barRoot.deadPixel);
+                                        const em = barRoot.styleContext.isFramed ? 0 : barRoot.edgeMargin;
+                                        const sm = barRoot.styleContext.isFramed ? 0 : barRoot.sideMarginPx;
+                                        const own = BarGeometry.margins(barRoot.edge, barRoot.vertical, em, sm, barRoot.autoHideEnabled, barRoot.deadPixel);
                                         return {
                                             top: own.top + barRoot.tuckMargins.top,
                                             bottom: own.bottom + barRoot.tuckMargins.bottom,
@@ -369,7 +371,8 @@ Scope {
                                             right: own.right + barRoot.tuckMargins.right
                                         };
                                     }
-                                    readonly property real shownExclusiveZone: BarGeometry.exclusiveZone(barRoot.vertical, barRoot.axes.barThickness, barRoot.axes.verticalThickness, barRoot.styleContext.boostExtra, barRoot.innerMargin)
+                                    readonly property real bleedPx: (barRoot.axes.bleedInset === true && !barRoot.autoHideEnabled && barRoot.axes.nonExclusive !== true) ? (1.0 / Math.max(1, barRoot.screen?.devicePixelRatio ?? 1)) : 0
+                                    readonly property real shownExclusiveZone: Math.max(0, BarGeometry.exclusiveZone(barRoot.vertical, barRoot.axes.barThickness, barRoot.axes.verticalThickness, barRoot.styleContext.boostExtra, barRoot.innerMargin) - barRoot.bleedPx)
                                     // The content is instantiated exactly once, by the active
                                     // orientation branch (B8.6: a second copy stole islandHost and
                                     // doubled every service consumer).
@@ -391,7 +394,31 @@ Scope {
                                     property bool controlPanelHold: false
                                     property bool styleEditorHold: false
                                     readonly property bool interactionHold: contextMenuHold || leftSidebarHold || rightSidebarHold || mediaControlsHold || controlPanelHold || styleEditorHold
-                                    readonly property bool pointerShow: !overviewOwnsEdge && hoverRegion.containsMouse && !barRoot.gapEnterSuppressed
+                                    readonly property int showDelayMs: Math.max(0, barRoot.axes.autoShowDelay ?? 0)
+                                    property bool pointerRevealReady: false
+                                    readonly property bool rawPointerHover: !overviewOwnsEdge && hoverRegion.containsMouse && !barRoot.gapEnterSuppressed
+                                    onRawPointerHoverChanged: {
+                                        if (!barRoot.rawPointerHover) {
+                                            showDelayTimer.stop();
+                                            barRoot.pointerRevealReady = false;
+                                        } else if (!barRoot.autoHideEnabled || barRoot.showDelayMs <= 0 || barRoot.hideHold) {
+                                            showDelayTimer.stop();
+                                            barRoot.pointerRevealReady = true;
+                                        } else {
+                                            showDelayTimer.restart();
+                                        }
+                                    }
+                                    Timer {
+                                        id: showDelayTimer
+                                        interval: Math.max(1, barRoot.showDelayMs)
+                                        repeat: false
+                                        onTriggered: {
+                                            if (barRoot.rawPointerHover)
+                                                barRoot.pointerRevealReady = true;
+                                        }
+                                    }
+                                    readonly property bool pointerShow: barRoot.pointerRevealReady && barRoot.rawPointerHover
+                                    readonly property bool hideForOverview: barRoot.axes.hideOnOverview === true && barRoot.overviewOwnsEdge
                                     property bool mustShow: pointerShow || superShow || interactionHold || peekShow
                                     property bool reservationActive: false
                                     onMustShowChanged: {
@@ -463,7 +490,8 @@ Scope {
                                     }
 
                                     exclusionMode: ExclusionMode.Ignore
-                                    exclusiveZone: !autoHideEnabled ? shownExclusiveZone : (pushWindowsWhenShown && reservationActive ? shownExclusiveZone : 0)
+                                    exclusiveZone: barRoot.axes.nonExclusive === true ? 0 : (!autoHideEnabled ? shownExclusiveZone : (pushWindowsWhenShown && reservationActive ? shownExclusiveZone : 0))
+                                    readonly property real shadowPad: (barRoot.styleContext.shadowEnabled && !barRoot.styleContext.isFramed) ? 14 : 0
                                     WlrLayershell.namespace: "nyxuri-shell-bar"
                                     // Upstream raised the bar to Overlay only while a Hyprland
                                     // special workspace sat over a fullscreen window. Niri has no
@@ -473,8 +501,8 @@ Scope {
                                     // bar to Overlay so the reveal channel stays alive above a
                                     // fullscreen toplevel (default off keeps the Top layer).
                                     WlrLayershell.layer: barRoot.fullscreenAutoHide ? WlrLayer.Overlay : WlrLayer.Top
-                                    implicitHeight: barRoot.vertical ? 0 : (barRoot.thickness + barRoot.shellRadius)
-                                    implicitWidth: barRoot.vertical ? (barRoot.thickness + barRoot.shellRadius) : 0
+                                    implicitHeight: barRoot.vertical ? 0 : (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad))
+                                    implicitWidth: barRoot.vertical ? (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad)) : 0
                                     // When Overlay-layer, bar shares a layer with the screen-corner click zones (ScreenCorners.qml)
                                     // and same-layer overlap is resolved by stacking, not layer priority - bar was winning and
                                     // swallowing the tiny corner-open hit rects. Carve them out of the bar's own mask so clicks
@@ -490,23 +518,23 @@ Scope {
                                         // below — dux section masking lineage. The edge strip
                                         // stays so a hidden bar can still be revealed.
                                         Region {
-                                            item: barRoot.clickThroughEnabled ? null : hoverMaskRegion
+                                            item: barRoot.hideForOverview ? null : (barRoot.clickThroughEnabled ? null : hoverMaskRegion)
                                         }
                                         Region {
-                                            item: barRoot.clickThroughEnabled ? barRoot.laneMaskLeft : null
+                                            item: barRoot.hideForOverview ? null : (barRoot.clickThroughEnabled ? barRoot.laneMaskLeft : null)
                                         }
                                         Region {
-                                            item: barRoot.clickThroughEnabled ? barRoot.laneMaskMiddle : null
+                                            item: barRoot.hideForOverview ? null : (barRoot.clickThroughEnabled ? barRoot.laneMaskMiddle : null)
                                         }
                                         Region {
-                                            item: barRoot.clickThroughEnabled ? barRoot.laneMaskRight : null
+                                            item: barRoot.hideForOverview ? null : (barRoot.clickThroughEnabled ? barRoot.laneMaskRight : null)
                                         }
                                         // Keep a fixed screen-edge hit strip while barContent is
                                         // translated off-screen. Anchoring the only hit region to
                                         // the moving bar made M3 hide correctly but unable to reveal
                                         // reliably on some layer-shell/compositor combinations.
                                         Region {
-                                            item: autoHideEdgeRegion
+                                            item: barRoot.hideForOverview ? null : autoHideEdgeRegion
                                         }
                                         Region {
                                             intersection: Intersection.Subtract
@@ -658,6 +686,7 @@ Scope {
 
                                     MouseArea {
                                         id: hoverRegion
+                                        visible: !barRoot.hideForOverview
                                         hoverEnabled: true
                                         anchors {
                                             fill: parent
@@ -851,8 +880,22 @@ Scope {
                                         targetWindow: barRoot
                                         backgroundItem: barRoot.barContent?.blurPrimaryItem ?? null
                                         additionalBackgroundItems: barRoot.barContent?.blurAdditionalItems ?? []
-                                        blurEnabled: (barRoot.axes.blurEnabled !== false) && (barRoot.barVisualOpacity > 0) && (barRoot.styleContext.showBackplateFill || barRoot.styleContext.showCenterPill || barRoot.styleContext.lanePill)
+                                        blurEnabled: !barRoot.hideForOverview && (barRoot.axes.blurEnabled !== false) && (barRoot.barVisualOpacity > 0) && (barRoot.styleContext.showBackplateFill || barRoot.styleContext.showCenterPill || barRoot.styleContext.lanePill)
                                         radius: barRoot.styleContext.isFloating ? PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.windowRounding, barRoot.axes) : 0
+                                    }
+
+                                    Loader {
+                                        active: barRoot.styleContext.isFramed
+                                        sourceComponent: BarFrameOverlay {
+                                            screen: barRoot.screen
+                                            axes: barRoot.axes
+                                            barThickness: barRoot.thickness
+                                            frameColor: barRoot.resolvedSurfaceColor
+                                            frameOpacity: barRoot.barVisualOpacity
+                                            reserveEdges: !barRoot.autoHideEnabled && barRoot.axes.nonExclusive !== true
+                                            bleedInset: barRoot.axes.bleedInset === true
+                                            hiddenForOverview: barRoot.hideForOverview
+                                        }
                                     }
                                 }
                             }

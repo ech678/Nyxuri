@@ -1897,8 +1897,8 @@ d4f_ok = bool(
 d4g_catalog = json.loads(d4g_catalog_state) if d4g_catalog_state.strip() else {}
 _d4g_rows = d4g_catalog.get("rows", {})
 d4g_ok = bool(
-    d4g_catalog.get("count") == 17
-    and d4g_catalog.get("capable") == 17
+    d4g_catalog.get("count") == 39
+    and d4g_catalog.get("capable") == 39
     and d4g_catalog.get("vocabularyClosed") is True
     and d4g_catalog.get("auditVerdict") is True
     and all(row.get("mode") in ("stack", "rotate", "iconPopup") for row in _d4g_rows.values() if row.get("vertical") is True)

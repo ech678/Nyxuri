@@ -17,15 +17,20 @@ BarWidgetSwitcher {
     // resolve through it, never the settings-facing views.
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
+    readonly property bool showTime: BarWidgetDefaults.option("clock", root.widgetEntry, "showTime")
+    readonly property string timeFormat: BarWidgetDefaults.option("clock", root.widgetEntry, "timeFormat")
     readonly property bool showDate: BarWidgetDefaults.option("clock", root.widgetEntry, "showDate")
     readonly property string dateFormat: BarWidgetDefaults.option("clock", root.widgetEntry, "dateFormat")
+    readonly property string customFont: BarWidgetDefaults.option("clock", root.widgetEntry, "customFont")
+    readonly property bool usePrimaryColor: BarWidgetDefaults.option("clock", root.widgetEntry, "usePrimaryColor")
     readonly property string longDate: root.dateFormat !== "" ? Qt.formatDateTime(root.today, root.dateFormat) : Qt.formatDateTime(root.today, "dddd, dd/MM")
     property var today: new Date()
-    readonly property string dateTimeString: DateTime.time
-    readonly property string _timeFontFamily: Config.options?.bar?.m3?.clock?.timeFontFamily ?? ""
+    readonly property string dateTimeString: root.timeFormat !== "" ? Qt.formatDateTime(root.today, root.timeFormat) : (DateTime.time ?? "")
+    readonly property string _timeFontFamily: root.customFont.length > 0 ? root.customFont : (Config.options?.bar?.m3?.clock?.timeFontFamily ?? "")
     readonly property int _timePixelSize: Config.options?.bar?.m3?.clock?.timePixelSize ?? 0
-    readonly property string _dateFontFamily: Config.options?.bar?.m3?.clock?.dateFontFamily ?? ""
+    readonly property string _dateFontFamily: root.customFont.length > 0 ? root.customFont : (Config.options?.bar?.m3?.clock?.dateFontFamily ?? "")
     readonly property int _datePixelSize: Config.options?.bar?.m3?.clock?.datePixelSize ?? 0
+    readonly property color effectiveContentColor: root.contentColorOverridden ? root.contentColor : (root.usePrimaryColor ? Appearance.colors.colPrimary : root.contentColor)
 
     Timer {
         id: clockTicker
@@ -53,7 +58,8 @@ BarWidgetSwitcher {
     readonly property string railAmPm: root.railTimeParts.find(part => /^(am|pm)$/i.test(part)) ?? ""
     readonly property string railHour: root.railTimeParts[0] ?? ""
     readonly property string railMinute: root.railTimeParts[1] ?? ""
-    readonly property real railBaseSize: NexusStyle.font.titleLarge * BarScale.fontFor(root.widgetBar)
+    readonly property real customRadius: root.widgetEntry && root.widgetEntry.overrides && root.widgetEntry.overrides.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : -1
+    readonly property real railBaseSize: NexusStyle.font.titleLarge * BarScale.fontFor(root.widgetBar, root.widgetEntry)
     readonly property real railAvailableWidth: PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) - 8
 
     function railFitScale(hourWidth, minuteWidth) {
@@ -190,21 +196,22 @@ BarWidgetSwitcher {
             StyledText {
                 visible: root.showDate
                 font.family: root._dateFontFamily.length > 0 ? root._dateFontFamily : Appearance.font.main
-                font.pixelSize: root._datePixelSize > 0 ? root._datePixelSize : NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
-                color: root.contentColor
+                font.pixelSize: root._datePixelSize > 0 ? root._datePixelSize * BarScale.fontFor(root.widgetBar, root.widgetEntry) : NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                color: root.effectiveContentColor
                 text: root.longDate
             }
             StyledText {
-                visible: root.showDate
-                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
-                color: root.contentColor
+                visible: root.showDate && root.showTime
+                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                color: root.effectiveContentColor
                 text: "•"
             }
             StyledText {
+                visible: root.showTime
                 font.family: root._timeFontFamily.length > 0 ? root._timeFontFamily : Appearance.font.main
-                font.pixelSize: root._timePixelSize > 0 ? root._timePixelSize : NexusStyle.font.bodyLarge * BarScale.fontFor(root.widgetBar)
-                color: root.contentColor
-                text: DateTime.time ?? ""
+                font.pixelSize: root._timePixelSize > 0 ? root._timePixelSize * BarScale.fontFor(root.widgetBar, root.widgetEntry) : NexusStyle.font.bodyLarge * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                color: root.effectiveContentColor
+                text: root.dateTimeString
                 font.letterSpacing: -0.4
                 font.features: {
                     "tnum": 1
@@ -218,15 +225,15 @@ BarWidgetSwitcher {
             id: pill
             spacing: 4
 
-            property var timeParts: DateTime.time.split(/[: ]/)
+            property var timeParts: root.dateTimeString.split(/[: ]/)
             property string ampm: timeParts.find(part => /^(am|pm)$/i.test(part)) ?? ""
             property string time: timeParts.filter(part => !/^(am|pm)$/i.test(part)).join(":")
 
             StyledText {
                 visible: root.showDate
                 font.family: root._dateFontFamily.length > 0 ? root._dateFontFamily : Appearance.font.main
-                font.pixelSize: root._datePixelSize > 0 ? root._datePixelSize : NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
-                color: M3Palette.pillInk("clockWidget")
+                font.pixelSize: root._datePixelSize > 0 ? root._datePixelSize * BarScale.fontFor(root.widgetBar, root.widgetEntry) : NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                color: root.contentColorOverridden ? root.contentColor : M3Palette.pillInk("clockWidget")
                 // The per-instance long form (dateFormat axis) keeps the
                 // stacked-pill row identical across clock skins.
                 text: root.longDate
@@ -235,17 +242,18 @@ BarWidgetSwitcher {
             }
 
             Rectangle {
+                visible: root.showTime
                 implicitWidth: timeText.implicitWidth + 16
                 implicitHeight: Math.max(24, timeText.implicitHeight + 6)
-                radius: Appearance.rounding.full
-                color: M3Palette.primary
+                radius: root.customRadius >= 0 ? root.customRadius : Appearance.rounding.full
+                color: root.widgetEntry?.overrides?.color !== undefined && root.widgetEntry.overrides.color !== "" ? root.contentColor : M3Palette.primary
 
                 StyledText {
                     id: timeText
                     anchors.centerIn: parent
                     font.family: root._timeFontFamily.length > 0 ? root._timeFontFamily : Appearance.font.main
-                    font.pixelSize: root._timePixelSize > 0 ? root._timePixelSize : NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
-                    color: M3Palette.primaryForeground
+                    font.pixelSize: root._timePixelSize > 0 ? root._timePixelSize * BarScale.fontFor(root.widgetBar, root.widgetEntry) : NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                    color: root.contentColorOverridden && root.widgetEntry?.overrides?.color === undefined ? root.contentColor : M3Palette.primaryForeground
                     font.weight: Font.Bold
                     text: pill.time
                     font.features: {

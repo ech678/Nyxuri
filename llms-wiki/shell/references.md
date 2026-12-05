@@ -58,3 +58,18 @@ Bar 资源控件的补齐版本为 `pctrade/end4-pC` 提交 `b881970bfc25ff92b0f
   `quickshell/Modules/DBar/WidgetModel.js`（lane 字符串/对象混排 `normalize()` + `componentNames` 注册表）、
   `OverflowLayout.js`/`SegmentRoles.js`/`DensityPresets.js`（D4c/D4d/D4e 来源件）。
 - **不搬清单**（ROADMAP D4 头注）：Go 后端、matugen 全量联动、插件市场与 lock、Frame、哥特切角、多合成器修补层。
+
+## 7. Bar 极度解耦与风格化参考：Noctalia (`noctalia-legacy-v4`)
+- **上游来源**：[noctalia-dev/noctalia](https://github.com/noctalia-dev/noctalia/tree/legacy-v4)（`legacy-v4` 分支，MIT）
+- **基准提交**：`f6c7c01bb`（2026-12-05，本地 worktree 检出钉住）
+- **本地位置**：仓库根 `references/noctalia-legacy-v4/`（由 `references/noctalia` 的 `origin/legacy-v4` 创建 worktree，`.gitignore` 排除）；检索用 `rg --no-ignore references/noctalia-legacy-v4`。
+- **重现命令**：
+  ```bash
+  git -C references/noctalia fetch origin legacy-v4
+  git -C references/noctalia worktree add ../noctalia-legacy-v4 origin/legacy-v4
+  ```
+- **参考与复用内容**（ROADMAP `Bar 重整`）：
+  - `Commons/Style.qml` + `Modules/Panels/Settings/Tabs/Bar/AppearanceSubTab.qml`（零预设卡片墙的正交造型系统：`barType` Simple/Floating/Framed、`density` `mini..spacious` 派生尺寸、`fontScale`/`widgetSpacing`/`contentPadding`/`showCapsule`/`capsuleColor`/`showOutline`）；
+  - `Modules/MainScreen/Backgrounds/ShapeCornerHelper.qml` + `BarBackground.qml`（4 态拐角与 `OddEvenFill` 全屏相框挖空）、`BarExclusionZone.qml`（排他区与 1px 渗色）；
+  - `Modules/Bar/Bar.qml` + `Modules/Bar/Extras/BarWidgetLoader.qml` + `BarPillHorizontal.qml` + `BarPillVertical.qml`（纯矩形底布 + 无 `BarGroup` 胶水融合的平等自绘原子部件模型与双向 hover 胶囊）；
+  - `Modules/Bar/Widgets/*` + `Modules/Panels/Settings/Bar/WidgetSettings/*` + `BarWidgetSettingsDialog.qml` + `Modules/Panels/Settings/Tabs/Bar/WidgetsSubTab.qml` + `Widgets/NSectionEditor.qml`（纵向堆叠 Left/Center/Right 三区 × 区内 3 列圆角矩形控件筹码、跨区拖放与弹窗编辑；沿用 Nexus 原件换血，不搬 `N*` 基础控件与 `MainScreen` 单窗合并架构）。

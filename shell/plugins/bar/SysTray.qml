@@ -24,6 +24,9 @@ Item {
     readonly property bool tintIcons: BarWidgetDefaults.option("tray", root.widgetEntry, "tintIcons")
     readonly property bool showItemId: BarWidgetDefaults.option("tray", root.widgetEntry, "showItemId")
     readonly property bool hidePassive: BarWidgetDefaults.option("tray", root.widgetEntry, "hidePassive")
+    readonly property bool chevronEnabled: BarWidgetDefaults.option("tray", root.widgetEntry, "chevronEnabled")
+    readonly property real iconSizeScale: BarWidgetDefaults.option("tray", root.widgetEntry, "iconSizeScale")
+    property bool drawerExpanded: true
 
     visible: SystemTray.items.values.length > 0
     implicitWidth: vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : (isMaterial ? pill.implicitWidth - 4 : gridLayout.implicitWidth)
@@ -108,6 +111,23 @@ Item {
         columnSpacing: -6
 
         RippleButton {
+            id: chevronDrawerButton
+            visible: root.chevronEnabled && root.pinnedItems.length > 0
+            toggled: root.drawerExpanded
+            downAction: () => root.drawerExpanded = !root.drawerExpanded
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+            background.implicitWidth: 20
+            background.implicitHeight: 20
+            background.anchors.centerIn: this
+            contentItem: MaterialSymbol {
+                anchors.centerIn: parent
+                iconSize: NexusStyle.icon.small * BarScale.iconFor(root.widgetBar)
+                text: root.vertical ? (root.drawerExpanded ? "expand_less" : "expand_more") : (root.drawerExpanded ? "chevron_right" : "chevron_left")
+                color: root.isMaterial ? M3Palette.pillInk("sysTray") : Appearance.colors.colOnLayer2
+            }
+        }
+
+        RippleButton {
             id: trayOverflowButton
             visible: root.showOverflowMenu && root.unpinnedItems.length > 0
             toggled: root.trayOverflowOpen
@@ -169,7 +189,7 @@ Item {
 
         Repeater {
             model: ScriptModel {
-                values: root.pinnedItems
+                values: (!root.chevronEnabled || root.drawerExpanded) ? root.pinnedItems : []
             }
             delegate: SysTrayItem {
                 required property SystemTrayItem modelData
@@ -177,6 +197,7 @@ Item {
                 widgetBar: root.widgetBar
                 tintIcon: root.tintIcons
                 showItemId: root.showItemId
+                scale: root.iconSizeScale
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
                 Layout.fillHeight: !root.vertical
                 Layout.fillWidth: root.vertical

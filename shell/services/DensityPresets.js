@@ -6,17 +6,17 @@
 // (barThickness, verticalThickness, innerPadding, widgetPadding, spacing,
 // iconScale), with "comfortable" matching the shipped defaults 1:1.
 
-var LEVELS = ["spacious", "comfortable", "compact", "dense"];
+var LEVELS = ["spacious", "comfortable", "compact", "dense", "mini"];
 
 // Indexed in LEVELS order.
 var PRESETS = {
     bar: {
-        barThickness: [42, 36, 32, 28],
-        verticalThickness: [42, 36, 32, 28],
-        innerPadding: [10, -1, 4, 2],
-        widgetPadding: [8, -1, 4, 2],
-        spacing: [6, -1, 2, 0],
-        iconScale: [1.15, 1.0, 0.9, 0.85]
+        barThickness: [42, 36, 32, 28, 24],
+        verticalThickness: [42, 36, 32, 28, 24],
+        innerPadding: [10, -1, 4, 2, 2],
+        widgetPadding: [8, -1, 4, 2, 2],
+        spacing: [6, -1, 2, 0, 0],
+        iconScale: [1.15, 1.0, 0.9, 0.85, 0.78]
     }
 };
 

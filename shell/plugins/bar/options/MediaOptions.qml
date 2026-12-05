@@ -56,6 +56,24 @@ ColumnLayout {
         onToggled: checked => root.page.set("showAlbumArt", checked === true ? undefined : checked)
     }
 
+    PreferenceToggle {
+        text: I18n.tr("Show playback controls")
+        checked: root.page.value("showControls")
+        onToggled: checked => root.page.set("showControls", checked === true ? undefined : checked)
+    }
+
+    PreferenceToggle {
+        text: I18n.tr("Compact mode")
+        checked: root.page.value("compactMode")
+        onToggled: checked => root.page.set("compactMode", checked || undefined)
+    }
+
+    PreferenceToggle {
+        text: I18n.tr("Show visualizer behind pill")
+        checked: root.page.value("showVisualizer")
+        onToggled: checked => root.page.set("showVisualizer", checked || undefined)
+    }
+
     PreferenceSlider {
         label: I18n.tr("Minimum width")
         value: root.page.value("minWidth")

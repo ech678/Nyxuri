@@ -63,13 +63,19 @@ Item {
                     break;
                 }
             }
-            if (!matched) {
-                targetZone = "";
-                targetIndex = -1;
+            if (matched) {
+                targetZone = matched.zone;
+                targetIndex = matched.insertionIndexFromOverlay(root, pointerY);
                 return;
             }
-            targetZone = matched.zone;
-            targetIndex = matched.insertionIndexFromOverlay(root, pointerY);
+            const gridHit = sectionGrid.dropTargetAt(root, pointerX, pointerY);
+            if (gridHit) {
+                targetZone = gridHit.zone;
+                targetIndex = gridHit.index;
+                return;
+            }
+            targetZone = "";
+            targetIndex = -1;
         }
 
         function finishDrag(): void {
@@ -139,6 +145,16 @@ Item {
                 target: componentsHint
                 anchorId: "bar.modules.components"
             }
+        }
+
+        BarSectionGrid {
+            id: sectionGrid
+
+            Layout.fillWidth: true
+            widgetCatalog: widgetCatalog
+            dragCoordinator: listDrag
+            onAddRequested: zone => root.openPickerFor(zone)
+            onConfigureRequested: uid => root.widgetEditorRequested(uid)
         }
 
         BarLaneSection {

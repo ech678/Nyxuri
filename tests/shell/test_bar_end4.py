@@ -96,9 +96,9 @@ class BarEnd4ContractTest(unittest.TestCase):
         # B9.3: the island is a layout member, not a second config gate.
         self.assertNotIn("PersonalizationConfig.islandEnabled", content)
         self.assertNotIn('filtered.filter(name => name !== "island")', content)
-        # Only the active style branch instantiates widgets.
-        self.assertIn("active: root.isMaterial", content)
-        self.assertIn("active: !root.isMaterial", content)
+        # Single-tree lane host (D4i): one active Loader per widget, no twin-branch duplication.
+        self.assertIn("active: true", content)
+        self.assertNotIn("leftMaterialGroups", content)
 
     def test_material_helper_is_the_single_source(self):
         # D4f: BarStyle.js is the single pure style resolver for plugins/bar/;
@@ -440,9 +440,9 @@ class VerticalAndMarginContractTest(unittest.TestCase):
         # old rail-only island drop is retired (end4 behaviour gone).
         self.assertNotIn('entry.widgetId !== "island"', content)
         self.assertNotIn("if (root.vertical)", content)
-        # Only the active capsule branch instantiates widgets.
-        self.assertIn("active: root.isMaterial", content)
-        self.assertIn("active: !root.isMaterial", content)
+        # Single-tree lane host (D4i): one active Loader per widget, no twin-branch duplication.
+        self.assertIn("active: true", content)
+        self.assertNotIn("rightMaterialGroups", content)
 
     def test_vertical_thickness_and_outer_margins_are_real_settings(self):
         config = read_services_file("PersonalizationConfig.qml")

@@ -241,8 +241,8 @@ class ScrollZonesTest(unittest.TestCase):
 
     def test_actions_reuse_the_start_end_axis_pair(self):
         # No new keys: the rail halves keep the start/end actions.
-        self.assertIn("onScrollDown: root.performScrollAction(root.leftAction, false)", self.content)
-        self.assertIn("onScrollDown: root.performScrollAction(root.rightAction, false)", self.content)
+        self.assertIn("onScrollDown: root.performScrollAction(root.leftAction, root.reverseScroll)", self.content)
+        self.assertIn("onScrollDown: root.performScrollAction(root.rightAction, root.reverseScroll)", self.content)
 
     def test_hints_get_seam_sides_on_the_rail(self):
         self.assertIn('side: root.vertical ? "top" : "left"', self.content)
@@ -275,9 +275,8 @@ class SettingsPageTest(unittest.TestCase):
             self.assertIn(f'icon: "{icon}"', self.appearance, icon)
 
     def test_follow_up_rows_gated_on_active_mode(self):
-        # The default view gains no rows: delay/strict keep their gate, and
-        # the three D4h rows only show while the mode is active.
-        self.assertEqual(self.appearance.count('visible: root.autoHideMode !== "off"'), 5)
+        # The default view gains no rows: delay/showDelay/strict + D4h rows only show while mode is active.
+        self.assertEqual(self.appearance.count('visible: root.autoHideMode !== "off"'), 6)
 
     def test_new_rows_wire_the_named_setters(self):
         for text, setter in NEW_ROWS.items():

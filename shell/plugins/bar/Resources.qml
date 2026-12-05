@@ -23,6 +23,12 @@ BarWidgetSwitcherArea {
     readonly property bool showSwap: BarWidgetDefaults.option("systemMonitor", root.widgetEntry, "swap")
     readonly property string iconStyle: BarWidgetDefaults.option("systemMonitor", root.widgetEntry, "iconStyle")
     readonly property bool showValue: BarWidgetDefaults.option("systemMonitor", root.widgetEntry, "showValue")
+    readonly property bool useMonospaceFont: BarWidgetDefaults.option("systemMonitor", root.widgetEntry, "useMonospaceFont")
+    readonly property bool compactMode: BarWidgetDefaults.option("systemMonitor", root.widgetEntry, "compactMode")
+    property color iconColor: Appearance.colors.colOnSecondaryContainer
+    property bool iconColorOverridden: false
+    readonly property real entryFontScale: BarScale.fontFor(root.widgetBar, root.widgetEntry)
+    readonly property real entryIconScale: BarScale.iconFor(root.widgetBar, root.widgetEntry)
 
     readonly property var cpuSnapshot: SystemMonitorService.cpu || ({})
     readonly property var memorySnapshot: SystemMonitorService.memory || ({})
@@ -69,6 +75,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "memory"
@@ -80,6 +90,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "planner_review"
@@ -92,6 +106,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "thermostat"
@@ -103,6 +121,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "hard_drive"
@@ -114,6 +136,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "swap_horiz"
@@ -132,6 +158,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "memory"
@@ -143,6 +173,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "planner_review"
@@ -155,6 +189,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "thermostat"
@@ -166,6 +204,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "hard_drive"
@@ -177,6 +219,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 iconName: "swap_horiz"
@@ -195,6 +241,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -208,6 +258,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -221,6 +275,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -233,6 +291,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -245,6 +307,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -264,6 +330,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -277,6 +347,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -290,6 +364,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -302,6 +380,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter
@@ -314,6 +396,10 @@ BarWidgetSwitcherArea {
             Resource {
                 contentColor: root.contentColor
                 contentColorOverridden: root.contentColorOverridden
+                iconColor: root.iconColor
+                iconColorOverridden: root.iconColorOverridden
+                fontScale: root.entryFontScale
+                iconScale: root.entryIconScale
                 iconStyle: root.iconStyle
                 showValue: root.showValue
                 Layout.alignment: Qt.AlignHCenter

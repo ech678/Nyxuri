@@ -9,22 +9,13 @@
 
 - `plugins/bar/` 是一个单元（`shell.bar`），五种几何插槽里的 `edge`；岛不再是独立单元，
   而是中段布局部件 `componentId: "island"`，设置随 bar 页的 `bar.island` 子页。
-- `Bar.qml`：窗口壳（layer/exclusive/autohide/屏幕角/bar/island IPC）。
-- `BarContent.qml`：唯一的分发点。三段 lane（left/middle/right）× 两套外观分支
-  （material / plain）；部件通过 `getWidgetUrl()` 装载，隐藏分支的 Loader `active:false`。
-- `BarGroup.qml`：分组胶囊（圆角 start/mid/end、`paintBackground`、`segmented`、
-  `groupColor`、右键样式弹层、`contentColor` 注入）。
-- `DynamicIsland.qml` + `Di*.qml`：岛本体与 Notif/Battery/OSD/Media/Session 面；
-  `island/` 下是路由页面与横排时钟编辑器。
-- 部件池：`Workspaces`（iNiR 剪裁）、`Media`、`SysTray*`、`UtilButtons*`、
-  `Resources*`、`ClockWidget*`、`BatteryIndicator`、`SystemIcons`、`LauncherButton`、
-  `PowerButton`、`ActiveWindow`（end4 重抄）、`Divisor`。
-- 设置：`GeneralBarPage.qml` 是瘦组合根——Appearance/Modules 两 tab（`StyledButtonGroup`
-  页内切换，`barTab` 状态）+ 页尾 island 入口 + `bar.island` 路由子页；内容在
-  `BarAppearanceSection.qml`（Layout/Screens/Style，壳子属性）、
-  `BarComponentsCard.qml`（三 lane + 快捷设置拖拽卡，字段 alias 暴露）、
-  `BarModulesSection.qml`（wrapper：注入两个 `LayoutDragCoordinator` + workspaces/
-  utility/resources/tray 组）。锚点 `bar.appearance.*` / `bar.modules.*` 按归属
+- `Bar.qml`：窗口壳（layer/exclusive/nonExclusive/autohide/delay/overview/屏框 `BarFrameOverlay` 按需装载/bar/island IPC）。
+- `BarContent.qml`：唯一单树分发点。三段 lane（left/middle/right 各 1 组 `Repeater`），通过 `BarStyle` 与 `BarDefaults` 原子轴按需叠加底布/段胶囊/阴影，并承载空白区滚轮（含 Niri `"content"` 列滚动）与中/右键动作；部件通过 `BarWidgetFiles.fileFor()` 装载。
+- `BarGroup.qml`：控件外框与样式注入槽——兼容 **Nyxuri 经典态**（`SegmentRoles` 首中尾融合与 `M3Palette`）及 **Noctalia 式完全解耦态**（零胶水融合，任何控件无论 Bar 是否开启全局胶囊，皆可单独覆盖圆角 `0..32px`、字体/图标倍率 `0.5..2.0`、内边距/上下缩进、背景/文字/图标/边框色）。
+- `DynamicIsland.qml` + `Di*.qml`：岛本体与 Notif/Battery/OSD/Media/Session 面；`island/` 下是路由页面与横排时钟编辑器。
+- 部件池：完整涵盖独立原子小部件（`clock`、`workspaces`、`activeWindow`、`media`、`battery`、`weather`、`tray`、`visualizer`、`launcherButton`、`powerButton`、`spacer`、`separator`、`island`、`customButton`、`taskbar`、`lockKeys`、`volume`、`brightness`、`microphone`、`network`、`bluetooth`、`keyboardLayout`、`notificationHistory`、`darkMode`、`keepAwake`、`nightLight`、`powerProfile`、`settingsButton`，以及本轮补拆的 `cpuUsage` / `memoryUsage` / `cpuTemp` / `diskUsage` / `swapUsage` / `screenSnip` / `colorPicker`），旧捆绑件仅留作向后兼容。
+- 设置：`GeneralBarPage.qml` 是瘦组合根——顶部内嵌实时 `BarLivePreview`，Appearance/Modules 两 tab（`StyledButtonGroup`
+  页内切换，`barTab` 状态）+ 页尾 island 入口 + `bar.island` 路由子页；`BarAppearanceSection.qml` 为无预设缩略图墙的纯正交控制面板；`BarSectionGrid.qml` 遵循 Noctalia `WidgetsSubTab` / `NSectionEditor` 规范（纵向堆叠 Left / Center / Right 三区卡片，区内 3 列矩形筹码网格、跨区拖拽与弹窗 `BarWidgetPage`），并支持一键将捆绑控件拆散。锚点 `bar.appearance.*` / `bar.modules.*` 按归属
   前缀判别 tab（`openSearchPath` 读 `SettingsSearch.searchTarget.id`，父路由 path
   不带锚点段）。`SortableMultiSelectField` 与 `LayoutDragCoordinator` 是
   bar 单消费者控件，住 `plugins/bar/`（不在 `ui/`）。

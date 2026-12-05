@@ -14,6 +14,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "BarStyle.js" as BarStyle
 
 MouseArea {
@@ -21,11 +22,18 @@ MouseArea {
     property bool hovered: false
     property color contentColor: Appearance.colors.colOnLayer1
     property bool contentColorOverridden: false
+    property color iconColor: Appearance.colors.colOnLayer1
+    property bool iconColorOverridden: false
     property var widgetEntry: null
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
+    readonly property bool showTemp: BarWidgetDefaults.option("weather", root.widgetEntry, "showTemp")
+    readonly property bool showConditionIcon: BarWidgetDefaults.option("weather", root.widgetEntry, "showConditionIcon")
+    readonly property bool compactMode: BarWidgetDefaults.option("weather", root.widgetEntry, "compactMode")
+    readonly property real customRadius: root.widgetEntry?.overrides?.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : -1
+    readonly property color resolvedIconColor: root.iconColorOverridden ? root.iconColor : root.contentColor
 
     property string weatherLeaseId: ""
     Component.onCompleted: {
@@ -77,44 +85,44 @@ MouseArea {
             spacing: 6
 
             MaterialSymbol {
-                visible: !root.isMaterial
+                visible: !root.isMaterial && root.showConditionIcon
                 fill: 0
                 text: root.iconName
-                iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                color: root.contentColor
+                iconSize: (root.compactMode ? NexusStyle.font.bodyMedium : NexusStyle.font.bodyLarge) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                color: root.resolvedIconColor
                 Layout.alignment: Qt.AlignVCenter
             }
 
             StyledText {
-                visible: !root.isMaterial
-                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
+                visible: !root.isMaterial && root.showTemp
+                font.pixelSize: (root.compactMode ? NexusStyle.font.bodySmall : NexusStyle.font.bodyMedium) * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 color: root.contentColor
                 text: root.tempText
                 Layout.alignment: Qt.AlignVCenter
             }
 
             StyledText {
-                visible: root.isMaterial
-                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
-                color: M3Palette.pillAccent("weatherBar", M3Palette.primary)
+                visible: root.isMaterial && root.showTemp
+                font.pixelSize: (root.compactMode ? NexusStyle.font.bodySmall : NexusStyle.font.bodyMedium) * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                color: root.contentColorOverridden ? root.contentColor : M3Palette.pillAccent("weatherBar", M3Palette.primary)
                 text: root.tempText
                 Layout.alignment: Qt.AlignVCenter
                 leftPadding: 5
             }
 
             Rectangle {
-                visible: root.isMaterial
-                width: 25
-                height: 25
-                radius: Appearance.rounding.full
+                visible: root.isMaterial && root.showConditionIcon
+                width: root.compactMode ? 22 : 25
+                height: root.compactMode ? 22 : 25
+                radius: root.customRadius >= 0 ? root.customRadius : Appearance.rounding.full
                 color: M3Palette.primary
 
                 MaterialSymbol {
                     anchors.centerIn: parent
                     fill: 0
                     text: root.iconName
-                    iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                    color: M3Palette.primaryForeground
+                    iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                    color: root.iconColorOverridden ? root.iconColor : M3Palette.primaryForeground
                 }
             }
         }

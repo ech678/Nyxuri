@@ -119,9 +119,10 @@ class BarDefaultsTest(unittest.TestCase):
 
     def test_shadow_axes_are_registered_out(self):
         body = js_var_body(self.defaults, "DEFAULTS")
-        for key in ("shadowIntensity", "shadowOpacity"):
-            self.assertNotIn(f"\n    {key}:", body, f"{key} must not ship as a live axis (D5 material)")
-        self.assertIn("D5 window-growth material", self.defaults)
+        for key in ("shadowIntensity", "shadowColor", "shadowDirection"):
+            self.assertNotIn(f"\n    {key}:", body, f"{key} must not ship as a live axis")
+        self.assertIn("\n    shadowEnabled: false,", body)
+        self.assertIn("\n    shadowOpacity: 0.45,", body)
 
     def test_is_custom_color_guard(self):
         self.assertIn("function isCustomColor(value)", self.defaults)
@@ -298,7 +299,7 @@ class ConsumptionTest(unittest.TestCase):
 
     def test_lane_roles_read_live_participation(self):
         for host in self.hosts:
-            self.assertIn("function laneSegmentRoles(entries, plainRepeater, materialRepeater)", host)
+            self.assertIn("function laneSegmentRoles(entries, repeater)", host)
             self.assertIn("participating.push(item === null ? true : item.hasContent);", host)
 
     def test_shell_radius_flows_through_one_alias(self):
@@ -329,8 +330,8 @@ class ConsumptionTest(unittest.TestCase):
         qmldir = read(os.path.join(BAR_DIR, "qmldir"))
         self.assertIn("singleton BarScale 1.0 BarScale.qml", qmldir)
         scale = read(os.path.join(BAR_DIR, "BarScale.qml"))
-        self.assertIn("function fontFor(widgetBar)", scale)
-        self.assertIn("function iconFor(widgetBar)", scale)
+        self.assertIn("function fontFor(widgetBar, widgetEntry)", scale)
+        self.assertIn("function iconFor(widgetBar, widgetEntry)", scale)
         self.assertIn("axes.fontScale", scale)
         self.assertIn("axes.iconScale", scale)
 

@@ -933,6 +933,31 @@ Singleton {
         });
     }
 
+    function scrollWorkspaceContent(direction) {
+        if (direction < 0) {
+            return send({
+                "Action": {
+                    "FocusColumnLeft": {}
+                }
+            });
+        }
+        return send({
+            "Action": {
+                "FocusColumnRight": {}
+            }
+        });
+    }
+
+    function switchKeyboardLayout() {
+        return send({
+            "Action": {
+                "SwitchLayout": {
+                    "layout": "Next"
+                }
+            }
+        });
+    }
+
     function focusWindow(windowId) {
         return send({
             "Action": {

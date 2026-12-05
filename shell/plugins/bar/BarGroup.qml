@@ -51,9 +51,9 @@ Item {
 
     readonly property string widgetStyleMode: root.styleContext.widgetStyle
     readonly property bool isFlat: root.styleContext.capsuleFlat
-    // In flat the capsule chrome is off by default; a per-instance color
-    // override is the one way a widget gets its background back.
-    readonly property bool styleEditable: !root.isMaterial && root.paintBackground && root.widgetName !== ""
+    // Per-instance style overrides are always editable even when Material tint
+    // is active; tint only supplies the default palette when unoverridden.
+    readonly property bool styleEditable: root.widgetName !== ""
     property var stylePreview: ({})
     readonly property var style: {
         const entry = root.widgetEntry && root.widgetEntry.overrides ? root.widgetEntry.overrides : {};
@@ -82,8 +82,13 @@ Item {
     // authoritative, so never collapse below its implicit width.
     readonly property real contentWidth: Math.max(gridLayout.implicitWidth, root.loadedWidget ? root.loadedWidget.implicitWidth : 0)
     readonly property var barTextColorOverride: PersonalizationConfig.resolvedBarWidgetTextColor(root.barAxes)
-    readonly property bool hasContentOverride: !root.isMaterial && ((root.style.color !== undefined && root.style.color !== "transparent") || root.barTextColorOverride !== undefined)
+    readonly property var explicitTextColor: root.resolveColorName(root.style.textColor)
+    readonly property var explicitIconColor: root.resolveColorName(root.style.iconColor)
+    readonly property bool hasContentOverride: (root.explicitTextColor !== undefined && root.explicitTextColor !== "transparent") || (root.style.color !== undefined && root.style.color !== "transparent" && root.style.color !== "") || root.barTextColorOverride !== undefined
+    readonly property bool hasIconOverride: root.explicitIconColor !== undefined && root.explicitIconColor !== "transparent"
     readonly property color contentColor: {
+        if (root.explicitTextColor !== undefined && root.explicitTextColor !== "transparent")
+            return root.explicitTextColor;
         const name = root.style.color ?? "";
         if (name !== "" && name !== "transparent") {
             const special = {
@@ -114,6 +119,20 @@ Item {
         property: "contentColorOverridden"
         value: true
         when: root.hasContentOverride
+    }
+
+    Binding {
+        target: root.loadedWidget && "iconColorOverridden" in root.loadedWidget && "iconColor" in root.loadedWidget ? root.loadedWidget : null
+        property: "iconColor"
+        value: root.explicitIconColor ?? root.contentColor
+        when: root.hasIconOverride
+    }
+
+    Binding {
+        target: root.loadedWidget && "iconColorOverridden" in root.loadedWidget ? root.loadedWidget : null
+        property: "iconColorOverridden"
+        value: true
+        when: root.hasIconOverride
     }
 
     Connections {
@@ -260,16 +279,16 @@ Item {
 
     default property alias items: gridLayout.children
 
-    // The capsule color chain (style overrides > mode semantics > group
-    // color), before the D4c widget-layer transparency applies.
+    // The capsule color chain (explicit entry override > mode semantics >
+    // group color), before widget-layer transparency applies.
     readonly property color baseBackgroundColor: {
-        if (!root.paintBackground)
-            return "transparent";
         const override = root.resolveColorName(root.style.color);
-        if (root.isFlat)
-            return override ?? "transparent";
         if (override !== undefined)
             return override;
+        if (!root.paintBackground)
+            return "transparent";
+        if (root.isFlat)
+            return "transparent";
         if (root.isMaterial && !root.paintMaterialPill)
             return "transparent";
         if (root.isMaterial && root.paintMaterialPill)
@@ -281,7 +300,7 @@ Item {
         return root.resolvedGroupColor;
     }
 
-    readonly property real verticalInset: root.barAxes.capsuleVerticalInset ?? 4
+    readonly property real verticalInset: root.style.verticalInset !== undefined ? Number(root.style.verticalInset) : (root.barAxes.capsuleVerticalInset ?? 4)
 
     Rectangle {
         id: background

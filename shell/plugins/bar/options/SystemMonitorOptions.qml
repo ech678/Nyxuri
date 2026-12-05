@@ -71,9 +71,21 @@ ColumnLayout {
     }
 
     PreferenceToggle {
-        last: true
         text: I18n.tr("Show percentage")
         checked: root.page.value("showValue")
         onToggled: checked => root.page.set("showValue", checked || undefined)
+    }
+
+    PreferenceToggle {
+        text: I18n.tr("Use monospace font")
+        checked: root.page.value("useMonospaceFont")
+        onToggled: checked => root.page.set("useMonospaceFont", checked === true ? undefined : checked)
+    }
+
+    PreferenceToggle {
+        last: true
+        text: I18n.tr("Compact mode")
+        checked: root.page.value("compactMode")
+        onToggled: checked => root.page.set("compactMode", checked || undefined)
     }
 }

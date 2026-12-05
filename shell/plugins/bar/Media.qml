@@ -29,6 +29,9 @@ Item {
     readonly property bool showArtist: BarWidgetDefaults.option("media", root.widgetEntry, "showArtist")
     readonly property bool showAlbumArt: BarWidgetDefaults.option("media", root.widgetEntry, "showAlbumArt")
     readonly property bool alwaysVisible: BarWidgetDefaults.option("media", root.widgetEntry, "alwaysVisible")
+    readonly property bool compactMode: BarWidgetDefaults.option("media", root.widgetEntry, "compactMode")
+    readonly property bool showVisualizer: BarWidgetDefaults.option("media", root.widgetEntry, "showVisualizer")
+    readonly property bool showControls: BarWidgetDefaults.option("media", root.widgetEntry, "showControls")
     readonly property string scrollAction: BarWidgetDefaults.option("media", root.widgetEntry, "scrollAction")
     readonly property MprisPlayer activePlayer: {
         const preferred = Config.options.bar.m3.media.preferredPlayer.trim().toLowerCase();
@@ -269,7 +272,7 @@ Item {
                     anchors.centerIn: parent
                     fill: 1
                     text: root.activePlayer?.isPlaying ? "pause" : "music_note"
-                    iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
+                    iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                     color: root.contentColor
                 }
             }
@@ -281,7 +284,7 @@ Item {
         visible: root.vertical && root.isMaterial
         anchors.centerIn: parent
         color: root.mediaContainer
-        radius: Appearance.rounding.full
+        radius: root.widgetEntry?.overrides?.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : Appearance.rounding.full
         implicitWidth: 32
         implicitHeight: 32
 
@@ -289,7 +292,7 @@ Item {
             anchors.centerIn: parent
             fill: 1
             text: root.activePlayer?.isPlaying ? "pause" : "music_note"
-            iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
+            iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar, root.widgetEntry)
             color: root.mediaInk
         }
     }
@@ -308,7 +311,7 @@ Item {
                 implicitSize: 20
                 lineWidth: Appearance.rounding.unsharpen
                 value: MprisController.lengthOf(root.activePlayer) > 0 ? MprisController.positionOf(root.activePlayer) / MprisController.lengthOf(root.activePlayer) : 0
-                colPrimary: Appearance.colors.colOnLayer1
+                colPrimary: root.contentColorOverridden ? root.contentColor : Appearance.colors.colOnLayer1
                 enableAnimation: false
                 Item {
                     anchors.centerIn: parent
@@ -318,8 +321,8 @@ Item {
                         anchors.centerIn: parent
                         fill: 1
                         text: root.activePlayer?.isPlaying ? "pause" : "music_note"
-                        iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                        color: Appearance.colors.colOnLayer1
+                        iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                        color: root.contentColorOverridden ? root.contentColor : Appearance.colors.colOnLayer1
                     }
                 }
             }
@@ -329,6 +332,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.rightMargin: 0
                 horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                 elide: Text.ElideRight
                 color: root.contentColorOverridden ? root.contentColor : Appearance.colors.colOnLayer1
                 text: (!root.showArtist || (Config.options?.bar?.m3?.media?.onlyTitle ?? false)) ? root.cleanedTitle : `${root.cleanedTitle}${MprisController.artistOf(root.activePlayer) ? ' • ' + MprisController.artistOf(root.activePlayer) : ''}`
@@ -409,7 +413,7 @@ Item {
 
                         StyledText {
                             text: SystemIdentityService.accountName
-                            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
+                            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                             color: root.mediaInk
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -418,7 +422,7 @@ Item {
 
                         StyledText {
                             id: distroLabel
-                            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
+                            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                             color: root.mediaInk
                             opacity: 0.7
                             elide: Text.ElideRight
@@ -475,6 +479,7 @@ Item {
 
                     // Title + Artist
                     ColumnLayout {
+                        visible: !root.compactMode
                         spacing: -4
                         Layout.alignment: Qt.AlignVCenter
                         Layout.topMargin: 2
@@ -483,7 +488,7 @@ Item {
                             id: artistText
                             visible: root.showArtist && !(Config.options?.bar?.m3?.media?.onlyTitle ?? false) && root.trackArtist.length > 0
                             text: root.trackArtist
-                            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
+                            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                             color: root.mediaInk
                             elide: Text.ElideRight
                             Layout.fillWidth: true
@@ -495,7 +500,7 @@ Item {
                             readonly property bool titleOnly: !root.showArtist || (Config.options?.bar?.m3?.media?.onlyTitle ?? false)
                             Layout.topMargin: (titleOnly || root.trackArtist.length === 0) ? -13 : 0
                             text: root.trackTitle.length > 0 ? root.trackTitle : Translation.tr("No media")
-                            font.pixelSize: titleOnly ? NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar) : NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
+                            font.pixelSize: titleOnly ? NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry) : NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
                             font.weight: titleOnly ? Font.Medium : Font.Normal
                             color: titleOnly ? root.mediaInk : (root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.7) : ColorUtils.readableSubtext(root.mediaInk, root.mediaContainer, 0.72))
                             elide: Text.ElideRight
@@ -507,6 +512,7 @@ Item {
 
                     // Play/Pause
                     RippleButton {
+                        visible: root.showControls
                         implicitWidth: 40
                         implicitHeight: 23
                         buttonRadius: root.isPlaying ? Appearance.rounding.normal : 13
@@ -526,6 +532,7 @@ Item {
 
                     // Next
                     RippleButton {
+                        visible: root.showControls
                         implicitWidth: 26
                         implicitHeight: 26
                         Layout.leftMargin: -4

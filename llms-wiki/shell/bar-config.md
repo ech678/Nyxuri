@@ -619,6 +619,21 @@ ScrollHint 增 top/bottom 侧语义（贴中缝两端；箭头本就上下竖排
   `windowProbe` top→left→right→bottom→top 往返零残留（条件锚回归门）、
   d4a–d4f/b96/b97 回归节全 OK。`VerticalBarContent.qml` 删除（-716 行）。
   实机项归作者：左右轨排布与融合角视觉（B9.4 验收项不变）。
+- **D4i（Bar 彻底解耦与 Noctalia v4 架构级重整契约）**：
+  - **两套体系的本质分界**：end4 原架构通过外部 `BarGroup` + `SegmentRoles` 首中尾融合胶水 + `M3Palette` 双套硬编码皮肤来统一视觉；而 Noctalia v4 的本质是 **一个纯正交可塑的 Bar 矩形底布（`Simple` / `Floating` / `Framed` 三形态，零预设缩略图墙）+ 一组彼此完全平等、完全散装的独立原子控件（无融合胶水，所有控件共同响应 Bar 级/条目级圆角、字号、图标尺寸、内边距、背景与轮廓颜色）**。Nyxuri 通过正交开关兼容两条路径：保留 `BarDefaults.DEFAULTS` 当前外观作 **Nyxuri Classic 基线**（现行外观零漂移），同时把全部控制权与 UI 迁至 Noctalia 正交体系。
+  - **已落地基础（第一阶段：单树、屏框与首批拆散）**：
+    - `BarContent.qml` 合并平行的 material/plain 两套分支为唯一 3 组 `Repeater`（`leftGroups`/`middleGroups`/`rightGroups`），统一承接 `RectangularShadow`、空白区中/右键动作（`middleClickAction`/`rightClickAction`）、`reverseScroll`/`scrollWrap` 与 Niri 列滚动 `"content"`；
+    - `Bar.qml` 挂载 `nonExclusive`、`bleedInset`、`autoShowDelay`、`hideOnOverview` 与按需 `Loader` 托管的全屏屏框 `BarFrameOverlay`（`OpacityMask { invert: true }` 圆角挖空，规避 Qt CurveRenderer 对角三角伪影，非上游 `OddEvenFill` 原案）；
+    - `BarHoverPill`（双轴 hover 伸缩胶囊）、`AtomicBarPillWidget`、`BarLivePreview`、`DensityPresets` `"mini"` 档、`visualizer`/`systemIcons` 选项页、`customButton`（严格 argv 数组执行，禁止 shell 字符串）、`taskbar`、`lockKeys` 与首批 12 枚原子拆分小部件（`volume`、`brightness`、`microphone`、`network`、`bluetooth`、`keyboardLayout`、`notificationHistory`、`darkMode`、`keepAwake`、`nightLight`、`powerProfile`、`settingsButton`）。
+  - **第二阶段重整已落地（去预设墙、控件彻底散装、逐控件全视觉解放）**：
+    1. **去预设图墙**：`BarAppearanceSection.qml` 彻底移除两行 11 张预设图卡片墙，顶部直接改为 **Bar 形态（`Simple`/`Floating`/`Framed`）、正交解耦开关（`Independent capsule styling` via `applyBarNoctaliaMode`）、全局胶囊圆角（`Auto` / `0..32px`）、密度与字号/图标大小（`50%..200%`）**，仅保留 Header Reset 按钮恢复 Nyxuri 默认外观（`BarStylePresets.js` 退居纯配置工具）。
+    2. **控件彻底散装化（39 件）**：在已有 32 件基础上补全 `cpuUsage`、`memoryUsage`、`cpuTemp`、`diskUsage`、`swapUsage`、`screenSnip`、`colorPicker`（共 39 件独立注册 ID），消灭 `systemMonitor` 与 `utilButtons` 最后两个功能捆绑盲区；并在 `PersonalizationConfig` 实装 **`explodeBundledBarEntries()` 一键原位拆散接口**（将现有栏内 `systemIcons`、`utilButtons`/`quickSettings`、`systemMonitor` 自动拆成单独条目）。
+    3. **逐控件全视觉轴打通**：
+       - `BarScale.fontFor(widgetBar, widgetEntry)` 与 `BarScale.iconFor(widgetBar, widgetEntry)` 支持条目级 `fontScale` / `iconScale`（`0.5..2.0`），全库所有 bar widget（含此前未接入的 `Resource.qml`、`Media.qml` plain 分支与全部 `BarHoverPill` 子类）统一接入；
+       - `BarGroup.qml` 解除 `paintBackground` 对 `styleEditable` 与局部绘制的封锁——任何条目只要显式设置 `color` / `borderWidth > 0` / `radius`，即便条级关掉胶囊底色也照常独立绘制；新增 `verticalInset`（`0..12px`）、扩展 `padding`（`0..24px`）、`borderWidth`（`0..6px`）；
+       - 任何条目设置 `radius` / `color` / `textColor` / `iconColor` / `fontScale` / `iconScale` 时，内部硬编码色块与圆角（如 `ClockWidget` 时钟小药丸、`WeatherBar` 圆标、`PowerButton` 饼干徽章）让位给条目覆写。
+    4. **`NSectionEditor` 与直达样式面板**：`BarSectionGrid.qml` 遵循 Noctalia `WidgetsSubTab` 原型改版为 **Left / Center / Right 纵向堆叠三区卡片 × 区内 3 列等宽矩形控件筹码**（支持跨区拖拽、筹码内设置键与一键拆散入口）；`BarWidgetPage.qml` 的外观组默认展开，直接平铺色块/Hex 与滑块，并在 `BarGroupStylePopup.qml` 补入字体/图标缩放与独立图标色。
+  - **机器证据**：`tests/shell/test_d4i_bar_decoupling.py` 与全部 D4a–D4h / 设置页 / 设计系统 / i18n / AI 契约单测全绿；`tests/shell/test_bar_runtime.py`（Weston Wayland 运行态探针，校验全部 39 个注册部件与 `d4a`–`d4h`、`b96`、`b97`）全绿零 `logErrors`。实机视觉与交互细节（Noctalia 散装样式切换、`Framed` 屏框、单控件圆角/字号/配色自由塑形与 `CustomButton` 命令联动）归作者验收。
 
 
 

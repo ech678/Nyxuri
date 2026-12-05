@@ -20,13 +20,17 @@ RippleButton {
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property color contentColor: Appearance.colors.colOnLayer0
     property bool contentColorOverridden: false
+    property color iconColor: Appearance.colors.colOnLayer0
+    property bool iconColorOverridden: false
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
+    readonly property string iconName: String(BarWidgetDefaults.option("launcherButton", root.widgetEntry, "iconName") || "search")
+    readonly property bool usePrimaryColor: BarWidgetDefaults.option("launcherButton", root.widgetEntry, "usePrimaryColor")
 
     implicitWidth: 22
     implicitHeight: 22
 
-    buttonRadius: Appearance.rounding.full
+    buttonRadius: root.widgetEntry?.overrides?.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : Appearance.rounding.full
     colBackground: isMaterial ? Appearance.colors.colPrimaryContainer : "transparent"
     colBackgroundHover: isMaterial ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colLayer1Hover
     colRipple: Appearance.colors.colLayer1Active
@@ -43,8 +47,8 @@ RippleButton {
 
     MaterialSymbol {
         anchors.centerIn: parent
-        iconSize: 18 * BarScale.iconFor(root.widgetBar)
-        text: "search"
-        color: root.contentColor
+        iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+        text: root.iconName
+        color: root.iconColorOverridden ? root.iconColor : (root.contentColorOverridden ? root.contentColor : (root.usePrimaryColor ? Appearance.colors.colPrimary : root.contentColor))
     }
 }

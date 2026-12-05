@@ -1485,7 +1485,7 @@ ShellRoot {
             const dispatchBadCommand = BarWidgetActions.dispatch("command", [], "probe") === false && BarWidgetActions.dispatch("command", [""], "probe") === false && BarWidgetActions.dispatch("command", "gnome-clocks", "probe") === false;
             return JSON.stringify({
                 "ids": ids,
-                "closed": JSON.stringify(ids) === JSON.stringify(["default", "none", "dashboard", "quicksettings", "launcher", "overview", "power-menu", "lock", "command"]),
+                "closed": JSON.stringify(ids) === JSON.stringify(["default", "none", "dashboard", "quicksettings", "launcher", "settings", "overview", "power-menu", "lock", "command"]),
                 "unknownFallsBack": dispatchUnknown === false,
                 "noneConsumes": dispatchNone === true,
                 "commandNeedsArgv": dispatchBadCommand,

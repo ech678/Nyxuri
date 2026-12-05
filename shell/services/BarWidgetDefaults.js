@@ -33,7 +33,29 @@ var IDS = [
     "activeWindow",
     "media",
     "separator",
-    "spacer"
+    "spacer",
+    "customButton",
+    "taskbar",
+    "lockKeys",
+    "volume",
+    "brightness",
+    "microphone",
+    "network",
+    "bluetooth",
+    "keyboardLayout",
+    "notificationHistory",
+    "darkMode",
+    "keepAwake",
+    "nightLight",
+    "powerProfile",
+    "settingsButton",
+    "cpuUsage",
+    "memoryUsage",
+    "cpuTemp",
+    "diskUsage",
+    "swapUsage",
+    "screenSnip",
+    "colorPicker"
 ];
 
 // Per-widget defaults (D4b axes). Every default equals the pre-D4b
@@ -53,9 +75,13 @@ var DEFAULTS = {
         spacing: 4
     },
     clock: {
+        showTime: true,
+        timeFormat: "",
         showDate: true,
         // Qt date pattern for the long form; empty keeps "dddd, dd/MM".
         dateFormat: "",
+        customFont: "",
+        usePrimaryColor: false,
         clickAction: "none",
         middleClickAction: "none",
         rightClickAction: "none",
@@ -68,7 +94,9 @@ var DEFAULTS = {
     tray: {
         tintIcons: true,
         hidePassive: true,
-        showItemId: false
+        showItemId: false,
+        chevronEnabled: false,
+        iconSizeScale: 1.0
     },
     systemMonitor: {
         cpu: true,
@@ -77,11 +105,17 @@ var DEFAULTS = {
         disk: false,
         swap: false,
         iconStyle: "outline",
-        showValue: false
+        showValue: false,
+        useMonospaceFont: true,
+        compactMode: false
     },
     battery: {
         showPercent: true,
         showPower: false,
+        displayMode: "inline",
+        warningThreshold: 20,
+        hideIfNotDetected: false,
+        hideIfIdle: false,
         clickAction: "none",
         middleClickAction: "none",
         rightClickAction: "none",
@@ -94,19 +128,27 @@ var DEFAULTS = {
         showArtist: true,
         showAlbumArt: true,
         alwaysVisible: false,
+        compactMode: false,
+        showVisualizer: false,
+        showControls: true,
         scrollAction: "none"
     },
     activeWindow: {
         maxWidth: 280,
         showIcon: false,
+        colorizeIcons: true,
         compactMode: false,
         hideWhenEmpty: false,
+        useFixedWidth: false,
         clickAction: "none",
         middleClickAction: "none",
         rightClickAction: "none",
         clickCommand: []
     },
     weather: {
+        showTemp: true,
+        showConditionIcon: true,
+        compactMode: false,
         // "default" keeps the built-in behavior (popup / right-refresh).
         clickAction: "default",
         middleClickAction: "default",
@@ -114,12 +156,15 @@ var DEFAULTS = {
         clickCommand: []
     },
     launcherButton: {
+        iconName: "search",
+        usePrimaryColor: false,
         clickAction: "default",
         middleClickAction: "none",
         rightClickAction: "none",
         clickCommand: []
     },
     powerButton: {
+        iconName: "power_settings_new",
         clickAction: "default",
         middleClickAction: "none",
         rightClickAction: "none",
@@ -134,6 +179,11 @@ var DEFAULTS = {
         indicatorStyle: "dot",
         style: "default",
         numberStyle: "normal",
+        labelMode: "index",
+        pillSize: 0.6,
+        showBadge: false,
+        followFocusedScreen: false,
+        iconScale: 0.8,
         shown: 10,
         // State color modes (default skin only): theme | none | custom.
         // Custom hexes follow the M3 baseline palette (dux table values).
@@ -150,8 +200,22 @@ var DEFAULTS = {
         visualizerStyle: "dots",
         hideDate: true
     },
-    visualizer: {},
-    systemIcons: {},
+    visualizer: {
+        hideWhenIdle: false,
+        barCount: 20,
+        spectrumMirrored: false,
+        dotSize: 3,
+        dotSpacing: 3
+    },
+    systemIcons: {
+        showVolume: true,
+        showMic: true,
+        showKeyboard: true,
+        showWifi: true,
+        showBluetooth: true,
+        showPeripheralBattery: true,
+        showNotifications: true
+    },
     utilButtons: {
         screenSnip: true,
         colorPicker: true,
@@ -160,6 +224,188 @@ var DEFAULTS = {
         wallpaperToggle: false,
         darkModeToggle: true,
         performanceProfile: false
+    },
+    customButton: {
+        icon: "terminal",
+        textCollapse: "",
+        hideMode: "alwaysExpanded",
+        maxTextLength: 16,
+        textCommand: [],
+        textIntervalMs: 5000,
+        parseJson: false,
+        textKey: "text",
+        clickAction: "default",
+        middleClickAction: "default",
+        rightClickAction: "default",
+        clickCommand: [],
+        middleClickCommand: [],
+        rightClickCommand: [],
+        wheelUpCommand: [],
+        wheelDownCommand: []
+    },
+    taskbar: {
+        onlySameOutput: true,
+        onlyActiveWorkspace: true,
+        showTitle: false,
+        maxWidth: 140,
+        hideMode: "hideEmpty"
+    },
+    lockKeys: {
+        showCapsLock: true,
+        showNumLock: true,
+        hideWhenInactive: false
+    },
+    volume: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "default",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    brightness: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    microphone: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "default",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    network: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    bluetooth: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    keyboardLayout: {
+        displayMode: "always",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    notificationHistory: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "default",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    darkMode: {
+        displayMode: "alwaysHide",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    keepAwake: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    nightLight: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    powerProfile: {
+        displayMode: "onhover",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    settingsButton: {
+        displayMode: "alwaysHide",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    cpuUsage: {
+        displayMode: "always",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    memoryUsage: {
+        displayMode: "always",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    cpuTemp: {
+        displayMode: "always",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    diskUsage: {
+        displayMode: "always",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    swapUsage: {
+        displayMode: "always",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    screenSnip: {
+        displayMode: "alwaysHide",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
+    },
+    colorPicker: {
+        displayMode: "alwaysHide",
+        iconName: "",
+        clickAction: "default",
+        middleClickAction: "none",
+        rightClickAction: "none",
+        clickCommand: []
     }
 };
 

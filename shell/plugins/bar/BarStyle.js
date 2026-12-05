@@ -16,16 +16,22 @@ function resolve(axes, env) {
     const backplate = d.backplate;
     const lanePill = d.lanePill;
     const tint = d.tint;
+    const isFramed = d.isFramed;
     const isFloating = d.isFloating;
     const isEdgeFlush = d.isEdgeFlush;
     const isLaneHug = d.isLaneHug;
     const isSquare = d.squareCorners;
+    const outerCorners = d.outerCorners;
 
-    // Screen-corner fusion decorators require edge-flush placement and a
-    // nonzero shell corner radius (squareCorners / radius:0 turns them off).
-    const canFuseScreen = isEdgeFlush && shellRadius > 0;
+    // Screen-corner fusion decorators require edge-flush placement, outerCorners
+    // enabled, non-framed shell, and a nonzero shell corner radius.
+    const canFuseScreen = !isFramed && isEdgeFlush && outerCorners && shellRadius > 0;
 
     return {
+        shellMode: d.shellMode,
+        isFramed: isFramed,
+        outerCorners: outerCorners,
+        shadowEnabled: d.shadowEnabled,
         backplate: backplate,
         lanePill: lanePill,
         tint: tint,
@@ -41,14 +47,14 @@ function resolve(axes, env) {
         isTransparent: d.isTransparent,
         isSegmented: d.isSegmented,
         boostExtra: BarDefaults.styleBoost(d),
-        showBackplateFill: !centerOnly && backplate,
-        showCenterPill: centerOnly && backplate && !lanePill,
+        showBackplateFill: !centerOnly && backplate && !isFramed,
+        showCenterPill: !isFramed && centerOnly && backplate && !lanePill,
         showScreenDecorators: canFuseScreen && ((backplate && !centerOnly) || isLaneHug),
         showCenterPillCorners: canFuseScreen && backplate && !lanePill && centerOnly,
         decoratorUsesBackplate: isLaneHug || backplate,
         showStartDecorator: canFuseScreen && backplate && !isLaneHug,
         showEndDecorator: canFuseScreen && backplate && !isLaneHug,
-        defaultSurfaceBorderWidth: !centerOnly && backplate && isFloating ? 1 : 0,
+        defaultSurfaceBorderWidth: !isFramed && !centerOnly && backplate && isFloating ? 1 : 0,
         surfaceBorderTransparent: isFloating && !backplate,
         capsuleFlat: d.isFlat,
         capsuleSeparated: d.isSeparated,

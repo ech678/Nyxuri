@@ -335,8 +335,8 @@ class DensityAndPerBarLeafE6Test(unittest.TestCase):
         for token in ("var LEVELS =", "var PRESETS =", "comfortable", "compact", "spacious"):
             self.assertIn(token, self.density)
         self.assertIn("iconScale: 1.0", self.bar_defaults)
-        self.assertIn("function fontFor(widgetBar)", self.scale)
-        self.assertIn("function iconFor(widgetBar)", self.scale)
+        self.assertIn("function fontFor(widgetBar, widgetEntry)", self.scale)
+        self.assertIn("function iconFor(widgetBar, widgetEntry)", self.scale)
         for token in ("function setBarIconScale(", "function applyBarDensityPreset(",
                       "function resolvedBarHeight(", "function resolvedVerticalBarWidth(",
                       "function barStyleBoostFor("):

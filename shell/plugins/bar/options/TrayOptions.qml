@@ -46,6 +46,25 @@ ColumnLayout {
         onToggled: checked => root.page.set("showItemId", checked || undefined)
     }
 
+    PreferenceToggle {
+        text: I18n.tr("Collapsible chevron drawer")
+        checked: root.page.value("chevronEnabled")
+        onToggled: checked => root.page.set("chevronEnabled", checked || undefined)
+    }
+
+    PreferenceSlider {
+        label: I18n.tr("Icon scale")
+        value: root.page.value("iconSizeScale")
+        valueLabel: Math.round(root.page.value("iconSizeScale") * 100) + "%"
+        from: 0.6
+        to: 1.4
+        stepSize: 0.05
+        onMoved: value => {
+            const snapped = Math.round(value * 20) / 20;
+            root.page.set("iconSizeScale", Math.abs(snapped - 1.0) < 0.01 ? undefined : snapped);
+        }
+    }
+
     PreferenceHeader {
         text: I18n.tr("Pinning")
     }

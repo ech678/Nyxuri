@@ -19,7 +19,11 @@ Item {
     // owning Resources widget (defaults mirror the entry defaults).
     property string iconStyle: "outline"
     property bool showValue: false
-    readonly property color foregroundColor: root.contentColorOverridden ? root.contentColor : M3Palette.pillInk("resources")
+    property real fontScale: 1
+    property real iconScale: 1
+    property color iconColor: Appearance.colors.colOnSecondaryContainer
+    property bool iconColorOverridden: false
+    readonly property color foregroundColor: root.iconColorOverridden ? root.iconColor : (root.contentColorOverridden ? root.contentColor : M3Palette.pillInk("resources"))
     clip: !vertical
     visible: vertical ? true : width > 0 && height > 0
     implicitWidth: vertical ? Appearance.sizes.verticalBarWidth : (resourceRowLayout.x < 0 ? 0 : resourceRowLayout.implicitWidth)
@@ -43,7 +47,7 @@ Item {
                     font.weight: Font.DemiBold
                     fill: 1
                     text: root.iconName
-                    iconSize: NexusStyle.font.bodyLarge
+                    iconSize: NexusStyle.font.bodyLarge * root.iconScale
                     color: root.foregroundColor
                 }
             }
@@ -68,7 +72,7 @@ Item {
                     font.weight: vertical ? Font.Medium : Font.DemiBold
                     fill: 1
                     text: root.iconName
-                    iconSize: NexusStyle.font.bodyLarge
+                    iconSize: NexusStyle.font.bodyLarge * root.iconScale
                     color: root.foregroundColor
                 }
             }
@@ -105,13 +109,13 @@ Item {
             TextMetrics {
                 id: fullPercentageTextMetrics
                 text: "100"
-                font.pixelSize: NexusStyle.font.bodyMedium
+                font.pixelSize: NexusStyle.font.bodyMedium * root.fontScale
             }
             StyledText {
                 id: percentageText
                 anchors.centerIn: parent
                 color: root.contentColorOverridden ? root.contentColor : Appearance.colors.colOnLayer1
-                font.pixelSize: NexusStyle.font.bodyMedium
+                font.pixelSize: NexusStyle.font.bodyMedium * root.fontScale
                 text: root.available ? `${Math.round(root.percentage * 100).toString()}` : "—"
             }
         }

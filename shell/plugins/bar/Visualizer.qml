@@ -5,15 +5,20 @@ import Quickshell.Services.Mpris
 import qs.services
 import qs.commons
 import qs.ui
+import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "BarStyle.js" as BarStyle
 
 Item {
     id: root
+    property var widgetEntry: null
     property var widgetBar: null
+    property color contentColor: Appearance.colors.colPrimary
+    property bool contentColorOverridden: false
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
-    property bool spectrumMirrored: false
+    readonly property bool hideWhenIdle: BarWidgetDefaults.option("visualizer", root.widgetEntry, "hideWhenIdle")
+    property bool spectrumMirrored: BarWidgetDefaults.option("visualizer", root.widgetEntry, "spectrumMirrored")
     readonly property MprisPlayer activePlayer: MprisController.activePlayer
     readonly property bool isPlaying: activePlayer?.isPlaying ?? false
     // The host bar owns one cava process and hands its spectrum to every
@@ -26,7 +31,8 @@ Item {
     readonly property list<real> points: root.sharedPoints ?? localCava.points
     readonly property real normalizationCeiling: root.sharedCeiling > 0 ? root.sharedCeiling : localCava.normalizationCeiling
     readonly property bool visualActive: root.sharedPoints === null ? localCava.audioSignalActive : root.sharedSignalActive
-    property int barCount: 20
+    readonly property bool barWidgetVisible: !root.hideWhenIdle || root.visualActive
+    property int barCount: BarWidgetDefaults.option("visualizer", root.widgetEntry, "barCount")
 
     CavaProcess {
         id: localCava
@@ -37,11 +43,13 @@ Item {
     Component.onDestruction: {
         localCava.active = false;
     }
-    property real dotSize: 3
-    property real dotSpacing: 3
+    property real dotSize: BarWidgetDefaults.option("visualizer", root.widgetEntry, "dotSize")
+    property real dotSpacing: BarWidgetDefaults.option("visualizer", root.widgetEntry, "dotSpacing")
     property real maxBarHeight: (vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : PersonalizationConfig.resolvedBarHeight(root.barAxes)) * 0.7
-    implicitWidth: vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : (isMaterial ? barsRow.implicitWidth + 16 : barCount * (dotSize + dotSpacing))
-    implicitHeight: vertical ? (isMaterial ? barsColumn.implicitHeight + 16 : barCount * (dotSize + dotSpacing)) : PersonalizationConfig.resolvedBarHeight(root.barAxes)
+    readonly property color barTint: root.contentColorOverridden ? root.contentColor : Appearance.colors.colPrimary
+    visible: root.barWidgetVisible
+    implicitWidth: !root.barWidgetVisible ? 0 : (vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : (isMaterial ? barsRow.implicitWidth + 16 : barCount * (dotSize + dotSpacing)))
+    implicitHeight: !root.barWidgetVisible ? 0 : (vertical ? (isMaterial ? barsColumn.implicitHeight + 16 : barCount * (dotSize + dotSpacing)) : PersonalizationConfig.resolvedBarHeight(root.barAxes))
 
     transform: Scale {
         xScale: !root.vertical && root.spectrumMirrored ? -1 : 1
@@ -69,7 +77,7 @@ Item {
                 height: pointValue
                 radius: width / 2
                 anchors.verticalCenter: parent.verticalCenter
-                color: Appearance.colors.colPrimary
+                color: root.barTint
                 opacity: root.visualActive ? 0.85 : 0
                 Behavior on height {
                     NumberAnimation {
@@ -108,7 +116,7 @@ Item {
                 width: pointValue
                 radius: height / 2
                 anchors.horizontalCenter: parent.horizontalCenter
-                color: Appearance.colors.colPrimary
+                color: root.barTint
                 opacity: root.visualActive ? 0.85 : 0
                 Behavior on width {
                     NumberAnimation {

@@ -122,7 +122,7 @@ class TestRowAtoms(unittest.TestCase):
         # Whole-row activation: a row-level press area plus the pill switch.
         self.assertIn("onClicked: root.toggle()", source)
         self.assertIn("StyledSwitch {", source)
-        self.assertIn("onToggled: root.toggled()", source)
+        self.assertIn("onToggled: root.toggled(toggleItem.checked)", source)
         self.assertIn("StateLayer {", source)
 
     def test_slider_row(self):

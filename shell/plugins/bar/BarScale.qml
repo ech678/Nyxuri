@@ -7,18 +7,24 @@ import qs.services
 // pass their injected `widgetBar` through fontFor()/iconFor() so each bar
 // scales independently; settings/uninjected callers fall back to activeBarConfig.
 QtObject {
-    readonly property real font: fontFor(null)
-    readonly property real icon: iconFor(null)
+    readonly property real font: fontFor(null, null)
+    readonly property real icon: iconFor(null, null)
 
-    function fontFor(widgetBar): real {
+    function fontFor(widgetBar, widgetEntry): real {
         const axes = widgetBar && widgetBar.axes ? widgetBar.axes : PersonalizationConfig.barAxes;
-        const value = Number(axes ? axes.fontScale : 1);
-        return isFinite(value) && value > 0 ? value : 1;
+        const barVal = Number(axes ? axes.fontScale : 1);
+        const entryVal = Number(widgetEntry && widgetEntry.overrides ? widgetEntry.overrides.fontScale : 1);
+        const safeBar = isFinite(barVal) && barVal > 0 ? barVal : 1;
+        const safeEntry = isFinite(entryVal) && entryVal > 0 ? Math.max(0.5, Math.min(2.0, entryVal)) : 1;
+        return safeBar * safeEntry;
     }
 
-    function iconFor(widgetBar): real {
+    function iconFor(widgetBar, widgetEntry): real {
         const axes = widgetBar && widgetBar.axes ? widgetBar.axes : PersonalizationConfig.barAxes;
-        const value = Number(axes ? axes.iconScale : 1);
-        return isFinite(value) && value > 0 ? value : 1;
+        const barVal = Number(axes ? axes.iconScale : 1);
+        const entryVal = Number(widgetEntry && widgetEntry.overrides ? widgetEntry.overrides.iconScale : 1);
+        const safeBar = isFinite(barVal) && barVal > 0 ? barVal : 1;
+        const safeEntry = isFinite(entryVal) && entryVal > 0 ? Math.max(0.5, Math.min(2.0, entryVal)) : 1;
+        return safeBar * safeEntry;
     }
 }

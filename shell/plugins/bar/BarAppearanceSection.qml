@@ -39,41 +39,30 @@ ColumnLayout {
         {
             "value": "dense",
             "label": I18n.tr("Dense")
+        },
+        {
+            "value": "mini",
+            "label": I18n.tr("Mini")
         }
     ]
 
-    readonly property var stylePresetChoices: [
+    readonly property bool isNoctaliaModular: !PersonalizationConfig.barTint && !PersonalizationConfig.barLanePill && PersonalizationConfig.barWidgetStyle === "separate"
+
+    readonly property var shellModeOptions: [
         {
-            key: "hug",
-            label: I18n.tr("Hug"),
-            preview: "hug"
+            "value": "auto",
+            "label": I18n.tr("Standard")
         },
         {
-            key: "floating",
-            label: I18n.tr("Floating"),
-            preview: "floating"
-        },
-        {
-            key: "islands",
-            label: I18n.tr("Islands"),
-            preview: "islands"
-        },
-        {
-            key: "material",
-            label: I18n.tr("Material"),
-            preview: "material"
-        },
-        {
-            key: "materialHug",
-            label: I18n.tr("Material hug"),
-            preview: "materialHug"
-        },
-        {
-            key: "panel",
-            label: I18n.tr("Panel"),
-            preview: "panel"
+            "value": "framed",
+            "label": I18n.tr("Framed")
         }
     ]
+
+    readonly property var emptyClickActionOptions: BarWidgetActions.ids.filter(id => id !== "default").map(id => ({
+                "value": id,
+                "label": BarWidgetActions.label(id)
+            }))
 
     readonly property var edgeChoices: [
         {
@@ -178,6 +167,10 @@ ColumnLayout {
             "label": I18n.tr("Switch workspace")
         },
         {
+            "value": "content",
+            "label": I18n.tr("Pan columns")
+        },
+        {
             "value": "none",
             "label": I18n.tr("None")
         }
@@ -201,7 +194,8 @@ ColumnLayout {
         }
     ])
 
-    readonly property bool hasBarSurface: PersonalizationConfig.barBackplate || PersonalizationConfig.barLanePill
+    readonly property bool isFramed: (root.axes.shellMode ?? "auto") === "framed"
+    readonly property bool hasBarSurface: PersonalizationConfig.barBackplate || PersonalizationConfig.barLanePill || root.isFramed
     readonly property bool followThemeSurfaceOpacity: (root.axes.surfaceTransparency ?? -1) < 0
 
     function selectColorValue(raw): string {
@@ -230,27 +224,13 @@ ColumnLayout {
 
     spacing: NexusStyle.padding.extraSmall / 2
 
-    // 1. Starter presets (write-only axis recipes, highlight on exact match)
+    // 1. Orthogonal canvas & position controls (zero preset gallery bloat)
     PreferenceHeader {
         first: true
         text: I18n.tr("Appearance")
         showReset: root.axesModified
         resetText: I18n.tr("Reset bar appearance")
         onResetRequested: PersonalizationConfig.resetBarAxes()
-    }
-
-    PreferenceGroup {
-        PreferenceVisualPicker {
-            previewMode: "barStyle"
-            choices: root.stylePresetChoices
-            selectedKey: root.activePreset
-            onSelected: key => PersonalizationConfig.applyBarStylePreset(key)
-        }
-    }
-
-    // 2. Layout
-    PreferenceHeader {
-        text: I18n.tr("Layout")
     }
 
     PreferenceGroup {
@@ -270,7 +250,80 @@ ColumnLayout {
             }
         }
 
+        PreferenceToggle {
+            text: I18n.tr("Independent capsule styling (Noctalia style)")
+            subtext: I18n.tr("Unbundle widgets from M3 fused pills; turn off to keep classic Nyxuri appearance")
+            checked: root.isNoctaliaModular
+            modified: root.isNoctaliaModular
+            onToggled: checked => PersonalizationConfig.applyBarNoctaliaMode(checked)
+            onResetRequested: PersonalizationConfig.applyBarNoctaliaMode(false)
+        }
+
         PreferenceSlider {
+            label: I18n.tr("Global widget radius")
+            value: PersonalizationConfig.barWidgetRadius
+            valueLabel: root.sentinelLabel(PersonalizationConfig.barWidgetRadius)
+            from: -1
+            to: 32
+            stepSize: 1
+            modified: PersonalizationConfig.barWidgetRadius !== BarDefaults.DEFAULTS.widgetRadius
+            onMoved: value => {
+                const v = Math.round(value);
+                PersonalizationConfig.setBarWidgetRadius(v);
+                PersonalizationConfig.setBarCapsuleRadius(v < 0 ? "pill" : "px");
+            }
+            onResetRequested: {
+                PersonalizationConfig.setBarWidgetRadius(BarDefaults.DEFAULTS.widgetRadius);
+                PersonalizationConfig.setBarCapsuleRadius(BarDefaults.DEFAULTS.capsuleRadius);
+            }
+        }
+    }
+
+    // 2. Layout
+    PreferenceHeader {
+        text: I18n.tr("Layout")
+    }
+
+    PreferenceGroup {
+
+        PreferenceSelect {
+            label: I18n.tr("Bar shell mode")
+            model: root.shellModeOptions
+            currentValue: root.axes.shellMode ?? "auto"
+            inputRegionService: PopupInputRegionService
+            modified: (root.axes.shellMode ?? "auto") !== BarDefaults.DEFAULTS.shellMode
+            onSelected: value => PersonalizationConfig.setBarShellMode(String(value))
+            onResetRequested: PersonalizationConfig.setBarShellMode(BarDefaults.DEFAULTS.shellMode)
+        }
+
+        PreferenceSlider {
+            visible: root.isFramed
+            label: I18n.tr("Frame thickness")
+            value: root.axes.frameThickness ?? 8
+            valueLabel: Math.round(root.axes.frameThickness ?? 8) + " px"
+            from: 4
+            to: 32
+            stepSize: 1
+            modified: (root.axes.frameThickness ?? 8) !== BarDefaults.DEFAULTS.frameThickness
+            onMoved: value => PersonalizationConfig.setBarFrameThickness(Math.round(value))
+            onResetRequested: PersonalizationConfig.setBarFrameThickness(BarDefaults.DEFAULTS.frameThickness)
+        }
+
+        PreferenceSlider {
+            visible: root.isFramed
+            label: I18n.tr("Frame inner radius")
+            value: root.axes.frameRadius ?? 12
+            valueLabel: Math.round(root.axes.frameRadius ?? 12) + " px"
+            from: 0
+            to: 32
+            stepSize: 1
+            modified: (root.axes.frameRadius ?? 12) !== BarDefaults.DEFAULTS.frameRadius
+            onMoved: value => PersonalizationConfig.setBarFrameRadius(Math.round(value))
+            onResetRequested: PersonalizationConfig.setBarFrameRadius(BarDefaults.DEFAULTS.frameRadius)
+        }
+
+        PreferenceSlider {
+            visible: !root.isFramed
             label: I18n.tr("Screen edge margin")
             value: PersonalizationConfig.barEdgeMargin
             valueLabel: Math.round(PersonalizationConfig.barEdgeMargin) + " px"
@@ -299,8 +352,8 @@ ColumnLayout {
             label: I18n.tr("Bar thickness")
             value: PersonalizationConfig.barThickness
             valueLabel: Math.round(PersonalizationConfig.barThickness) + " px"
-            from: 28
-            to: 56
+            from: 20
+            to: 64
             stepSize: 2
             modified: PersonalizationConfig.barThickness !== BarDefaults.DEFAULTS.barThickness
             onMoved: value => PersonalizationConfig.setBarThickness(Math.round(value))
@@ -312,7 +365,7 @@ ColumnLayout {
             label: I18n.tr("Vertical bar thickness")
             value: PersonalizationConfig.barVerticalThickness
             valueLabel: Math.round(PersonalizationConfig.barVerticalThickness) + " px"
-            from: 28
+            from: 20
             to: 64
             stepSize: 2
             modified: PersonalizationConfig.barVerticalThickness !== BarDefaults.DEFAULTS.verticalThickness
@@ -332,9 +385,9 @@ ColumnLayout {
         }
 
         PreferenceControlledBy {
-            visible: root.densityLevel === "compact" || root.densityLevel === "spacious" || root.densityLevel === "dense"
+            visible: root.densityLevel === "compact" || root.densityLevel === "spacious" || root.densityLevel === "dense" || root.densityLevel === "mini"
             icon: "density_medium"
-            title: root.densityLevel === "compact" ? I18n.tr("Compact density active") : root.densityLevel === "dense" ? I18n.tr("Dense density active") : I18n.tr("Spacious density active")
+            title: root.densityLevel === "compact" ? I18n.tr("Compact density active") : root.densityLevel === "dense" ? I18n.tr("Dense density active") : root.densityLevel === "mini" ? I18n.tr("Mini density active") : I18n.tr("Spacious density active")
             reason: I18n.tr("Drives bar thickness, spacing, padding, and icon scale")
             actionLabel: I18n.tr("Reset")
             onActionClicked: PersonalizationConfig.applyBarDensityPreset("comfortable")
@@ -425,8 +478,8 @@ ColumnLayout {
             label: I18n.tr("Content scale")
             value: root.axes.fontScale
             valueLabel: Math.round(root.axes.fontScale * 100) + " %"
-            from: 0.8
-            to: 1.5
+            from: 0.5
+            to: 2.0
             stepSize: 0.05
             modified: Math.abs(root.axes.fontScale - BarDefaults.DEFAULTS.fontScale) > 0.001
             onMoved: value => PersonalizationConfig.setBarFontScale(value)
@@ -437,8 +490,8 @@ ColumnLayout {
             label: I18n.tr("Icon scale")
             value: root.axes.iconScale
             valueLabel: Math.round(root.axes.iconScale * 100) + " %"
-            from: 0.8
-            to: 1.5
+            from: 0.5
+            to: 2.0
             stepSize: 0.05
             modified: Math.abs(root.axes.iconScale - BarDefaults.DEFAULTS.iconScale) > 0.001
             onMoved: value => PersonalizationConfig.setBarIconScale(value)
@@ -571,6 +624,15 @@ ColumnLayout {
         }
 
         PreferenceToggle {
+            visible: !root.isFramed && PersonalizationConfig.barEdgeMargin === 0
+            text: I18n.tr("Outer concave corners")
+            checked: root.axes.outerCorners !== false
+            modified: (root.axes.outerCorners !== false) !== BarDefaults.DEFAULTS.outerCorners
+            onToggled: PersonalizationConfig.setBarOuterCorners(checked)
+            onResetRequested: PersonalizationConfig.setBarOuterCorners(BarDefaults.DEFAULTS.outerCorners)
+        }
+
+        PreferenceToggle {
             text: I18n.tr("Square corners")
             checked: root.axes.squareCorners
             modified: root.axes.squareCorners !== BarDefaults.DEFAULTS.squareCorners
@@ -607,6 +669,28 @@ ColumnLayout {
             modified: Math.abs((root.axes.barOpacity ?? 1) - BarDefaults.DEFAULTS.barOpacity) > 0.001
             onMoved: value => PersonalizationConfig.setBarOpacity(Math.round(value) / 100)
             onResetRequested: PersonalizationConfig.setBarOpacity(BarDefaults.DEFAULTS.barOpacity)
+        }
+
+        PreferenceToggle {
+            visible: !root.isFramed
+            text: I18n.tr("Bar shadow")
+            checked: root.axes.shadowEnabled === true
+            modified: (root.axes.shadowEnabled === true) !== BarDefaults.DEFAULTS.shadowEnabled
+            onToggled: PersonalizationConfig.setBarShadowEnabled(checked)
+            onResetRequested: PersonalizationConfig.setBarShadowEnabled(BarDefaults.DEFAULTS.shadowEnabled)
+        }
+
+        PreferenceSlider {
+            visible: !root.isFramed && root.axes.shadowEnabled === true
+            label: I18n.tr("Shadow opacity")
+            value: Math.round((root.axes.shadowOpacity ?? 0.45) * 100)
+            valueLabel: Math.round((root.axes.shadowOpacity ?? 0.45) * 100) + " %"
+            from: 5
+            to: 100
+            stepSize: 5
+            modified: Math.abs((root.axes.shadowOpacity ?? 0.45) - BarDefaults.DEFAULTS.shadowOpacity) > 0.001
+            onMoved: value => PersonalizationConfig.setBarShadowOpacity(Math.round(value) / 100)
+            onResetRequested: PersonalizationConfig.setBarShadowOpacity(BarDefaults.DEFAULTS.shadowOpacity)
         }
 
         PreferenceToggle {
@@ -897,6 +981,19 @@ ColumnLayout {
             onResetRequested: PersonalizationConfig.setBarAutoHideDelay(BarDefaults.DEFAULTS.autoHideDelay)
         }
 
+        PreferenceSlider {
+            visible: root.autoHideMode !== "off"
+            label: I18n.tr("Autoshow delay")
+            value: root.axes.autoShowDelay ?? 0
+            valueLabel: (root.axes.autoShowDelay ?? 0) <= 0 ? I18n.tr("Off") : Math.round(root.axes.autoShowDelay ?? 0) + " ms"
+            from: 0
+            to: 1000
+            stepSize: 50
+            modified: (root.axes.autoShowDelay ?? 0) !== BarDefaults.DEFAULTS.autoShowDelay
+            onMoved: value => PersonalizationConfig.setBarAutoShowDelay(Math.round(value))
+            onResetRequested: PersonalizationConfig.setBarAutoShowDelay(BarDefaults.DEFAULTS.autoShowDelay)
+        }
+
         PreferenceToggle {
             visible: root.autoHideMode !== "off"
             text: I18n.tr("Strict autohide")
@@ -931,6 +1028,30 @@ ColumnLayout {
             modified: root.axes.peekOnWorkspaceSwitch !== BarDefaults.DEFAULTS.peekOnWorkspaceSwitch
             onToggled: PersonalizationConfig.setBarPeekOnWorkspaceSwitch(checked)
             onResetRequested: PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.DEFAULTS.peekOnWorkspaceSwitch)
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Float over windows (non-exclusive)")
+            checked: root.axes.nonExclusive === true
+            modified: (root.axes.nonExclusive === true) !== BarDefaults.DEFAULTS.nonExclusive
+            onToggled: PersonalizationConfig.setBarNonExclusive(checked)
+            onResetRequested: PersonalizationConfig.setBarNonExclusive(BarDefaults.DEFAULTS.nonExclusive)
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Hide on overview")
+            checked: root.axes.hideOnOverview === true
+            modified: (root.axes.hideOnOverview === true) !== BarDefaults.DEFAULTS.hideOnOverview
+            onToggled: PersonalizationConfig.setBarHideOnOverview(checked)
+            onResetRequested: PersonalizationConfig.setBarHideOnOverview(BarDefaults.DEFAULTS.hideOnOverview)
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("1px exclusion bleed inset")
+            checked: root.axes.bleedInset === true
+            modified: (root.axes.bleedInset === true) !== BarDefaults.DEFAULTS.bleedInset
+            onToggled: PersonalizationConfig.setBarBleedInset(checked)
+            onResetRequested: PersonalizationConfig.setBarBleedInset(BarDefaults.DEFAULTS.bleedInset)
         }
 
         PreferenceToggle {
@@ -996,6 +1117,54 @@ ColumnLayout {
             modified: (root.axes.showScrollHints !== false) !== BarDefaults.DEFAULTS.showScrollHints
             onToggled: PersonalizationConfig.setBarShowScrollHints(checked)
             onResetRequested: PersonalizationConfig.setBarShowScrollHints(BarDefaults.DEFAULTS.showScrollHints)
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Reverse scroll direction")
+            checked: root.axes.reverseScroll === true
+            modified: (root.axes.reverseScroll === true) !== BarDefaults.DEFAULTS.reverseScroll
+            onToggled: PersonalizationConfig.setBarReverseScroll(checked)
+            onResetRequested: PersonalizationConfig.setBarReverseScroll(BarDefaults.DEFAULTS.reverseScroll)
+        }
+
+        PreferenceSelect {
+            label: I18n.tr("Empty-bar middle click")
+            model: root.emptyClickActionOptions
+            currentValue: root.axes.middleClickAction ?? "none"
+            inputRegionService: PopupInputRegionService
+            modified: (root.axes.middleClickAction ?? "none") !== BarDefaults.DEFAULTS.middleClickAction
+            onSelected: value => PersonalizationConfig.setBarMiddleClickAction(String(value))
+            onResetRequested: PersonalizationConfig.setBarMiddleClickAction(BarDefaults.DEFAULTS.middleClickAction)
+        }
+
+        PreferenceInput {
+            visible: (root.axes.middleClickAction ?? "none") === "command"
+            label: I18n.tr("Middle-click command")
+            subtext: I18n.tr("Space-separated program and arguments")
+            placeholderText: "pavucontrol"
+            value: Array.isArray(root.axes.middleClickCommand) ? root.axes.middleClickCommand.join(" ") : ""
+            emptyIsValid: true
+            onEditingFinished: value => PersonalizationConfig.setBarMiddleClickCommand(String(value || "").trim().split(/\s+/).filter(Boolean))
+        }
+
+        PreferenceSelect {
+            label: I18n.tr("Empty-bar right click")
+            model: root.emptyClickActionOptions
+            currentValue: root.axes.rightClickAction ?? "none"
+            inputRegionService: PopupInputRegionService
+            modified: (root.axes.rightClickAction ?? "none") !== BarDefaults.DEFAULTS.rightClickAction
+            onSelected: value => PersonalizationConfig.setBarRightClickAction(String(value))
+            onResetRequested: PersonalizationConfig.setBarRightClickAction(BarDefaults.DEFAULTS.rightClickAction)
+        }
+
+        PreferenceInput {
+            visible: (root.axes.rightClickAction ?? "none") === "command"
+            label: I18n.tr("Right-click command")
+            subtext: I18n.tr("Space-separated program and arguments")
+            placeholderText: "kitty"
+            value: Array.isArray(root.axes.rightClickCommand) ? root.axes.rightClickCommand.join(" ") : ""
+            emptyIsValid: true
+            onEditingFinished: value => PersonalizationConfig.setBarRightClickCommand(String(value || "").trim().split(/\s+/).filter(Boolean))
         }
     }
 }

@@ -23,19 +23,30 @@ import qs.services
 import qs.commons
 import qs.commons.i18n
 import qs.ui
+import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "BarStyle.js" as BarStyle
 
 Item {
     id: root
 
+    property var widgetEntry: null
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property color contentColor: Appearance.colors.colOnLayer1
     property bool contentColorOverridden: false
+    property color iconColor: Appearance.colors.colOnLayer1
+    property bool iconColorOverridden: false
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
 
-    readonly property color iconColor: root.contentColorOverridden ? root.contentColor : (root.isMaterial ? M3Palette.pillInk("systemIcons") : Appearance.colors.colOnLayer1)
+    readonly property bool showVolume: BarWidgetDefaults.option("systemIcons", root.widgetEntry, "showVolume")
+    readonly property bool showMic: BarWidgetDefaults.option("systemIcons", root.widgetEntry, "showMic")
+    readonly property bool showKeyboard: BarWidgetDefaults.option("systemIcons", root.widgetEntry, "showKeyboard")
+    readonly property bool showWifi: BarWidgetDefaults.option("systemIcons", root.widgetEntry, "showWifi")
+    readonly property bool showBluetooth: BarWidgetDefaults.option("systemIcons", root.widgetEntry, "showBluetooth")
+    readonly property bool showPeripheralBattery: BarWidgetDefaults.option("systemIcons", root.widgetEntry, "showPeripheralBattery")
+    readonly property bool showNotifications: BarWidgetDefaults.option("systemIcons", root.widgetEntry, "showNotifications")
+    readonly property color resolvedIconColor: root.iconColorOverridden ? root.iconColor : (root.contentColorOverridden ? root.contentColor : (root.isMaterial ? M3Palette.pillInk("systemIcons") : Appearance.colors.colOnLayer1))
 
     // Probe surface (scripts/dev/probe-bar.sh): the probe walks this container
     // to read every slot's fixed geometry and visibility without duplicating
@@ -107,7 +118,8 @@ Item {
             isMaterial: root.isMaterial
             widgetBar: root.widgetBar
             vertical: root.vertical
-            contentColor: root.iconColor
+            visible: root.showVolume
+            contentColor: root.resolvedIconColor
             contentColorOverridden: true
             iconText: VolumeService.sinkMuted ? "volume_off" : "volume_up"
             dataText: VolumeService.sinkMuted ? I18n.tr("Muted") : `${Math.round((VolumeService.sinkVolume ?? 0) * 100)}%`
@@ -131,8 +143,8 @@ Item {
             isMaterial: root.isMaterial
             widgetBar: root.widgetBar
             vertical: root.vertical
-            visible: VolumeService.sourceMuted
-            contentColor: root.iconColor
+            visible: root.showMic && VolumeService.sourceMuted
+            contentColor: root.resolvedIconColor
             contentColorOverridden: true
             iconText: "mic_off"
             dataText: I18n.tr("Muted")
@@ -145,17 +157,17 @@ Item {
             isMaterial: root.isMaterial
             widgetBar: root.widgetBar
             vertical: root.vertical
-            visible: KeyboardIndicators.hasPanelIndicators
+            visible: root.showKeyboard && KeyboardIndicators.hasPanelIndicators
             clickable: false
             expandable: false
-            contentColor: root.iconColor
+            contentColor: root.resolvedIconColor
             contentColorOverridden: true
             toolTipText: KeyboardIndicators.currentLayoutName.length > 0 ? KeyboardIndicators.currentLayoutName : I18n.tr("Keyboard indicators")
 
             HyprlandXkbIndicator {
                 widgetBar: root.widgetBar
                 vertical: root.vertical
-                color: root.iconColor
+                color: root.resolvedIconColor
             }
         }
 
@@ -164,7 +176,8 @@ Item {
             isMaterial: root.isMaterial
             widgetBar: root.widgetBar
             vertical: root.vertical
-            contentColor: root.iconColor
+            visible: root.showWifi
+            contentColor: root.resolvedIconColor
             contentColorOverridden: true
             iconText: root.wifiIcon()
             dataText: !NetworkService.available ? I18n.tr("Off") : (NetworkService.wiredConnected ? I18n.tr("Eth") : (NetworkService.wifiConnected ? (NetworkService.activeSsid || I18n.tr("Wi-Fi")) : I18n.tr("Off")))
@@ -177,8 +190,8 @@ Item {
             isMaterial: root.isMaterial
             widgetBar: root.widgetBar
             vertical: root.vertical
-            visible: BluetoothService.available
-            contentColor: root.iconColor
+            visible: root.showBluetooth && BluetoothService.available
+            contentColor: root.resolvedIconColor
             contentColorOverridden: true
             iconText: BluetoothService.connected ? "bluetooth_connected" : BluetoothService.enabled ? "bluetooth" : "bluetooth_disabled"
             dataText: !BluetoothService.enabled ? I18n.tr("Off") : (!BluetoothService.connected ? "0" : `${BluetoothService.connectedDevices.length}`)
@@ -187,7 +200,7 @@ Item {
         }
 
         Repeater {
-            model: PeripheralBattery.lowDevices
+            model: root.showPeripheralBattery ? PeripheralBattery.lowDevices : []
 
             delegate: SystemIconSlot {
                 required property var modelData
@@ -202,7 +215,7 @@ Item {
                 isActive: true
                 iconText: root.peripheralIcon(modelData.type)
                 dataText: `${Math.round(modelData.percentage * 100)}%`
-                contentColor: critical ? Appearance.colors.colError : root.iconColor
+                contentColor: critical ? Appearance.colors.colError : root.resolvedIconColor
                 contentColorOverridden: true
                 toolTipText: `${modelData.model || I18n.tr("Device")} • ${Math.round(modelData.percentage * 100)}%`
             }
@@ -216,8 +229,8 @@ Item {
             isMaterial: root.isMaterial
             widgetBar: root.widgetBar
             vertical: root.vertical
-            visible: NotificationService.silent || NotificationService.unread > 0
-            contentColor: root.iconColor
+            visible: root.showNotifications && (NotificationService.silent || NotificationService.unread > 0)
+            contentColor: root.resolvedIconColor
             contentColorOverridden: true
             dataText: NotificationService.silent ? I18n.tr("DND") : `${NotificationService.unread}`
             toolTipText: I18n.tr("Notifications")
@@ -231,7 +244,7 @@ Item {
                     anchors.centerIn: parent
                     text: NotificationService.silent ? "notifications_paused" : "notifications"
                     iconSize: Appearance.sizes.barUtilIconSize * BarScale.iconFor(root.widgetBar)
-                    color: notificationSlot.hovered && root.isMaterial ? M3Palette.primaryForeground : root.iconColor
+                    color: notificationSlot.hovered && root.isMaterial ? M3Palette.primaryForeground : root.resolvedIconColor
                 }
 
                 Rectangle {

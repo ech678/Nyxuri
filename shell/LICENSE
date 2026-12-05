@@ -138,6 +138,18 @@ The golden reference fixtures under `tests/shell/fixtures/theme/golden/` are
 unmodified `noctalia theme` outputs and remain covered by the same MIT notice.
 `undo.sh` scripts were not vendored: the P4 registry has no undo semantics yet.
 
+### Noctalia legacy-v4 (Bar decoupling & widgets)
+
+Source: [noctalia-dev/noctalia](https://github.com/noctalia-dev/noctalia)
+(`legacy-v4` @ `f6c7c01bb`), MIT © noctalia-dev (`noctalia-MIT.txt`).
+
+| Upstream file | Nyxuri adaptation |
+| --- | --- |
+| `Modules/MainScreen/Backgrounds/BarBackground.qml`, `BarExclusionZone.qml`, `ShapeCornerHelper.qml` | `shell/plugins/bar/BarFrameOverlay.qml` & `ShapeCornerHelper.js`: lazy on-demand frame `PanelWindow` (`mask: Region {}` + `OddEvenFill`) active only when `shellMode === "framed"` |
+| `Modules/Bar/Extras/BarPill.qml`, `BarPillHorizontal.qml`, `BarPillVertical.qml` | `shell/plugins/bar/BarHoverPill.qml`: dual-orientation expandable hover capsule using `Appearance`/`NexusStyle`/`BarScale`/`M3ToolTip` |
+| `Modules/Bar/Widgets/CustomButton.qml`, `Taskbar.qml`, `LockKeys.qml` | `shell/plugins/bar/CustomButton.qml` (argv-only `ActionGateway` / `Process`), `Taskbar.qml` (`CompositorDriver`), `LockKeys.qml` (`KeyboardIndicators`) |
+| `Widgets/NSectionEditor.qml` | `shell/plugins/bar/BarSectionGrid.qml`: horizontal 3-zone capsule editor + modal `BarWidgetPage` |
+
 
 ------------------------------------------------------------------------------
 VERBATIM LICENSE TEXT: AnimatedWeatherCards-MIT.txt

@@ -15,7 +15,9 @@ var WIDGET_STYLES = ["fused", "separate", "flat"];
 var CAPSULE_RADII = ["pill", "rounded", "px"];
 var GROUP_COLORS = ["primaryContainer", "secondaryContainer", "tertiaryContainer", "surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest", "layer1", "layer0", "transparent"];
 var LENGTH_MODES = ["full", "fit"];
-var SCROLL_ACTIONS = ["brightness", "volume", "workspace", "none"];
+var SHELL_MODES = ["auto", "framed"];
+var SCROLL_ACTIONS = ["brightness", "volume", "workspace", "content", "none"];
+var CLICK_ACTIONS = ["none", "controlCenter", "dashboard", "launcher", "settings", "overview", "command"];
 
 // Defaults table. Types are the storage truth: -1/"default" sentinels mean
 // "follow the derived baseline", 1.0 scales are multipliers, colors are role
@@ -33,6 +35,13 @@ var DEFAULTS = {
     capsuleRadius: "pill",
     widgetRadius: -1,
     groupColor: "layer1",
+    // Bar morphology & Noctalia-inspired frame/corner/shadow axes (D4i)
+    shellMode: "auto",
+    frameThickness: 8,
+    frameRadius: 12,
+    outerCorners: true,
+    shadowEnabled: false,
+    shadowOpacity: 0.45,
     // Geometry & margins (edgeMargin 0 = edge-flush, > 0 = floating;
     // sideMargin -1 = Auto -> gapsOut on floating backplate, 0 otherwise).
     barThickness: 36,
@@ -76,10 +85,21 @@ var DEFAULTS = {
     leftScrollAction: "brightness",
     rightScrollAction: "volume",
     showScrollHints: true,
+    reverseScroll: false,
+    scrollWrap: true,
+    // Empty-bar mouse button actions (D4i).
+    middleClickAction: "none",
+    middleClickCommand: [],
+    rightClickAction: "none",
+    rightClickCommand: [],
     // D4d behavior axes (bar-config.md D4d).
+    nonExclusive: false,
     autoHideDelay: 0,
+    autoShowDelay: 0,
     autoHideStrict: false,
     hideOnFullscreen: false,
+    hideOnOverview: false,
+    bleedInset: false,
     clickThrough: false,
     hoverPopouts: true,
     hoverPopoutDelay: 150,
@@ -94,25 +114,32 @@ var DEFAULTS = {
     leftOverflowMode: "auto",
     middleOverflowMode: "auto",
     rightOverflowMode: "auto"
-    // NOTE (registered boundary): the dux shadow axes (intensity/opacity/
-    // color/direction) are D5 window-growth material — they ride a window
-    // larger than the bar and clip against the screen edge today.
 };
 
 // Axis keys that are NOT style/geometry (behavior or screen routing).
 var BEHAVIOR_KEYS = [
     "position",
     "autoHide",
+    "nonExclusive",
     "autoHideDelay",
+    "autoShowDelay",
     "autoHideStrict",
     "autoHideSmart",
     "pushWindows",
     "superReveal",
     "peekOnWorkspaceSwitch",
     "hideOnFullscreen",
+    "hideOnOverview",
+    "bleedInset",
     "clickThrough",
     "hoverPopouts",
     "hoverPopoutDelay",
+    "reverseScroll",
+    "scrollWrap",
+    "middleClickAction",
+    "middleClickCommand",
+    "rightClickAction",
+    "rightClickCommand",
     "leftOverflowMode",
     "middleOverflowMode",
     "rightOverflowMode",
@@ -147,22 +174,30 @@ function deriveStyle(axes, gapsOut) {
     const capsuleRadius = CAPSULE_RADII.indexOf(a.capsuleRadius) !== -1 ? a.capsuleRadius : DEFAULTS.capsuleRadius;
     const groupColor = typeof a.groupColor === "string" && a.groupColor !== "" ? a.groupColor : DEFAULTS.groupColor;
     const squareCorners = a.squareCorners === true;
-    const isFloating = edgeMargin > 0;
+    const shellMode = SHELL_MODES.indexOf(a.shellMode) !== -1 ? a.shellMode : DEFAULTS.shellMode;
+    const isFramed = shellMode === "framed";
+    const outerCorners = a.outerCorners !== false;
+    const shadowEnabled = a.shadowEnabled === true;
+    const isFloating = !isFramed && edgeMargin > 0;
     const isEdgeFlush = !isFloating;
-    const isLaneHug = lanePill && !backplate && isEdgeFlush;
+    const isLaneHug = !isFramed && lanePill && !backplate && isEdgeFlush;
     const isSeparated = widgetStyle === "separate";
     const isFlat = widgetStyle === "flat";
     const isTransparent = groupColor === "transparent";
     const isSegmented = widgetStyle === "fused" && a.widgetOutlineEnabled === true && !isTransparent && !tint;
     return {
-        backplate: backplate,
-        lanePill: lanePill,
+        shellMode: shellMode,
+        isFramed: isFramed,
+        outerCorners: outerCorners,
+        shadowEnabled: shadowEnabled,
+        backplate: isFramed ? true : backplate,
+        lanePill: isFramed ? false : lanePill,
         tint: tint,
         widgetStyle: widgetStyle,
         capsuleRadius: capsuleRadius,
         groupColor: groupColor,
         squareCorners: squareCorners,
-        edgeMargin: edgeMargin,
+        edgeMargin: isFramed ? 0 : edgeMargin,
         gapsOut: gap,
         isFloating: isFloating,
         isEdgeFlush: isEdgeFlush,

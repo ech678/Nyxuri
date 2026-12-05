@@ -156,9 +156,9 @@ class EngineTest(unittest.TestCase):
     def test_engine_lives_in_both_hosts(self):
         for host in self.hosts:
             self.assertIn('import "OverflowLayout.js" as OverflowLayout', host)
-            self.assertIn("function overflowMeasure(entries, plainRepeater, materialRepeater, zone)", host)
+            self.assertIn("function overflowMeasure(entries, repeater, zone)", host)
             self.assertIn("function resolveOverflow()", host)
-            self.assertIn("function applyOverflow(entries, plainRepeater, materialRepeater, hidden, sizes, zone)", host)
+            self.assertIn("function applyOverflow(entries, repeater, hidden, sizes, zone)", host)
             self.assertIn("id: overflowTimer", host)
             self.assertIn("overflowPrevious", host)
 
@@ -178,15 +178,9 @@ class EngineTest(unittest.TestCase):
             self.assertIn('root.axes[zone + "OverflowMode"]', host)
 
     def test_buttons_mount_in_all_six_rows(self):
-        # Left/middle lanes host the button at the END (inner edge = towards
-        # the screen centre), the right lane at index 0 — dux
-        # defaultPosition semantics. D4g: zone ids are storage truth, so the
-        # same six ids serve the rail (left/top, right/bottom).
-        self.assertEqual(self.content.count("LaneOverflowHost {"), 6)
-        for id_name in (
-            "leftOverflowHost", "leftOverflowHostMaterial", "middleOverflowHost",
-            "middleOverflowHostMaterial", "rightOverflowHost", "rightOverflowHostMaterial",
-        ):
+        # Single-tree lane hosts (D4i去冗余): 3 zones = 3 LaneOverflowHost instances.
+        self.assertEqual(self.content.count("LaneOverflowHost {"), 3)
+        for id_name in ("leftOverflowHost", "middleOverflowHost", "rightOverflowHost"):
             self.assertIn(f"id: {id_name}", self.content)
 
     def test_hidden_groups_feed_the_buttons(self):
@@ -329,10 +323,10 @@ class BarBehaviorTest(unittest.TestCase):
         self.assertIn("return NiriDriver.fullscreenToplevelOnScreen(outputName);", self.driver)
 
     def test_click_through_mask_swaps_to_lanes(self):
-        self.assertIn("item: barRoot.clickThroughEnabled ? null : hoverMaskRegion", self.bar)
-        self.assertIn("item: barRoot.clickThroughEnabled ? barRoot.laneMaskLeft : null", self.bar)
-        self.assertIn("item: barRoot.clickThroughEnabled ? barRoot.laneMaskMiddle : null", self.bar)
-        self.assertIn("item: barRoot.clickThroughEnabled ? barRoot.laneMaskRight : null", self.bar)
+        self.assertIn("barRoot.clickThroughEnabled ? null : hoverMaskRegion", self.bar)
+        self.assertIn("barRoot.clickThroughEnabled ? barRoot.laneMaskLeft : null", self.bar)
+        self.assertIn("barRoot.clickThroughEnabled ? barRoot.laneMaskMiddle : null", self.bar)
+        self.assertIn("barRoot.clickThroughEnabled ? barRoot.laneMaskRight : null", self.bar)
 
     def test_dux_reveal_semantics_ported(self):
         self.assertIn("property bool gapEnterSuppressed: false", self.bar)

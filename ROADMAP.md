@@ -15,7 +15,6 @@
 | 项 | 域 | 范围 | 状态 |
 | --- | --- | --- | --- |
 | D5 跨表面统一 | Shell | 几何一张表 → 外形语言全局刻度 → 窗口增长基建 → bar/sidebar/launcher 同窗联动与七条检查表过堂（[design-system](llms-wiki/shell/design-system.md)） | 待开始 |
-| Bar 重整 | Shell | Bar 去冗余（去屎山）；考虑引入 Noctalia v4 自定义代码 | 待开始 |
 | Settings 优化 | Shell | Settings 界面继续优化 | 待开始 |
 | 桌面表面 | Shell | Dock、Launcher、桌面小部件 | 待开始 |
 | 侧栏审查 | Shell | 侧栏（Sidebar / QuickSettings）审查 | 待开始 |
@@ -35,6 +34,7 @@
 | 项 | 范围 | 状态 |
 | --- | --- | --- |
 | 存量待过目 | B9.0–B9.7、D1–D2、D4a–D4h、T3 M3/M4、P4 机器证据已齐，攒批人工实机验收（[b9-baseline-matrix](llms-wiki/archive/b9-baseline-matrix.md) / [shell-roadmap-ledger](llms-wiki/archive/shell-roadmap-ledger.md) / [bar-config](llms-wiki/shell/bar-config.md)） | 待验收 |
+| Bar 重整 | Bar 去冗余并接入 Noctalia v4 解耦与自由风格化体系，保持现行外观可复现（[bar-config](llms-wiki/shell/bar-config.md)） | 待验收 |
 
 ## 已交付与归档
 

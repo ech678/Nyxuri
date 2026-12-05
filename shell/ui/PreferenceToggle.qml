@@ -17,14 +17,14 @@ ConnectedRect {
     property bool modified: false
     property string resetTooltip: ""
 
-    signal toggled
+    signal toggled(bool checked)
     signal resetRequested
 
     function toggle(): void {
         if (!enabled)
             return;
         toggleItem.checked = !toggleItem.checked;
-        root.toggled();
+        root.toggled(toggleItem.checked);
     }
 
     Layout.fillWidth: true
@@ -111,7 +111,7 @@ ConnectedRect {
         StyledSwitch {
             id: toggleItem
 
-            onToggled: root.toggled()
+            onToggled: root.toggled(toggleItem.checked)
         }
     }
 }

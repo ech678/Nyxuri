@@ -1736,6 +1736,14 @@ Singleton {
         const keys = Object.keys(preset);
         return root.withBarConfigs(config => {
             let changed = false;
+            if (preset.shellMode === undefined && config.axes.shellMode !== BarDefaults.DEFAULTS.shellMode) {
+                config.axes.shellMode = BarDefaults.DEFAULTS.shellMode;
+                changed = true;
+            }
+            if (preset.widgetStyle === undefined && config.axes.widgetStyle !== BarDefaults.DEFAULTS.widgetStyle) {
+                config.axes.widgetStyle = BarDefaults.DEFAULTS.widgetStyle;
+                changed = true;
+            }
             keys.forEach(k => {
                 if (config.axes[k] !== preset[k]) {
                     config.axes[k] = preset[k];
@@ -1744,6 +1752,77 @@ Singleton {
             });
             return changed;
         });
+    }
+
+    function setBarShellMode(value) {
+        setBarAxis("shellMode", BarDefaults.SHELL_MODES.indexOf(String(value)) !== -1 ? String(value) : BarDefaults.DEFAULTS.shellMode);
+    }
+
+    function setBarFrameThickness(value) {
+        setBarAxis("frameThickness", root.clampedBarInt(value, 4, 32, BarDefaults.DEFAULTS.frameThickness));
+    }
+
+    function setBarFrameRadius(value) {
+        setBarAxis("frameRadius", root.clampedBarInt(value, 0, 32, BarDefaults.DEFAULTS.frameRadius));
+    }
+
+    function setBarOuterCorners(value) {
+        setBarAxis("outerCorners", value !== false);
+    }
+
+    function setBarShadowEnabled(value) {
+        setBarAxis("shadowEnabled", value === true);
+    }
+
+    function setBarShadowOpacity(value) {
+        const numeric = Number(value);
+        setBarAxis("shadowOpacity", isFinite(numeric) ? Math.max(0.05, Math.min(1, Math.round(numeric * 100) / 100)) : BarDefaults.DEFAULTS.shadowOpacity);
+    }
+
+    function setBarNonExclusive(value) {
+        setBarAxis("nonExclusive", value === true);
+    }
+
+    function setBarAutoShowDelay(value) {
+        setBarAxis("autoShowDelay", root.clampedBarInt(value, 0, 1000, BarDefaults.DEFAULTS.autoShowDelay));
+    }
+
+    function setBarHideOnOverview(value) {
+        setBarAxis("hideOnOverview", value === true);
+    }
+
+    function setBarBleedInset(value) {
+        setBarAxis("bleedInset", value === true);
+    }
+
+    function setBarReverseScroll(value) {
+        setBarAxis("reverseScroll", value === true);
+    }
+
+    function setBarScrollWrap(value) {
+        setBarAxis("scrollWrap", value !== false);
+    }
+
+    function normalizedBarCommandList(raw) {
+        if (!Array.isArray(raw))
+            return [];
+        return raw.map(part => String(part || "").trim()).filter(part => part.length > 0);
+    }
+
+    function setBarMiddleClickAction(value) {
+        setBarAxis("middleClickAction", BarDefaults.CLICK_ACTIONS.indexOf(String(value)) !== -1 ? String(value) : "none");
+    }
+
+    function setBarMiddleClickCommand(value) {
+        setBarAxis("middleClickCommand", root.normalizedBarCommandList(value));
+    }
+
+    function setBarRightClickAction(value) {
+        setBarAxis("rightClickAction", BarDefaults.CLICK_ACTIONS.indexOf(String(value)) !== -1 ? String(value) : "none");
+    }
+
+    function setBarRightClickCommand(value) {
+        setBarAxis("rightClickCommand", root.normalizedBarCommandList(value));
     }
 
     function setBarGroupColor(value) {
@@ -1786,11 +1865,11 @@ Singleton {
     }
 
     function setBarThickness(value) {
-        setBarAxis("barThickness", root.clampedBarInt(value, 28, 64, root.defaultBarThickness));
+        setBarAxis("barThickness", root.clampedBarInt(value, 20, 64, root.defaultBarThickness));
     }
 
     function setBarVerticalThickness(value) {
-        setBarAxis("verticalThickness", root.clampedBarInt(value, 28, 64, root.defaultBarVerticalThickness));
+        setBarAxis("verticalThickness", root.clampedBarInt(value, 20, 64, root.defaultBarVerticalThickness));
     }
 
     function setBarEdgeMargin(value) {
@@ -1834,12 +1913,12 @@ Singleton {
 
     function setBarFontScale(value) {
         const numeric = Number(value);
-        setBarAxis("fontScale", isFinite(numeric) ? Math.max(0.8, Math.min(1.5, Math.round(numeric * 100) / 100)) : 1);
+        setBarAxis("fontScale", isFinite(numeric) ? Math.max(0.5, Math.min(2.0, Math.round(numeric * 100) / 100)) : 1);
     }
 
     function setBarIconScale(value) {
         const numeric = Number(value);
-        setBarAxis("iconScale", isFinite(numeric) ? Math.max(0.8, Math.min(1.5, Math.round(numeric * 100) / 100)) : 1);
+        setBarAxis("iconScale", isFinite(numeric) ? Math.max(0.5, Math.min(2.0, Math.round(numeric * 100) / 100)) : 1);
     }
 
     function applyBarDensityPreset(level) {
@@ -2093,7 +2172,7 @@ Singleton {
     function resetBarEntryStyle(uid) {
         if (!uid)
             return;
-        const keys = ["color", "borderColor", "radius", "borderWidth", "padding"];
+        const keys = ["color", "iconColor", "textColor", "borderColor", "opacity", "radius", "borderWidth", "padding", "verticalInset", "fontScale", "iconScale"];
         root.withBarConfigs(config => {
             let changed = false;
             const zones = ["left", "middle", "right"];
@@ -2183,7 +2262,7 @@ Singleton {
         const d = BarDefaults.DEFAULTS;
         const scaled = (value, fallback) => {
             const numeric = Number(value);
-            return isFinite(numeric) ? Math.max(0.8, Math.min(1.5, Math.round(numeric * 100) / 100)) : fallback;
+            return isFinite(numeric) ? Math.max(0.5, Math.min(2.0, Math.round(numeric * 100) / 100)) : fallback;
         };
         const fraction = (value, fallback) => {
             const numeric = Number(value);
@@ -2192,7 +2271,14 @@ Singleton {
         return {
             position: normalizedEdgePosition(raw.position),
             autoHide: raw.autoHide === true,
+            nonExclusive: raw.nonExclusive === true,
             screenList: root.normalizedScreenList(raw.screenList),
+            shellMode: BarDefaults.SHELL_MODES.indexOf(raw.shellMode) !== -1 ? raw.shellMode : d.shellMode,
+            frameThickness: root.clampedBarInt(raw.frameThickness, 4, 32, d.frameThickness),
+            frameRadius: root.clampedBarInt(raw.frameRadius, 0, 32, d.frameRadius),
+            outerCorners: raw.outerCorners !== false,
+            shadowEnabled: raw.shadowEnabled === true,
+            shadowOpacity: fraction(raw.shadowOpacity, d.shadowOpacity),
             backplate: typeof raw.backplate === "boolean" ? raw.backplate : d.backplate,
             lanePill: typeof raw.lanePill === "boolean" ? raw.lanePill : d.lanePill,
             tint: typeof raw.tint === "boolean" ? raw.tint : d.tint,
@@ -2200,8 +2286,8 @@ Singleton {
             capsuleRadius: BarDefaults.CAPSULE_RADII.indexOf(raw.capsuleRadius) !== -1 ? raw.capsuleRadius : d.capsuleRadius,
             widgetRadius: root.clampedBarSentinelInt(raw.widgetRadius, d.widgetRadius, 0, 32),
             groupColor: BarDefaults.isCustomColor(String(raw.groupColor || "")) ? String(raw.groupColor) : normalizedOption(root.barGroupColorOptions, raw.groupColor, d.groupColor),
-            barThickness: root.clampedBarInt(raw.barThickness, 28, 64, d.barThickness),
-            verticalThickness: root.clampedBarInt(raw.verticalThickness, 28, 64, d.verticalThickness),
+            barThickness: root.clampedBarInt(raw.barThickness, 20, 64, d.barThickness),
+            verticalThickness: root.clampedBarInt(raw.verticalThickness, 20, 64, d.verticalThickness),
             edgeMargin: root.normalizedBoundedInt(raw.edgeMargin, d.edgeMargin, 0, 48),
             innerMargin: root.normalizedBoundedInt(raw.innerMargin, d.innerMargin, 0, 48),
             sideMargin: root.clampedBarSentinelInt(raw.sideMargin, d.sideMargin, 0, 96),
@@ -2232,17 +2318,26 @@ Singleton {
             leftScrollAction: BarDefaults.SCROLL_ACTIONS.indexOf(raw.leftScrollAction) !== -1 ? raw.leftScrollAction : d.leftScrollAction,
             rightScrollAction: BarDefaults.SCROLL_ACTIONS.indexOf(raw.rightScrollAction) !== -1 ? raw.rightScrollAction : d.rightScrollAction,
             showScrollHints: raw.showScrollHints !== false,
+            reverseScroll: raw.reverseScroll === true,
+            scrollWrap: raw.scrollWrap !== false,
+            middleClickAction: BarDefaults.CLICK_ACTIONS.indexOf(raw.middleClickAction) !== -1 ? raw.middleClickAction : "none",
+            middleClickCommand: root.normalizedBarCommandList(raw.middleClickCommand),
+            rightClickAction: BarDefaults.CLICK_ACTIONS.indexOf(raw.rightClickAction) !== -1 ? raw.rightClickAction : "none",
+            rightClickCommand: root.normalizedBarCommandList(raw.rightClickCommand),
             // D4d behavior axes: every clamp accepts the default through the
             // same door (load or setter), and the hover-popout default is
             // opt-OUT (`!== false`) because the pre-D4d behavior was
             // hover-opens.
             autoHideDelay: root.clampedBarInt(raw.autoHideDelay, 0, 2000, 0),
+            autoShowDelay: root.clampedBarInt(raw.autoShowDelay, 0, 1000, 0),
             autoHideStrict: raw.autoHideStrict === true,
             autoHideSmart: raw.autoHideSmart === true,
             pushWindows: raw.pushWindows === true,
             superReveal: raw.superReveal === true,
             peekOnWorkspaceSwitch: raw.peekOnWorkspaceSwitch === true,
             hideOnFullscreen: raw.hideOnFullscreen === true,
+            hideOnOverview: raw.hideOnOverview === true,
+            bleedInset: raw.bleedInset === true,
             clickThrough: raw.clickThrough === true,
             hoverPopouts: raw.hoverPopouts !== false,
             hoverPopoutDelay: root.clampedBarInt(raw.hoverPopoutDelay, 0, 1000, 150),
@@ -2844,6 +2939,112 @@ Singleton {
                 });
             });
             return changed;
+        });
+    }
+
+    function hasBundledBarEntries() {
+        const cfg = root.activeBarConfig();
+        if (!cfg || !cfg.lanes)
+            return false;
+        const bundled = ["systemIcons", "utilButtons", "quickSettings", "systemMonitor"];
+        return ["left", "middle", "right"].some(zone => (cfg.lanes[zone] || []).some(e => e && bundled.indexOf(e.widgetId) !== -1));
+    }
+
+    function explodeBundledBarEntries() {
+        const styleKeys = ["color", "iconColor", "textColor", "borderColor", "opacity", "radius", "borderWidth", "padding", "verticalInset", "fontScale", "iconScale"];
+        const cloneVisualOverrides = sourceEntry => {
+            const out = {};
+            const ov = sourceEntry && sourceEntry.overrides ? sourceEntry.overrides : {};
+            styleKeys.forEach(k => {
+                if (ov[k] !== undefined)
+                    out[k] = ov[k];
+            });
+            return out;
+        };
+        return root.withBarConfigs(config => {
+            let changed = false;
+            let counter = 0;
+            ["left", "middle", "right"].forEach(zone => {
+                const nextLane = [];
+                (config.lanes[zone] || []).forEach(entry => {
+                    const id = entry.widgetId;
+                    const inherited = cloneVisualOverrides(entry);
+                    const pushAtomic = atomId => {
+                        counter += 1;
+                        nextLane.push({
+                            widgetId: atomId,
+                            uid: atomId + "@" + config.id + "." + zone + nextLane.length + "+" + Date.now() + "_" + counter,
+                            enabled: entry.enabled !== false,
+                            overrides: Object.assign({}, inherited)
+                        });
+                    };
+                    if (id === "systemIcons") {
+                        changed = true;
+                        if (BarWidgetDefaults.option("systemIcons", entry, "showVolume") !== false)
+                            pushAtomic("volume");
+                        if (BarWidgetDefaults.option("systemIcons", entry, "showMic") !== false)
+                            pushAtomic("microphone");
+                        if (BarWidgetDefaults.option("systemIcons", entry, "showWifi") !== false)
+                            pushAtomic("network");
+                        if (BarWidgetDefaults.option("systemIcons", entry, "showBluetooth") !== false)
+                            pushAtomic("bluetooth");
+                        if (BarWidgetDefaults.option("systemIcons", entry, "showKeyboard") !== false)
+                            pushAtomic("keyboardLayout");
+                        if (BarWidgetDefaults.option("systemIcons", entry, "showNotifications") !== false)
+                            pushAtomic("notificationHistory");
+                    } else if (id === "utilButtons" || id === "quickSettings") {
+                        changed = true;
+                        if (BarWidgetDefaults.option(id, entry, "screenSnip") !== false)
+                            pushAtomic("screenSnip");
+                        if (BarWidgetDefaults.option(id, entry, "colorPicker") !== false)
+                            pushAtomic("colorPicker");
+                        if (BarWidgetDefaults.option(id, entry, "micToggle") === true)
+                            pushAtomic("microphone");
+                        if (BarWidgetDefaults.option(id, entry, "darkModeToggle") !== false)
+                            pushAtomic("darkMode");
+                        if (BarWidgetDefaults.option(id, entry, "performanceProfile") === true)
+                            pushAtomic("powerProfile");
+                    } else if (id === "systemMonitor") {
+                        changed = true;
+                        if (BarWidgetDefaults.option("systemMonitor", entry, "ram") !== false)
+                            pushAtomic("memoryUsage");
+                        if (BarWidgetDefaults.option("systemMonitor", entry, "cpu") !== false)
+                            pushAtomic("cpuUsage");
+                        if (BarWidgetDefaults.option("systemMonitor", entry, "cpuTemp") === true)
+                            pushAtomic("cpuTemp");
+                        if (BarWidgetDefaults.option("systemMonitor", entry, "disk") === true)
+                            pushAtomic("diskUsage");
+                        if (BarWidgetDefaults.option("systemMonitor", entry, "swap") === true)
+                            pushAtomic("swapUsage");
+                    } else {
+                        nextLane.push(entry);
+                    }
+                });
+                config.lanes[zone] = nextLane;
+            });
+            return changed;
+        });
+    }
+
+    function applyBarNoctaliaMode(decoupled) {
+        return root.withBarConfigs(config => {
+            if (decoupled) {
+                config.axes.tint = false;
+                config.axes.lanePill = false;
+                config.axes.backplate = true;
+                config.axes.widgetStyle = "separate";
+                config.axes.capsuleRadius = "px";
+                if (config.axes.widgetRadius < 0)
+                    config.axes.widgetRadius = 10;
+            } else {
+                config.axes.tint = BarDefaults.DEFAULTS.tint;
+                config.axes.lanePill = BarDefaults.DEFAULTS.lanePill;
+                config.axes.backplate = BarDefaults.DEFAULTS.backplate;
+                config.axes.widgetStyle = BarDefaults.DEFAULTS.widgetStyle;
+                config.axes.capsuleRadius = BarDefaults.DEFAULTS.capsuleRadius;
+                config.axes.widgetRadius = BarDefaults.DEFAULTS.widgetRadius;
+            }
+            return true;
         });
     }
 

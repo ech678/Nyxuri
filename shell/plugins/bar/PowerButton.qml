@@ -21,6 +21,9 @@ RippleButton {
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property color contentColor: Appearance.colors.colOnLayer0
     property bool contentColorOverridden: false
+    property color iconColor: Appearance.colors.colOnLayer0
+    property bool iconColorOverridden: false
+    readonly property string iconName: String(BarWidgetDefaults.option("powerButton", root.widgetEntry, "iconName") || "power_settings_new")
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     property real buttonPadding: 5
@@ -28,7 +31,7 @@ RippleButton {
     implicitWidth: isMaterial ? Appearance.sizes.barPowerButtonSize : 22
     implicitHeight: implicitWidth
 
-    buttonRadius: Appearance.rounding.full
+    buttonRadius: root.widgetEntry?.overrides?.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : Appearance.rounding.full
     colBackground: isMaterial ? Appearance.colors.colPrimary : "transparent"
     colBackgroundHover: isMaterial ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1Hover
     colRipple: isMaterial ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer1Active
@@ -41,17 +44,17 @@ RippleButton {
     MaterialSymbol {
         anchors.centerIn: parent
         visible: !root.isMaterial
-        text: "power_settings_new"
-        iconSize: 18 * BarScale.iconFor(root.widgetBar)
-        color: root.contentColor
+        text: root.iconName
+        iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+        color: root.iconColorOverridden ? root.iconColor : root.contentColor
     }
 
     MaterialShapeWrappedMaterialSymbol {
         anchors.centerIn: parent
         visible: root.isMaterial
-        text: "power_settings_new"
-        iconSize: NexusStyle.font.bodyLarge * BarScale.fontFor(root.widgetBar)
-        color: Appearance.colors.colOnPrimary
+        text: root.iconName
+        iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+        color: root.iconColorOverridden ? root.iconColor : Appearance.colors.colOnPrimary
         colSymbol: Appearance.colors.colPrimary
         wrappedShape: MaterialShape.Shape.Cookie12Sided
         padding: 2
