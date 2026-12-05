@@ -90,6 +90,8 @@ nyxuri                    # 打开面板，挑插件装桌面
 
 > [!TIP]
 > 安装即进入系统包模式：更新交给 pacman。桌面软件不捆绑——启用哪个插件才装它需要的软件。自动支持 Shelly、paru、yay；都没有时，装 AUR 包前会先问你，并从官方仓库代装一个（CachyOS 优先 Shelly）。
+>
+> **体积提示**：`nyxuri-git` 目前首次安装会拉取完整 Git 历史（可能非常大。后续更新只有几 KB，包本体约 2 MiB）。后续会继续想办法优化体积，并在下次发布正式 Release / Tag 时提供更轻量的版本。
 
 <details>
 <summary>还没有 AUR 助手？手动构建</summary>

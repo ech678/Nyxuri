@@ -90,6 +90,8 @@ nyxuri                    # open the panel, pick plugins to install
 
 > [!TIP]
 > Installing enters system-package mode: updates are handled by pacman. Desktop apps are not bundled — enabling a plugin installs only what it needs. Works with Shelly, paru, and yay. Have none? You'll be asked before one (Shelly on CachyOS, paru elsewhere) is installed from the official repos.
+>
+> **Size note:** The first install of `nyxuri-git` clones the full Git history (The size can be huge; subsequent updates are just a few KB, and the installed package is ~2 MiB). I'll look into trimming this down, and a smaller tagged release package is planned for the next Release/Tag.
 
 <details>
 <summary>No AUR helper yet? Build it by hand</summary>
