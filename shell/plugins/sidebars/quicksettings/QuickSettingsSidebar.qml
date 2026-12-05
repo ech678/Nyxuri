@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import qs.commons
 import qs.services
 import qs.ui
@@ -13,14 +14,79 @@ Item {
     readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
     readonly property real topInset: ScreenBarLayout.reservation(panelScreen, "top")
     readonly property real bottomInset: ScreenBarLayout.reservation(panelScreen, "bottom")
-    property real sidebarWidth: Math.min(PersonalizationConfig.sidebarWidth, Math.max(0, width))
-    readonly property alias blurBackgroundItem: revealSurface.blurBackgroundItem
+    readonly property real outerMargin: Metrics.popupMargin
+    readonly property real topClearance: outerMargin + topInset
+    readonly property real bottomClearance: outerMargin + bottomInset
+    readonly property real leftClearance: outerMargin + (root.onLeft ? railInset : 0)
+    readonly property real rightClearance: outerMargin + (root.onLeft ? 0 : railInset)
+    readonly property color surfaceColor: Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
+    readonly property real cardGap: Math.round(Metrics.spacingM * uiScale)
+    readonly property real uiScale: height > 0 ? Math.max(0.75, Math.min(1.0, height / 1300)) : 1.0
+    property real sidebarWidth: Math.round(Math.min(Metrics.sidebarWidthComfortable * uiScale,
+                                                    Math.max(0, width - leftClearance - rightClearance)))
+    readonly property real availableTotalHeight: Math.max(0, height - topClearance - bottomClearance)
+
+    readonly property string activeSubView: {
+        switch (WidgetState.quickSettingsView) {
+        case "network":
+        case "bluetooth":
+        case "idle":
+        case "audio":
+        case "microphone":
+        case "night":
+            return WidgetState.quickSettingsView;
+        default:
+            return "";
+        }
+    }
+    readonly property bool hasSubView: activeSubView.length > 0
+
+    readonly property real primaryNaturalHeight: Math.round((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, availableTotalHeight))
+    readonly property real primaryTopY: Math.round(root.topClearance)
+    readonly property real secondaryTopY: Math.round(primaryTopY + targetPrimaryHeight + cardGap)
+    readonly property real maxSecondaryHeight: Math.max(0, (root.height - root.bottomClearance) - secondaryTopY)
+    readonly property real secondaryNaturalHeight: Math.round((subViewLoader.item && subViewLoader.item.desiredContentHeight > 0
+                                                               ? subViewLoader.item.desiredContentHeight
+                                                               : 320) * uiScale)
+    readonly property real targetSecondaryHeight: Math.round(hasSubView
+                                                             ? Math.min(maxSecondaryHeight,
+                                                                        Math.max(Math.min(120, maxSecondaryHeight),
+                                                                                 secondaryNaturalHeight))
+                                                             : 0)
+
+    property real primaryHeight: targetPrimaryHeight
+    property real secondaryHeight: targetSecondaryHeight
+
+    Behavior on primaryHeight {
+        enabled: root.panelPresented && root.revealProgress >= 0.99
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.standardDecel
+        }
+    }
+
+    Behavior on secondaryHeight {
+        enabled: root.panelPresented && root.revealProgress >= 0.99
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.standardDecel
+        }
+    }
+
+    readonly property alias blurBackgroundItem: primarySurface
+    readonly property var blurBackgroundItems: [primarySurface, secondarySurface]
     readonly property bool requestedOpen: WidgetState.quickSettingsOpen
     property bool presentationAllowed: true
     property bool panelPresented: false
     property bool contentRetained: false
     property bool presentationOpen: false
-    readonly property bool contentReady: quickSettingsLoader.status === Loader.Ready && quickSettingsLoader.item !== null && quickSettingsLoader.item.readyForPresentation
+    property real revealProgress: 0
+    readonly property bool contentReady: quickSettingsLoader.status === Loader.Ready
+                                         && quickSettingsLoader.item !== null
+                                         && quickSettingsLoader.item.readyForPresentation
     // A presented surface is only created after contentReady. It remains
     // operational until the closing reveal has fully covered its contents.
     readonly property bool contentOperational: panelPresented
@@ -49,16 +115,35 @@ Item {
         if (requestedOpen)
             return;
 
-        // Finish hiding the surface before releasing its layout tree.
-        revealSurface.reset();
+        revealAnimation.stop();
+        revealProgress = 0;
         panelPresented = false;
         if (!PersonalizationConfig.keepSidebarsLoaded)
             contentRetained = false;
     }
 
+    function animateReveal() {
+        revealAnimation.stop();
+        const targetProgress = presentationOpen ? 1 : 0;
+        if (revealProgress === targetProgress) {
+            if (!presentationOpen) {
+                Qt.callLater(() => {
+                    if (!root.presentationOpen && root.panelPresented && root.revealProgress === 0)
+                        root.finishClosing();
+                });
+            }
+            return;
+        }
+        revealAnimation.from = revealProgress;
+        revealAnimation.to = targetProgress;
+        revealAnimation.duration = Math.round((presentationOpen ? 180 : 130)
+                                              * Math.abs(targetProgress - revealProgress));
+        revealAnimation.easing.bezierCurve = presentationOpen ? Animations.curves.standardDecel :
+                                                                Animations.curves.standardAccel;
+        revealAnimation.start();
+    }
+
     Component.onCompleted: {
-        // Retain after the first open, without preloading QuickSettings
-        // and its services during shell startup.
         if (requestedOpen)
             preparePresentation();
     }
@@ -69,6 +154,8 @@ Item {
         else
             beginClosing();
     }
+
+    onPresentationOpenChanged: animateReveal()
 
     onPresentationAllowedChanged: {
         if (presentationAllowed)
@@ -90,34 +177,131 @@ Item {
         }
     }
 
-    function containsPoint(hostX, hostY) {
-        const localPosition = revealSurface.mapFromItem(root, hostX, hostY);
-        return revealSurface.containsVisiblePoint(localPosition.x, localPosition.y);
+    function itemContainsHostPoint(item, hostX, hostY) {
+        if (!item || !item.visible || item.width <= 0 || item.height <= 0)
+            return false;
+        const localPosition = item.mapFromItem(root, hostX, hostY);
+        return localPosition.x >= 0 && localPosition.x < item.width
+                && localPosition.y >= 0 && localPosition.y < item.height;
     }
 
-    EdgeRevealSurface {
-        id: revealSurface
+    function containsPoint(hostX, hostY) {
+        if (!root.panelPresented)
+            return false;
+        return itemContainsHostPoint(primarySurface, hostX, hostY)
+                || itemContainsHostPoint(secondarySurface, hostX, hostY);
+    }
+
+    NumberAnimation {
+        id: revealAnimation
+
+        target: root
+        property: "revealProgress"
+        easing.type: Easing.BezierSpline
+        onFinished: {
+            if (!root.presentationOpen)
+                root.finishClosing();
+        }
+    }
+
+    readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
+    readonly property real animOpacity: Math.max(0, Math.min(1, root.revealProgress))
+    readonly property real animScale: 0.975 + 0.025 * animOpacity
+    readonly property real animTranslateY: (1 - animOpacity) * (root.barPosition === "bottom" ? 10 : -10)
+
+    // 1. Primary menu card (一级目录)
+    StyledRectangularShadow {
+        target: primarySurface
+        visible: primarySurface.visible
+        opacity: primarySurface.opacity
+    }
+
+    Rectangle {
+        id: primarySurface
 
         visible: root.panelPresented
-        // D4g 批四b: the drawer insets by the topology projection — the
-        // same-edge rail reserves the x span, top/bottom bands reserve the
-        // y span (Overlay would otherwise paint over the Top-layer bars).
-        x: root.onLeft ? root.railInset : root.width - root.sidebarWidth - root.railInset
-        y: root.topInset
+        x: root.cardX
+        y: root.primaryTopY
         width: root.sidebarWidth
-        height: Math.max(0, root.height - root.topInset - root.bottomInset)
-        open: root.presentationOpen
-        onLeft: root.onLeft
-        backgroundColor: Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
-        onClosed: root.finishClosing()
+        height: root.primaryHeight
+        radius: Appearance.rounding.extraLarge
+        color: root.surfaceColor
+        border.width: 1
+        border.color: Appearance.colors.colLayer0Border
+        clip: true
+        opacity: root.animOpacity
+        scale: root.animScale
+        transform: Translate {
+            y: root.animTranslateY
+        }
+        transformOrigin: root.onLeft ? Item.TopLeft : Item.TopRight
 
         Loader {
             id: quickSettingsLoader
 
-            anchors.fill: parent
+            width: parent.width / root.uiScale
+            height: parent.height / root.uiScale
+            scale: root.uiScale
+            transformOrigin: Item.TopLeft
             active: root.contentRetained
             asynchronous: true
             sourceComponent: quickSettingsComponent
+        }
+    }
+
+    // 2. Secondary sub-tab card (二级目录，平时隐藏)
+    StyledRectangularShadow {
+        target: secondarySurface
+        visible: secondarySurface.visible
+        opacity: secondarySurface.opacity
+    }
+
+    Rectangle {
+        id: secondarySurface
+
+        visible: root.panelPresented && (root.hasSubView || root.secondaryHeight > 1)
+        x: root.cardX
+        y: primarySurface.y + primarySurface.height + root.cardGap
+        width: root.sidebarWidth
+        height: root.secondaryHeight
+        radius: Appearance.rounding.extraLarge
+        color: root.surfaceColor
+        border.width: 1
+        border.color: Appearance.colors.colLayer0Border
+        clip: true
+        opacity: root.animOpacity * Math.min(1, root.secondaryHeight / 60)
+        scale: root.animScale
+        transform: Translate {
+            y: root.animTranslateY
+        }
+        transformOrigin: root.onLeft ? Item.TopLeft : Item.TopRight
+
+        Loader {
+            id: subViewLoader
+
+            width: parent.width / root.uiScale
+            height: parent.height / root.uiScale
+            scale: root.uiScale
+            transformOrigin: Item.TopLeft
+            active: root.contentRetained && (root.hasSubView || root.secondaryHeight > 1)
+            sourceComponent: {
+                switch (root.activeSubView) {
+                case "network":
+                    return subNetworkComponent;
+                case "bluetooth":
+                    return subBluetoothComponent;
+                case "idle":
+                    return subIdleComponent;
+                case "audio":
+                    return subAudioComponent;
+                case "microphone":
+                    return subMicrophoneComponent;
+                case "night":
+                    return subNightComponent;
+                default:
+                    return null;
+                }
+            }
         }
     }
 
@@ -129,5 +313,51 @@ Item {
             screen: root.panelScreen
             foreground: root.contentOperational
         }
+    }
+
+    Component {
+        id: subNetworkComponent
+
+        NetworkContent {
+            foreground: root.contentOperational && root.activeSubView === "network"
+        }
+    }
+
+    Component {
+        id: subBluetoothComponent
+
+        BluetoothContent {
+            foreground: root.contentOperational && root.activeSubView === "bluetooth"
+        }
+    }
+
+    Component {
+        id: subIdleComponent
+
+        IdleContent {
+            foreground: root.contentOperational && root.activeSubView === "idle"
+        }
+    }
+
+    Component {
+        id: subAudioComponent
+
+        AudioContent {
+            foreground: root.contentOperational && root.activeSubView === "audio"
+        }
+    }
+
+    Component {
+        id: subMicrophoneComponent
+
+        MicrophoneContent {
+            foreground: root.contentOperational && root.activeSubView === "microphone"
+        }
+    }
+
+    Component {
+        id: subNightComponent
+
+        NightModeContent {}
     }
 }

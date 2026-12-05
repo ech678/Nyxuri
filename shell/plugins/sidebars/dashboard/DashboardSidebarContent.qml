@@ -16,13 +16,43 @@ Item {
     property bool presentationActive: false
     property var weatherSourceOverride: null
     readonly property string activeView: WidgetState.dashboardSidebarView
-    readonly property var activeViewLoader: activeView === "weather" ? weatherLoader : infoLoader
-    readonly property bool readyForPresentation: activeViewLoader.active && activeViewLoader.status
-                                                 === Loader.Ready && activeViewLoader.item !== null
-    readonly property int instantiatedViewCount: {
-        return (infoLoader.item ? 1 : 0) + (weatherLoader.item ? 1 : 0);
-    }
+    readonly property bool isInfoView: activeView !== "weather"
+    readonly property bool readyForPresentation: isInfoView
+                                                 ? (profileLoader.active && profileLoader.status === Loader.Ready
+                                                    && profileLoader.item !== null)
+                                                 : (weatherLoader.active && weatherLoader.status === Loader.Ready
+                                                    && weatherLoader.item !== null)
+    readonly property int instantiatedViewCount: (profileLoader.item ? 1 : 0) + (weatherLoader.item ? 1 : 0)
     readonly property var weatherView: weatherLoader.item
+    readonly property real desiredPrimaryHeight: Math.round(
+                                                     Appearance.spacing.panelPadding * 2
+                                                     + 56
+                                                     + Appearance.spacing.panelPadding
+                                                     + (isInfoView
+                                                        ? (profileLoader.item ? profileLoader.item.implicitHeight : 200)
+                                                        : 620))
+
+    onForegroundChanged: {
+        const activeInfo = root.foreground && root.isInfoView;
+        SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, activeInfo);
+        if (activeInfo) {
+            NotificationService.hideAllPopups();
+            NotificationService.markAllRead();
+            TimeService.refreshNow();
+        }
+    }
+    onIsInfoViewChanged: {
+        const activeInfo = root.foreground && root.isInfoView;
+        SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, activeInfo);
+        if (activeInfo) {
+            NotificationService.hideAllPopups();
+            NotificationService.markAllRead();
+            TimeService.refreshNow();
+        }
+    }
+    Component.onCompleted: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName,
+                                                                   root.foreground && root.isInfoView)
+    Component.onDestruction: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, false)
 
     ColumnLayout {
         anchors.fill: parent
@@ -176,22 +206,22 @@ Item {
             }
         }
 
-        Rectangle {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: "transparent"
-            radius: Appearance.rounding.large
 
             Loader {
-                id: infoLoader
+                id: profileLoader
 
                 property bool loadedOnce: false
 
-                anchors.fill: parent
-                active: root.activeView === "info" || loadedOnce
-                visible: active && root.activeView === "info"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                active: root.isInfoView || loadedOnce
+                visible: active && root.isInfoView
                 asynchronous: true
-                sourceComponent: infoComponent
+                sourceComponent: profileComponent
                 onLoaded: loadedOnce = true
             }
 
@@ -209,13 +239,13 @@ Item {
             }
 
             Component {
-                id: infoComponent
+                id: profileComponent
 
-                InfoView {
+                ProfileHeaderCard {
+                    width: parent ? parent.width : 0
+                    screenName: root.screenName
                     onBannerColorRequested: root.bannerColorRequested()
                     onImageSelectionRequested: forAvatar => root.imageSelectionRequested(forAvatar)
-                    screenName: root.screenName
-                    foreground: root.foreground && root.activeView === "info"
                 }
             }
 
