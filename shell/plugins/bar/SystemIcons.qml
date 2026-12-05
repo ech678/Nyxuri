@@ -103,6 +103,16 @@ Item {
             ActionGateway.requestSidebarToggle("quicksettings");
     }
 
+    function openNotifications() {
+        if (WidgetState.dashboardSidebarOpen && WidgetState.dashboardSidebarView === "info") {
+            ActionGateway.requestSidebarToggle("dashboard");
+            return;
+        }
+        const screenName = root.QsWindow.window?.screen?.name ?? "";
+        if (!ActionGateway.requestSidebarOpenOnScreen("dashboard", "info", screenName))
+            ActionGateway.requestSidebarToggle("dashboard");
+    }
+
     Flow {
         id: flow
 
@@ -234,7 +244,12 @@ Item {
             contentColorOverridden: true
             dataText: NotificationService.silent ? I18n.tr("DND") : `${NotificationService.unread}`
             toolTipText: I18n.tr("Notifications")
-            onClicked: root.openQuickSettings("settings")
+            onClicked: event => {
+                if (event.button === Qt.MiddleButton)
+                    UiPreferences.toggleDnd();
+                else
+                    root.openNotifications();
+            }
 
             Item {
                 width: 26
