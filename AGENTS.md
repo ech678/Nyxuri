@@ -24,8 +24,8 @@
 | 部署执行 / 状态校验 (`nyxuri/deploy/engine.py`, `nyxuri/state/`) | `plugin-model.md` | `python3 -m unittest tests/kernel/test_transaction.py` |
 | 环境与系统供给 (`nyxuri/system/`, plugins-only 声明) | `manifest-schema.md`, `overview.md` | `python3 -m unittest tests/pkg/` |
 | 状态与快照 (`nyxuri/state/`) | `state-ops.md` | `python3 -m unittest tests/state/` |
-| CLI 入口与编排 (`nyxuri/cli.py`, `nyxuri/ui/workflows.py`) | `operation-map.md`, `manifest-schema.md` | `python3 -m unittest tests/test_cli.py tests/test_ai_specs.py` |
-| 终端 UI 与交互 (`nyxuri/ui/`) | `tui-charter.md` | 交互冒烟，检查退出 trap |
+| CLI 入口与编排 (`nyxuri/cli.py`, `nyxuri/deploy/workflows.py`) | `operation-map.md`, `manifest-schema.md` | `python3 -m unittest tests/test_cli.py tests/test_ai_specs.py` |
+| 终端 UI 与交互 (`nyxuri/tui/` 面板，`nyxuri/system/ask.py` 行式回退) | `tui-charter.md`, `tui-design-system.md` | `python3 -m unittest tests/tui/` + 交互冒烟，检查退出 trap |
 | 形态机制 (`nyxuri/deploy/forms.py`) | `forms.md`, `plugin-model.md` | `python3 -m unittest tests/deploy/test_forms.py tests/kernel/test_transaction.py` |
 | 双语文案 / 提示信息 (`translations.toml`, `nyxuri/system/i18n.py`) | `i18n.md`, `writing-voice.md` | `python3 -m unittest tests/test_i18n.py` |
 | 文档体系 (`llms-wiki/`, `notes/`, `ROADMAP*`) | `docs-charter.md` | `python3 -m unittest tests/test_ai_specs.py` |

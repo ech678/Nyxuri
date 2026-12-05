@@ -1,4 +1,4 @@
-"""M1 trial entry: `python3 -m nyxuri.tui` until the CLI hands off to it (M3)."""
+"""Direct TUI entry: `python3 -m nyxuri.tui`; bare `nyxuri` hands off in-process."""
 
 import os
 import sys
@@ -14,11 +14,6 @@ def _main() -> int:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         print(msg("tui_needs_tty"), file=sys.stderr)
         return 2
-    try:
-        import textual  # noqa: F401
-    except ImportError as exc:
-        print(msg("tui_textual_missing", exc), file=sys.stderr)
-        return 1
     acquire_lock()
     init_logger()
     get_env()
@@ -31,7 +26,13 @@ def _main() -> int:
     from nyxuri.system import shell as bridge
     bridge.wire()
     ensure_nyxuri_symlink()
-    from nyxuri.tui import main
+    from nyxuri.tui import ensure_textual, main
+
+    try:
+        ensure_textual()
+    except ImportError as exc:
+        print(msg("tui_textual_missing", exc), file=sys.stderr)
+        return 1
     return main()
 
 

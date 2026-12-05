@@ -37,6 +37,9 @@ ENGINE_DEPENDS = ["python"]
 # Runtime bases the shipped code directly spawns (optdepends: optional
 # functionality degrades with an explicit message when absent).
 ENGINE_OPTDEPENDS = [
+    # T2 M3: the interactive panel is Textual — a soft dependency; bare
+    # `nyxuri` prints install guidance and stays on line-mode verbs without it.
+    ("python-textual", "interactive TUI panel"),
     ("quickshell", "Nyxuri Shell runtime"),
     # 31 shell QML files import Qt5Compat.GraphicalEffects unconditionally and
     # quickshell does not depend on it — a bare quickshell install alone would

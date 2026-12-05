@@ -7,7 +7,7 @@
 
 | 项 | 范围 | 状态 |
 | --- | --- | --- |
-| T2 新 TUI | Textual 优化并上线：M0–M2 完成，M3 收尾，待 M4 退役旧界面与 M5 验收（[tui-design-system](llms-wiki/tui-design-system.md)） | 进行中 |
+| T2 新 TUI | Textual 上线并退役旧界面：M0–M4 完成，待 M5 实机验收（[tui-design-system](llms-wiki/tui-design-system.md)） | 进行中 |
 | A6/A8 性能收尾 | Shell 性能与资源治理遗留收尾（[performance-plan](llms-wiki/shell/performance-plan.md)） | 进行中 |
 
 ## 待办队列（执行前补充细则）

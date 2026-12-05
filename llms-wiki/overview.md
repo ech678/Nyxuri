@@ -16,13 +16,15 @@ Nyxuri/
 ├─ nyxuri/            引擎（分工正交的 4 大目录）
 │   ├─ deploy/        部署与蓝图：atomic（原子置换+Dunder）· catalog（蓝图发现与依赖排序）·
 │   │                 engine（部署执行流与安全网）· forms（形态机制）·
+│   │                 workflows（install/update 整装编排 + 组件选择）·
 │   │                 manifest · templates · sources · deploy
 │   ├─ state/         状态与快照：store（state.json 状态存储）· backup（快照）· uninstall（清理）
 │   ├─ system/        系统与桌面集成：env（环境+进程锁+日志）· i18n（双语引擎）·
 │   │                 pkg（包管理器与依赖检测）· net（网络与镜像下载）·
 │   │                 compositors（合成器契约）· theme（深浅主题）· shell（切壳网关）·
-│   │                 doctor（体检诊断）· clean（缓存清理）
-│   ├─ ui/            终端交互：tui（交互组件与样式）· menus（菜单路由）· workflows（整装编排）
+│   │                 doctor（体检诊断）· clean（缓存清理）· ask（提问 seam：引擎只问，表面作答；
+│   │                 无面板时选择给默认值、y/n 走 readline）· steps/width（报告与排版）
+│   ├─ tui/           Textual 交互面板（软依赖 python-textual；裸 nyxuri 交接至此）
 │   └─ cli.py · translations.toml（双语文案）· launcher.sh
 ├─ plugins/           蓝图 · 13 目录 = 13 真插件（KM4 + theme 共享模板池；wallpapers/theme 为 merge 共享生活区）
 ├─ shell/             自研 Quickshell 桌面（契约见 shell/AGENTS.md；`shell/plugins/` 为

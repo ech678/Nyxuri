@@ -14,7 +14,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import nyxuri.system.env as core
-import nyxuri.ui.tui as tui
 from tests.utils import TempEnv
 
 
@@ -329,39 +328,6 @@ class TestRemovePath(unittest.TestCase):
         target = Path("/nonexistent/nyxuri-does-not-exist")
         core.remove_path(target)
         self.assertFalse(target.exists())
-
-
-class TestRawInputMode(unittest.TestCase):
-    """raw_input_mode no-ops on non-tty stdin (tests rely on this); drain discards bytes."""
-
-    def test_noop_on_non_tty_stdin(self):
-        with tui.raw_input_mode(tui.stdin_fd()):
-            pass
-        self.assertTrue(True)
-
-    def test_noop_on_stdin_without_fileno(self):
-        class NoFileno:
-            def isatty(self):
-                return True
-
-            def fileno(self):
-                raise io.UnsupportedOperation("redirected stdin is pseudofile")
-
-        with patch.object(sys, "stdin", NoFileno()):
-            self.assertIsNone(tui.stdin_fd())
-            with tui.raw_input_mode(tui.stdin_fd()):
-                pass
-        self.assertTrue(True)
-
-    def test_drain_pending_discards_pipe_bytes(self):
-        r, w = os.pipe()
-        os.write(w, b"abc")
-        os.close(w)
-        tui._drain_pending(r)  # must drain "abc" without blocking, then return at EOF
-        self.assertEqual(os.read(r, 64), b"")  # fully drained (EOF)
-
-    def test_drain_stdin_noop_on_non_tty(self):
-        tui.drain_stdin()  # guarded by isatty() → no-op, no raise/block
 
 
 if __name__ == "__main__":

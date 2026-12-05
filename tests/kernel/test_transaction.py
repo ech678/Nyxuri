@@ -915,7 +915,7 @@ class TestR03ActivationPipeline(unittest.TestCase):
 
     def test_installer_workflow_dispatches_transactions_issue_149(self):
         """Issue #149: installer component selection dispatches engine.plugin_on."""
-        from nyxuri.ui.workflows import install_configs_workflow
+        from nyxuri.deploy.workflows import install_configs_workflow
         with TempEnv() as ctx:
             _stage(ctx, {
                 "demo_app": {
@@ -928,10 +928,10 @@ class TestR03ActivationPipeline(unittest.TestCase):
                 installed_packages.append((uid, pkgs))
                 return True
 
-            with mock.patch("nyxuri.ui.workflows.run_master_component_menu",
+            with mock.patch("nyxuri.deploy.workflows.run_master_component_menu",
                             return_value={"configs": ["demo_app"], "wallpapers": False, "backup": False}), \
-                 mock.patch("nyxuri.ui.workflows._finish_successful_deploy"), \
-                 mock.patch("nyxuri.ui.workflows.plugin_package_installer", side_effect=fake_installer), \
+                 mock.patch("nyxuri.deploy.workflows._finish_successful_deploy"), \
+                 mock.patch("nyxuri.deploy.workflows.plugin_package_installer", side_effect=fake_installer), \
                  mock.patch.object(engine, "missing_packages", side_effect=lambda m: ["demo-pkg"] if m.id == "demo_app" and not installed_packages else []):
                 ok = install_configs_workflow(mode="config")
             self.assertTrue(ok)
@@ -947,14 +947,14 @@ class TestR03ActivationPipeline(unittest.TestCase):
         heard of; dispatching it used to raise KeyError mid-install, after the
         configs were already deployed.
         """
-        from nyxuri.ui.workflows import install_configs_workflow
+        from nyxuri.deploy.workflows import install_configs_workflow
         with TempEnv() as ctx:
             _stage(ctx, {"demo_app": {"manifest": "", "files": {"demo.conf": "hello = 1\n"}}})
             self.assertNotIn("wallpapers", catalog.plugin_ids())
 
             with mock.patch("sys.stdin.isatty", return_value=False), \
-                 mock.patch("nyxuri.ui.workflows.wallpapers_pack_present", return_value=False), \
-                 mock.patch("nyxuri.ui.workflows._finish_successful_deploy"), \
+                 mock.patch("nyxuri.deploy.workflows.wallpapers_pack_present", return_value=False), \
+                 mock.patch("nyxuri.deploy.workflows._finish_successful_deploy"), \
                  mock.patch.object(engine, "missing_packages", return_value=[]):
                 ok = install_configs_workflow(mode="config")
 
@@ -971,13 +971,13 @@ class TestR03ActivationPipeline(unittest.TestCase):
         so an install that only dispatches ``plugin_on`` reports success and
         then boots into a bare compositor: no bar, no wallpaper, dead binds.
         """
-        from nyxuri.ui.workflows import install_configs_workflow
+        from nyxuri.deploy.workflows import install_configs_workflow
         with TempEnv() as ctx:
             _stage(ctx, {"demo_app": {"manifest": "", "files": {"demo.conf": "hello = 1\n"}}})
 
             with mock.patch("sys.stdin.isatty", return_value=False), \
-                 mock.patch("nyxuri.ui.workflows.wallpapers_pack_present", return_value=True), \
-                 mock.patch("nyxuri.ui.workflows._finish_successful_deploy"), \
+                 mock.patch("nyxuri.deploy.workflows.wallpapers_pack_present", return_value=True), \
+                 mock.patch("nyxuri.deploy.workflows._finish_successful_deploy"), \
                  mock.patch.object(engine, "missing_packages", return_value=[]):
                 ok = install_configs_workflow(mode="config")
 
@@ -989,13 +989,13 @@ class TestR03ActivationPipeline(unittest.TestCase):
     def test_installer_deploys_gateway_scripts_when_a_plugin_fails(self):
         """Plugins that did enable still reference the gateway scripts, so a
         partial failure must not skip the sync."""
-        from nyxuri.ui.workflows import install_configs_workflow
+        from nyxuri.deploy.workflows import install_configs_workflow
         with TempEnv() as ctx:
             _stage(ctx, {"demo_app": {"manifest": "", "files": {"demo.conf": "hello = 1\n"}}})
 
             with mock.patch("sys.stdin.isatty", return_value=False), \
-                 mock.patch("nyxuri.ui.workflows.wallpapers_pack_present", return_value=True), \
-                 mock.patch("nyxuri.ui.workflows.render_completion_screen"), \
+                 mock.patch("nyxuri.deploy.workflows.wallpapers_pack_present", return_value=True), \
+                 mock.patch("nyxuri.deploy.workflows.render_completion_screen"), \
                  mock.patch.object(engine, "plugin_on", return_value=[]):
                 ok = install_configs_workflow(mode="config")
 

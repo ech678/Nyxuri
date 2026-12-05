@@ -103,8 +103,10 @@ class TestMangoAdaptation(unittest.TestCase):
         from io import StringIO
         import contextlib
         import os
+        from nyxuri.system import i18n
         from nyxuri.system.doctor import _check_compositor
 
+        i18n.set_lang("zh")  # the assertion matches the zh copy; never ambient LANG
         buf = StringIO()
         with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "mango"}), \
              contextlib.redirect_stdout(buf):
@@ -189,68 +191,31 @@ class TestMangoAdaptation(unittest.TestCase):
         self.assertNotIn('"mmsg"', theme_src, "theme.py must reload compositors via reload_compositor")
 
     def test_checkbox_list_radio_group_mutual_exclusion(self):
-        """CheckboxList with radio_group enforces single selection."""
-        from io import StringIO
-        from nyxuri.ui.tui import CheckboxEntry, CheckboxList
+        """Line mode has no picker screen: selections resolve to the checked
+        defaults, and radio groups contribute exactly one key (ask.checked_keys)."""
+        from nyxuri.system.ask import CheckboxEntry, checked_keys
 
         entries = [
             CheckboxEntry(key="wm_niri", label="Niri", checked=True, radio_group="wm"),
             CheckboxEntry(key="wm_mango", label="Mango", checked=True, radio_group="wm"),
             CheckboxEntry(key="app_waybar", label="Waybar", checked=True),
         ]
-        chk = CheckboxList("title", entries)
-
-        # In non-interactive mode with accept_defaults, at most one per radio_group is kept
-        with patch("sys.stdin.isatty", return_value=False):
-            res = chk.run(accept_defaults=True)
-        self.assertIsNotNone(res)
+        res = checked_keys(entries)
         wm_selected = [k for k in res if k.startswith("wm_")]
         self.assertEqual(len(wm_selected), 1)
         self.assertEqual(wm_selected[0], "wm_niri")
         self.assertIn("app_waybar", res)
 
-        # In interactive mode: pressing SPACE on mango deselects niri and selects mango
-        entries2 = [
-            CheckboxEntry(key="wm_niri", label="Niri", checked=True, radio_group="wm"),
-            CheckboxEntry(key="wm_mango", label="Mango", checked=False, radio_group="wm"),
-            CheckboxEntry(key="app_waybar", label="Waybar", checked=False),
-        ]
-        chk2 = CheckboxList("title", entries2)
-        # DOWN (moves focus to mango) -> SPACE (toggles mango on, niri off) -> ENTER
-        with patch("sys.stdin.isatty", return_value=True), \
-             patch("nyxuri.ui.tui.read_key", side_effect=["DOWN", "SPACE", "ENTER"]), \
-             patch("sys.stdout", new_callable=StringIO):
-            res2 = chk2.run()
-
-        self.assertEqual(res2, ["wm_mango"])
-
-        # Pressing SPACE again on already-selected mango keeps it selected (cannot untick radio)
-        chk3 = CheckboxList("title", [
-            CheckboxEntry(key="wm_niri", label="Niri", checked=False, radio_group="wm"),
-            CheckboxEntry(key="wm_mango", label="Mango", checked=True, radio_group="wm"),
-        ])
-        with patch("sys.stdin.isatty", return_value=True), \
-             patch("nyxuri.ui.tui.read_key", side_effect=["DOWN", "SPACE", "ENTER"]), \
-             patch("sys.stdout", new_callable=StringIO):
-            res3 = chk3.run()
-        self.assertEqual(res3, ["wm_mango"])
-
-        # Pressing 'n' deselects normal apps but keeps the active radio selection
-        chk4 = CheckboxList("title", [
-            CheckboxEntry(key="wm_niri", label="Niri", checked=True, radio_group="wm"),
-            CheckboxEntry(key="wm_mango", label="Mango", checked=False, radio_group="wm"),
+        # A radio group with nothing checked contributes no key.
+        self.assertEqual(checked_keys([
+            CheckboxEntry(key="wm_niri", label="Niri", radio_group="wm"),
             CheckboxEntry(key="app_waybar", label="Waybar", checked=True),
-        ])
-        with patch("sys.stdin.isatty", return_value=True), \
-             patch("nyxuri.ui.tui.read_key", side_effect=["n", "ENTER"]), \
-             patch("sys.stdout", new_callable=StringIO):
-            res4 = chk4.run()
-        self.assertEqual(res4, ["wm_niri"])
+        ]), ["app_waybar"])
 
     def test_run_master_component_menu_uses_radio_for_wms(self):
         """Master component menu creates radio entries for all supported WMs."""
-        from nyxuri.ui.menus import run_master_component_menu
-        from nyxuri.ui.tui import CheckboxList
+        from nyxuri.deploy.workflows import run_master_component_menu
+        from nyxuri.system.ask import CheckboxList
         import os
 
         captured_entries = []

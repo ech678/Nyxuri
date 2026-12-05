@@ -2,6 +2,7 @@
 
 from typing import List, Tuple
 
+from nyxuri.system.env import Colors
 from nyxuri.system.i18n import msg
 
 
@@ -55,4 +56,20 @@ def describe_steps(steps) -> List[Tuple[str, str]]:
         if notes:
             line += " (" + "; ".join(notes) + ")"
         out.append((kind, line))
+    return out
+
+
+_STEP_MARKS = {
+    "ok": (Colors.BOLD_GREEN, "[✓]"),
+    "skip": (Colors.DIM, "[•]"),
+    "fail": (Colors.BOLD_RED, "[✗]"),
+}
+
+
+def format_steps(steps) -> List[str]:
+    """Execution Steps → colored prose lines for the line-mode CLI."""
+    out: List[str] = []
+    for kind, line in describe_steps(steps):
+        color, mark = _STEP_MARKS[kind]
+        out.append(f"{color}{mark}{Colors.RESET} {line}")
     return out

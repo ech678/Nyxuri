@@ -696,13 +696,19 @@ Screen.-tall #task-log {
 }
 
 .step-summary,
-.step-line,
 .step-lines,
 .step-kv,
-.step-tail,
-.log-line {
+.step-tail {
     width: 100%;
     height: auto;
+}
+
+/* RichLog chunks (bare log lines + step sub-logs): transparent, content-sized. */
+RichLog.flow-log,
+RichLog.step-lines {
+    height: auto;
+    background: $background;
+    scrollbar-size: 0 0;
 }
 
 .step-tail {

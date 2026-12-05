@@ -98,7 +98,7 @@ engine_is_complete() {
     [ -f "$target_dir/nyxuri/launcher.sh" ] || return 1
     [ -f "$target_dir/nyxuri/translations.toml" ] || return 1
     [ -f "$target_dir/nyxuri/cli.py" ] || return 1
-    for sentinel in deploy/atomic state/backup system/theme ui/tui; do
+    for sentinel in deploy/atomic state/backup system/ask tui/app; do
         [ -f "$target_dir/nyxuri/$sentinel.py" ] || return 1
     done
     # 蓝图探测: fish 主配置 + 壁纸 merge hook + 一个 packages-only 插件声明

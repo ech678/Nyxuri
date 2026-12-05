@@ -63,6 +63,7 @@ optdepends=(
   'noto-fonts-cjk: session toolchain'
   'qt6-imageformats: session toolchain'
   'cliphist: session toolchain'
+  'python-textual: interactive TUI panel'
   'quickshell: Nyxuri Shell runtime'
   'qt6-5compat: Nyxuri Shell visual effects'
 )

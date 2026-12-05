@@ -32,10 +32,19 @@ class TestShellSwitcherClassification(unittest.TestCase):
         with TempEnv():
             cmdline = b"quickshell\x00-p\x00/home/u/.config/quickshell\x00"
             real_read = Path.read_bytes
+            def fake_read(self):
+                # Stage the fake quickshell AND neuter the argv-fallback: a bare
+                # `quickshell` is only ours when /proc/<pid>/environ carries both
+                # NYXURI markers — reading the HOST process 4242's environ leaks
+                # the live desktop into the test, so pin it to marker-free.
+                if str(self) == "/proc/4242/cmdline":
+                    return cmdline
+                if str(self) == "/proc/4242/environ":
+                    return b"LANG=C.UTF-8"
+                return real_read(self)
             with patch.object(shell_switcher, "find_pids",
                               side_effect=lambda pat: [4242] if pat in ("qs", "quickshell") else []), \
-                 patch.object(Path, "read_bytes",
-                              lambda self: cmdline if str(self) == "/proc/4242/cmdline" else real_read(self)):
+                 patch.object(Path, "read_bytes", fake_read):
                 self.assertEqual(shell_switcher.probe_running_shells(), [])
 
     def test_already_active_keeps_the_running_bin(self):

@@ -2,12 +2,13 @@
 
 Engine modules never draw a prompt themselves. They ask — confirm, select,
 checklist, text, pause, run a command with progress — and whichever surface
-is active answers. The default backend is the line-mode terminal base
-(`nyxuri.ui.tui`, loaded lazily); the Textual TUI installs its own with
-`set_backend()`. Pure standard library.
+is active answers. The default backend is the plain line-mode fallback in
+this module; the Textual TUI installs its own with `set_backend()`. Pure
+standard library.
 """
 
 import contextlib
+import os
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -50,11 +51,31 @@ def checked_keys(entries: Sequence[CheckboxEntry]) -> List[str]:
 
 
 class LineBackend:
-    """Line-mode answers: the original terminal components, unchanged."""
+    """Line-mode answers — plain CLI semantics, no interactive screens.
+
+    The full-screen surface is Textual (`nyxuri/tui/`). Without it, selection
+    questions resolve non-interactively: menus take the cancel slot (the last
+    item), checklists take their checked defaults — exactly what pipes get —
+    and y/n questions are a plain readline confirm.
+    """
+
+    _hinted = False
+
+    @classmethod
+    def _absence_hint(cls) -> None:
+        """Once per process on a tty: say why no picker appeared."""
+        if cls._hinted or not sys.stdin.isatty():
+            return
+        cls._hinted = True
+        from nyxuri.system.i18n import msg
+
+        print(msg("tui_textual_fallback"))
 
     def interactive(self) -> bool:
-        from nyxuri.ui.tui import stdin_fd
-        return stdin_fd() is not None
+        try:
+            return bool(sys.stdin.isatty()) and sys.stdin.fileno() >= 0
+        except (ValueError, OSError, AttributeError):
+            return False
 
     def confirm(
         self,
@@ -65,50 +86,67 @@ class LineBackend:
         args: tuple = (),
         context: Sequence[str] = (),
     ) -> bool:
-        from nyxuri.ui.tui import prompt_confirm
-        return prompt_confirm(prompt_key, default, destructive=destructive, args=args)
+        from nyxuri.system.i18n import msg
+
+        sys.stdout.write(msg(prompt_key, *args))
+        sys.stdout.flush()
+        try:
+            if not sys.stdin.isatty():
+                return default.lower().startswith("y")
+            line = input().strip().lower()
+        except (EOFError, OSError):
+            line = ""
+        if not line:
+            return default.lower().startswith("y")
+        return line in ("y", "yes")
 
     def select(self, menu: "Menu", initial_focus: int) -> int:
-        from nyxuri.ui import tui
-        return tui.Menu(menu.title_key, menu.items, hint_key=menu.hint_key,
-                        compact=menu.compact).run(initial_focus)
+        self._absence_hint()
+        return len(menu.items) - 1
 
     def checklist(self, chk: "CheckboxList", accept_defaults: bool) -> Optional[List[str]]:
-        from nyxuri.ui import tui
-        return tui.CheckboxList(chk.title_key, chk.entries, hint_key=chk.hint_key,
-                                compact=chk.compact).run(accept_defaults)
+        self._absence_hint()
+        return checked_keys(chk.entries)
 
     def text(self, prompt_key: str) -> Optional[str]:
         from nyxuri.system.i18n import msg
-        from nyxuri.ui.tui import drain_stdin
+
         sys.stdout.write(msg(prompt_key))
         sys.stdout.flush()
-        drain_stdin()
-        line = sys.stdin.readline()
+        try:
+            line = sys.stdin.readline()
+        except OSError:
+            return None
         return line.strip() if line else None
 
     def pause(self, message: Optional[str]) -> None:
-        if message is None:
-            from nyxuri.ui.tui import press_any_key
-            press_any_key()
+        if not sys.stdin.isatty():
             return
-        if sys.stdin.isatty():
-            try:
-                input(message)
-            except EOFError:
-                pass
+        try:
+            input(message if message is not None else msg("press_any_key"))
+        except EOFError:
+            pass
 
     def drain(self) -> None:
-        from nyxuri.ui.tui import drain_stdin
-        drain_stdin()
+        """Discard typeahead bytes before handing the terminal to sudo and friends."""
+        import select
+
+        try:
+            fd = sys.stdin.fileno()
+        except (ValueError, OSError, AttributeError):
+            return
+        try:
+            while select.select([fd], [], [], 0)[0]:
+                if not os.read(fd, 4096):
+                    break
+        except OSError:
+            return
 
     def banner(self) -> None:
-        from nyxuri.ui.tui import show_logo
-        show_logo()
+        """The wordmark belongs to the Textual panel; line mode prints nothing."""
 
     def next_steps(self, render_body: Callable[[], None]) -> None:
-        from nyxuri.ui.tui import next_steps_menu
-        next_steps_menu(render_body)
+        render_body()
 
     def run(self, argv: List[str], timeout: int) -> subprocess.CompletedProcess:
         return subprocess.run(argv, check=False, capture_output=False, text=True, timeout=timeout)

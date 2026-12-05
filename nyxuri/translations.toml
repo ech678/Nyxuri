@@ -10,65 +10,19 @@ en = "{Colors.BOLD_RED}[Not installed]{Colors.RESET}"
 zh = "{Colors.BOLD_CYAN}[运行中]{Colors.RESET}"
 en = "{Colors.BOLD_CYAN}[Running]{Colors.RESET}"
 
-[menu_title]
-zh = """\n  {Colors.BOLD_CYAN}── {PROJECT_NAME} 控制面板 ──{Colors.RESET}
-"""
-en = """\n  {Colors.BOLD_CYAN}── {PROJECT_NAME} Control Panel ──{Colors.RESET}
-"""
 
-[menu_group_deploy]
-zh = "  {Colors.BOLD_BLUE}部署{Colors.RESET}"
-en = "  {Colors.BOLD_BLUE}Setup{Colors.RESET}"
 
-[menu_opt1]
-zh = "应用配置"
-en = "Apply configs"
 
-[menu_opt_preset]
-zh = "切换形态"
-en = "Switch form"
 
-[menu_opt2]
-zh = "软件与依赖"
-en = "Software & dependencies"
 
-[menu_group_maint]
-zh = "  {Colors.BOLD_BLUE}管理{Colors.RESET}"
-en = "  {Colors.BOLD_BLUE}Manage{Colors.RESET}"
 
-[menu_group_system]
-zh = "  {Colors.BOLD_BLUE}诊断{Colors.RESET}"
-en = "  {Colors.BOLD_BLUE}Diagnostics{Colors.RESET}"
 
-[menu_opt3]
-zh = "快照管理"
-en = "Snapshots"
 
-[menu_opt4]
-zh = "检查更新"
-en = "Check updates"
 
-[menu_opt5]
-zh = "系统诊断"
-en = "System diagnostics"
 
-[menu_opt6]
-zh = "导出报告"
-en = "Export report"
 
-[menu_opt7]
-zh = "卸载"
-en = "Uninstall"
 
-[menu_opt0]
-zh = "退出"
-en = "Exit"
 
-[snapshot_menu_title]
-zh = """\n  {Colors.BOLD_CYAN}── 快照管理 ──{Colors.RESET}
-"""
-en = """\n  {Colors.BOLD_CYAN}── Snapshot Management ──{Colors.RESET}
-"""
 
 [snapshot_sub_create]
 zh = "创建快照"
@@ -86,9 +40,6 @@ en = "Delete snapshots"
 zh = "回滚快照"
 en = "Restore snapshot"
 
-[snapshot_sub_back]
-zh = "返回"
-en = "Back"
 
 [status_wallpapers_installed]
 zh = "{Colors.BOLD_GREEN}[已下载]{Colors.RESET}"
@@ -190,33 +141,11 @@ en = "[!] pacman not found: this does not look like an Arch-based distribution"
 zh = "依赖安装通过 pacman 与 AUR 完成，在别的发行版上无法自动进行。配置文件仍可手动取用：仓库 plugins/ 目录下的内容按普通 dotfiles 复制到 ~/.config 即可，壁纸在 plugins/wallpapers。欢迎来仓库 Issue 说说你的发行版，人多了会考虑支持。"
 en = "{PROJECT_NAME} installs its dependencies through pacman and the AUR, which is not available here. You can still take the configs manually: copy whatever you need from the repository plugins/ directory into ~/.config like ordinary dotfiles, wallpapers live in plugins/wallpapers. Feel free to open an Issue and tell us your distro, support may come if there is demand."
 
-[summary_action_title]
-zh = """\n  {Colors.BOLD_CYAN}── 下一步 ──{Colors.RESET}
-"""
-en = """\n  {Colors.BOLD_CYAN}── Next steps ──{Colors.RESET}
-"""
 
-[summary_action_star]
-zh = "去 GitHub 点个 Star"
-en = "Star on GitHub"
 
-[summary_action_exit]
-zh = "退出"
-en = "Exit"
 
-[summary_action_hint]
-zh = "  {Colors.DARK_GRAY}[↑/↓/j/k] 移动  [Enter/Space] 选择  [0/q] 退出{Colors.RESET}"
-en = "  {Colors.DARK_GRAY}[↑/↓/j/k] Move  [Enter/Space] Select  [0/q] Exit{Colors.RESET}"
 
-[summary_action_hint_short]
-zh = "  {Colors.DARK_GRAY}[↑/↓] 移动  [Enter] 选择  [q] 退出{Colors.RESET}"
-en = "  {Colors.DARK_GRAY}[↑/↓] Move  [Enter] Select  [q] Exit{Colors.RESET}"
 
-[msg_star_opened]
-zh = """\n  {Colors.BOLD_GREEN}[✓] 感谢支持！已打开项目主页：{Colors.RESET} {0}
-"""
-en = """\n  {Colors.BOLD_GREEN}[✓] Thanks for your support! Opened repository:{Colors.RESET} {0}
-"""
 
 [test_start]
 zh = """\n{Colors.BOLD_BLUE}:: [test] 幂等测试部署 (跳过备份与依赖检查)…{Colors.RESET}"""
@@ -226,21 +155,12 @@ en = """\n{Colors.BOLD_BLUE}:: [test] Idempotent test deploy (skipped backup & d
 zh = """\n  {Colors.DARK_GRAY}[↑/↓/j/k] 移动  [Enter/Space] 选择  [0/q] 退出{Colors.RESET}"""
 en = """\n  {Colors.DARK_GRAY}[↑/↓/j/k] Move  [Enter/Space] Select  [0/q] Exit{Colors.RESET}"""
 
-[menu_hint_short]
-zh = """\n  {Colors.DARK_GRAY}[↑/↓] 移动  [Enter] 选择  [q] 退出{Colors.RESET}"""
-en = """\n  {Colors.DARK_GRAY}[↑/↓] Move  [Enter] Select  [q] Exit{Colors.RESET}"""
 
 [submenu_hint]
 zh = """\n  {Colors.DARK_GRAY}[↑/↓/j/k] 移动  [Enter/Space] 选择  [0/q] 返回{Colors.RESET}"""
 en = """\n  {Colors.DARK_GRAY}[↑/↓/j/k] Move  [Enter/Space] Select  [0/q] Back{Colors.RESET}"""
 
-[submenu_hint_short]
-zh = """\n  {Colors.DARK_GRAY}[↑/↓] 移动  [Enter] 选择  [q] 返回{Colors.RESET}"""
-en = """\n  {Colors.DARK_GRAY}[↑/↓] Move  [Enter] Select  [q] Back{Colors.RESET}"""
 
-[checklist_hint_short]
-zh = "  {Colors.DARK_GRAY}[↑/↓] 移动  [Space] 勾选  [Enter] 确认  [Esc] 取消{Colors.RESET}"
-en = "  {Colors.DARK_GRAY}[↑/↓] Move  [Space] Toggle  [Enter] Confirm  [Esc] Cancel{Colors.RESET}"
 
 [press_any_key]
 zh = """\n按任意键继续…"""
@@ -480,9 +400,6 @@ en = "{Colors.BOLD_GREEN}[✓] Restored to snapshot: {0}{Colors.RESET}"
 zh = "{Colors.CYAN}[ℹ] 显式保留当前自定义配置 (*__custom__*){Colors.RESET}"
 en = "{Colors.CYAN}[ℹ] Explicitly retained current custom configurations (*__custom__*){Colors.RESET}"
 
-[snapshot_note_prompt]
-zh = "▸ 请输入快照备注（直接回车跳过）: "
-en = "▸ Enter snapshot note (press Enter to skip): "
 
 [delete_confirm]
 zh = """\n{Colors.BOLD_RED}[!] 将删除快照: {0}{Colors.RESET}"""
@@ -989,9 +906,17 @@ en = "package(s) kept on the system: {0}"
 zh = "已归档 {0} 个你改动过的文件"
 en = "{0} edited file(s) archived to drift"
 
-[cli_list_header]
-zh = "{Colors.BOLD}插件                          状态          形态{Colors.RESET}"
-en = "{Colors.BOLD}Plugin                          State         Form{Colors.RESET}"
+[cli_list_col_plugin]
+zh = "插件"
+en = "Plugin"
+
+[cli_list_col_state]
+zh = "状态"
+en = "State"
+
+[cli_list_col_form]
+zh = "形态"
+en = "Form"
 
 [cli_list_none]
 zh = "蓝图为空：plugins/ 下没有插件。"
@@ -1332,13 +1257,7 @@ zh = """\n  {Colors.BOLD_CYAN}── {Colors.RESET}{0} 形态{Colors.BOLD_CYAN} 
 en = """\n  {Colors.BOLD_CYAN}── {Colors.RESET}{0} forms{Colors.BOLD_CYAN} ──{Colors.RESET}  ({Colors.DIM}* = active{Colors.RESET})
 """
 
-[preset_src_official]
-zh = "官方"
-en = "official"
 
-[preset_src_user]
-zh = "用户"
-en = "user"
 
 [preset_applied]
 zh = "  {Colors.BOLD_GREEN}[✓]{Colors.RESET} 已切换 {0} 形态: {1}"
@@ -1412,120 +1331,33 @@ zh = """{Colors.BOLD_YELLOW}[!] {0}: 活动形态 '{1}' 已不在仓库中，当
 en = """{Colors.BOLD_YELLOW}[!] {0}: active form '{1}' is no longer in the repo; ~/.config/{0} is frozen, not redeployed{Colors.RESET}
     {Colors.BOLD_CYAN}Run `{Colors.RESET}{CLI_CMD} use {0} list{Colors.BOLD_CYAN}` to pick a new form{Colors.RESET}"""
 
-[preset_switcher_title]
-zh = "形态管理"
-en = "Form Management"
 
-[preset_switcher_hint]
-zh = "  {Colors.DARK_GRAY}[Enter/→] 进入右栏   [←/Esc] 返回左栏   [Tab] 双栏切换   [s] 保存   [i] 详情   [q] 退出{Colors.RESET}"
-en = "  {Colors.DARK_GRAY}[Enter/→] Enter Right   [←/Esc] Back to Left   [Tab] Switch Pane   [s] Save   [i] Details   [q] Quit{Colors.RESET}"
 
-[preset_switcher_hint_short]
-zh = "  {Colors.DARK_GRAY}[Enter/→] 进   [←] 退   [Tab] 切栏   [s] 存   [i] 详   [q] 退{Colors.RESET}"
-en = "  {Colors.DARK_GRAY}[Enter/→] Enter   [←] Back   [Tab] Switch   [s] Save   [i] Info   [q] Quit{Colors.RESET}"
 
-[preset_status_active]
-zh = "{Colors.BOLD_GREEN}●{Colors.RESET}"
-en = "{Colors.BOLD_GREEN}●{Colors.RESET}"
 
-[preset_prompt_save_name]
-zh = "▸ 新形态名称 (Esc 取消): "
-en = "▸ New form name (Esc to cancel): "
 
-[preset_prompt_delete_confirm]
-zh = "▸ 确认删除用户形态 '{0}'？[y/N]: "
-en = "▸ Delete user form '{0}'? [y/N]: "
 
-[preset_toast_applied]
-zh = "{Colors.BOLD_GREEN}[✓] 已应用 {0} 形态: {1}{Colors.RESET}"
-en = "{Colors.BOLD_GREEN}[✓] Applied {0} form: {1}{Colors.RESET}"
 
-[preset_toast_saved]
-zh = "{Colors.BOLD_GREEN}[✓] 已保存 {0} 用户形态: {1}{Colors.RESET}"
-en = "{Colors.BOLD_GREEN}[✓] Saved {0} user form: {1}{Colors.RESET}"
 
-[preset_toast_deleted]
-zh = "{Colors.BOLD_GREEN}[✓] 已删除 {0} 用户形态: {1}{Colors.RESET}"
-en = "{Colors.BOLD_GREEN}[✓] Deleted {0} user form: {1}{Colors.RESET}"
 
-[preset_info_source]
-zh = "源"
-en = "Source"
 
-[preset_info_files]
-zh = "包含文件"
-en = "Included Files"
 
-[preset_info_preserve]
-zh = "保留文件"
-en = "Preserved Files"
 
-[preset_info_none]
-zh = "(无)"
-en = "(none)"
-[preset_part_toast_applied]
-zh = "{Colors.BOLD_GREEN}[✓] 已切换 {0} 槽位 [{1}]: {2}{Colors.RESET}"
-en = "{Colors.BOLD_GREEN}[✓] Applied {0} slot [{1}]: {2}{Colors.RESET}"
 
-[preset_part_slot_label]
-zh = "槽位轴"
-en = "Part"
 
-[preset_part_target]
-zh = "目标"
-en = "Target"
 
-[preset_part_desc]
-zh = "说明"
-en = "Desc"
 
-[preset_part_variants]
-zh = "选项"
-en = "Options"
 
-[preset_part_active]
-zh = "当前"
-en = "Active"
 
-[preset_part_status_active]
-zh = "生效中"
-en = "Active"
 
-[preset_part_status_inactive]
-zh = "未生效"
-en = "Inactive"
 
-[menu_opt_workshop]
-zh = "插件（开关 / 状态）"
-en = "Plugins (switch / status)"
 
-[menu_group_plugins]
-zh = "── 插件 ──"
-en = "── Plugins ──"
 
-[workshop_title]
-zh = "插件 — 状态与独立开关"
-en = "Plugins — status & toggles"
 
-[workshop_left_header]
-zh = "插件 (状态)"
-en = "Plugin (state)"
 
-[workshop_right_header]
-zh = "详情"
-en = "Details"
 
-[workshop_hint]
-zh = "[↑/↓] 选择  [o] 启用  [f] 停用  [r] 刷新状态  [q] 返回"
-en = "[↑/↓] Select  [o] On  [f] Off  [r] Refresh status  [q] Back"
 
-[workshop_back_hint]
-zh = "按任意键返回插件"
-en = "Press any key to return to the bench"
 
-[workshop_confirm_off]
-zh = "停用该插件?（自定义文件收存，实机抹白）[y/N] "
-en = "Disable this plugin? (customs to Archive, living area wiped) [y/N] "
 
 [tui_needs_tty]
 zh = "TUI 需要交互终端；脚本里请直接用 nyxuri <动词>。"
@@ -1534,6 +1366,10 @@ en = "The TUI needs an interactive terminal; in scripts use nyxuri <verb>."
 [tui_textual_missing]
 zh = "TUI 起不来：缺少 python-textual（{0}）。sudo pacman -S python-textual 后重试。"
 en = "TUI can't start: python-textual is missing ({0}). Install it with sudo pacman -S python-textual."
+
+[tui_textual_fallback]
+zh = "未找到 python-textual，留在命令行模式。交互面板需要它：sudo pacman -S python-textual"
+en = "python-textual not found — staying on the command line. The interactive panel needs it: sudo pacman -S python-textual"
 
 [tui_cancelled]
 zh = "已取消"

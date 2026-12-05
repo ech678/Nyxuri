@@ -901,8 +901,8 @@ class TestDeployRobustness(unittest.TestCase):
 
     def test_master_component_menu_excludes_hook_only_on_update_issue_156(self):
         """Issue #156: run_master_component_menu excludes hook-only plugins when is_update=True."""
-        from nyxuri.ui.menus import run_master_component_menu
-        from nyxuri.ui.tui import CheckboxList
+        from nyxuri.deploy.workflows import run_master_component_menu
+        from nyxuri.system.ask import CheckboxList
         with TempEnv() as ctx:
             src = self._sandbox(ctx)
             # Atomic config plugin

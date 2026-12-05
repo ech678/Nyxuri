@@ -6,7 +6,7 @@ from typing import Iterable, List, Optional, Sequence, Tuple
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Rule, Static
+from textual.widgets import RichLog, Rule, Static
 
 from nyxuri.tui.record import sanitize_line
 
@@ -95,7 +95,7 @@ class StepBlock(Vertical):
         self.started_at = time.monotonic()
         self.elapsed = 0.0
         self._summary_widget: Optional[Static] = None
-        self._lines_box: Optional[Vertical] = None
+        self._lines_box: Optional[RichLog] = None
         self._kv_box: Optional[Vertical] = None
         self._tail_box: Optional[Static] = None
         self._icon_widget: Optional[Static] = None
@@ -113,7 +113,13 @@ class StepBlock(Vertical):
             yield Static("  ⎿  ", classes="step-elbow", markup=False)
             with Vertical(classes="step-body"):
                 yield Static("", classes="step-summary")
-                yield Vertical(classes="step-lines")
+                yield RichLog(
+                    classes="step-lines",
+                    wrap=True,
+                    markup=False,
+                    highlight=False,
+                    min_width=1,
+                )
                 yield Vertical(classes="step-kv")
                 yield Static("", classes="step-tail", markup=False)
 
@@ -122,7 +128,7 @@ class StepBlock(Vertical):
         self._title_widget = self.query_one(".step-title", Static)
         self._elapsed_widget = self.query_one(".step-elapsed", Static)
         self._summary_widget = self.query_one(".step-summary", Static)
-        self._lines_box = self.query_one(".step-lines", Vertical)
+        self._lines_box = self.query_one(".step-lines", RichLog)
         self._kv_box = self.query_one(".step-kv", Vertical)
         self._tail_box = self.query_one(".step-tail", Static)
         self._summary_widget.display = False
@@ -190,7 +196,7 @@ class StepBlock(Vertical):
             txt.overflow = "fold"
         else:
             txt = format_log_text(cleaned, dim=dim)
-        self._lines_box.mount(Static(txt, classes="step-line"))
+        self._lines_box.write(txt)
 
     def add_kv(self, key: str, value: str, *, kind: Optional[str] = None) -> None:
         if not value:

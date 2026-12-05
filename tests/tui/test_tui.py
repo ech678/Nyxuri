@@ -5,6 +5,7 @@ import asyncio
 import io
 import subprocess
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -27,12 +28,18 @@ def _imports(path: Path):
 
 class TestTextualIsolation(unittest.TestCase):
     def test_textual_only_under_nyxuri_tui(self):
+        """textual/rich imports live only under nyxuri/tui/; the one sanctioned
+        cross-surface seam is cli.py importing the nyxuri.tui package (the M3
+        in-process handoff) — never textual itself."""
         leaks = []
         for path in ENGINE.rglob("*.py"):
             if path.is_relative_to(TUI) or "_vendor" in path.parts:
                 continue
+            handoff_seam = path.name == "cli.py"
             for name in _imports(path):
-                if name.split(".")[0] in ("textual", "rich") or name.startswith("nyxuri.tui"):
+                if name.split(".")[0] in ("textual", "rich"):
+                    leaks.append(f"{path.relative_to(REPO_ROOT)}: {name}")
+                elif name.startswith("nyxuri.tui") and not handoff_seam:
                     leaks.append(f"{path.relative_to(REPO_ROOT)}: {name}")
         self.assertEqual(leaks, [])
 
@@ -312,6 +319,33 @@ class TestPilot(unittest.TestCase):
 
         self.assertEqual(asyncio.run(drive()), 42)
 
+    def test_task_screen_log_throughput_stays_flat(self):
+        """Regression guard: bare log lines land in RichLog chunks (O(n)).
+        Per-line Static mounts were quadratic and stalled big installs
+        (~30 lines/s at 3k lines; the RichLog path holds ~1k+ lines/s)."""
+        from nyxuri.tui.app import NyxuriApp, TaskScreen
+
+        timings: dict = {}
+
+        def work(task: TaskScreen):
+            t0 = time.perf_counter()
+            for i in range(1500):
+                task.post_line(f"install log line {i}: some meaningful engine output")
+            timings["dt"] = time.perf_counter() - t0
+            return True
+
+        async def drive():
+            app = NyxuriApp(initial_screen_factory=lambda: TaskScreen("Throughput", work, hold_on_output=False))
+            async with app.run_test(size=(100, 36)) as pilot:
+                t0 = time.perf_counter()
+                while app.test_result is None and time.perf_counter() - t0 < 60:
+                    await pilot.pause(0.02)
+            return timings.get("dt")
+
+        elapsed = asyncio.run(drive())
+        self.assertIsInstance(elapsed, float)
+        self.assertLess(elapsed, 8.0, f"1500 log lines took {elapsed:.1f}s — per-line mount regression")
+
     def test_loading_screen_returns_worker_result(self):
         from nyxuri.tui.app import LoadingScreen, NyxuriApp
 
@@ -343,8 +377,8 @@ class TestPilot(unittest.TestCase):
 
         async def drive():
             app = NyxuriApp()
-            with patch("nyxuri.ui.menus.build_master_component_entries", return_value=entries), \
-                    patch("nyxuri.ui.workflows.install_configs_workflow", return_value=True) as wf:
+            with patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
+                    patch("nyxuri.deploy.workflows.install_configs_workflow", return_value=True) as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause()
                     opts = app.screen.query_one("PointerList")
@@ -400,8 +434,8 @@ class TestPilot(unittest.TestCase):
 
         async def drive():
             app = NyxuriApp()
-            with patch("nyxuri.ui.menus.build_master_component_entries", return_value=entries), \
-                    patch("nyxuri.ui.workflows.install_configs_workflow") as wf:
+            with patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
+                    patch("nyxuri.deploy.workflows.install_configs_workflow") as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause()
                     opts = app.screen.query_one("PointerList")

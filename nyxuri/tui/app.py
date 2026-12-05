@@ -937,6 +937,7 @@ class TaskScreen(Screen):
         self._phases: List[PhaseBlock] = []
         self._steps: dict[str, StepBlock] = {}
         self._active_step_key: Optional[str] = None
+        self._flow_log: Optional[RichLog] = None
         self._auto_scroll = True
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
@@ -1040,10 +1041,21 @@ class TaskScreen(Screen):
         if self._auto_scroll or log.scroll_y >= max(0, log.max_scroll_y - 2):
             self.call_after_refresh(log.scroll_end, animate=False)
 
+    def _flow_log_write(self, renderable) -> None:
+        """Append a bare log line to a RichLog chunk; a fresh chunk starts after
+        every mounted block so chronology survives without per-line widgets."""
+        if self._flow_log is None:
+            self._flow_log = RichLog(
+                classes="flow-log", wrap=True, markup=False, highlight=False, min_width=1
+            )
+            self.query_one("#task-log", VerticalScroll).mount(self._flow_log)
+        self._flow_log.write(renderable)
+
     def start_phase(self, title: str, meta: str = "") -> PhaseBlock:
         self.finish_phase()
         self._active_step_key = None
         self.has_output = True
+        self._flow_log = None
         phase = PhaseBlock(title, meta, first=not self._phases)
         self._phases.append(phase)
         self.query_one("#task-log", VerticalScroll).mount(phase)
@@ -1056,6 +1068,7 @@ class TaskScreen(Screen):
 
     def start_step(self, key: str, title: str, tag: str = "") -> StepBlock:
         self.has_output = True
+        self._flow_log = None
         step = StepBlock(title, tag, status="running")
         self._steps[key] = step
         self._active_step_key = key
@@ -1123,6 +1136,7 @@ class TaskScreen(Screen):
         self._active_step_key = None
         self.has_output = True
         self.has_summary = True
+        self._flow_log = None
         self.query_one("#task-log", VerticalScroll).mount(SummaryBlock(ok, headline, rows, sections))
         self._scroll_if_following()
 
@@ -1134,15 +1148,14 @@ class TaskScreen(Screen):
                 self._steps[self._active_step_key].add_line(cleaned, dim=True)
                 self._scroll_if_following()
             return
-        log = self.query_one("#task-log", VerticalScroll)
         if not cleaned:
             if self.has_output and not self._last_blank:
-                log.mount(Static("", classes="log-line", markup=False))
+                self._flow_log_write(Text("", overflow="fold"))
                 self._last_blank = True
             return
         self._last_blank = False
         self.has_output = True
-        log.mount(Static(format_log_text(cleaned, dim=False), classes="log-line"))
+        self._flow_log_write(format_log_text(cleaned, dim=False))
         self._scroll_if_following()
 
     def append_result(self, kind: Optional[str], text: str) -> None:
@@ -1157,7 +1170,7 @@ class TaskScreen(Screen):
             "  ",
             Text(text, style="bright_black" if kind == "skip" else "", overflow="fold"),
         )
-        self.query_one("#task-log", VerticalScroll).mount(Static(rendered, classes="log-line"))
+        self._flow_log_write(rendered)
         self._scroll_if_following()
 
     def post_phase(self, title: str, meta: str = "") -> None:

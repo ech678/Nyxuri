@@ -42,9 +42,8 @@ from nyxuri.state import (
 from nyxuri.system import ask, shell as bridge
 from nyxuri.system.net import safe_git_checkout_ref, safe_git_pull
 from nyxuri.system.ask import prompt_confirm
-from nyxuri.ui.tui import press_any_key, select_language
-from nyxuri.ui.menus import main_menu_loop
-from nyxuri.ui.workflows import (
+from nyxuri.system.width import pad_display
+from nyxuri.deploy.workflows import (
     check_new_deps_post_update,
     install_configs_workflow,
     offer_overwrite_upgrade,
@@ -81,7 +80,7 @@ def _package_installer(plugin_id: str, missing: List[str]) -> bool:
 
 def _report_steps(steps) -> int:
     """Turn execution Steps into bilingual prose; 0 only if every plugin won."""
-    from nyxuri.ui.tui import format_steps
+    from nyxuri.system.steps import format_steps
 
     lines = format_steps(steps)
     for line in lines:
@@ -244,7 +243,12 @@ def _cmd_list(sub_args: List[str]) -> int:
     if not ids:
         print(msg("cli_list_none"))
         return 0
-    print(msg("cli_list_header"))
+    header = (
+        f"  {pad_display(msg('cli_list_col_plugin'), 24)}"
+        f"{pad_display(msg('cli_list_col_state'), 12)}"
+        f"{msg('cli_list_col_form')}"
+    )
+    print(f"{Colors.BOLD}{header}{Colors.RESET}")
     for uid in ids:
         rec = recs.get(uid) or {}
         print(f"  {uid:<24}{_state_cell(rec.get('state', ''), 12)}{rec.get('form', '-')}")
@@ -772,15 +776,30 @@ def main() -> None:
         print(msg("updating_done"))
         if not sys.stdin.isatty():
             sys.exit(0 if deploy_ok else 1)
-        press_any_key()
         if not pending_from_menu:
             sys.exit(0 if deploy_ok else 1)
 
     # Interactive flow
     if not sys.stdin.isatty():
         sys.exit(0 if install_configs_workflow("full") else 1)
-    select_language()
-    main_menu_loop()
+    sys.exit(_launch_tui())
+
+
+def _launch_tui() -> int:
+    """T2 M3 handoff: bare `nyxuri` IS the Textual panel. python-textual is a
+    soft dependency — when missing, say how to get it and fall back to the
+    line-mode verbs; the old full-screen menus are retired."""
+    from nyxuri.tui import ensure_textual
+
+    try:
+        ensure_textual()
+    except ImportError:
+        print(msg("tui_textual_fallback"))
+        print_help()
+        return 1
+    from nyxuri.tui import main as tui_main
+
+    return tui_main()
 
 
 if __name__ == "__main__":

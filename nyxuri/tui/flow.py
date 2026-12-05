@@ -853,7 +853,7 @@ def _build_preflight_context(
         get_missing_deps,
         probe_mpvpaper_leak,
     )
-    from nyxuri.ui.workflows import _configs_need_root
+    from nyxuri.deploy.workflows import _configs_need_root
 
     chosen_configs = list(selection.get("configs") or [])
     do_wallpapers = bool(selection.get("wallpapers"))
@@ -968,7 +968,7 @@ def _confirm_preflight(s: Session, info: dict, *, is_update: bool, mode: str) ->
 def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[dict]:
     """Run checklist + structured preflight confirmation + upfront sudo before TaskScreen."""
     from nyxuri.system.ask import CheckboxList
-    from nyxuri.ui.menus import build_master_component_entries, parse_master_selection
+    from nyxuri.deploy.workflows import build_master_component_entries, parse_master_selection
 
     entries = s.loading(
         msg("tui_loading_components"),
@@ -993,7 +993,7 @@ def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[
 
 
 def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
-    from nyxuri.ui.workflows import install_configs_workflow
+    from nyxuri.deploy.workflows import install_configs_workflow
 
     def _work(task: TaskScreen):
         kwargs = {
@@ -1023,7 +1023,7 @@ def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
 
 def _express_selection() -> dict:
     from nyxuri.system.compositors import get_main_wm
-    from nyxuri.ui.menus import build_master_component_entries, parse_master_selection
+    from nyxuri.deploy.workflows import build_master_component_entries, parse_master_selection
 
     entries = build_master_component_entries(is_update=False, mode="full")
     main_wm = f"config_{get_main_wm()}"
@@ -1104,7 +1104,7 @@ def welcome_action(s: Session, action: str):
 
 def install(s: Session) -> None:
     import shutil
-    from nyxuri.ui.workflows import install_configs_workflow
+    from nyxuri.deploy.workflows import install_configs_workflow
 
     index = s.choose(
         msg("tui_install_title"),
@@ -1421,7 +1421,7 @@ def _show_upgrade_diffs(s: Session, precomputed: Optional[dict] = None) -> None:
 
 def _select_upgrade_plugins(s: Session, data: dict) -> Optional[dict]:
     from nyxuri.system.ask import CheckboxEntry, CheckboxList
-    from nyxuri.ui.menus import parse_master_selection
+    from nyxuri.deploy.workflows import parse_master_selection
 
     changed_ids = [uid for uid, _, _ in data["diffs"]]
     changed_set = set(changed_ids)
@@ -1480,7 +1480,7 @@ def _select_upgrade_plugins(s: Session, data: dict) -> Optional[dict]:
 
 def pending_upgrade(s: Session, flag: str) -> None:
     from nyxuri.system.pkg import install_selected_deps
-    from nyxuri.ui.workflows import check_new_deps_post_update, offer_overwrite_upgrade
+    from nyxuri.deploy.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
     if flag in ("--force", "--deploy", "--no-deploy") or s.app is None:
         def _work_flag(task: TaskScreen):

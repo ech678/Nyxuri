@@ -1,5 +1,6 @@
 """Install and update orchestration with pre-flight checks."""
 
+import os
 import shutil
 import subprocess
 import sys
@@ -13,6 +14,8 @@ from nyxuri.deploy import (
     config_item_src,
     deploy_selected_configs,
     discover_config_items,
+    discover_manifest_apps,
+    discover_optional_apps,
     render_completion_screen,
     run_user_hooks,
 )
@@ -22,14 +25,139 @@ from nyxuri.deploy.deploy import (
     sync_gateway_scripts as _sync_gateway_scripts,
     wallpapers_pack_present,
 )
-from nyxuri.system.pkg import get_missing_deps, install_selected_deps, plugin_package_installer
+from nyxuri.system.pkg import (
+    DependencyProbe,
+    is_dep_installed,
+    get_missing_deps,
+    install_selected_deps,
+    plugin_package_installer,
+)
 from nyxuri.deploy import catalog, engine
 from nyxuri.system.i18n import msg
 from nyxuri.system import ask
-from nyxuri.system.ask import Menu, MenuItem, prompt_confirm
-from nyxuri.ui.tui import format_steps
-from nyxuri.ui.menus import run_master_component_menu
+from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, prompt_confirm
+from nyxuri.system.steps import format_steps
 from nyxuri.deploy.atomic import CarryPolicy
+
+_ORIG_IS_DEP_INSTALLED = is_dep_installed
+
+
+def build_master_component_entries(is_update: bool = False, mode: str = "full") -> List[CheckboxEntry]:
+    """Build CheckboxEntry items for choosing configs, wallpapers, and backup behavior."""
+    manifests = dict(discover_manifest_apps())
+    if is_update:
+        items = discover_config_items()
+    else:
+        items = [name for name, m in manifests.items() if not m.is_merge and not m.is_runtime]
+    entries: List[CheckboxEntry] = []
+    probe_installed = (
+        is_dep_installed
+        if is_dep_installed is not _ORIG_IS_DEP_INSTALLED
+        else DependencyProbe().installed
+    )
+
+    wm_items = [i for i in items if i in COMPOSITORS]
+    app_items = [i for i in items if i not in COMPOSITORS]
+    preferred_wm = detect_preferred_wm()
+
+    # 1. Window Managers (Radio - Single Selection)
+    if wm_items:
+        entries.append(CheckboxEntry(key="sep_wm", label=msg("master_item_wm_section"), is_separator=True))
+        desktop_env = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+        for wm in wm_items:
+            m = manifests.get(wm)
+            label = msg("master_item_config", wm)
+            if m is not None and m.support == "community":
+                label = f"{label} ({msg('support_community')})"
+            elif m is not None and m.support == "experimental":
+                label = f"{label} ({msg('support_experimental')})"
+            is_running = (wm in desktop_env or desktop_env in wm) if desktop_env else False
+            is_inst = probe_installed(wm)
+            if is_running:
+                label = f"{label}  {msg('running')}"
+            elif is_inst:
+                label = f"{label}  {msg('installed')}"
+            else:
+                label = f"{label}  {msg('missing')}"
+
+            is_checked = (wm == preferred_wm)
+            entries.append(CheckboxEntry(
+                key=f"config_{wm}",
+                label=label,
+                checked=is_checked,
+                radio_group="wm",
+                note=m.summary() if m is not None else "",
+            ))
+
+    # 2. Desktop Apps & Components
+    if app_items:
+        entries.append(CheckboxEntry(key="sep_apps", label=msg("master_item_apps_section"), is_separator=True))
+        optional_set = set(discover_optional_apps())
+        for item in app_items:
+            m = manifests.get(item)
+            label = msg("master_item_config", item)
+            if m is not None and m.support == "community":
+                label = f"{label} ({msg('support_community')})"
+            elif m is not None and m.support == "experimental":
+                label = f"{label} ({msg('support_experimental')})"
+            checked = True
+            if item in optional_set:
+                if m is not None:
+                    # 已装判定用声明包名（仓库包优先，退 AUR；flatpak 另有通道）
+                    probe = m.packages_repo[0] if m.packages_repo else (
+                        m.packages_aur[0] if m.packages_aur else item)
+                    is_inst = probe_installed(probe)
+                    label = f"{label}  {msg('installed') if is_inst else msg('missing')}"
+                    if not is_inst:
+                        checked = False
+            entries.append(CheckboxEntry(
+                key=f"config_{item}",
+                label=label,
+                checked=checked,
+                note=m.summary() if m is not None else "",
+            ))
+
+    if mode == "full" or is_update:
+        # 2. Heavy assets (wallpapers)
+        wp_checked = not wallpapers_pack_present()
+        wp_status = msg("status_wallpapers_installed") if wallpapers_pack_present() else msg("status_wallpapers_missing")
+        wp_m = manifests.get("wallpapers")
+        entries.append(CheckboxEntry(
+            key="assets_wallpapers",
+            label=msg("master_item_asset", wp_status),
+            checked=wp_checked,
+            note=wp_m.summary() if wp_m is not None else "",
+        ))
+
+    # 3. Behavior: Backup
+    entries.append(CheckboxEntry(key="sep_behavior", label=msg("master_item_behavior"), is_separator=True))
+    entries.append(CheckboxEntry(
+        key="behavior_backup",
+        label=msg("master_item_backup"),
+        checked=True,
+        note=msg("master_note_backup"),
+    ))
+    return entries
+
+
+def parse_master_selection(chosen_keys: List[str]) -> dict:
+    """Convert selected checklist keys into the selection dictionary."""
+    return {
+        "configs": [k.removeprefix("config_") for k in chosen_keys if k.startswith("config_")],
+        "wallpapers": "assets_wallpapers" in chosen_keys,
+        "backup": "behavior_backup" in chosen_keys,
+    }
+
+
+def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Optional[dict]:
+    """Interactive checklist for choosing configs, wallpapers, and backup behavior."""
+    entries = build_master_component_entries(is_update=is_update, mode=mode)
+    chk = CheckboxList("master_menu_title", entries, hint_key="selective_hint")
+    chosen_keys = chk.run()
+    if chosen_keys is None:
+        return None
+    return parse_master_selection(chosen_keys)
+
 
 def _configs_need_root(chosen_configs: List[str]) -> bool:
     known = set(catalog.plugin_ids())

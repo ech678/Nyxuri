@@ -62,6 +62,55 @@ class TestRetiredModuleCommands(unittest.TestCase):
         self.assertIn("remove", COMMANDS)
 
 
+class TestTuiHandoff(unittest.TestCase):
+    """T2 M3: bare `nyxuri` on a tty hands off in-process to the Textual
+    panel; missing python-textual prints guidance and falls back to the
+    line-mode help instead of the retired full-screen menus."""
+
+    def setUp(self):
+        self._ctx = TempEnv()
+        self._ctx.__enter__()
+        from nyxuri.system import i18n
+        self._old_lang = i18n.get_lang()
+        i18n.set_lang("en")
+
+    def tearDown(self):
+        from nyxuri.system import i18n
+        i18n.set_lang(self._old_lang)
+        self._ctx.__exit__()
+
+    def _run_main(self):
+        import contextlib
+        import io
+        from unittest.mock import MagicMock
+        from nyxuri.cli import main
+        out, err = io.StringIO(), io.StringIO()
+        stdin = MagicMock()
+        stdin.isatty.return_value = True
+        with patch("sys.argv", ["nyxuri"]), patch("sys.stdin", stdin):
+            with patch("nyxuri.cli.acquire_lock"), \
+                 patch("nyxuri.cli.init_logger"), \
+                 patch("nyxuri.cli.ensure_nyxuri_symlink"), \
+                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                with self.assertRaises(SystemExit) as caught:
+                    main()
+        return caught.exception.code, out.getvalue(), err.getvalue()
+
+    def test_bare_invocation_hands_off_to_textual(self):
+        with patch("nyxuri.tui.ensure_textual"), patch("nyxuri.tui.main", return_value=7) as tui:
+            code, out, _ = self._run_main()
+        tui.assert_called_once_with()
+        self.assertEqual(code, 7)
+
+    def test_missing_textual_falls_back_to_cli_with_guidance(self):
+        with patch("nyxuri.tui.ensure_textual",
+                   side_effect=ImportError("No module named 'textual'")):
+            code, out, _ = self._run_main()
+        self.assertEqual(code, 1)
+        self.assertIn("pacman -S python-textual", out)
+        self.assertIn("Usage", out)
+
+
 class TestUpdateForcePath(unittest.TestCase):
     """update --force deploys wallpapers and replays enabled-plugin hooks."""
 
@@ -73,12 +122,12 @@ class TestUpdateForcePath(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_force_deploys_wallpapers_and_replays_hooks(self):
-        from nyxuri.ui.workflows import offer_overwrite_upgrade
+        from nyxuri.deploy.workflows import offer_overwrite_upgrade
 
-        with patch("nyxuri.ui.workflows.deploy_selected_configs", return_value=[]), \
-             patch("nyxuri.ui.workflows._enable_wallpapers", return_value=True) as mock_wp, \
-             patch("nyxuri.ui.workflows.engine.replay_enabled_hooks") as replay, \
-             patch("nyxuri.ui.workflows.render_completion_screen"):
+        with patch("nyxuri.deploy.workflows.deploy_selected_configs", return_value=[]), \
+             patch("nyxuri.deploy.workflows._enable_wallpapers", return_value=True) as mock_wp, \
+             patch("nyxuri.deploy.workflows.engine.replay_enabled_hooks") as replay, \
+             patch("nyxuri.deploy.workflows.render_completion_screen"):
             self.assertTrue(offer_overwrite_upgrade("--force"))
 
         mock_wp.assert_called_once_with()
@@ -96,29 +145,29 @@ class TestUserHookEntrypoints(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_force_update_runs_hooks_before_completion(self):
-        from nyxuri.ui.workflows import offer_overwrite_upgrade
+        from nyxuri.deploy.workflows import offer_overwrite_upgrade
 
         events = []
-        with patch("nyxuri.ui.workflows.deploy_selected_configs", side_effect=lambda **_: events.append("configs") or []), \
-             patch("nyxuri.ui.workflows._enable_wallpapers", side_effect=lambda: events.append("wallpapers") or True), \
-             patch("nyxuri.ui.workflows.engine.replay_enabled_hooks",
+        with patch("nyxuri.deploy.workflows.deploy_selected_configs", side_effect=lambda **_: events.append("configs") or []), \
+             patch("nyxuri.deploy.workflows._enable_wallpapers", side_effect=lambda: events.append("wallpapers") or True), \
+             patch("nyxuri.deploy.workflows.engine.replay_enabled_hooks",
                    side_effect=lambda: events.append("plugin-hooks")), \
-             patch("nyxuri.ui.workflows.run_user_hooks", side_effect=lambda: events.append("hooks") or []), \
-             patch("nyxuri.ui.workflows.render_completion_screen", side_effect=lambda *_, **__: events.append("completion")):
+             patch("nyxuri.deploy.workflows.run_user_hooks", side_effect=lambda: events.append("hooks") or []), \
+             patch("nyxuri.deploy.workflows.render_completion_screen", side_effect=lambda *_, **__: events.append("completion")):
             self.assertTrue(offer_overwrite_upgrade("--force"))
 
         self.assertEqual(events, ["configs", "wallpapers", "plugin-hooks", "hooks", "completion"])
 
     def test_failed_and_code_only_updates_skip_hooks(self):
-        from nyxuri.ui.workflows import offer_overwrite_upgrade
+        from nyxuri.deploy.workflows import offer_overwrite_upgrade
 
-        with patch("nyxuri.ui.workflows.deploy_selected_configs", return_value=["niri"]), \
-             patch("nyxuri.ui.workflows.render_completion_screen"), \
-             patch("nyxuri.ui.workflows.run_user_hooks") as hooks:
+        with patch("nyxuri.deploy.workflows.deploy_selected_configs", return_value=["niri"]), \
+             patch("nyxuri.deploy.workflows.render_completion_screen"), \
+             patch("nyxuri.deploy.workflows.run_user_hooks") as hooks:
             self.assertFalse(offer_overwrite_upgrade("--force"))
         hooks.assert_not_called()
 
-        with patch("nyxuri.ui.workflows.run_user_hooks") as hooks:
+        with patch("nyxuri.deploy.workflows.run_user_hooks") as hooks:
             self.assertTrue(offer_overwrite_upgrade("--no-deploy"))
         hooks.assert_not_called()
 
@@ -251,20 +300,20 @@ class TestCheckNewDepsPostUpdate(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_no_missing_deps_no_action(self):
-        from nyxuri.ui.workflows import check_new_deps_post_update
+        from nyxuri.deploy.workflows import check_new_deps_post_update
 
-        with patch("nyxuri.ui.workflows.get_missing_deps", return_value=[]):
-            with patch("nyxuri.ui.workflows.install_selected_deps") as mock_install:
+        with patch("nyxuri.deploy.workflows.get_missing_deps", return_value=[]):
+            with patch("nyxuri.deploy.workflows.install_selected_deps") as mock_install:
                 check_new_deps_post_update()
 
         mock_install.assert_not_called()
 
     def test_missing_deps_non_interactive_auto_installs(self):
-        from nyxuri.ui.workflows import check_new_deps_post_update
+        from nyxuri.deploy.workflows import check_new_deps_post_update
 
-        with patch("nyxuri.ui.workflows.get_missing_deps", return_value=["some-pkg"]):
+        with patch("nyxuri.deploy.workflows.get_missing_deps", return_value=["some-pkg"]):
             with patch("sys.stdin.isatty", return_value=False):
-                with patch("nyxuri.ui.workflows.install_selected_deps") as mock_install:
+                with patch("nyxuri.deploy.workflows.install_selected_deps") as mock_install:
                     with patch("builtins.print"):
                         check_new_deps_post_update()
 
@@ -273,8 +322,8 @@ class TestCheckNewDepsPostUpdate(unittest.TestCase):
 
 class TestPendingUpgradeBranch(unittest.TestCase):
     """The fresh process handed the pending-upgrade marker must run the deploy
-    offer there (on new code), then exit — or return to the menu when the
-    update came from the interactive menu."""
+    offer there (on new code), then exit — or hand off to the Textual panel
+    when the update came from the interactive menu."""
 
     def setUp(self):
         self._ctx = TempEnv()
@@ -299,9 +348,7 @@ class TestPendingUpgradeBranch(unittest.TestCase):
              patch("nyxuri.cli.ensure_nyxuri_symlink"), \
              patch("nyxuri.cli.offer_overwrite_upgrade", return_value=offer_result) as mock_offer, \
              patch("nyxuri.cli.check_new_deps_post_update") as mock_check, \
-             patch("nyxuri.cli.press_any_key"), \
-             patch("nyxuri.cli.select_language"), \
-             patch("nyxuri.cli.main_menu_loop") as mock_menu, \
+             patch("nyxuri.cli._launch_tui", return_value=0) as mock_tui, \
              patch("builtins.print"):
             if tty:
                 try:
@@ -313,7 +360,7 @@ class TestPendingUpgradeBranch(unittest.TestCase):
             else:
                 with self.assertRaises(SystemExit) as ctx:
                     main()
-        return mock_offer, mock_check, mock_menu, ctx
+        return mock_offer, mock_check, mock_tui, ctx
 
     def test_pending_flag_deploys_and_exits(self):
         mock_offer, mock_check, _, ctx = self._main_pending({PENDING_UPGRADE_ENV: "--force"})
@@ -327,16 +374,17 @@ class TestPendingUpgradeBranch(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 1)
 
     def test_pending_cli_source_exits_even_interactive(self):
-        _, _, mock_menu, ctx = self._main_pending({PENDING_UPGRADE_ENV: ""}, tty=True)
-        mock_menu.assert_not_called()
+        _, _, mock_tui, ctx = self._main_pending({PENDING_UPGRADE_ENV: ""}, tty=True)
+        mock_tui.assert_not_called()
         self.assertIsNotNone(ctx)
         self.assertEqual(ctx.code, 0)
 
-    def test_pending_menu_source_returns_to_menu(self):
+    def test_pending_menu_source_hands_off_to_panel(self):
         env = {PENDING_UPGRADE_ENV: "", PENDING_UPGRADE_MENU_ENV: "1"}
-        _, _, mock_menu, ctx = self._main_pending(env, tty=True)
-        mock_menu.assert_called_once()
-        self.assertIsNone(ctx)
+        _, _, mock_tui, ctx = self._main_pending(env, tty=True)
+        mock_tui.assert_called_once_with()
+        self.assertIsNotNone(ctx)
+        self.assertEqual(ctx.code, 0)
 
 
 class TestDistroGuard(unittest.TestCase):
@@ -350,10 +398,10 @@ class TestDistroGuard(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_install_full_blocked_without_pacman(self):
-        from nyxuri.ui.workflows import install_configs_workflow
+        from nyxuri.deploy.workflows import install_configs_workflow
 
-        with patch("nyxuri.ui.workflows.shutil.which", return_value=None), \
-             patch("nyxuri.ui.workflows.run_master_component_menu") as menu, \
+        with patch("nyxuri.deploy.workflows.shutil.which", return_value=None), \
+             patch("nyxuri.deploy.workflows.run_master_component_menu") as menu, \
              patch("builtins.print") as prn:
             result = install_configs_workflow("full")
 
@@ -363,11 +411,11 @@ class TestDistroGuard(unittest.TestCase):
         self.assertIn("pacman", printed)
 
     def test_install_config_mode_not_blocked(self):
-        from nyxuri.ui.workflows import install_configs_workflow
+        from nyxuri.deploy.workflows import install_configs_workflow
 
-        with patch("nyxuri.ui.workflows.shutil.which", return_value=None), \
+        with patch("nyxuri.deploy.workflows.shutil.which", return_value=None), \
              patch("sys.stdin.isatty", return_value=True), \
-             patch("nyxuri.ui.workflows.run_master_component_menu", return_value=None), \
+             patch("nyxuri.deploy.workflows.run_master_component_menu", return_value=None), \
              patch("builtins.print"):
             result = install_configs_workflow("config")
 
@@ -379,19 +427,19 @@ class TestDistroGuard(unittest.TestCase):
         回归用例：R0-2 步 5 处决 ``detect`` 后，菜单曾因 ``m.detect`` 直接
         AttributeError 崩溃（`nyxuri` 主菜单 → 应用配置）。
         """
-        from nyxuri.ui.menus import run_master_component_menu
+        from nyxuri.deploy.workflows import run_master_component_menu
         from nyxuri.deploy.manifest import discover_manifest_apps
 
         probed = []
 
-        with patch("nyxuri.ui.menus.discover_optional_apps",
+        with patch("nyxuri.deploy.workflows.discover_optional_apps",
                    return_value=["zed"]), \
-             patch("nyxuri.ui.menus.discover_config_items",
+             patch("nyxuri.deploy.workflows.discover_config_items",
                    return_value=["zed"]), \
-             patch("nyxuri.ui.menus.is_dep_installed",
+             patch("nyxuri.deploy.workflows.is_dep_installed",
                    side_effect=lambda name: probed.append(name) or True), \
-             patch("nyxuri.ui.menus.CheckboxList") as chk, \
-             patch("nyxuri.ui.menus.discover_manifest_apps",
+             patch("nyxuri.deploy.workflows.CheckboxList") as chk, \
+             patch("nyxuri.deploy.workflows.discover_manifest_apps",
                    return_value=[("zed", discover_manifest_apps() and
                                   dict(discover_manifest_apps())["zed"])]):
             chk.return_value.run.return_value = []
@@ -416,7 +464,7 @@ class TestPreflightSudo(unittest.TestCase):
         return subprocess.CompletedProcess(command, returncode)
 
     def _preflight(self):
-        from nyxuri.ui.workflows import _phase_preflight_check
+        from nyxuri.deploy.workflows import _phase_preflight_check
         _phase_preflight_check("full", [], False, False)
 
     def test_passwordless_sudo_skips_interactive_authentication(self):
@@ -427,7 +475,7 @@ class TestPreflightSudo(unittest.TestCase):
             return self._result(command)
 
         with patch("sys.stdin.isatty", return_value=True), \
-             patch("nyxuri.ui.workflows.subprocess.run", side_effect=fake_run), \
+             patch("nyxuri.deploy.workflows.subprocess.run", side_effect=fake_run), \
              patch("sys.stdout"), \
              patch("builtins.print"):
             self._preflight()
@@ -444,7 +492,7 @@ class TestPreflightSudo(unittest.TestCase):
                     return self._result(command, 1 if len(calls) == 1 else 0)
 
                 with patch("sys.stdin.isatty", return_value=isatty), \
-                     patch("nyxuri.ui.workflows.subprocess.run", side_effect=fake_run), \
+                     patch("nyxuri.deploy.workflows.subprocess.run", side_effect=fake_run), \
                      patch("sys.stdout"), \
                      patch("builtins.print"):
                     self._preflight()
@@ -461,7 +509,7 @@ class TestPreflightSudo(unittest.TestCase):
                     return self._result(command, 1)
 
                 with patch("sys.stdin.isatty", return_value=isatty), \
-                     patch("nyxuri.ui.workflows.subprocess.run", side_effect=fake_run), \
+                     patch("nyxuri.deploy.workflows.subprocess.run", side_effect=fake_run), \
                      patch("sys.stdout"), \
                      patch("builtins.print"), \
                      self.assertRaises(SystemExit) as ctx:
@@ -597,6 +645,24 @@ class TestCoreVerbs(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("kitty", out)
         self.assertIn("niri", out)
+
+    def test_list_header_aligns_with_row_columns(self):
+        """`nyxuri list` header shares the row grid (2sp + 24 + 12), composed in
+        code with display-width padding — never hand-spaced translation strings."""
+        import re
+        from nyxuri.system.width import ANSI_ESCAPE_RE
+
+        code, out, _ = self._run("list")
+        self.assertEqual(code, 0)
+        lines = [ANSI_ESCAPE_RE.sub("", l) for l in out.splitlines()]
+        header_idx = next(i for i, l in enumerate(lines) if l.lstrip().startswith("Plugin"))
+        header_cols = [(m.start(), m.group()) for m in re.finditer(r"\S+", lines[header_idx])]
+        self.assertEqual([t for _, t in header_cols], ["Plugin", "State", "Form"])
+        row = next(l for l in lines[header_idx + 1:] if l.strip())
+        tokens = [(m.start(), m.group()) for m in re.finditer(r"\S+", row)]
+        self.assertEqual(len(tokens), 3, row)
+        self.assertEqual(header_cols[1][0], tokens[1][0], "State column must start on the row grid")
+        self.assertEqual(header_cols[2][0], tokens[2][0], "Form column must start on the row grid")
 
     def test_doctor_bare_prints_audit_then_checkup(self):
         with patch("nyxuri.cli.engine.audit_plugins",
