@@ -116,20 +116,24 @@ ShellRoot {
                 required property var modelData
                 // Self-heal gate (Quickshell 0.3.2): a unit can fail its cold
                 // compile and come up as a silent null item. The host retries
-                // such units at most twice, then gives up until the ledger flips
-                // the unit (unit-changed resets the counter and re-arms the heal
-                // timer).
+                // such units at most twice, then trips the circuit breaker
+                // (`tripped = true`) until the ledger flips the unit
+                // (unit-changed resets the counter and re-arms the heal timer).
                 property bool suppressed: false
+                property bool tripped: false
                 property int failedHeals: 0
 
-                active: StateProjection.primed && root.slotActive(modelData) && !suppressed
+                active: StateProjection.primed && root.slotActive(modelData) && !suppressed && !tripped
                 source: modelData.entryUrl
                 onActiveChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
                 onStatusChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
+                onTrippedChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
                 Component.onCompleted: ShellStartupService.registerQmlLoader(modelData.unitId, modelData.id, delegate)
                 Component.onDestruction: ShellStartupService.unregisterQmlLoader(modelData.unitId, modelData.id)
                 onLoaded: {
                     failedHeals = 0;
+                    tripped = false;
+                    ShellStartupService.clearUnitTripped(modelData.unitId);
                     if (item) {
                         root.watchFirstFrame(item, modelData.id);
                         if (modelData.id === "settings")
@@ -153,10 +157,13 @@ ShellRoot {
 
         function noteUnitChanged() {
             _healPasses = 0;
+            ShellStartupService.clearAllTrippedUnits();
             for (let i = 0; i < PluginRegistry.units.length; i++) {
                 const loader = slotRepeater.itemAt(i);
-                if (loader)
+                if (loader) {
                     loader.failedHeals = 0;
+                    loader.tripped = false;
+                }
             }
             healTimer.restart();
         }
@@ -174,19 +181,23 @@ ShellRoot {
                 for (let i = 0; i < PluginRegistry.units.length; i++) {
                     const unit = PluginRegistry.units[i];
                     const loader = slotRepeater.itemAt(i);
-                    if (!loader || loader.suppressed)
+                    if (!loader || loader.suppressed || loader.tripped)
                         continue;
-                    if (!root.slotActive(unit) || loader.item !== null)
+                    if (!root.slotActive(unit) || loader.status === Loader.Loading || loader.item !== null)
                         continue;
                     if (loader.failedHeals >= root.healPassLimit)
-                        continue; // given up — stays dark until unit-changed
+                        continue; // given up — stays tripped until unit-changed
                     loader.failedHeals += 1;
-                    retried += 1;
-                    if (loader.failedHeals >= root.healPassLimit)
-                        LogService.error("host", "unit " + unit.unitId + " still compiled empty after " + root.healPassLimit + " heal passes — giving up; toggle the unit to retry");
-                    else
+                    if (loader.failedHeals >= root.healPassLimit) {
+                        const reason = loader.status === Loader.Error ? "load-error" : "compiled-empty";
+                        loader.tripped = true;
+                        ShellStartupService.recordUnitTripped(unit.unitId, unit.kind, reason);
+                        LogService.error("host", "unit " + unit.unitId + " tripped circuit breaker after " + root.healPassLimit + " heal passes (" + reason + "); toggle the unit to retry");
+                    } else {
+                        retried += 1;
                         LogService.error("host", "unit " + unit.unitId + " enabled but compiled empty — reloading (pass " + loader.failedHeals + "/" + root.healPassLimit + ")");
-                    loader.suppressed = true;
+                        loader.suppressed = true;
+                    }
                 }
                 if (retried > 0) {
                     releaseSuppressed.restart();

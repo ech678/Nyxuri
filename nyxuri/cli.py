@@ -491,7 +491,9 @@ def _cmd_shell(sub_args: List[str]) -> int:
     sub = sub_args[0] if sub_args else "status"
     usage = f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|status] [EXPERIMENTAL]"
     from nyxuri.state.store import active_shell, nyxuri_shell_bin
-    from nyxuri.system.shell import (normalize_shell_name, probe_running_shell, resolve_custom_bin,
+    from nyxuri.system.shell import (normalize_shell_name, probe_running_shell,
+                                     probe_nyxuri_shell_runtime, read_shell_log_tail,
+                                     resolve_custom_bin, shell_log_path,
                                      hot_switch_shell, restart_shell)
     tui_mode = not ask.owns_tty()
     exp_note = text(
@@ -512,6 +514,7 @@ def _cmd_shell(sub_args: List[str]) -> int:
             print(exp_note)
         effective_bin = resolve_custom_bin(cbin)
         running_name, running_pid = probe_running_shell()
+        runtime = probe_nyxuri_shell_runtime(running_pid) if running_name == "nyxuri-shell" and running_pid else None
         if tui_mode:
             print(text(f"当前外壳: {current}", f"Active Shell: {current}"))
             run_desc = (f"PID {running_pid}" if running_pid else text("未运行", "not running"))
@@ -524,6 +527,25 @@ def _cmd_shell(sub_args: List[str]) -> int:
                 else:
                     print(text("Nyxuri Shell 状态: 不可执行（将回退到 Noctalia）",
                                "Nyxuri Shell Status: Not executable (will fallback to Noctalia)"))
+            if runtime:
+                stage = runtime.get("stage", "unknown")
+                print(text(f"启动阶段: {stage}", f"Startup Stage: {stage}"))
+                failure_reason = str(runtime.get("failure_reason") or "").strip()
+                if failure_reason:
+                    print(text(f"启动失败原因: {failure_reason}", f"Failure Reason: {failure_reason}"))
+                units = runtime.get("units") or {}
+                if "loaded" in units and "declared" in units:
+                    print(text(f"已装载单元: {units['loaded']}/{units['declared']}",
+                               f"Loaded Units: {units['loaded']}/{units['declared']}"))
+                tripped = runtime.get("tripped_units") or []
+                if tripped:
+                    summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
+                    print(text(f"熔断单元: {summary}", f"Tripped Units: {summary}"))
+            elif current in ("nyxuri-shell", "custom") and running_name == "none":
+                tail = read_shell_log_tail("nyxuri-shell", max_lines=3)
+                if tail:
+                    print(text(f"最近会话日志 ({shell_log_path('nyxuri-shell')}): {tail[-1]}",
+                               f"Last Session Log ({shell_log_path('nyxuri-shell')}): {tail[-1]}"))
         else:
             print(f"Active Shell: {current}")
             print(f"Running Instance: {running_name}" + (f" (PID: {running_pid})" if running_pid else " (not running)"))
@@ -533,6 +555,22 @@ def _cmd_shell(sub_args: List[str]) -> int:
                     print("Nyxuri Shell Status: Ready")
                 else:
                     print("Nyxuri Shell Status: Not executable (will fallback to Noctalia)")
+            if runtime:
+                print(f"Startup Stage: {runtime.get('stage', 'unknown')}")
+                failure_reason = str(runtime.get("failure_reason") or "").strip()
+                if failure_reason:
+                    print(f"Failure Reason: {failure_reason}")
+                units = runtime.get("units") or {}
+                if "loaded" in units and "declared" in units:
+                    print(f"Loaded Units: {units['loaded']}/{units['declared']}")
+                tripped = runtime.get("tripped_units") or []
+                if tripped:
+                    summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
+                    print(f"Tripped Units: {summary}")
+            elif current in ("nyxuri-shell", "custom") and running_name == "none":
+                tail = read_shell_log_tail("nyxuri-shell", max_lines=3)
+                if tail:
+                    print(f"Last Session Log ({shell_log_path('nyxuri-shell')}): {tail[-1]}")
         return 0
     elif sub == "restart":
         if len(sub_args) > 1:

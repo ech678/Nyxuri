@@ -142,13 +142,26 @@ Singleton {
     // Shell plugins project straight off the ledger — the control plane
     // mirrors no switch state (plugin-model.md §6 single switch truth).
     function buildUnitRows() {
+        const census = ShellStartupService.qmlCensus();
+        const loadedIds = (census && census.units && Array.isArray(census.units.loaded_ids)) ? census.units.loaded_ids : [];
+        const tripped = ShellStartupService.trippedUnits || ({});
         return PluginRegistry.toggles.map(unit => {
             const on = StateProjection.isEnabledUnit(unit.unitId);
+            const hasUiKind = Array.isArray(unit.kinds) && unit.kinds.some(kind => kind !== "config");
+            let state = "unloaded";
+            if (on) {
+                if (tripped[unit.unitId])
+                    state = "tripped";
+                else if (!hasUiKind || loadedIds.indexOf(unit.unitId) >= 0)
+                    state = "loaded";
+                else
+                    state = "inactive";
+            }
             return {
                 "id": unit.id,
                 "unit": unit.unitId,
                 "enabled": on,
-                "state": on ? "loaded" : "unloaded"
+                "state": state
             };
         });
     }
@@ -247,8 +260,18 @@ Singleton {
                                                          {
                                                              "source": "theme",
                                                              "message": ThemeService.paletteError
+                                                         },
+                                                         {
+                                                             "source": "startup",
+                                                             "message": ShellStartupService.failureReason
                                                          }
-                                                     ],
+                                                     ].concat(ShellStartupService.trippedUnitList().map(entry => ({
+                                                         "source": "unit:" + entry.unit,
+                                                         "message": entry.reason
+                                                     }))).concat((PluginRegistry.failedPlugins || []).map(entry => ({
+                                                         "source": "plugin:" + entry.id,
+                                                         "message": entry.error
+                                                     }))),
                                                      "paths": {
                                                          "config": Paths.configHome,
                                                          "data": Paths.dataHome,

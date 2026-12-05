@@ -58,6 +58,7 @@ Singleton {
 
     // { pluginId: record } — validated records from both roots.
     property var installedPlugins: ({})
+    property var failedPlugins: []
     property int registryRevision: 0
     property bool scanning: false
     property bool ready: false
@@ -175,9 +176,15 @@ Singleton {
         var lines = String(text || "").split("\n");
         var firstParty = {};
         var thirdParty = {};
+        var failed = [];
         var currentSource = null;
         var currentKind = null;
         var currentToml = [];
+
+        function recordFailure(id, reason) {
+            failed.push({id: String(id || ""), error: String(reason || "")});
+            registry.pluginLoadFailed(id, reason);
+        }
 
         function flush() {
             if (!currentSource)
@@ -189,7 +196,7 @@ Singleton {
                 parsed = Toml.parse(currentToml.join("\n").trim());
             } catch (e) {
                 console.warn("PluginRegistry: bad toml at " + dir + "/manifest.toml: " + e);
-                registry.pluginLoadFailed(base, String(e));
+                recordFailure(base, String(e));
             }
             if (parsed) {
                 var expectedId = currentKind === "firstparty" ? registry.idPrefix + base : base;
@@ -202,12 +209,12 @@ Singleton {
                     } else if (!registry.isReverseDns(record.id)) {
                         console.warn("PluginRegistry: plugin " + record.id
                                      + " rejected: third-party ids must be safe leaf names and not reserved");
-                        registry.pluginLoadFailed(record.id, "id is not safe or reserved");
+                        recordFailure(record.id, "id is not safe or reserved");
                     } else {
                         thirdParty[record.id] = record;
                     }
                 } else {
-                    registry.pluginLoadFailed(expectedId, "manifest rejected");
+                    recordFailure(expectedId, "manifest rejected");
                 }
             }
             currentSource = null;
@@ -244,12 +251,13 @@ Singleton {
             if (firstParty[tk] !== undefined || tk.indexOf("shell.") === 0 || tk.indexOf("nyxuri.") === 0) {
                 console.warn("PluginRegistry: plugin " + tk
                              + " rejected: id is reserved for first-party plugins");
-                registry.pluginLoadFailed(tk, "id is reserved for first-party plugins");
+                recordFailure(tk, "id is reserved for first-party plugins");
                 continue;
             }
             merged[tk] = thirdParty[tk];
         }
 
+        registry.failedPlugins = failed;
         registry.installedPlugins = merged;
         registry.deriveViews(merged);
         registry.registryRevision++;

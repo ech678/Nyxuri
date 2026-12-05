@@ -408,6 +408,24 @@ FloatingWindow {
                     tone: "error"
                     message: I18n.tr("Notification history could not be written; it will be lost on restart")
                 }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: ShellStartupService.trippedUnitList().length > 0
+                    tone: "error"
+                    message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(
+                        ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", ")
+                    )
+                }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: (PluginRegistry.failedPlugins || []).length > 0
+                    tone: "warning"
+                    message: I18n.tr("Plugin manifest rejected: %1").arg(
+                        (PluginRegistry.failedPlugins || []).map(entry => entry.id).join(", ")
+                    )
+                }
             }
 
             ColumnLayout {

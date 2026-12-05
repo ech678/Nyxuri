@@ -43,9 +43,29 @@ Singleton {
     // reflects the current object tree rather than a startup estimate.
     property var _qmlLoaderRecords: ({})
     property var _qmlResourceRecords: []
+    property var trippedUnits: ({})
 
     function _loaderKey(unitId, kind) {
         return String(unitId || "") + "::" + String(kind || "");
+    }
+
+    function _loaderStatusName(loader) {
+        if (!loader)
+            return "unknown";
+        if (loader.statusName !== undefined)
+            return String(loader.statusName || "unknown");
+        switch (loader.status) {
+        case Loader.Null:
+            return "null";
+        case Loader.Ready:
+            return "ready";
+        case Loader.Loading:
+            return "loading";
+        case Loader.Error:
+            return "error";
+        default:
+            return "unknown";
+        }
     }
 
     function registerQmlLoader(unitId, kind, loader) {
@@ -57,7 +77,8 @@ Singleton {
             "kind": String(kind || ""),
             "active": !!loader.active,
             "loaded": !!loader.item,
-            "status": String(loader.statusName || "unknown")
+            "tripped": !!loader.tripped,
+            "status": root._loaderStatusName(loader)
         };
         root._qmlLoaderRecords = next;
     }
@@ -76,9 +97,43 @@ Singleton {
             "kind": String(kind || ""),
             "active": !!loader.active,
             "loaded": !!loader.item,
-            "status": String(loader.statusName || "unknown")
+            "tripped": !!loader.tripped,
+            "status": root._loaderStatusName(loader)
         };
         root._qmlLoaderRecords = next;
+    }
+
+    function recordUnitTripped(unitId, kind, reason) {
+        const key = String(unitId || "");
+        if (!key)
+            return;
+        const next = Object.assign({}, root.trippedUnits);
+        next[key] = {
+            "unit": key,
+            "kind": String(kind || ""),
+            "reason": String(reason || "compiled-empty"),
+            "timestampMs": Date.now()
+        };
+        root.trippedUnits = next;
+    }
+
+    function clearUnitTripped(unitId) {
+        const key = String(unitId || "");
+        if (!key || root.trippedUnits[key] === undefined)
+            return;
+        const next = Object.assign({}, root.trippedUnits);
+        delete next[key];
+        root.trippedUnits = next;
+    }
+
+    function clearAllTrippedUnits() {
+        if (Object.keys(root.trippedUnits).length === 0)
+            return;
+        root.trippedUnits = ({});
+    }
+
+    function trippedUnitList() {
+        return Object.keys(root.trippedUnits).sort().map(key => root.trippedUnits[key]);
     }
 
     function unregisterQmlLoader(unitId, kind) {
@@ -133,6 +188,7 @@ Singleton {
         const loaded = records.filter(record => record.loaded);
         const loading = records.filter(record => record.status === "loading");
         const errors = records.filter(record => record.status === "error");
+        const tripped = records.filter(record => record.tripped);
         const units = {};
         const loadedUnits = {};
         records.forEach(record => units[record.unit] = true);
@@ -181,7 +237,8 @@ Singleton {
                 "active": active.length,
                 "loaded": loaded.length,
                 "loading": loading.length,
-                "errors": errors.length
+                "errors": errors.length,
+                "tripped": tripped.length
             },
             "units": {
                 "declared": unitIds.length,
@@ -381,6 +438,7 @@ Singleton {
             "background_running": root.backgroundRunning,
             "background_queue": root._backgroundQueue.length,
             "background_tasks": root.backgroundMetrics,
+            "tripped_units": root.trippedUnitList(),
             "qml_census": census,
             "qml_resources": census.qml_resources
         };

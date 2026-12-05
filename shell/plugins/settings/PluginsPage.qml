@@ -100,6 +100,7 @@ NexusPageBase {
                 readonly property bool isPending: UnitControlService.pendingUnitId === builtinItem.modelData.unitId
                                                   || (PluginManagerService.busy && PluginManagerService.targetPluginId === builtinItem.modelData.unitId)
                 readonly property bool isEnabled: StateProjection.isEnabledUnit(builtinItem.modelData.unitId)
+                readonly property bool isTripped: !!ShellStartupService.trippedUnits[builtinItem.modelData.unitId]
                 readonly property bool isResetConfirm: root.confirmingResetId === builtinItem.modelData.unitId
 
                 PreferenceToggle {
@@ -107,6 +108,7 @@ NexusPageBase {
                     last: false
                     text: I18n.tr(builtinItem.modelData.label)
                     subtext: builtinItem.isPending ? I18n.tr("Applying…") :
+                             builtinItem.isTripped ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)") :
                              builtinItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")
                     checked: builtinItem.isEnabled
                     enabled: !builtinItem.isPending && UnitControlService.canToggle(builtinItem.modelData.unitId)
@@ -270,6 +272,7 @@ NexusPageBase {
                 readonly property bool isPending: UnitControlService.pendingUnitId === thirdPartyItem.modelData.unitId
                                                   || (PluginManagerService.busy && PluginManagerService.targetPluginId === thirdPartyItem.modelData.unitId)
                 readonly property bool isEnabled: StateProjection.isEnabledUnit(thirdPartyItem.modelData.unitId)
+                readonly property bool isTripped: !!ShellStartupService.trippedUnits[thirdPartyItem.modelData.unitId]
                 readonly property bool isUninstallConfirm: root.confirmingUninstallId === thirdPartyItem.modelData.unitId
 
                 PreferenceToggle {
@@ -277,6 +280,7 @@ NexusPageBase {
                     last: false
                     text: I18n.tr(thirdPartyItem.modelData.label)
                     subtext: thirdPartyItem.isPending ? I18n.tr("Applying…") :
+                             thirdPartyItem.isTripped ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)") :
                              thirdPartyItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")
                     checked: thirdPartyItem.isEnabled
                     enabled: !thirdPartyItem.isPending && UnitControlService.canToggle(thirdPartyItem.modelData.unitId)
@@ -351,6 +355,26 @@ NexusPageBase {
             visible: StateProjection.degraded
             tone: "error"
             message: I18n.tr("The unit ledger is unreadable; every unit is shown as enabled.")
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            Layout.topMargin: NexusStyle.spacing.small
+            visible: ShellStartupService.trippedUnitList().length > 0
+            tone: "error"
+            message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(
+                ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", ")
+            )
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            Layout.topMargin: NexusStyle.spacing.small
+            visible: (PluginRegistry.failedPlugins || []).length > 0
+            tone: "warning"
+            message: I18n.tr("Plugin manifest rejected: %1").arg(
+                (PluginRegistry.failedPlugins || []).map(entry => entry.id + ": " + entry.error).join("; ")
+            )
         }
     }
 }

@@ -431,6 +431,96 @@ class TestShellProcessDetection(unittest.TestCase):
                 proc.terminate()
                 proc.wait()
 
+
+class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
+    """T4: runtime transparency in shell status, log tail on startup failure."""
+
+    def setUp(self):
+        self._ctx = TempEnv()
+        self._ctx.__enter__()
+
+    def tearDown(self):
+        self._ctx.__exit__()
+
+    def test_probe_nyxuri_shell_runtime_ipc_shape_and_json(self):
+        from nyxuri.system.shell import probe_nyxuri_shell_runtime
+
+        repo_shell = Path(__file__).resolve().parents[2] / "shell"
+        payload = {"stage": "IPC_READY", "units": {"loaded": 9, "declared": 11}, "tripped_units": []}
+        with patch("nyxuri.system.shell._shell_ipc_dir", return_value=repo_shell), \
+             patch("nyxuri.system.shell.subprocess.run") as run_mock:
+            run_mock.return_value = MagicMock(
+                returncode=0,
+                stdout="INFO noise\n" + json.dumps(payload) + "\n",
+            )
+            result = probe_nyxuri_shell_runtime(pid=4242)
+        run_mock.assert_called_once_with(
+            ["qs", "-p", str(repo_shell), "ipc", "call", "shell", "status"],
+            timeout=1.5, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result, payload)
+
+        with patch("nyxuri.system.shell._shell_ipc_dir", return_value=repo_shell), \
+             patch("nyxuri.system.shell.subprocess.run", return_value=MagicMock(returncode=1, stdout="err")):
+            self.assertIsNone(probe_nyxuri_shell_runtime(pid=4242))
+
+    def test_cmd_shell_status_reports_runtime_stage_and_tripped_units(self):
+        set_shell("nyxuri-shell", "/bin/sh")
+        runtime = {
+            "stage": "IPC_READY",
+            "units": {"loaded": 10, "declared": 11},
+            "tripped_units": [{"unit": "shell.dock", "reason": "compiled-empty"}],
+        }
+        f = io.StringIO()
+        with patch("nyxuri.system.shell.probe_running_shell", return_value=("nyxuri-shell", 9876)), \
+             patch("nyxuri.system.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
+             redirect_stdout(f):
+            ret = _cmd_shell(["status"])
+        self.assertEqual(ret, 0)
+        out = f.getvalue()
+        self.assertIn("Startup Stage: IPC_READY", out)
+        self.assertIn("Loaded Units: 10/11", out)
+        self.assertIn("Tripped Units: shell.dock (compiled-empty)", out)
+
+    def test_cmd_shell_status_surfaces_last_session_log_when_stopped(self):
+        from nyxuri.system.shell import shell_log_path
+
+        set_shell("nyxuri-shell", "/bin/sh")
+        log_file = shell_log_path("nyxuri-shell")
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        log_file.write_text("line one\nFATAL: Wayland display missing\n", encoding="utf-8")
+
+        f = io.StringIO()
+        with patch("nyxuri.system.shell.probe_running_shell", return_value=("none", None)), \
+             redirect_stdout(f):
+            ret = _cmd_shell(["status"])
+        self.assertEqual(ret, 0)
+        out = f.getvalue()
+        self.assertIn("Last Session Log", out)
+        self.assertIn("FATAL: Wayland display missing", out)
+
+    @patch("nyxuri.system.shell.stop_all_shell_instances")
+    @patch("nyxuri.system.shell.wait_shell_ready", return_value=False)
+    @patch("nyxuri.system.shell.spawn_shell")
+    @patch("nyxuri.system.shell.stop_shell_process")
+    @patch("nyxuri.system.shell.probe_running_shells", return_value=[("noctalia", 1234)])
+    def test_hot_switch_failure_surfaces_session_log_tail(
+            self, _probe, _stop, mock_spawn, _wait, _sweep):
+        from nyxuri.system.shell import hot_switch_shell, shell_log_path
+
+        log_file = shell_log_path("nyxuri-shell")
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        log_file.write_text("starting...\nerror: module qs.ui missing\n", encoding="utf-8")
+        proc = MagicMock()
+        proc.poll.return_value = 1
+        mock_spawn.return_value = proc
+
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}):
+            ok, message = hot_switch_shell("nyxuri-shell", "/bin/sh")
+        self.assertFalse(ok)
+        self.assertIn("error: module qs.ui missing", message)
+        self.assertIn(str(log_file), message)
+
     def test_plain_quickshell_without_markers_is_not_claimed(self):
         import tempfile
 
@@ -448,3 +538,93 @@ class TestShellProcessDetection(unittest.TestCase):
             finally:
                 proc.terminate()
                 proc.wait()
+
+
+class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
+    """T4: runtime transparency in shell status, log tail on startup failure."""
+
+    def setUp(self):
+        self._ctx = TempEnv()
+        self._ctx.__enter__()
+
+    def tearDown(self):
+        self._ctx.__exit__()
+
+    def test_probe_nyxuri_shell_runtime_ipc_shape_and_json(self):
+        from nyxuri.system.shell import probe_nyxuri_shell_runtime
+
+        repo_shell = Path(__file__).resolve().parents[2] / "shell"
+        payload = {"stage": "IPC_READY", "units": {"loaded": 9, "declared": 11}, "tripped_units": []}
+        with patch("nyxuri.system.shell._shell_ipc_dir", return_value=repo_shell), \
+             patch("nyxuri.system.shell.subprocess.run") as run_mock:
+            run_mock.return_value = MagicMock(
+                returncode=0,
+                stdout="INFO noise\n" + json.dumps(payload) + "\n",
+            )
+            result = probe_nyxuri_shell_runtime(pid=4242)
+        run_mock.assert_called_once_with(
+            ["qs", "-p", str(repo_shell), "ipc", "call", "shell", "status"],
+            timeout=1.5, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result, payload)
+
+        with patch("nyxuri.system.shell._shell_ipc_dir", return_value=repo_shell), \
+             patch("nyxuri.system.shell.subprocess.run", return_value=MagicMock(returncode=1, stdout="err")):
+            self.assertIsNone(probe_nyxuri_shell_runtime(pid=4242))
+
+    def test_cmd_shell_status_reports_runtime_stage_and_tripped_units(self):
+        set_shell("nyxuri-shell", "/bin/sh")
+        runtime = {
+            "stage": "IPC_READY",
+            "units": {"loaded": 10, "declared": 11},
+            "tripped_units": [{"unit": "shell.dock", "reason": "compiled-empty"}],
+        }
+        f = io.StringIO()
+        with patch("nyxuri.system.shell.probe_running_shell", return_value=("nyxuri-shell", 9876)), \
+             patch("nyxuri.system.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
+             redirect_stdout(f):
+            ret = _cmd_shell(["status"])
+        self.assertEqual(ret, 0)
+        out = f.getvalue()
+        self.assertIn("Startup Stage: IPC_READY", out)
+        self.assertIn("Loaded Units: 10/11", out)
+        self.assertIn("Tripped Units: shell.dock (compiled-empty)", out)
+
+    def test_cmd_shell_status_surfaces_last_session_log_when_stopped(self):
+        from nyxuri.system.shell import shell_log_path
+
+        set_shell("nyxuri-shell", "/bin/sh")
+        log_file = shell_log_path("nyxuri-shell")
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        log_file.write_text("line one\nFATAL: Wayland display missing\n", encoding="utf-8")
+
+        f = io.StringIO()
+        with patch("nyxuri.system.shell.probe_running_shell", return_value=("none", None)), \
+             redirect_stdout(f):
+            ret = _cmd_shell(["status"])
+        self.assertEqual(ret, 0)
+        out = f.getvalue()
+        self.assertIn("Last Session Log", out)
+        self.assertIn("FATAL: Wayland display missing", out)
+
+    @patch("nyxuri.system.shell.stop_all_shell_instances")
+    @patch("nyxuri.system.shell.wait_shell_ready", return_value=False)
+    @patch("nyxuri.system.shell.spawn_shell")
+    @patch("nyxuri.system.shell.stop_shell_process")
+    @patch("nyxuri.system.shell.probe_running_shells", return_value=[("noctalia", 1234)])
+    def test_hot_switch_failure_surfaces_session_log_tail(
+            self, _probe, _stop, mock_spawn, _wait, _sweep):
+        from nyxuri.system.shell import hot_switch_shell, shell_log_path
+
+        log_file = shell_log_path("nyxuri-shell")
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        log_file.write_text("starting...\nerror: module qs.ui missing\n", encoding="utf-8")
+        proc = MagicMock()
+        proc.poll.return_value = 1
+        mock_spawn.return_value = proc
+
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}):
+            ok, message = hot_switch_shell("nyxuri-shell", "/bin/sh")
+        self.assertFalse(ok)
+        self.assertIn("error: module qs.ui missing", message)
+        self.assertIn(str(log_file), message)

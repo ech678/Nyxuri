@@ -2400,6 +2400,9 @@
 "•   %1 tasks" = "•   %1 项任务"
 "☕ Break: %1 minutes" = "☕ 休息：%1 分钟"
 "🌿 Long break: %1 minutes" = "🌿 长休息：%1 分钟"
+"Failed (circuit breaker tripped — toggle to retry)" = "已熔断（加载失败，开关一次可重试）"
+"Plugin manifest rejected: %1" = "插件清单校验失败：%1"
+"UI plugin circuit breaker tripped: %1" = "UI 插件已熔断：%1"
 "🔴 Focus: %1 minutes" = "🔴 专注：%1 分钟"
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"

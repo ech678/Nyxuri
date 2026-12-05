@@ -10,6 +10,7 @@ Strictly follows the P0-06 state machine:
 6. Commit state on success; rollback and restore old shell on failure.
 """
 
+import json
 import os
 import shutil
 import signal
@@ -330,14 +331,30 @@ def stop_all_shell_instances(shell_name: str, bin_path: str = "", timeout: float
     return clean
 
 
+def shell_log_path(shell_name: str) -> Path:
+    """Resolve the session log path for the given shell."""
+    norm = normalize_shell_name(shell_name)
+    state_base = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local" / "state")))
+    return state_base / "nyxuri" / f"{norm}-session.log"
+
+
+def read_shell_log_tail(shell_name: str, max_lines: int = 8) -> "list[str]":
+    """Return the last non-empty lines from a shell session log."""
+    path = shell_log_path(shell_name)
+    if not path.is_file():
+        return []
+    try:
+        lines = [line.strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
+    except OSError:
+        return []
+    return lines[-max_lines:] if max_lines > 0 else []
+
+
 def spawn_shell(shell_name: str, bin_path: str) -> subprocess.Popen:
     """Launch target shell in an independent session with logging."""
-    norm = normalize_shell_name(shell_name)
-    # Honor XDG_STATE_HOME (TempEnv sandbox relies on it); same pattern as doctor.py.
-    state_base = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local" / "state")))
-    log_dir = state_base / "nyxuri"
-    log_dir.mkdir(parents=True, exist_ok=True)
-    log_file = open(log_dir / f"{norm}-session.log", "a", encoding="utf-8")
+    log_path = shell_log_path(shell_name)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_file = open(log_path, "a", encoding="utf-8")
     cmd = [bin_path]
     return subprocess.Popen(
         cmd,
@@ -718,6 +735,12 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
                 pass
 
         fail_msg = f"Target shell {target} failed readiness probe within {READY_TIMEOUT_COLD:.1f}s."
+        log_path = shell_log_path(target)
+        tail = read_shell_log_tail(target, max_lines=5)
+        if tail:
+            fail_msg += f" Last log ({log_path}): {' | '.join(tail)}"
+        elif log_path.is_file():
+            fail_msg += f" See {log_path}."
         if restored:
             handoff_theme_state(current_name, captured_mode, captured_wallpaper)
             fail_msg += f" Successfully recovered and rolled back to {current_name}."
@@ -780,11 +803,12 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
         except Exception:
             pass
         stop_all_shell_instances(target, target_bin, timeout=1.5)
-        state_base = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local" / "state")))
-        log_path = state_base / "nyxuri" / f"{target}-session.log"
+        log_path = shell_log_path(target)
+        tail = read_shell_log_tail(target, max_lines=5)
+        tail_note = f" Last log: {' | '.join(tail)}" if tail else ""
         return False, (
             f"{target} failed the {timeout:.1f}s readiness probe and was stopped again. "
-            f"See {log_path}"
+            f"See {log_path}.{tail_note}"
         )
 
     return True, f"{target} restarted (PID: {new_proc.pid})"
@@ -828,6 +852,33 @@ def running_shell_dir() -> Optional[Path]:
         if found is not None:
             return found
     return None
+
+
+def probe_nyxuri_shell_runtime(pid: Optional[int] = None, timeout: float = 1.5) -> Optional[dict]:
+    """Query live nyxuri-shell startup stage, unit counts, and circuit-breaker state via IPC."""
+    shell_dir = _shell_ipc_dir(pid) if pid is not None else running_shell_dir()
+    if shell_dir is None:
+        return None
+    try:
+        res = subprocess.run(
+            ["qs", "-p", str(shell_dir), "ipc", "call", "shell", "status"],
+            timeout=timeout, capture_output=True, text=True, check=False,
+        )
+    except Exception:
+        return None
+    if res.returncode != 0 or not res.stdout:
+        return None
+    raw = res.stdout.strip()
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        # Some qs builds emit log lines before the JSON line; check the last line.
+        last_line = raw.splitlines()[-1].strip() if raw.splitlines() else ""
+        try:
+            parsed = json.loads(last_line)
+        except ValueError:
+            return None
+    return parsed if isinstance(parsed, dict) else None
 
 
 def notify_plugin_changed(plugin_id: str, state: str) -> None:

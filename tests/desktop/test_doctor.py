@@ -2,7 +2,9 @@
 
 import contextlib
 import io
+import os
 import unittest
+from unittest.mock import patch
 
 from tests.utils import TempEnv
 
@@ -38,6 +40,48 @@ class TestFormDrift(unittest.TestCase):
         out = self._run_drift()
         self.assertIn("kitty", out)
         self.assertIn("ghost", out)
+
+
+class TestDoctorShellRuntime(unittest.TestCase):
+    def setUp(self):
+        self._ctx = TempEnv()
+        self._ctx.__enter__()
+
+    def tearDown(self):
+        self._ctx.__exit__()
+
+    def test_shell_provider_surfaces_runtime_stage_and_tripped_units(self):
+        from nyxuri.system.doctor import _check_shell_provider
+
+        runtime = {
+            "stage": "IPC_READY",
+            "units": {"loaded": 9, "declared": 11},
+            "tripped_units": [{"unit": "shell.dock", "reason": "compiled-empty"}],
+        }
+        buf = io.StringIO()
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"}), \
+             patch("nyxuri.system.shell.probe_running_shell", return_value=("nyxuri-shell", 1234)), \
+             patch("nyxuri.system.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
+             contextlib.redirect_stdout(buf):
+            _check_shell_provider(self._ctx.env)
+        out = buf.getvalue()
+        self.assertIn("IPC_READY", out)
+        self.assertIn("9/11", out)
+        self.assertIn("shell.dock", out)
+
+    def test_shell_provider_reports_failed_startup_stage(self):
+        from nyxuri.system.doctor import _check_shell_provider
+
+        runtime = {"stage": "FAILED", "failure_reason": "fatal qml error", "tripped_units": []}
+        buf = io.StringIO()
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"}), \
+             patch("nyxuri.system.shell.probe_running_shell", return_value=("nyxuri-shell", 1234)), \
+             patch("nyxuri.system.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
+             contextlib.redirect_stdout(buf):
+            _check_shell_provider(self._ctx.env)
+        out = buf.getvalue()
+        self.assertIn("[✗]", out)
+        self.assertIn("fatal qml error", out)
 
 
 if __name__ == "__main__":

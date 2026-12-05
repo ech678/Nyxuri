@@ -78,6 +78,31 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
         self.assertIn("PluginManagerService.removePlugin(", source)
         self.assertIn("PluginManagerService.openPluginDir(", source)
 
+    def test_t4_circuit_breaker_and_diagnostics_transparency(self):
+        shell_root = (SHELL / "shell.qml").read_text(encoding="utf-8")
+        self.assertIn("property bool tripped: false", shell_root)
+        self.assertIn("ShellStartupService.recordUnitTripped(", shell_root)
+        self.assertIn("ShellStartupService.clearUnitTripped(", shell_root)
+        self.assertIn("ShellStartupService.clearAllTrippedUnits()", shell_root)
+
+        startup = (SERVICES / "ShellStartupService.qml").read_text(encoding="utf-8")
+        self.assertIn("function _loaderStatusName(", startup)
+        self.assertIn("property var trippedUnits:", startup)
+        self.assertIn('"tripped_units": root.trippedUnitList()', startup)
+
+        registry = (SERVICES / "PluginRegistry.qml").read_text(encoding="utf-8")
+        self.assertIn("property var failedPlugins: []", registry)
+
+        control = (SETTINGS / "ShellControlService.qml").read_text(encoding="utf-8")
+        self.assertIn('state = "tripped"', control)
+        self.assertIn("ShellStartupService.trippedUnitList()", control)
+        self.assertIn("PluginRegistry.failedPlugins", control)
+
+        for ui_file in ("ControlCenterWindow.qml", "ShellPage.qml", "PluginsPage.qml"):
+            text = (SETTINGS / ui_file).read_text(encoding="utf-8")
+            self.assertIn("UI plugin circuit breaker tripped:", text, ui_file)
+            self.assertIn("Plugin manifest rejected:", text, ui_file)
+
 
 if __name__ == "__main__":
     unittest.main()

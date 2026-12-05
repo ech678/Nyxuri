@@ -89,6 +89,37 @@ def _check_shell_provider(env) -> None:
                 f"桌面外壳: Nyxuri Shell ({custom_bin or '未配置'}) 不可执行，将回退 Noctalia",
                 f"Desktop Shell: Nyxuri Shell ({custom_bin or 'not configured'}) not executable; will fallback to Noctalia",
             )))
+    if os.environ.get("WAYLAND_DISPLAY"):
+        from nyxuri.system.shell import probe_nyxuri_shell_runtime, probe_running_shell
+        running_name, running_pid = probe_running_shell()
+        if running_name == "nyxuri-shell" and running_pid:
+            runtime = probe_nyxuri_shell_runtime(running_pid)
+            if runtime is None:
+                print(msg("doctor_warn", text(
+                    "桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应",
+                    "Desktop Shell: Nyxuri Shell process is running but IPC status did not respond",
+                )))
+                return
+            stage = str(runtime.get("stage") or "unknown")
+            failure_reason = str(runtime.get("failure_reason") or "").strip()
+            tripped = runtime.get("tripped_units") or []
+            units = runtime.get("units") or {}
+            if stage == "FAILED" or failure_reason:
+                print(msg("doctor_err", text(
+                    f"桌面外壳: Nyxuri Shell 启动失败 ({failure_reason or stage})",
+                    f"Desktop Shell: Nyxuri Shell startup failed ({failure_reason or stage})",
+                )))
+            elif "loaded" in units and "declared" in units:
+                print(msg("doctor_ok", text(
+                    f"桌面外壳运行态: {stage} · 已装载单元 {units['loaded']}/{units['declared']}",
+                    f"Desktop Shell runtime: {stage} · {units['loaded']}/{units['declared']} units loaded",
+                )))
+            if tripped:
+                summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
+                print(msg("doctor_warn", text(
+                    f"桌面外壳熔断单元: {summary}",
+                    f"Desktop Shell tripped units: {summary}",
+                )))
 
 def _check_noctalia(env) -> None:
     from nyxuri.state.store import active_shell
