@@ -12,13 +12,13 @@ from textual.widgets import DataTable, Input, Rule, Static, Tab, Tabs
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import truncate_display
-from nyxuri.tui.app import CANCEL, make_footer
+from nyxuri.tui.app import CANCEL, make_hint
 
-W_STATE = 6
-W_PLUGIN = 21
-W_FORM = 12
-W_AUDIT = 9
-W_ORIGIN = 9
+W_STATE = 9
+W_PLUGIN = 22
+W_FORM = 14
+W_AUDIT = 10
+W_ORIGIN = 10
 
 
 @dataclass(frozen=True)
@@ -64,15 +64,26 @@ def _audit_cell(audit: str) -> Content:
     return Content.styled(f"! {msg('tui_ws_audit_drifted')}", "$warning")
 
 
-def row_cells(uid: str, rec: dict, audit: str, origin: str = "") -> tuple:
+def _state_cell(on: bool, focused: bool = False) -> Content:
+    ptr = ("❯ ", "$accent") if focused else "  "
+    mark = (
+        (f"◉ {msg('tui_ws_state_on')}", "$success")
+        if on
+        else (f"◯ {msg('tui_ws_state_off')}", "$nyx-dim")
+    )
+    return Content.assemble(ptr, mark)
+
+
+def _plugin_cell(uid: str, focused: bool = False) -> Content:
+    text = truncate_display(uid, W_PLUGIN)
+    return Content.styled(text, "$accent") if focused else Content(text)
+
+
+def row_cells(uid: str, rec: dict, audit: str, origin: str = "", focused: bool = False) -> tuple:
     """Build styled DataTable cells for a plugin row."""
     on = rec.get("state") == "enabled"
-    state_cell = (
-        Content.styled(f"◉ {msg('tui_ws_state_on')}", "$success")
-        if on
-        else Content.styled(f"◯ {msg('tui_ws_state_off')}", "$nyx-dim")
-    )
-    plugin_cell = Content(truncate_display(uid, W_PLUGIN))
+    state_cell = _state_cell(on, focused=focused)
+    plugin_cell = _plugin_cell(uid, focused=focused)
     form_raw = truncate_display(rec.get("form") or "—", W_FORM)
     form_cell = Content(form_raw) if on else Content.styled(form_raw, "$nyx-dim")
     audit_cell = _audit_cell(audit)
@@ -188,6 +199,7 @@ class WorkshopScreen(Screen):
         self._filter_query = ""
         self._visible_ids: List[str] = []
         self._focus_uid: Optional[str] = focus if focus in self.ids else (self.ids[0] if self.ids else None)
+        self._rendered_focus_uid: Optional[str] = None
         self._busy = False
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
@@ -264,14 +276,19 @@ class WorkshopScreen(Screen):
                 with Horizontal(id="filter-row"):
                     yield Static("❯ ", classes="input-prefix")
                     yield Input("", placeholder=msg("tui_filter_placeholder"), compact=True, id="filter-input")
-                yield DataTable(id="workshop-table", cursor_type="row", show_row_labels=False)
+                yield DataTable(
+                    id="workshop-table",
+                    cursor_type="row",
+                    show_row_labels=False,
+                    cursor_foreground_priority="renderable",
+                )
                 yield Static(msg("tui_ws_empty"), id="workshop-empty", markup=False)
                 yield Rule(id="detail-rule", line_style="solid")
                 with Vertical(id="detail-panel"):
                     yield Static("", id="detail-title", markup=False)
                     yield Static("", id="detail-path", markup=False)
                     yield Static("", id="detail-extra", markup=False)
-        yield make_footer()
+            yield make_hint(msg("tui_workshop_hint"))
 
     def on_mount(self) -> None:
         table = self.query_one("#workshop-table", DataTable)
@@ -282,7 +299,7 @@ class WorkshopScreen(Screen):
         table.add_column(msg("tui_ws_col_origin"), width=W_ORIGIN, key="origin")
         self._populate_table(self._focus_uid)
         table.focus()
-        if not self._has_audit or not self.details:
+        if not self._has_audit:
             self.run_worker(self._load_async, thread=True, exit_on_error=False)
 
     def _populate_table(self, focus_uid: Optional[str] = None) -> None:
@@ -290,23 +307,26 @@ class WorkshopScreen(Screen):
         box = self.query_one("#box")
         table = self.query_one("#workshop-table", DataTable)
         table.clear(columns=False)
+        self._rendered_focus_uid = None
         if not self._visible_ids:
             box.add_class("ws-empty")
             self._update_detail(None)
             return
         box.remove_class("ws-empty")
+        target_uid = focus_uid if focus_uid in self._visible_ids else self._visible_ids[0]
         for uid in self._visible_ids:
             cells = row_cells(
                 uid,
                 self.recs.get(uid) or {},
                 self.audit.get(uid, ""),
                 self.origins.get(uid, ""),
+                focused=(uid == target_uid),
             )
             table.add_row(*cells, key=uid)
-        target_uid = focus_uid if focus_uid in self._visible_ids else self._visible_ids[0]
         target_row = self._visible_ids.index(target_uid)
         table.move_cursor(row=target_row, animate=False)
         self._focus_uid = target_uid
+        self._rendered_focus_uid = target_uid
         self._update_detail(target_uid)
 
     def _refresh_tab_labels(self) -> None:
@@ -322,6 +342,7 @@ class WorkshopScreen(Screen):
         if cached is None:
             cached = detail_info(uid, audit=self.audit.get(uid, ""))
             self.details[uid] = cached
+            self.cache.setdefault("details", {})[uid] = cached
             return cached
         audit = self.audit.get(uid, "")
         if (audit == "Drifted" and msg("tui_ws_detail_drifted") not in cached.path) or (
@@ -331,6 +352,7 @@ class WorkshopScreen(Screen):
         )):
             cached = detail_info(uid, audit=audit)
             self.details[uid] = cached
+            self.cache.setdefault("details", {})[uid] = cached
         return cached
 
     def _update_detail(self, uid: Optional[str]) -> None:
@@ -352,24 +374,21 @@ class WorkshopScreen(Screen):
     def _load_async(self) -> None:
         from nyxuri.deploy import engine
 
-        details = build_detail_cache(self.ids) if not self.details else self.details
         try:
             audit = engine.audit_plugins() if not self._has_audit else self.audit
         except Exception:
             audit = {}
         try:
-            self.app.call_from_thread(self._apply_loaded, audit, details)
+            self.app.call_from_thread(self._apply_loaded, audit)
         except RuntimeError:
             pass
 
-    def _apply_loaded(self, audit: Dict[str, str], details: Dict[str, DetailInfo]) -> None:
+    def _apply_loaded(self, audit: Dict[str, str]) -> None:
         if not self.is_attached:
             return
         self.audit = audit
-        self.details = details
         self._has_audit = True
         self.cache["audit"] = dict(audit)
-        self.cache["details"] = dict(details)
         self._refresh_tab_labels()
         self.query_one("#workshop-summary", Static).update(self._summary_text())
         if self._active_tab == "ws-attention":
@@ -377,7 +396,7 @@ class WorkshopScreen(Screen):
         else:
             table = self.query_one("#workshop-table", DataTable)
             for uid in self._visible_ids:
-                table.update_cell(uid, "audit", _audit_cell(self.audit.get(uid, "")))
+                table.update_cell(uid, "audit", _audit_cell(self.audit.get(uid, "")), update_width=False)
             self._update_detail(self._selected_uid())
 
     def reload_in_place(self, focus_uid: Optional[str] = None) -> None:
@@ -453,10 +472,27 @@ class WorkshopScreen(Screen):
             return
         self.query_one("#workshop-table", DataTable).focus()
 
+    def _sync_cursor_cells(self, uid: str) -> None:
+        prev = self._rendered_focus_uid
+        if prev == uid:
+            return
+        table = self.query_one("#workshop-table", DataTable)
+        visible = set(self._visible_ids)
+        if prev and prev in visible:
+            on_prev = (self.recs.get(prev) or {}).get("state") == "enabled"
+            table.update_cell(prev, "state", _state_cell(on_prev, focused=False), update_width=False)
+            table.update_cell(prev, "plugin", _plugin_cell(prev, focused=False), update_width=False)
+        if uid in visible:
+            on_curr = (self.recs.get(uid) or {}).get("state") == "enabled"
+            table.update_cell(uid, "state", _state_cell(on_curr, focused=True), update_width=False)
+            table.update_cell(uid, "plugin", _plugin_cell(uid, focused=True), update_width=False)
+            self._rendered_focus_uid = uid
+
     def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
         if 0 <= event.cursor_row < len(self._visible_ids):
             uid = self._visible_ids[event.cursor_row]
             self._focus_uid = uid
+            self._sync_cursor_cells(uid)
             self._update_detail(uid)
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:

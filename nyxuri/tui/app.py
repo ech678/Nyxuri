@@ -17,11 +17,11 @@ from textual.content import Content
 from textual.screen import ModalScreen, Screen
 from textual.theme import BUILTIN_THEMES
 from textual.widgets import (
-    Footer,
     Input,
     LoadingIndicator,
     OptionList,
     RichLog,
+    Rule,
     Static,
 )
 from textual.widgets.option_list import Option
@@ -39,13 +39,6 @@ THEME = replace(
     variables={
         **_BASE.variables,
         "nyx-dim": "ansi_bright_black",
-        "footer-background": "ansi_default",
-        "footer-foreground": "ansi_default",
-        "footer-item-background": "ansi_default",
-        "footer-key-foreground": "ansi_magenta",
-        "footer-key-background": "ansi_default",
-        "footer-description-foreground": "ansi_bright_black",
-        "footer-description-background": "ansi_default",
         "block-cursor-foreground": "ansi_black",
         "block-cursor-background": "ansi_magenta",
     },
@@ -86,9 +79,9 @@ def _signature() -> str:
     return f"nyxuri {env.version.removeprefix('v')} · {where}"
 
 
-def make_footer() -> Footer:
-    """Transparent, compact Footer driven by active screen BINDINGS."""
-    return Footer(compact=True, show_command_palette=False)
+def make_hint(text: str, id: Optional[str] = None) -> Static:
+    """Column-aligned dim hint line placed directly under #box."""
+    return Static(text, id=id, classes="hint", markup=False)
 
 
 class Wordmark(Vertical):
@@ -223,8 +216,8 @@ class ConfirmScreen(_ListModal):
         )
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape,q", "back", msg("tui_bind_back")),
-            Binding("enter", "select_current", msg("tui_bind_confirm")),
+            Binding("escape,q", "back", show=False),
+            Binding("enter", "select_current", show=False),
             Binding("j", "cursor('down')", show=False),
             Binding("k", "cursor('up')", show=False),
             Binding("pageup", "scroll_context(-1)", show=False),
@@ -235,15 +228,17 @@ class ConfirmScreen(_ListModal):
         box_classes = "is-destructive" if self._destructive else ""
         with Vertical(id="column"):
             with Vertical(id="box", classes=box_classes):
-                if len(self.context) > 3:
-                    yield RichLog(id="confirm-context", markup=False, highlight=False, wrap=True)
-                else:
-                    for line in self.context:
-                        yield Static(line, classes="confirm-context-line", markup=False)
+                if self.context:
+                    if len(self.context) > 3:
+                        yield RichLog(id="confirm-context", markup=False, highlight=False, wrap=True)
+                    else:
+                        for line in self.context:
+                            yield Static(line, classes="confirm-context-line", markup=False)
+                    yield Rule(id="confirm-rule", line_style="solid")
                 for line in self.body:
                     yield Static(line, classes="body", markup=False)
                 yield PointerList([Content(f"{i + 1}. {c}") for i, c in enumerate(self.choices)])
-        yield make_footer()
+            yield make_hint(msg("tui_confirm_hint"))
 
     def on_mount(self) -> None:
         if len(self.context) > 3:
@@ -305,15 +300,15 @@ class ChooseScreen(_ListModal):
 
         bindings = [
             Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape,q", "back", msg("tui_bind_back")),
-            Binding("enter", "select_current", msg("tui_bind_open"), show=True),
+            Binding("escape,q", "back", show=False),
+            Binding("enter", "select_current", show=False),
             Binding("j", "cursor('down')", show=False),
             Binding("k", "cursor('up')", show=False),
             Binding("up", "cursor('up')", show=False),
             Binding("down", "cursor('down')", show=False),
         ]
         if self.filterable:
-            bindings.insert(2, Binding("slash", "start_filter", msg("tui_bind_filter")))
+            bindings.insert(2, Binding("slash", "start_filter", show=False))
         self._bindings = BindingsMap(bindings)
 
     def _build_filtered(self, query: str) -> None:
@@ -336,6 +331,9 @@ class ChooseScreen(_ListModal):
             self.index_of.append(i)
 
     def compose(self) -> ComposeResult:
+        hint = msg(self.hint_key) if self.hint_key else (
+            msg("tui_choose_filter_hint") if self.filterable else msg("tui_confirm_hint")
+        )
         with Vertical(id="column"):
             if self.wordmark:
                 yield Wordmark()
@@ -356,7 +354,7 @@ class ChooseScreen(_ListModal):
                         )
                     yield Static(msg("tui_pkg_none_filtered"), id="filter-empty", markup=False)
                 yield PointerList(self.rows, self.headers)
-        yield make_footer()
+            yield make_hint(hint)
 
     def on_mount(self) -> None:
         options = self.query_one(PointerList)
@@ -438,18 +436,18 @@ class ChecklistScreen(_ListModal):
         super().__init__()
         self.title_text = title
         self.entries = list(entries)
-        has_non_radio = any(not e.is_separator and not e.radio_group for e in self.entries)
+        self._has_non_radio = any(not e.is_separator and not e.radio_group for e in self.entries)
         bindings = [
             Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("space", "toggle", msg("tui_bind_toggle")),
-            Binding("enter", "submit", msg("tui_bind_confirm")),
-            Binding("escape,q", "back", msg("tui_bind_back")),
+            Binding("space", "toggle", show=False),
+            Binding("enter", "submit", show=False),
+            Binding("escape,q", "back", show=False),
             Binding("j", "cursor('down')", show=False),
             Binding("k", "cursor('up')", show=False),
         ]
-        if has_non_radio:
-            bindings.insert(2, Binding("a", "all(True)", msg("tui_bind_all")))
-            bindings.insert(3, Binding("n", "all(False)", msg("tui_bind_none")))
+        if self._has_non_radio:
+            bindings.insert(2, Binding("a", "all(True)", show=False))
+            bindings.insert(3, Binding("n", "all(False)", show=False))
         self._bindings = BindingsMap(bindings)
 
     def _row(self, entry) -> Content:
@@ -470,6 +468,7 @@ class ChecklistScreen(_ListModal):
         self.query_one("#check-count", Static).update(msg("tui_check_count", self._selected_count()))
 
     def compose(self) -> ComposeResult:
+        hint = msg("tui_check_hint") if self._has_non_radio else msg("tui_check_radio_hint")
         with Vertical(id="column"):
             with Horizontal(id="check-head"):
                 yield Static(self.title_text, classes="header-title", markup=False)
@@ -480,7 +479,7 @@ class ChecklistScreen(_ListModal):
                     [self._row(e) for e in self.entries],
                     [i for i, e in enumerate(self.entries) if e.is_separator],
                 )
-        yield make_footer()
+            yield make_hint(hint)
 
     def on_mount(self) -> None:
         options = self.query_one(PointerList)
@@ -551,7 +550,7 @@ class TextPromptScreen(ModalScreen):
         self.allow_empty = allow_empty
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape", "back", msg("tui_bind_back")),
+            Binding("escape", "back", show=False),
         ])
 
     def compose(self) -> ComposeResult:
@@ -562,7 +561,7 @@ class TextPromptScreen(ModalScreen):
                     yield Static("❯ ", classes="input-prefix")
                     yield Input(self.value, compact=True, id="text-input")
                 yield Static(msg("tui_text_empty"), id="text-error", classes="error-line", markup=False)
-        yield make_footer()
+            yield make_hint(msg("tui_text_hint"))
 
     def on_mount(self) -> None:
         self.query_one("#text-input", Input).focus()
@@ -599,7 +598,7 @@ class PasswordPromptScreen(ModalScreen):
         self._aborted = False
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape", "abort", msg("tui_choice_cancel")),
+            Binding("escape", "abort", show=False),
         ])
 
     def compose(self) -> ComposeResult:
@@ -612,7 +611,7 @@ class PasswordPromptScreen(ModalScreen):
                     yield Input("", password=True, compact=True, id="password-input")
                 yield Static(msg("tui_sudo_verifying"), id="password-status", classes="status-line", markup=False)
                 yield Static("", id="password-error", classes="error-line", markup=False)
-        yield make_footer()
+            yield make_hint(msg("tui_password_hint"))
 
     def on_mount(self) -> None:
         self.query_one("#password-input", Input).focus()
@@ -682,7 +681,7 @@ class LoadingScreen(ModalScreen):
         self.work_fn = work_fn
         self._aborted = False
         self._bindings = BindingsMap([
-            Binding("ctrl+c", "cancel", msg("tui_bind_abort"), priority=True),
+            Binding("ctrl+c", "cancel", show=False, priority=True),
         ])
 
     def compose(self) -> ComposeResult:
@@ -691,7 +690,7 @@ class LoadingScreen(ModalScreen):
                 with Horizontal(classes="loading-row"):
                     yield LoadingIndicator(id="loading-spinner")
                     yield Static(self.title_text, id="loading-label", markup=False)
-        yield make_footer()
+            yield make_hint(msg("tui_loading_hint"))
 
     def on_mount(self) -> None:
         self.run_worker(self._run_work, thread=True, exit_on_error=False)
@@ -734,7 +733,7 @@ class TaskScreen(Screen):
         self._tail_title = ""
         self._last_blank = False
         self._bindings = BindingsMap([
-            Binding("ctrl+c", "cancel", msg("tui_bind_abort"), priority=True),
+            Binding("ctrl+c", "cancel", show=False, priority=True),
         ])
 
     def compose(self) -> ComposeResult:
@@ -747,7 +746,7 @@ class TaskScreen(Screen):
                 yield RichLog(id="task-log", markup=False, highlight=False, wrap=True, auto_scroll=True)
                 yield Static("", id="task-tail-title", markup=False)
                 yield Static("", id="task-tail-log", markup=False)
-        yield make_footer()
+            yield make_hint(msg("tui_task_running_hint"), id="task-hint")
 
     def on_mount(self) -> None:
         self._started_at = time.monotonic()
@@ -789,10 +788,14 @@ class TaskScreen(Screen):
         self.query_one("#task-lead", Static).update(Text.assemble(mark, self.title_text))
         self.query_one("#task-elapsed", Static).update(msg("tui_task_elapsed", elapsed))
 
+        log = self.query_one("#task-log", RichLog)
+        hint_key = "tui_task_done_hint" if log.max_scroll_y > 0 else "tui_task_done_short_hint"
+        self.query_one("#task-hint", Static).update(msg(hint_key))
+
         done_bindings = [
             Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape,q,enter,space", "close_if_done", msg("tui_bind_back")),
-            Binding("up,k", "scroll_log(-1)", msg("tui_bind_scroll")),
+            Binding("escape,q,enter,space", "close_if_done", show=False),
+            Binding("up,k", "scroll_log(-1)", show=False),
             Binding("down,j", "scroll_log(1)", show=False),
             Binding("pageup", "scroll_page(-1)", show=False),
             Binding("pagedown", "scroll_page(1)", show=False),
@@ -914,7 +917,14 @@ class TaskScreen(Screen):
 
 
 class MainMenuScreen(Screen):
-    """Persistent centered main menu screen with flat grouped list and / quick filter."""
+    """Persistent centered main menu screen without scrollbars or startup disk audit."""
+
+    BINDINGS = [
+        Binding("ctrl+c", "cancel", show=False, priority=True),
+        Binding("escape,q", "quit_menu", show=False),
+        Binding("j", "cursor('down')", show=False),
+        Binding("k", "cursor('up')", show=False),
+    ]
 
     def __init__(self, on_pick: Callable[[int], None]):
         super().__init__()
@@ -926,58 +936,30 @@ class MainMenuScreen(Screen):
         self.index_of: List[Optional[int]] = []
         self._focus_item = 0
         self._lang = get_lang()
-        self._filtering = False
-        self._filter_query = ""
         self.busy = False
         self._build_rows()
-        self._apply_bindings()
-
-    def _apply_bindings(self) -> None:
-        self._bindings = BindingsMap([
-            Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape,q", "back_or_quit", msg("tui_bind_quit")),
-            Binding("enter", "open_selected", msg("tui_bind_open")),
-            Binding("slash", "start_filter", msg("tui_bind_filter")),
-            Binding("j", "cursor('down')", show=False),
-            Binding("k", "cursor('up')", show=False),
-        ])
 
     def _build_rows(self) -> None:
-        from nyxuri.tui.flow import MENU
+        from nyxuri.tui.flow import menu_items
 
-        needle = self._filter_query.strip().casefold()
+        items, _ = menu_items()
         self.rows = []
         self.headers = []
         self.index_of = []
-        global_idx = 0
-        for group_key, entries in MENU:
-            group_title = msg(group_key)
-            matched = []
-            for key, _action in entries:
-                label = msg(key)
-                if not needle or needle in label.casefold():
-                    matched.append((global_idx, label))
-                global_idx += 1
-            if not matched:
-                continue
-            self.headers.append(len(self.rows))
-            self.rows.append(Content.styled(group_title, "$nyx-dim"))
-            self.index_of.append(None)
-            for idx, label in matched:
-                self.rows.append(Content(label))
-                self.index_of.append(idx)
+        for i, (label, header) in enumerate(items):
+            if header:
+                self.headers.append(len(self.rows))
+                self.rows.append(Content.styled(header, "$nyx-dim"))
+                self.index_of.append(None)
+            self.rows.append(Content(label))
+            self.index_of.append(i)
 
     def compose(self) -> ComposeResult:
         with Vertical(id="column"):
             yield Wordmark()
-            yield Static("", id="menu-status", markup=False)
             with Vertical(id="box"):
-                with Horizontal(id="filter-row"):
-                    yield Static("❯ ", classes="input-prefix")
-                    yield Input("", placeholder=msg("tui_filter_placeholder"), compact=True, id="filter-input")
-                yield Static(msg("tui_pkg_none_filtered"), id="filter-empty", markup=False)
-                yield PointerList(self.rows, self.headers)
-        yield make_footer()
+                yield PointerList(self.rows, self.headers, id="menu-list")
+            yield make_hint(msg("tui_menu_hint"), id="menu-hint")
 
     def on_mount(self) -> None:
         options = self.query_one(PointerList)
@@ -986,98 +968,21 @@ class MainMenuScreen(Screen):
         if start <= 2:
             options.scroll_home(animate=False)
         options.focus()
-        self.run_worker(self._load_status, thread=True, exit_on_error=False)
-
-    def _load_status(self) -> None:
-        try:
-            from nyxuri.deploy import engine
-            from nyxuri.state import store
-
-            recs = store.all_plugins()
-            enabled = sum(1 for r in recs.values() if r.get("state") == "enabled")
-            audit = engine.audit_plugins()
-            attention = sum(1 for v in audit.values() if v != "Synced")
-            text = msg("tui_menu_status", enabled, attention)
-        except Exception:
-            text = ""
-        try:
-            self.app.call_from_thread(self._apply_status, text)
-        except RuntimeError:
-            pass
-
-    def _apply_status(self, text: str) -> None:
-        if self.is_attached:
-            self.query_one("#menu-status", Static).update(text)
-
-    def _rebuild_list(self, focus_global: Optional[int] = None) -> None:
-        self._build_rows()
-        box = self.query_one("#box")
-        options = self.query_one(PointerList)
-        if not self.rows:
-            box.add_class("filter-empty")
-            options.set_items([], (), None)
-            return
-        box.remove_class("filter-empty")
-        start = focus_global if focus_global in self.index_of else None
-        row_idx = self.index_of.index(start) if start is not None else None
-        options.set_items(self.rows, self.headers, row_idx)
-        if row_idx is None or row_idx <= 2:
-            options.scroll_home(animate=False)
 
     def refresh_labels(self) -> None:
         from nyxuri.system.i18n import get_lang
 
+        options = self.query_one(PointerList)
         lang = get_lang()
         if lang != self._lang:
             self._lang = lang
-            self.query_one("#filter-input", Input).placeholder = msg("tui_filter_placeholder")
-            self.query_one("#filter-empty", Static).update(msg("tui_pkg_none_filtered"))
-            self._rebuild_list(self._focus_item)
-            self._apply_bindings()
-            self.refresh_bindings()
-        self.run_worker(self._load_status, thread=True, exit_on_error=False)
-        self.query_one(PointerList).focus()
-
-    def action_start_filter(self) -> None:
-        if self._filtering:
-            return
-        self._filtering = True
-        self.query_one("#box").add_class("filtering")
-        inp = self.query_one("#filter-input", Input)
-        inp.value = ""
-        inp.focus()
-
-    def _stop_filter(self) -> None:
-        self._filtering = False
-        self._filter_query = ""
-        box = self.query_one("#box")
-        box.remove_class("filtering")
-        box.remove_class("filter-empty")
-        self._rebuild_list(self._focus_item)
-        self.query_one(PointerList).focus()
-
-    def on_input_changed(self, event: Input.Changed) -> None:
-        if event.input.id != "filter-input":
-            return
-        self._filter_query = event.value
-        self._rebuild_list()
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        if event.input.id == "filter-input":
-            self.action_open_selected()
-
-    def action_open_selected(self) -> None:
-        if self.busy:
-            return
-        options = self.query_one(PointerList)
-        pos = options.highlighted
-        if pos is None or pos >= len(self.index_of):
-            return
-        idx = self.index_of[pos]
-        if idx is not None:
-            self._focus_item = idx
-            self.busy = True
-            self.on_pick(idx)
+            self._build_rows()
+            start = self.index_of.index(self._focus_item) if self._focus_item in self.index_of else 0
+            options.set_items(self.rows, self.headers, start)
+            if start <= 2:
+                options.scroll_home(animate=False)
+            self.query_one("#menu-hint", Static).update(msg("tui_menu_hint"))
+        options.focus()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if self.busy:
@@ -1091,17 +996,14 @@ class MainMenuScreen(Screen):
     def action_cancel(self) -> None:
         self.app.exit(CANCEL)
 
-    def action_back_or_quit(self) -> None:
-        if self._filtering:
-            self._stop_filter()
-            return
+    def action_quit_menu(self) -> None:
         self.app.exit(0)
 
     def action_cursor(self, direction: str) -> None:
         getattr(self.query_one(PointerList), f"action_cursor_{direction}")()
 
     def on_key(self, event) -> None:
-        if self.busy or isinstance(self.focused, Input):
+        if self.busy:
             return
         if event.character and event.character in "123456789":
             event.stop()

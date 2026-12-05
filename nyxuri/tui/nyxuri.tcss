@@ -6,19 +6,15 @@ Screen,
 ModalScreen {
     align: center middle;
     background: $background;
-    padding: 1 1 2 1;
-    scrollbar-size: 1 1;
-    scrollbar-background: $background;
-    scrollbar-color: $nyx-dim;
-    scrollbar-color-hover: $accent;
-    scrollbar-color-active: $accent;
+    padding: 1 2;
+    scrollbar-size: 0 0;
 }
 
 Screen.-short,
 Screen.-narrow,
 ModalScreen.-short,
 ModalScreen.-narrow {
-    padding: 0 1 1 1;
+    padding: 0 1;
 }
 
 #column {
@@ -28,14 +24,16 @@ ModalScreen.-narrow {
     max-height: 100%;
 }
 
-#workshop-column {
+#workshop-column,
+#forms-column {
     width: 96;
     max-width: 96%;
     height: auto;
     max-height: 100%;
 }
 
-Screen.-narrow #workshop-column {
+Screen.-narrow #workshop-column,
+Screen.-narrow #forms-column {
     width: 100%;
     max-width: 100%;
 }
@@ -48,8 +46,7 @@ Wordmark {
 }
 
 #wordmark-art,
-#wordmark-line,
-#menu-status {
+#wordmark-line {
     width: 100%;
     text-align: center;
 }
@@ -60,11 +57,6 @@ Wordmark {
 
 #wordmark-line {
     color: $nyx-dim;
-}
-
-#menu-status {
-    color: $nyx-dim;
-    margin-top: 0;
 }
 
 Screen.-narrow #wordmark-art,
@@ -125,7 +117,7 @@ Tabs {
     width: 100%;
     height: 2;
     background: $background;
-    margin-bottom: 1;
+    margin-bottom: 0;
 }
 
 Tabs:focus .underline--bar {
@@ -161,23 +153,29 @@ PointerList {
     border: none;
     padding: 0;
     background: $background;
-    scrollbar-size: 1 1;
-    scrollbar-background: $background;
-    scrollbar-color: $nyx-dim;
-    scrollbar-color-hover: $accent;
-    scrollbar-color-active: $accent;
+    scrollbar-size: 0 0;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
+#menu-list {
+    max-height: 24;
+    scrollbar-size: 0 0;
+}
+
 Screen.-short PointerList,
-ModalScreen.-short PointerList {
-    max-height: 11;
+ModalScreen.-short PointerList,
+Screen.-short #menu-list {
+    max-height: 12;
 }
 
 Screen.-tall PointerList,
 ModalScreen.-tall PointerList {
-    max-height: 20;
+    max-height: 22;
+}
+
+Screen.-tall #menu-list {
+    max-height: 26;
 }
 
 PointerList:focus {
@@ -208,7 +206,7 @@ PointerList > .option-list--option-hover {
 #workshop-table {
     height: auto;
     min-height: 5;
-    max-height: 15;
+    max-height: 16;
     background: $background;
     border: none;
     padding: 0;
@@ -220,11 +218,11 @@ PointerList > .option-list--option-hover {
 }
 
 Screen.-short #workshop-table {
-    max-height: 8;
+    max-height: 9;
 }
 
 Screen.-tall #workshop-table {
-    max-height: 20;
+    max-height: 21;
 }
 
 #workshop-table:focus {
@@ -239,8 +237,7 @@ Screen.-tall #workshop-table {
 
 #workshop-table > .datatable--cursor,
 #workshop-table:focus > .datatable--cursor {
-    background: $accent;
-    color: ansi_black;
+    background: $background;
     text-style: bold;
 }
 
@@ -264,7 +261,9 @@ Screen.-tall #workshop-table {
     display: none;
 }
 
-#detail-rule {
+#detail-rule,
+#forms-hrule,
+#confirm-rule {
     margin: 1 0 0 0;
     color: $nyx-dim;
     background: $background;
@@ -291,6 +290,87 @@ Screen.-tall #workshop-table {
     color: $nyx-dim;
     text-wrap: nowrap;
     text-overflow: ellipsis;
+}
+
+/* --- Dual-Pane Forms Studio --- */
+
+#forms-panes {
+    width: 100%;
+    height: auto;
+}
+
+#forms-apps-pane {
+    width: 30;
+    height: auto;
+}
+
+#forms-vrule {
+    width: 1;
+    height: auto;
+    margin: 0 1;
+    color: $nyx-dim;
+    background: $background;
+}
+
+#forms-detail-pane {
+    width: 1fr;
+    height: auto;
+}
+
+.pane-title {
+    height: 1;
+    color: $nyx-dim;
+    margin-bottom: 0;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.pane-title.is-active {
+    color: $accent;
+    text-style: bold;
+}
+
+#forms-apps,
+#forms-items {
+    max-height: 15;
+    scrollbar-size: 0 0;
+}
+
+Screen.-short #forms-apps,
+Screen.-short #forms-items {
+    max-height: 8;
+}
+
+Screen.-tall #forms-apps,
+Screen.-tall #forms-items {
+    max-height: 19;
+}
+
+#forms-meta {
+    height: 1;
+    color: $nyx-dim;
+    padding: 0 1;
+    margin-bottom: 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+Screen.-narrow #forms-panes {
+    layout: vertical;
+}
+
+Screen.-narrow #forms-apps-pane {
+    width: 100%;
+    margin-bottom: 1;
+}
+
+Screen.-narrow #forms-vrule {
+    display: none;
+}
+
+Screen.-narrow #forms-apps,
+Screen.-narrow #forms-items {
+    max-height: 8;
 }
 
 /* --- Inputs & Filters --- */
@@ -373,12 +453,15 @@ Input:focus {
     scrollbar-color: $nyx-dim;
     scrollbar-color-hover: $accent;
     padding: 0;
-    margin-bottom: 1;
 }
 
 .confirm-context-line {
     height: auto;
     color: $nyx-dim;
+}
+
+#confirm-rule {
+    margin: 0 0 1 0;
 }
 
 #check-head {
@@ -496,32 +579,18 @@ Screen.-tall #task-log {
     text-overflow: ellipsis;
 }
 
-/* --- Footer --- */
+/* --- Column-Aligned Inline Hint --- */
 
-Footer {
-    background: $background;
+.hint {
+    height: auto;
+    padding: 0 1;
+    margin-top: 1;
     color: $nyx-dim;
-    height: 1;
-    padding: 0 2;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
 
-FooterKey {
-    background: $background;
-}
-
-FooterKey > .footer-key--key {
-    color: $accent;
-    background: $background;
-    text-style: bold;
-    padding: 0 1 0 0;
-}
-
-FooterKey > .footer-key--description {
-    color: $nyx-dim;
-    background: $background;
-    padding: 0 1 0 0;
-}
-
-FooterKey:hover > .footer-key--description {
-    color: $foreground;
+Screen.-narrow .hint,
+ModalScreen.-narrow .hint {
+    padding: 0;
 }

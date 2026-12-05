@@ -310,7 +310,7 @@ def workshop(s: Session) -> None:
     handlers = {
         "on": _switch_on,
         "off": _switch_off,
-        "use": _forms_for_app,
+        "use": forms,
         "doctor": _plugin_doctor,
     }
     if s.app is not None:
@@ -414,7 +414,48 @@ def _form_names(app: str, editable_only: bool = False) -> List[str]:
     return [n for n, src, _ in collect_forms(app) if not editable_only or src == "user"]
 
 
-def forms(s: Session) -> None:
+def _form_action(s: Session, verb: str, app: str, target: Optional[str], value: Optional[str]) -> None:
+    from nyxuri.deploy import forms as f
+
+    if verb == "apply" and target:
+        _run_outcome_task(s, msg("tui_step_use", app, target), f.apply_form, app, target)
+        s.invalidate_workshop()
+    elif verb == "slot" and target and value:
+        _run_outcome_task(s, msg("tui_step_slot", app, target, value), f.use_form, app, target, value)
+        s.invalidate_workshop()
+    elif verb == "save":
+        new_name = s.text(msg("tui_forms_save_prompt"), allow_empty=False)
+        if new_name:
+            _run_outcome_task(s, msg("tui_step_save", app, new_name), f.save_form, app, new_name)
+    elif verb == "edit" and target:
+        edited = _run_outcome_task(s, msg("tui_step_edit", app, target), f.edit_form, app, target)
+        if is_ok(edited) and s.confirm(
+            [msg("tui_forms_edit_apply", app, target)],
+            [msg("tui_choice_yes"), msg("tui_choice_no")],
+        ) == 0:
+            _run_outcome_task(s, msg("tui_step_use", app, target), f.apply_form, app, target)
+            s.invalidate_workshop()
+    elif verb == "delete" and target:
+        if s.confirm(
+            [msg("tui_forms_delete_body", app, target)],
+            [msg("tui_choice_cancel"), msg("tui_choice_delete")],
+            default=0,
+        ) == 1:
+            _run_outcome_task(s, msg("tui_step_delete", app, target), f.delete_form, app, target)
+            s.invalidate_workshop()
+
+
+def forms(s: Session, initial_app: Optional[str] = None) -> None:
+    if s.app is not None:
+        from nyxuri.tui.forms import FormsScreen
+
+        s.ask(
+            lambda: FormsScreen(
+                initial_app=initial_app,
+                on_action=lambda verb, app, target, value: _form_action(s, verb, app, target, value),
+            )
+        )
+        return
     from nyxuri.deploy.deploy import discover_config_items
 
     apps = discover_config_items()

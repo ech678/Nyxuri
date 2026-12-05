@@ -1655,41 +1655,13 @@ en = "local edits present (kept on update)"
 zh = "目录存在未登记（启用可收编）"
 en = "untracked live dir (enable to adopt)"
 
-[tui_bind_open]
-zh = "进入"
-en = "Open"
-
-[tui_bind_confirm]
-zh = "确认"
-en = "Confirm"
-
 [tui_bind_back]
 zh = "返回"
 en = "Back"
 
-[tui_bind_quit]
-zh = "退出"
-en = "Quit"
-
-[tui_bind_abort]
-zh = "中止"
-en = "Abort"
-
 [tui_bind_filter]
 zh = "筛选"
 en = "Filter"
-
-[tui_bind_toggle]
-zh = "勾选"
-en = "Toggle"
-
-[tui_bind_all]
-zh = "全选"
-en = "All"
-
-[tui_bind_none]
-zh = "清空"
-en = "None"
 
 [tui_bind_on]
 zh = "启用"
@@ -1711,14 +1683,6 @@ en = "Info"
 zh = "刷新"
 en = "Refresh"
 
-[tui_bind_scroll]
-zh = "滚动"
-en = "Scroll"
-
-[tui_menu_status]
-zh = "{0} 个插件已启用 · {1} 个需关注"
-en = "{0} plugins enabled · {1} need attention"
-
 [tui_check_count]
 zh = "已选 {0} 项"
 en = "{0} selected"
@@ -1726,6 +1690,82 @@ en = "{0} selected"
 [tui_task_elapsed]
 zh = "耗时 {0:.1f}s"
 en = "{0:.1f}s"
+
+[tui_menu_hint]
+zh = "↑↓ 选择 · ⏎ 进入 · 1-9 直选 · q 退出"
+en = "↑↓ select · ⏎ open · 1-9 jump · q quit"
+
+[tui_confirm_hint]
+zh = "↑↓ 选择 · ⏎ 确认 · esc 返回"
+en = "↑↓ select · ⏎ confirm · esc back"
+
+[tui_choose_filter_hint]
+zh = "↑↓ 选择 · / 筛选 · ⏎ 确认 · esc 返回"
+en = "↑↓ select · / filter · ⏎ confirm · esc back"
+
+[tui_check_hint]
+zh = "space 勾选 · a 全选 · n 清空 · ⏎ 确认 · esc 返回"
+en = "space toggle · a all · n none · ⏎ confirm · esc back"
+
+[tui_check_radio_hint]
+zh = "space 切换 · ⏎ 确认 · esc 返回"
+en = "space toggle · ⏎ confirm · esc back"
+
+[tui_text_hint]
+zh = "⏎ 提交 · esc 返回"
+en = "⏎ submit · esc back"
+
+[tui_password_hint]
+zh = "⏎ 验证 · esc 取消"
+en = "⏎ verify · esc cancel"
+
+[tui_loading_hint]
+zh = "ctrl+c 中止"
+en = "ctrl+c abort"
+
+[tui_workshop_hint]
+zh = "↑↓ 选择 · ←→ 标签 · o 启用 · f 停用 · u 形态 · d 详情 · / 筛选 · r 刷新 · esc"
+en = "↑↓ · ←→ tab · o on · f off · u form · d info · / filter · r refresh · esc"
+
+[tui_task_running_hint]
+zh = "执行中… ctrl+c 中止"
+en = "running… ctrl+c abort"
+
+[tui_task_done_hint]
+zh = "↑↓ 滚动 · ⏎ / esc 返回"
+en = "↑↓ scroll · ⏎ / esc back"
+
+[tui_task_done_short_hint]
+zh = "⏎ / esc 返回"
+en = "⏎ / esc back"
+
+[tui_forms_pane_apps]
+zh = "插件"
+en = "Plugins"
+
+[tui_forms_pane_items]
+zh = "形态"
+en = "Forms"
+
+[tui_forms_slots_group]
+zh = "槽位"
+en = "Slots"
+
+[tui_forms_hint]
+zh = "↑↓ 选择 · tab 切栏 · ⏎ 应用 · s 另存 · e 编辑 · x 删除 · / 筛选 · esc"
+en = "↑↓ · tab pane · ⏎ apply · s save · e edit · x del · / filter · esc"
+
+[tui_forms_meta_files]
+zh = "{0} · {1} 文件"
+en = "{0} · {1} files"
+
+[tui_forms_meta_slot]
+zh = "槽位 {0} · 目标 {1}"
+en = "slot {0} · target {1}"
+
+[tui_forms_need_user]
+zh = "仅用户形态可编辑或删除"
+en = "Only user forms can be edited or deleted"
 
 [tui_detail_packages]
 zh = "包 {0}"
