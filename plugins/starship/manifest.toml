@@ -4,4 +4,5 @@
 schemaVersion = 1
 id = "starship"
 kinds = ["config"]
+description = { zh = "Starship 终端提示符主题", en = "Starship shell prompt preset" }
 target = "starship.toml"

@@ -2,6 +2,7 @@
 schemaVersion = 1
 id = "noctalia"
 kinds = ["config"]
+description = { zh = "Noctalia V5 桌面外壳（顶栏、通知、壁纸与动态取色）", en = "Noctalia V5 shell (bar, notifications, wallpaper & palette)" }
 packages = ["noctalia", "python-gobject", "gtk-layer-shell", "wl-clipboard", "python-cairo"]
 preserve_values = { "noctalia-config.toml" = ["enable_ddcutil"] }
 chmod = ["wallpaper-hook.sh", "mpvpaper-sync.sh", "tools/*.sh", "tools/*.py"]

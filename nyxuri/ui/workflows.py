@@ -211,7 +211,10 @@ def _emit_summary(
     if notice_lines:
         sections.append((msg("summary_section_notice"), list(notice_lines)))
     if ok:
-        rows.append((msg("tui_kv_next"), msg("tui_summary_next_hint"), None))
+        comps = [c for c in (chosen_items or []) if c in COMPOSITORS]
+        wm = comps[0] if comps else detect_preferred_wm()
+        start_cmd = "niri-session" if wm == "niri" else wm
+        rows.append((msg("tui_kv_next"), msg("tui_summary_next_hint", start_cmd), None))
 
     reporter.summary(ok, headline, rows, sections)
 
@@ -233,10 +236,10 @@ def _plugin_tag(uid: str) -> str:
     return str(rec.get("form") or "default")
 
 
-def _enable_plugin_with_reporter(reporter, uid: str) -> List[engine.Step]:
+def _enable_plugin_with_reporter(reporter, uid: str, *, pkg_installer=plugin_package_installer) -> List[engine.Step]:
     key = f"plugin:{uid}"
     reporter.step_start(key, uid, tag=_plugin_tag(uid))
-    steps_res = engine.plugin_on(uid, install_packages=plugin_package_installer)
+    steps_res = engine.plugin_on(uid, install_packages=pkg_installer)
     described = describe_steps(steps_res)
     all_ok = bool(steps_res) and all(s.ok for s in steps_res)
     if not described:
@@ -264,6 +267,9 @@ def install_configs_workflow(
     *,
     selection: Optional[dict] = None,
     reporter=None,
+    skip_packages: bool = False,
+    auto_aur: Optional[bool] = None,
+    upgrade_mpvpaper: Optional[bool] = None,
 ) -> bool:
     """Full execution pipeline for dotfiles, dependencies, wallpapers, and hooks."""
     if mode == "full" and not shutil.which("pacman"):
@@ -315,7 +321,7 @@ def install_configs_workflow(
     cur_step = 0
 
     # 1. Deps
-    if mode == "full":
+    if mode == "full" and not skip_packages:
         cur_step += 1
         if reporter is not None:
             reporter.phase(msg("tui_phase_deps"))
@@ -324,7 +330,9 @@ def install_configs_workflow(
             if not missing:
                 reporter.step_finish("deps", "ok", msg("tui_step_deps_ready"))
             else:
-                ok_deps = install_selected_deps(missing)
+                ok_deps = install_selected_deps(
+                    missing, auto_aur=auto_aur, upgrade_mpvpaper=upgrade_mpvpaper
+                )
                 reporter.step_finish(
                     "deps",
                     "ok" if ok_deps else "fail",
@@ -375,17 +383,29 @@ def install_configs_workflow(
 
     failed_items: List[str] = []
     wallpaper_ok: Optional[bool] = None
+    if skip_packages:
+        pkg_installer = None
+    elif auto_aur is not None:
+        pkg_installer = lambda uid_arg, miss: plugin_package_installer(uid_arg, miss, auto_aur=auto_aur)
+    else:
+        pkg_installer = plugin_package_installer
+
     for uid in plugins_to_enable:
         if reporter is not None:
-            steps_res = _enable_plugin_with_reporter(reporter, uid)
+            steps_res = _enable_plugin_with_reporter(reporter, uid, pkg_installer=pkg_installer)
         else:
-            steps_res = engine.plugin_on(uid, install_packages=plugin_package_installer)
+            steps_res = engine.plugin_on(uid, install_packages=pkg_installer)
             for line in format_steps(steps_res):
                 print(f"  {line}")
         if not steps_res or not all(s.ok for s in steps_res):
             failed_items.append(uid)
         if uid == "wallpapers":
             wallpaper_ok = bool(steps_res) and all(s.ok for s in steps_res)
+
+    if not failed_items and plugins_to_enable:
+        from nyxuri.state import store
+
+        store.mark_onboarded()
 
     # The compositor templates launch the shell through the gateway scripts,
     # and no plugin transaction above deploys them. Synced before the failure

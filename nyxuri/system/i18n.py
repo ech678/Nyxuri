@@ -21,11 +21,33 @@ def get_lang() -> str:
     return _CURRENT_LANG
 
 
-def set_lang(lang: str) -> None:
-    """Set language mode ('zh' or 'en')."""
+def set_lang(lang: str, *, persist: bool = False) -> None:
+    """Set language mode ('zh' or 'en'), optionally persisting to state.json."""
     global _CURRENT_LANG
     _CURRENT_LANG = "zh" if lang.startswith("zh") else "en"
     _MSG_CACHE.clear()
+    if persist:
+        try:
+            from nyxuri.state.store import set_saved_lang
+
+            set_saved_lang(_CURRENT_LANG)
+        except Exception:
+            pass
+
+
+def sync_lang_from_state() -> str:
+    """Apply persisted language from state.json unless NYXURI_LANG overrides it."""
+    if os.environ.get("NYXURI_LANG"):
+        return _CURRENT_LANG
+    try:
+        from nyxuri.state.store import saved_lang
+
+        saved = saved_lang()
+        if saved:
+            set_lang(saved)
+    except Exception:
+        pass
+    return _CURRENT_LANG
 
 
 def text(zh: str, en: str) -> str:

@@ -177,9 +177,12 @@ PointerList {
 }
 
 Screen.-short PointerList,
-ModalScreen.-short PointerList,
-Screen.-short #menu-list {
+ModalScreen.-short PointerList {
     max-height: 12;
+}
+
+Screen.-short #menu-list {
+    max-height: 15;
 }
 
 Screen.-tall PointerList,
@@ -301,8 +304,37 @@ Screen.-tall #workshop-table {
 #detail-extra {
     height: auto;
     color: $nyx-dim;
-    text-wrap: nowrap;
-    text-overflow: ellipsis;
+    text-wrap: wrap;
+}
+
+#check-rule,
+#welcome-rule {
+    margin: 1 0 0 0;
+    color: $nyx-dim;
+    background: $background;
+}
+
+#check-note {
+    height: auto;
+    color: $nyx-dim;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+#welcome-meta-box {
+    height: auto;
+    width: 100%;
+}
+
+.welcome-meta {
+    height: auto;
+    color: $nyx-dim;
+}
+
+#welcome-rule {
+    margin: 1 0;
+    color: $nyx-dim;
+    background: $background;
 }
 
 /* --- Dual-Pane Forms Studio --- */
@@ -384,6 +416,9 @@ Screen.-narrow #forms-vrule {
 Screen.-narrow #forms-apps,
 Screen.-narrow #forms-items {
     max-height: 8;
+    scrollbar-size: 0 1;
+    scrollbar-background: $background;
+    scrollbar-color: $nyx-dim;
 }
 
 /* --- Inputs & Filters --- */

@@ -2,6 +2,7 @@
 schemaVersion = 1
 id = "kitty"
 kinds = ["config"]
+description = { zh = "Kitty 终端配置（支持透明度等多种形态切换）", en = "Kitty terminal config with switchable transparency forms" }
 preserve = ["current-theme.conf", "themes/noctalia.conf", "themes/nyxuri.conf"]
 
 [forms]

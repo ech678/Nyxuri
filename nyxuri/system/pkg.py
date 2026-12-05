@@ -167,13 +167,13 @@ def aur_helper_usable() -> Optional[str]:
     return aur_helper()
 
 
-def ensure_aur_helper() -> Optional[str]:
+def ensure_aur_helper(*, auto_confirm: Optional[bool] = None) -> Optional[str]:
     """Bootstrap an AUR helper from official repositories only."""
     helper = aur_helper_usable()
     if helper:
         return helper
 
-    if not prompt_confirm("aur_bootstrap_prompt", "y"):
+    if auto_confirm is False or (auto_confirm is None and not prompt_confirm("aur_bootstrap_prompt", "y")):
         print(msg("aur_bootstrap_skip"))
         return None
 
@@ -199,7 +199,37 @@ def ensure_aur_helper() -> Optional[str]:
     return None
 
 
-def check_mpvpaper_leak() -> None:
+def probe_mpvpaper_leak() -> Optional[str]:
+    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
+    if not shutil.which("pacman"):
+        return None
+    if run(["pacman", "-Qi", "mpvpaper-git"], capture=True, timeout=QUERY_TIMEOUT).returncode == 0:
+        return None
+    if not shutil.which("mpvpaper"):
+        return None
+    res = run(["pacman", "-Qi", "mpvpaper"], capture=True, timeout=QUERY_TIMEOUT)
+    version = ""
+    for line in res.stdout.splitlines():
+        if line.startswith("Version"):
+            version = line.split(":", 1)[1].strip()
+            break
+    if not version:
+        return None
+    clean_ver = re.sub(r'^[0-9]+:', '', version)
+    clean_ver = re.sub(r'-.*$', '', clean_ver)
+    clean_ver = re.sub(r'[^0-9.]', '', clean_ver)
+    parts = clean_ver.split(".")
+    try:
+        major = int(parts[0]) if parts and parts[0].isdigit() else 0
+        minor = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
+    except ValueError:
+        return None
+    if major > 1 or (major == 1 and minor >= 9):
+        return None
+    return version
+
+
+def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Optional[bool] = None) -> None:
     """Check mpvpaper version for the OpenGL memory leak bug (< 1.9) and offer upgrade."""
     if not shutil.which("pacman"):
         return
@@ -240,10 +270,15 @@ def check_mpvpaper_leak() -> None:
         print(msg("mpvpaper_version_ok", version))
     else:
         print(msg("mpvpaper_leak_warn", version))
-        if prompt_confirm("mpvpaper_upgrade_prompt", "n", context=[msg("mpvpaper_leak_warn", version)]):
+        should_upgrade = (
+            upgrade_choice
+            if upgrade_choice is not None
+            else prompt_confirm("mpvpaper_upgrade_prompt", "n", context=[msg("mpvpaper_leak_warn", version)])
+        )
+        if should_upgrade:
             mgr = aur_helper_usable()
             if not mgr:
-                mgr = ensure_aur_helper()
+                mgr = ensure_aur_helper(auto_confirm=auto_aur)
             if mgr:
                 if install(["mpvpaper-git"], source="aur", manager=mgr):
                     print(msg("mpvpaper_upgrade_done"))
@@ -255,7 +290,12 @@ def check_mpvpaper_leak() -> None:
             print(msg("mpvpaper_upgrade_skip"))
 
 
-def plugin_package_installer(plugin_id: str, missing: List[str]) -> bool:
+def plugin_package_installer(
+    plugin_id: str,
+    missing: List[str],
+    *,
+    auto_aur: Optional[bool] = None,
+) -> bool:
     """Installer injected into the engine by every surface (CLI/TUI)."""
     repo = missing
     aur: List[str] = []
@@ -272,7 +312,7 @@ def plugin_package_installer(plugin_id: str, missing: List[str]) -> bool:
         repo = repo + ["flatpak"]
     ok = install(repo) if repo else True
     if aur:
-        helper = ensure_aur_helper()
+        helper = ensure_aur_helper(auto_confirm=auto_aur)
         if not helper:
             print(msg("aur_skip", ", ".join(aur)), file=sys.stderr)
             return False
@@ -282,19 +322,24 @@ def plugin_package_installer(plugin_id: str, missing: List[str]) -> bool:
     return bool(ok)
 
 
-def install_selected_deps(selected_deps: List[str]) -> bool:
+def install_selected_deps(
+    selected_deps: List[str],
+    *,
+    auto_aur: Optional[bool] = None,
+    upgrade_mpvpaper: Optional[bool] = None,
+) -> bool:
     repo_pkgs = [name for name in selected_deps if name not in AUR_DEPS]
     aur_pkgs = [name for name in selected_deps if name in AUR_DEPS]
     ok = install(repo_pkgs)
     if aur_pkgs:
-        helper = ensure_aur_helper()
+        helper = ensure_aur_helper(auto_confirm=auto_aur)
         if helper:
             ok = install(aur_pkgs, source="aur", manager=helper) and ok
         else:
             print(msg("aur_skip", ", ".join(aur_pkgs)))
             ok = False
     if "mpvpaper" in selected_deps:
-        check_mpvpaper_leak()
+        check_mpvpaper_leak(upgrade_choice=upgrade_mpvpaper, auto_aur=auto_aur)
     return ok
 
 

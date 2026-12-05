@@ -31,6 +31,7 @@ class CheckboxEntry:
     checked: bool = False
     is_separator: bool = False
     radio_group: Optional[str] = None
+    note: str = ""
 
 
 def checked_keys(entries: Sequence[CheckboxEntry]) -> List[str]:

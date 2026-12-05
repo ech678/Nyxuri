@@ -7,6 +7,7 @@ packages = ["fcitx5", "fcitx5-gtk", "fcitx5-qt", "fcitx5-configtool", "fcitx5-ri
 packages_aur = ["rime-ice-git"]
 label = "Fcitx5 Rime"
 category = "system"
+description = { zh = "中文输入法 + NyxMellow 皮肤 + 雾凇拼音（含 AUR 包）", en = "Fcitx5 Rime with NyxMellow skin & rime_ice (uses AUR)" }
 preserve = ["conf/classicui.conf", "profile"]
 post_install = "activate"
 post_remove = "deactivate"

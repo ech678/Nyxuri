@@ -78,12 +78,32 @@ WORDMARK = "\n".join((
 
 
 def _signature() -> str:
+    from nyxuri.state import store
+    from nyxuri.system.compositors import COMPOSITORS
     from nyxuri.system.env import get_env
 
     env = get_env()
+    ver = env.version.removeprefix("v")
     home, conf = str(env.home), str(env.config_dir)
     where = "~" + conf[len(home):] if conf.startswith(home) else conf
-    return f"nyxuri {env.version.removeprefix('v')} · {where}"
+    try:
+        recs = store.all_plugins()
+    except Exception:
+        recs = {}
+    enabled = [u for u, rec in recs.items() if isinstance(rec, dict) and rec.get("state") == "enabled"]
+    if not enabled:
+        return f"nyxuri {ver} · {where} · {msg('tui_sig_fresh')}"
+    try:
+        comp_ids = set(COMPOSITORS.keys())
+    except Exception:
+        comp_ids = set()
+    active_wms = [u for u in enabled if u in comp_ids]
+    parts: List[str] = []
+    if active_wms:
+        parts.append("/".join(active_wms))
+    parts.append(store.active_shell())
+    parts.append(msg("tui_sig_enabled", len(enabled)))
+    return f"nyxuri {ver} · {' · '.join(parts)}"
 
 
 def make_hint(text: str, id: Optional[str] = None) -> Static:
@@ -97,6 +117,9 @@ class Wordmark(Vertical):
     def compose(self) -> ComposeResult:
         yield Static(WORDMARK, id="wordmark-art", markup=False)
         yield Static(_signature(), id="wordmark-line", markup=False)
+
+    def refresh_signature(self) -> None:
+        self.query_one("#wordmark-line", Static).update(_signature())
 
 
 class PointerList(OptionList):
@@ -444,6 +467,8 @@ class ChecklistScreen(_ListModal):
         self.title_text = title
         self.entries = list(entries)
         self._has_non_radio = any(not e.is_separator and not e.radio_group for e in self.entries)
+        self._has_radio = any(not e.is_separator and e.radio_group for e in self.entries)
+        self._has_notes = any(bool(getattr(e, "note", "")) for e in self.entries)
         bindings = [
             Binding("ctrl+c", "cancel", show=False, priority=True),
             Binding("space", "toggle", show=False),
@@ -475,7 +500,7 @@ class ChecklistScreen(_ListModal):
                 tag_style = "$success"
             else:
                 tag_style = "$nyx-dim"
-            return Content.assemble(mark, pad_display(name, 26), " ", (tag, tag_style))
+            return Content.assemble(mark, pad_display(name, 30), " ", (tag, tag_style))
         return Content.assemble(mark, label)
 
     def _selected_count(self) -> int:
@@ -486,8 +511,21 @@ class ChecklistScreen(_ListModal):
     def _refresh_count(self) -> None:
         self.query_one("#check-count", Static).update(msg("tui_check_count", self._selected_count()))
 
+    def _update_note(self, index: Optional[int]) -> None:
+        if not self._has_notes:
+            return
+        note = ""
+        if index is not None and 0 <= index < len(self.entries):
+            note = getattr(self.entries[index], "note", "") or ""
+        self.query_one("#check-note", Static).update(note)
+
     def compose(self) -> ComposeResult:
-        hint = msg("tui_check_hint") if self._has_non_radio else msg("tui_check_radio_hint")
+        if self._has_radio and self._has_non_radio:
+            hint = msg("tui_check_mixed_hint")
+        elif self._has_non_radio:
+            hint = msg("tui_check_hint")
+        else:
+            hint = msg("tui_check_radio_hint")
         with Vertical(id="column"):
             with Horizontal(id="check-head"):
                 yield Static(self.title_text, classes="header-title", markup=False)
@@ -498,6 +536,9 @@ class ChecklistScreen(_ListModal):
                     [self._row(e) for e in self.entries],
                     [i for i, e in enumerate(self.entries) if e.is_separator],
                 )
+                if self._has_notes:
+                    yield Rule(id="check-rule", line_style="solid")
+                    yield Static("", id="check-note", markup=False)
             yield make_hint(hint)
 
     def on_mount(self) -> None:
@@ -506,7 +547,11 @@ class ChecklistScreen(_ListModal):
         options.highlighted = first
         if first is not None and first <= 2:
             options.scroll_home(animate=False)
+        self._update_note(first)
         options.focus()
+
+    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        self._update_note(event.option_index)
 
     def _flip_and_update(self, index: int) -> None:
         self._flip(index)
@@ -548,14 +593,31 @@ class ChecklistScreen(_ListModal):
             self.query_one(PointerList).highlighted = selectable[index]
             self._flip_and_update(selectable[index])
 
+    def _maybe_select_radio_on_enter(self) -> bool:
+        idx = self.query_one(PointerList).highlighted
+        if idx is not None and 0 <= idx < len(self.entries):
+            target = self.entries[idx]
+            if not target.is_separator and target.radio_group and not target.checked:
+                self._flip_and_update(idx)
+                return True
+        return False
+
     def action_submit(self) -> None:
         from nyxuri.system.ask import checked_keys
 
+        if self._maybe_select_radio_on_enter():
+            return
         self.dismiss(checked_keys(self.entries))
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         from nyxuri.system.ask import checked_keys
 
+        idx = event.option_index
+        if 0 <= idx < len(self.entries):
+            target = self.entries[idx]
+            if not target.is_separator and target.radio_group and not target.checked:
+                self._flip_and_update(idx)
+                return
         self.dismiss(checked_keys(self.entries))
 
 
@@ -1126,6 +1188,96 @@ class TaskScreen(Screen):
         self.dismiss(CANCEL)
 
 
+class WelcomeScreen(Screen):
+    """First-run OOTB onboarding screen before entering the control panel."""
+
+    BINDINGS = [
+        Binding("ctrl+c", "cancel", show=False, priority=True),
+        Binding("escape,q", "quit_welcome", show=False),
+        Binding("j", "cursor('down')", show=False),
+        Binding("k", "cursor('up')", show=False),
+        Binding("l", "toggle_lang", show=False),
+    ]
+
+    _ACTIONS = ("express", "custom", "skip")
+
+    def __init__(self, on_pick: Callable[[str], None]):
+        super().__init__()
+        self.on_pick = on_pick
+        self.busy = False
+        self._meta_lines: List[str] = self._build_meta()
+
+    def _build_meta(self) -> List[str]:
+        from nyxuri.tui.flow import welcome_probe_lines
+
+        return welcome_probe_lines()
+
+    def _rows(self) -> List[Content]:
+        return [
+            Content(msg("tui_welcome_express")),
+            Content(msg("tui_welcome_custom")),
+            Content.styled(msg("tui_welcome_skip"), "$nyx-dim"),
+        ]
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="column"):
+            yield Wordmark()
+            yield Static(msg("tui_welcome_lead"), id="welcome-lead", classes="lead", markup=False)
+            with Vertical(id="box"):
+                with Vertical(id="welcome-meta-box"):
+                    for line in self._meta_lines:
+                        yield Static(line, classes="welcome-meta", markup=False)
+                yield Rule(id="welcome-rule", line_style="solid")
+                yield PointerList(self._rows(), id="welcome-list")
+            yield make_hint(msg("tui_welcome_hint"), id="menu-hint")
+
+    def on_mount(self) -> None:
+        options = self.query_one("#welcome-list", PointerList)
+        options.highlighted = 0
+        options.focus()
+
+    def refresh_labels(self) -> None:
+        self.query_one(Wordmark).refresh_signature()
+        self.query_one("#welcome-lead", Static).update(msg("tui_welcome_lead"))
+        self._meta_lines = self._build_meta()
+        meta_box = self.query_one("#welcome-meta-box", Vertical)
+        for child in list(meta_box.children):
+            child.remove()
+        for line in self._meta_lines:
+            meta_box.mount(Static(line, classes="welcome-meta", markup=False))
+        options = self.query_one("#welcome-list", PointerList)
+        cur = options.highlighted or 0
+        options.set_items(self._rows(), (), cur)
+        self.query_one("#menu-hint", Static).update(msg("tui_welcome_hint"))
+        options.focus()
+
+    def action_toggle_lang(self) -> None:
+        if self.busy:
+            return
+        from nyxuri.system.i18n import get_lang, set_lang
+
+        nxt = "en" if get_lang() == "zh" else "zh"
+        set_lang(nxt, persist=True)
+        self.refresh_labels()
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        if self.busy:
+            return
+        idx = event.option_index
+        if 0 <= idx < len(self._ACTIONS):
+            self.busy = True
+            self.on_pick(self._ACTIONS[idx])
+
+    def action_cancel(self) -> None:
+        self.app.exit(CANCEL)
+
+    def action_quit_welcome(self) -> None:
+        self.app.exit(0)
+
+    def action_cursor(self, direction: str) -> None:
+        getattr(self.query_one("#welcome-list", PointerList), f"action_cursor_{direction}")()
+
+
 class MainMenuScreen(Screen):
     """Persistent centered main menu screen without scrollbars or startup disk audit."""
 
@@ -1182,6 +1334,7 @@ class MainMenuScreen(Screen):
     def refresh_labels(self) -> None:
         from nyxuri.system.i18n import get_lang
 
+        self.query_one(Wordmark).refresh_signature()
         options = self.query_one(PointerList)
         lang = get_lang()
         if lang != self._lang:
@@ -1250,6 +1403,10 @@ class NyxuriApp(App):
         self._unmounting = False
 
     def on_mount(self) -> None:
+        from nyxuri.state import store
+        from nyxuri.system.i18n import sync_lang_from_state
+
+        sync_lang_from_state()
         if self._initial_factory is not None:
             self.test_result = None
             self.push_screen(
@@ -1261,12 +1418,60 @@ class NyxuriApp(App):
 
         self.session = Session(app=self)
         self._menu_screen = MainMenuScreen(self._dispatch_menu)
+        self._welcome_screen: Optional[WelcomeScreen] = None
         self.push_screen(self._menu_screen)
         if self.session.pending_upgrade_flag is not None:
             flag = self.session.pending_upgrade_flag
             self.session.pending_upgrade_flag = None
             self._menu_screen.busy = True
             self.run_worker(lambda: self._run_pending_upgrade(flag), thread=True, exit_on_error=False)
+        elif not store.is_onboarded():
+            self._welcome_screen = WelcomeScreen(self._dispatch_welcome)
+            self.push_screen(self._welcome_screen)
+
+    def _dispatch_welcome(self, action: str) -> None:
+        self.run_worker(lambda: self._run_welcome_action(action), thread=True, exit_on_error=False)
+
+    def _run_welcome_action(self, action: str) -> None:
+        from nyxuri.system.env import log_msg
+        from nyxuri.tui.flow import Cancelled, welcome_action
+
+        done = False
+        should_exit = False
+        try:
+            outcome = welcome_action(self.session, action)
+            done = bool(outcome)
+            should_exit = outcome == "exit"
+        except Cancelled:
+            self.call_from_thread(self.exit, CANCEL)
+            return
+        except Exception as exc:
+            log_msg("ERROR", f"TUI welcome action failed: {exc}")
+            if not self._unmounting:
+                try:
+                    self.push_and_wait(
+                        lambda: ConfirmScreen([str(exc)], [msg("tui_choice_confirm")], 0)
+                    )
+                except Exception:
+                    pass
+        finally:
+            try:
+                self.call_from_thread(self._finish_welcome, done, should_exit)
+            except RuntimeError:
+                pass
+
+    def _finish_welcome(self, done: bool, should_exit: bool) -> None:
+        if should_exit:
+            self.exit(0)
+            return
+        if self._welcome_screen is not None:
+            self._welcome_screen.busy = False
+            if done and self._welcome_screen.is_attached:
+                self._welcome_screen.dismiss(True)
+                self._welcome_screen = None
+            else:
+                self._welcome_screen.refresh_labels()
+        self._finish_dispatch()
 
     def _run_pending_upgrade(self, flag: str) -> None:
         from nyxuri.tui.flow import Cancelled, pending_upgrade

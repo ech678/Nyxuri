@@ -63,7 +63,12 @@ def build_master_component_entries(is_update: bool = False, mode: str = "full") 
         entries.append(CheckboxEntry(key="sep_wm", label=msg("master_item_wm_section"), is_separator=True))
         desktop_env = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
         for wm in wm_items:
+            m = manifests.get(wm)
             label = msg("master_item_config", wm)
+            if m is not None and m.support == "community":
+                label = f"{label} ({msg('support_community')})"
+            elif m is not None and m.support == "experimental":
+                label = f"{label} ({msg('support_experimental')})"
             is_running = (wm in desktop_env or desktop_env in wm) if desktop_env else False
             is_inst = probe_installed(wm)
             if is_running:
@@ -79,6 +84,7 @@ def build_master_component_entries(is_update: bool = False, mode: str = "full") 
                 label=label,
                 checked=is_checked,
                 radio_group="wm",
+                note=m.summary() if m is not None else "",
             ))
 
     # 2. Desktop Apps & Components
@@ -86,10 +92,14 @@ def build_master_component_entries(is_update: bool = False, mode: str = "full") 
         entries.append(CheckboxEntry(key="sep_apps", label=msg("master_item_apps_section"), is_separator=True))
         optional_set = set(discover_optional_apps())
         for item in app_items:
+            m = manifests.get(item)
             label = msg("master_item_config", item)
+            if m is not None and m.support == "community":
+                label = f"{label} ({msg('support_community')})"
+            elif m is not None and m.support == "experimental":
+                label = f"{label} ({msg('support_experimental')})"
             checked = True
             if item in optional_set:
-                m = manifests.get(item)
                 if m is not None:
                     # 已装判定用声明包名（仓库包优先，退 AUR；flatpak 另有通道）
                     probe = m.packages_repo[0] if m.packages_repo else (
@@ -98,21 +108,33 @@ def build_master_component_entries(is_update: bool = False, mode: str = "full") 
                     label = f"{label}  {msg('installed') if is_inst else msg('missing')}"
                     if not is_inst:
                         checked = False
-            entries.append(CheckboxEntry(key=f"config_{item}", label=label, checked=checked))
+            entries.append(CheckboxEntry(
+                key=f"config_{item}",
+                label=label,
+                checked=checked,
+                note=m.summary() if m is not None else "",
+            ))
 
     if mode == "full" or is_update:
         # 2. Heavy assets (wallpapers)
         wp_checked = not wallpapers_pack_present()
         wp_status = msg("status_wallpapers_installed") if wallpapers_pack_present() else msg("status_wallpapers_missing")
+        wp_m = manifests.get("wallpapers")
         entries.append(CheckboxEntry(
             key="assets_wallpapers",
             label=msg("master_item_asset", wp_status),
             checked=wp_checked,
+            note=wp_m.summary() if wp_m is not None else "",
         ))
 
     # 3. Behavior: Backup
     entries.append(CheckboxEntry(key="sep_behavior", label=msg("master_item_behavior"), is_separator=True))
-    entries.append(CheckboxEntry(key="behavior_backup", label=msg("master_item_backup"), checked=True))
+    entries.append(CheckboxEntry(
+        key="behavior_backup",
+        label=msg("master_item_backup"),
+        checked=True,
+        note=msg("master_note_backup"),
+    ))
     return entries
 
 

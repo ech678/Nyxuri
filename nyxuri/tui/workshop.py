@@ -60,7 +60,7 @@ def _audit_cell(audit: str) -> Content:
     if audit == "Synced":
         return Content.styled(f"✓ {msg('tui_ws_audit_synced')}", "$nyx-dim")
     if audit == "Ghost":
-        return Content.styled(f"✗ {msg('tui_ws_audit_ghost')}", "$error")
+        return Content.styled(f"! {msg('tui_ws_audit_ghost')}", "$warning")
     return Content.styled(f"! {msg('tui_ws_audit_drifted')}", "$warning")
 
 
@@ -123,6 +123,10 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
             if m.label and m.label != uid:
                 title_bits.append(m.label)
                 search_bits.append(m.label)
+            if m.support == "community":
+                title_bits.append(msg("support_community"))
+            elif m.support == "experimental":
+                title_bits.append(msg("support_experimental"))
             if m.category:
                 title_bits.append(m.category)
                 search_bits.append(m.category)
@@ -132,6 +136,10 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
                 form_count = 0
             if form_count > 1:
                 title_bits.append(msg("tui_ws_detail_forms", form_count))
+            summary = m.summary()
+            if summary:
+                path_bits.append(summary)
+                search_bits.append(summary)
             if m.runtime:
                 path_bits.append(msg("tui_ws_detail_runtime"))
             else:
@@ -292,9 +300,12 @@ class WorkshopScreen(Screen):
 
     def on_mount(self) -> None:
         table = self.query_one("#workshop-table", DataTable)
+        cols = self.size.width if self.size and self.size.width else 100
+        plugin_w = 16 if cols < 88 else W_PLUGIN
+        form_w = 11 if cols < 88 else W_FORM
         table.add_column(msg("tui_ws_col_state"), width=W_STATE, key="state")
-        table.add_column(msg("tui_ws_col_plugin"), width=W_PLUGIN, key="plugin")
-        table.add_column(msg("tui_ws_col_form"), width=W_FORM, key="form")
+        table.add_column(msg("tui_ws_col_plugin"), width=plugin_w, key="plugin")
+        table.add_column(msg("tui_ws_col_form"), width=form_w, key="form")
         table.add_column(msg("tui_ws_col_audit"), width=W_AUDIT, key="audit")
         table.add_column(msg("tui_ws_col_origin"), width=W_ORIGIN, key="origin")
         self._populate_table(self._focus_uid)
@@ -502,12 +513,28 @@ class WorkshopScreen(Screen):
         on = (self.recs.get(uid) or {}).get("state") == "enabled"
         self._dispatch("off" if on else "on", uid)
 
+    @staticmethod
+    def _supports_forms(uid: str) -> bool:
+        from nyxuri.deploy import catalog
+
+        try:
+            m = catalog.load_plugin(uid)
+        except Exception:
+            return False
+        return m.is_deployable and not m.is_runtime and not m.is_hook_only and not m.merge and not m.target
+
     def action_switch(self, verb: str) -> None:
         if self._busy:
             return
         uid = self._selected_uid()
-        if uid:
-            self._dispatch(verb, uid)
+        if not uid:
+            return
+        if verb == "use" and not self._supports_forms(uid):
+            extra_w = self.query_one("#detail-extra", Static)
+            extra_w.update(msg("tui_ws_no_forms", uid))
+            extra_w.display = True
+            return
+        self._dispatch(verb, uid)
 
     def _dispatch(self, verb: str, uid: str) -> None:
         self._focus_uid = uid

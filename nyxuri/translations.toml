@@ -1616,8 +1616,8 @@ zh = "偏离"
 en = "drifted"
 
 [tui_ws_audit_ghost]
-zh = "孤儿"
-en = "ghost"
+zh = "未纳管"
+en = "untracked"
 
 [tui_ws_origin_official]
 zh = "官方"
@@ -1652,8 +1652,8 @@ zh = "存在本地改动（更新保留）"
 en = "local edits present (kept on update)"
 
 [tui_ws_detail_ghost]
-zh = "目录存在未登记（启用可收编）"
-en = "untracked live dir (enable to adopt)"
+zh = "已有本地目录（按 o 启用即可纳入管理）"
+en = "existing local dir (press o to adopt)"
 
 [tui_bind_back]
 zh = "返回"
@@ -1724,8 +1724,8 @@ zh = "ctrl+c 中止"
 en = "ctrl+c abort"
 
 [tui_workshop_hint]
-zh = "↑↓ 选择 · ←→ 标签 · o 启用 · f 停用 · u 形态 · d 详情 · / 筛选 · r 刷新 · esc"
-en = "↑↓ · ←→ tab · o on · f off · u form · d info · / filter · r refresh · esc"
+zh = "↑↓ 选择 · ←→ 标签 · ⏎ 开关 · o 启用 · f 停用 · u 形态 · d 详情 · / 筛选 · r 刷新 · esc"
+en = "↑↓ · ←→ tab · ⏎ toggle · o on · f off · u form · d info · / filter · r refresh · esc"
 
 [tui_task_running_hint]
 zh = "执行中… ctrl+c 中止"
@@ -1752,8 +1752,8 @@ zh = "槽位"
 en = "Slots"
 
 [tui_forms_hint]
-zh = "↑↓ 选择 · tab 切栏 · ⏎ 应用 · s 另存 · e 编辑 · x 删除 · / 筛选 · esc"
-en = "↑↓ · tab pane · ⏎ apply · s save · e edit · x del · / filter · esc"
+zh = "↑↓ · ←→/tab 切栏 · ⏎ 应用/展开 · s 另存 · e 编辑 · x 删除 · esc"
+en = "↑↓ · ←→/tab pane · ⏎ apply/open · s save · e edit · x del · esc"
 
 [tui_forms_meta_files]
 zh = "{0} · {1} 文件"
@@ -2070,10 +2070,6 @@ en = "Upgrade everything"
 [tui_pkg_search_prompt]
 zh = "搜什么"
 en = "Search for"
-
-[tui_pkg_filter_prompt]
-zh = "按名字过滤（留空列全部）"
-en = "Filter by name (empty lists all)"
 
 [tui_pkg_search_step]
 zh = "搜索 {0}"
@@ -2484,8 +2480,8 @@ zh = "部署未完全成功"
 en = "Installation incomplete"
 
 [tui_summary_next_hint]
-zh = "启动桌面 niri-session · 速查 nyxhelp · 诊断 nyxuri doctor"
-en = "Start niri-session · Manual nyxhelp · Check nyxuri doctor"
+zh = "启动桌面 {0} · 速查 nyxhelp · 诊断 nyxuri doctor"
+en = "Start {0} · Manual nyxhelp · Check nyxuri doctor"
 
 [tui_snapshot_pick]
 zh = "选择一个快照"
@@ -2530,3 +2526,219 @@ en = "Apply update"
 [tui_remove_confirm]
 zh = "移除第三方插件 {0}？（会先停用；非纯净 git 目录会备份到 trash）"
 en = "Remove third-party plugin {0}? (Disables first; non-pristine dirs are backed up)"
+
+[support_community]
+zh = "社区玩具"
+en = "community toy"
+
+[support_experimental]
+zh = "实验"
+en = "experimental"
+
+[master_note_backup]
+zh = "写入前自动给当前 ~/.config 留一份快照"
+en = "Saves a snapshot of your current ~/.config before writing"
+
+[tui_sig_fresh]
+zh = "尚未部署"
+en = "not set up yet"
+
+[tui_sig_enabled]
+zh = "{0} 启用"
+en = "{0} on"
+
+[tui_check_mixed_hint]
+zh = "space 勾选 · ◈ 单选 · a 全选 · n 清空 · ⏎ 继续 · esc 返回"
+en = "space toggle · ◈ single · a all · n none · ⏎ next · esc back"
+
+[tui_welcome_lead]
+zh = "初次见面，先选个起点"
+en = "First time here — pick how to start"
+
+[tui_welcome_express]
+zh = "一键推荐安装（Niri + Noctalia 完整桌面）"
+en = "Express setup (Niri + Noctalia full desktop)"
+
+[tui_welcome_custom]
+zh = "自定义选择组件…"
+en = "Choose components manually…"
+
+[tui_welcome_skip]
+zh = "跳过，直接进入控制台"
+en = "Skip to control panel"
+
+[tui_welcome_hint]
+zh = "↑↓ 选择 · ⏎ 确认 · l 切语言 (中文/EN) · q 退出"
+en = "↑↓ select · ⏎ confirm · l language (EN/中文) · q quit"
+
+[tui_welcome_env_arch]
+zh = "系统：Arch Linux · AUR 助手 {0}"
+en = "System: Arch Linux · AUR helper {0}"
+
+[tui_welcome_env_nonarch]
+zh = "系统：非 Arch（仅可部署配置，跳过装包）"
+en = "System: non-Arch (configs only; packages skipped)"
+
+[tui_welcome_aur_auto]
+zh = "未安装（部署时自动装 paru）"
+en = "none (will install paru)"
+
+[tui_welcome_existing]
+zh = "已有配置：{0}（安装前自动快照并保留 __custom__）"
+en = "Existing configs: {0} (auto-snapshot + __custom__ kept)"
+
+[tui_welcome_clean]
+zh = "环境：未检测到既有桌面配置，可放心安装"
+en = "Environment: clean ~/.config, ready for setup"
+
+[tui_welcome_done_title]
+zh = "准备就绪"
+en = "All set"
+
+[tui_welcome_done_body]
+zh = "桌面配置已落地。接下来去启动桌面，或进控制台微调："
+en = "Desktop configs are in place. Launch your session or open the panel:"
+
+[tui_welcome_go_panel]
+zh = "进入控制台"
+en = "Open control panel"
+
+[tui_welcome_exit]
+zh = "退出去启动桌面"
+en = "Exit to launch desktop"
+
+[tui_install_body]
+zh = "「全部」会补齐依赖与插件软件；「只部署配置」只写配置文件，跳过装包。"
+en = "'Everything' installs packages too; 'Configs only' writes dotfiles without running pacman."
+
+[tui_preflight_aur]
+zh = "AUR 助手：将从官方源引导安装 paru"
+en = "AUR helper: will bootstrap paru from official repos"
+
+[tui_preflight_mpvpaper]
+zh = "检测到旧版 mpvpaper ({0})，是否一并升级 mpvpaper-git 修复内存泄漏？"
+en = "mpvpaper {0} has a known memory leak — upgrade to mpvpaper-git too?"
+
+[tui_preflight_mpvpaper_yes]
+zh = "一并升级 mpvpaper-git"
+en = "Include mpvpaper-git upgrade"
+
+[tui_preflight_skip_pkg]
+zh = "仅写配置：本次跳过系统与插件装包"
+en = "Configs only: skipping all package installs"
+
+[tui_menu_third_party]
+zh = "第三方插件…"
+en = "Third-party plugins…"
+
+[tui_menu_look]
+zh = "外观与外壳…"
+en = "Look & shell…"
+
+[tui_menu_software]
+zh = "软件与依赖…"
+en = "Software & deps…"
+
+[tui_menu_upkeep]
+zh = "维护与快照…"
+en = "Upkeep & snapshots…"
+
+[tui_menu_checks]
+zh = "诊断与报告…"
+en = "Checks & report…"
+
+[tui_menu_install_repair]
+zh = "补装 / 重部署"
+en = "Reinstall / repair"
+
+[tui_shell_body]
+zh = "Noctalia 为主力桌面外壳；Nyxuri Shell 为自研实验预览，界面与功能仍在快速变动。"
+en = "Noctalia is the stable default shell; Nyxuri Shell is an early experimental prototype."
+
+[tui_update_system_title]
+zh = "系统包管理更新"
+en = "System package update"
+
+[tui_update_system_avail]
+zh = "检测到新版本：{0} → {1}。请使用 pacman 更新：sudo pacman -Syu nyxuri-git"
+en = "Update available: {0} → {1}. Run: sudo pacman -Syu nyxuri-git"
+
+[tui_update_system_none]
+zh = "当前为系统包模式（{0}），由 pacman 管理更新。"
+en = "System package mode ({0}): updates are managed by pacman."
+
+[tui_update_preview_head]
+zh = "上游有新版本：{0} → {1}（{2} 个提交）"
+en = "Upstream update: {0} → {1} ({2} commit(s))"
+
+[tui_update_affected]
+zh = "影响已启用插件：{0}"
+en = "Affects enabled plugins: {0}"
+
+[tui_update_unaffected]
+zh = "未改动当前已启用的插件蓝图"
+en = "No changes to your currently enabled plugin blueprints"
+
+[tui_update_dirty_repo]
+zh = "本地开发仓库存在未提交改动，已阻止自动拉取（请先处理工作区）。"
+en = "Local repo has uncommitted changes; pull skipped."
+
+[tui_update_dirty_cache]
+zh = "注意：本地缓存存在未提交修改，拉取将重置这些改动。"
+en = "Note: local cache has uncommitted edits that pulling will reset."
+
+[tui_update_confirm_body]
+zh = "拉取以上更新并切换到新版本继续？"
+en = "Pull these updates and continue on the new version?"
+
+[tui_upgrade_body_changed]
+zh = "代码已更新，共有 {0} 个已启用插件的模板与本地存在差异。"
+en = "Code updated. {0} enabled plugin(s) differ from the new templates."
+
+[tui_upgrade_body_clean]
+zh = "代码已更新，已启用插件模板与本地完全一致。"
+en = "Code updated. All enabled plugin templates match local files."
+
+[tui_upgrade_apply_opt]
+zh = "同步有更新的插件…"
+en = "Sync updated plugins…"
+
+[tui_upgrade_diff_opt]
+zh = "查看彩色差异（仅已启用插件）"
+en = "View colored diff (enabled plugins)"
+
+[tui_upgrade_skip_opt]
+zh = "暂不同步，回到控制台"
+en = "Skip for now"
+
+[tui_upgrade_group_changed]
+zh = "── 已启用 · 模板有差异 ──"
+en = "── Enabled · Changed ──"
+
+[tui_upgrade_group_other]
+zh = "── 其他可用插件 ──"
+en = "── Other plugins ──"
+
+[tui_upgrade_tag_drifted]
+zh = "[已启用·含本地改动]"
+en = "[enabled·local edits kept]"
+
+[tui_upgrade_tag_updated]
+zh = "[已启用·模板有更新]"
+en = "[enabled·updated]"
+
+[tui_upgrade_new_deps]
+zh = "本次更新引入新核心依赖：{0}（确认后一并安装）"
+en = "New core dependencies: {0} (installed together)"
+
+[tui_upgrade_select_title]
+zh = "选择要同步的插件"
+en = "Select plugins to sync"
+
+[tui_ws_no_forms]
+zh = "{0} 没有可切换的形态轴"
+en = "{0} has no switchable form axes"
+
+[tui_forms_explain]
+zh = "形态 = 整套风格；槽位 = 局部热插拔"
+en = "Form = full preset · Slot = partial hot-swap"

@@ -83,8 +83,15 @@ class Session:
             raise Cancelled
         return answer
 
-    def choose(self, title: str, labels: List[str], focus: int = 0) -> Optional[int]:
-        return self.ask(lambda: ChooseScreen(title, [(label, None) for label in labels], focus))
+    def choose(
+        self,
+        title: str,
+        labels: List[str],
+        focus: int = 0,
+        *,
+        body: Sequence[str] = (),
+    ) -> Optional[int]:
+        return self.ask(lambda: ChooseScreen(title, [(label, None) for label in labels], focus, body=body))
 
     def confirm(
         self,
@@ -832,12 +839,136 @@ def _run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
 
 # --- Setup ----------------------------------------------------------------------
 
-def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[tuple[dict, bool]]:
+def _build_preflight_context(
+    selection: dict,
+    *,
+    is_update: bool,
+    mode: str,
+) -> dict:
+    """Compute all package/AUR/mpvpaper/sudo requirements upfront before TaskScreen."""
+    from nyxuri.deploy import catalog, engine
+    from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm
+    from nyxuri.system.pkg import (
+        aur_helper_usable,
+        get_missing_deps,
+        probe_mpvpaper_leak,
+    )
+    from nyxuri.ui.workflows import _configs_need_root
+
+    chosen_configs = list(selection.get("configs") or [])
+    do_wallpapers = bool(selection.get("wallpapers"))
+
+    selected_wms = [c for c in chosen_configs if c in COMPOSITORS]
+    if len(selected_wms) > 1:
+        preferred = detect_preferred_wm()
+        chosen_wm = preferred if preferred in selected_wms else selected_wms[0]
+        chosen_configs = [c for c in chosen_configs if c not in COMPOSITORS or c == chosen_wm]
+        selection["configs"] = chosen_configs
+
+    skip_packages = mode == "config"
+    missing_core: List[str] = []
+    plugin_missing: List[str] = []
+    needs_aur = False
+    mpv_leak_ver: Optional[str] = None
+
+    if not skip_packages:
+        if mode == "full" and not is_update:
+            missing_core = get_missing_deps()
+            if "mpvpaper" in missing_core:
+                needs_aur = True
+            mpv_leak_ver = probe_mpvpaper_leak()
+        known = set(catalog.plugin_ids())
+        check_uids = [u for u in chosen_configs if u in known]
+        if "theme" in known and "theme" not in check_uids:
+            check_uids.append("theme")
+        if do_wallpapers and "wallpapers" in known and "wallpapers" not in check_uids:
+            check_uids.append("wallpapers")
+        for uid in check_uids:
+            try:
+                m = catalog.load_plugin(uid)
+                miss = engine.missing_packages(m)
+                if miss:
+                    plugin_missing.extend(miss)
+                    if any(p in m.packages_aur for p in miss):
+                        needs_aur = True
+            except Exception:
+                continue
+
+    need_aur_bootstrap = bool(needs_aur and not aur_helper_usable())
+    needs_sudo = (
+        (not skip_packages and (bool(missing_core) or bool(plugin_missing) or need_aur_bootstrap or mode == "full" and not is_update))
+        or _configs_need_root(chosen_configs)
+    )
+    return {
+        "selection": selection,
+        "skip_packages": skip_packages,
+        "missing_core": missing_core,
+        "plugin_missing": list(dict.fromkeys(plugin_missing)),
+        "need_aur_bootstrap": need_aur_bootstrap,
+        "mpv_leak_ver": mpv_leak_ver,
+        "needs_sudo": needs_sudo,
+    }
+
+
+def _confirm_preflight(s: Session, info: dict, *, is_update: bool, mode: str) -> Optional[dict]:
+    selection = info["selection"]
+    chosen_configs = selection["configs"]
+    do_wallpapers = selection["wallpapers"]
+    preview = ", ".join(chosen_configs[:4]) + ("…" if len(chosen_configs) > 4 else "")
+
+    ctx = [msg("tui_preflight_title")]
+    if chosen_configs:
+        ctx.append(msg("tui_preflight_configs", len(chosen_configs), preview))
+    if do_wallpapers:
+        ctx.append(msg("tui_preflight_wallpapers"))
+    if info["skip_packages"]:
+        ctx.append(msg("tui_preflight_skip_pkg"))
+    elif mode == "full" and not is_update:
+        ctx.append(msg("tui_preflight_deps"))
+    if info["plugin_missing"]:
+        pkgs_preview = ", ".join(info["plugin_missing"][:5]) + ("…" if len(info["plugin_missing"]) > 5 else "")
+        ctx.append(msg("tui_on_packages", pkgs_preview))
+    if info["need_aur_bootstrap"]:
+        ctx.append(msg("tui_preflight_aur"))
+    if selection["backup"]:
+        ctx.append(msg("tui_preflight_backup"))
+    if info["needs_sudo"]:
+        ctx.append(msg("tui_preflight_sudo"))
+
+    if s.confirm(
+        [msg("tui_preflight_body")],
+        [msg("tui_preflight_start"), msg("tui_choice_cancel")],
+        default=0,
+        context=ctx,
+    ) != 0:
+        return None
+
+    upgrade_mpvpaper = False
+    if info["mpv_leak_ver"]:
+        choice = s.confirm(
+            [msg("tui_preflight_mpvpaper", info["mpv_leak_ver"])],
+            [msg("tui_preflight_mpvpaper_yes"), msg("tui_choice_no")],
+            default=1,
+        )
+        if choice is None:
+            return None
+        upgrade_mpvpaper = choice == 0
+
+    if info["needs_sudo"] and not s.backend.ensure_sudo():
+        return None
+
+    return {
+        "selection": selection,
+        "skip_packages": info["skip_packages"],
+        "auto_aur": True if info["need_aur_bootstrap"] else None,
+        "upgrade_mpvpaper": upgrade_mpvpaper,
+    }
+
+
+def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[dict]:
     """Run checklist + structured preflight confirmation + upfront sudo before TaskScreen."""
     from nyxuri.system.ask import CheckboxList
-    from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm
     from nyxuri.ui.menus import build_master_component_entries, parse_master_selection
-    from nyxuri.ui.workflows import _configs_need_root
 
     entries = s.loading(
         msg("tui_loading_components"),
@@ -851,49 +982,135 @@ def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[
     if not chosen_keys:
         return None
     selection = parse_master_selection(chosen_keys)
-    chosen_configs = selection["configs"]
-    do_wallpapers = selection["wallpapers"]
-    if not chosen_configs and not do_wallpapers:
+    if not selection["configs"] and not selection["wallpapers"]:
         return None
 
-    selected_wms = [c for c in chosen_configs if c in COMPOSITORS]
-    if len(selected_wms) > 1:
-        preferred = detect_preferred_wm()
-        chosen_wm = preferred if preferred in selected_wms else selected_wms[0]
-        chosen_configs = [c for c in chosen_configs if c not in COMPOSITORS or c == chosen_wm]
-        selection["configs"] = chosen_configs
+    info = s.loading(
+        msg("tui_loading_components"),
+        lambda: _build_preflight_context(selection, is_update=is_update, mode=mode),
+    )
+    return _confirm_preflight(s, info, is_update=is_update, mode=mode)
 
-    needs_sudo = (mode == "full" and not is_update) or _configs_need_root(chosen_configs)
-    preview = ", ".join(chosen_configs[:4]) + ("…" if len(chosen_configs) > 4 else "")
-    ctx = [msg("tui_preflight_title")]
-    if chosen_configs:
-        ctx.append(msg("tui_preflight_configs", len(chosen_configs), preview))
-    if do_wallpapers:
-        ctx.append(msg("tui_preflight_wallpapers"))
-    if mode == "full" and not is_update:
-        ctx.append(msg("tui_preflight_deps"))
-    if selection["backup"]:
-        ctx.append(msg("tui_preflight_backup"))
-    if needs_sudo:
-        ctx.append(msg("tui_preflight_sudo"))
 
-    if s.confirm(
-        [msg("tui_preflight_body")],
-        [msg("tui_preflight_start"), msg("tui_choice_cancel")],
-        default=0,
-        context=ctx,
-    ) != 0:
-        return None
-    if needs_sudo and not s.backend.ensure_sudo():
-        return None
-    return selection, needs_sudo
+def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
+    from nyxuri.ui.workflows import install_configs_workflow
+
+    def _work(task: TaskScreen):
+        kwargs = {
+            "selection": plan["selection"],
+            "reporter": _TaskReporter(task),
+        }
+        if plan.get("skip_packages"):
+            kwargs["skip_packages"] = True
+        if plan.get("auto_aur") is not None:
+            kwargs["auto_aur"] = plan["auto_aur"]
+        if plan.get("upgrade_mpvpaper"):
+            kwargs["upgrade_mpvpaper"] = True
+        ok = s._run_in_task(
+            task,
+            install_configs_workflow,
+            mode,
+            **kwargs,
+        )
+        task.has_summary = True
+        task.hold_open = True
+        return ok
+
+    res = s.run_task(msg("tui_install_title"), _work, hold_on_output=True)
+    s.invalidate_workshop()
+    return is_ok(res)
+
+
+def _express_selection() -> dict:
+    from nyxuri.system.compositors import get_main_wm
+    from nyxuri.ui.menus import build_master_component_entries, parse_master_selection
+
+    entries = build_master_component_entries(is_update=False, mode="full")
+    main_wm = f"config_{get_main_wm()}"
+    has_main_wm = any(e.key == main_wm for e in entries)
+    chosen_keys: List[str] = []
+    for e in entries:
+        if e.is_separator:
+            continue
+        if e.radio_group == "wm" and has_main_wm:
+            if e.key == main_wm:
+                chosen_keys.append(e.key)
+            continue
+        if e.checked:
+            chosen_keys.append(e.key)
+    return parse_master_selection(chosen_keys)
+
+
+def welcome_probe_lines() -> List[str]:
+    """Fast local environment summary for WelcomeScreen (zero pacman -Qq)."""
+    import shutil
+    from nyxuri.system.compositors import COMPOSITORS
+    from nyxuri.system.env import get_env
+    from nyxuri.system.pkg import aur_helper
+
+    lines: List[str] = []
+    if shutil.which("pacman"):
+        helper = aur_helper() or msg("tui_welcome_aur_auto")
+        lines.append(msg("tui_welcome_env_arch", helper))
+    else:
+        lines.append(msg("tui_welcome_env_nonarch"))
+
+    conf = get_env().config_dir
+    probe_names = sorted(set(COMPOSITORS.keys()) | {"kitty", "fish", "noctalia"})
+    existing = [name for name in probe_names if (conf / name).exists()]
+    if existing:
+        preview = ", ".join(existing[:4]) + ("…" if len(existing) > 4 else "")
+        lines.append(msg("tui_welcome_existing", preview))
+    else:
+        lines.append(msg("tui_welcome_clean"))
+    return lines
+
+
+def welcome_action(s: Session, action: str):
+    """Handle WelcomeScreen choice ('express' / 'custom' / 'skip')."""
+    from nyxuri.state import store
+
+    if action == "skip":
+        store.mark_onboarded()
+        return True
+
+    if action == "express":
+        import shutil
+        mode = "full" if shutil.which("pacman") else "config"
+        plan = s.loading(
+            msg("tui_loading_components"),
+            lambda: _build_preflight_context(_express_selection(), is_update=False, mode=mode),
+        )
+        confirmed = _confirm_preflight(s, plan, is_update=False, mode=mode)
+        if confirmed is None:
+            return False
+        ok = _run_install_with_plan(s, mode, confirmed)
+    else:
+        install(s)
+        ok = store.is_onboarded()
+
+    if not store.is_onboarded():
+        return False
+
+    after = s.choose(
+        msg("tui_welcome_done_title"),
+        [msg("tui_welcome_exit"), msg("tui_welcome_go_panel")],
+        body=[msg("tui_welcome_done_body")],
+    )
+    if after == 0:
+        return "exit"
+    return True
 
 
 def install(s: Session) -> None:
     import shutil
     from nyxuri.ui.workflows import install_configs_workflow
 
-    index = s.choose(msg("tui_install_title"), [msg("tui_install_full"), msg("tui_install_config")])
+    index = s.choose(
+        msg("tui_install_title"),
+        [msg("tui_install_full"), msg("tui_install_config")],
+        body=[msg("tui_install_body")],
+    )
     if index is None:
         return
     mode = ("full", "config")[index]
@@ -914,25 +1131,10 @@ def install(s: Session) -> None:
         s.run_task(msg("tui_install_title"), _unsupported, hold_on_output=True)
         return
 
-    pre = _preflight_selection(s, is_update=False, mode=mode)
-    if pre is None:
+    plan = _preflight_selection(s, is_update=False, mode=mode)
+    if plan is None:
         return
-    selection, _ = pre
-
-    def _work(task: TaskScreen):
-        ok = s._run_in_task(
-            task,
-            install_configs_workflow,
-            mode,
-            selection=selection,
-            reporter=_TaskReporter(task),
-        )
-        task.has_summary = True
-        task.hold_open = True
-        return ok
-
-    s.run_task(msg("tui_install_title"), _work, hold_on_output=True)
-    s.invalidate_workshop()
+    _run_install_with_plan(s, mode, plan)
 
 
 def _head_rev(repo_dir) -> str:
@@ -946,12 +1148,166 @@ def _head_rev(repo_dir) -> str:
     return head.stdout.strip() if head.returncode == 0 else ""
 
 
+def _git_out(repo_dir, args: List[str], timeout: int = 15) -> tuple[int, str]:
+    env = {**os.environ, "LC_ALL": "C"}
+    try:
+        res = subprocess.run(
+            ["git", *args],
+            cwd=repo_dir,
+            capture_output=True,
+            text=True,
+            check=False,
+            env=env,
+            timeout=timeout,
+        )
+        return res.returncode, res.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return 1, str(exc)
+
+
+def _probe_self_update(env) -> dict:
+    """Inspect upstream update state before pulling anything."""
+    import shutil
+    from nyxuri.state import store
+
+    if env.run_mode == "system":
+        cur = env.version
+        latest = ""
+        if shutil.which("pacman"):
+            res = subprocess.run(
+                ["pacman", "-Qu", "nyxuri-git"],
+                capture_output=True,
+                text=True,
+                check=False,
+                env={**os.environ, "LC_ALL": "C"},
+                timeout=10,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                latest = res.stdout.strip().splitlines()[0]
+        return {"mode": "system", "current": cur, "latest": latest}
+
+    if not shutil.which("git") or not (env.repo_dir / ".git").is_dir():
+        return {"mode": env.run_mode, "ok": False, "error": msg("git_required")}
+
+    _, dirty_out = _git_out(env.repo_dir, ["status", "--porcelain"])
+    dirty = bool(dirty_out)
+    _, cur_sha = _git_out(env.repo_dir, ["rev-parse", "--short", "HEAD"])
+
+    rc_up, _ = _git_out(env.repo_dir, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"])
+    remote_ref = "@{u}" if rc_up == 0 else "origin/main"
+    if rc_up == 0:
+        rc_fetch, fetch_err = _git_out(
+            env.repo_dir,
+            ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15", "fetch", "--quiet"],
+            timeout=30,
+        )
+    else:
+        rc_fetch, fetch_err = _git_out(
+            env.repo_dir,
+            ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15", "fetch", "--quiet", "--depth", "1", "origin", "main"],
+            timeout=30,
+        )
+    if rc_fetch != 0:
+        return {"mode": env.run_mode, "ok": False, "error": fetch_err or msg("updating_failed")}
+
+    _, new_sha = _git_out(env.repo_dir, ["rev-parse", "--short", remote_ref])
+    _, cnt_raw = _git_out(env.repo_dir, ["rev-list", "--count", f"HEAD..{remote_ref}"])
+    total = int(cnt_raw) if cnt_raw.isdigit() else 0
+    _, log_raw = _git_out(env.repo_dir, ["log", "--oneline", "-n", "10", f"HEAD..{remote_ref}"])
+    commits = [l for l in log_raw.splitlines() if l.strip()]
+    _, diff_files_raw = _git_out(env.repo_dir, ["diff", "--name-only", f"HEAD..{remote_ref}"])
+    enabled = {u for u, r in store.all_plugins().items() if r.get("state") == "enabled"}
+    affected = sorted({
+        parts[1]
+        for line in diff_files_raw.splitlines()
+        for parts in (line.strip().split("/"),)
+        if len(parts) >= 2 and parts[0] == "plugins" and parts[1] in enabled
+    })
+    return {
+        "mode": env.run_mode,
+        "ok": True,
+        "dirty": dirty,
+        "cur_sha": cur_sha or env.version,
+        "new_sha": new_sha or "HEAD",
+        "total": total,
+        "commits": commits,
+        "affected": affected,
+        "up_to_date": total == 0,
+    }
+
+
 def self_update(s: Session) -> None:
     from nyxuri.system.env import get_env
     from nyxuri.system.net import safe_git_pull
 
     env = get_env()
     did_reexec = [False]
+
+    if s.app is not None:
+        info = s.loading(msg("tui_loading_update"), lambda: _probe_self_update(env))
+        if info.get("mode") == "system":
+            def _sys_info(task: TaskScreen):
+                task.post_step_start("upd-sys", msg("tui_update_system_title"))
+                if info.get("latest"):
+                    task.post_step_finish("upd-sys", "warn", msg("tui_update_system_avail", info["current"], info["latest"]))
+                else:
+                    task.post_step_finish("upd-sys", "skip", msg("tui_update_system_none", info["current"]))
+                task.has_summary = True
+                task.hold_open = True
+                return True
+
+            s.run_task(msg("tui_step_self_update"), _sys_info, hold_on_output=True)
+            return
+
+        if not info.get("ok"):
+            def _probe_err(task: TaskScreen):
+                task.post_step_start("upd-err", msg("tui_step_self_update"))
+                task.post_step_finish("upd-err", "fail", info.get("error") or msg("updating_failed"))
+                task.has_summary = True
+                task.hold_open = True
+                return False
+
+            s.run_task(msg("tui_step_self_update"), _probe_err, hold_on_output=True)
+            return
+
+        if info.get("up_to_date"):
+            def _uptodate(task: TaskScreen):
+                task.post_step_start("upd-ok", msg("tui_step_self_update"), tag=info.get("cur_sha", ""))
+                task.post_step_finish("upd-ok", "skip", msg("tui_self_update_uptodate"))
+                task.has_summary = True
+                task.hold_open = True
+                return True
+
+            s.run_task(msg("tui_step_self_update"), _uptodate, hold_on_output=True)
+            return
+
+        ctx = [msg("tui_update_preview_head", info["cur_sha"], info["new_sha"], info["total"])]
+        if info["affected"]:
+            ctx.append(msg("tui_update_affected", ", ".join(info["affected"])))
+        else:
+            ctx.append(msg("tui_update_unaffected"))
+        if info["dirty"]:
+            if info["mode"] == "repo":
+                def _dirty_repo(task: TaskScreen):
+                    task.post_step_start("upd-dirty", msg("tui_step_self_update"))
+                    task.post_step_finish("upd-dirty", "warn", msg("tui_update_dirty_repo"))
+                    task.has_summary = True
+                    task.hold_open = True
+                    return True
+
+                s.run_task(msg("tui_step_self_update"), _dirty_repo, hold_on_output=True)
+                return
+            ctx.append(msg("tui_update_dirty_cache"))
+        for c in info["commits"]:
+            ctx.append(f"  {c}")
+
+        if s.confirm(
+            [msg("tui_update_confirm_body")],
+            [msg("tui_choice_apply"), msg("tui_choice_cancel")],
+            default=0,
+            context=ctx,
+        ) != 0:
+            return
 
     def _work(task: TaskScreen):
         from nyxuri.system.env import check_path_occlusion
@@ -987,26 +1343,62 @@ def _resnap_head(env) -> None:
         update_state(last_update_head=rev)
 
 
-def _show_upgrade_diffs(s: Session) -> None:
-    from nyxuri.deploy import config_item_dest, config_item_src, discover_config_items
+def _filtered_plugin_diff(uid: str) -> List[str]:
+    """Diff template vs live dir excluding __custom__ and manifest preserve paths."""
+    from nyxuri.deploy import catalog, config_item_dest, config_item_src
 
-    def _collect():
-        diffs = []
-        for it in discover_config_items():
-            src = config_item_src(it)
-            dest = config_item_dest(it)
-            if src.exists() and dest.exists():
-                res = subprocess.run(
-                    ["diff", "-urN", str(dest), str(src)],
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                if res.stdout.strip():
-                    diffs.append((it, res.stdout.splitlines()))
-        return diffs
+    src = config_item_src(uid)
+    dest = config_item_dest(uid)
+    if not src.exists() or not dest.exists():
+        return []
+    excludes = ["-x", "*__custom__*", "-x", "manifest.toml", "-x", "hooks", "-x", "__forms__"]
+    try:
+        m = catalog.load_plugin(uid)
+        for p in m.preserve:
+            excludes.extend(["-x", os.path.basename(p.rstrip("/"))])
+    except Exception:
+        pass
+    res = subprocess.run(
+        ["diff", "-urN", *excludes, str(dest), str(src)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return [line for line in res.stdout.splitlines() if not line.startswith("Only in " + str(dest))]
 
-    diffs = s.loading(msg("tui_loading_update"), _collect)
+
+def _collect_upgrade_state() -> dict:
+    from nyxuri.deploy import discover_config_items, engine
+    from nyxuri.state import store
+    from nyxuri.system.pkg import get_missing_deps
+
+    recs = store.all_plugins()
+    enabled = [u for u, r in recs.items() if r.get("state") == "enabled"]
+    all_items = discover_config_items()
+    candidates = [u for u in all_items if u in enabled] if enabled else list(all_items)
+    try:
+        audit = engine.audit_plugins()
+    except Exception:
+        audit = {}
+
+    diffs = []
+    for uid in candidates:
+        lines = _filtered_plugin_diff(uid)
+        if lines:
+            diffs.append((uid, lines, audit.get(uid) == "Drifted"))
+
+    return {
+        "enabled": enabled,
+        "all_items": all_items,
+        "diffs": diffs,
+        "audit": audit,
+        "missing_deps": get_missing_deps(),
+    }
+
+
+def _show_upgrade_diffs(s: Session, precomputed: Optional[dict] = None) -> None:
+    data = precomputed if precomputed is not None else s.loading(msg("tui_loading_update"), _collect_upgrade_state)
+    diffs = data["diffs"]
 
     def _work(task: TaskScreen):
         if not diffs:
@@ -1014,11 +1406,11 @@ def _show_upgrade_diffs(s: Session) -> None:
             task.post_step_finish("diff", "skip", msg("tui_upgrade_no_diff"))
         else:
             task.post_phase(msg("tui_upgrade_diff_title"))
-            for item, lines in diffs:
+            for item, lines, _ in diffs:
                 key = f"diff:{item}"
                 task.post_step_start(key, item)
                 for line in lines:
-                    task.post_step_line(key, line)
+                    task.post_step_line(key, line, dim=False)
                 task.post_step_finish(key, "warn", f"{len(lines)} lines")
         task.has_summary = True
         task.hold_open = True
@@ -1027,7 +1419,67 @@ def _show_upgrade_diffs(s: Session) -> None:
     s.run_task(msg("tui_upgrade_diff_title"), _work, hold_on_output=True)
 
 
+def _select_upgrade_plugins(s: Session, data: dict) -> Optional[dict]:
+    from nyxuri.system.ask import CheckboxEntry, CheckboxList
+    from nyxuri.ui.menus import parse_master_selection
+
+    changed_ids = [uid for uid, _, _ in data["diffs"]]
+    changed_set = set(changed_ids)
+    enabled_set = set(data["enabled"])
+    audit = data["audit"]
+
+    entries: List[CheckboxEntry] = []
+    if changed_ids:
+        entries.append(CheckboxEntry("sep_changed", msg("tui_upgrade_group_changed"), is_separator=True))
+        for uid in changed_ids:
+            tag = msg("tui_upgrade_tag_drifted") if audit.get(uid) == "Drifted" else msg("tui_upgrade_tag_updated")
+            entries.append(CheckboxEntry(f"config_{uid}", f"{uid}  {tag}", checked=True))
+
+    others = [u for u in data["all_items"] if u not in changed_set]
+    if others:
+        entries.append(CheckboxEntry("sep_other", msg("tui_upgrade_group_other"), is_separator=True))
+        for uid in others:
+            checked = uid in enabled_set and not changed_ids
+            entries.append(CheckboxEntry(f"config_{uid}", uid, checked=checked))
+
+    entries.append(CheckboxEntry("sep_opt", msg("master_item_behavior"), is_separator=True))
+    entries.append(CheckboxEntry("behavior_backup", msg("master_item_backup"), checked=True))
+
+    chk = CheckboxList("tui_upgrade_select_title", entries, hint_key="selective_hint")
+    chosen = s.backend.checklist(chk, False)
+    if s.backend.cancelled:
+        s.backend.cancelled = False
+        raise Cancelled
+    if not chosen:
+        return None
+    sel = parse_master_selection(chosen)
+    if not sel["configs"]:
+        return None
+
+    missing_deps = data["missing_deps"]
+    ctx = [msg("tui_preflight_title")]
+    preview = ", ".join(sel["configs"][:4]) + ("…" if len(sel["configs"]) > 4 else "")
+    ctx.append(msg("tui_preflight_configs", len(sel["configs"]), preview))
+    if sel["backup"]:
+        ctx.append(msg("tui_preflight_backup"))
+    if missing_deps:
+        ctx.append(msg("tui_upgrade_new_deps", ", ".join(missing_deps)))
+        ctx.append(msg("tui_preflight_sudo"))
+
+    if s.confirm(
+        [msg("tui_preflight_body")],
+        [msg("tui_preflight_start"), msg("tui_choice_cancel")],
+        default=0,
+        context=ctx,
+    ) != 0:
+        return None
+    if missing_deps and not s.backend.ensure_sudo():
+        return None
+    return sel
+
+
 def pending_upgrade(s: Session, flag: str) -> None:
+    from nyxuri.system.pkg import install_selected_deps
     from nyxuri.ui.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
     if flag in ("--force", "--deploy", "--no-deploy") or s.app is None:
@@ -1042,20 +1494,28 @@ def pending_upgrade(s: Session, flag: str) -> None:
         s.invalidate_workshop()
         return
 
+    data = s.loading(msg("tui_loading_update"), _collect_upgrade_state)
+    changed_count = len(data["diffs"])
+    body = [
+        msg("tui_upgrade_body_changed", changed_count)
+        if changed_count
+        else msg("tui_upgrade_body_clean")
+    ]
     while True:
         choice = s.choose(
             msg("tui_upgrade_ask_title"),
-            [msg("overwrite_opt1"), msg("overwrite_opt2"), msg("overwrite_opt3")],
+            [msg("tui_upgrade_apply_opt"), msg("tui_upgrade_diff_opt"), msg("tui_upgrade_skip_opt")],
+            body=body,
         )
         if choice is None or choice == 2:
             return
         if choice == 1:
-            _show_upgrade_diffs(s)
+            _show_upgrade_diffs(s, precomputed=data)
             continue
-        pre = _preflight_selection(s, is_update=True, mode="full")
-        if pre is None:
+        selection = _select_upgrade_plugins(s, data)
+        if selection is None:
             continue
-        selection, _ = pre
+        missing_deps = data["missing_deps"]
 
         def _work(task: TaskScreen):
             ok = s._run_in_task(
@@ -1065,7 +1525,9 @@ def pending_upgrade(s: Session, flag: str) -> None:
                 selection=selection,
                 reporter=_TaskReporter(task),
             )
-            s._run_in_task(task, check_new_deps_post_update)
+            if missing_deps:
+                task.post_phase(msg("tui_phase_deps"))
+                s._run_in_task(task, install_selected_deps, missing_deps, auto_aur=True)
             task.has_summary = True
             task.hold_open = True
             return ok
@@ -1185,10 +1647,7 @@ def _pkg_search(s: Session) -> None:
 def _pkg_installed(s: Session) -> None:
     from nyxuri.system import pkg
 
-    query = s.text(msg("tui_pkg_filter_prompt"))
-    if query is None:
-        return
-    _, names, _ = s.loading(msg("tui_loading_installed"), lambda: _captured(pkg.main, ["installed", *query.split()]))
+    _, names, _ = s.loading(msg("tui_loading_installed"), lambda: _captured(pkg.main, ["installed"]))
     if not names:
         s.run_task(
             msg("tui_pkg_installed"),
@@ -1280,7 +1739,7 @@ def shell(s: Session) -> None:
     ]
     focus = 0
     while True:
-        index = s.choose(msg("tui_shell_title"), labels, focus=focus)
+        index = s.choose(msg("tui_shell_title"), labels, focus=focus, body=[msg("tui_shell_body")])
         if index is None:
             return
         focus = index
@@ -1298,12 +1757,50 @@ def shell(s: Session) -> None:
 
 def clean(s: Session) -> None:
     from nyxuri.system import clean as c
+    from nyxuri.system.ask import CheckboxEntry, CheckboxList
+    from nyxuri.system.width import pad_display, truncate_display
 
     index = s.choose(msg("tui_clean_title"), [msg("tui_clean_run"), msg("tui_clean_dry")])
     if index is None:
         return
     c.DRY, c.ONLY_KEYS, c.WARN_COUNT, c.ACT_WARNED = False, None, 0, False
-    _run_outcome_task(s, msg("tui_clean_title"), c.main, ["-n"] if index == 1 else [])
+    if index == 1 or s.app is None:
+        _run_outcome_task(s, msg("tui_clean_title"), c.main, ["-n"] if index == 1 else [])
+        return
+
+    def _scan_clean():
+        flat_roots = c.flatpak_cache_roots()
+        measured = c._measured_roots(flat_roots)
+        sizes = {p: c.du(p) for p in measured}
+        return c.build_tasks(sizes, flat_roots)
+
+    tasks = s.loading(msg("tui_loading_components"), _scan_clean)
+    if not tasks:
+        s.run_task(
+            msg("tui_clean_title"),
+            lambda task: (task.post_result("skip", c.t("没有可清理的项目。", "Nothing to clean.")), setattr(task, "has_summary", True), setattr(task, "hold_open", True))[-1],
+            hold_on_output=True,
+        )
+        return
+    entries = [
+        CheckboxEntry(
+            key=x["key"],
+            label=(
+                f"{pad_display(truncate_display(x['label'], 29), 30)} "
+                f"{pad_display(c.human(x['size']) if x['size'] else '—', 10)} "
+                f"{x['target']}"
+            ),
+            checked=x["key"] not in c.DEFAULT_OFF,
+        )
+        for x in tasks
+    ]
+    chosen = s.backend.checklist(CheckboxList("clean_menu_title", entries, hint_key="clean_menu_hint"), False)
+    if s.backend.cancelled:
+        s.backend.cancelled = False
+        raise Cancelled
+    if not chosen:
+        return
+    _run_outcome_task(s, msg("tui_clean_title"), c.main, ["--only", ",".join(chosen)])
 
 
 def snapshots(s: Session) -> None:
@@ -1344,7 +1841,21 @@ def snapshots(s: Session) -> None:
             _run_outcome_task(s, labels[index], rollback_configs, str(pick + 1), keep_custom=index == 3)
             s.invalidate_workshop()
         else:
-            _run_outcome_task(s, labels[index], delete_backup, "")
+            backups = get_all_backups()
+            if not backups:
+                s.run_task(
+                    msg("tui_snapshot_empty_title"),
+                    lambda task: (task.post_result("skip", msg("tui_snapshot_none")), setattr(task, "has_summary", True), setattr(task, "hold_open", True))[-1],
+                    hold_on_output=True,
+                )
+                continue
+            if s.app is None:
+                _run_outcome_task(s, labels[index], delete_backup, "")
+                continue
+            pick = s.choose(msg("tui_snapshot_pick"), [_snapshot_label(i, b) for i, b in enumerate(backups, 1)])
+            if pick is None:
+                continue
+            _run_outcome_task(s, labels[index], delete_backup, str(pick + 1))
 
 
 def uninstall(s: Session) -> None:
@@ -1381,37 +1892,79 @@ def language(s: Session) -> None:
     langs = ["zh", "en"]
     index = s.choose("语言 / Language", ["简体中文", "English"], langs.index(get_lang()))
     if index is not None:
-        set_lang(langs[index])
+        set_lang(langs[index], persist=True)
 
 
-# --- Main menu ------------------------------------------------------------------
+# --- Submenus & Main menu -------------------------------------------------------
+
+def _submenu(s: Session, title_key: str, items_spec: Sequence[tuple], *, body_key: str = "") -> None:
+    labels = [msg(k) for k, _ in items_spec]
+    body = [msg(body_key)] if body_key else ()
+    focus = 0
+    while True:
+        index = s.choose(msg(title_key), labels, focus=focus, body=body)
+        if index is None:
+            return
+        focus = index
+        items_spec[index][1](s)
+
+
+def third_party(s: Session) -> None:
+    _submenu(s, "tui_menu_third_party", (
+        ("tui_menu_add", add_plugin),
+        ("tui_menu_update_plugin", update_plugin),
+        ("tui_menu_remove", remove_plugin),
+    ))
+
+
+def look(s: Session) -> None:
+    _submenu(s, "tui_menu_look", (
+        ("tui_menu_theme", theme),
+        ("tui_menu_shell", shell),
+    ))
+
+
+def software(s: Session) -> None:
+    _submenu(s, "tui_menu_software", (
+        ("tui_menu_deps", deps),
+        ("tui_menu_pkg", packages),
+    ))
+
+
+def upkeep(s: Session) -> None:
+    _submenu(s, "tui_menu_upkeep", (
+        ("tui_menu_snapshot", snapshots),
+        ("tui_menu_clean", clean),
+        ("tui_menu_uninstall", uninstall),
+    ))
+
+
+def checks(s: Session) -> None:
+    _submenu(s, "tui_menu_checks", (
+        ("tui_menu_doctor", doctor),
+        ("tui_menu_bug", bug),
+    ))
+
 
 MENU = (
     ("tui_group_plugins", (
         ("tui_workshop_title", workshop),
         ("tui_menu_forms", forms),
-        ("tui_menu_add", add_plugin),
-        ("tui_menu_update_plugin", update_plugin),
-        ("tui_menu_remove", remove_plugin),
+        ("tui_menu_third_party", third_party),
+    )),
+    ("tui_group_look", (
+        ("tui_menu_look", look),
     )),
     ("tui_group_setup", (
         ("tui_menu_install", install),
         ("tui_menu_self_update", self_update),
-        ("tui_menu_deps", deps),
-        ("tui_menu_pkg", packages),
-    )),
-    ("tui_group_look", (
-        ("tui_menu_theme", theme),
-        ("tui_menu_shell", shell),
+        ("tui_menu_software", software),
     )),
     ("tui_group_upkeep", (
-        ("tui_menu_clean", clean),
-        ("tui_menu_snapshot", snapshots),
-        ("tui_menu_uninstall", uninstall),
+        ("tui_menu_upkeep", upkeep),
     )),
     ("tui_group_checks", (
-        ("tui_menu_doctor", doctor),
-        ("tui_menu_bug", bug),
+        ("tui_menu_checks", checks),
         ("tui_menu_language", language),
     )),
 )
@@ -1419,20 +1972,24 @@ MENU = (
 # Every CLI verb -> the menu entry that serves it (tui-design-system §6).
 VERBS = {
     "list": workshop, "on": workshop, "off": workshop,
-    "use": forms, "add": add_plugin, "remove": remove_plugin,
-    "update": self_update, "install": install, "deps": deps, "pkg": packages,
-    "theme": theme, "shell": shell,
-    "clean": clean, "snapshot": snapshots, "rollback": snapshots, "uninstall": uninstall,
-    "doctor": doctor, "bug": bug,
+    "use": forms, "add": third_party, "remove": third_party,
+    "update": self_update, "install": install, "deps": software, "pkg": software,
+    "theme": look, "shell": look,
+    "clean": upkeep, "snapshot": upkeep, "rollback": upkeep, "uninstall": upkeep,
+    "doctor": checks, "bug": checks,
 }
 NOT_IN_TUI = {"help", "test", "enable", "disable"}
 
 
 def menu_items():
+    from nyxuri.state import store
+
+    onboarded = store.is_onboarded()
     items, actions = [], []
     for group, entries in MENU:
         for i, (key, action) in enumerate(entries):
-            items.append((msg(key), msg(group) if i == 0 else None))
+            label_key = "tui_menu_install_repair" if (key == "tui_menu_install" and onboarded) else key
+            items.append((msg(label_key), msg(group) if i == 0 else None))
             actions.append(action)
     return items, actions
 

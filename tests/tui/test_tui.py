@@ -327,10 +327,12 @@ class TestPilot(unittest.TestCase):
         self.assertEqual(asyncio.run(drive()), ("ok", ["a", "b"]))
 
     def test_main_menu_opens_full_install(self):
+        from nyxuri.state import store
         from nyxuri.system.ask import CheckboxEntry
         from nyxuri.tui.app import ChecklistScreen, ChooseScreen, ConfirmScreen, NyxuriApp, TaskScreen
         from nyxuri.tui.flow import install, menu_items
 
+        store.mark_onboarded()
         _, actions = menu_items()
         install_idx = actions.index(install)
         entries = [
@@ -386,10 +388,12 @@ class TestPilot(unittest.TestCase):
         asyncio.run(drive())
 
     def test_install_cancel_in_checklist_never_opens_task_screen(self):
+        from nyxuri.state import store
         from nyxuri.system.ask import CheckboxEntry
         from nyxuri.tui.app import ChecklistScreen, ChooseScreen, NyxuriApp, TaskScreen
         from nyxuri.tui.flow import install, menu_items
 
+        store.mark_onboarded()
         _, actions = menu_items()
         install_idx = actions.index(install)
         entries = [CheckboxEntry("config_kitty", "Config: kitty", checked=True)]
@@ -690,12 +694,12 @@ class TestFlow(unittest.TestCase):
         s = flow.Session(Record(io.StringIO()))
         _, actions = flow.menu_items()
         seen = []
-        target = actions.index(flow.doctor)
+        target = actions.index(flow.checks)
         with patch.object(s, "ask", side_effect=[target, None]), \
-                patch.object(flow, "MENU", tuple((g, tuple((k, (lambda s, a=a: seen.append(a)) if a is flow.doctor else a)
+                patch.object(flow, "MENU", tuple((g, tuple((k, (lambda s, a=a: seen.append(a)) if a is flow.checks else a)
                                                           for k, a in e)) for g, e in flow.MENU)):
             flow.main_menu(s)
-        self.assertEqual(seen, [flow.doctor])
+        self.assertEqual(seen, [flow.checks])
 
     def test_snapshot_create_passes_the_note(self):
         from nyxuri.tui import flow
@@ -868,12 +872,15 @@ class TestFlow(unittest.TestCase):
         self.assertEqual(actions, [("on", ids[0])])
 
     def test_main_menu_clean_no_scrollbar(self):
+        from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp, PointerList
 
-        async def drive():
+        store.mark_onboarded()
+
+        async def drive(size):
             with patch("nyxuri.deploy.engine.audit_plugins") as audit:
                 app = NyxuriApp()
-                async with app.run_test(size=(100, 36)) as pilot:
+                async with app.run_test(size=size) as pilot:
                     await pilot.pause(0.1)
                     self.assertEqual(len(app.screen.query("Tabs")), 0)
                     self.assertEqual(len(app.screen.query("Footer")), 0)
@@ -883,7 +890,8 @@ class TestFlow(unittest.TestCase):
                     self.assertEqual(pl.max_scroll_y, 0)
                 audit.assert_not_called()
 
-        asyncio.run(drive())
+        asyncio.run(drive((100, 36)))
+        asyncio.run(drive((80, 24)))
 
     def test_forms_screen_dual_pane_and_slots(self):
         from nyxuri.tui.app import NyxuriApp, PointerList
@@ -971,9 +979,11 @@ class TestFlow(unittest.TestCase):
         self.assertEqual(asyncio.run(drive_checklist_click()), ["a"])
 
     def test_main_menu_number_key_syncs_highlight(self):
+        from nyxuri.state import store
         from nyxuri.tui import flow
         from nyxuri.tui.app import NyxuriApp, PointerList
 
+        store.mark_onboarded()
         seen = []
         patched_menu = tuple(
             (g, tuple((k, (lambda s, a=a: seen.append(a)) if a is flow.forms else a) for k, a in e))
@@ -996,6 +1006,164 @@ class TestFlow(unittest.TestCase):
         highlighted, expected = asyncio.run(drive())
         self.assertEqual(seen, [flow.forms])
         self.assertEqual(highlighted, expected)
+
+    def test_first_run_welcome_language_toggle_and_skip(self):
+        from nyxuri.state import store
+        from nyxuri.system import i18n
+        from nyxuri.tui.app import MainMenuScreen, NyxuriApp, WelcomeScreen
+
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+
+        async def drive():
+            app = NyxuriApp()
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause(0.05)
+                self.assertIsInstance(app.screen, WelcomeScreen)
+                meta_box = app.screen.query_one("#welcome-meta-box")
+                wlist = app.screen.query_one("#welcome-list")
+                hint = app.screen.query_one("#menu-hint")
+                self.assertGreater(wlist.region.height, 0)
+                self.assertLess(meta_box.region.height, 6)
+                self.assertLessEqual(hint.region.y + hint.region.height, 36)
+                await pilot.press("l")
+                await pilot.pause(0.05)
+                self.assertEqual(i18n.get_lang(), "zh")
+                self.assertEqual(store.saved_lang(), "zh")
+                await pilot.press("down", "down", "enter")
+                for _ in range(30):
+                    await pilot.pause(0.02)
+                    if isinstance(app.screen, MainMenuScreen):
+                        break
+                self.assertIsInstance(app.screen, MainMenuScreen)
+                self.assertTrue(store.is_onboarded())
+
+        asyncio.run(drive())
+
+    def test_checklist_notes_and_radio_enter_selects(self):
+        from textual.widgets import Static
+        from nyxuri.system.ask import CheckboxEntry
+        from nyxuri.tui.app import ChecklistScreen, NyxuriApp
+
+        entries = [
+            CheckboxEntry("niri", "niri", checked=True, radio_group="wm", note="Official default"),
+            CheckboxEntry("mango", "mango", checked=False, radio_group="wm", note="Community toy"),
+        ]
+
+        async def drive():
+            app = NyxuriApp(initial_screen_factory=lambda: ChecklistScreen("Pick WM", entries))
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause()
+                note = app.screen.query_one("#check-note", Static)
+                self.assertIn("Official default", str(note.content))
+                await pilot.press("down")
+                await pilot.pause()
+                self.assertIn("Community toy", str(note.content))
+                # Enter on an unchecked radio selects it instead of submitting old value
+                await pilot.press("enter")
+                await pilot.pause()
+                self.assertIsNone(app.return_value)
+                # Second Enter submits the newly selected radio
+                await pilot.press("enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), ["mango"])
+
+    def test_workshop_u_on_non_form_warns_and_forms_excludes_target(self):
+        from textual.widgets import Static
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.forms import FormsScreen
+        from nyxuri.tui.workshop import WorkshopScreen
+
+        async def drive_ws():
+            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(focus="starship"))
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause(0.05)
+                await pilot.press("u")
+                await pilot.pause()
+                extra = app.screen.query_one("#detail-extra", Static)
+                self.assertTrue(extra.display)
+                self.assertIn("starship", str(extra.content))
+                self.assertIsNone(app.return_value)
+
+        asyncio.run(drive_ws())
+        fs = FormsScreen()
+        self.assertNotIn("starship", fs.apps)
+
+    def test_clean_cancel_never_opens_task_screen(self):
+        from nyxuri.state import store
+        from nyxuri.tui import flow
+        from nyxuri.tui.app import ChecklistScreen, NyxuriApp, TaskScreen
+
+        store.mark_onboarded()
+        fake_tasks = [{"key": "k1", "label": "Cache", "size": 1024, "target": "~/.cache", "sudo": False, "run": lambda: None}]
+
+        async def drive():
+            app = NyxuriApp()
+            with patch("nyxuri.system.clean.build_tasks", return_value=fake_tasks), \
+                    patch("nyxuri.system.clean.du", return_value=1024), \
+                    patch("nyxuri.system.clean.main") as clean_main:
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.05)
+                    app._menu_screen.busy = True
+                    app.run_worker(lambda: flow.clean(app.session), thread=True, exit_on_error=False)
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if app.screen.__class__.__name__ == "ChooseScreen":
+                            break
+                    await pilot.press("enter")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, ChecklistScreen):
+                            break
+                    self.assertIsInstance(app.screen, ChecklistScreen)
+                    await pilot.press("escape")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if app.screen is app._menu_screen and not app._menu_screen.busy:
+                            break
+                    self.assertIs(app.screen, app._menu_screen)
+                    self.assertNotIsInstance(app.screen, TaskScreen)
+                clean_main.assert_not_called()
+
+        asyncio.run(drive())
+
+    def test_self_update_probe_identifies_affected_enabled_plugins(self):
+        from nyxuri.state import store
+        from nyxuri.system.env import get_env
+        from nyxuri.tui import flow
+
+        store.set_plugin("niri", state="enabled")
+        env = get_env()
+
+        def fake_git(repo_dir, args, timeout=15):
+            if args[:2] == ["status", "--porcelain"]:
+                return 0, ""
+            if args[:2] == ["rev-parse", "--short"] and args[-1] == "HEAD":
+                return 0, "abc1234"
+            if args[:2] == ["rev-parse", "--abbrev-ref"]:
+                return 0, "origin/main"
+            if "fetch" in args:
+                return 0, ""
+            if args[:2] == ["rev-parse", "--short"]:
+                return 0, "def5678"
+            if args[:2] == ["rev-list", "--count"]:
+                return 0, "2"
+            if args[:2] == ["log", "--oneline"]:
+                return 0, "def5678 feat: update niri\n1111111 fix: kitty"
+            if args[:2] == ["diff", "--name-only"]:
+                return 0, "plugins/niri/config.kdl\nplugins/kitty/kitty.conf\n"
+            return 0, ""
+
+        with patch.object(env, "run_mode", "repo"), \
+                patch("shutil.which", return_value="/usr/bin/git"), \
+                patch("pathlib.Path.is_dir", return_value=True), \
+                patch("nyxuri.tui.flow._git_out", side_effect=fake_git):
+            info = flow._probe_self_update(env)
+        self.assertTrue(info["ok"])
+        self.assertEqual(info["total"], 2)
+        self.assertEqual(info["affected"], ["niri"])
 
 
 if __name__ == "__main__":

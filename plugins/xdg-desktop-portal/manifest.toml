@@ -3,3 +3,4 @@ schemaVersion = 1
 id = "xdg-desktop-portal"
 kinds = ["config"]
 label = "XDG Portals"
+description = { zh = "Wayland 屏幕共享、文件选择器与系统暗色联动底座", en = "Wayland screen sharing, file picker & dark-mode portal" }

@@ -384,6 +384,40 @@ class TestPluginStore(unittest.TestCase):
             self.assertEqual(store.get_form_slots("kitty"), {"effects": "off"})
             self.assertEqual(store.get_form_slots("ghost"), {})
 
+    def test_manifest_support_and_description(self):
+        from nyxuri.deploy import catalog, manifest
+
+        mango = catalog.load_plugin("mango")
+        self.assertEqual(mango.support, "community")
+        self.assertTrue(mango.summary("zh"))
+        self.assertTrue(mango.summary("en"))
+
+        niri = catalog.load_plugin("niri")
+        self.assertEqual(niri.support, "official")
+        self.assertTrue(niri.summary("zh"))
+
+        with TempEnv() as ctx:
+            bad = ctx.home / "bad-plugin"
+            bad.mkdir()
+            (bad / "manifest.toml").write_text(
+                'schemaVersion = 1\nid = "bad-plugin"\nkinds = ["config"]\nsupport = "nightly"\n',
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                manifest.load_manifest(bad)
+
+            good = ctx.home / "good-plugin"
+            good.mkdir()
+            (good / "manifest.toml").write_text(
+                'schemaVersion = 1\nid = "good-plugin"\nkinds = ["config"]\n'
+                'support = "experimental"\ndescription = "Single string summary"\n',
+                encoding="utf-8",
+            )
+            loaded = manifest.load_manifest(good)
+            self.assertEqual(loaded.support, "experimental")
+            self.assertEqual(loaded.summary("zh"), "Single string summary")
+            self.assertEqual(loaded.summary("en"), "Single string summary")
+
 
 if __name__ == "__main__":
     unittest.main()

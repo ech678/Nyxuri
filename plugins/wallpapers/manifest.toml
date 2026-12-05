@@ -14,5 +14,6 @@ target = "xdg:PICTURES/Wallpapers"
 morphology = "merge"
 label = "Wallpapers"
 category = "system"
+description = { zh = "默认壁纸与外部视频壁纸包（首次启用需从 GitHub 拉取）", en = "Wallpapers & video pack (clones from GitHub on first enable)" }
 chmod = ["hooks/install-pack"]
 post_install = "install-pack"

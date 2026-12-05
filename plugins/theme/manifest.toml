@@ -15,3 +15,4 @@ morphology = "merge"
 # adw-gtk-theme 提供——声明在此，缺包即由依赖安装补齐（issue #146）。
 packages = ["adw-gtk-theme"]
 label = "Theme Templates"
+description = { zh = "共享取色模板池，让 GTK、终端与边框随壁纸联动变色", en = "Shared palette templates syncing GTK, terminal & borders" }

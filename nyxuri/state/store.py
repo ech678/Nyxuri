@@ -131,6 +131,36 @@ def update_state(**changes: Any) -> dict[str, Any]:
     return data
 
 
+def saved_lang() -> str:
+    """Return persisted UI language ('zh' / 'en'), or '' if unset."""
+    val = read_state().get("lang", "")
+    return val if val in ("zh", "en") else ""
+
+
+def set_saved_lang(lang: str) -> None:
+    """Persist UI language preference into state.json."""
+    update_state(lang="zh" if str(lang).startswith("zh") else "en")
+
+
+def is_onboarded() -> bool:
+    """True if the user completed or skipped OOTB setup, or has any enabled plugin."""
+    data = read_state()
+    if data.get("onboarded"):
+        return True
+    plugins = data.get(PLUGINS_KEY)
+    if isinstance(plugins, dict):
+        return any(
+            isinstance(rec, dict) and rec.get("state") == "enabled"
+            for rec in plugins.values()
+        )
+    return False
+
+
+def mark_onboarded() -> None:
+    """Record that OOTB onboarding was completed or skipped."""
+    update_state(onboarded=True)
+
+
 # --- Shell Selection ---
 
 

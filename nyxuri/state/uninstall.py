@@ -108,7 +108,7 @@ def uninstall_nyxuri(mode: str = "") -> bool:
     if mode == "all":
         selected = set(all_keys)
         archive_configs = False  # purge = delete, no archive
-        if sys.stdin.isatty():
+        if ask.interactive():
             print(msg("purge_warning"))
             if not prompt_confirm("purge_prompt", "n", destructive=True, context=[msg("purge_warning")]):
                 print(msg("purge_cancelled"))

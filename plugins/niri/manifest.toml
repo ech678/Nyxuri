@@ -12,6 +12,7 @@ schemaVersion = 1
 id = "niri"
 category = "compositor"
 kinds = ["config"]
+description = { zh = "主力平铺 Wayland 合成器（官方默认）", en = "Primary tiling Wayland compositor (official default)" }
 preserve = ["monitor.kdl", "effects.kdl", "effects_normal.kdl", "glow.kdl", "colors.kdl", "noctalia.kdl", "eyecare_temp", "layout.kdl"]
 chmod = ["scripts/*.sh", "scripts/*.py"]
 

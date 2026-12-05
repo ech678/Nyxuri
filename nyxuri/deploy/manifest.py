@@ -101,11 +101,13 @@ UI_KINDS = tuple(kind for kind in KINDS if kind != KIND_CONFIG)
 # the word table only shrinks or moves through a deliberate schema change.
 _TOP_KEYS = frozenset({
     "schemaVersion", "id", "kinds", "label", "order", "morphology",
+    "support", "description",
     "target", "packages", "packages_aur", "packages_flatpak",
     "preserve", "preserve_values", "chmod", "category", "optional",
     "post_install", "post_remove", "dependencies",
     "privilege", "forms", "entryPoints", "settings", "actions",
 })
+SUPPORT_TIERS = ("official", "community", "experimental")
 _RETIRED_KEYS = {
     "deploy": "retired and must be removed (executed with the optional-apps supply surface)",
     "detect": "retired and must be removed (executed with the optional-apps supply surface)",
@@ -170,6 +172,17 @@ class ModuleManifest:
     form_reload: List[str] = field(default_factory=list)
     forms: Dict[str, dict] = field(default_factory=dict)
     origin: str = "official"
+    support: str = "official"
+    descriptions: Dict[str, str] = field(default_factory=dict)
+
+    def summary(self, lang: Optional[str] = None) -> str:
+        """Return localized 1-line description if declared."""
+        if not self.descriptions:
+            return ""
+        if lang is None:
+            from nyxuri.system.i18n import get_lang
+            lang = get_lang()
+        return self.descriptions.get(lang) or self.descriptions.get("en") or next(iter(self.descriptions.values()), "")
 
     @property
     def is_runtime(self) -> bool:
@@ -694,6 +707,31 @@ def load_manifest(
     if not isinstance(label, str) or not label.strip():
         raise ValueError("manifest key 'label' must be a non-empty string")
 
+    support = data.get("support", "official")
+    if not isinstance(support, str) or support not in SUPPORT_TIERS:
+        raise ValueError(
+            f"unsupported manifest support '{support}' (must be one of {SUPPORT_TIERS})"
+        )
+
+    raw_desc = data.get("description")
+    descriptions: Dict[str, str] = {}
+    if raw_desc is not None:
+        if isinstance(raw_desc, str):
+            text = raw_desc.strip()
+            if text:
+                descriptions = {"zh": text, "en": text}
+        elif isinstance(raw_desc, dict):
+            unknown_langs = sorted(set(raw_desc) - {"zh", "en"})
+            if unknown_langs:
+                raise ValueError(f"manifest description only supports 'zh'/'en', got '{unknown_langs[0]}'")
+            for k, v in raw_desc.items():
+                if not isinstance(v, str):
+                    raise ValueError(f"manifest description.{k} must be a string")
+                if v.strip():
+                    descriptions[k] = v.strip()
+        else:
+            raise ValueError("manifest key 'description' must be a string or {zh, en} table")
+
     return ModuleManifest(
         id=expected_id,
         kinds=kinds,
@@ -728,6 +766,8 @@ def load_manifest(
         form_reload=_as_str_list(forms.get("reload")),
         forms=manifest_forms,
         origin=origin,
+        support=support,
+        descriptions=descriptions,
     )
 
 

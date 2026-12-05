@@ -32,7 +32,7 @@ trap 'rm -rf "$tmp"' EXIT
 cloned=""
 for url in "${MIRRORS[@]}"; do
     echo "install-pack: cloning $url"
-    if GIT_TERMINAL_PROMPT=0 git clone --depth 1 "$url" "$tmp/pack"; then
+    if GIT_TERMINAL_PROMPT=0 git clone --progress --depth 1 "$url" "$tmp/pack"; then
         if [ -d "$tmp/pack/video" ] && find "$tmp/pack/video" -type f \( -name '*.mp4' -o -name '*.webm' \) | grep -q .; then
             cloned="$url"
             break

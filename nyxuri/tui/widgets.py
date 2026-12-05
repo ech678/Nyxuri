@@ -32,9 +32,10 @@ def format_log_text(raw: str, *, dim: bool = False) -> Text:
     if not cleaned:
         return Text("", overflow="fold")
     rich_txt = Text.from_ansi(cleaned, overflow="fold")
-    stripped = rich_txt.plain.lstrip()
+    plain_txt = rich_txt.plain
+    stripped = plain_txt.lstrip()
     if stripped.startswith(("✓ ", "✗ ", "! ", "· ", "● ")):
-        lead_spaces = len(rich_txt.plain) - len(stripped)
+        lead_spaces = len(plain_txt) - len(stripped)
         glyph = stripped[0]
         rest = stripped[2:]
         color = {
@@ -48,8 +49,19 @@ def format_log_text(raw: str, *, dim: bool = False) -> Text:
         out.append(glyph, style=color)
         out.append(" " + rest, style="bright_black" if (dim or glyph == "·") else "")
         return out
-    if dim and not rich_txt.spans:
-        rich_txt.stylize("bright_black")
+    if not rich_txt.spans:
+        if plain_txt.startswith(("+++ ", "--- ")):
+            rich_txt.stylize("bold")
+        elif plain_txt.startswith("@@ "):
+            rich_txt.stylize("bright_black")
+        elif plain_txt.startswith("+"):
+            rich_txt.stylize("green")
+        elif plain_txt.startswith("-"):
+            rich_txt.stylize("red")
+        elif stripped.startswith("── ") and stripped.endswith(" ──"):
+            rich_txt.stylize("bold magenta")
+        elif dim:
+            rich_txt.stylize("bright_black")
     return rich_txt
 
 

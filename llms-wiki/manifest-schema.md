@@ -15,6 +15,8 @@
 | `id` | 无 | 插件 id，必须等于 **所在根的前缀 + 目录名**（`plugins/` 根无前缀：`kitty`；`shell/plugins/` 根前缀 `shell.`：`shell.bar`；第三方根无前缀、目录名 = id 全名：简洁裸名如 `orbit-translate` 或 reverse-DNS）。漂移即报错。官方保留 `shell.` 前缀。状态键 = 此 id |
 | `kinds` | 无 | 非空数组，枚举封闭：`config`（引擎部署的配置插件）+ 五几何插槽 `edge` / `overlay` / `drawer` / `surface:desktop` / `popup:notification`（壳装载，见 [plugin-model](plugin-model.md) §6；B1 起 `island` 种类随 keystone 并入 bar 而删除，岛是 bar 单元的布局部件）+ `service`（保留位，暂无消费者）。**消费路由**：引擎消费 config 类，壳注册表消费插槽类 |
 | `label` | `<id>` | 展示名（PKGBUILD optdepends 标签 + 插件详情视图 + 壳设置/开关页） |
+| `support` | `"official"` | 支持等级（`"official"` / `"community"` / `"experimental"`），只写例外（如 `mango` 标 `"community"`） |
+| `description` | `""` | 一句话人话简介（纯字符串或 `{ zh, en }` 双语表），供安装清单与工坊详情露出 |
 | `order` | `0` | ui 堆叠序（bottom → top），替代手写镜像里的数组序 |
 
 **形态由 kinds 表达**：kinds 不含 `config` ⇒ 运行态（runtime——无载荷部署、

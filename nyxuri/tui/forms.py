@@ -19,11 +19,18 @@ def _discover_form_apps() -> List[str]:
     from nyxuri.deploy.deploy import discover_config_items
     from nyxuri.deploy.forms import _is_deployable_app
 
-    official = list(discover_config_items())
+    def _form_capable(uid: str) -> bool:
+        try:
+            m = catalog.load_plugin(uid)
+            return not m.target and not m.merge and not m.is_runtime and not m.is_hook_only
+        except Exception:
+            return True
+
+    official = [uid for uid in discover_config_items() if _form_capable(uid)]
     seen = set(official)
     extra = [
         uid for uid in catalog.plugin_ids()
-        if uid not in seen and _is_deployable_app(uid)
+        if uid not in seen and _is_deployable_app(uid) and _form_capable(uid)
     ]
     return official + sorted(extra)
 
@@ -214,7 +221,7 @@ class FormsScreen(Screen):
                         )
                         yield PointerList(right_rows, right_headers, id="forms-items")
                 yield Rule(id="forms-hrule", line_style="solid")
-                yield Static("", id="forms-meta", markup=False)
+                yield Static(msg("tui_forms_explain"), id="forms-meta", markup=False)
             yield make_hint(msg("tui_forms_hint"))
 
     def on_mount(self) -> None:
@@ -271,7 +278,7 @@ class FormsScreen(Screen):
         meta_w = self.query_one("#forms-meta", Static)
         entry = self._selected_right_entry()
         if not entry or entry.get("kind") == "header":
-            meta_w.update("")
+            meta_w.update(msg("tui_forms_explain"))
             return
         kind = entry["kind"]
         if kind == "form":

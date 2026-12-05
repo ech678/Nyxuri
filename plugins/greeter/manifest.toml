@@ -8,6 +8,7 @@ packages = ["greetd"]
 packages_aur = ["noctalia-greeter"]
 label = "Noctalia Greeter"
 category = "system"
+description = { zh = "Noctalia 登录界面（需 sudo 写入 /etc/greetd 并接管登录器）", en = "Noctalia login greeter (uses sudo to configure /etc/greetd)" }
 post_install = "activate"
 post_remove = "deactivate"
 
