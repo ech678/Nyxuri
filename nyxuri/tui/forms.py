@@ -86,7 +86,22 @@ class FormsScreen(Screen):
             Binding("e", "edit_form", show=False),
             Binding("x,delete", "delete_form", show=False),
             Binding("slash", "start_filter", show=False),
+            Binding("question_mark", "keys", show=False),
         ])
+
+    def action_keys(self) -> None:
+        from nyxuri.tui.app import KeymapScreen
+
+        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
+            ("↑↓ / jk", msg("tui_km_move")),
+            ("tab / ←→", msg("tui_km_panes")),
+            ("↵ / space", msg("tui_km_apply")),
+            ("s", msg("tui_km_save")),
+            ("e", msg("tui_km_edit")),
+            ("x", msg("tui_km_delete")),
+            ("/", msg("tui_km_filter")),
+            ("esc / q", msg("tui_km_back")),
+        )))
 
     def _app_row(self, app: str) -> Content:
         active = self._active_map.get(app, "default")

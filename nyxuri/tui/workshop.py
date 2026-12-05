@@ -222,7 +222,24 @@ class WorkshopScreen(Screen):
             Binding("right,l", "tab_move(1)", show=False),
             Binding("j", "cursor('down')", show=False),
             Binding("k", "cursor('up')", show=False),
+            Binding("question_mark", "keys", show=False),
         ])
+
+    def action_keys(self) -> None:
+        from nyxuri.tui.app import KeymapScreen
+
+        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
+            ("↑↓ / jk", msg("tui_km_move")),
+            ("←→ / hl", msg("tui_km_tabs")),
+            ("↵", msg("tui_km_toggle")),
+            ("o", msg("tui_km_enable")),
+            ("f", msg("tui_km_disable")),
+            ("u", msg("tui_km_form")),
+            ("d", msg("tui_km_info")),
+            ("/", msg("tui_km_filter")),
+            ("r", msg("tui_km_refresh")),
+            ("esc / q", msg("tui_km_back")),
+        )))
 
     @staticmethod
     def _load_origins(ids: List[str]) -> Dict[str, str]:

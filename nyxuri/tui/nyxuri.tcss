@@ -181,6 +181,19 @@ ModalScreen.-short PointerList {
     max-height: 12;
 }
 
+/* Component checklist: sections + spacers need a few rows more. */
+#check-list {
+    max-height: 20;
+}
+
+Screen.-short #check-list {
+    max-height: 13;
+}
+
+Screen.-tall #check-list {
+    max-height: 26;
+}
+
 Screen.-short #menu-list {
     max-height: 15;
 }
@@ -791,4 +804,13 @@ Screen.-tall #task-log {
 Screen.-narrow .hint,
 ModalScreen.-narrow .hint {
     padding: 0;
+}
+
+/* --- Quick Keymap Legend --- */
+
+.keymap-row {
+    height: auto;
+    width: 100%;
+    color: $nyx-dim;
+    text-wrap: nowrap;
 }

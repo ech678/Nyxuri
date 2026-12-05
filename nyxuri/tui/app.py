@@ -27,7 +27,7 @@ from textual.widgets import (
 from textual.widgets.option_list import Option
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import ANSI_ESCAPE_RE, pad_display, truncate_display
+from nyxuri.system.width import ANSI_ESCAPE_RE, display_width, pad_display, truncate_display
 from nyxuri.tui.record import is_ok, sanitize_line
 from nyxuri.tui.widgets import (
     SPINNER,
@@ -106,9 +106,57 @@ def _signature() -> str:
     return f"nyxuri {ver} · {' · '.join(parts)}"
 
 
+def hint_line(text: str) -> Content:
+    """Render a hint legend from `key|verb` pairs: key bright, verb and dots dim.
+
+    Segments without `|` render all dim (status words like "执行中…"). The
+    grammar lives in translations.toml; this is the only renderer.
+    """
+    parts: List[Any] = []
+    for i, seg in enumerate(text.split(" · ")):
+        if i:
+            parts.append((" · ", "$nyx-dim"))
+        key, sep, verb = seg.partition("|")
+        if sep:
+            parts.append((key, "$foreground"))
+            parts.append((f" {verb}", "$nyx-dim"))
+        else:
+            parts.append((seg, "$nyx-dim"))
+    return Content.assemble(*parts)
+
+
 def make_hint(text: str, id: Optional[str] = None) -> Static:
-    """Column-aligned dim hint line placed directly under #box."""
-    return Static(text, id=id, classes="hint", markup=False)
+    """Column-aligned hint legend placed directly under #box."""
+    return Static(hint_line(text), id=id, classes="hint")
+
+
+class KeymapScreen(ModalScreen):
+    """Centered quick keymap legend; ?, esc, q or ctrl+c dismisses."""
+
+    BINDINGS = [
+        Binding("ctrl+c,escape,q,question_mark", "back", show=False, priority=True),
+    ]
+
+    def __init__(self, title: str, rows: Sequence[tuple[str, str]]):
+        super().__init__()
+        self.title_text = title
+        self.rows = list(rows)
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="column"):
+            with Vertical(id="box"):
+                yield Static(self.title_text, classes="body", markup=False)
+                for key, desc in self.rows:
+                    yield Static(
+                        Content.assemble(
+                            (pad_display(key, 14), "$foreground"),
+                            (desc, "$nyx-dim"),
+                        ),
+                        classes="keymap-row", markup=False,
+                    )
+
+    def action_back(self) -> None:
+        self.dismiss(None)
 
 
 class Wordmark(Vertical):
@@ -336,10 +384,22 @@ class ChooseScreen(_ListModal):
             Binding("k", "cursor('up')", show=False),
             Binding("up", "cursor('up')", show=False),
             Binding("down", "cursor('down')", show=False),
+            Binding("question_mark", "keys", show=False),
         ]
         if self.filterable:
             bindings.insert(2, Binding("slash", "start_filter", show=False))
         self._bindings = BindingsMap(bindings)
+
+    def action_keys(self) -> None:
+        rows = [
+            ("↑↓ / jk", msg("tui_km_move")),
+            ("1-9", msg("tui_km_jump")),
+            ("↵", msg("tui_km_confirm")),
+        ]
+        if self.filterable:
+            rows.insert(2, ("/", msg("tui_km_filter")))
+        rows.append(("esc / q", msg("tui_km_back")))
+        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), rows))
 
     def _build_filtered(self, query: str) -> None:
         needle = query.strip().casefold()
@@ -459,8 +519,19 @@ class ChooseScreen(_ListModal):
             self.dismiss(items[index])
 
 
+_TAG_RE = re.compile(r"^(.*?)\s+\[([^\]]+)\]\s*$")
+_SUPP_RE = re.compile(r"^(.*?)\s+\(([^)]+)\)$")
+# Status words that mean "alive right now"; everything else stays dim.
+_LIVE_TAGS = {"running", "运行中"}
+
+
 class ChecklistScreen(_ListModal):
-    """Centered multi-select over ask.CheckboxEntry rows; returns checked keys, None or CANCEL."""
+    """Centered multi-select over ask.CheckboxEntry rows; returns checked keys, None or CANCEL.
+
+    Display model: a blank spacer row precedes each section header (except the
+    first), so groups breathe without extra decoration. ``_row_entry`` maps
+    display rows to entry indexes; header and spacer rows hold ``None``.
+    """
 
     def __init__(self, title: str, entries: Sequence):
         super().__init__()
@@ -469,6 +540,23 @@ class ChecklistScreen(_ListModal):
         self._has_non_radio = any(not e.is_separator and not e.radio_group for e in self.entries)
         self._has_radio = any(not e.is_separator and e.radio_group for e in self.entries)
         self._has_notes = any(bool(getattr(e, "note", "")) for e in self.entries)
+        self._tag_col = self._measure_tag_col()
+        self._rows: List[Content] = []
+        self._row_entry: List[Optional[int]] = []
+        self._headers: List[int] = []
+        for i, e in enumerate(self.entries):
+            if e.is_separator:
+                if self._rows:
+                    self._headers.append(len(self._rows))
+                    self._rows.append(Content(""))
+                    self._row_entry.append(None)
+                self._headers.append(len(self._rows))
+                self._rows.append(self._row(e))
+                self._row_entry.append(None)
+            else:
+                self._rows.append(self._row(e))
+                self._row_entry.append(i)
+        self._entry_row = {e: r for r, e in enumerate(self._row_entry) if e is not None}
         bindings = [
             Binding("ctrl+c", "cancel", show=False, priority=True),
             Binding("space", "toggle", show=False),
@@ -476,11 +564,35 @@ class ChecklistScreen(_ListModal):
             Binding("escape,q", "back", show=False),
             Binding("j", "cursor('down')", show=False),
             Binding("k", "cursor('up')", show=False),
+            Binding("question_mark", "keys", show=False),
         ]
         if self._has_non_radio:
             bindings.insert(2, Binding("a", "all(True)", show=False))
             bindings.insert(3, Binding("n", "all(False)", show=False))
         self._bindings = BindingsMap(bindings)
+
+    def _measure_tag_col(self) -> int:
+        """One shared status column: widest name + 2, capped to the box."""
+        widths = []
+        for e in self.entries:
+            if e.is_separator:
+                continue
+            label = plain(e.label)
+            m = _TAG_RE.match(label)
+            widths.append(display_width(m.group(1).strip() if m else label))
+        return min(max(widths, default=0) + 2, 56)
+
+    def action_keys(self) -> None:
+        rows = [
+            ("↑↓ / jk", msg("tui_km_move")),
+            ("1-9", msg("tui_km_check")),
+            ("space", msg("tui_km_check")),
+            ("↵", msg("tui_km_confirm")),
+        ]
+        if self._has_non_radio:
+            rows[2:2] = [("a", msg("tui_km_all")), ("n", msg("tui_km_none"))]
+        rows.append(("esc / q", msg("tui_km_back")))
+        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), rows))
 
     def _row(self, entry) -> Content:
         if entry.is_separator:
@@ -490,18 +602,21 @@ class ChecklistScreen(_ListModal):
         else:
             mark = ("◉ ", "$success") if entry.checked else ("◯ ", "$nyx-dim")
         label = plain(entry.label)
-        match = re.match(r"^(.*?)\s+\[([^\]]+)\]\s*$", label)
-        if match:
-            name, tag = match.group(1).strip(), match.group(2).strip()
-            low = tag.casefold()
-            if any(w in low for w in ("running", "运行")):
-                tag_style = "$accent"
-            elif any(w in low for w in ("installed", "downloaded", "已安装", "已下载")):
-                tag_style = "$success"
-            else:
-                tag_style = "$nyx-dim"
-            return Content.assemble(mark, pad_display(name, 30), " ", (tag, tag_style))
-        return Content.assemble(mark, label)
+        m = _TAG_RE.match(label)
+        name, tag = (m.group(1).strip(), m.group(2).strip()) if m else (label, "")
+        supp = ""
+        sm = _SUPP_RE.match(name)
+        if sm:
+            name, supp = sm.group(1).strip(), sm.group(2).strip()
+        suffix = f" ({supp})" if supp else ""
+        parts: List[Any] = [mark, name]
+        if suffix:
+            parts.append((suffix, "$nyx-dim"))
+        if tag:
+            pad = " " * max(1, self._tag_col - display_width(name) - display_width(suffix))
+            parts.append(pad)
+            parts.append((tag.casefold(), "$foreground" if tag.casefold() in _LIVE_TAGS else "$nyx-dim"))
+        return Content.assemble(*parts)
 
     def _selected_count(self) -> int:
         from nyxuri.system.ask import checked_keys
@@ -511,12 +626,25 @@ class ChecklistScreen(_ListModal):
     def _refresh_count(self) -> None:
         self.query_one("#check-count", Static).update(msg("tui_check_count", self._selected_count()))
 
-    def _update_note(self, index: Optional[int]) -> None:
+    def _entry_at(self, row: Optional[int]) -> Optional[int]:
+        """Display row -> entry index; header and spacer rows map to None."""
+        if row is None or not (0 <= row < len(self._row_entry)):
+            return None
+        return self._row_entry[row]
+
+    def _refresh_rows(self) -> None:
+        options = self.query_one(PointerList)
+        for r, e_idx in enumerate(self._row_entry):
+            if e_idx is not None:
+                options.set_row(r, self._row(self.entries[e_idx]))
+
+    def _update_note(self, row: Optional[int]) -> None:
         if not self._has_notes:
             return
         note = ""
-        if index is not None and 0 <= index < len(self.entries):
-            note = getattr(self.entries[index], "note", "") or ""
+        e_idx = self._entry_at(row)
+        if e_idx is not None:
+            note = getattr(self.entries[e_idx], "note", "") or ""
         self.query_one("#check-note", Static).update(note)
 
     def compose(self) -> ComposeResult:
@@ -532,10 +660,7 @@ class ChecklistScreen(_ListModal):
                 yield Static("", classes="header-meta", markup=False)
                 yield Static(msg("tui_check_count", self._selected_count()), id="check-count", markup=False)
             with Vertical(id="box"):
-                yield _ChecklistList(
-                    [self._row(e) for e in self.entries],
-                    [i for i, e in enumerate(self.entries) if e.is_separator],
-                )
+                yield _ChecklistList(self._rows, self._headers, id="check-list")
                 if self._has_notes:
                     yield Rule(id="check-rule", line_style="solid")
                     yield Static("", id="check-note", markup=False)
@@ -543,7 +668,7 @@ class ChecklistScreen(_ListModal):
 
     def on_mount(self) -> None:
         options = self.query_one(PointerList)
-        first = next((i for i, e in enumerate(self.entries) if not e.is_separator), None)
+        first = next((r for r, e in enumerate(self._row_entry) if e is not None), None)
         options.highlighted = first
         if first is not None and first <= 2:
             options.scroll_home(animate=False)
@@ -553,52 +678,47 @@ class ChecklistScreen(_ListModal):
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
         self._update_note(event.option_index)
 
-    def _flip_and_update(self, index: int) -> None:
-        self._flip(index)
+    def _flip_and_update(self, row: int) -> None:
+        self._flip(row)
         self._refresh_count()
 
-    def _flip(self, index: int) -> None:
-        target = self.entries[index]
-        if target.is_separator:
+    def _flip(self, row: int) -> None:
+        e_idx = self._entry_at(row)
+        if e_idx is None:
             return
+        target = self.entries[e_idx]
         if target.radio_group:
             for e in self.entries:
                 if e.radio_group == target.radio_group:
                     e.checked = e is target
         else:
             target.checked = not target.checked
-        options = self.query_one(PointerList)
-        for i, e in enumerate(self.entries):
-            if not e.is_separator:
-                options.set_row(i, self._row(e))
+        self._refresh_rows()
 
     def action_toggle(self) -> None:
-        index = self.query_one(PointerList).highlighted
-        if index is not None:
-            self._flip_and_update(index)
+        row = self.query_one(PointerList).highlighted
+        if row is not None:
+            self._flip_and_update(row)
 
     def action_all(self, on: bool) -> None:
         for e in self.entries:
             if not e.is_separator and not e.radio_group:
                 e.checked = on
-        options = self.query_one(PointerList)
-        for i, e in enumerate(self.entries):
-            if not e.is_separator:
-                options.set_row(i, self._row(e))
+        self._refresh_rows()
         self._refresh_count()
 
     def pick(self, index: int) -> None:
-        selectable = [i for i, e in enumerate(self.entries) if not e.is_separator]
+        selectable = [r for r, e in enumerate(self._row_entry) if e is not None]
         if index < len(selectable):
             self.query_one(PointerList).highlighted = selectable[index]
             self._flip_and_update(selectable[index])
 
     def _maybe_select_radio_on_enter(self) -> bool:
-        idx = self.query_one(PointerList).highlighted
-        if idx is not None and 0 <= idx < len(self.entries):
-            target = self.entries[idx]
+        e_idx = self._entry_at(self.query_one(PointerList).highlighted)
+        if e_idx is not None:
+            target = self.entries[e_idx]
             if not target.is_separator and target.radio_group and not target.checked:
-                self._flip_and_update(idx)
+                self._flip_and_update(self._entry_row[e_idx])
                 return True
         return False
 
@@ -612,11 +732,11 @@ class ChecklistScreen(_ListModal):
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         from nyxuri.system.ask import checked_keys
 
-        idx = event.option_index
-        if 0 <= idx < len(self.entries):
-            target = self.entries[idx]
+        e_idx = self._entry_at(event.option_index)
+        if e_idx is not None:
+            target = self.entries[e_idx]
             if not target.is_separator and target.radio_group and not target.checked:
-                self._flip_and_update(idx)
+                self._flip_and_update(self._entry_row[e_idx])
                 return
         self.dismiss(checked_keys(self.entries))
 
@@ -875,7 +995,7 @@ class TaskScreen(Screen):
             return
         log = self.query_one("#task-log", VerticalScroll)
         hint_key = "tui_task_done_hint" if log.max_scroll_y > 0 else "tui_task_done_short_hint"
-        self.query_one("#task-hint", Static).update(msg(hint_key))
+        self.query_one("#task-hint", Static).update(hint_line(msg(hint_key)))
         if self._auto_scroll:
             log.scroll_end(animate=False)
 
@@ -1197,9 +1317,18 @@ class WelcomeScreen(Screen):
         Binding("j", "cursor('down')", show=False),
         Binding("k", "cursor('up')", show=False),
         Binding("l", "toggle_lang", show=False),
+        Binding("question_mark", "keys", show=False),
     ]
 
     _ACTIONS = ("express", "custom", "skip")
+
+    def action_keys(self) -> None:
+        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
+            ("↑↓ / jk", msg("tui_km_move")),
+            ("↵ / space", msg("tui_km_confirm")),
+            ("l", msg("tui_km_lang")),
+            ("q / esc", msg("tui_km_quit")),
+        )))
 
     def __init__(self, on_pick: Callable[[str], None]):
         super().__init__()
@@ -1248,7 +1377,7 @@ class WelcomeScreen(Screen):
         options = self.query_one("#welcome-list", PointerList)
         cur = options.highlighted or 0
         options.set_items(self._rows(), (), cur)
-        self.query_one("#menu-hint", Static).update(msg("tui_welcome_hint"))
+        self.query_one("#menu-hint", Static).update(hint_line(msg("tui_welcome_hint")))
         options.focus()
 
     def action_toggle_lang(self) -> None:
@@ -1286,7 +1415,16 @@ class MainMenuScreen(Screen):
         Binding("escape,q", "quit_menu", show=False),
         Binding("j", "cursor('down')", show=False),
         Binding("k", "cursor('up')", show=False),
+        Binding("question_mark", "keys", show=False),
     ]
+
+    def action_keys(self) -> None:
+        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
+            ("↑↓ / jk", msg("tui_km_move")),
+            ("1-9", msg("tui_km_jump")),
+            ("↵ / space", msg("tui_km_open")),
+            ("q / esc", msg("tui_km_quit")),
+        )))
 
     def __init__(self, on_pick: Callable[[int], None]):
         super().__init__()
@@ -1344,7 +1482,7 @@ class MainMenuScreen(Screen):
             options.set_items(self.rows, self.headers, start)
             if start <= 2:
                 options.scroll_home(animate=False)
-            self.query_one("#menu-hint", Static).update(msg("tui_menu_hint"))
+            self.query_one("#menu-hint", Static).update(hint_line(msg("tui_menu_hint")))
         options.focus()
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:

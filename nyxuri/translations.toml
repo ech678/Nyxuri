@@ -299,24 +299,24 @@ en = """\n  {Colors.BOLD_CYAN}── Select components ──{Colors.RESET}
 """
 
 [master_item_config]
-zh = "配置: {0}"
-en = "Config: {0}"
+zh = "{0}"
+en = "{0}"
 
 [master_item_asset]
-zh = "壁纸包: 视频与动态壁纸 {0}"
-en = "Wallpapers: Video & animation pack {0}"
+zh = "壁纸包 {0}"
+en = "Wallpapers {0}"
 
 [master_item_wm_section]
-zh = """\n  {Colors.BOLD_BLUE}── 窗口管理器 (单选) ──{Colors.RESET}"""
-en = """\n  {Colors.BOLD_BLUE}── Window Manager (Select One) ──{Colors.RESET}"""
+zh = "窗口管理器"
+en = "Window manager"
 
 [master_item_apps_section]
-zh = """\n  {Colors.BOLD_BLUE}── 应用与组件配置 ──{Colors.RESET}"""
-en = """\n  {Colors.BOLD_BLUE}── Apps & Components ──{Colors.RESET}"""
+zh = "应用与组件"
+en = "Apps & components"
 
 [master_item_behavior]
-zh = """\n  ── 选项 ──"""
-en = """\n  ── Options ──"""
+zh = "选项"
+en = "Options"
 
 [master_item_backup]
 zh = "安装前自动创建快照"
@@ -1659,6 +1659,102 @@ en = "existing local dir (press o to adopt)"
 zh = "返回"
 en = "Back"
 
+[tui_keymap_title]
+zh = "快捷键"
+en = "Keys"
+
+[tui_km_move]
+zh = "选择"
+en = "select"
+
+[tui_km_jump]
+zh = "直选"
+en = "jump to item"
+
+[tui_km_open]
+zh = "进入"
+en = "open"
+
+[tui_km_confirm]
+zh = "确认"
+en = "confirm"
+
+[tui_km_quit]
+zh = "退出"
+en = "quit"
+
+[tui_km_back]
+zh = "返回"
+en = "back"
+
+[tui_km_lang]
+zh = "切换语言"
+en = "toggle language"
+
+[tui_km_tabs]
+zh = "切换标签"
+en = "switch tab"
+
+[tui_km_panes]
+zh = "切换栏"
+en = "switch pane"
+
+[tui_km_toggle]
+zh = "开 / 关"
+en = "toggle"
+
+[tui_km_enable]
+zh = "启用"
+en = "enable"
+
+[tui_km_disable]
+zh = "停用"
+en = "disable"
+
+[tui_km_form]
+zh = "切换形态"
+en = "switch form"
+
+[tui_km_info]
+zh = "详情"
+en = "details"
+
+[tui_km_filter]
+zh = "筛选"
+en = "filter"
+
+[tui_km_refresh]
+zh = "刷新校验"
+en = "refresh audit"
+
+[tui_km_check]
+zh = "勾选"
+en = "toggle"
+
+[tui_km_all]
+zh = "全选"
+en = "select all"
+
+[tui_km_none]
+zh = "清空"
+en = "select none"
+
+[tui_km_apply]
+zh = "应用 / 展开"
+en = "apply / expand"
+
+[tui_km_save]
+zh = "另存"
+en = "save as"
+
+[tui_km_edit]
+zh = "编辑"
+en = "edit"
+
+[tui_km_delete]
+zh = "删除"
+en = "delete"
+
 [tui_bind_filter]
 zh = "筛选"
 en = "Filter"
@@ -1692,52 +1788,52 @@ zh = "耗时 {0:.1f}s"
 en = "{0:.1f}s"
 
 [tui_menu_hint]
-zh = "↑↓ 选择 · ⏎ 进入 · 1-9 直选 · q 退出"
-en = "↑↓ select · ⏎ open · 1-9 jump · q quit"
+zh = "↑↓|选择 · ↵|进入 · ?|快捷键 · q|退出"
+en = "↑↓|select · ↵|open · ?|keys · q|quit"
 
 [tui_confirm_hint]
-zh = "↑↓ 选择 · ⏎ 确认 · esc 返回"
-en = "↑↓ select · ⏎ confirm · esc back"
+zh = "↑↓|选择 · ↵|确认 · esc|返回"
+en = "↑↓|select · ↵|confirm · esc|back"
 
 [tui_choose_filter_hint]
-zh = "↑↓ 选择 · / 筛选 · ⏎ 确认 · esc 返回"
-en = "↑↓ select · / filter · ⏎ confirm · esc back"
+zh = "↑↓|选择 · ↵|确认 · ?|快捷键 · esc|返回"
+en = "↑↓|select · ↵|confirm · ?|keys · esc|back"
 
 [tui_check_hint]
-zh = "space 勾选 · a 全选 · n 清空 · ⏎ 确认 · esc 返回"
-en = "space toggle · a all · n none · ⏎ confirm · esc back"
+zh = "space|勾选 · ↵|确认 · ?|快捷键 · esc|返回"
+en = "space|toggle · ↵|confirm · ?|keys · esc|back"
 
 [tui_check_radio_hint]
-zh = "space 切换 · ⏎ 确认 · esc 返回"
-en = "space toggle · ⏎ confirm · esc back"
+zh = "space|勾选 · ↵|确认 · esc|返回"
+en = "space|toggle · ↵|confirm · esc|back"
 
 [tui_text_hint]
-zh = "⏎ 提交 · esc 返回"
-en = "⏎ submit · esc back"
+zh = "↵|提交 · esc|返回"
+en = "↵|submit · esc|back"
 
 [tui_password_hint]
-zh = "⏎ 验证 · esc 取消"
-en = "⏎ verify · esc cancel"
+zh = "↵|验证 · esc|返回"
+en = "↵|verify · esc|back"
 
 [tui_loading_hint]
-zh = "ctrl+c 中止"
-en = "ctrl+c abort"
+zh = "ctrl+c|中止"
+en = "ctrl+c|abort"
 
 [tui_workshop_hint]
-zh = "↑↓ 选择 · ←→ 标签 · ⏎ 开关 · o 启用 · f 停用 · u 形态 · d 详情 · / 筛选 · r 刷新 · esc"
-en = "↑↓ · ←→ tab · ⏎ toggle · o on · f off · u form · d info · / filter · r refresh · esc"
+zh = "↑↓|选择 · ↵|开关 · ?|快捷键 · esc|返回"
+en = "↑↓|select · ↵|toggle · ?|keys · esc|back"
 
 [tui_task_running_hint]
-zh = "执行中… ctrl+c 中止"
-en = "running… ctrl+c abort"
+zh = "ctrl+c|中止"
+en = "ctrl+c|abort"
 
 [tui_task_done_hint]
-zh = "↑↓ / jk 滚动 · ⏎ / esc 返回"
-en = "↑↓ / jk scroll · ⏎ / esc back"
+zh = "↑↓|滚动 · ↵|返回"
+en = "↑↓|scroll · ↵|back"
 
 [tui_task_done_short_hint]
-zh = "⏎ / esc 返回"
-en = "⏎ / esc back"
+zh = "↵|返回"
+en = "↵|back"
 
 [tui_forms_pane_apps]
 zh = "插件"
@@ -1752,8 +1848,8 @@ zh = "槽位"
 en = "Slots"
 
 [tui_forms_hint]
-zh = "↑↓ · ←→/tab 切栏 · ⏎ 应用/展开 · s 另存 · e 编辑 · x 删除 · esc"
-en = "↑↓ · ←→/tab pane · ⏎ apply/open · s save · e edit · x del · esc"
+zh = "↑↓|选择 · tab|切栏 · ↵|应用 · ?|快捷键 · esc|返回"
+en = "↑↓|select · tab|pane · ↵|apply · ?|keys · esc|back"
 
 [tui_forms_meta_files]
 zh = "{0} · {1} 文件"
@@ -2548,8 +2644,8 @@ zh = "{0} 启用"
 en = "{0} on"
 
 [tui_check_mixed_hint]
-zh = "space 勾选 · ◈ 单选 · a 全选 · n 清空 · ⏎ 继续 · esc 返回"
-en = "space toggle · ◈ single · a all · n none · ⏎ next · esc back"
+zh = "space|勾选 · ↵|确认 · ?|快捷键 · esc|返回"
+en = "space|toggle · ↵|confirm · ?|keys · esc|back"
 
 [tui_welcome_lead]
 zh = "初次见面，先选个起点"
@@ -2568,8 +2664,8 @@ zh = "跳过，直接进入控制台"
 en = "Skip to control panel"
 
 [tui_welcome_hint]
-zh = "↑↓ 选择 · ⏎ 确认 · l 切语言 (中文/EN) · q 退出"
-en = "↑↓ select · ⏎ confirm · l language (EN/中文) · q quit"
+zh = "↑↓|选择 · ↵|确认 · l|语言 · ?|快捷键 · q|退出"
+en = "↑↓|select · ↵|confirm · l|language · ?|keys · q|quit"
 
 [tui_welcome_env_arch]
 zh = "系统：Arch Linux · AUR 助手 {0}"
