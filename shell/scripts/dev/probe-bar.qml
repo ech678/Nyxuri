@@ -132,6 +132,21 @@ ShellRoot {
         return null;
     }
 
+    // D4i framed diagnostics: locate the BarFrameOverlay root by objectName.
+    function findFrameOverlay(node): var {
+        if (!node)
+            return null;
+        if (node.objectName === "barFrameOverlayRoot")
+            return node;
+        const kids = node.children ?? [];
+        for (let i = 0; i < kids.length; i += 1) {
+            const found = probeRoot.findFrameOverlay(kids[i]);
+            if (found)
+                return found;
+        }
+        return null;
+    }
+
     // SystemIcons telemetry: every status lives in a fixed 26px slot. The
     // widget exposes its Flow as `slotContainer`, so the probe can report the
     // evaluated slot geometry instead of re-deriving it.
@@ -469,6 +484,69 @@ ShellRoot {
             probeRoot.windowMode = value;
             GlobalStates.barOpen = value;
             return String(probeRoot.windowMode);
+        }
+
+        // ---- D4i framed diagnostics (real-machine evidence) ----------------
+        // Flips the shell mode on the live window tree, reports the
+        // BarFrameOverlay state, and grabs both surfaces (bar window +
+        // nested frame window) as PNGs so rendering truth beats inference.
+        // (findFrameOverlay lives on probeRoot: IPC parsing rejects the
+        // unserializable `node` argument.)
+        function shellMode(value: string): string {
+            PersonalizationConfig.setBarShellMode(value);
+            const window = windowLoader.item ? windowLoader.item.windowProbe : null;
+            return JSON.stringify({
+                "requested": value,
+                "windowShellMode": window ? String(window.axes?.shellMode ?? "") : null,
+                "isFramed": window ? window.styleContext.isFramed === true : null
+            });
+        }
+
+        // Generic axis write for visual diagnostics (edge margin tiers etc.).
+        function axis(key: string, value: string): string {
+            PersonalizationConfig.setBarAxis(key, JSON.parse(value));
+            const window = windowLoader.item ? windowLoader.item.windowProbe : null;
+            return JSON.stringify({
+                "key": key,
+                "value": window ? window.axes?.[key] : null
+            });
+        }
+
+        function frameDump(): string {
+            const window = windowLoader.item ? windowLoader.item.windowProbe : null;
+            if (!window)
+                return JSON.stringify({
+                    "found": false
+                });
+            const overlay = probeRoot.findFrameOverlay(window.contentItem);
+            const dump = {
+                "windowShellMode": String(window.axes?.shellMode ?? ""),
+                "isFramed": window.styleContext.isFramed === true,
+                "window": {
+                    "w": Math.round(window.width),
+                    "h": Math.round(window.height)
+                },
+                "overlayFound": overlay !== null
+            };
+            if (overlay)
+                dump.frame = overlay.frameGeometryProbe;
+            return JSON.stringify(dump);
+        }
+
+        function grab(dir: string): string {
+            const window = windowLoader.item ? windowLoader.item.windowProbe : null;
+            if (!window)
+                return "NO WINDOW";
+            window.barContent.grabToImage(function (result) {
+                result.saveToFile(dir + "/bar-content.png");
+            });
+            const overlay = probeRoot.findFrameOverlay(window.contentItem);
+            const frameVisual = overlay ? overlay.frameVisualProbe : null;
+            if (frameVisual)
+                frameVisual.grabToImage(function (result) {
+                    result.saveToFile(dir + "/frame-visual.png");
+                });
+            return "GRAB ASYNC " + dir;
         }
 
         // Window-level evidence (B9.4): the real window and content geometry.

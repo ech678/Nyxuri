@@ -451,18 +451,19 @@ Scope {
                                     // hover region), so a click-through reveal needs a real
                                     // edge approach, not a stray enter over a gap.
                                     function inEdgeStrip(): bool {
-                                        const vertical = barRoot.vertical;
-                                        const band = vertical ? barRoot.width : barRoot.height;
-                                        const strip = Math.max(8, band * 0.15);
+                                        const strip = Math.max(8, barRoot.thickness * 0.15);
                                         const x = hoverRegion.mouseX;
                                         const y = hoverRegion.mouseY;
+                                        // The reveal strip hugs the output edge; in
+                                        // framed mode this window spans the whole
+                                        // output, so the far edges read window size.
                                         switch (barRoot.edge) {
                                         case "bottom":
-                                            return y >= band - strip;
+                                            return y >= barRoot.height - strip;
                                         case "left":
                                             return x <= strip;
                                         case "right":
-                                            return x >= band - strip;
+                                            return x >= barRoot.width - strip;
                                         default:
                                             return y <= strip;
                                         }
@@ -501,8 +502,8 @@ Scope {
                                     // bar to Overlay so the reveal channel stays alive above a
                                     // fullscreen toplevel (default off keeps the Top layer).
                                     WlrLayershell.layer: barRoot.fullscreenAutoHide ? WlrLayer.Overlay : WlrLayer.Top
-                                    implicitHeight: barRoot.vertical ? 0 : (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad))
-                                    implicitWidth: barRoot.vertical ? (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad)) : 0
+                                    implicitHeight: barRoot.vertical ? 0 : (barRoot.styleContext.isFramed ? Math.max(0, Math.round(barRoot.screen?.height ?? 0)) : (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad)))
+                                    implicitWidth: barRoot.vertical ? (barRoot.styleContext.isFramed ? Math.max(0, Math.round(barRoot.screen?.width ?? 0)) : (barRoot.thickness + Math.max(barRoot.shellRadius, barRoot.shadowPad))) : 0
                                     // When Overlay-layer, bar shares a layer with the screen-corner click zones (ScreenCorners.qml)
                                     // and same-layer overlap is resolved by stacking, not layer priority - bar was winning and
                                     // swallowing the tiny corner-open hit rects. Carve them out of the bar's own mask so clicks
@@ -682,6 +683,28 @@ Scope {
                                         bottom: barRoot.windowMargins.bottom
                                         left: barRoot.windowMargins.left
                                         right: barRoot.windowMargins.right
+                                    }
+
+                                    // Framed mode: the ring/band is drawn by this window
+                                    // itself (single surface with the widgets); Bar.qml
+                                    // grows the window to the whole output. Declared
+                                    // BEFORE the hoverRegion content so it paints under
+                                    // the bar widgets.
+                                    Loader {
+                                        id: frameOverlayLoader
+
+                                        anchors.fill: parent
+                                        active: barRoot.styleContext.isFramed
+                                        sourceComponent: BarFrameOverlay {
+                                            screen: barRoot.screen
+                                            axes: barRoot.axes
+                                            barThickness: barRoot.thickness
+                                            frameColor: barRoot.resolvedSurfaceColor
+                                            frameOpacity: barRoot.barVisualOpacity
+                                            reserveEdges: !barRoot.autoHideEnabled && barRoot.axes.nonExclusive !== true
+                                            bleedInset: barRoot.axes.bleedInset === true
+                                            hiddenForOverview: barRoot.hideForOverview
+                                        }
                                     }
 
                                     MouseArea {
@@ -864,14 +887,18 @@ Scope {
                                                 RoundCorner {
                                                     id: endCorner
                                                     visible: barRoot.styleContext.showEndDecorator || barRoot.rightLaneCount > 0
-                                                    x: barRoot.vertical ? parent.width - width : 0
+                                                    // Mirror of startCorner: horizontal strips hug the
+                                                    // screen-right edge (parent.width - width); vertical
+                                                    // strips are shellRadius wide, so the same expression
+                                                    // lands on the screen-edge side.
+                                                    x: parent.width - width
                                                     y: barRoot.vertical ? parent.height - height : (barRoot.edge === "bottom" ? 0 : parent.height - height)
                                                     width: implicitSize
                                                     height: implicitSize
                                                     implicitSize: barRoot.shellRadius
                                                     color: parent.decoratorColor
 
-                                                    corner: barRoot.vertical ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft) : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.TopRight : RoundCorner.CornerEnum.BottomRight)
+                                                    corner: barRoot.vertical ? (barRoot.edge === "right" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.BottomLeft) : (barRoot.edge === "bottom" ? RoundCorner.CornerEnum.BottomRight : RoundCorner.CornerEnum.TopRight)
                                                 }
                                             }
                                         }
@@ -882,20 +909,6 @@ Scope {
                                         additionalBackgroundItems: barRoot.barContent?.blurAdditionalItems ?? []
                                         blurEnabled: !barRoot.hideForOverview && (barRoot.axes.blurEnabled !== false) && (barRoot.barVisualOpacity > 0) && (barRoot.styleContext.showBackplateFill || barRoot.styleContext.showCenterPill || barRoot.styleContext.lanePill)
                                         radius: barRoot.styleContext.isFloating ? PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.windowRounding, barRoot.axes) : 0
-                                    }
-
-                                    Loader {
-                                        active: barRoot.styleContext.isFramed
-                                        sourceComponent: BarFrameOverlay {
-                                            screen: barRoot.screen
-                                            axes: barRoot.axes
-                                            barThickness: barRoot.thickness
-                                            frameColor: barRoot.resolvedSurfaceColor
-                                            frameOpacity: barRoot.barVisualOpacity
-                                            reserveEdges: !barRoot.autoHideEnabled && barRoot.axes.nonExclusive !== true
-                                            bleedInset: barRoot.axes.bleedInset === true
-                                            hiddenForOverview: barRoot.hideForOverview
-                                        }
                                     }
                                 }
                             }
