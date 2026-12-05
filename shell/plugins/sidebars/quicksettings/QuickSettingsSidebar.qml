@@ -108,6 +108,7 @@ Item {
     }
 
     function beginClosing() {
+        mediaCard.closeOutputs();
         presentationOpen = false;
         if (panelPresented)
             return;
@@ -119,6 +120,7 @@ Item {
         if (requestedOpen)
             return;
 
+        mediaCard.closeOutputs();
         revealAnimation.stop();
         revealProgress = 0;
         panelPresented = false;
