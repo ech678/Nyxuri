@@ -45,7 +45,7 @@
 
 ## 挂起与储备
 
-- **暂缓**：D3 撑大岛联动试点（[delayed-decisions](llms-wiki/delayed-decisions.md)）、设置内搜索过滤直通、Shell 功能阉割档（dashboard 双轨终局保留）。
+- **暂缓**：D3 撑大岛联动试点（[delayed-decisions](llms-wiki/delayed-decisions.md)）、设置内搜索过滤直通、Shell 功能阉割档（设置 dashboard 模式已移除）。
 - **分支暂存**：PR #148（Ubuntu 支持）建 `legacy/ubuntu-support` 参考分支，待拍板执行。
 - **储备（不承诺）**：第三方目录站与签名、README 视觉素材（`.github/assets/`）、安全 Downdate 体系。
 

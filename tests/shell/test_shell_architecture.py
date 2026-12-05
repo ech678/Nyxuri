@@ -1988,12 +1988,6 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn("clavis", template_svc)
         self.assertIn('"/nyxuri/palette-modes.json"', template_svc)
 
-        # The previews FileView left the page: UI files carry no file I/O.
-        themes_page = read("plugins/settings/dashwindow/DashboardThemesPage.qml")
-        self.assertNotIn("FileView", themes_page)
-        self.assertNotIn("Quickshell.Io", themes_page)
-        self.assertIn("TemplateService.schemePreviews", themes_page)
-
         # 5. The generation script assembles palettes from matugen --json;
         # the Tera render path is retired.
         previews_script = read("scripts/theme/generate-matugen-previews.sh")
@@ -2130,11 +2124,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("host.diagnosticsJson()", app)
         self.assertNotIn("JSON.stringify(ShellControlService.buildDiagnostics()", app)
 
-        # 8. Dashboard-style routes land somewhere sensible.
-        dashboard = read("plugins/settings/dashwindow/DashboardPages.qml")
-        self.assertIn('"shell": "settings"', dashboard)
-
-        # 9. The manifest search anchors carry the new route and sections
+        # 8. The manifest search anchors carry the new route and sections
         #    (S0-2: SearchCatalog.js retired — [[settings]] blocks with a
         #    `route` key are the searchable section truth).
         with open(os.path.join(shell_dir, "plugins", "settings", "manifest.toml"), "rb") as f:

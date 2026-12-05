@@ -301,22 +301,6 @@ NexusPageBase {
             }
         }
 
-        // Settings panel style
-        PreferenceHeader {
-            text: I18n.tr("Settings panel style")
-        }
-
-        SettingsPanelStyleCard {
-            id: panelStyleCard
-
-            Layout.fillWidth: true
-
-            SettingsSearchAnchor {
-                target: panelStyleCard
-                anchorId: "theme.section.settings-panel-style"
-            }
-        }
-
         // matugen color scheme
         PreferenceHeader {
             text: I18n.tr("Color scheme")

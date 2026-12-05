@@ -168,11 +168,6 @@ class TestP4ThemeEngineContract(unittest.TestCase):
         self.assertIn("~/.local/share/fcitx5/themes/nyxmellow/templates/highlight.svg", content)
         self.assertIn("ReloadAddonConfig", content)
 
-        dashboard_page = os.path.join(self.shell_dir, "plugins", 'settings', 'dashwindow', "DashboardThemesPage.qml")
-        with open(dashboard_page, "r", encoding="utf-8") as f:
-            dash_content = f.read()
-        self.assertIn('"id": "fcitx5"', dash_content)
-
     def test_kitty_apply_hook_strips_noctalia_and_orders_before_custom(self):
         import subprocess
         from tests.utils import TempEnv

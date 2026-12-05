@@ -306,13 +306,6 @@ class CatalogConsumersTest(unittest.TestCase):
         self.assertIn("property string dragUid:", modules)
         self.assertIn("PersonalizationConfig.moveBarEntry(uid, zone, index)", modules)
 
-    def test_dashboard_uses_shared_catalog(self):
-        card = read(os.path.join(REPO_ROOT, "shell", "plugins", "settings",
-                                 "dashwindow", "DashboardBarLayoutCard.qml"))
-        self.assertIn("BarWidgetCatalog {", card)
-        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "DashboardBarWidgets.qml")),
-                         "the dashboard-private catalog must stay retired")
-
     def test_catalog_labels_lazy_translated(self):
         catalog = read(os.path.join(UI_DIR, "BarWidgetCatalog.qml"))
         # Untranslated literals + displayName() resolution (dictionary loads

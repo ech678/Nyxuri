@@ -29,7 +29,6 @@ ANCHOR_IDS = {
         "account.section.personalization",
     ),
     "ThemePage.qml": (
-        "theme.section.settings-panel-style",
         "theme.section.matugen-color-scheme",
         "theme.section.transparency-and-blur",
         "theme.section.super-key-appearance",
@@ -271,7 +270,6 @@ class TestThemePageRebuild(unittest.TestCase):
         source = _read("ThemePage.qml")
         for shape in (
             "component ThemePreviewCard:",
-            "SettingsPanelStyleCard",
             "StyledButtonGroup",
             "CursorThemeSelect",
             "ShortcutKeycap",

@@ -585,10 +585,6 @@ class BarB9_7SettingsSweepTest(unittest.TestCase):
         page = read_bar_file("GeneralBarPage.qml")
         self.assertNotIn("barOverlay", page)
         self.assertNotIn('"Floating"', page)
-        catalog_path = os.path.join(REPO_ROOT, "shell", "plugins", "settings", "dashwindow", "SettingsControlCatalog.qml")
-        with open(catalog_path, "r", encoding="utf-8") as f:
-            catalog = f.read()
-        self.assertNotIn("bar:Overlay", catalog)
 
     def test_recorder_domain_is_executed(self):
         # B-4 补完：Record 按钮、恒 false 孤儿桩与指向不存在脚本的 action。

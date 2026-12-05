@@ -348,13 +348,6 @@ icon = "tune"
 aliases = ["advanced.section.matugen-template-generation"]
 
 [[settings]]
-id = "theme.section.settings-panel-style"
-route = "theme"
-title = "Settings panel style"
-context = "ThemePage"
-icon = "palette"
-
-[[settings]]
 id = "theme.section.super-key-appearance"
 route = "theme"
 title = "Super key appearance"

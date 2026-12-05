@@ -236,10 +236,6 @@ Singleton {
         {
             "value": "default",
             "label": I18n.tr("Default")
-        },
-        {
-            "value": "dashboard",
-            "label": I18n.tr("Dashboard")
         }
     ]
     property string settingsPanelStyle: "default"

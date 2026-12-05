@@ -284,7 +284,7 @@ var SCHEMA = {
         mode: { type: "enum", values: ["dark", "light"], default: "dark" },
         superKeyStyle: { type: "enum", values: ["text", "command"], default: "text" },
         lockScreenStyle: { type: "enum", values: ["default", "caelestia"], default: "default" },
-        settingsPanelStyle: { type: "enum", values: ["default", "dashboard"], default: "default" },
+        settingsPanelStyle: { type: "enum", values: ["default"], default: "default" },
         lyricSource: { type: "enum", values: ["kugou", "lrclib"], default: "kugou" },
         lyricOffsetMs: { type: "int", min: -5000, max: 5000, default: 0 },
         lyricFontSize: { type: "int", min: 16, max: 40, default: 26 },

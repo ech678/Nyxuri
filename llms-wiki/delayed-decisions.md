@@ -9,7 +9,6 @@
 | **硬件适配 Overlay**（NVIDIA / AMD / 多显示器…） | 出现多个明确的硬件适配需求 | 当前无自动驱动补丁，不引入硬件 overlay；应用预设底版继承（Base Overlay）保持独立。历史案卷见 [archive/nvidia-patch](archive/nvidia-patch.md) |
 | **插件服务声明字段**（manifest 声明 systemd unit 等服务副作用） | 出现跨插件或系统级服务效果的真实需求 | **已部分落地（KM3）**：副作用走插件钩子（`post_install` / `post_remove`）+ `[privilege]` 声明（greeter 案例：服务启停在钩子内部，manifest 只声明事实）。独立服务字段仍不设，出现真实需求再议。详见 [plugin-model](plugin-model.md) §4 与 [manifest-schema](manifest-schema.md) |
 | **多合成器 (Multi-WM) 驱动抽象**（原 mango-adaptation 页的债务登记，KM3.5 并入） | 第三个合成器（Hyprland/Sway）接入前必须收编，禁止再往注册表外的角落塞字面量 | **非 Shell 底座已收编（2026-11-21）**：Python 侧 `nyxuri/system/compositors.py` 注册表富事实化（收束 `config_relpath`、`scripts_subpath`、`essential_scripts`、`doctor_outputs_cmd` 与 `has_glow_support`）；`templates.py` 模板渲染多态遍历注册表，`theme.py` 清退 `mmsg` 字面量，`doctor.py` 诊断探针与脚本自适应活动桌面，`greeter` 激活钩子收归 `detect_preferred_wm`；全底座零散落 mango 特判。QML 侧 `CompositorDriver` 动态分发与 `CompositorConfigService` 留待 Shell 专项重做。 |
-| **dashwindow 手写目录接注册表**（S0-3 拍板暂缓） | S1 第三方插件实际携带 settings schema 入场，或 schema 通用渲染器（S0-3b）验证成熟后重估收益 | dashboard 轨的 `DashboardSettingsCatalog`（版面）与 `SettingsControlCatalog`（控件 get/set 注册表）保持手写真值：它们是 dashboard 轨对 PersonalizationConfig 外观轴的**表现层编排**，与 manifest 路由表不同源不同义；在 schema 渲染器刚落地、存量零转换时先行迁移顺序颠倒。收敛方向：简单控件逐步改由 manifest `controls` 声明、dashboard 卡片从注册表取值 |
 | **媒体 marquee 循环滚动 / 锁宽**（iNiR 经典 bar `lockMediaWidth` 方案） | D1 媒体宽度钳制落地后，观感仍不满意（长歌名 elide 信息损失大）再引入 | 先按 D1 对齐 iNiR barM3 clamp + elide；marquee 是增强不是修复 |
 | **密度预设**（dux `DensityPresets` 四档，只迁移用户未改过的键） | bar 级随 D4e e6 落地；全 shell 密度刻度等 D5「几何一张表」把间距三张表归一之后（D-10，2026-11-28） | 单一 spacing/padding 体系（design-system 8 档）先立，预设是几何轴之上的编排；表没归一之前不设全局刻度 |
 | **per-screen token 配置层**（caelestia `monitors/<name>/` 覆盖） | 真实多屏用户需求出现（不同 DPI/缩放的屏组合） | 全局 token 单层；`barScreenList` 已按屏选 bar，token 分屏另议 |
@@ -46,6 +45,6 @@ stable+git 双 AUR 包、Nix 式纯函数引擎、按 PCI 设备选驱动变量�
 | QML 侧插件协议 | 整包采纳 Omarchy 协议与骨架（目录小写化），不引任何第三方框架 | 同生态（Quickshell 0.3.2）实跑验证；pluggy / stevedore 管 Python-import 式扩展，与「声明 + 文件 + 钩子」形状不符；Caelestia C++ Blobs 延续不移植裁决 |
 | Python 侧插件框架 | 不建框架 | 引擎即插件管理器本体，一套协议两个运行时；entry points（stdlib）为预留通道，第二个真实用例出现才建；pkg 后端走窄驱动（pacman/apt） |
 | 插件沙箱 | 不做运行时沙箱 | 插件是用户信任的代码，明说不沙箱、不做安全剧场；替代 = 第三方 v1 拒绝钩子 + 能力声明静态审计 |
-| **开关状态存储** | 不抄 Omarchy `shell.json` | 单一开关真相已在本引擎账本，不留第二本账。widget 设置值与 bar 布局的落点随 S0-3 定稿并经分层 TOML 升级（2026-11-29）：**bar 三轨布局 = PersonalizationConfig 外观轴**；**schema 控件值 = 宿主 `PluginSettings` 委托 `ConfigService` 存 `[plugins."<pluginId>"]` TOML 节**（自旧 `plugin-settings.json` 吸收）；dashboard 网格版面（Catalog 分区/卡序）= dashwindow 表现层数据，非用户状态 |
+| **开关状态存储** | 不抄 Omarchy `shell.json` | 单一开关真相已在本引擎账本，不留第二本账。widget 设置值与 bar 布局的落点随 S0-3 定稿并经分层 TOML 升级（2026-11-29）：**bar 三轨布局 = PersonalizationConfig 外观轴**；**schema 控件值 = 宿主 `PluginSettings` 委托 `ConfigService` 存 `[plugins."<pluginId>"]` TOML 节**（自旧 `plugin-settings.json` 吸收） |
 | v1 非目标 | 插件间依赖声明、schemaVersion 迁移框架均不做 | 包依赖走 manifest packages、运行冲突走槽仲裁已覆盖；未知版本直接拒绝 |
 | 导入语义 | 配置导入与插件导入两条线永不混合 | 用户已有配置走保留策略（carry / vault）；第三方插件走 add/validate/remove |

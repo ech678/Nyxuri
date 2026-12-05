@@ -1,9 +1,8 @@
-"""T3 settings shell baseline: panel-style axis convergence and route metadata.
+"""Settings shell baseline: panel-style axis convergence and route metadata.
 
-M0 contracts: the settingsPanelStyle axis collapses from three values to
-default + dashboard, historical "minimal" configs fold to "default" through the
-existing normalizedOption fallbacks, and every settings route carries a
-top-level description for the upcoming two-line NavPane (T3 M2 consumer).
+The settingsPanelStyle axis is converged to single-value ["default"], historical
+"minimal" / "dashboard" configs fold to "default" through normalizedOption
+fallbacks, and every settings route carries a top-level description.
 """
 
 import re
@@ -24,20 +23,20 @@ def _qml_sources():
 
 
 class TestPanelStyleAxisConvergence(unittest.TestCase):
-    """settingsPanelStyles is a two-value axis; "minimal" folds, not special-cases."""
+    """settingsPanelStyles is a single-value axis; legacy values fold to default."""
 
     def _config_source(self):
         return (SHELL / "services" / "PersonalizationConfig.qml").read_text(encoding="utf-8")
 
-    def test_axis_is_exactly_default_and_dashboard(self):
+    def test_axis_is_default_only(self):
         source = self._config_source()
         start = source.index("readonly property var settingsPanelStyles")
         block = source[start:source.index("]", start)]
         values = re.findall(r'"value":\s*"([a-z]+)"', block)
-        self.assertEqual(values, ["default", "dashboard"],
-                         "panel-style axis must be exactly default + dashboard")
+        self.assertEqual(values, ["default"],
+                         "panel-style axis must be default only")
 
-    def test_minimal_folds_to_default_on_load_and_write(self):
+    def test_legacy_styles_fold_to_default_on_load_and_write(self):
         source = self._config_source()
         self.assertIsNotNone(
             re.search(r'setValue\("settingsPanelStyle", normalizedOption\('
@@ -46,14 +45,21 @@ class TestPanelStyleAxisConvergence(unittest.TestCase):
         self.assertIsNotNone(
             re.search(r'root\.settingsPanelStyle = normalizedOption\('
                       r'root\.settingsPanelStyles, theme\.settingsPanelStyle,\s*"default"\)', source),
-            "loader must keep folding stored minimal configs to default")
+            "loader must keep folding stored legacy configs to default")
 
-    def test_no_live_consumer_of_the_removed_value(self):
+    def test_no_live_consumer_of_removed_panel_styles(self):
         offenders = [path.relative_to(REPO_ROOT)
                      for path in _qml_sources()
                      if '"minimal"' in path.read_text(encoding="utf-8")]
         self.assertEqual(offenders, [],
                          f'"minimal" panel-style value still referenced: {offenders}')
+        settings_offenders = [
+            path.relative_to(REPO_ROOT)
+            for path in (SHELL / "plugins" / "settings").rglob("*.qml")
+            if '"dashboard"' in path.read_text(encoding="utf-8")
+        ]
+        self.assertEqual(settings_offenders, [],
+                         f'"dashboard" panel-style value still referenced: {settings_offenders}')
 
 
 class TestRouteDescriptions(unittest.TestCase):

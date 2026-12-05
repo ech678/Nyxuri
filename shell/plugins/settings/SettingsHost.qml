@@ -3,7 +3,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
-import "dashwindow"
 
 Scope {
     id: root
@@ -13,11 +12,7 @@ Scope {
     property string pendingSearchId: ""
     property var todoService: null
 
-    // "dashboard" gets end4-pC's card-grid window; every other style keeps the
-    // rail + page window. The switch is at window granularity, not a body swap,
-    // so each style owns its own chrome and geometry.
-    readonly property bool dashboardStyle: PersonalizationConfig.settingsPanelStyle === "dashboard"
-    readonly property var activeWindow: root.dashboardStyle ? dashboardLoader.item : controlCenterLoader.item
+    readonly property var activeWindow: controlCenterLoader.item
     property bool _inOpen: false
 
     function pageKnown(pageId) {
@@ -27,8 +22,6 @@ Scope {
         if (typeof SpotlightCatalog.route === "function" && SpotlightCatalog.route(wanted) !== null)
             return true;
         if (typeof SpotlightCatalog.setting === "function" && SpotlightCatalog.setting(wanted) !== null)
-            return true;
-        if (root.dashboardStyle && DashboardPages.knowsPage(wanted))
             return true;
         if (root.activeWindow && typeof root.activeWindow.knowsPage === "function")
             return root.activeWindow.knowsPage(wanted);
@@ -96,23 +89,6 @@ Scope {
             root.pendingPage = "";
         } else {
             SettingsBackend.presentWindow(item);
-        }
-    }
-
-    // Route-preserving hot-switching
-    Connections {
-        target: PersonalizationConfig
-
-        function onSettingsPanelStyleChanged() {
-            if (!root.active || !root.activeWindow)
-                return;
-
-            const currentRoute = root.activeWindow.currentRouteId || "";
-            if (typeof root.activeWindow.closeChildWindows === "function")
-                root.activeWindow.closeChildWindows();
-
-            root.pendingPage = currentRoute;
-            root.pendingSearchId = "";
         }
     }
 
@@ -191,7 +167,7 @@ Scope {
 
     LazyLoader {
         id: controlCenterLoader
-        active: root.active && !root.dashboardStyle
+        active: root.active
 
         onItemChanged: {
             if (item)
@@ -204,26 +180,6 @@ Scope {
             onPopoutClosed: {
                 root.active = false;
                 SettingsBackend.windowClosed(controlCenterWindow);
-            }
-        }
-    }
-
-    LazyLoader {
-        id: dashboardLoader
-        active: root.active && root.dashboardStyle
-
-        onItemChanged: {
-            if (item)
-                root.handleWindowLoaded(item);
-        }
-
-        Dashboard {
-            id: dashboardWindow
-            todoService: root.todoService
-
-            onPopoutClosed: {
-                root.active = false;
-                SettingsBackend.windowClosed(dashboardWindow);
             }
         }
     }
