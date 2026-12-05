@@ -38,7 +38,7 @@
 |---|---|---|---|---|
 | **app** | `shell/app/` | 纯装配与宿主数据层（`AppShell`/`SlotHost`/`Paths`/`WidgetState`/`ActionGateway`/`icons`/`templates`） | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`、按需装配的 `qs.plugins.*` 插件 Host | 禁止在展示组件中写死命令或业务逻辑；禁止绕过 `ActionGateway` 随意执行外部进程（唯一豁免：`NiriDriver.qml` 是 niri argv 的真相地）；非 `CompositorDriver` 严禁直接建立合成器 IPC 连接 |
 | **services** | `shell/services/` | 服务层：域服务与配置存储（`ConfigService`、`SessionState`、`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`HotCorners`、`IdleInhibitorSurface`、`FilePickerWindow`）、跨单元服务态渲染边（`SystemCardContent` 等五个系统卡片） | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`（同层）、`qs.app`（窄接口） | 副作用必须有 owner 登记与显式销毁；展示组件不得下沉为服务；不得反向 import `qs.plugins.*`（跨域协调走 app 窄接口） |
-| **plugins** | `shell/plugins/<domain>/`（`manifest.toml` + 代码同目录） | 十一个可开关插件：`bar`, `desktopcards`, `dock`, `launcher`, `lock`, `notifications`, `regionselector`, `session`, `settings`, `sidebars`, `wallpaper` | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`、同域相对路径 `./*` 或 `qs.plugins.<domain>.*` | **严禁横向私自跨域导入**（如 `plugins/launcher` 直接导入 `qs.plugins.settings`）；跨域桌面意图必须路由至 `ActionGateway`；插件开关真相在 ledger，Shell 只投影（unit-model §6） |
+| **plugins** | `shell/plugins/<domain>/`（`manifest.toml` + 代码同目录） | 十一个可开关插件：`bar`, `desktopcards`, `dock`, `launcher`, `lock`, `notifications`, `power`, `regionselector`, `settings`, `sidebars`, `wallpaper` | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`、同域相对路径 `./*` 或 `qs.plugins.<domain>.*` | **严禁横向私自跨域导入**（如 `plugins/launcher` 直接导入 `qs.plugins.settings`）；跨域桌面意图必须路由至 `ActionGateway`；插件开关真相在 ledger，Shell 只投影（unit-model §6） |
 | **commons / ui** | `shell/commons/`、`shell/ui/` | 纯净原子复用层：`ui/`（原子按钮/卡片/滑动条/指示器等平面控件 + `shapes/` 具名模块桩）、`commons/`（设计代币与字体 token、数学/时间/格式化/TOML 解析纯算法 JS、纯 QML/JS 国际化单例与内存字典 `i18n/`、纯展示系统卡片 `cards/`） | Qt 原语、`qs.commons`、`qs.ui`、`qs.commons.i18n`、`qs.commons.cards` | **绝对零副作用**：严禁 `import qs.app`、`import qs.services`、`import qs.plugins.*`、`Quickshell.Io`、`Process`、`FileView`、`Socket`、`Quickshell.env`、`XMLHttpRequest`、文件写操作或 DBus 发送 |
 | *(已退役)* | `shell/modules/`、`shell/native/`、`shell/shared/`、`shell/units/` | `modules/` 已于 KM4.5 整体正名为 `units/`（后随 S0-1 改 `plugins/`）；`native/` 已于 R4-C-05 彻底物理删除；`shared/` 与 `units/` 已于 S0-1 五件套迁移消解为 `commons/`、`ui/` 与 `plugins/` | - | 全库严禁任何 `import qs.modules.*`、`import Clavis.*`、`qs.shared.*` 与 `qs.units.*` 导入 |
 
@@ -59,7 +59,7 @@
 | **lock** | `plugins/lock/` | 锁屏界面、PAM/认证交互（动态装载壁纸视口） | `WlSessionLock`、`ActionGateway` | 解锁会话、密码校验 |
 | **wallpaper** | `plugins/wallpaper/` | 壁纸背景渲染、视差场景与调色盘提取（内聚 `WallpaperService`、`WallpaperSceneService`、`WallpaperPaletteSession`、`BezierCurveEditor`） | `PersonalizationConfig`、`NiriConfigService`、`ThemeService` | 请求壁纸重绘、注册 ActionGateway.wallpaperHost 宿主 |
 | **desktopcards** | `plugins/desktopcards/` | 桌面卡片宿主、画布网格吸附、布局与手势拖放呈现（内聚 `DesktopPresentationService`） | `SystemCardService`、`WallpaperSceneService`、`SystemCardDragSession` | 卡片持久化排布 |
-| **session** | `plugins/session/` | 会话面板（注销/重启/关机意图，经 `ActionGateway` 会话通道） | `ActionGateway` | 注销/重启/关机会话动作派发 |
+| **power** | `plugins/power/` | 电源与空闲管理（合并原 `session` 会话面板与 `IdleBackend`/`IdleFadeOverlay`，内聚 `PowerPage`/`IdleBehaviorDialog` 设置页） | `ActionGateway`、`ConfigService`、`IdleInhibitorService`、`CompositorDriver` | 注销/重启/关机动作派发、空闲行为执行、全屏渐暗覆盖层与 `ActionGateway.powerHost` 注册 |
 | **regionselector** | `plugins/regionselector/` | 截图/取色屏幕区域选择器 | `RegionSelectionService` | 选区坐标上抛并结束交互 |
 
 ---

@@ -32,7 +32,7 @@ NAV_ORDER = [
     "bar", "dock", "notifications", "sidebar",
     "network", "connected-devices",
     "spotlight",
-    "language-region", "plugins", "shell",
+    "power", "language-region", "plugins", "shell",
     "about",
 ]
 

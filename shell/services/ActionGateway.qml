@@ -15,6 +15,7 @@ Singleton {
     property var wallpaperHost: null
     property var sceneHost: null
     property var dockHost: null
+    property var powerHost: null
     property bool externalDragActive: false
 
     // Safety fact owned by the lock unit: true while a session lock is
@@ -99,6 +100,10 @@ Singleton {
     function requestSettingsSearch(searchId) {
         root.settingsSearchRequested(searchId || "");
         return true;
+    }
+
+    function requestPowerSettings() {
+        return root.requestSettingsOpen("power");
     }
 
     function requestSidebarToggle(target) {

@@ -246,19 +246,6 @@ ShellRoot {
             value: !ActionGateway.lockEngaged
         }
 
-        // Idle daemon requests degrade honestly when their owning unit is off:
-        // no lock unit → the lock request reports failure (the idle banner
-        // surfaces it); suspend runs directly (no lock handshake is needed).
-        Connections {
-            target: IdleService
-            function onLockRequested() {
-                IdleService.reportLockResult(ActionGateway.sessionLocker ? ActionGateway.sessionLocker.open() : "shell.lock is off");
-            }
-            function onSuspendRequested() {
-                IdleService.reportSuspendResult(ActionGateway.powerAction("suspend", "idle"));
-            }
-        }
-
         Loader {
             active: ShortcutMapService.visible
             source: Qt.resolvedUrl("plugins/settings/ShortcutMap.qml")
@@ -347,10 +334,15 @@ ShellRoot {
             function diagnostics(): string {
                 const host = ActionGateway.settingsHost;
                 if (!host)
-                    return JSON.stringify({status: "unavailable", reason: "settings host is not loaded"});
+                    return JSON.stringify({
+                        status: "unavailable",
+                        reason: "settings host is not loaded"
+                    });
                 const payload = host.diagnosticsJson();
-                return typeof payload === "string" && payload.length > 0
-                    ? payload : JSON.stringify({status: "unavailable", reason: "diagnostics payload empty"});
+                return typeof payload === "string" && payload.length > 0 ? payload : JSON.stringify({
+                    status: "unavailable",
+                    reason: "diagnostics payload empty"
+                });
             }
 
             // Structured session log (LogService ring)

@@ -1,0 +1,184 @@
+// Fork & Trim: references/noctalia-legacy-v4/Services/Power/IdleInhibitorService.qml
+// SPDX-License-Identifier: MIT
+//
+// Trimmed for Nyxuri: keeps multi-inhibitor tracking, optional timeout timer,
+// and native Wayland IdleInhibitor via IdleInhibitorSurface; trims out the
+// systemd-inhibit subprocess fallback (LIFE004) and syncs the manual toggle
+// with SessionState.idleInhibited.
+
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import qs.commons.i18n
+import qs.services
+
+Singleton {
+    id: root
+
+    property bool isInhibited: false
+    property string reason: I18n.tr("Manually activated by user")
+    property var activeInhibitors: []
+    property var timeout: null // in seconds
+    property bool nativeInhibitorAvailable: true
+    readonly property bool surfaceLoaded: inhibitorSurfaceLoader.item !== null
+
+    function addInhibitor(id, reason) {
+        const key = String(id || "").trim();
+        if (!key)
+            return false;
+        if (root.activeInhibitors.includes(key))
+            return false;
+        const next = root.activeInhibitors.slice();
+        next.push(key);
+        root.activeInhibitors = next;
+        root.updateInhibition(reason || "Application request");
+        return true;
+    }
+
+    function removeInhibitor(id) {
+        const key = String(id || "").trim();
+        const index = root.activeInhibitors.indexOf(key);
+        if (index === -1)
+            return false;
+        const next = root.activeInhibitors.slice();
+        next.splice(index, 1);
+        root.activeInhibitors = next;
+        root.updateInhibition();
+        return true;
+    }
+
+    function updateInhibition(newReason) {
+        const shouldInhibit = root.activeInhibitors.length > 0;
+        if (shouldInhibit === root.isInhibited)
+            return;
+        if (shouldInhibit) {
+            root.reason = newReason || root.reason;
+            root.isInhibited = true;
+            LogService.info("idle-inhibitor", "Started inhibition: " + root.reason);
+        } else {
+            root.isInhibited = false;
+            LogService.info("idle-inhibitor", "Stopped inhibition");
+        }
+    }
+
+    function setInhibited(value) {
+        if (!!value)
+            root.addManualInhibitor(null);
+        else
+            root.removeManualInhibitor();
+    }
+
+    function manualToggle() {
+        root.timeout = null;
+        inhibitorTimeout.stop();
+        if (root.activeInhibitors.includes("manual")) {
+            root.removeManualInhibitor();
+            return false;
+        }
+        root.addManualInhibitor(null);
+        return true;
+    }
+
+    function toggle() {
+        return root.manualToggle();
+    }
+
+    function changeTimeout(delta) {
+        if (root.timeout === null && delta < 0)
+            return;
+        if (root.timeout === null && delta > 0) {
+            root.addManualInhibitor(delta);
+            return;
+        }
+        if (root.timeout + delta <= 0) {
+            root.removeManualInhibitor();
+            return;
+        }
+        root.addManualInhibitor(root.timeout + delta);
+    }
+
+    function addManualInhibitor(timeoutSec) {
+        if (!root.activeInhibitors.includes("manual"))
+            root.addInhibitor("manual", I18n.tr("Manually activated by user"));
+        SessionState.setIdleInhibited(true);
+
+        if (timeoutSec === null || timeoutSec === undefined) {
+            root.timeout = null;
+            inhibitorTimeout.stop();
+        } else {
+            root.timeout = Number(timeoutSec);
+            inhibitorTimeout.start();
+        }
+    }
+
+    function removeManualInhibitor() {
+        if (root.timeout !== null) {
+            root.timeout = null;
+            inhibitorTimeout.stop();
+        }
+        if (root.activeInhibitors.includes("manual"))
+            root.removeInhibitor("manual");
+        SessionState.setIdleInhibited(false);
+    }
+
+    function _syncFromSessionState() {
+        if (SessionState.idleInhibited) {
+            if (!root.activeInhibitors.includes("manual"))
+                root.addInhibitor("manual", I18n.tr("Manually activated by user"));
+        } else if (root.activeInhibitors.includes("manual")) {
+            root.removeInhibitor("manual");
+        }
+    }
+
+    Timer {
+        id: inhibitorTimeout
+        repeat: true
+        interval: 1000
+        onTriggered: {
+            if (root.timeout === null) {
+                inhibitorTimeout.stop();
+                return;
+            }
+            root.timeout -= 1;
+            if (root.timeout <= 0)
+                root.removeManualInhibitor();
+        }
+    }
+
+    Loader {
+        id: inhibitorSurfaceLoader
+        active: root.isInhibited
+        sourceComponent: Item {
+            IdleInhibitorSurface {
+                id: inhibitorSurface
+            }
+
+            IdleInhibitor {
+                window: inhibitorSurface
+                enabled: root.isInhibited
+            }
+        }
+    }
+
+    Connections {
+        target: SessionState
+        function onIdleInhibitedChanged() {
+            root._syncFromSessionState();
+        }
+        function onStateLoaded() {
+            root._syncFromSessionState();
+        }
+    }
+
+    Component.onCompleted: {
+        root._syncFromSessionState();
+    }
+
+    Component.onDestruction: {
+        inhibitorTimeout.stop();
+        root.activeInhibitors = [];
+        root.isInhibited = false;
+    }
+}

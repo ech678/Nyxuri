@@ -222,10 +222,7 @@ PanelWindow {
                         Layout.preferredWidth: root.buttonSize
                         Layout.preferredHeight: root.buttonSize
                         radius: Appearance.rounding.large
-                        color: actionMouse.pressed ? Appearance.colors.colPrimaryActive : (
-                                                         actionButton.selected
-                                                         ? Appearance.colors.colPrimaryHover :
-                                                           Appearance.colors.colLayer1)
+                        color: actionMouse.pressed ? Appearance.colors.colPrimaryActive : (actionButton.selected ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1)
 
                         Rectangle {
                             anchors.top: parent.top
@@ -234,8 +231,7 @@ PanelWindow {
                             width: 18
                             height: 18
                             radius: Appearance.rounding.small
-                            color: actionButton.selected ? Appearance.colors.colPrimaryActive :
-                                                           Appearance.colors.colLayer2
+                            color: actionButton.selected ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer2
 
                             Text {
                                 anchors.centerIn: parent
@@ -243,8 +239,7 @@ PanelWindow {
                                 font.family: Fonts.mono
                                 font.pixelSize: NexusStyle.font.monoSmall
                                 font.weight: Font.Bold
-                                color: actionButton.selected ? Appearance.colors.colOnPrimary :
-                                                               Appearance.colors.colOnSurfaceVariant
+                                color: actionButton.selected ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurfaceVariant
                             }
                         }
 
@@ -264,10 +259,8 @@ PanelWindow {
                                     text: actionButton.modelData.icon
                                     iconSize: 54
                                     fill: 0
-                                    color: actionButton.selected ? Appearance.colors.colOnPrimary :
-                                                                   Appearance.colors.colOnLayer1
-                                    scale: actionMouse.pressed ? 50 / 54 : (actionButton.selected ? 1 : 44
-                                                                                                    / 54)
+                                    color: actionButton.selected ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+                                    scale: actionMouse.pressed ? 50 / 54 : (actionButton.selected ? 1 : 44 / 54)
                                     transformOrigin: Item.Center
                                     smooth: true
                                     layer.enabled: true
@@ -278,8 +271,7 @@ PanelWindow {
                                         NumberAnimation {
                                             duration: Appearance.animation.expressiveSlowEffects.duration
                                             easing.type: Appearance.animation.expressiveSlowEffects.type
-                                            easing.bezierCurve:
-                                                Appearance.animation.expressiveSlowEffects.bezierCurve
+                                            easing.bezierCurve: Appearance.animation.expressiveSlowEffects.bezierCurve
                                         }
                                     }
 
@@ -287,8 +279,7 @@ PanelWindow {
                                         ColorAnimation {
                                             duration: Appearance.animation.expressiveFastEffects.duration
                                             easing.type: Appearance.animation.expressiveFastEffects.type
-                                            easing.bezierCurve:
-                                                Appearance.animation.expressiveFastEffects.bezierCurve
+                                            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
                                         }
                                     }
                                 }
@@ -297,8 +288,7 @@ PanelWindow {
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: actionButton.modelData.label
-                                color: actionButton.selected ? Appearance.colors.colOnPrimary :
-                                                               Appearance.colors.colOnLayer1
+                                color: actionButton.selected ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
                                 font.family: Fonts.ui
                                 font.pixelSize: NexusStyle.font.bodyLarge
                                 font.weight: Font.DemiBold

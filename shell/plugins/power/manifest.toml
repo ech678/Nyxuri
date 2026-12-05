@@ -1,0 +1,55 @@
+# Shell ui/service plugin (plugin-model.md §6): runtime-only — the switch lives
+# in the ledger and the running shell projects it; no files ship from here.
+schemaVersion = 1
+id = "shell.power"
+kinds = ["overlay", "service"]
+label = "Power"
+description = "Power menu, idle dim overlay, and automatic idle behaviors"
+order = 100
+
+[entryPoints]
+overlay = "SessionHost.qml"
+service = "IdleHost.qml"
+
+# Settings schema (manifest-schema.md): Power settings route and search anchors.
+[[settings]]
+id = "power"
+source = "PowerPage.qml"
+title = "Power"
+description = "Idle dim, behaviors, and power actions"
+context = "ControlCenterWindow"
+icon = "bolt"
+group = "system"
+order = 115
+aliases = ["idle", "session", "power-menu", "sleep", "lock"]
+
+[[settings]]
+id = "power.section.idle-dim"
+route = "power"
+title = "Idle dim"
+context = "PowerPage"
+icon = "brightness_6"
+aliases = ["fade", "dim", "idle.dim"]
+
+[[settings]]
+id = "power.section.idle-behaviors"
+route = "power"
+title = "Idle behaviors"
+context = "PowerPage"
+icon = "schedule"
+aliases = ["behaviors", "lock", "screen off", "suspend", "timeout"]
+
+# Searchable fixed actions (manifest-schema.md): the search index's
+# include set for this plugin's IPC face.
+[[actions]]
+id = "nyxuri:power-menu:open"
+target = "power-menu"
+method = "open"
+confirmation = "power-menu"
+
+[actions.search]
+title = "Power menu"
+description = "Choose a session or power action"
+context = "SpotlightActions"
+icon = "power_settings_new"
+aliases = ["shutdown", "restart", "logout", "suspend"]

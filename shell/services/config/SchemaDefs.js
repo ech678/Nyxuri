@@ -162,6 +162,61 @@ function normalizeSidebarSide(raw, fallback) {
     return raw === "left" || raw === "right" ? raw : fallback;
 }
 
+var IDLE_PRESETS = ["lock", "screenOff", "suspend", "custom"];
+
+function defaultIdleBehaviors() {
+    return [
+        { id: "lock", name: "Lock", preset: "lock", timeout: 300, enabled: true, command: [], resumeCommand: [] },
+        { id: "screenOff", name: "Screen Off", preset: "screenOff", timeout: 360, enabled: true, command: [], resumeCommand: [] },
+        { id: "lockAndSuspend", name: "Lock & Suspend", preset: "suspend", timeout: 900, enabled: true, command: [], resumeCommand: [] }
+    ];
+}
+
+function normalizeArgv(raw) {
+    if (Array.isArray(raw))
+        return raw.map(part => String(part || "").trim()).filter(part => part.length > 0);
+    if (typeof raw === "string") {
+        const s = raw.trim();
+        return s.length > 0 ? s.split(/\s+/).filter(part => part.length > 0) : [];
+    }
+    return [];
+}
+
+function normalizeIdleBehaviors(raw, fallback) {
+    if (!Array.isArray(raw))
+        return Array.isArray(fallback) ? fallback.slice() : defaultIdleBehaviors();
+    const out = [];
+    const seen = {};
+    for (let i = 0; i < raw.length; ++i) {
+        const item = raw[i];
+        if (!isObj(item))
+            continue;
+        let id = String(item.id || "").trim();
+        if (!id)
+            id = "behavior-" + (i + 1);
+        while (seen[id])
+            id = id + "_" + (i + 1);
+        seen[id] = true;
+        const presetRaw = String(item.preset || "custom");
+        const preset = IDLE_PRESETS.indexOf(presetRaw) !== -1 ? presetRaw : "custom";
+        const defaultName = preset === "lock" ? "Lock" : preset === "screenOff" ? "Screen Off" : preset === "suspend" ? "Lock & Suspend" : "Custom";
+        const name = String(item.name || "").trim() || defaultName;
+        const t = Number(item.timeout);
+        const timeout = isFinite(t) ? Math.max(0, Math.min(86400, Math.round(t))) : 300;
+        const enabled = typeof item.enabled === "boolean" ? item.enabled : true;
+        out.push({
+            id: id,
+            name: name,
+            preset: preset,
+            timeout: timeout,
+            enabled: enabled,
+            command: normalizeArgv(item.command),
+            resumeCommand: normalizeArgv(item.resumeCommand)
+        });
+    }
+    return out;
+}
+
 var SCHEMA = {
     wallpaper: {
         bannerSource: { type: "string", default: "" },
@@ -368,29 +423,12 @@ var SCHEMA = {
     },
 
     idle: {
-        policyEnabled: { type: "bool", default: true },
-        dimEnabled: { type: "bool", default: false },
-        dimTimeout: { type: "real", min: 0, max: 86400, default: 300 },
-        dimRespectInhibitors: { type: "bool", default: true },
-        dimFraction: { type: "real", min: 0.05, max: 1, default: 0.35 },
-        lockEnabled: { type: "bool", default: true },
-        lockTimeout: { type: "real", min: 0, max: 86400, default: 600 },
-        lockRespectInhibitors: { type: "bool", default: true },
-        displayOffEnabled: { type: "bool", default: true },
-        displayOffTimeout: { type: "real", min: 0, max: 86400, default: 900 },
-        displayOffRespectInhibitors: { type: "bool", default: true },
-        suspendEnabled: { type: "bool", default: false },
-        suspendTimeout: { type: "real", min: 0, max: 86400, default: 1800 },
-        suspendRespectInhibitors: { type: "bool", default: true },
-        pluggedIn: {
-            dimEnabled: { type: "bool", default: false },
-            dimTimeout: { type: "real", min: 0, max: 86400, default: 300 },
-            lockEnabled: { type: "bool", default: false },
-            lockTimeout: { type: "real", min: 0, max: 86400, default: 600 },
-            displayOffEnabled: { type: "bool", default: false },
-            displayOffTimeout: { type: "real", min: 0, max: 86400, default: 900 },
-            suspendEnabled: { type: "bool", default: false },
-            suspendTimeout: { type: "real", min: 0, max: 86400, default: 1800 }
+        enabled: { type: "bool", default: true },
+        fadeDuration: { type: "int", min: 0, max: 60, default: 2 },
+        behaviors: {
+            type: "custom",
+            default: function () { return defaultIdleBehaviors(); },
+            normalize: function (r, fb) { return normalizeIdleBehaviors(r, fb); }
         }
     },
 

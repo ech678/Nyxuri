@@ -5,9 +5,9 @@ import qs.services
 AtomicBarPillWidget {
     id: root
     widgetId: "keepAwake"
-    icon: IdleService.inhibited ? "coffee" : "coffee_maker"
-    text: IdleService.inhibited ? I18n.tr("On") : ""
-    tooltipText: IdleService.inhibited ? I18n.tr("Keep awake active") : I18n.tr("Keep awake off")
-    activeTint: IdleService.inhibited
-    onActivated: IdleService.toggle()
+    icon: IdleInhibitorService.isInhibited ? "coffee" : "coffee_maker"
+    text: IdleInhibitorService.isInhibited ? I18n.tr("On") : ""
+    tooltipText: IdleInhibitorService.isInhibited ? I18n.tr("Keep awake active") : I18n.tr("Keep awake off")
+    activeTint: IdleInhibitorService.isInhibited
+    onActivated: IdleInhibitorService.toggle()
 }

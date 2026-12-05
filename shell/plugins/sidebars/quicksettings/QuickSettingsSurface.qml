@@ -12,8 +12,7 @@ WidgetPanel {
     property var screen: null
     property bool foreground: false
     property string activeSubView: ""
-    readonly property real desiredHeight: Appearance.spacing.panelPadding * 2 + 40 + 16
-                                          + pageContent.implicitHeight
+    readonly property real desiredHeight: Appearance.spacing.panelPadding * 2 + 40 + 16 + pageContent.implicitHeight
 
     Component.onCompleted: DisplayColor.setConsumer("quicksettings." + String(root.screen ? root.screen.name : "default"), true)
     Component.onDestruction: DisplayColor.setConsumer("quicksettings." + String(root.screen ? root.screen.name : "default"), false)
@@ -23,9 +22,7 @@ WidgetPanel {
 
     property bool editMode: false
     readonly property bool capturesWheel: editMode
-    readonly property int toggleColumns: Math.max(1, Math.floor((togglePanel.width - togglePadding * 2
-                                                                 + toggleSpacing) / (baseCellHeight * 1.25
-                                                                                     + toggleSpacing)))
+    readonly property int toggleColumns: Math.max(1, Math.floor((togglePanel.width - togglePadding * 2 + toggleSpacing) / (baseCellHeight * 1.25 + toggleSpacing)))
     property real toggleSpacing: 6
     property real togglePadding: 6
     property real baseCellHeight: 56
@@ -73,8 +70,7 @@ WidgetPanel {
     }
 
     function hasAltActionForType(type) {
-        return type === "network" || type === "bluetooth" || type === "caffeine" || type === "audio" || type
-                === "mic" || type === "night";
+        return type === "network" || type === "bluetooth" || type === "caffeine" || type === "audio" || type === "mic" || type === "night";
     }
 
     function titleForType(type) {
@@ -103,8 +99,7 @@ WidgetPanel {
     function subtitleForType(type) {
         switch (type) {
         case "night":
-            return !DisplayColor.available ? I18n.tr("Unavailable") : DisplayColor.preferences.nightEnabled
-                                             ? I18n.tr("%1 K").arg(DisplayColor.schedule.temperature) : "";
+            return !DisplayColor.available ? I18n.tr("Unavailable") : DisplayColor.preferences.nightEnabled ? I18n.tr("%1 K").arg(DisplayColor.schedule.temperature) : "";
         case "network":
             if (!NetworkService.available)
                 return I18n.tr("Unavailable");
@@ -116,15 +111,13 @@ WidgetPanel {
                 return I18n.tr("Unavailable");
             if (!BluetoothService.enabled)
                 return I18n.tr("Off");
-            return BluetoothService.connected ? (BluetoothService.connectedName || I18n.tr("Connected")) :
-                                                I18n.tr("On");
+            return BluetoothService.connected ? (BluetoothService.connectedName || I18n.tr("Connected")) : I18n.tr("On");
         case "caffeine":
-            return IdleService.inhibited ? I18n.tr("Keep awake") : I18n.tr("Normal sleep");
+            return IdleInhibitorService.isInhibited ? I18n.tr("Keep awake") : I18n.tr("Normal sleep");
         case "mic":
             return VolumeService.sourceMuted ? I18n.tr("Muted") : I18n.tr("On");
         case "audio":
-            return VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(VolumeService.sinkVolume * 100)
-                                             + "%";
+            return VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(VolumeService.sinkVolume * 100) + "%";
         case "theme":
             return PersonalizationConfig.themeMode === "dark" ? I18n.tr("Dark") : I18n.tr("Light");
         case "dnd":
@@ -141,8 +134,7 @@ WidgetPanel {
         case "network":
             return NetworkService.wifiEnabled ? "wifi" : "wifi_off";
         case "bluetooth":
-            return BluetoothService.connected ? "bluetooth_connected" : BluetoothService.enabled
-                                                ? "bluetooth" : "bluetooth_disabled";
+            return BluetoothService.connected ? "bluetooth_connected" : BluetoothService.enabled ? "bluetooth" : "bluetooth_disabled";
         case "caffeine":
             return "coffee";
         case "mic":
@@ -167,7 +159,7 @@ WidgetPanel {
         case "bluetooth":
             return BluetoothService.enabled;
         case "caffeine":
-            return IdleService.inhibited;
+            return IdleInhibitorService.isInhibited;
         case "mic":
             return !VolumeService.sourceMuted;
         case "audio":
@@ -206,7 +198,7 @@ WidgetPanel {
             BluetoothService.toggle();
             break;
         case "caffeine":
-            IdleService.toggleInhibited();
+            IdleInhibitorService.manualToggle();
             break;
         case "mic":
             VolumeService.toggleSourceMute();
@@ -271,9 +263,7 @@ WidgetPanel {
             padding: root.headerButtonPadding
             iconName: "edit"
             toggled: root.editMode
-            tooltipText: root.editMode ? I18n.tr(
-                                             "Edit quick actions\nRight-click to change shape; scroll to reorder") :
-                                         I18n.tr("Edit quick actions")
+            tooltipText: root.editMode ? I18n.tr("Edit quick actions\nRight-click to change shape; scroll to reorder") : I18n.tr("Edit quick actions")
             onTriggered: root.editMode = !root.editMode
         }
 
@@ -337,11 +327,9 @@ WidgetPanel {
                 color: Appearance.colors.colLayer1
 
                 readonly property real baseCellWidth: {
-                    const availableWidth = width - root.togglePadding * 2 - root.toggleSpacing * (
-                              root.toggleColumns - 1);
+                    const availableWidth = width - root.togglePadding * 2 - root.toggleSpacing * (root.toggleColumns - 1);
                     // Fill all available columns while preserving the rounded-square proportions.
-                    return Math.max(root.baseCellHeight, Math.min(root.baseCellHeight * 1.25, availableWidth
-                                                                  / root.toggleColumns));
+                    return Math.max(root.baseCellHeight, Math.min(root.baseCellHeight * 1.25, availableWidth / root.toggleColumns));
                 }
 
                 Behavior on Layout.preferredHeight {

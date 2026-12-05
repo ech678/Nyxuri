@@ -208,6 +208,7 @@ function migrateConfig(parsed, seed) {
         version = 7;
         config.configVersion = version;
     }
+    changed = migrateIdleBehaviors(config) || changed;
     return {
         config: config,
         changed: changed
@@ -549,4 +550,70 @@ function migrateBarStyleAxes(config, seed) {
         }
     }
     return touched;
+}
+
+// Legacy flat [idle] keys (policyEnabled, lock*, displayOff*, suspend*, dim*,
+// pluggedIn) fold into the unified { enabled, fadeDuration, behaviors } model.
+function migrateIdleBehaviors(config) {
+    const idle = config && config.idle;
+    if (!idle || typeof idle !== "object" || Array.isArray(idle))
+        return false;
+
+    const legacyKeys = [
+        "policyEnabled", "dimEnabled", "dimTimeout", "dimRespectInhibitors", "dimFraction",
+        "lockEnabled", "lockTimeout", "lockRespectInhibitors",
+        "displayOffEnabled", "displayOffTimeout", "displayOffRespectInhibitors",
+        "suspendEnabled", "suspendTimeout", "suspendRespectInhibitors",
+        "pluggedIn"
+    ];
+    let hasLegacy = false;
+    for (let i = 0; i < legacyKeys.length; i += 1) {
+        if (idle[legacyKeys[i]] !== undefined) {
+            hasLegacy = true;
+            break;
+        }
+    }
+    if (!hasLegacy)
+        return false;
+
+    if (idle.enabled === undefined && typeof idle.policyEnabled === "boolean")
+        idle.enabled = idle.policyEnabled;
+
+    if (!Array.isArray(idle.behaviors)) {
+        idle.behaviors = [
+            {
+                id: "lock",
+                name: "Lock",
+                preset: "lock",
+                timeout: Number.isFinite(Number(idle.lockTimeout)) ? Math.max(0, Math.round(Number(idle.lockTimeout))) : 300,
+                enabled: typeof idle.lockEnabled === "boolean" ? idle.lockEnabled : true,
+                command: [],
+                resumeCommand: []
+            },
+            {
+                id: "screenOff",
+                name: "Screen Off",
+                preset: "screenOff",
+                timeout: Number.isFinite(Number(idle.displayOffTimeout)) ? Math.max(0, Math.round(Number(idle.displayOffTimeout))) : 360,
+                enabled: typeof idle.displayOffEnabled === "boolean" ? idle.displayOffEnabled : true,
+                command: [],
+                resumeCommand: []
+            },
+            {
+                id: "lockAndSuspend",
+                name: "Lock & Suspend",
+                preset: "suspend",
+                timeout: Number.isFinite(Number(idle.suspendTimeout)) ? Math.max(0, Math.round(Number(idle.suspendTimeout))) : 900,
+                enabled: typeof idle.suspendEnabled === "boolean" ? idle.suspendEnabled : false,
+                command: [],
+                resumeCommand: []
+            }
+        ];
+    }
+
+    for (let i = 0; i < legacyKeys.length; i += 1) {
+        if (idle[legacyKeys[i]] !== undefined)
+            delete idle[legacyKeys[i]];
+    }
+    return true;
 }

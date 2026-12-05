@@ -134,7 +134,7 @@ class TestConfigStoreFailureHandling(unittest.TestCase):
     DOMAIN_STORES = (
         "services/PersonalizationConfig.qml",
         "services/UiPreferences.qml",
-        "services/IdleService.qml",
+        "plugins/power/IdleBackend.qml",
         "services/DisplayColor.qml",
         "plugins/dock/DockService.qml",
         "plugins/sidebars/quicksettings/QuickToggleConfig.qml",
@@ -244,6 +244,9 @@ class TestLayeredTomlEngine(unittest.TestCase):
             + "\nreturn { buildDefaults, normalizeTree };\n})();\n"
             + "const Defs = (() => {\n" + load_pragma_lib("SchemaDefs.js")
             + "\nreturn { SCHEMA };\n})();\n"
+            + "const Migrations = (() => {\n"
+            + "\n".join(line for line in (cfg_dir.parent / "ConfigMigrations.js").read_text(encoding="utf-8").splitlines() if not line.strip().startswith(".pragma"))
+            + "\nreturn { migrateIdleBehaviors };\n})();\n"
             + script_body
         )
         res = subprocess.run(["node", "-e", bundle], capture_output=True, text=True, check=True)
@@ -307,7 +310,7 @@ class TestLayeredTomlEngine(unittest.TestCase):
             const normalized = Schema.normalizeTree({
                 theme: { mode: "neon", cursorSize: 999 },
                 notifications: { width: "bad", timeoutMs: 2500 },
-                idle: { pluggedIn: { lockEnabled: true, lockTimeout: 600 } },
+                idle: { enabled: false, fadeDuration: 99, behaviors: [{ id: "custom1", name: "Ping", preset: "custom", timeout: 120, enabled: true, command: ["notify-send", "hi"] }] },
                 plugins: { "demo.plugin": { enabledOption: true } }
             }, Defs.SCHEMA, ctx, diags);
             console.log(JSON.stringify({ normalized, diags }));
@@ -317,14 +320,39 @@ class TestLayeredTomlEngine(unittest.TestCase):
         self.assertEqual(n["theme"]["cursorSize"], 128)
         self.assertEqual(n["notifications"]["width"], 380)
         self.assertEqual(n["notifications"]["timeoutMs"], 2500)
-        self.assertTrue(n["idle"]["pluggedIn"]["lockEnabled"])
-        self.assertEqual(n["idle"]["pluggedIn"]["lockTimeout"], 600)
-        self.assertFalse(n["idle"]["pluggedIn"]["displayOffEnabled"])
-        self.assertFalse(n["idle"]["pluggedIn"]["suspendEnabled"])
+        self.assertFalse(n["idle"]["enabled"])
+        self.assertEqual(n["idle"]["fadeDuration"], 60)
+        self.assertEqual(len(n["idle"]["behaviors"]), 1)
+        self.assertEqual(n["idle"]["behaviors"][0]["command"], ["notify-send", "hi"])
         self.assertEqual(n["plugins"]["demo.plugin"]["enabledOption"], True)
         paths = {d["path"] for d in result["diags"]}
         self.assertIn("theme.mode", paths)
         self.assertIn("notifications.width", paths)
+
+    def test_migrate_idle_behaviors_converts_legacy_flat_keys(self):
+        result = self._run_js("""
+            const cfg = {
+                idle: {
+                    policyEnabled: false,
+                    lockEnabled: true,
+                    lockTimeout: 420,
+                    displayOffEnabled: false,
+                    displayOffTimeout: 720,
+                    suspendEnabled: true,
+                    suspendTimeout: 1200,
+                    pluggedIn: { lockEnabled: false }
+                }
+            };
+            const changed = Migrations.migrateIdleBehaviors(cfg);
+            console.log(JSON.stringify({ changed, idle: cfg.idle }));
+        """)
+        self.assertTrue(result["changed"])
+        idle = result["idle"]
+        self.assertFalse(idle["enabled"])
+        self.assertNotIn("pluggedIn", idle)
+        self.assertEqual([b["preset"] for b in idle["behaviors"]], ["lock", "screenOff", "suspend"])
+        self.assertEqual([b["timeout"] for b in idle["behaviors"]], [420, 720, 1200])
+        self.assertEqual([b["enabled"] for b in idle["behaviors"]], [True, False, True])
 
 
 class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
@@ -340,17 +368,18 @@ class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
         self.assertIn('"plugins"', src)
 
     def test_volatile_state_excluded_from_config_serialization(self):
-        idle = self._service("IdleService.qml")
-        idle_policy_json = idle[idle.index("function policyJson()"):idle.index("function savePolicy()")]
-        self.assertNotIn("inhibited", idle_policy_json)
-        self.assertIn("SessionState.setIdleInhibited", idle)
+        inhibitor = self._service("IdleInhibitorService.qml")
+        self.assertIn("SessionState.setIdleInhibited", inhibitor)
+        idle_backend = (Path(__file__).resolve().parents[2] / "shell" / "plugins" / "power" / "IdleBackend.qml").read_text(encoding="utf-8")
+        save_block = idle_backend[idle_backend.index("function _saveToConfigStore()"):idle_backend.index("function setEnabled(")]
+        self.assertNotIn("inhibited", save_block)
 
-    def test_idle_plugged_in_policy_is_persistent_and_selects_power_mode(self):
-        idle = self._service("IdleService.qml")
-        self.assertIn('"pluggedIn": {', idle)
-        self.assertIn('root.pluggedInLockEnabled = root._policyBool(pluggedInValues, "lockEnabled", defaults.pluggedInLockEnabled)', idle)
-        self.assertIn("PowerService.present && PowerService.powerConnected", idle)
-        self.assertIn("root.powerConnected ? root.pluggedInLockEnabled : root.lockEnabled", idle)
+    def test_idle_behaviors_and_fade_persist_in_config_service(self):
+        idle_backend = (Path(__file__).resolve().parents[2] / "shell" / "plugins" / "power" / "IdleBackend.qml").read_text(encoding="utf-8")
+        self.assertIn('ConfigService.updateSection("idle"', idle_backend)
+        self.assertIn("IdleInhibitorService.isInhibited", idle_backend)
+        self.assertIn("fadeDuration", idle_backend)
+        self.assertIn("behaviors", idle_backend)
 
         uip = self._service("UiPreferences.qml")
         uip_export = uip[uip.index("function exportPreferences()"):uip.index("function save()")]

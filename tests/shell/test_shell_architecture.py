@@ -81,12 +81,15 @@ class TestShellManagement(unittest.TestCase):
         self.assertTrue(os.path.isdir(os.path.join(repo_root, "shell", "commons")))
         self.assertTrue(os.path.isdir(os.path.join(repo_root, "shell", "ui")))
         self.assertTrue(os.path.isdir(os.path.join(repo_root, "shell", "services")))
-        self.assertTrue(os.path.isdir(os.path.join(repo_root, "shell", "plugins", "session")))
+        self.assertTrue(os.path.isdir(os.path.join(repo_root, "shell", "plugins", "power")))
 
         # Verify ActionGateway and SessionHost exist
         self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "services", "ActionGateway.qml")))
-        self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "plugins", "session", "SessionHost.qml")))
-        self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "plugins", "session", "SessionPanel.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "plugins", "power", "SessionHost.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "plugins", "power", "SessionPanel.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "plugins", "power", "IdleHost.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "plugins", "power", "IdleBackend.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(repo_root, "shell", "plugins", "power", "IdleFadeOverlay.qml")))
 
         # Verify old PowerMenu directory and service are completely deleted
         self.assertFalse(os.path.exists(os.path.join(repo_root, "shell", "Modules", "PowerMenu")))
@@ -210,7 +213,7 @@ class TestShellManagement(unittest.TestCase):
         # KM4.5: plugins/<domain>/ = manifest.toml + code (one domain, one directory).
         expected_units = [
             "bar", "desktopcards", "dock", "launcher", "lock",
-            "notifications", "regionselector", "session", "settings",
+            "notifications", "power", "regionselector", "settings",
             "sidebars", "wallpaper"
         ]
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "map")))
@@ -1617,7 +1620,7 @@ class TestShellManagement(unittest.TestCase):
         units_dir = os.path.join(shell_dir, "plugins")
         expected_domains = [
             "bar", "desktopcards", "dock", "launcher", "lock",
-            "notifications", "regionselector", "session", "settings",
+            "notifications", "power", "regionselector", "settings",
             "sidebars", "wallpaper"
         ]
         for domain in expected_domains:
@@ -1964,7 +1967,7 @@ class TestShellManagement(unittest.TestCase):
         # 2b. Unit-owned IPC surfaces live in the unit roots.
         self.assertIn('target: "lock"', read("plugins/lock/Lock.qml"))
         self.assertIn('target: "spotlight"', read("plugins/launcher/LauncherHost.qml"))
-        self.assertIn('target: "power-menu"', read("plugins/session/SessionHost.qml"))
+        self.assertIn('target: "power-menu"', read("plugins/power/SessionHost.qml"))
         self.assertIn('target: "control-center"', read("plugins/settings/SettingsHost.qml"))
 
         # 3. WallpaperService owns its catalog action surface.
@@ -2154,7 +2157,7 @@ class TestShellManagement(unittest.TestCase):
         shell_dir = os.path.join(repo_root, "shell")
 
         # 1. SessionPanel actions and badges: 5 items (1~5), no hibernate
-        panel_path = os.path.join(shell_dir, "plugins", "session", "SessionPanel.qml")
+        panel_path = os.path.join(shell_dir, "plugins", "power", "SessionPanel.qml")
         with open(panel_path, "r", encoding="utf-8") as f:
             panel_content = f.read()
         self.assertIn('"action": "lock"', panel_content)
@@ -2177,7 +2180,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn("Qt.Key_H:", panel_content)
 
         # 2. SessionHost closes immediately before triggering action
-        host_path = os.path.join(shell_dir, "plugins", "session", "SessionHost.qml")
+        host_path = os.path.join(shell_dir, "plugins", "power", "SessionHost.qml")
         with open(host_path, "r", encoding="utf-8") as f:
             host_content = f.read()
         self.assertIn("root.close();", host_content)
@@ -2198,18 +2201,18 @@ class TestShellManagement(unittest.TestCase):
 
         # 3.5 Idle suspend goes through the secure lock pipeline, not a direct
         # loginctl call that would suspend without locking.
-        idle_path = os.path.join(shell_dir, "services", "IdleService.qml")
+        idle_path = os.path.join(shell_dir, "plugins", "power", "IdleBackend.qml")
         with open(idle_path, "r", encoding="utf-8") as f:
             idle_content = f.read()
         self.assertNotIn("loginctl", idle_content)
         self.assertNotIn("suspendProcess", idle_content)
-        self.assertIn("signal suspendRequested", idle_content)
-        self.assertIn("function reportSuspendResult", idle_content)
-        app_shell_path = os.path.join(shell_dir, "shell.qml")
-        with open(app_shell_path, "r", encoding="utf-8") as f:
-            app_shell_content = f.read()
-        self.assertIn("onSuspendRequested", app_shell_content)
-        self.assertIn('ActionGateway.powerAction("suspend", "idle")', app_shell_content)
+        self.assertNotIn("sh -c", idle_content)
+        self.assertIn('ActionGateway.powerAction("suspend", "idle")', idle_content)
+        self.assertIn("ActionGateway.sessionLocker", idle_content)
+        fade_path = os.path.join(shell_dir, "plugins", "power", "IdleFadeOverlay.qml")
+        with open(fade_path, "r", encoding="utf-8") as f:
+            fade_content = f.read()
+        self.assertIn("fadePending", fade_content)
 
         # 4. Lock.qml has heartbeat timer, screensChanged listener, and uses PersonalizationConfig.lockScreenStyle
         lock_path = os.path.join(shell_dir, "plugins", "lock", "Lock.qml")
