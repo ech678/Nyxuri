@@ -33,7 +33,6 @@ local/
 packaging/*.log
 packaging/*.pkg.tar.zst
 packaging/nyxuri-git/
-# makepkg 本地构建残留（源快照与 fakeroot 拷贝）
+# makepkg 本地构建残留（镜像克隆与 fakeroot 拷贝）
 packaging/src/
 packaging/pkg/
-packaging/main.tar.gz*

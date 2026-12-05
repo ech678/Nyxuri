@@ -1,10 +1,9 @@
 # packaging — AUR 上架手册
 
-单包全量 `nyxuri-git`：引擎 + `plugins/` + `shell/` 同船，源为 GitHub main
-tarball（约 3 MiB，无 177 MiB git 历史），`.system-install` 标记驱动系统包模式
-（更新交给 pacman，引擎不越权 git pull）。`main` 推送时由
-`.github/workflows/aur-sync.yml` 自动递增 `pkgver` 并同步至 AUR，用户直接
-`paru -Syu` 即可滚动更新。
+单包全量 `nyxuri-git`：引擎 + `plugins/` + `shell/` 同船，`.system-install` 标记
+驱动系统包模式（更新交给 pacman，引擎不越权 git pull）。`source` 拉取纯净
+镜像仓 `ech678/Nyxuri-aur`（约 12 MiB，仅含 `main` 与 tags，避开主仓历史
+`refs/pull/*` 残留）；由 `.github/workflows/mirror-sync.yml` 自动同步。
 
 ## 内容物
 
@@ -21,11 +20,11 @@ tarball（约 3 MiB，无 177 MiB git 历史），`.system-install` 标记驱动
 AUR 账号（注册关闭，可在 aur-general 邮件列表申请手动建号；拿到账号后
 由 Yulliil 加 co-maintainer，或 disown/adopt 接管）。
 
-**触发规则**：推送 `main`（改动 `nyxuri/`、`plugins/`、`shell/`、`packaging/`、
-`CHANGELOG.md` 或 `LICENSE`）时，GitHub Actions 自动以
-`git describe --long --tags` 生成单调递增 `pkgver` 并推送三件套到 AUR
-（需在仓库 Secrets 配置有 AUR 推送权限的 `AUR` 私钥）。若未配置
-Secrets 或需手动兜底，可用下方维护交接卡。漂移自查（在 AUR 克隆内跑）：
+**触发规则**：GitHub push main **永不**需要动 AUR——`-git` 滚动包，
+`source` 拉取镜像仓 `Nyxuri-aur` 的 `main`、`pkgver()` 构建时确定版本，
+代码层零滞后（主仓推送由 `mirror-sync.yml` 自动同步到 `Nyxuri-aur`）。
+只有元数据变了才需要同步 AUR：gen-deps 生成块（依赖数组）、`package()`
+逻辑、install 钩子、source 地址。漂移自查（在 AUR 克隆内跑）：
 
 ```bash
 diff <(curl -s https://raw.githubusercontent.com/ech678/Nyxuri/main/packaging/PKGBUILD) PKGBUILD
@@ -38,9 +37,7 @@ key，验证 `ssh aur@aur.archlinux.org` → `HI <user>!`）：
 nyx=<Nyxuri 克隆路径> aur=<AUR 克隆路径>
 cd "$nyx" && git pull --ff-only
 cp packaging/PKGBUILD packaging/nyxuri-git.install "$aur/"
-cd "$aur"
-sed -i "/^pkgver=/s/\.r[0-9]*\$/.r$(date +%Y%m%d%H%M)/" PKGBUILD   # 新快照戳 = 新版本号 = 触发用户侧重新下载
-makepkg --printsrcinfo > .SRCINFO
+cd "$aur" && makepkg --printsrcinfo > .SRCINFO
 git add -A && git commit -m "sync: packaging@$(git -C "$nyx" rev-parse --short HEAD)" && git push
 ```
 
