@@ -307,18 +307,27 @@ def _call_with_hold(s: Session, task: TaskScreen, fn: Callable, *args, **kwargs)
 
 
 def workshop(s: Session) -> None:
+    handlers = {
+        "on": _switch_on,
+        "off": _switch_off,
+        "use": _forms_for_app,
+        "doctor": _plugin_doctor,
+    }
+    if s.app is not None:
+        s.ask(
+            lambda: WorkshopScreen(
+                cache=s.workshop_cache,
+                on_action=lambda verb, uid: handlers[verb](s, uid),
+            )
+        )
+        return
     focus = None
     while True:
         answer = s.ask(lambda: WorkshopScreen(focus, cache=s.workshop_cache))
         if answer is None:
             return
         verb, focus = answer
-        {
-            "on": _switch_on,
-            "off": _switch_off,
-            "use": _forms_for_app,
-            "doctor": _plugin_doctor,
-        }[verb](s, focus)
+        handlers[verb](s, focus)
 
 
 def _third_party() -> List[str]:
@@ -431,7 +440,7 @@ def _forms_for_app(s: Session, app: str) -> None:
             actions.append(("slots", ""))
         rows += [msg("tui_forms_save"), msg("tui_forms_edit"), msg("tui_forms_delete")]
         actions += [("save", ""), ("edit", ""), ("delete", "")]
-        index = s.choose(msg("tui_forms_of", app), rows)
+        index = s.choose(f"{msg('tui_forms_title')} › {msg('tui_forms_of', app)}", rows)
         if index is None:
             return
         verb, name = actions[index]
@@ -475,13 +484,13 @@ def _slot(s: Session, app: str, slots: Dict[str, dict]) -> None:
     from nyxuri.deploy import forms as f
 
     axes = list(slots)
-    index = s.choose(msg("tui_forms_slots"), [f"{a}  {f.get_active_slot(app, a)}" for a in axes])
+    index = s.choose(f"{app} › {msg('tui_forms_slots')}", [f"{a}  {f.get_active_slot(app, a)}" for a in axes])
     if index is None:
         return
     axis = axes[index]
     variants = slots[axis].get("variants", [])
     current = f.get_active_slot(app, axis)
-    pick = s.choose(axis, [f"{'◉' if v == current else '◯'} {v}" for v in variants])
+    pick = s.choose(f"{app} › {axis}", [f"{'◉' if v == current else '◯'} {v}" for v in variants])
     if pick is not None:
         _run_outcome_task(
             s,
@@ -665,7 +674,7 @@ def _pkg_search(s: Session) -> None:
         return
     pick_focus = 0
     rows = [f"{n}  {src}" for src, n in hits]
-    title = msg("tui_pkg_found", query, len(hits))
+    title = f"{msg('tui_pkg_title')} › {msg('tui_pkg_found', query, len(hits))}"
     while True:
         pick = s.choose(title, rows, focus=pick_focus)
         if pick is None:
@@ -674,7 +683,7 @@ def _pkg_search(s: Session) -> None:
         source, name = hits[pick]
         act_focus = 0
         while True:
-            action = s.choose(name, [msg("tui_pkg_info"), msg("tui_pkg_install")], focus=act_focus)
+            action = s.choose(f"{msg('tui_pkg_title')} › {name}", [msg("tui_pkg_info"), msg("tui_pkg_install")], focus=act_focus)
             if action is None:
                 break
             act_focus = action
@@ -713,14 +722,14 @@ def _pkg_installed(s: Session) -> None:
         return
     pick_focus = 0
     while names:
-        pick = s.choose(msg("tui_pkg_installed_count", len(names)), names, focus=min(pick_focus, len(names) - 1))
+        pick = s.choose(f"{msg('tui_pkg_title')} › {msg('tui_pkg_installed_count', len(names))}", names, focus=min(pick_focus, len(names) - 1))
         if pick is None:
             return
         pick_focus = pick
         name = names[pick]
         act_focus = 0
         while True:
-            action = s.choose(name, [msg("tui_pkg_info"), msg("tui_pkg_remove")], focus=act_focus)
+            action = s.choose(f"{msg('tui_pkg_title')} › {name}", [msg("tui_pkg_info"), msg("tui_pkg_remove")], focus=act_focus)
             if action is None:
                 break
             act_focus = action
@@ -945,7 +954,7 @@ def main_menu(s: Session) -> None:
     focus = 0
     while True:
         items, actions = menu_items()
-        index = s.ask(lambda: ChooseScreen("", items, focus, hint_key="tui_menu_hint", wordmark=True))
+        index = s.ask(lambda: ChooseScreen("", items, focus, wordmark=True))
         if index is None:
             return
         focus = index

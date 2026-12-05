@@ -1,26 +1,46 @@
 /* Nyxuri TUI — the only stylesheet.
-   Full-screen centered layout with transparent ansi_default background. */
+   Full-screen centered layout with transparent ansi_default background
+   and 16-color terminal-synced palette. */
 
 Screen,
 ModalScreen {
     align: center middle;
     background: $background;
-    padding: 1 1;
+    padding: 1 1 2 1;
+    scrollbar-size: 1 1;
+    scrollbar-background: $background;
+    scrollbar-color: $nyx-dim;
+    scrollbar-color-hover: $accent;
+    scrollbar-color-active: $accent;
 }
 
 Screen.-short,
 Screen.-narrow,
 ModalScreen.-short,
 ModalScreen.-narrow {
-    padding: 0 1;
+    padding: 0 1 1 1;
 }
 
 #column {
-    width: 72;
+    width: 76;
     max-width: 100%;
     height: auto;
     max-height: 100%;
 }
+
+#workshop-column {
+    width: 96;
+    max-width: 96%;
+    height: auto;
+    max-height: 100%;
+}
+
+Screen.-narrow #workshop-column {
+    width: 100%;
+    max-width: 100%;
+}
+
+/* --- Wordmark & Headers --- */
 
 Wordmark {
     height: auto;
@@ -28,7 +48,8 @@ Wordmark {
 }
 
 #wordmark-art,
-#wordmark-line {
+#wordmark-line,
+#menu-status {
     width: 100%;
     text-align: center;
 }
@@ -41,6 +62,11 @@ Wordmark {
     color: $nyx-dim;
 }
 
+#menu-status {
+    color: $nyx-dim;
+    margin-top: 0;
+}
+
 Screen.-narrow #wordmark-art,
 Screen.-short #wordmark-art,
 ModalScreen.-narrow #wordmark-art,
@@ -48,10 +74,37 @@ ModalScreen.-short #wordmark-art {
     display: none;
 }
 
+.header-bar {
+    height: 1;
+    width: 100%;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+.header-title {
+    width: auto;
+    color: $accent;
+    text-style: bold;
+}
+
+.header-meta {
+    width: 1fr;
+    text-align: right;
+    color: $nyx-dim;
+}
+
+/* --- Main Box Container --- */
+
 #box {
     height: auto;
+    max-height: 100%;
     border: round $nyx-dim;
     padding: 0 1;
+    background: $background;
+}
+
+#box.is-destructive {
+    border: round $error;
 }
 
 Screen.-narrow #box,
@@ -63,27 +116,68 @@ ModalScreen.-narrow #box {
 .body {
     width: 100%;
     height: auto;
+    margin-bottom: 1;
 }
+
+/* --- Tabs --- */
+
+Tabs {
+    width: 100%;
+    height: 2;
+    background: $background;
+    margin-bottom: 1;
+}
+
+Tabs:focus .underline--bar {
+    background: $nyx-dim;
+}
+
+Tab {
+    background: $background;
+    color: $nyx-dim;
+    padding: 0 1;
+}
+
+Tab:hover {
+    color: $foreground;
+}
+
+Tab.-active {
+    color: $accent;
+    background: $background;
+    text-style: bold;
+}
+
+Underline > .underline--bar {
+    color: $accent;
+    background: $nyx-dim;
+}
+
+/* --- Lists --- */
 
 PointerList {
     height: auto;
-    max-height: 15;
+    max-height: 16;
     border: none;
     padding: 0;
     background: $background;
-    scrollbar-size: 0 0;
+    scrollbar-size: 1 1;
+    scrollbar-background: $background;
+    scrollbar-color: $nyx-dim;
+    scrollbar-color-hover: $accent;
+    scrollbar-color-active: $accent;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
 Screen.-short PointerList,
 ModalScreen.-short PointerList {
-    max-height: 13;
+    max-height: 11;
 }
 
 Screen.-tall PointerList,
 ModalScreen.-tall PointerList {
-    max-height: 22;
+    max-height: 20;
 }
 
 PointerList:focus {
@@ -101,8 +195,105 @@ PointerList:focus > .option-list--option-highlighted {
 PointerList > .option-list--option-highlighted,
 PointerList:focus > .option-list--option-highlighted {
     color: $accent;
-    text-style: none;
+    text-style: bold;
 }
+
+PointerList > .option-list--option-hover {
+    background: $background;
+    color: $foreground;
+}
+
+/* --- Workshop DataTable & Detail Panel --- */
+
+#workshop-table {
+    height: auto;
+    min-height: 5;
+    max-height: 15;
+    background: $background;
+    border: none;
+    padding: 0;
+    scrollbar-size: 1 1;
+    scrollbar-background: $background;
+    scrollbar-color: $nyx-dim;
+    scrollbar-color-hover: $accent;
+    scrollbar-color-active: $accent;
+}
+
+Screen.-short #workshop-table {
+    max-height: 8;
+}
+
+Screen.-tall #workshop-table {
+    max-height: 20;
+}
+
+#workshop-table:focus {
+    background-tint: $foreground 0%;
+}
+
+#workshop-table > .datatable--header {
+    background: $background;
+    color: $nyx-dim;
+    text-style: bold;
+}
+
+#workshop-table > .datatable--cursor,
+#workshop-table:focus > .datatable--cursor {
+    background: $accent;
+    color: ansi_black;
+    text-style: bold;
+}
+
+#workshop-table > .datatable--hover {
+    background: $background;
+}
+
+#workshop-empty {
+    height: auto;
+    padding: 1 0;
+    color: $nyx-dim;
+    text-align: center;
+    display: none;
+}
+
+.ws-empty #workshop-empty {
+    display: block;
+}
+
+.ws-empty #workshop-table {
+    display: none;
+}
+
+#detail-rule {
+    margin: 1 0 0 0;
+    color: $nyx-dim;
+    background: $background;
+}
+
+#detail-panel {
+    height: auto;
+    padding: 0 1;
+    margin-top: 0;
+    margin-bottom: 1;
+    background: $background;
+}
+
+#detail-title {
+    height: auto;
+    color: $foreground;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#detail-path,
+#detail-extra {
+    height: auto;
+    color: $nyx-dim;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* --- Inputs & Filters --- */
 
 Input {
     background: $background;
@@ -119,14 +310,36 @@ Input:focus {
     width: 100%;
 }
 
+.input-row Input {
+    width: 1fr;
+}
+
+#filter-row {
+    height: auto;
+    width: 100%;
+    display: none;
+    margin-bottom: 1;
+}
+
+.filtering #filter-row {
+    display: block;
+}
+
 .input-prefix {
     width: 2;
     height: 1;
     color: $accent;
 }
 
-.input-row Input {
-    width: 1fr;
+#filter-empty {
+    height: auto;
+    color: $nyx-dim;
+    display: none;
+    padding: 1 0;
+}
+
+.filter-empty #filter-empty {
+    display: block;
 }
 
 .error-line {
@@ -149,32 +362,16 @@ Input:focus {
     display: block;
 }
 
-#filter-row {
-    height: auto;
-    width: 100%;
-    display: none;
-    margin-bottom: 1;
-}
-
-.filtering #filter-row {
-    display: block;
-}
-
-#filter-empty {
-    height: auto;
-    color: $nyx-dim;
-    display: none;
-}
-
-.filter-empty #filter-empty {
-    display: block;
-}
+/* --- Confirm / Checklist / Loading / Task --- */
 
 #confirm-context {
     height: auto;
     max-height: 10;
     background: $background;
-    scrollbar-size: 0 0;
+    scrollbar-size: 1 1;
+    scrollbar-background: $background;
+    scrollbar-color: $nyx-dim;
+    scrollbar-color-hover: $accent;
     padding: 0;
     margin-bottom: 1;
 }
@@ -184,22 +381,89 @@ Input:focus {
     color: $nyx-dim;
 }
 
+#check-head {
+    height: 1;
+    width: 100%;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+#check-count {
+    width: auto;
+    color: $accent;
+}
+
+.loading-row {
+    height: auto;
+    width: 100%;
+    align: left middle;
+    padding: 1 0;
+}
+
+#loading-spinner {
+    width: 10;
+    height: 1;
+    color: $accent;
+    background: $background;
+}
+
+#loading-label {
+    width: 1fr;
+    height: auto;
+    color: $foreground;
+}
+
+#task-head {
+    height: 1;
+    width: 100%;
+    padding: 0 1;
+    margin-bottom: 1;
+    align: left middle;
+}
+
+#task-spinner {
+    width: 8;
+    height: 1;
+    color: $accent;
+    background: $background;
+    margin-right: 1;
+}
+
+#task-head.is-done #task-spinner {
+    display: none;
+}
+
+#task-lead {
+    width: 1fr;
+    height: 1;
+    padding: 0;
+}
+
+#task-elapsed {
+    width: auto;
+    height: 1;
+    color: $nyx-dim;
+}
+
 #task-log {
     height: auto;
     min-height: 3;
-    max-height: 15;
+    max-height: 16;
     background: $background;
-    scrollbar-size: 0 0;
+    scrollbar-size: 1 1;
+    scrollbar-background: $background;
+    scrollbar-color: $nyx-dim;
+    scrollbar-color-hover: $accent;
     padding: 0;
 }
 
 Screen.-short #task-log {
     min-height: 2;
-    max-height: 10;
+    max-height: 9;
 }
 
 Screen.-tall #task-log {
-    max-height: 20;
+    max-height: 21;
 }
 
 #task-tail-title {
@@ -226,22 +490,38 @@ Screen.-tall #task-log {
 
 .lead {
     height: auto;
-    padding: 0 2;
+    padding: 0 1;
+    margin-bottom: 1;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
-.detail {
-    height: auto;
-    max-height: 2;
-    padding: 0 2;
+/* --- Footer --- */
+
+Footer {
+    background: $background;
     color: $nyx-dim;
+    height: 1;
+    padding: 0 2;
 }
 
-.hint {
-    height: auto;
-    padding: 0 2;
+FooterKey {
+    background: $background;
+}
+
+FooterKey > .footer-key--key {
+    color: $accent;
+    background: $background;
+    text-style: bold;
+    padding: 0 1 0 0;
+}
+
+FooterKey > .footer-key--description {
     color: $nyx-dim;
-    text-wrap: nowrap;
-    text-overflow: ellipsis;
+    background: $background;
+    padding: 0 1 0 0;
+}
+
+FooterKey:hover > .footer-key--description {
+    color: $foreground;
 }

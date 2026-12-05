@@ -117,42 +117,48 @@ class TestPilot(unittest.TestCase):
         from nyxuri.tui.app import ChooseScreen, NyxuriApp
         from nyxuri.tui.workshop import WorkshopScreen
 
-        async def measure(factory, size=(100, 40)):
+        async def measure(factory, selector, size=(100, 40)):
             app = NyxuriApp(initial_screen_factory=factory)
             async with app.run_test(size=size) as pilot:
                 await pilot.pause()
-                col = app.screen.query_one("#column").region
-                return col
+                col = app.screen.query_one(selector).region
+                footer = app.screen.query_one("Footer").region
+                return col, footer
 
-        for factory in (
-            lambda: ChooseScreen("Title", [("Item A", None), ("Item B", None)]),
-            lambda: WorkshopScreen(),
-        ):
-            col = asyncio.run(measure(factory, (100, 40)))
-            self.assertEqual((col.x, col.width), (14, 72))
-            self.assertGreater(col.y, 0)
-            bottom_gap = 40 - (col.y + col.height)
-            self.assertLessEqual(abs(col.y - bottom_gap), 2)
+        col, footer = asyncio.run(
+            measure(lambda: ChooseScreen("Title", [("Item A", None), ("Item B", None)]), "#column", (100, 40))
+        )
+        self.assertEqual((col.x, col.width), (12, 76))
+        self.assertGreater(col.y, 0)
+        self.assertLessEqual(col.bottom, footer.y)
+
+        ws_col, ws_footer = asyncio.run(measure(lambda: WorkshopScreen(), "#workshop-column", (120, 40)))
+        self.assertEqual((ws_col.x, ws_col.width), (12, 96))
+        self.assertGreater(ws_col.y, 0)
+        self.assertLessEqual(ws_col.bottom, ws_footer.y)
+
+        for sz in ((80, 24), (100, 36)):
+            c, f = asyncio.run(measure(lambda: WorkshopScreen(), "#workshop-column", sz))
+            self.assertLessEqual(c.bottom, f.y, sz)
 
         async def measure_root(size=(100, 40)):
             app = NyxuriApp()
             async with app.run_test(size=size) as pilot:
                 await pilot.pause()
-                return app.screen.query_one("#column").region
+                return app.screen.query_one("#column").region, app.screen.query_one("Footer").region
 
-        root_col = asyncio.run(measure_root((100, 40)))
-        self.assertEqual((root_col.x, root_col.width), (14, 72))
+        root_col, root_footer = asyncio.run(measure_root((100, 40)))
+        self.assertEqual((root_col.x, root_col.width), (12, 76))
         self.assertGreater(root_col.y, 0)
-        self.assertLessEqual(abs(root_col.y - (40 - (root_col.y + root_col.height))), 2)
+        self.assertLessEqual(root_col.bottom, root_footer.y)
 
     def test_wordmark_responsive_breakpoints(self):
         from nyxuri.tui.app import WORDMARK, NyxuriApp
-        from nyxuri.tui.workshop import WorkshopScreen
 
         art_width = len(WORDMARK.splitlines()[0])
 
         async def drive(size):
-            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen())
+            app = NyxuriApp()
             async with app.run_test(size=size) as pilot:
                 await pilot.pause()
                 art = app.screen.query_one("#wordmark-art")
@@ -659,14 +665,131 @@ class TestFlow(unittest.TestCase):
 
     def test_workshop_use_key_and_long_form_truncation(self):
         from nyxuri.deploy import catalog
+        from nyxuri.system import i18n
         from nyxuri.tui.workshop import WorkshopScreen, row
 
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
         ids = sorted(catalog.plugin_ids())
         app_screen = TestPilot._run_screen
         self.assertEqual(app_screen(self, lambda: WorkshopScreen(), ["u"]), ("use", ids[0]))
         rendered = str(row("kitty", {"state": "enabled", "form": "very-long-user-form-name"}, "Drifted"))
-        self.assertIn("drifted !", rendered)
+        self.assertIn("! drifted", rendered)
         self.assertNotIn("namedrifted", rendered)
+
+    def test_run_persistent_enables_mouse_tracking(self):
+        from nyxuri.tui.app import NyxuriApp
+
+        app = NyxuriApp()
+        with patch.object(app, "run", return_value=0) as run_mock:
+            self.assertEqual(app.run_persistent(), 0)
+        run_mock.assert_called_once_with(inline=False, mouse=True)
+
+    def test_workshop_tabs_filter_and_in_place_action(self):
+        from textual.widgets import DataTable, Tabs
+        from nyxuri.deploy import catalog
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.workshop import WorkshopScreen
+
+        ids = sorted(catalog.plugin_ids())
+        actions = []
+
+        async def drive():
+            app = NyxuriApp(
+                initial_screen_factory=lambda: WorkshopScreen(
+                    cache={"audit": {ids[0]: "Drifted"}},
+                    on_action=lambda v, u: actions.append((v, u)),
+                )
+            )
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause(0.1)
+                tbl = app.screen.query_one("#workshop-table", DataTable)
+                self.assertEqual(tbl.max_scroll_x, 0)
+                self.assertEqual(len(tbl.columns), 5)
+                # Switch to Attention tab -> only drifted item(s) remain
+                tabs = app.screen.query_one("#workshop-tabs", Tabs)
+                tabs.active = "ws-attention"
+                await pilot.pause(0.1)
+                self.assertEqual(app.screen._visible_ids, [ids[0]])
+                # Trigger action in-place -> WorkshopScreen stays mounted
+                await pilot.press("o")
+                await pilot.pause(0.1)
+                self.assertIsInstance(app.screen, WorkshopScreen)
+                self.assertEqual(app.screen._active_tab, "ws-attention")
+                # Filter via slash and clear with escape
+                tabs.active = "ws-all"
+                await pilot.pause(0.1)
+                await pilot.press("slash", *list("kitty"), "enter")
+                await pilot.pause(0.1)
+                self.assertEqual(app.screen._visible_ids, ["kitty"])
+                await pilot.press("escape")
+                await pilot.pause(0.1)
+                self.assertEqual(app.screen._visible_ids, ids)
+                await pilot.press("escape")
+
+        asyncio.run(drive())
+        self.assertEqual(actions, [("on", ids[0])])
+
+    def test_main_menu_filter(self):
+        from nyxuri.system import i18n
+        from nyxuri.tui.app import NyxuriApp, PointerList
+
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+
+        async def drive():
+            app = NyxuriApp()
+            async with app.run_test(size=(100, 36)) as pilot:
+                await pilot.pause(0.1)
+                self.assertEqual(len(app.screen.query("Tabs")), 0)
+                await pilot.press("slash", *list("diag"))
+                await pilot.pause(0.05)
+                pl = app.screen.query_one(PointerList)
+                self.assertEqual(pl.option_count, 2)
+                await pilot.press("escape")
+                await pilot.pause(0.05)
+                self.assertFalse(app.screen.query_one("#box").has_class("filtering"))
+
+        asyncio.run(drive())
+
+    def test_confirm_destructive_and_checklist_click_toggle(self):
+        from nyxuri.system import i18n
+        from nyxuri.system.ask import CheckboxEntry
+        from nyxuri.tui.app import ChecklistScreen, ConfirmScreen, NyxuriApp, PointerList
+
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+
+        async def drive_confirm():
+            cancel = i18n.msg("tui_choice_cancel")
+            off = i18n.msg("tui_choice_off")
+            app = NyxuriApp(initial_screen_factory=lambda: ConfirmScreen(["Disable?"], [cancel, off], default=0))
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                self.assertTrue(app.screen.query_one("#box").has_class("is-destructive"))
+                self.assertEqual(app.screen.query_one(PointerList).highlighted, 0)
+                await pilot.press("down", "enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive_confirm()), 1)
+
+        async def drive_checklist_click():
+            entries = [CheckboxEntry("a", "Alpha"), CheckboxEntry("b", "Beta")]
+            app = NyxuriApp(initial_screen_factory=lambda: ChecklistScreen("Pick", entries))
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                pl = app.screen.query_one(PointerList)
+                await pilot.click(pl, offset=(4, 0))
+                await pilot.pause()
+                # Clicking toggled "a" without immediately submitting the screen
+                self.assertIsNone(app.return_value)
+                self.assertIn("1", str(app.screen.query_one("#check-count").content))
+                await pilot.press("enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive_checklist_click()), ["a"])
 
     def test_main_menu_number_key_syncs_highlight(self):
         from nyxuri.tui import flow
