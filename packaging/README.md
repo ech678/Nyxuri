@@ -1,9 +1,9 @@
 # packaging — AUR 上架手册
 
 单包全量 `nyxuri-git`：引擎 + `plugins/` + `shell/` 同船，`.system-install` 标记
-驱动系统包模式（更新交给 pacman，引擎不越权 git pull）。`source` 拉取纯净
-镜像仓 `ech678/Nyxuri-aur`（约 12 MiB，仅含 `main` 与 tags，避开主仓历史
-`refs/pull/*` 残留）；由 `.github/workflows/mirror-sync.yml` 自动同步。
+驱动系统包模式（更新交给 pacman，引擎不越权 git pull）。首次克隆由
+`makepkg` 拉取主仓历史（实测 ~161 MiB，仅首次；后续增量仅数 KB），最终
+安装包约 1.9 MiB。
 
 ## 内容物
 
@@ -21,10 +21,9 @@ AUR 账号（注册关闭，可在 aur-general 邮件列表申请手动建号；
 由 Yulliil 加 co-maintainer，或 disown/adopt 接管）。
 
 **触发规则**：GitHub push main **永不**需要动 AUR——`-git` 滚动包，
-`source` 拉取镜像仓 `Nyxuri-aur` 的 `main`、`pkgver()` 构建时确定版本，
-代码层零滞后（主仓推送由 `mirror-sync.yml` 自动同步到 `Nyxuri-aur`）。
-只有元数据变了才需要同步 AUR：gen-deps 生成块（依赖数组）、`package()`
-逻辑、install 钩子、source 地址。漂移自查（在 AUR 克隆内跑）：
+`source` 拉 main、`pkgver()` 构建时 describe，代码层零滞后。只有元数据
+变了才需要同步：gen-deps 生成块（依赖数组）、`package()` 逻辑、install
+钩子、source 地址。漂移自查（在 AUR 克隆内跑）：
 
 ```bash
 diff <(curl -s https://raw.githubusercontent.com/ech678/Nyxuri/main/packaging/PKGBUILD) PKGBUILD
