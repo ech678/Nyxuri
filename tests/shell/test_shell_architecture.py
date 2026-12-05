@@ -2129,7 +2129,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn("JSON.stringify(ShellControlService.buildDiagnostics()", app)
 
         # 8. Dashboard-style routes land somewhere sensible.
-        dashboard = read("plugins/settings/dashwindow/DashboardContent.qml")
+        dashboard = read("plugins/settings/dashwindow/DashboardPages.qml")
         self.assertIn('"shell": "settings"', dashboard)
 
         # 9. The manifest search anchors carry the new route and sections

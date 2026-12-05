@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.commons.i18n
 import "../commons/Toml.js" as Toml
 import "PluginManifest.js" as Manifest
 
