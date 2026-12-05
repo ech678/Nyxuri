@@ -81,6 +81,16 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertIn("isMaterial", content)
         self.assertIn("startRadius", content)
         self.assertIn("endRadius", content)
+        # Canonical Nyxuri widget IDs must be used in rightClickFree so tray/weather
+        # right-clicks are not hijacked by the style editor TapHandler.
+        right_click_line = next(
+            (line for line in content.splitlines() if "property bool rightClickFree:" in line),
+            "",
+        )
+        self.assertIn('"tray"', right_click_line)
+        self.assertIn('"weather"', right_click_line)
+        self.assertNotIn('"sysTray"', right_click_line)
+        self.assertNotIn('"weatherBar"', right_click_line)
 
     def test_bar_content_centered_lanes(self):
         content = read_bar_file("BarContent.qml")
