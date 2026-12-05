@@ -41,9 +41,13 @@ Item {
     }
     readonly property bool hasSubView: activeSubView.length > 0
 
+    readonly property real mediaHeight: Math.round(mediaCard.implicitHeight * uiScale)
     readonly property real primaryNaturalHeight: Math.round((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, availableTotalHeight))
-    readonly property real primaryTopY: Math.round(root.topClearance)
+    readonly property real targetPrimaryHeight: Math.round(Math.min(
+                                                               primaryNaturalHeight,
+                                                               Math.max(0, availableTotalHeight - mediaHeight - cardGap)))
+    readonly property real mediaTopY: Math.round(root.topClearance)
+    readonly property real primaryTopY: Math.round(mediaTopY + mediaHeight + cardGap)
     readonly property real secondaryTopY: Math.round(primaryTopY + targetPrimaryHeight + cardGap)
     readonly property real maxSecondaryHeight: Math.max(0, (root.height - root.bottomClearance) - secondaryTopY)
     readonly property real secondaryNaturalHeight: Math.round((subViewLoader.item && subViewLoader.item.desiredContentHeight > 0
@@ -77,7 +81,7 @@ Item {
     }
 
     readonly property alias blurBackgroundItem: primarySurface
-    readonly property var blurBackgroundItems: [primarySurface, secondarySurface]
+    readonly property var blurBackgroundItems: [primarySurface, secondarySurface, mediaSurface]
     readonly property bool requestedOpen: WidgetState.quickSettingsOpen
     property bool presentationAllowed: true
     property bool panelPresented: false
@@ -189,7 +193,8 @@ Item {
         if (!root.panelPresented)
             return false;
         return itemContainsHostPoint(primarySurface, hostX, hostY)
-                || itemContainsHostPoint(secondarySurface, hostX, hostY);
+                || itemContainsHostPoint(secondarySurface, hostX, hostY)
+                || itemContainsHostPoint(mediaSurface, hostX, hostY);
     }
 
     NumberAnimation {
@@ -207,7 +212,7 @@ Item {
     readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
     readonly property real animOpacity: Math.max(0, Math.min(1, root.revealProgress))
     readonly property real animScale: 0.975 + 0.025 * animOpacity
-    readonly property real animTranslateY: (1 - animOpacity) * (root.barPosition === "bottom" ? 10 : -10)
+    readonly property real animTranslateY: (1 - animOpacity) * (root.bottomInset > 0 ? 10 : -10)
 
     // 1. Primary menu card (一级目录)
     StyledRectangularShadow {
@@ -302,6 +307,44 @@ Item {
                     return null;
                 }
             }
+        }
+    }
+
+    // 3. Media player card
+    StyledRectangularShadow {
+        target: mediaSurface
+        visible: mediaSurface.visible
+        opacity: mediaSurface.opacity
+    }
+
+    Rectangle {
+        id: mediaSurface
+
+        visible: root.panelPresented
+        x: root.cardX
+        y: root.mediaTopY
+        width: root.sidebarWidth
+        height: root.mediaHeight
+        radius: Appearance.rounding.extraLarge
+        color: root.surfaceColor
+        border.width: 1
+        border.color: Appearance.colors.colLayer0Border
+        clip: true
+        opacity: root.animOpacity
+        scale: root.animScale
+        transform: Translate {
+            y: root.animTranslateY
+        }
+        transformOrigin: root.onLeft ? Item.TopLeft : Item.TopRight
+
+        MediaPlayerCard {
+            id: mediaCard
+
+            width: parent.width / root.uiScale
+            height: parent.height / root.uiScale
+            scale: root.uiScale
+            transformOrigin: Item.TopLeft
+            activeTracking: root.contentOperational
         }
     }
 
