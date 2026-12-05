@@ -81,28 +81,15 @@ Pure Python standard library, no pip. Turning a plugin off cleans up after it, a
 > [!WARNING]
 > `main` moves fast right now. If you want something stable, use the latest [Release](https://github.com/ech678/Nyxuri/releases). Nyxuri Shell is far from finished, and both its look and structure will still change a lot, so don't daily-drive it yet.
 
-**From the Git repo (recommended)**
+**From the AUR (Recommended)**
 
 ```bash
-# Shallow clone: grabs only the latest snapshot; drop --depth 1 if you want full git history
-git clone --depth 1 https://github.com/ech678/Nyxuri.git ~/Nyxuri
-cd ~/Nyxuri && ./install.sh
-```
-
-**Standalone online install**
-
-```bash
-curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+paru -S nyxuri-git        # the nyxuri tool itself, no desktop apps
+nyxuri                    # open the panel, pick plugins to install
 ```
 
 > [!TIP]
-> Works out of the box with Shelly, paru, and yay. If none are installed, `nyxuri install full` sets up `paru` for you.
-
-**From the AUR**
-
-```bash
-paru -S nyxuri-git
-```
+> Installing enters system-package mode: updates are handled by pacman. Desktop apps are not bundled — enabling a plugin installs only what it needs. Works with Shelly, paru, and yay. Have none? You'll be asked before one (Shelly on CachyOS, paru elsewhere) is installed from the official repos.
 
 <details>
 <summary>No AUR helper yet? Build it by hand</summary>
@@ -116,6 +103,17 @@ cd nyxuri-git && makepkg -si
 ```
 
 </details>
+
+**From the Git repo (development)**
+
+```bash
+# Shallow clone: grabs only the latest snapshot; drop --depth 1 if you want full git history
+git clone --depth 1 https://github.com/ech678/Nyxuri.git ~/Nyxuri
+cd ~/Nyxuri && ./install.sh
+
+# Or standalone online install
+curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+```
 
 ## Usage
 

@@ -11,39 +11,40 @@
 | `gen-deps.py` | 依赖数组自动汇聚：加插件只动 `plugins/*/manifest.toml`，跑 `python3 packaging/gen-deps.py --update` 重写生成块。`ENGINE_OPTDEPENDS` 准入标准：仓库代码直接 spawn 它 |
 | `nyxuri-git.install` | libalpm 提示钩子：升级只换 `/usr/share/nyxuri` 蓝图，永不自动重部署用户配置 |
 
-## 发布流程（nyxuri-git 已上架；以下为更新推送流程）
+## 发布流程（nyxuri-git 已上架；以下是元数据同步与复验流程）
 
-1. **账号**：aur.archlinux.org 注册（arch 论坛账号不通用；注册关闭期可在
-   aur-general 邮件列表请求管理员手动建号）。账号设置页 SSH Public Key 挂
-   `~/.ssh/id_ed25519.pub`，验证：`ssh aur@aur.archlinux.org` → `HI <user>!`
-2. **干净构建复验**：`cd packaging && extra-x86_64-build`（devtools），随后
-   `namcap nyxuri-git-*.pkg.tar.zst` 对照下方假阳性清单，E 级应只剩已定性条目
-3. **三步上架**（AUR 仓库只收三件套）：
+**分工契约**：`packaging/` 是唯一真值源，AUR 仓库只收三件套（PKGBUILD、
+.SRCINFO、nyxuri-git.install）。维护者 Yulliil；上游作者 Echoes678 暂无
+AUR 账号（注册关闭，可在 aur-general 邮件列表申请手动建号；拿到账号后
+由 Yulliil 加 co-maintainer，或 disown/adopt 接管）。
 
-   ```bash
-   git clone ssh://aur@aur.archlinux.org/nyxuri-git.git    # 空仓库警告=正常，克隆即创包
-   cp PKGBUILD nyxuri-git.install /path/to/nyxuri-git/ && cd /path/to/nyxuri-git
-   makepkg -od --nodeps && makepkg --printsrcinfo > .SRCINFO
-   git add PKGBUILD .SRCINFO nyxuri-git.install && git commit -m "initial import" && git push
-   ```
+**触发规则**：GitHub push main **永不**需要动 AUR——`-git` 滚动包，
+`source` 拉 main、`pkgver()` 构建时 describe，代码层零滞后。只有元数据
+变了才需要同步：gen-deps 生成块（依赖数组）、`package()` 逻辑、install
+钩子、source 地址。漂移自查（在 AUR 克隆内跑）：
 
-4. **门面回填核对**（本地面板内容，双语各一份；README 已回填，
-   humans-wiki Home 顶部待补）：
+```bash
+diff <(curl -s https://raw.githubusercontent.com/ech678/Nyxuri/main/packaging/PKGBUILD) PKGBUILD
+```
 
-   ````markdown
-   ### 从 AUR 安装（Arch / CachyOS 推荐）
-   ```bash
-   paru -S nyxuri-git        # 管理引擎 + 插件蓝图 + Nyxuri Shell，一包全量
-   nyxuri install full       # 或按插件自由组装桌面：nyxuri on <插件>
-   ```
-   > 安装即进入系统包模式：更新交给 pacman。桌面软件不捆绑——启用哪个插件才装它需要的软件。
-   ````
+**维护交接卡**（同步元数据的机械操作，约 1 分钟；AUR 账号设置页挂 SSH
+key，验证 `ssh aur@aur.archlinux.org` → `HI <user>!`）：
 
-   回填位置：`README.md` / `README.zh-CN.md` 的 Install 段置顶（Git 仓库段降级为
-   「开发」），`humans-wiki/Home.md` / `Home-zh.md` 顶部补 Install 块。
+```bash
+nyx=<Nyxuri 克隆路径> aur=<AUR 克隆路径>
+cd "$nyx" && git pull --ff-only
+cp packaging/PKGBUILD packaging/nyxuri-git.install "$aur/"
+cd "$aur" && makepkg --printsrcinfo > .SRCINFO
+git add -A && git commit -m "sync: packaging@$(git -C "$nyx" rev-parse --short HEAD)" && git push
+```
 
-5. **日常维护成本**：GitHub push main 即新版，AUR 侧零操作；只有依赖数组变化时
-   重跑 `gen-deps.py --update` 再推一次。
+**发布前复验**：`cd packaging && extra-x86_64-build`（devtools），随后
+`namcap nyxuri-git-*.pkg.tar.zst` 对照下方假阳性清单，E 级应只剩已定性
+条目；用户通道冒烟 `paru -S nyxuri-git && HOME=$(mktemp -d) /usr/bin/nyxuri test`。
+
+**门面**：`README.md` / `README.zh-CN.md` Install 段 AUR 置顶（Git 仓库段
+降级为「开发」），`humans-wiki/Home.md` / `Home-zh.md` 顶部 Install 块，
+均已回填。
 
 ## namcap 已定性假阳性（勿"修复"）
 

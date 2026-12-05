@@ -81,28 +81,15 @@ NyxMellow 输入法皮肤、Fastfetch、Kitty、Starship、Greeter、Zed、壁�
 > [!WARNING]
 > `main` 分支正在激进开发。想要稳定的话，建议用最新的 [Release](https://github.com/ech678/Nyxuri/releases)。Nyxuri Shell 也远没完工，外观和架构都还会大改，暂不推荐日用。
 
-**从 Git 仓库安装（推荐）**
+**从 AUR 安装（推荐）**
 
 ```bash
-# 浅克隆：只拉最新快照；要完整历史去掉 --depth 1
-git clone --depth 1 https://github.com/ech678/Nyxuri.git ~/Nyxuri
-cd ~/Nyxuri && ./install.sh
-```
-
-**独立在线安装**
-
-```bash
-curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+paru -S nyxuri-git        # nyxuri 本体，不含桌面软件
+nyxuri                    # 打开面板，挑插件装桌面
 ```
 
 > [!TIP]
-> 自动支持 Shelly、paru、yay；都没装的话，`nyxuri install full` 会帮你装好 `paru`。
-
-**从 AUR 安装**
-
-```bash
-paru -S nyxuri-git
-```
+> 安装即进入系统包模式：更新交给 pacman。桌面软件不捆绑——启用哪个插件才装它需要的软件。自动支持 Shelly、paru、yay；都没有时，装 AUR 包前会先问你，并从官方仓库代装一个（CachyOS 优先 Shelly）。
 
 <details>
 <summary>还没有 AUR 助手？手动构建</summary>
@@ -116,6 +103,17 @@ cd nyxuri-git && makepkg -si
 ```
 
 </details>
+
+**从 Git 仓库安装（开发）**
+
+```bash
+# 浅克隆：只拉最新快照；要完整历史去掉 --depth 1
+git clone --depth 1 https://github.com/ech678/Nyxuri.git ~/Nyxuri
+cd ~/Nyxuri && ./install.sh
+
+# 或独立在线安装
+curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh | bash
+```
 
 ## 上手
 

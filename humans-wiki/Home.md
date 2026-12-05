@@ -4,8 +4,8 @@ Start with the root README to install Nyxuri. This Wiki covers configuration, fo
 ### Install from the AUR (Arch / CachyOS, recommended)
 
 ```bash
-paru -S nyxuri-git        # management engine + config plugins + Nyxuri Shell, one package
-nyxuri install full       # or assemble the desktop per plugin: nyxuri on <plugin>
+paru -S nyxuri-git        # the nyxuri tool itself, no desktop apps
+nyxuri                    # open the panel, pick plugins to install
 ```
 > Installing enters system-package mode: updates are handled by pacman. Desktop apps are not bundled — enabling a plugin installs only what that plugin needs.
 

@@ -4,8 +4,8 @@ Nyxuri 是 Arch Linux / CachyOS 上的 Material You 桌面套件与管理工具�
 ### 从 AUR 安装（Arch / CachyOS 推荐）
 
 ```bash
-paru -S nyxuri-git        # 管理引擎 + 配置插件 + Nyxuri Shell，一包全量
-nyxuri install full       # 或按插件自由组装桌面：nyxuri on <插件>
+paru -S nyxuri-git        # nyxuri 本体，不含桌面软件
+nyxuri                    # 打开面板，挑插件装桌面
 ```
 > 安装即进入系统包模式：更新交给 pacman。桌面软件不捆绑——启用哪个插件才装它需要的软件。
 
