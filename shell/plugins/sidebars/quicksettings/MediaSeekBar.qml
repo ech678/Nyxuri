@@ -13,6 +13,7 @@ FocusScope {
     property real from: 0
     property real to: 1
     property real playbackPosition: 0
+    property color accentColor: Appearance.colors.colPrimary
 
     readonly property bool seeking: pointerArea.pressed && !pointerArea.canceled
     property real _dragPosition: 0
@@ -117,7 +118,7 @@ FocusScope {
         animate: root.playing && !root.seeking && root.listening
         animationsEnabled: root.animationsEnabled
         transitionEnabled: !root.seekAvailable
-        color: Appearance.colors.colPrimary
+        color: root.accentColor
     }
 
     Rectangle {
@@ -126,7 +127,7 @@ FocusScope {
         width: 4
         height: 16
         radius: width * 0.5
-        color: Appearance.colors.colPrimary
+        color: root.accentColor
         visible: root.seekAvailable
         x: Math.max(0, Math.min(parent.width - width, root.normalizedProgress * (parent.width - width)))
         y: (parent.height - height) * 0.5
@@ -138,7 +139,7 @@ FocusScope {
         radius: Appearance.rounding.small
         color: "transparent"
         border.width: 2
-        border.color: Appearance.colors.colPrimary
+        border.color: root.accentColor
         visible: root.activeFocus && !root.seeking
         opacity: 0.7
     }

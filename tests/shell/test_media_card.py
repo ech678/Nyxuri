@@ -68,6 +68,30 @@ class TestMediaCardContracts(unittest.TestCase):
         self.assertIn("VolumeService.outputDevices", card)
         self.assertIn("MediaSeekBar {", card)
 
+    def test_media_card_uses_cover_palette_and_scrim(self):
+        card = (QUICKSETTINGS / "MediaPlayerCard.qml").read_text(encoding="utf-8")
+        self.assertIn("MediaPalette.extract(", card)
+        self.assertIn("CoverScheme {", card)
+        self.assertIn("ColorUtils.ensureReadable(", card)
+        self.assertIn("ColorUtils.readableAccentInk(", card)
+        self.assertIn("id: artworkBackdrop", card)
+        self.assertIn("id: artworkBlurClip", card)
+        self.assertIn("id: artworkScrim", card)
+        self.assertIn("autoPaddingEnabled: false", card)
+        self.assertIn("blurEnabled: true", card)
+        self.assertIn("accentColor: root.cardPrimary", card)
+        self.assertNotIn("0.18", card)
+
+    def test_media_card_supports_compact_mode(self):
+        card = (QUICKSETTINGS / "MediaPlayerCard.qml").read_text(encoding="utf-8")
+        sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
+        settings_page = (SHELL / "plugins" / "sidebars" / "GeneralSidebarPage.qml").read_text(encoding="utf-8")
+        self.assertIn("implicitHeight: expanded ? 184 : 128", card)
+        self.assertIn("seekBar.cancelSeek()", card)
+        self.assertIn("expanded: !PersonalizationConfig.sidebarMediaCardCompact", sidebar)
+        self.assertIn("PersonalizationConfig.sidebarMediaCardCompact", settings_page)
+        self.assertIn("PersonalizationConfig.setSidebarMediaCardCompact", settings_page)
+
     def test_offscreen_squiggly_progress_and_seekbar(self):
         if not QML_RUNNER.exists():
             self.skipTest("qml runtime not available")
@@ -104,6 +128,8 @@ Item {
         wave.transitionEnabled = true;
         console.log("WAVE_TRANSITION_CURVE=" + (wave._geometry.inactive.indexOf("C ") > 0));
         console.log("SEEK_NORM=" + seek.normalizedProgress.toFixed(2));
+        seek.accentColor = "#ffaa44";
+        console.log("SEEK_ACCENT=" + seek.accentColor);
         seek.seekAvailable = false;
         console.log("SEEK_DISABLED_NORM=" + seek.normalizedProgress.toFixed(2));
         Qt.quit();
@@ -140,6 +166,7 @@ Item {
         self.assertIn("WAVE_IDLE_ANIMATING=false", output)
         self.assertIn("WAVE_TRANSITION_CURVE=true", output)
         self.assertIn("SEEK_NORM=0.25", output)
+        self.assertIn("SEEK_ACCENT=#ffaa44", output)
 
 
 if __name__ == "__main__":

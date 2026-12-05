@@ -34,8 +34,76 @@ Item {
                                                 : I18n.tr("Audio output")
     property bool trackingPosition: false
 
+    readonly property bool hasReadyArt: coverImage.status === Image.Ready && root.artUrl.length > 0
+    readonly property color artSeedColor: MediaPalette.primary.a > 0
+                                          ? MediaPalette.primary
+                                          : Appearance.colors.colPrimary
+    readonly property color scrimBaseColor: ColorUtils.mix(
+                                                ColorUtils.applyAlpha(Appearance.m3colors.m3scrim, 1.0),
+                                                ColorUtils.colorWithLightness(root.artSeedColor, 0.14),
+                                                0.45)
+    readonly property color cardOnSurface: root.hasReadyArt
+                                           ? ColorUtils.ensureReadable(
+                                                 ColorUtils.mix(Appearance.colors.colOnImage, root.artSeedColor, 0.88),
+                                                 root.scrimBaseColor,
+                                                 4.5)
+                                           : Appearance.colors.colOnSurface
+    readonly property color cardOnSurfaceVariant: root.hasReadyArt
+                                                  ? ColorUtils.ensureReadable(
+                                                        ColorUtils.mix(Appearance.colors.colOnImageMuted, root.artSeedColor, 0.78),
+                                                        root.scrimBaseColor,
+                                                        4.5)
+                                                  : Appearance.colors.colOnSurfaceVariant
+    readonly property color cardPrimary: root.hasReadyArt
+                                         ? ColorUtils.readableAccentInk(
+                                               coverScheme.colPrimary,
+                                               root.scrimBaseColor,
+                                               3.5,
+                                               Appearance.colors.colOnImage)
+                                         : Appearance.colors.colPrimary
+    readonly property color cardOnPrimary: root.hasReadyArt
+                                           ? ColorUtils.ensureReadable(
+                                                 coverScheme.colOnPrimary,
+                                                 root.cardPrimary,
+                                                 4.5)
+                                           : Appearance.colors.colOnPrimary
+    readonly property color cardSecondaryContainer: root.hasReadyArt
+                                                    ? ColorUtils.applyAlpha(
+                                                          ColorUtils.mix(
+                                                              ColorUtils.colorWithLightness(root.artSeedColor, 0.26),
+                                                              root.scrimBaseColor,
+                                                              0.65),
+                                                          0.90)
+                                                    : Appearance.colors.colSecondaryContainer
+    readonly property color cardOnSecondaryContainer: root.hasReadyArt
+                                                      ? ColorUtils.ensureReadable(
+                                                            root.cardOnSurface,
+                                                            ColorUtils.applyAlpha(root.cardSecondaryContainer, 1.0),
+                                                            4.5)
+                                                      : Appearance.colors.colOnSecondaryContainer
+
+    CoverScheme {
+        id: coverScheme
+
+        color: root.artSeedColor
+    }
+
     implicitWidth: 540
     implicitHeight: expanded ? 184 : 128
+
+    Behavior on implicitHeight {
+        enabled: root.animationsEnabled && root.activeTracking
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.expressiveFastSpatial
+        }
+    }
+
+    onExpandedChanged: {
+        if (!expanded && seekBar.seeking)
+            seekBar.cancelSeek();
+    }
 
     function formatTime(seconds) {
         const total = Math.max(0, Math.floor(seconds || 0));
@@ -46,6 +114,12 @@ Item {
 
     function closeOutputs() {
         outputMenu.close();
+    }
+
+    function syncCoverPalette() {
+        if (!root.activeTracking || !root.hasPlayer || root.artUrl.length === 0)
+            return;
+        MediaPalette.extract(root.artUrl, Appearance.colors.colPrimary);
     }
 
     function updatePositionTracking() {
@@ -61,11 +135,19 @@ Item {
 
     onActiveTrackingChanged: {
         updatePositionTracking();
+        syncCoverPalette();
         if (!activeTracking)
             closeOutputs();
     }
-    onHasPlayerChanged: updatePositionTracking()
-    Component.onCompleted: updatePositionTracking()
+    onHasPlayerChanged: {
+        updatePositionTracking();
+        syncCoverPalette();
+    }
+    onArtUrlChanged: syncCoverPalette()
+    Component.onCompleted: {
+        updatePositionTracking();
+        syncCoverPalette();
+    }
     Component.onDestruction: {
         if (trackingPosition) {
             MediaService.releasePositionTracking();
@@ -73,49 +155,122 @@ Item {
         }
     }
 
-    // Full-bleed rounded album artwork backdrop (0.18 opacity over surfaceContainer)
+    Connections {
+        target: Appearance.colors
+
+        function onColPrimaryChanged() {
+            root.syncCoverPalette();
+        }
+    }
+
+    // Full-bleed M3 Expressive artwork backdrop: opaque cover-tinted base +
+    // oversampled soft-blurred album art + directional dark scrim, masked once
+    // on the composite layer so blur padding never bleeds outside corners.
+    Rectangle {
+        id: artworkMask
+
+        anchors.fill: artworkLayer
+        radius: Math.max(0, Appearance.rounding.extraLarge - 1)
+        visible: false
+        layer.enabled: true
+    }
+
     Item {
         id: artworkLayer
 
         anchors.fill: parent
         anchors.margins: 1
-
-        Rectangle {
-            id: artworkMask
-
-            anchors.fill: parent
-            radius: Math.max(0, Appearance.rounding.extraLarge - 1)
-            visible: false
-            layer.enabled: true
+        layer.enabled: coverImage.opacity > 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: artworkMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
         }
 
-        Image {
-            id: coverImage
+        Rectangle {
+            id: artworkBackdrop
 
             anchors.fill: parent
-            source: root.artUrl
-            asynchronous: true
-            retainWhileLoading: true
-            cache: true
-            smooth: true
-            fillMode: Image.PreserveAspectCrop
-            sourceSize: Qt.size(768, 384)
-            opacity: status === Image.Ready && root.artUrl.length > 0 ? 0.18 : 0
+            color: root.scrimBaseColor
+            opacity: coverImage.opacity
             visible: opacity > 0
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                maskEnabled: true
-                maskSource: artworkMask
-                maskThresholdMin: 0.5
-                maskSpreadAtMin: 1
-            }
 
-            Behavior on opacity {
+            Behavior on color {
                 enabled: root.animationsEnabled
-                NumberAnimation {
+                ColorAnimation {
                     duration: Animations.durations.expressiveDefaultEffects
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+                }
+            }
+        }
+
+        Item {
+            id: artworkBlurClip
+
+            anchors.fill: parent
+            clip: true
+
+            Image {
+                id: coverImage
+
+                // Oversample past the clip bounds so autoPaddingEnabled: false
+                // blur does not darken or fade the card edges.
+                anchors.fill: parent
+                anchors.margins: -16
+                source: root.artUrl
+                asynchronous: true
+                retainWhileLoading: true
+                cache: true
+                smooth: true
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(768, 384)
+                opacity: root.hasReadyArt ? 1 : 0
+                visible: opacity > 0
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    autoPaddingEnabled: false
+                    blurEnabled: true
+                    blur: 0.5
+                    blurMax: 32
+                    saturation: -0.05
+                }
+
+                Behavior on opacity {
+                    enabled: root.animationsEnabled
+                    NumberAnimation {
+                        duration: Animations.durations.expressiveDefaultEffects
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            id: artworkScrim
+
+            anchors.fill: parent
+            opacity: coverImage.opacity
+            visible: opacity > 0
+
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+
+                GradientStop {
+                    position: 0.0
+                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.52)
+                }
+
+                GradientStop {
+                    position: 0.55
+                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.70)
+                }
+
+                GradientStop {
+                    position: 1.0
+                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.86)
                 }
             }
         }
@@ -127,7 +282,7 @@ Item {
         y: 16
         iconSize: NexusStyle.icon.medium
         text: "music_note"
-        color: Appearance.colors.colOnSurface
+        color: root.cardOnSurface
     }
 
     // Top-right audio output selector pill
@@ -145,13 +300,22 @@ Item {
         bottomPadding: 0
         buttonRadius: NexusStyle.rounding.large
         buttonRadiusPressed: NexusStyle.rounding.small
-        containerColor: Appearance.colors.colSecondaryContainer
-        rippleColor: Appearance.colors.colOnSecondaryContainer
-        hoverStateLayerColor: Appearance.colors.colOnSecondaryContainer
-        focusStateLayerColor: Appearance.colors.colOnSecondaryContainer
-        pressedStateLayerColor: Appearance.colors.colOnSecondaryContainer
+        containerColor: root.cardSecondaryContainer
+        rippleColor: root.cardOnSecondaryContainer
+        hoverStateLayerColor: root.cardOnSecondaryContainer
+        focusStateLayerColor: root.cardOnSecondaryContainer
+        pressedStateLayerColor: root.cardOnSecondaryContainer
         Accessible.name: I18n.tr("Audio output")
         onClicked: outputMenu.open()
+
+        Behavior on containerColor {
+            enabled: root.animationsEnabled
+            ColorAnimation {
+                duration: Animations.durations.expressiveDefaultEffects
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+            }
+        }
 
         contentItem: RowLayout {
             id: outputRow
@@ -161,7 +325,7 @@ Item {
             MaterialSymbol {
                 iconSize: 16
                 text: VolumeService.nodeIconName(VolumeService.sink)
-                color: Appearance.colors.colOnSecondaryContainer
+                color: root.cardOnSecondaryContainer
             }
 
             StyledText {
@@ -170,7 +334,7 @@ Item {
                 text: root.outputDeviceLabel
                 font.pixelSize: NexusStyle.font.labelMedium
                 font.weight: NexusStyle.font.labelMediumWeight
-                color: Appearance.colors.colOnSecondaryContainer
+                color: root.cardOnSecondaryContainer
                 elide: Text.ElideRight
             }
         }
@@ -216,12 +380,21 @@ Item {
         width: Math.max(0, parent.width - (root.expanded ? 96 : 176))
         spacing: 0
 
+        Behavior on width {
+            enabled: root.animationsEnabled && root.activeTracking
+            NumberAnimation {
+                duration: Animations.durations.expressiveFastSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Animations.curves.expressiveFastSpatial
+            }
+        }
+
         StyledText {
             width: parent.width
             text: root.trackTitle
             font.pixelSize: NexusStyle.font.titleMedium
             font.weight: NexusStyle.font.titleWeight
-            color: Appearance.colors.colOnSurface
+            color: root.cardOnSurface
             elide: Text.ElideRight
         }
 
@@ -229,7 +402,7 @@ Item {
             width: parent.width
             text: root.trackArtist
             font.pixelSize: NexusStyle.font.bodyMedium
-            color: Appearance.colors.colOnSurfaceVariant
+            color: root.cardOnSurfaceVariant
             elide: Text.ElideRight
         }
     }
@@ -250,8 +423,8 @@ Item {
             enabled: root.hasPlayer && (root.player.canTogglePlaying ?? root.canControl)
             buttonRadius: morphRadius
             buttonRadiusPressed: morphRadius
-            containerColor: root.isPlaying ? Appearance.colors.colPrimary : Appearance.colors.colSecondaryContainer
-            rippleColor: root.isPlaying ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
+            containerColor: root.isPlaying ? root.cardPrimary : root.cardSecondaryContainer
+            rippleColor: root.isPlaying ? root.cardOnPrimary : root.cardOnSecondaryContainer
             hoverStateLayerColor: rippleColor
             focusStateLayerColor: rippleColor
             pressedStateLayerColor: rippleColor
@@ -285,7 +458,7 @@ Item {
                     iconSize: NexusStyle.icon.medium
                     text: root.isPlaying ? "pause" : "play_arrow"
                     fill: root.isPlaying ? 1 : 0
-                    color: root.isPlaying ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
+                    color: root.isPlaying ? root.cardOnPrimary : root.cardOnSecondaryContainer
                 }
             }
 
@@ -307,13 +480,31 @@ Item {
         width: root.expanded ? parent.width : 96
         height: 48
 
+        Behavior on x {
+            enabled: root.animationsEnabled && root.activeTracking
+            NumberAnimation {
+                duration: Animations.durations.expressiveFastSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Animations.curves.expressiveFastSpatial
+            }
+        }
+
+        Behavior on width {
+            enabled: root.animationsEnabled && root.activeTracking
+            NumberAnimation {
+                duration: Animations.durations.expressiveFastSpatial
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Animations.curves.expressiveFastSpatial
+            }
+        }
+
         IconButton {
             visible: !timeline.showTime
             x: 0
             controlSize: 48
             iconName: "skip_previous"
             iconSize: NexusStyle.icon.medium
-            iconColor: Appearance.colors.colOnSurface
+            iconColor: root.cardOnSurface
             enabled: root.canGoPrevious
             accessibleName: I18n.tr("Previous track")
             onClicked: MprisController.previousForPlayer(root.player)
@@ -326,7 +517,7 @@ Item {
             visible: timeline.showTime
             text: root.formatTime(seekBar.previewPosition)
             font.pixelSize: NexusStyle.font.bodySmall
-            color: Appearance.colors.colOnSurfaceVariant
+            color: root.cardOnSurfaceVariant
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
@@ -334,7 +525,8 @@ Item {
         MediaSeekBar {
             id: seekBar
 
-            visible: root.expanded
+            opacity: root.expanded ? 1 : 0
+            visible: opacity > 0
             x: 48
             width: Math.max(0, parent.width - 96)
             height: parent.height
@@ -343,12 +535,22 @@ Item {
             playbackPosition: root.trackPosition
             playing: root.isPlaying
             animationsEnabled: root.animationsEnabled
-            seekAvailable: root.canSeek && root.trackLength > 0
-            listening: root.activeTracking
+            seekAvailable: root.expanded && root.canSeek && root.trackLength > 0
+            listening: root.activeTracking && root.expanded
+            accentColor: root.cardPrimary
             onSeekRequested: position => {
                 if (root.player && root.canSeek && root.trackLength > 0) {
                     root.player.position = position;
                     MediaService.refreshPosition();
+                }
+            }
+
+            Behavior on opacity {
+                enabled: root.animationsEnabled && root.activeTracking
+                NumberAnimation {
+                    duration: Animations.durations.expressiveDefaultEffects
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Animations.curves.expressiveDefaultEffects
                 }
             }
         }
@@ -360,7 +562,7 @@ Item {
             visible: timeline.showTime
             text: root.formatTime(root.trackLength)
             font.pixelSize: NexusStyle.font.bodySmall
-            color: Appearance.colors.colOnSurfaceVariant
+            color: root.cardOnSurfaceVariant
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
@@ -371,7 +573,7 @@ Item {
             controlSize: 48
             iconName: "skip_next"
             iconSize: NexusStyle.icon.medium
-            iconColor: Appearance.colors.colOnSurface
+            iconColor: root.cardOnSurface
             enabled: root.canGoNext
             accessibleName: I18n.tr("Next track")
             onClicked: MprisController.nextForPlayer(root.player)

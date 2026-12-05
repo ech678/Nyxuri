@@ -936,6 +936,7 @@ Singleton {
     property int sidebarWidth: 420
     property real sidebarOpacity: -1
     property bool sidebarBlurEnabled: true
+    property bool sidebarMediaCardCompact: false
     property string notificationPosition: "top-right"
     property int notificationWidth: 380
     property real notificationOpacity: -1
@@ -1582,6 +1583,10 @@ Singleton {
 
     function setSidebarBlurEnabled(value) {
         setValue("sidebarBlurEnabled", value !== false);
+    }
+
+    function setSidebarMediaCardCompact(value) {
+        setValue("sidebarMediaCardCompact", value === true);
     }
 
     function setNotificationPosition(value) {
@@ -3540,7 +3545,8 @@ Singleton {
                 "quickSettingsSide": root.quickSettingsSidebarSide,
                 "width": root.sidebarWidth,
                 "opacity": root.sidebarOpacity,
-                "blurEnabled": root.sidebarBlurEnabled
+                "blurEnabled": root.sidebarBlurEnabled,
+                "mediaCardCompact": root.sidebarMediaCardCompact
             },
             "notifications": {
                 "position": root.notificationPosition,
@@ -3818,6 +3824,7 @@ Singleton {
         root.sidebarWidth = root.normalizedBoundedInt(sidebar.width, 420, 320, 640);
         root.sidebarOpacity = (sidebar.opacity === undefined || Number(sidebar.opacity) < 0) ? -1 : normalizedBoundedReal(sidebar.opacity, 1, 0, 1);
         root.sidebarBlurEnabled = sidebar.blurEnabled !== false;
+        root.sidebarMediaCardCompact = sidebar.mediaCardCompact === true;
         const notif = configSection(source.notifications);
         const validNotifPos = ["top-right", "top-left", "top-center", "bottom-right", "bottom-left", "bottom-center"];
         const notifPosition = typeof notif.position === "string" ? notif.position : "";

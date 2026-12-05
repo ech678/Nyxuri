@@ -287,7 +287,8 @@ var SCHEMA = {
         quickSettingsSide: { type: "custom", default: "right", normalize: function (r) { return normalizeSidebarSide(r, "right"); } },
         width: { type: "int", min: 320, max: 640, default: 420 },
         opacity: { type: "real", min: 0, max: 1, sentinel: -1, default: -1 },
-        blurEnabled: { type: "bool", default: true }
+        blurEnabled: { type: "bool", default: true },
+        mediaCardCompact: { type: "bool", default: false }
     },
 
     notifications: {

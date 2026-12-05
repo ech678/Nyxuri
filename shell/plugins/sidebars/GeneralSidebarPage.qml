@@ -214,13 +214,22 @@ NexusPageBase {
         }
 
         PreferenceToggle {
-            last: true
             text: I18n.tr("Background blur")
             enabled: BlurService.enabled
             checked: PersonalizationConfig.sidebarBlurEnabled
             modified: !PersonalizationConfig.sidebarBlurEnabled
             onToggled: PersonalizationConfig.setSidebarBlurEnabled(checked)
             onResetRequested: PersonalizationConfig.setSidebarBlurEnabled(true)
+        }
+
+        PreferenceToggle {
+            last: true
+            text: I18n.tr("Compact media card")
+            subtext: I18n.tr("Hide the seek bar to save vertical space in Quick settings")
+            checked: PersonalizationConfig.sidebarMediaCardCompact
+            modified: PersonalizationConfig.sidebarMediaCardCompact
+            onToggled: PersonalizationConfig.setSidebarMediaCardCompact(checked)
+            onResetRequested: PersonalizationConfig.setSidebarMediaCardCompact(false)
         }
 
         // Desktop card layout

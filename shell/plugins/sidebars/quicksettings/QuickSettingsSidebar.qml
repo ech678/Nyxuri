@@ -347,6 +347,7 @@ Item {
             scale: root.uiScale
             transformOrigin: Item.TopLeft
             activeTracking: root.contentOperational
+            expanded: !PersonalizationConfig.sidebarMediaCardCompact
         }
     }
 
