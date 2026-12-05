@@ -1371,6 +1371,18 @@ en = "TUI can't start: python-textual is missing ({0}). Install it with sudo pac
 zh = "未找到 python-textual，留在命令行模式。交互面板需要它：sudo pacman -S python-textual"
 en = "python-textual not found — staying on the command line. The interactive panel needs it: sudo pacman -S python-textual"
 
+[tui_textual_install_prompt]
+zh = "▸ 未找到 python-textual（交互面板需要它）。现在就装？[Y/n]: "
+en = "▸ python-textual not found (the interactive panel needs it). Install it now? [Y/n]: "
+
+[tui_textual_installing]
+zh = """\n{Colors.BOLD_BLUE}:: 正在安装 python-textual…{Colors.RESET}"""
+en = """\n{Colors.BOLD_BLUE}:: Installing python-textual…{Colors.RESET}"""
+
+[tui_textual_install_failed]
+zh = "{Colors.BOLD_RED}[✗] python-textual 安装失败{Colors.RESET}"
+en = "{Colors.BOLD_RED}[✗] Failed to install python-textual{Colors.RESET}"
+
 [tui_cancelled]
 zh = "已取消"
 en = "cancelled"

@@ -64,8 +64,9 @@ class TestRetiredModuleCommands(unittest.TestCase):
 
 class TestTuiHandoff(unittest.TestCase):
     """T2 M3: bare `nyxuri` on a tty hands off in-process to the Textual
-    panel; missing python-textual prints guidance and falls back to the
-    line-mode help instead of the retired full-screen menus."""
+    panel; missing python-textual offers a one-shot install — declining or a
+    failed install falls back to the line-mode help, never the retired
+    full-screen menus."""
 
     def setUp(self):
         self._ctx = TempEnv()
@@ -102,12 +103,42 @@ class TestTuiHandoff(unittest.TestCase):
         tui.assert_called_once_with()
         self.assertEqual(code, 7)
 
-    def test_missing_textual_falls_back_to_cli_with_guidance(self):
+    def test_missing_textual_offers_install_then_launches(self):
         with patch("nyxuri.tui.ensure_textual",
-                   side_effect=ImportError("No module named 'textual'")):
+                   side_effect=[ImportError("No module named 'textual'"), None]), \
+             patch("nyxuri.tui.main", return_value=7) as tui, \
+             patch("nyxuri.system.ask.prompt_confirm", return_value=True) as ask, \
+             patch("nyxuri.system.pkg.install", return_value=True) as inst:
             code, out, _ = self._run_main()
+        ask.assert_called_once_with("tui_textual_install_prompt", "y")
+        inst.assert_called_once_with(["python-textual"])
+        tui.assert_called_once_with()
+        self.assertEqual(code, 7)
+
+    def test_declined_install_falls_back_to_cli_with_guidance(self):
+        with patch("nyxuri.tui.ensure_textual",
+                   side_effect=ImportError("No module named 'textual'")), \
+             patch("nyxuri.tui.main") as tui, \
+             patch("nyxuri.system.ask.prompt_confirm", return_value=False), \
+             patch("nyxuri.system.pkg.install") as inst:
+            code, out, _ = self._run_main()
+        inst.assert_not_called()
+        tui.assert_not_called()
         self.assertEqual(code, 1)
         self.assertIn("pacman -S python-textual", out)
+        self.assertIn("Usage", out)
+
+    def test_failed_install_falls_back_to_cli_with_guidance(self):
+        with patch("nyxuri.tui.ensure_textual",
+                   side_effect=ImportError("No module named 'textual'")), \
+             patch("nyxuri.tui.main") as tui, \
+             patch("nyxuri.system.ask.prompt_confirm", return_value=True), \
+             patch("nyxuri.system.pkg.install", return_value=False) as inst:
+            code, out, _ = self._run_main()
+        inst.assert_called_once_with(["python-textual"])
+        tui.assert_not_called()
+        self.assertEqual(code, 1)
+        self.assertIn("Failed to install python-textual", out)
         self.assertIn("Usage", out)
 
 

@@ -787,19 +787,41 @@ def main() -> None:
 
 def _launch_tui() -> int:
     """T2 M3 handoff: bare `nyxuri` IS the Textual panel. python-textual is a
-    soft dependency — when missing, say how to get it and fall back to the
-    line-mode verbs; the old full-screen menus are retired."""
+    soft dependency — when missing, ask once and install it through the pkg
+    machinery, then enter the panel in place; a decline or failed install
+    falls back to the line-mode verbs (the old full-screen menus stay retired)."""
     from nyxuri.tui import ensure_textual
 
     try:
         ensure_textual()
     except ImportError:
-        print(msg("tui_textual_fallback"))
-        print_help()
-        return 1
+        if not _bootstrap_textual(ensure_textual):
+            print(msg("tui_textual_fallback"))
+            print_help()
+            return 1
     from nyxuri.tui import main as tui_main
 
     return tui_main()
+
+
+def _bootstrap_textual(ensure_textual) -> bool:
+    """One-shot offer to install python-textual; True only once it imports."""
+    from nyxuri.system.ask import prompt_confirm
+
+    if not prompt_confirm("tui_textual_install_prompt", "y"):
+        return False
+    from nyxuri.system.pkg import install
+
+    print(msg("tui_textual_installing"))
+    if not install(["python-textual"]):
+        print(msg("tui_textual_install_failed"))
+        return False
+    try:
+        ensure_textual()
+    except ImportError:
+        print(msg("tui_textual_install_failed"))
+        return False
+    return True
 
 
 if __name__ == "__main__":

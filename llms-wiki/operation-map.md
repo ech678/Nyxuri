@@ -7,7 +7,8 @@
 > KM5：`install.sh` 退役为一次性引导（无参数透传，常驻入口 = `nyxuri/launcher.sh`）；
 > `migrations/` 与 nyxniri 兼容层（别名 / `NYXNIRI_*`）处决。
 > T2 M3 起：裸 `nyxuri`（tty）在进程内交接 Textual 面板（`nyxuri/tui/`）；
-> python-textual 缺失时打印安装指引并留在行式动词模式（软依赖，无旧屏回退）。
+> python-textual 缺失时先问一次（走 pkg 机直装，装成即原地进面板），
+> 拒绝或装败打印指引留在行式动词模式（软依赖，无旧屏回退）。
 
 ## 插件动词（生命周期契约见 plugin-model §5；第三方落位见 manifest-schema 第三方章）
 
