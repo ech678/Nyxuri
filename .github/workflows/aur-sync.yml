@@ -1,0 +1,83 @@
+name: Sync AUR nyxuri-git
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'nyxuri/**'
+      - 'plugins/**'
+      - 'shell/**'
+      - 'packaging/**'
+      - 'CHANGELOG.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: aur-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-aur:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check AUR deploy key
+        id: keycheck
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR }}
+        run: |
+          if [ -z "$AUR_SSH_PRIVATE_KEY" ]; then
+            echo "::warning::AUR secret is not configured; skipping AUR sync."
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.keycheck.outputs.has_key == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute rolling pkgver
+        if: steps.keycheck.outputs.has_key == 'true'
+        id: ver
+        run: |
+          if desc=$(git describe --long --tags 2>/dev/null); then
+            pkgver=$(printf '%s' "$desc" | sed 's/\([^-]*-g\)/r\1/;s/-/./g')
+          else
+            pkgver="r$(git rev-list --count HEAD).g$(git rev-parse --short HEAD)"
+          fi
+          echo "pkgver=$pkgver" >> "$GITHUB_OUTPUT"
+
+      - name: Push updated PKGBUILD and .SRCINFO to AUR
+        if: steps.keycheck.outputs.has_key == 'true'
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR }}
+          PKGVER: ${{ steps.ver.outputs.pkgver }}
+          SHORT_SHA: ${{ github.sha }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts
+          printf 'Host aur.archlinux.org\n  IdentityFile ~/.ssh/aur\n  User aur\n' > ~/.ssh/config
+
+          git clone ssh://aur@aur.archlinux.org/nyxuri-git.git aur-repo
+          cp packaging/PKGBUILD packaging/nyxuri-git.install aur-repo/
+          sed -i "s/^pkgver=.*/pkgver=${PKGVER}/" aur-repo/PKGBUILD
+
+          docker run --rm -v "$PWD/aur-repo:/work" -w /work archlinux:latest \
+            bash -c 'useradd -m builder && su builder -c "makepkg --printsrcinfo"' \
+            > aur-repo/.SRCINFO
+
+          cd aur-repo
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO nyxuri-git.install
+          if git diff --cached --quiet; then
+            echo "AUR package is already up to date."
+          else
+            git commit -m "sync: ${PKGVER} (${SHORT_SHA::7})"
+            git push
+          fi
