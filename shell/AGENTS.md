@@ -13,7 +13,7 @@ Nyxuri Shell 以完整 Clavis 母体为起点，就地净化、重构；当前�
 - 当前实现以源码和行为测试为准；本文件是开发契约，ROADMAP 是阶段与验收计划。
 - 母体版本与重现指令见 [上游参考](../llms-wiki/shell/references.md)（历史时点审计已冻结于
   [archive](../llms-wiki/archive/)）；日常调试循环与分类测试见
-  [开发与调试](../llms-wiki/shell/development.md)。详细阶段以本目录 ROADMAP 为准。
+  [开发与调试](../llms-wiki/shell/development.md)。阶段与待办以根目录 [ROADMAP.md](../ROADMAP.md) 为准。
 - `llms-wiki/upstream/clavis-docs/` 中的 Clavis 文档属于上游参考，不能覆盖 Nyxuri 契约；上游安装命令、软链
   开发入口、key-cli 工作流不自动成为本项目要求。
 

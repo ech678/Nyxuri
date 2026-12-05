@@ -777,3 +777,42 @@ llms-wiki 根 30 → 15 ✓；测试 62 → 55 ✓（~40 为估算，translate 1
 - **P5 并发审查与巡检验收 · 已完成**：5 个并发审查（空间纯度/解耦与拔插/状态机联动/
   命名审美/全局契约与路线图一致性）通过；`test_ai_specs.py` 增防复辟硬门禁；
   双语 i18n 349 键 100% 契约合规。
+
+
+---
+
+## T2 Textual 基线对照与 M1 inline 实测记录（2026-12-05 自根 ROADMAP 迁入归档）
+
+> 现行架构已演进为单实例常驻 `NyxuriApp(inline=False, mouse=False)` + `TaskScreen` + `App.suspend()`，
+> 正典契约见 [tui-design-system](../tui-design-system.md)。本节保留前期 Textual 8.2.8 能力出处表与 M1 `inline=True` 实测结论作历史对照。
+
+### Textual 能力出处表（基线 `python-textual 8.2.8`）
+
+| 设计需求 | Textual 能力 | 出处 |
+| --- | --- | --- |
+| 单实例居中全屏 | `App.run(inline=False, mouse=False)` + `Screen` / `ModalScreen` | [App Basics](https://textual.textualize.io/guide/app/)；[Screens](https://textual.textualize.io/guide/screens/) |
+| 外部交互挂起 | `App.suspend()`（经 `ask.suspend()` 封装） | `app.py` `App.suspend` |
+| 鼠标不追踪 | `run(mouse=False)` | `App.run` 签名 |
+| 跟随终端 16 色 | `ansi_color=True` + `ansi_*` 颜色；`register_theme()` 注册自有主题 | [Themes](https://textual.textualize.io/guide/design/) |
+| 强调色 = magenta | 内置 `ansi-dark` 的 accent 是 `ansi_green`，不合用；自有主题以 `ansi-dark` 为底，`accent` / `primary` 改 `ansi_magenta` | `theme.py` `BUILTIN_THEMES` |
+| 水平与垂直居中栏 | `Screen, ModalScreen { align: center middle; }` + `#column { width: 72; max-width: 100%; }` | [Center things](https://textual.textualize.io/how-to/center-things/)；[Align](https://textual.textualize.io/styles/align/)、[Max-width](https://textual.textualize.io/styles/max_width/) |
+| 单选 / 菜单 | `OptionList` | [OptionList](https://textual.textualize.io/widgets/option_list/) |
+| 多选 / 勾选 | `OptionList`（`◉`/`◯`） | [OptionList](https://textual.textualize.io/widgets/option_list/) |
+| 输入 | `Input` | [Input](https://textual.textualize.io/widgets/input/) |
+| 任务输出与日志尾 | `RichLog` + 底部 8 行尾 | [RichLog](https://textual.textualize.io/widgets/rich_log/) |
+| spinner | 帧动画 `Static` | [Timers](https://textual.textualize.io/guide/actions/) |
+| 文本 / 详情行 | `Static` | [Static](https://textual.textualize.io/widgets/static/) |
+| 引擎调用不卡界面 | `run_worker(..., thread=True)` + `call_from_thread` | [Workers](https://textual.textualize.io/guide/workers/) |
+| 键位 | `BINDINGS` / actions | [Input](https://textual.textualize.io/guide/input/)、[Actions](https://textual.textualize.io/guide/actions/) |
+| 结束并返回结果 | `App.exit(result)` / `Screen.dismiss(result)` | `app.py` / `screen.py` |
+| 测试 | `run_test()` + `Pilot` | [Testing](https://textual.textualize.io/guide/testing/) |
+
+### M1 实测结论（2026-11-28，kitty + tmux，`feat/t2-textual-inline`）
+
+1. 同进程连跑 3 次 inline，光标衔接无错位，记录紧跟；每次 ready 25–40ms，冷启动（`python3 -I` 到可交互）约 150 + 40ms。
+2. `inline_no_clear=True` 把最后一帧整块留进历史，与“历史里只剩记录”冲突；改用默认清除，决定后由记录写一行结果。
+3. `LinuxInlineDriver` 收到 SIGWINCH 先写 `\x1b[2J` 清整屏（`linux_inline_driver.py` `on_terminal_resize`）：活动区重居中正确，但视口内已写记录被抹空；tmux 缩窄时旧帧重排成两份残影（后成为转向 `inline=False` 单实例常驻的关键实证）。
+4. 中文、全角字母与全角标点在 `OptionList` 里按显示宽度同列对齐。
+5. 100 列左边线均为第 14 列，124 列均为第 26 列；< 60 列断点去框、边距 1。
+6. Ctrl+C 覆盖了 Textual 默认的 `help_quit`：活动区收净，记录写 `└ 已取消`，退出码 130。
+7. 换主题：输出只含 SGR 35 / 39 / 90（无 truecolor），`kitty @ set-colors` 改 color5 后强调色跟随。

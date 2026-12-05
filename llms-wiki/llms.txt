@@ -22,7 +22,6 @@
 ## Nyxuri Shell
 
 - [shell-rules](../shell/AGENTS.md): 开发契约、原版 Niri 基线与五层/生命周期约束
-- [shell-roadmap](../shell/ROADMAP.md): 当前阶段、已交付台账、已确认决策与门禁
 - [shell-performance-plan](shell/performance-plan.md): Nyxuri Shell 性能、资源治理与容器验收清单
 - [shell-startup-resource-map](shell/startup-resource-map.md): Shell 启动路径、按需资源 owner 与创建回收条件
 - [shell-known-issues](shell/known-issues.md): 已知问题、暂缓缺口与历史修复记录
@@ -53,7 +52,7 @@
 - [operation-map](operation-map.md): 全部 CLI 命令目录（17 活动词 + enable/disable + help）
 - [delayed-decisions](delayed-decisions.md): 留待触发条件的事项、多合成器债务登记、被拒绝的规则
 - [i18n](i18n.md): 双语文案引擎（msg/text 协议）、宏变量替换与 translations.toml 契约
-- [roadmap](../ROADMAP.md): 跨域活跃待办（Shell 阶段明细见 shell/ROADMAP.md）
+- [roadmap](../ROADMAP.md): 全库唯一演进路线与活跃待办
 
 ## Upstream（外部参考，冻结）
 

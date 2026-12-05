@@ -93,7 +93,6 @@ package() {
     # and never reaches the build environment).
     rm -rf "$pkgdir/usr/share/nyxuri/shell/scripts/dev" \
            "$pkgdir/usr/share/nyxuri/shell/AGENTS.md" \
-           "$pkgdir/usr/share/nyxuri/shell/ROADMAP.md" \
            "$pkgdir/usr/share/nyxuri/shell/README.md"
 
     # .system-install marker → run_mode="system" (§5.2). Must exist before the

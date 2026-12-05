@@ -1,7 +1,7 @@
 # Bar & Island 统一工作页（B 卷）
 
 > 本页回答：Bar/Island 现在由哪些文件承载、样式与几何的真值在哪、怎么验证。
-> 分期、验收标准与断裂提醒以 [shell/ROADMAP](../../shell/ROADMAP.md) §B 为准；
+> 分期、验收标准与断裂提醒见 [台账](../archive/shell-roadmap-ledger.md) 与 [ROADMAP](../../ROADMAP.md)；
 > 症状见 [known-issues](known-issues.md)，下架件与恢复条件见
 > [PARKED](../../shell/plugins/bar/PARKED.md)。B0–B7 的计划叙事已归档，不再冒充事实。
 
@@ -57,7 +57,7 @@
 
 - **终局**：end4 岛为默认且唯一现行形态；Clavis 撑大岛 opt-in 风格试点**暂时放弃**
   （D-6，2026-11-21，恢复触发条件见 [delayed-decisions](../delayed-decisions.md)）。
-  定案与分期见 [shell/ROADMAP](../../shell/ROADMAP.md)。
+  定案与分期见 [台账](../archive/shell-roadmap-ledger.md)。
 - **Keystone 机制摘要**（references/clavis-15403b9，整抄剪裁来源）：三窗口架构——
   全屏交互窗（`exclusiveZone: -1`，承接展开与动画）+ 贴边细条预留窗（只预留收起态
   厚度，桌面工作区不随展开变化）+ 1×1 键盘窗（避免重 map 掉帧）。撑大 = 窗内 Item

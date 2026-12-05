@@ -31,13 +31,12 @@ class TestAISpecs(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def _live_md_files(self):
-        """Live-area markdown: both AGENTS, both ROADMAPs, docs-charter, and
+        """Live-area markdown: both AGENTS, root ROADMAP, docs-charter, and
         every llms-wiki page outside upstream/ and archive/."""
         files = [
             self.root_dir / "AGENTS.md",
             self.root_dir / "ROADMAP.md",
             self.root_dir / "shell" / "AGENTS.md",
-            self.root_dir / "shell" / "ROADMAP.md",
         ]
         for page in self.wiki_dir.rglob("*.md"):
             rel = page.relative_to(self.wiki_dir).as_posix()
@@ -175,19 +174,22 @@ class TestAISpecs(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_roadmap_status_vocabulary(self):
-        """ROADMAP.md ledger rows may only use the five canonical statuses."""
+        """ROADMAP.md status tables may only use the five canonical statuses."""
         allowed = {"待开始", "进行中", "阻断", "待验收", "已完成"}
-        # 1. shell roadmap
-        shell_roadmap = (self.root_dir / "shell" / "ROADMAP.md").read_text(encoding="utf-8")
-        for match in re.findall(r"^\| (R[^|*]+) \| ([^|]+) \| ([^|]+) \|$", shell_roadmap, re.MULTILINE):
-            stage, _, status = (part.strip() for part in match)
-            self.assertIn(status, allowed, f"Non-canonical status for {stage}: {status}")
-
-        # 2. root ROADMAP.md
         root_roadmap = (self.root_dir / "ROADMAP.md").read_text(encoding="utf-8")
-        for match in re.findall(r"^\| ([PTKM][^|*]+) \| ([^|]+) \| ([^|]+) \|$", root_roadmap, re.MULTILINE):
-            stage, _, status = (part.strip() for part in match)
-            self.assertIn(status, allowed, f"Non-canonical status for {stage}: {status}")
+        # Check every row in status tables (进行中 / 待办队列 / 待实机验收)
+        in_status_section = False
+        for line in root_roadmap.splitlines():
+            if line.startswith("## "):
+                in_status_section = line in ("## 进行中", "## 待办队列（执行前补充细则）", "## 待实机验收（存量清账）")
+                continue
+            if not in_status_section or not line.startswith("|"):
+                continue
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if not cells or cells[0] in ("项", "---") or all(set(c) <= {"-"} for c in cells):
+                continue
+            status = cells[-1]
+            self.assertIn(status, allowed, f"Non-canonical status for {cells[0]}: {status}")
 
     # ------------------------------------------------------------------
     # Plugin-model death registry (plugin-model.md §7, two-step enforcement)

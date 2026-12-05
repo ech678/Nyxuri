@@ -69,7 +69,7 @@
 - [x] 启动闭包、常驻对象、按需对象和消费者关系清单（源码映射见 `startup-resource-map.md`；运行时实例状态仍按容器实测门禁核验）。
 - [~] 逐项优化补丁、对应行为测试、容器真实使用证据和可回滚提交边界（blocked: NotificationService 同 server ID replacement probe 在两个独立容器尝试中均于 stage 2 超时，未能完成该生命周期证据；已有其他优化保留并有各自证据）。
 - [x] 性能预算表、回归门禁、残余风险、环境限制和未覆盖项。
-- [~] 与实现同步的 `shell/ROADMAP.md`、`llms-wiki/shell/development.md` 或
+- [~] 与实现同步的 `ROADMAP.md`、`llms-wiki/shell/development.md` 或
   其他受影响契约文档（blocked: 两次文档代理均未产生可审查 diff 或验证工件；现有性能计划与风险报告仍保留为事实来源，未伪造同步完成）。
 
 ## 2. 容器运行环境与 Quickshell 更新

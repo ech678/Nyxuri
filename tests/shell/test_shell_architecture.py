@@ -1531,7 +1531,7 @@ class TestShellManagement(unittest.TestCase):
                 self.assertIn(pattern, cf.read(), f"{rel_path} must reference {pattern}")
 
         # 5. Assert ROADMAP status updated
-        roadmap_path = os.path.join(repo_root, "shell", "ROADMAP.md")
+        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
         with open(roadmap_path, "r", encoding="utf-8") as rf:
             roadmap_content = rf.read()
         # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
@@ -1636,7 +1636,7 @@ class TestShellManagement(unittest.TestCase):
                     self.assertNotIn("import Clavis", code, f"{file} must not import Clavis")
 
         # 4. Roadmap status reflects R4-C-05 and R4-C-06 completion
-        roadmap_path = os.path.join(repo_root, "shell", "ROADMAP.md")
+        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
         with open(roadmap_path, "r", encoding="utf-8") as rf:
             roadmap_content = rf.read()
         # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
@@ -1697,7 +1697,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertTrue(os.access(run_tests, os.X_OK))
 
         # 7. Roadmap status reflects R5 completion
-        roadmap_path = os.path.join(repo_root, "shell", "ROADMAP.md")
+        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
         with open(roadmap_path, "r", encoding="utf-8") as rf:
             roadmap_content = rf.read()
         # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
@@ -1798,7 +1798,7 @@ class TestShellManagement(unittest.TestCase):
                     self.assertLessEqual(destruction_count, 1, f"Duplicate Component.onDestruction in {full_p}")
 
         # 4. Roadmap status reflects R6 completion
-        roadmap_path = os.path.join(repo_root, "shell", "ROADMAP.md")
+        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
         with open(roadmap_path, "r", encoding="utf-8") as rf:
             roadmap_content = rf.read()
         # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
@@ -1900,7 +1900,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("SettingsSearch.cancelSearch();", sb_code)
 
         # 5. Roadmap reflects R9 completion
-        roadmap_path = os.path.join(repo_root, "shell", "ROADMAP.md")
+        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
         with open(roadmap_path, "r", encoding="utf-8") as f:
             roadmap_code = f.read()
         # D 卷 docs-charter：R 表已退役，完成证据 = 台账分节 + 基线行。
@@ -1927,7 +1927,7 @@ class TestShellManagement(unittest.TestCase):
         def read(rel):
             target = os.path.join(shell_dir, rel)
             if rel == "ROADMAP.md" and not os.path.exists(target):
-                target = os.path.join(repo_root, "shell", "ROADMAP.md")
+                target = os.path.join(repo_root, "ROADMAP.md")
             with open(target, "r", encoding="utf-8") as f:
                 return f.read()
 
@@ -2043,7 +2043,7 @@ class TestShellManagement(unittest.TestCase):
         def read(rel):
             target = os.path.join(shell_dir, rel)
             if rel == "ROADMAP.md" and not os.path.exists(target):
-                target = os.path.join(repo_root, "shell", "ROADMAP.md")
+                target = os.path.join(repo_root, "ROADMAP.md")
             with open(target, "r", encoding="utf-8") as f:
                 return f.read()
 

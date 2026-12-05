@@ -2,7 +2,7 @@
 
 > 本页是 bar 自定义引擎（D4 五期）的架构契约：配置 schema、默认值回退、最小化写入、
 > 版本化迁移、部件注册表与属性注入协议。分期交付与验收归
-> [shell/ROADMAP](../../shell/ROADMAP.md) D 卷；D4a/D4b/D4c/D4d 于 2026-11-22 落地，
+> [ROADMAP](../../ROADMAP.md) 与 [台账](../archive/shell-roadmap-ledger.md) D 卷；D4a/D4b/D4c/D4d 于 2026-11-22 落地，
 > 后续期次在此页增量补节。运行行为以源码与契约测试（`tests/shell/test_d4a_bar_config.py`、
 > `tests/shell/test_d4b_bar_config.py`、`tests/shell/test_d4c_bar_config.py`、
 > `tests/shell/test_d4d_bar_config.py`）为准。

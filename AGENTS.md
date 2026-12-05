@@ -29,7 +29,7 @@
 | 形态机制 (`nyxuri/deploy/forms.py`) | `forms.md`, `plugin-model.md` | `python3 -m unittest tests/deploy/test_forms.py tests/kernel/test_transaction.py` |
 | 双语文案 / 提示信息 (`translations.toml`, `nyxuri/system/i18n.py`) | `i18n.md`, `writing-voice.md` | `python3 -m unittest tests/test_i18n.py` |
 | 文档体系 (`llms-wiki/`, `notes/`, `ROADMAP*`) | `docs-charter.md` | `python3 -m unittest tests/test_ai_specs.py` |
-| Nyxuri Shell (`shell/`) | `shell-rules` (`shell/AGENTS.md`), `shell/ROADMAP.md`, `llms-wiki/shell/` | `python3 -m unittest tests/shell/` + `compileall` |
+| Nyxuri Shell (`shell/`) | `shell-rules` (`shell/AGENTS.md`), `ROADMAP.md`, `llms-wiki/shell/` | `python3 -m unittest tests/shell/` + `compileall` |
 | AUR 打包 (`packaging/`) | `overview.md`（仓库地图） | `python3 -m unittest tests/pkg/test_packaging.py` |
 | 版本发布 / 变更记录 (`CHANGELOG.md`) | `changelog-spec.md` | `git log <last-release-tag>..HEAD` 对齐净变更 |
 
@@ -70,6 +70,9 @@
   - 3 步以下直接做；涉及卸载/破坏性操作先确认。
   - 只动请求范围，不顺手重构无关代码；文字遵循 `writing-voice.md`（像人说话、去 AI 味）。
   - **整抄再裁（Fork & Trim）**：凡有上游参考树或成熟母体的模块，以「物理复制原件 ➔ 定向做减法/适配」为标准工作流，严禁自研缩水残卷冒充整抄。
+- **路线图与文档纪律**（详规见 [docs-charter](llms-wiki/docs-charter.md)）：
+  - **方向盘唯一极简**：全库唯一路线图 [ROADMAP.md](ROADMAP.md) 只记条目、一句话范围、五态状态与链接，**严禁写入文件名、常量、测试数与调试流水账**。
+  - **四层分流**：技术契约与决策留在 `llms-wiki/` 与 `delayed-decisions.md`；开工前临时细则走 `/plan`；完成阶段的施工明细只追加进 `llms-wiki/archive/` 台账并压缩原路线图行；实机 bug 与单次施工 PR 闭环按需走 GitHub Issues，长期定案随 PR 写回 `llms-wiki/`。
 - **测试规范**：所有新测试必须使用 `tests/utils.py:TempEnv`，严禁写入真实 `~/.config`；外部命令必须有参数形状断言。
 - **完成检查**：
   1. 纯文档/文本：文本就绪、链接正确即完成（必要时 `test_ai_specs.py` 绿），零额外测试；

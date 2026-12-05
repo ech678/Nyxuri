@@ -1882,3 +1882,89 @@ qml-lint 629 条 advisory 警告为既有 qs.* 成员解析噪声）。`probe-ba
   视觉、OSD 换装节奏）、clock caelestia 堆叠轨宽适配实观、媒体/会话轨面
   （probe 契约钉 + 实况未覆盖：媒体面无播放器不出、会话面需 diSessionOpen
   触发）、SystemIcons 轨面未动（批二维持）。
+
+
+## D0 交互反馈合一（2026-11-21 随 D1 落地）
+
+- 两份 `StateLayer`（bar 私有 end4 枚举版 + `ui/` M3 版）合一：end4 枚举版与 `StateOverlay` 退役，`ui/` 版补 `dragged` 态（press 10 > drag 16 > hover 8 > focus 10）成为唯一正典，`Workspaces` 内联消费。
+- `RippleButton.colBackgroundToggled/ToggledHover` 死属性激活为真背景填充、`stateLayerOpacity:1` 隐形压制链删除（全库 25 处手动绕行赋值清除，四项透明度默认直取 `Appearance.interaction`）；press 0.12→0.10 对齐契约。门禁 `tests/shell/test_d1_design_unification.py`。
+
+## D4g 批四：默认布局与避让审计（2026-11-28 实现落地）
+
+- **批四a（默认布局与桥收敛）**：`defaultRailLayout*` 裁剪版独立成表、`defaultBarLayoutsFor` 单入口解析、未定制 lanes 翻边活体重解析、sparse 写入方向感知；`Config.options.bar.vertical` / `bar.bottom` 派生桥视图退役，仲裁改 `islandInLayout`，probe 舞台改读条目轴。
+- **批四b（避让审计）**：`ScreenBarLayout` 投影单例 + `BarScreenLayout` 纯库（dux `LayoutResolver` Fork & Trim）；横竖双 bar 转角 = 先建图占角（`configOrder` 裁决）、后建图者让 `band+4` 接缝；通知/侧栏 per-screen 纯几何让位（启动器登记不动；dock 角接合与窄屏左轨登记边界）。
+
+## D4h 行为补遗（2026-11-28 实现落地）
+
+- **四条目轴**（`autoHideSmart`/`pushWindows`/`superReveal`/`peekOnWorkspaceSwitch`，全默认 = 现行行为，无版本迁移，版本链停在 7）：
+  - 三态分段控件（关/开/智能）经 `setBarAutoHideMode` 写两键；smart 复用 autoHide 通道机器（`workspaceHasWindows` 经 `CompositorDriver` 门面，无窗 → 常驻+占位、有窗 → 边缘条揭示）。
+  - `pushWindows`/`superReveal` 由桥内部键升格条目轴（`Bar.qml` 与 `Workspaces` 图标演示面读所在 bar，100ms 延迟收归共享常量 `SUPER_REVEAL_DELAY_MS`）。
+  - `peek` 80ms 去抖 / 450ms 停留接 `mustShow` 链（`PEEK_DEBOUNCE_MS` / `PEEK_STAY_MS` 常量不设轴；有效 → 有效 id 转换才算切换）。
+- **轨滚动区**：`BarContent` 滚轴条方向感知（轨 = 沿轨上下半、按中道几何旋转；沿用 start/end 轴对零新键；`ScrollHint` 增 top/bottom 侧语义）。
+- **设置面与边界**：桥收敛 `autoHide.enable` + `hoverRegionWidth`；设置面三态 picker 替换 toggle、五行 `mode != off` 可见 + manifest 锚 `bar.behavior.autohide`。`ScreenBarLayout` 避让跟随轴不跟随实况可见性（实况级让位挂 D5 窗口增长基建）。
+- **验证**：probe `d4h` 节 + 契约测试 25 例 + `tests/shell` 全量 859 例绿。
+
+## 存量待实机验收明细快照（2026-12-05 自 shell/ROADMAP 迁入）
+
+> 下表留存各期人工过目细项（状态仍均为 `待验收`，主线仅以域级摘要呈现）：
+
+| 项 | 剩余人工验收细目 |
+| --- | --- |
+| B9.0 token/圆角基线 | bar 六档样式截图对照 |
+| B9.1 SysTray | 实机托盘 pin/unpin、菜单开合、外点关闭、重启保留、Tray 四设置落盘 |
+| B9.2 SystemIcons | 实机 hover/tooltip/滚轮音量、真实外设低电通知 |
+| B9.3 岛真相 | 岛增删/重启不复活、通知宿主恢复、idle 横向时钟视觉 |
+| B9.4 竖向 bar | 左右边缘实机排布、弹层/通知避让手感 |
+| B9.5 外边距 | 0/12/24 三档截图与 exclusiveZone 跟随 |
+| B9.6 表现基线归零 | 四工作区样式、右键改色弹层、弹层令牌逐项过目 |
+| B9.7 设置清账 | 多屏选择、autoHide 手感、space 分隔条、utilButtons 七槽、Resources 五表盘 |
+| D1 Bar 收尾与快修包 | 四快修实机过目（托盘箭头 hover 浅深两模式、DiIdle 三段几何、铃铛不复活）、岛媒体面六态截图、天气有/无数据视觉、visualizer 实机频谱、dateFormat 实机切换 |
+| D2 SystemIcons QS 化 | 实机 hover 手感、150ms intent 防误触体感、浅深两底色可读性 |
+| D4a 配置架构与部件目录 | 实机 chip 显隐开关手感、spacer/separator 添加与拖拽、设置页目录 17 项过目、升级配置一次迁移零感知 |
+| D4b 每部件实例配置 | 实机 chip 齿轮进实例编辑页（13 页过目）、双实例隔离手感、电池功耗行视觉、工作区状态色三模式、点击动作实跑（含自定义命令）、升级 v4 迁移零感知 |
+| D4c bar 级几何与样式 | 实机过目：间距/lane 内边距/部件内边距三轴（Auto↔显式值）、两端边距 % 模式、flat 档裸部件 + 右键弹层逐部件背景、方角/圆角覆写链、内容缩放、表面色/不透明度/边框与部件层描边分组、隐藏部件融合角重排、升级 v5 迁移零感知 |
+| D4d 行为与溢出 | 实机过目：窄屏/加件触发溢出按钮手感与弹层迁居、overflowMode 四档/优先级实跑、autoHide 延迟与 strict 节奏、全屏进出 reveal、点击穿透空隙点击与边缘揭示、hover 弹层 150ms 体感、Behavior 设置组七行 |
+| D4e 多 bar 与设置面 | 实机过目：多 bar 创建/切换/启停/删保护、双 bar 排布与不同厚度/缩放/screenList、列表式部件拖拽与溢出收拢、灵动岛参数迁入 entry 与密度预设 |
+| D4f 样式原子化 | 实机过目：外形起点六配方视觉等价（除 D-8 退役三项）、原子开关正交组合、Appearance 重排与 Advanced/Widget layer 折页、升级 v7 迁移零感知 |
+| D4g 竖置成型 | 实机过目：左右轨排布与翻边活体换轴（单宿主不重建）、岛紧凑面四态、clock 轨面栈排与光学匹配、能力目录三处禁用说明、双 bar 转角接合与通知/侧栏让位、轨默认布局与 sparse 修复零感知 |
+| D4h 行为补遗 | 实机过目：智能隐藏有窗/无窗切换手感、切工作区 peek 体感（80/450 节奏）、按住 Super 显出与 Workspaces 图标演示、隐藏时占位的窗口避让、轨滚轮上下半动作与 ScrollHint 视觉、设置面三态 picker 与五行门控 |
+| T3 M3/M4 设置页积木化 | 核心四页 + 全页面实机视觉过目 |
+| P4 主题契约/取色引擎 | 壁纸切换、深浅代调链路、模板 hooks 实机行为；镜像色板长期策略拍板 |
+
+
+## B 卷定案与已确认历史决策（2026-12-05 自 shell/ROADMAP 迁入归档）
+
+### 沿用定案（B 卷，2026-11-14）
+
+B-1 三 lane 自由拖拽、空 lane 不占位 · B-2 end4 相对几何为准绳（**字号条款已被 D-1 修订、高度加成条款已被 D-8 修订**）、Float/Hug/Panel 高度加成、padding/间距/圆角关系照 end4 · B-3 岛的唯一真相是布局成员 · B-4 Timer/Recording 下架 · B-5 验收只认运行态 · B-6 有上游源一律 cp 原件再剪裁 · B-7 SysTray Windows 式可见区+overflow · B-8 SystemIcons 抄 UtilButton 按钮语言（展开交互由 D-2 增补）· B-9 外边距两项设置 · B-10 岛媒体面恢复 end4 原样（执行归 D1）。
+
+### 已确认的历史决策（不重开）
+
+- 自有 C++ 构建链已移除；运行实现收敛为纯 QML/JS/脚本，公开标识统一为 `nyxuri`。
+- 原版参考树仅本地查阅，不进运行时；上游历史材料与 Nyxuri 契约分开维护。
+- Cava、地图、歌词和窗口预览不属核心能力；Cava 与歌词以按需消费者形态保留（媒体面可见且播放时才拉起，停用即释放）。
+- 设置双轨终局保留（dashboard 不合并）；Caelestia nexus 原子为 settings 正典；blob C++ 形状系统不移植（同色矩形 + blur 近似，见 D-5 澄清）；设置搜索框对齐原版纯视觉占位，过滤+深层直通独立立项暂缓（深链机器保留由 Spotlight 通达）。
+- 资源策略区分运行时资产、生成文件、缓存和测试 fixture；天气图标用 Material Symbols。
+- 文档体系按 [docs-charter](../docs-charter.md) 分层治理；归档只进不改。
+
+
+## D 卷定案登记（D-1 ~ D-10）与 D3 试点归档（2026-12-05 自 shell/ROADMAP 迁入）
+
+| # | 决策 | 结论 |
+| --- | --- | --- |
+| D-1 | 字号一张表 | 全库唯一 type scale = `NexusStyle` 的 M3 表（caelestia/M3 官方数值），bar 一并迁移。**修订 B-2 字号条款**：end4 基线保留几何/间距/圆角，字号升级 M3 |
+| D-2 | SystemIcons 交互 | hover 展开 + 数据（26↔54px / 200ms / 150ms 防误触）；登记有意原创 |
+| D-3 | 岛屿终局 | end4 岛为默认形态；Clavis 撑大岛为 opt-in 可选风格，兼联动机制试点（D3）；不催办不关闭 |
+| D-4 | 旧账处置 | B 卷差异矩阵冻结为 [b9-baseline-matrix](b9-baseline-matrix.md)，作 B9 验收依据 |
+| D-5 | 抄件宪章 | 分层认亲/四问/换血纪律/出生律为唯一抄法，契约落 design-system；「不移植 blob C++ 形状系统」维持，但纯 QML SDF ShaderEffect 融合不在此限 |
+| D-6 | D3 试点处置 | 撑大岛联动试点暂时放弃（恢复触发条件登记 [delayed-decisions](../delayed-decisions.md)）；主线转入 D4 按既定执行序推进 |
+| D-7 | 样式真相 | 轴是唯一存储真相；`cornerStyle`/`borderless`/`showBackground` 退役为外形起点配方（一键写轴、不落盘），六档旧观感逐档可由轴值复现 |
+| D-8 | 老预设暗加成 | 三处暗加成退役：Islands 预留 −6、Islands 内角 8、Panel +4 高度。**修订 B-2 高度加成条款**：Float 的 +2×gap 与 Material hug 的 +4 改由几何推导保留 |
+| D-9 | 竖置范式 | 竖置 bar 是轨：部件能力目录 + 竖置默认布局 + 三种竖向部件语法，同一组轴横竖同值；竖向岛进 D4g，只做沿轨紧凑面，文本面挂窗口增长基建 |
+| D-10 | 风格三层 | 全局刻度 → bar 轴（跟随/覆写）→ 部件实例；全局刻度落主题页「外形」组 |
+
+### D3 岛屿定案评审 + 联动机制试点（暂时放弃，2026-11-21）
+
+- 产出三形态收益表：end4 固定厚度岛（现状默认）/ Clavis 撑大岛 / dux 多模式（docked/overlay/floating）。
+- 撑大岛作为联动重武器机制验证试点：clavis Keystone 三窗口架构整抄剪裁——全屏交互窗（`exclusiveZone -1`）+ 贴边细条预留窗 + 1×1 键盘窗；窗内 Item 锚边向屏内生长（500ms 弹性贝塞尔）；窗口级 mask Region 限定输入；SDF 融合用 clavis `long_split.frag.qsb`（纯 QML ShaderEffect）。
+- 定位（D-3）：opt-in 可选风格，默认仍是 end4 岛；全屏常驻窗的性能代价进 probe 度量（A 卷口径）。
