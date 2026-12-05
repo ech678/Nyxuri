@@ -12,7 +12,7 @@ from rich.text import Text
 from textual import events
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingsMap
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content
 from textual.screen import ModalScreen, Screen
 from textual.theme import BUILTIN_THEMES
@@ -27,8 +27,16 @@ from textual.widgets import (
 from textual.widgets.option_list import Option
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import ANSI_ESCAPE_RE, truncate_display
+from nyxuri.system.width import ANSI_ESCAPE_RE, pad_display, truncate_display
 from nyxuri.tui.record import is_ok, sanitize_line
+from nyxuri.tui.widgets import (
+    SPINNER,
+    PhaseBlock,
+    StepBlock,
+    SummaryBlock,
+    format_log_text,
+    mark_text,
+)
 
 _BASE = BUILTIN_THEMES["ansi-dark"]
 THEME = replace(
@@ -45,7 +53,6 @@ THEME = replace(
 )
 
 CANCEL = "cancel"
-SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 TAIL_LINES = 8
 
 _YES_NO = re.compile(r"\s*[\[(（][yY]/[nN][\])）]\s*[:：]?\s*$")
@@ -230,7 +237,7 @@ class ConfirmScreen(_ListModal):
             with Vertical(id="box", classes=box_classes):
                 if self.context:
                     if len(self.context) > 3:
-                        yield RichLog(id="confirm-context", markup=False, highlight=False, wrap=True)
+                        yield RichLog(id="confirm-context", min_width=1, markup=False, highlight=False, wrap=True)
                     else:
                         for line in self.context:
                             yield Static(line, classes="confirm-context-line", markup=False)
@@ -457,7 +464,19 @@ class ChecklistScreen(_ListModal):
             mark = ("◈ ", "$accent") if entry.checked else ("◇ ", "$nyx-dim")
         else:
             mark = ("◉ ", "$success") if entry.checked else ("◯ ", "$nyx-dim")
-        return Content.assemble(mark, plain(entry.label))
+        label = plain(entry.label)
+        match = re.match(r"^(.*?)\s+\[([^\]]+)\]\s*$", label)
+        if match:
+            name, tag = match.group(1).strip(), match.group(2).strip()
+            low = tag.casefold()
+            if any(w in low for w in ("running", "运行")):
+                tag_style = "$accent"
+            elif any(w in low for w in ("installed", "downloaded", "已安装", "已下载")):
+                tag_style = "$success"
+            else:
+                tag_style = "$nyx-dim"
+            return Content.assemble(mark, pad_display(name, 26), " ", (tag, tag_style))
+        return Content.assemble(mark, label)
 
     def _selected_count(self) -> int:
         from nyxuri.system.ask import checked_keys
@@ -713,7 +732,7 @@ class LoadingScreen(ModalScreen):
 
 
 class TaskScreen(Screen):
-    """Centered execution & output screen: keeps engine work inside the TUI."""
+    """Centered execution & output screen: Claude Code-style live step tree."""
 
     def __init__(self, title: str, runner_fn: Callable[["TaskScreen"], object], hold_on_output: bool = True):
         super().__init__()
@@ -722,6 +741,7 @@ class TaskScreen(Screen):
         self.hold_on_output = hold_on_output
         self.hold_open = False
         self.has_output = False
+        self.has_summary = False
         self.finished = False
         self.cancelled = False
         self.result_value: object = None
@@ -732,18 +752,22 @@ class TaskScreen(Screen):
         self._tail_lines: List[str] = []
         self._tail_title = ""
         self._last_blank = False
+        self._phases: List[PhaseBlock] = []
+        self._steps: dict[str, StepBlock] = {}
+        self._active_step_key: Optional[str] = None
+        self._auto_scroll = True
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
         ])
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="column"):
+        with Vertical(id="task-column"):
             with Horizontal(id="task-head"):
-                yield LoadingIndicator(id="task-spinner")
+                yield Static(f"{SPINNER[0]} ", id="task-spin", markup=False)
                 yield Static(self.title_text, id="task-lead", classes="lead", markup=False)
-                yield Static("", id="task-elapsed", markup=False)
-            with Vertical(id="box"):
-                yield RichLog(id="task-log", markup=False, highlight=False, wrap=True, auto_scroll=True)
+                yield Static("0.0s", id="task-elapsed", markup=False)
+            with Vertical(id="box", classes="task-box"):
+                yield VerticalScroll(id="task-log", can_focus=False)
                 yield Static("", id="task-tail-title", markup=False)
                 yield Static("", id="task-tail-log", markup=False)
             yield make_hint(msg("tui_task_running_hint"), id="task-hint")
@@ -756,8 +780,17 @@ class TaskScreen(Screen):
     def _spin(self) -> None:
         if self.finished:
             return
+        self._frame = (self._frame + 1) % len(SPINNER)
+        self.query_one("#task-spin", Static).update(f"{SPINNER[self._frame]} ")
+        elapsed = max(0.0, time.monotonic() - self._started_at)
+        self.query_one("#task-elapsed", Static).update(f"{elapsed:.1f}s")
+        for phase in self._phases:
+            if not phase.finished:
+                phase.tick(self._frame)
+        for step in self._steps.values():
+            if step.status == "running":
+                step.tick(self._frame)
         if self._tail_title:
-            self._frame = (self._frame + 1) % len(SPINNER)
             self.query_one("#task-tail-title", Static).update(f"{SPINNER[self._frame]} {self._tail_title}")
 
     def _run_worker(self) -> None:
@@ -775,11 +808,26 @@ class TaskScreen(Screen):
             except RuntimeError:
                 pass
 
+    def _sync_done_hint(self) -> None:
+        if not self.is_attached:
+            return
+        log = self.query_one("#task-log", VerticalScroll)
+        hint_key = "tui_task_done_hint" if log.max_scroll_y > 0 else "tui_task_done_short_hint"
+        self.query_one("#task-hint", Static).update(msg(hint_key))
+        if self._auto_scroll:
+            log.scroll_end(animate=False)
+
     def _on_finished(self, ok: bool) -> None:
         self.finished = True
         if self._spin_timer is not None:
             self._spin_timer.stop()
         self.clear_tail()
+        for phase in self._phases:
+            if not phase.finished:
+                phase.finish()
+        for step in self._steps.values():
+            if step.status == "running":
+                step.finish("ok" if ok else "fail")
         elapsed = max(0.0, time.monotonic() - self._started_at)
         head = self.query_one("#task-head")
         head.add_class("is-done")
@@ -788,9 +836,7 @@ class TaskScreen(Screen):
         self.query_one("#task-lead", Static).update(Text.assemble(mark, self.title_text))
         self.query_one("#task-elapsed", Static).update(msg("tui_task_elapsed", elapsed))
 
-        log = self.query_one("#task-log", RichLog)
-        hint_key = "tui_task_done_hint" if log.max_scroll_y > 0 else "tui_task_done_short_hint"
-        self.query_one("#task-hint", Static).update(msg(hint_key))
+        self.call_after_refresh(self._sync_done_hint)
 
         done_bindings = [
             Binding("ctrl+c", "cancel", show=False, priority=True),
@@ -807,32 +853,188 @@ class TaskScreen(Screen):
         if not self.hold_open and not (self.hold_on_output and self.has_output) and ok:
             self.dismiss(self.result_value)
 
+    def _scroll_if_following(self) -> None:
+        log = self.query_one("#task-log", VerticalScroll)
+        if self._auto_scroll or log.scroll_y >= max(0, log.max_scroll_y - 2):
+            self.call_after_refresh(log.scroll_end, animate=False)
+
+    def start_phase(self, title: str, meta: str = "") -> PhaseBlock:
+        self.finish_phase()
+        self._active_step_key = None
+        self.has_output = True
+        phase = PhaseBlock(title, meta, first=not self._phases)
+        self._phases.append(phase)
+        self.query_one("#task-log", VerticalScroll).mount(phase)
+        self._scroll_if_following()
+        return phase
+
+    def finish_phase(self, meta: Optional[str] = None) -> None:
+        if self._phases and not self._phases[-1].finished:
+            self._phases[-1].finish(meta)
+
+    def start_step(self, key: str, title: str, tag: str = "") -> StepBlock:
+        self.has_output = True
+        step = StepBlock(title, tag, status="running")
+        self._steps[key] = step
+        self._active_step_key = key
+        if self._phases and not self._phases[-1].finished:
+            self._phases[-1].add_step(step)
+        else:
+            self.query_one("#task-log", VerticalScroll).mount(step)
+        self._scroll_if_following()
+        return step
+
+    def step_line(self, key: str, text: str, *, kind: Optional[str] = None, dim: bool = True) -> None:
+        step = self._steps.get(key)
+        if step is None:
+            self.append_line(text)
+            return
+        self.has_output = True
+        step.add_line(text, kind=kind, dim=dim)
+        self._scroll_if_following()
+
+    def step_kv(self, key: str, k: str, v: str, *, kind: Optional[str] = None) -> None:
+        step = self._steps.get(key)
+        if step is None:
+            return
+        self.has_output = True
+        step.add_kv(k, v, kind=kind)
+        self._scroll_if_following()
+
+    def step_summary(self, key: str, text: str, *, kind: Optional[str] = None) -> None:
+        step = self._steps.get(key)
+        if step is None:
+            self.append_result(kind, text)
+            return
+        self.has_output = True
+        step.set_summary(text, kind=kind)
+        self._scroll_if_following()
+
+    def finish_step(
+        self,
+        key: str,
+        status: str,
+        summary: str = "",
+        *,
+        tag: Optional[str] = None,
+        summary_kind: Optional[str] = None,
+    ) -> None:
+        step = self._steps.get(key)
+        if step is None:
+            if summary:
+                self.append_result(status, summary)
+            return
+        self.has_output = True
+        step.finish(status, summary, tag=tag, summary_kind=summary_kind)
+        if self._active_step_key == key:
+            self._active_step_key = None
+        self._scroll_if_following()
+
+    def add_summary(
+        self,
+        ok: bool,
+        headline: str,
+        rows: Sequence[tuple] = (),
+        sections: Sequence[tuple] = (),
+    ) -> None:
+        self.finish_phase()
+        self._active_step_key = None
+        self.has_output = True
+        self.has_summary = True
+        self.query_one("#task-log", VerticalScroll).mount(SummaryBlock(ok, headline, rows, sections))
+        self._scroll_if_following()
+
     def append_line(self, line: str) -> None:
         cleaned = sanitize_line(line)
-        log = self.query_one("#task-log", RichLog)
+        if self._active_step_key and self._active_step_key in self._steps:
+            if cleaned:
+                self.has_output = True
+                self._steps[self._active_step_key].add_line(cleaned, dim=True)
+                self._scroll_if_following()
+            return
+        log = self.query_one("#task-log", VerticalScroll)
         if not cleaned:
             if self.has_output and not self._last_blank:
-                log.write("")
+                log.mount(Static("", classes="log-line", markup=False))
                 self._last_blank = True
             return
         self._last_blank = False
         self.has_output = True
-        log.write(Text.from_ansi(cleaned))
+        log.mount(Static(format_log_text(cleaned, dim=False), classes="log-line"))
+        self._scroll_if_following()
 
     def append_result(self, kind: Optional[str], text: str) -> None:
         self._last_blank = False
         self.has_output = True
-        if kind == "ok":
-            line = Text.assemble("  └ ", ("✓", "green"), f" {text}")
-        elif kind == "fail":
-            line = Text.assemble("  └ ", ("✗", "red"), f" {text}")
-        elif kind == "warn":
-            line = Text.assemble("  └ ", ("!", "yellow"), f" {text}")
-        elif kind == "skip":
-            line = Text.assemble("  └ ", (text, "bright_black"))
-        else:
-            line = Text(f"  └ {text}")
-        self.query_one("#task-log", RichLog).write(line)
+        if self._active_step_key and self._active_step_key in self._steps:
+            self._steps[self._active_step_key].add_line(text, kind=kind, dim=False)
+            self._scroll_if_following()
+            return
+        rendered = Text.assemble(
+            mark_text(kind),
+            "  ",
+            Text(text, style="bright_black" if kind == "skip" else "", overflow="fold"),
+        )
+        self.query_one("#task-log", VerticalScroll).mount(Static(rendered, classes="log-line"))
+        self._scroll_if_following()
+
+    def post_phase(self, title: str, meta: str = "") -> None:
+        try:
+            self.app.call_from_thread(self.start_phase, title, meta)
+        except RuntimeError:
+            pass
+
+    def post_finish_phase(self, meta: Optional[str] = None) -> None:
+        try:
+            self.app.call_from_thread(self.finish_phase, meta)
+        except RuntimeError:
+            pass
+
+    def post_step_start(self, key: str, title: str, tag: str = "") -> None:
+        try:
+            self.app.call_from_thread(self.start_step, key, title, tag)
+        except RuntimeError:
+            pass
+
+    def post_step_line(self, key: str, text: str, *, kind: Optional[str] = None, dim: bool = True) -> None:
+        try:
+            self.app.call_from_thread(self.step_line, key, text, kind=kind, dim=dim)
+        except RuntimeError:
+            pass
+
+    def post_step_kv(self, key: str, k: str, v: str, *, kind: Optional[str] = None) -> None:
+        try:
+            self.app.call_from_thread(self.step_kv, key, k, v, kind=kind)
+        except RuntimeError:
+            pass
+
+    def post_step_finish(
+        self,
+        key: str,
+        status: str,
+        summary: str = "",
+        *,
+        tag: Optional[str] = None,
+        summary_kind: Optional[str] = None,
+    ) -> None:
+        try:
+            self.app.call_from_thread(
+                self.finish_step, key, status, summary, tag=tag, summary_kind=summary_kind
+            )
+        except RuntimeError:
+            pass
+
+    def post_summary(
+        self,
+        ok: bool,
+        headline: str,
+        rows: Sequence[tuple] = (),
+        sections: Sequence[tuple] = (),
+    ) -> None:
+        try:
+            self.app.call_from_thread(self.add_summary, ok, headline, list(rows), list(sections))
+        except RuntimeError:
+            pass
 
     def post_line(self, line: str) -> None:
         try:
@@ -847,9 +1049,12 @@ class TaskScreen(Screen):
             pass
 
     def set_tail(self, title: str, lines: List[str]) -> None:
-        width = min(66, max(20, (self.size.width if self.size and self.size.width else 72) - 8))
+        width = min(74, max(20, (self.size.width if self.size and self.size.width else 80) - 10))
         self._tail_title = truncate_display(title, width)
         self._tail_lines = [truncate_display(item, width) for item in lines[-TAIL_LINES:]]
+        if self._active_step_key and self._active_step_key in self._steps:
+            self._steps[self._active_step_key].set_tail(self._tail_lines)
+            return
         box = self.query_one("#box")
         box.add_class("has-tail")
         self.query_one("#task-tail-title", Static).update(f"{SPINNER[self._frame]} {self._tail_title}")
@@ -860,6 +1065,8 @@ class TaskScreen(Screen):
     def clear_tail(self) -> None:
         self._tail_title = ""
         self._tail_lines = []
+        if self._active_step_key and self._active_step_key in self._steps:
+            self._steps[self._active_step_key].clear_tail()
         self.query_one("#box").remove_class("has-tail")
 
     def post_tail(self, title: str, lines: List[str]) -> None:
@@ -879,21 +1086,24 @@ class TaskScreen(Screen):
             self.dismiss(self.result_value)
 
     def action_scroll_log(self, delta: int) -> None:
-        log = self.query_one("#task-log", RichLog)
+        self._auto_scroll = False
+        log = self.query_one("#task-log", VerticalScroll)
         if delta < 0:
             log.scroll_up(animate=False)
         else:
             log.scroll_down(animate=False)
 
     def action_scroll_page(self, delta: int) -> None:
-        log = self.query_one("#task-log", RichLog)
+        self._auto_scroll = False
+        log = self.query_one("#task-log", VerticalScroll)
         if delta < 0:
             log.scroll_page_up(animate=False)
         else:
             log.scroll_page_down(animate=False)
 
     def action_scroll_edge(self, direction: int) -> None:
-        log = self.query_one("#task-log", RichLog)
+        self._auto_scroll = direction > 0
+        log = self.query_one("#task-log", VerticalScroll)
         if direction < 0:
             log.scroll_home(animate=False)
         else:

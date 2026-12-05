@@ -7,6 +7,7 @@ pagers) briefly suspend the app cleanly and resume right back into the TUI.
 """
 
 import contextlib
+import re
 import subprocess
 import time
 from typing import List, Optional, Sequence
@@ -27,6 +28,52 @@ from nyxuri.tui.record import Record
 
 UNATTENDED = ("--noconfirm", "--no-confirm", "--noninteractive")
 NEEDS_SUDO = ("sudo", "paru", "yay", "shelly")
+_NOISY_PROGRESS_RE = re.compile(r"(?:\[[#\- ]{4,}\]|\b\d{1,3}%\s*$)")
+_FLAG_TOKENS = frozenset({
+    "--noconfirm", "--no-confirm", "--noninteractive", "--needed",
+    "--system", "--if-not-exists", "--",
+})
+
+
+def _format_cmd_title(shown: Sequence[str]) -> str:
+    """Turn raw package-manager argv into a clean human-readable step title."""
+    if not shown:
+        return ""
+    tool = shown[0]
+    rest = [tok for tok in shown[1:] if tok not in _FLAG_TOKENS]
+    if tool in ("pacman", "paru", "yay"):
+        op = ""
+        pkgs = []
+        for tok in rest:
+            if tok.startswith("-"):
+                if "Syu" in tok or "u" in tok:
+                    op = "upgrade"
+                elif "R" in tok:
+                    op = "remove"
+                elif "S" in tok and not op:
+                    op = "install"
+            else:
+                pkgs.append(tok)
+        label = ", ".join(pkgs[:5]) + ("…" if len(pkgs) > 5 else "")
+        if op and label:
+            return f"{tool} · {op} {label}"
+        return f"{tool} · {op or label}".strip(" ·")
+    if tool == "shelly":
+        args = [t for t in rest if t not in ("standard", "aur", "all")]
+        return f"{tool} · {' '.join(args[:5])}".strip(" ·")
+    if tool == "flatpak":
+        args = [t for t in rest if not t.startswith("http")]
+        return f"{tool} · {' '.join(args[:4])}".strip(" ·")
+    return " ".join(shown)
+
+
+def _is_noisy_progress(line: str) -> bool:
+    stripped = line.strip()
+    if not stripped:
+        return True
+    return bool(_NOISY_PROGRESS_RE.search(stripped)) and (
+        "[" in stripped or "MiB/s" in stripped or "KiB/s" in stripped or "B/s" in stripped
+    )
 
 
 def _label(text: str) -> str:
@@ -42,6 +89,8 @@ class TuiBackend:
         self.dismissed = False
         self.sudo_ready = False
         self._sudo_at = 0.0
+        self._cmd_seq = 0
+        self._last_output: List[str] = []
 
     def _answer(self, screen_factory):
         self.dismissed = False
@@ -189,23 +238,53 @@ class TuiBackend:
             return subprocess.CompletedProcess(argv, 1)
         shown = argv[1:] if argv[0] == "sudo" else argv
         run_argv = ["sudo", "-n", *argv[1:]] if argv[0] == "sudo" else argv
-        title = " ".join(shown)
+        title = _format_cmd_title(shown)
+        task = self.active_task
+        own_step_key: Optional[str] = None
+        if task is not None and hasattr(task, "post_step_start") and getattr(task, "_active_step_key", None) is None:
+            self._cmd_seq += 1
+            own_step_key = f"cmd-{self._cmd_seq}"
+            task.post_step_start(own_step_key, title)
+
+        self._last_output = []
         code, tail = self._stream_tail(title, run_argv, timeout)
+        kept = [l for l in (self._last_output or tail) if not _is_noisy_progress(l)]
+
         if code == 130 and self.cancelled:
-            self._log_result("fail", msg("tui_cancelled"))
+            if own_step_key and task is not None:
+                task.post_step_finish(own_step_key, "fail", msg("tui_cancelled"))
+            else:
+                self._log_result("fail", msg("tui_cancelled"))
             return subprocess.CompletedProcess(argv, 130)
         if code:
-            self._log_result("fail", msg("tui_tail_failed", title, code))
-            for line in tail[-TAIL_LINES:]:
-                self._log_line(f"    {line}")
+            err_lines = kept[-TAIL_LINES:] or tail[-TAIL_LINES:]
+            if own_step_key and task is not None:
+                for line in err_lines:
+                    task.post_step_line(own_step_key, line)
+                task.post_step_finish(own_step_key, "fail", msg("tui_tail_failed", title, code))
+            else:
+                self._log_result("fail", msg("tui_tail_failed", title, code))
+                for line in err_lines:
+                    self._log_line(f"    {line}")
         else:
-            self._log_result("ok", title)
+            if own_step_key and task is not None:
+                for line in kept:
+                    task.post_step_line(own_step_key, line)
+                task.post_step_finish(own_step_key, "ok")
+            elif task is not None and hasattr(task, "post_step_line") and getattr(task, "_active_step_key", None):
+                active_key = task._active_step_key
+                task.post_step_line(active_key, title, kind="ok", dim=False)
+                for line in kept:
+                    task.post_step_line(active_key, line)
+            else:
+                self._log_result("ok", title)
         return subprocess.CompletedProcess(argv, code)
 
     def _stream_tail(self, title: str, argv: List[str], timeout: int) -> tuple[int, List[str]]:
         import threading
 
         tail: List[str] = []
+        collected: List[str] = []
         try:
             proc = subprocess.Popen(
                 argv,
@@ -238,6 +317,9 @@ class TuiBackend:
                     line = ANSI_ESCAPE_RE.sub("", raw.rstrip("\n").split("\r")[-1]).rstrip()
                     if line:
                         tail = (tail + [line])[-20:]
+                        if not _is_noisy_progress(line):
+                            if not collected or collected[-1] != line:
+                                collected.append(line)
                         if task is not None:
                             task.post_tail(title, tail)
             code = proc.wait()
@@ -249,6 +331,7 @@ class TuiBackend:
                 task.active_proc = None
                 task.post_clear_tail()
 
+        self._last_output = collected
         if task is not None and task.cancelled:
             self.cancelled = True
             return 130, tail

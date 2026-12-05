@@ -32,8 +32,16 @@ ModalScreen.-narrow {
     max-height: 100%;
 }
 
+#task-column {
+    width: 84;
+    max-width: 96%;
+    height: auto;
+    max-height: 100%;
+}
+
 Screen.-narrow #workshop-column,
-Screen.-narrow #forms-column {
+Screen.-narrow #forms-column,
+Screen.-narrow #task-column {
     width: 100%;
     max-width: 100%;
 }
@@ -99,8 +107,13 @@ ModalScreen.-short #wordmark-art {
     border: round $error;
 }
 
+#box.task-box {
+    padding: 1 2;
+}
+
 Screen.-narrow #box,
-ModalScreen.-narrow #box {
+ModalScreen.-narrow #box,
+Screen.-narrow #box.task-box {
     border: none;
     padding: 0;
 }
@@ -448,7 +461,8 @@ Input:focus {
     height: auto;
     max-height: 10;
     background: $background;
-    scrollbar-size: 1 1;
+    overflow-x: hidden;
+    scrollbar-size: 0 1;
     scrollbar-background: $background;
     scrollbar-color: $nyx-dim;
     scrollbar-color-hover: $accent;
@@ -504,15 +518,13 @@ Input:focus {
     align: left middle;
 }
 
-#task-spinner {
-    width: 8;
+#task-spin {
+    width: 2;
     height: 1;
     color: $accent;
-    background: $background;
-    margin-right: 1;
 }
 
-#task-head.is-done #task-spinner {
+#task-head.is-done #task-spin {
     display: none;
 }
 
@@ -520,33 +532,184 @@ Input:focus {
     width: 1fr;
     height: 1;
     padding: 0;
+    text-style: bold;
 }
 
 #task-elapsed {
     width: auto;
     height: 1;
     color: $nyx-dim;
+    margin-left: 1;
 }
 
 #task-log {
     height: auto;
-    min-height: 3;
-    max-height: 16;
+    min-height: 1;
+    max-height: 22;
     background: $background;
-    scrollbar-size: 1 1;
+    overflow-x: hidden;
+    scrollbar-size: 0 1;
     scrollbar-background: $background;
     scrollbar-color: $nyx-dim;
     scrollbar-color-hover: $accent;
+    scrollbar-color-active: $accent;
     padding: 0;
 }
 
 Screen.-short #task-log {
-    min-height: 2;
-    max-height: 9;
+    min-height: 1;
+    max-height: 12;
 }
 
 Screen.-tall #task-log {
-    max-height: 21;
+    max-height: 28;
+}
+
+/* --- Claude-style Phase / Step / Summary Tree --- */
+
+.phase-block {
+    height: auto;
+    margin-top: 1;
+}
+
+.phase-block.first-phase {
+    margin-top: 0;
+}
+
+.phase-head {
+    height: auto;
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.phase-title {
+    width: 1fr;
+    height: auto;
+}
+
+.phase-meta {
+    width: auto;
+    height: 1;
+    color: $nyx-dim;
+    margin-left: 1;
+}
+
+.phase-body {
+    height: auto;
+    padding-left: 2;
+}
+
+.step-block {
+    height: auto;
+    width: 100%;
+}
+
+.step-head {
+    height: auto;
+    width: 100%;
+}
+
+.step-icon {
+    width: 3;
+    height: 1;
+}
+
+.step-title {
+    width: 1fr;
+    height: auto;
+}
+
+.step-elapsed {
+    width: auto;
+    height: 1;
+    color: $nyx-dim;
+    margin-left: 1;
+}
+
+.step-sub {
+    height: auto;
+    width: 100%;
+    display: none;
+}
+
+.step-block.has-body .step-sub {
+    display: block;
+}
+
+.step-elbow {
+    width: 5;
+    height: auto;
+    color: $nyx-dim;
+}
+
+.step-body {
+    width: 1fr;
+    height: auto;
+}
+
+.step-summary,
+.step-line,
+.step-lines,
+.step-kv,
+.step-tail,
+.log-line {
+    width: 100%;
+    height: auto;
+}
+
+.step-tail {
+    color: $nyx-dim;
+}
+
+.kv-row {
+    height: auto;
+    width: 100%;
+}
+
+.kv-key {
+    width: 14;
+    height: 1;
+    color: $nyx-dim;
+}
+
+.kv-val {
+    width: 1fr;
+    height: auto;
+}
+
+.summary-block {
+    height: auto;
+    width: 100%;
+    margin-top: 1;
+}
+
+.summary-rule {
+    margin: 0 0 1 0;
+    color: $nyx-dim;
+    background: $background;
+}
+
+.summary-headline {
+    width: 100%;
+    height: auto;
+    margin-bottom: 1;
+}
+
+.summary-kv {
+    height: auto;
+    width: 100%;
+}
+
+.summary-section-title {
+    height: auto;
+    margin-top: 1;
+    color: $foreground;
+    text-style: bold;
+}
+
+.summary-section-line {
+    width: 100%;
+    height: auto;
 }
 
 #task-tail-title {

@@ -40,8 +40,8 @@ from nyxuri.system.ask import text_input
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem
 from nyxuri.ui.tui import FormSwitcher, press_any_key
 
-def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Optional[dict]:
-    """Interactive checklist for choosing configs, wallpapers, and backup behavior."""
+def build_master_component_entries(is_update: bool = False, mode: str = "full") -> List[CheckboxEntry]:
+    """Build CheckboxEntry items for choosing configs, wallpapers, and backup behavior."""
     manifests = dict(discover_manifest_apps())
     if is_update:
         items = discover_config_items()
@@ -106,28 +106,33 @@ def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Op
         wp_status = msg("status_wallpapers_installed") if wallpapers_pack_present() else msg("status_wallpapers_missing")
         entries.append(CheckboxEntry(
             key="assets_wallpapers",
-            label=msg("master_item_asset", f"Wallpapers & Videos {wp_status}"),
+            label=msg("master_item_asset", wp_status),
             checked=wp_checked,
         ))
 
     # 3. Behavior: Backup
     entries.append(CheckboxEntry(key="sep_behavior", label=msg("master_item_behavior"), is_separator=True))
     entries.append(CheckboxEntry(key="behavior_backup", label=msg("master_item_backup"), checked=True))
+    return entries
 
+
+def parse_master_selection(chosen_keys: List[str]) -> dict:
+    """Convert selected checklist keys into the selection dictionary."""
+    return {
+        "configs": [k.removeprefix("config_") for k in chosen_keys if k.startswith("config_")],
+        "wallpapers": "assets_wallpapers" in chosen_keys,
+        "backup": "behavior_backup" in chosen_keys,
+    }
+
+
+def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Optional[dict]:
+    """Interactive checklist for choosing configs, wallpapers, and backup behavior."""
+    entries = build_master_component_entries(is_update=is_update, mode=mode)
     chk = CheckboxList("master_menu_title", entries, hint_key="selective_hint")
     chosen_keys = chk.run()
     if chosen_keys is None:
         return None
-
-    chosen_configs = [k.removeprefix("config_") for k in chosen_keys if k.startswith("config_")]
-    do_wallpapers = "assets_wallpapers" in chosen_keys
-    do_backup = "behavior_backup" in chosen_keys
-
-    return {
-        "configs": chosen_configs,
-        "wallpapers": do_wallpapers,
-        "backup": do_backup,
-    }
+    return parse_master_selection(chosen_keys)
 
 
 def snapshot_menu_loop() -> None:

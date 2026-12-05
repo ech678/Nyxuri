@@ -14,7 +14,7 @@ COLUMN = 72
 # only ever grows downward, so terminal-control escapes are stripped.
 _SCREEN_CONTROL = re.compile(r"\x1b\[(?:H|J|2J|K|2K|\?25[hl])|\r(?!\n)")
 _CLI_PREFIX = re.compile(r"^(\s*(?:\x1b\[[0-9;]*m)*)::\s+")
-_CLI_BRACKET_MARK = re.compile(r"\[(✓|✗|!|·|\?)\]")
+_CLI_BRACKET_MARK = re.compile(r"\[((?:\x1b\[[0-9;]*m)*)(✓|✗|!|·|•|\?)((?:\x1b\[[0-9;]*m)*)\]")
 
 
 def is_ok(value: object) -> bool:
@@ -40,7 +40,14 @@ def sanitize_line(line: str) -> str:
     if not cleaned:
         return ""
     cleaned = _CLI_PREFIX.sub(r"\1● ", cleaned)
-    cleaned = _CLI_BRACKET_MARK.sub(r"\1", cleaned)
+
+    def _replace_mark(match: re.Match) -> str:
+        pre, glyph, post = match.groups()
+        if glyph == "•":
+            glyph = "·"
+        return f"{pre}{glyph}{post}"
+
+    cleaned = _CLI_BRACKET_MARK.sub(_replace_mark, cleaned)
     return cleaned
 
 

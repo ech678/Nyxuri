@@ -7,6 +7,7 @@ from typing import Dict, List, Optional
 
 from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm
 from nyxuri.system.env import get_env, log_msg
+from nyxuri.system.steps import describe_steps
 from nyxuri.deploy import (
     config_item_dest,
     config_item_src,
@@ -144,13 +145,136 @@ def _carried_groups(items: List[str], policy: Optional[CarryPolicy]) -> Dict[str
     return groups
 
 
-def install_configs_workflow(mode: str = "full") -> bool:
+def _emit_summary(
+    reporter,
+    *,
+    mode: str,
+    chosen_items: Optional[List[str]] = None,
+    preserved_lines: Optional[List[str]] = None,
+    wallpaper_ok: Optional[bool] = None,
+    failed_items: Optional[List[str]] = None,
+    hook_diagnostics: Optional[List[str]] = None,
+    notice_lines: Optional[List[str]] = None,
+    carried_groups: Optional[Dict[str, List[str]]] = None,
+) -> None:
+    """Emit structured summary data to a TUI TaskScreen reporter."""
+    if chosen_items is None:
+        chosen_items = discover_config_items()
+    failed = list(failed_items or [])
+    ok = not failed
+    headline = (
+        msg("tui_summary_failed")
+        if failed
+        else (msg("tui_summary_update_ok") if mode == "update" else msg("tui_summary_ok"))
+    )
+
+    rows = []
+    if failed:
+        rows.append((msg("tui_kv_configs"), msg("summary_item_configs_failed", ", ".join(failed)).split(":", 1)[-1].strip(), "fail"))
+    elif chosen_items:
+        rows.append((msg("tui_kv_configs"), msg("summary_item_configs_ok", len(chosen_items)).split(":", 1)[-1].strip(), "ok"))
+    else:
+        rows.append((msg("tui_kv_configs"), msg("summary_item_configs_skip").split(":", 1)[-1].strip(), "warn"))
+
+    if mode in ("full", "update"):
+        if wallpaper_ok:
+            wp_val, wp_kind = msg("summary_item_wallpapers_existing").split(":", 1)[-1].strip(), "ok"
+        elif wallpaper_ok is False:
+            wp_val, wp_kind = msg("summary_item_wallpapers_failed").split(":", 1)[-1].strip(), "fail"
+        elif wallpapers_pack_present():
+            wp_val, wp_kind = msg("summary_item_wallpapers_existing").split(":", 1)[-1].strip(), "ok"
+        else:
+            wp_val, wp_kind = msg("summary_item_wallpapers_skip").split(":", 1)[-1].strip(), "warn"
+        rows.append((msg("tui_kv_wallpapers"), wp_val, wp_kind))
+
+    if mode == "full":
+        missing_deps = get_missing_deps()
+        if not missing_deps:
+            rows.append((msg("tui_kv_deps"), msg("summary_item_deps_ok").split(":", 1)[-1].strip(), "ok"))
+        else:
+            rows.append((msg("tui_kv_deps"), msg("summary_item_deps_skip").split(":", 1)[-1].strip(), "warn"))
+
+    sections = []
+    if hook_diagnostics:
+        sections.append((msg("summary_section_hooks"), list(hook_diagnostics)))
+    if preserved_lines:
+        sections.append((msg("summary_section_preserved"), sorted(set(preserved_lines))))
+    if carried_groups:
+        for kind, key in (
+            ("modified", "summary_section_modified"),
+            ("user", "summary_section_user_files"),
+            ("unknown", "summary_section_unknown"),
+        ):
+            lines = carried_groups.get(kind) or []
+            if lines:
+                sections.append((msg(key), sorted(set(lines))))
+    if notice_lines:
+        sections.append((msg("summary_section_notice"), list(notice_lines)))
+    if ok:
+        rows.append((msg("tui_kv_next"), msg("tui_summary_next_hint"), None))
+
+    reporter.summary(ok, headline, rows, sections)
+
+
+def _plugin_tag(uid: str) -> str:
+    try:
+        m = catalog.load_plugin(uid)
+        if m.is_runtime:
+            return "runtime"
+        if m.is_hook_only:
+            return "hook-only"
+        if m.merge:
+            return "merge"
+    except Exception:
+        pass
+    from nyxuri.state import store
+
+    rec = store.get_plugin(uid) or {}
+    return str(rec.get("form") or "default")
+
+
+def _enable_plugin_with_reporter(reporter, uid: str) -> List[engine.Step]:
+    key = f"plugin:{uid}"
+    reporter.step_start(key, uid, tag=_plugin_tag(uid))
+    steps_res = engine.plugin_on(uid, install_packages=plugin_package_installer)
+    described = describe_steps(steps_res)
+    all_ok = bool(steps_res) and all(s.ok for s in steps_res)
+    if not described:
+        reporter.step_finish(key, "ok" if all_ok else "fail")
+        return steps_res
+    kinds = [k for k, _ in described]
+    if not all_ok or "fail" in kinds:
+        status = "fail"
+    elif all(k == "skip" for k in kinds):
+        status = "skip"
+    else:
+        status = "ok"
+    primary = described[0][1]
+    if status == "skip":
+        reporter.step_finish(key, "skip", tag=primary.removeprefix(f"{uid}: ").strip())
+    else:
+        for kind, line in described[1:]:
+            reporter.step_line(key, line, kind=kind)
+        reporter.step_finish(key, status, primary if status == "fail" else "")
+    return steps_res
+
+
+def install_configs_workflow(
+    mode: str = "full",
+    *,
+    selection: Optional[dict] = None,
+    reporter=None,
+) -> bool:
     """Full execution pipeline for dotfiles, dependencies, wallpapers, and hooks."""
     if mode == "full" and not shutil.which("pacman"):
         print(msg("distro_unsupported"))
         print(msg("distro_unsupported_hint"))
         return False
-    if sys.stdin.isatty():
+    if selection is not None:
+        chosen_configs = list(selection.get("configs") or [])
+        do_wallpapers = bool(selection.get("wallpapers"))
+        do_backup = bool(selection.get("backup"))
+    elif sys.stdin.isatty():
         chosen_dict = run_master_component_menu(is_update=False, mode=mode)
         if not chosen_dict:
             print(msg("install_cancelled"))
@@ -180,7 +304,8 @@ def install_configs_workflow(mode: str = "full") -> bool:
         chosen_wm = preferred if preferred in selected_wms else selected_wms[0]
         chosen_configs = [c for c in chosen_configs if c not in COMPOSITORS or c == chosen_wm]
 
-    _phase_preflight_check(mode, chosen_configs, do_wallpapers, do_backup)
+    if selection is None:
+        _phase_preflight_check(mode, chosen_configs, do_wallpapers, do_backup)
 
     # Step counting
     steps = 1
@@ -192,17 +317,46 @@ def install_configs_workflow(mode: str = "full") -> bool:
     # 1. Deps
     if mode == "full":
         cur_step += 1
-        print(msg("install_step_deps", f"{cur_step}/{steps}"))
-        missing = get_missing_deps()
-        if missing and not install_selected_deps(missing):
-            return False
+        if reporter is not None:
+            reporter.phase(msg("tui_phase_deps"))
+            reporter.step_start("deps", msg("tui_step_checking_deps"))
+            missing = get_missing_deps()
+            if not missing:
+                reporter.step_finish("deps", "ok", msg("tui_step_deps_ready"))
+            else:
+                ok_deps = install_selected_deps(missing)
+                reporter.step_finish(
+                    "deps",
+                    "ok" if ok_deps else "fail",
+                    msg("tui_step_deps_installed", len(missing)) if ok_deps else msg("tui_step_deps_failed"),
+                )
+                if not ok_deps:
+                    return False
+        else:
+            print(msg("install_step_deps", f"{cur_step}/{steps}"))
+            missing = get_missing_deps()
+            if missing and not install_selected_deps(missing):
+                return False
 
     # 2. Deploy plugins (single activation pipeline)
     cur_step += 1
-    print(msg("install_step_configs", f"{cur_step}/{steps}"))
     if do_backup:
         from nyxuri.state.backup import backup_configs
-        backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+
+        if reporter is not None:
+            reporter.phase(msg("tui_phase_snapshot"))
+            reporter.step_start("snapshot", msg("tui_step_snapshot_creating"))
+            snap = backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+            reporter.step_finish(
+                "snapshot",
+                "ok" if snap else "warn",
+                f"{msg('tui_step_snapshot_saved')}: {snap.name}" if snap else msg("tui_step_snapshot_skipped"),
+            )
+        else:
+            print(msg("install_step_configs", f"{cur_step}/{steps}"))
+            backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+    elif reporter is None:
+        print(msg("install_step_configs", f"{cur_step}/{steps}"))
 
     known_plugins = set(catalog.plugin_ids())
     plugins_to_enable = [uid for uid in chosen_configs if uid in known_plugins]
@@ -216,14 +370,20 @@ def install_configs_workflow(mode: str = "full") -> bool:
     if "theme" in known_plugins and "theme" not in plugins_to_enable:
         plugins_to_enable.append("theme")
 
+    if reporter is not None:
+        reporter.phase(msg("tui_phase_plugins", len(plugins_to_enable)))
+
     failed_items: List[str] = []
     wallpaper_ok: Optional[bool] = None
     for uid in plugins_to_enable:
-        steps_res = engine.plugin_on(uid, install_packages=plugin_package_installer)
+        if reporter is not None:
+            steps_res = _enable_plugin_with_reporter(reporter, uid)
+        else:
+            steps_res = engine.plugin_on(uid, install_packages=plugin_package_installer)
+            for line in format_steps(steps_res):
+                print(f"  {line}")
         if not steps_res or not all(s.ok for s in steps_res):
             failed_items.append(uid)
-        for line in format_steps(steps_res):
-            print(f"  {line}")
         if uid == "wallpapers":
             wallpaper_ok = bool(steps_res) and all(s.ok for s in steps_res)
 
@@ -231,6 +391,31 @@ def install_configs_workflow(mode: str = "full") -> bool:
     # and no plugin transaction above deploys them. Synced before the failure
     # check: the plugins that did enable still point at them.
     _sync_gateway_scripts()
+
+    if reporter is not None:
+        hook_diags: List[str] = []
+        if not failed_items:
+            hooks_dir = get_env().nyx_dir / "hooks"
+            has_user_hooks = hooks_dir.is_dir() and any(p.is_file() for p in hooks_dir.glob("*.sh"))
+            if has_user_hooks:
+                reporter.phase(msg("tui_phase_hooks"))
+                reporter.step_start("user-hooks", msg("tui_phase_hooks"))
+                hook_diags = run_user_hooks()
+                reporter.step_finish(
+                    "user-hooks",
+                    "warn" if hook_diags else "ok",
+                    msg("tui_step_user_hooks_warn") if hook_diags else msg("tui_step_user_hooks_ok"),
+                )
+        _emit_summary(
+            reporter,
+            mode=mode,
+            chosen_items=chosen_configs,
+            preserved_lines=[],
+            wallpaper_ok=wallpaper_ok,
+            failed_items=failed_items,
+            hook_diagnostics=hook_diags,
+        )
+        return not failed_items
 
     if failed_items:
         render_completion_screen(
@@ -252,7 +437,12 @@ def install_configs_workflow(mode: str = "full") -> bool:
     return True
 
 
-def offer_overwrite_upgrade(flag: str = "") -> bool:
+def offer_overwrite_upgrade(
+    flag: str = "",
+    *,
+    selection: Optional[dict] = None,
+    reporter=None,
+) -> bool:
     """Handle update flow: ask to deploy changes, view diff, or code update only.
 
     Every deploy path rides the ownership carry (#139): user-modified and
@@ -265,11 +455,19 @@ def offer_overwrite_upgrade(flag: str = "") -> bool:
         # Force = adopt: no baselines, payload names claimed, extras carried.
         items = discover_config_items()
         force_policy = CarryPolicy(baselines={}, unknown=False, carried={})
+        if reporter is not None:
+            reporter.phase(msg("tui_phase_upgrade", len(items)))
+            reporter.step_start("upgrade-deploy", msg("tui_phase_upgrade", len(items)))
         failed_items = deploy_selected_configs(
             do_backup=True, items_to_deploy=items, carry_policy=force_policy
         )
+        if reporter is not None:
+            reporter.step_finish("upgrade-deploy", "fail" if failed_items else "ok")
         if failed_items:
-            render_completion_screen("update", failed_items=failed_items)
+            if reporter is not None:
+                _emit_summary(reporter, mode="update", failed_items=failed_items)
+            else:
+                render_completion_screen("update", failed_items=failed_items)
             return False
         wallpaper_ok = _enable_wallpapers()
         _enable_theme()
@@ -277,12 +475,18 @@ def offer_overwrite_upgrade(flag: str = "") -> bool:
         # Re-baseline every deployed plugin so the drift the user just
         # reviewed clears instead of haunting doctor forever.
         _resnapshot_after_deploy(items, force_policy)
-        _finish_successful_deploy("update", wallpaper_ok=wallpaper_ok)
+        if reporter is not None:
+            hook_diags = run_user_hooks()
+            _emit_summary(reporter, mode="update", wallpaper_ok=wallpaper_ok, hook_diagnostics=hook_diags)
+        else:
+            _finish_successful_deploy("update", wallpaper_ok=wallpaper_ok)
         return True
     elif flag == "--no-deploy":
         return True
 
-    if not sys.stdin.isatty():
+    if selection is not None:
+        chosen = selection
+    elif not sys.stdin.isatty():
         # Updates must always create a protected snapshot before replacing
         # configuration; a failed update must have a concrete rollback point.
         items = discover_config_items()
@@ -306,77 +510,110 @@ def offer_overwrite_upgrade(flag: str = "") -> bool:
             carried_groups=_carried_groups(items, carry_policy),
         )
         return True
-
-    # Interactive choice menu
-    items = [
-        MenuItem(label=msg("overwrite_opt1")),
-        MenuItem(label=msg("overwrite_opt2")),
-        MenuItem(label=msg("overwrite_opt3"), style="subtle"),
-    ]
-    menu = Menu("overwrite_title", items, hint_key="submenu_hint")
-    choice = menu.run()
-
-    if choice == 0:
-        chosen = run_master_component_menu(is_update=True, mode="full")
-        if chosen:
-            if not chosen["configs"] and not chosen["wallpapers"]:
-                print(msg("log_no_components_selected"))
-                return True
-            print(msg("upgrading_selected"))
-            carry_policy = _update_carry_policy(chosen["configs"])
-            preserved: List[str] = []
-            if chosen["configs"]:
-                failed_items = deploy_selected_configs(
-                    do_backup=chosen["backup"],
-                    items_to_deploy=chosen["configs"],
-                    preserved_log=preserved,
-                    carry_policy=carry_policy,
-                )
-                if failed_items:
-                    render_completion_screen("update", chosen_items=chosen["configs"], preserved_lines=preserved, failed_items=failed_items)
-                    return False
-            wallpaper_ok = None
-            if chosen["wallpapers"]:
-                wallpaper_ok = _enable_wallpapers()
-            engine.replay_enabled_hooks()
-            _resnapshot_after_deploy(chosen["configs"], carry_policy)
-            _finish_successful_deploy(
-                "update",
-                chosen_items=chosen["configs"],
-                preserved_lines=preserved,
-                wallpaper_ok=wallpaper_ok,
-                notice_lines=_ghost_notices(chosen["configs"], carry_policy),
-                carried_groups=_carried_groups(chosen["configs"], carry_policy),
-            )
-            return True
-    elif choice == 1:
-        print(msg("diff_viewer_title"))
-        config_items = discover_config_items()
-        diff_cmds = []
-        for it in config_items:
-            src = config_item_src(it)
-            dest = config_item_dest(it)
-            if src.exists() and dest.exists():
-                diff_cmds.append(["diff", "-urN", "--color=always", str(dest), str(src)])
-        if diff_cmds:
-            with ask.suspend():
-                if shutil.which("less"):
-                    pager = subprocess.Popen(["less", "-R"], stdin=subprocess.PIPE, text=True)
-                    for cmd in diff_cmds:
-                        if pager.poll() is not None:
-                            break
-                        subprocess.run(cmd, stdout=pager.stdin, stderr=subprocess.STDOUT, check=False)
-                    if pager.stdin:
-                        try:
-                            pager.stdin.close()
-                        except (BrokenPipeError, OSError):
-                            pass
-                    pager.wait()
-                else:
-                    for cmd in diff_cmds:
-                        subprocess.run(cmd, check=False)
     else:
-        print(msg("log_config_deploy_skipped"))
+        # Interactive choice menu
+        items = [
+            MenuItem(label=msg("overwrite_opt1")),
+            MenuItem(label=msg("overwrite_opt2")),
+            MenuItem(label=msg("overwrite_opt3"), style="subtle"),
+        ]
+        menu = Menu("overwrite_title", items, hint_key="submenu_hint")
+        choice = menu.run()
+        if choice == 0:
+            chosen = run_master_component_menu(is_update=True, mode="full")
+        elif choice == 1:
+            chosen = None
+            print(msg("diff_viewer_title"))
+            config_items = discover_config_items()
+            diff_cmds = []
+            for it in config_items:
+                src = config_item_src(it)
+                dest = config_item_dest(it)
+                if src.exists() and dest.exists():
+                    diff_cmds.append(["diff", "-urN", "--color=always", str(dest), str(src)])
+            if diff_cmds:
+                with ask.suspend():
+                    if shutil.which("less"):
+                        pager = subprocess.Popen(["less", "-R"], stdin=subprocess.PIPE, text=True)
+                        for cmd in diff_cmds:
+                            if pager.poll() is not None:
+                                break
+                            subprocess.run(cmd, stdout=pager.stdin, stderr=subprocess.STDOUT, check=False)
+                        if pager.stdin:
+                            try:
+                                pager.stdin.close()
+                            except (BrokenPipeError, OSError):
+                                pass
+                        pager.wait()
+                    else:
+                        for cmd in diff_cmds:
+                            subprocess.run(cmd, check=False)
+            return True
+        else:
+            print(msg("log_config_deploy_skipped"))
+            return True
+
+    if not chosen:
+        return True
+    if not chosen["configs"] and not chosen["wallpapers"]:
+        if reporter is None:
+            print(msg("log_no_components_selected"))
+        return True
+
+    carry_policy = _update_carry_policy(chosen["configs"])
+    preserved = []
+    if chosen["configs"]:
+        if reporter is not None:
+            reporter.phase(msg("tui_phase_upgrade", len(chosen["configs"])))
+            reporter.step_start("upgrade-deploy", msg("tui_phase_upgrade", len(chosen["configs"])))
+        else:
+            print(msg("upgrading_selected"))
+        failed_items = deploy_selected_configs(
+            do_backup=chosen["backup"],
+            items_to_deploy=chosen["configs"],
+            preserved_log=preserved,
+            carry_policy=carry_policy,
+        )
+        if reporter is not None:
+            reporter.step_finish("upgrade-deploy", "fail" if failed_items else "ok")
+        if failed_items:
+            if reporter is not None:
+                _emit_summary(
+                    reporter,
+                    mode="update",
+                    chosen_items=chosen["configs"],
+                    preserved_lines=preserved,
+                    failed_items=failed_items,
+                )
+            else:
+                render_completion_screen("update", chosen_items=chosen["configs"], preserved_lines=preserved, failed_items=failed_items)
+            return False
+    wallpaper_ok = None
+    if chosen["wallpapers"]:
+        wallpaper_ok = _enable_wallpapers()
+    engine.replay_enabled_hooks()
+    _resnapshot_after_deploy(chosen["configs"], carry_policy)
+    if reporter is not None:
+        hook_diags = run_user_hooks()
+        _emit_summary(
+            reporter,
+            mode="update",
+            chosen_items=chosen["configs"],
+            preserved_lines=preserved,
+            wallpaper_ok=wallpaper_ok,
+            hook_diagnostics=hook_diags,
+            notice_lines=_ghost_notices(chosen["configs"], carry_policy),
+            carried_groups=_carried_groups(chosen["configs"], carry_policy),
+        )
+    else:
+        _finish_successful_deploy(
+            "update",
+            chosen_items=chosen["configs"],
+            preserved_lines=preserved,
+            wallpaper_ok=wallpaper_ok,
+            notice_lines=_ghost_notices(chosen["configs"], carry_policy),
+            carried_groups=_carried_groups(chosen["configs"], carry_policy),
+        )
     return True
 
 

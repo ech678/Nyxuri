@@ -303,8 +303,8 @@ zh = "配置: {0}"
 en = "Config: {0}"
 
 [master_item_asset]
-zh = "壁纸包: {0}"
-en = "Wallpapers: {0}"
+zh = "壁纸包: 视频与动态壁纸 {0}"
+en = "Wallpapers: Video & animation pack {0}"
 
 [master_item_wm_section]
 zh = """\n  {Colors.BOLD_BLUE}── 窗口管理器 (单选) ──{Colors.RESET}"""
@@ -1732,8 +1732,8 @@ zh = "执行中… ctrl+c 中止"
 en = "running… ctrl+c abort"
 
 [tui_task_done_hint]
-zh = "↑↓ 滚动 · ⏎ / esc 返回"
-en = "↑↓ scroll · ⏎ / esc back"
+zh = "↑↓ / jk 滚动 · ⏎ / esc 返回"
+en = "↑↓ / jk scroll · ⏎ / esc back"
 
 [tui_task_done_short_hint]
 zh = "⏎ / esc 返回"
@@ -1790,10 +1790,6 @@ en = "Also enables: {0}"
 [tui_on_packages]
 zh = "要先装这些包：{0}"
 en = "These packages get installed first: {0}"
-
-[tui_off_body]
-zh = "配置收进存档，实机目录抹白（__custom__ 文件保留）"
-en = "Config goes to the archive, the live dir is wiped (__custom__ files stay)"
 
 [tui_off_cascade]
 zh = "连带停用：{0}"
@@ -2282,3 +2278,255 @@ en = "AUR search failed: {0}"
 [tui_pkg_none_filtered]
 zh = "没有匹配过滤条件的项目"
 en = "No items match the filter"
+
+[tui_loading_components]
+zh = "正在扫描系统组件…"
+en = "Scanning system components…"
+
+[tui_loading_update]
+zh = "正在检查更新…"
+en = "Checking for updates…"
+
+[tui_preflight_title]
+zh = "确认部署清单"
+en = "Confirm installation"
+
+[tui_preflight_body]
+zh = "按以上清单开始部署？"
+en = "Proceed with this installation?"
+
+[tui_preflight_start]
+zh = "开始部署"
+en = "Start install"
+
+[tui_preflight_configs]
+zh = "配置插件：{0} 项（{1}）"
+en = "Plugins: {0} ({1})"
+
+[tui_preflight_wallpapers]
+zh = "壁纸包：下载并挂载视频壁纸"
+en = "Wallpapers: download & mount pack"
+
+[tui_preflight_deps]
+zh = "系统依赖：检查并安装缺失软件包"
+en = "Dependencies: check & install missing packages"
+
+[tui_preflight_backup]
+zh = "安全快照：写入前备份当前配置"
+en = "Snapshot: back up current configs first"
+
+[tui_preflight_sudo]
+zh = "权限验证：下一步将请求一次 sudo 密码"
+en = "Privileges: sudo password required next"
+
+[tui_phase_deps]
+zh = "系统依赖"
+en = "System dependencies"
+
+[tui_phase_snapshot]
+zh = "配置快照"
+en = "Configuration snapshot"
+
+[tui_phase_plugins]
+zh = "部署插件 ({0})"
+en = "Deploying plugins ({0})"
+
+[tui_phase_upgrade]
+zh = "更新配置 ({0})"
+en = "Updating configs ({0})"
+
+[tui_phase_hooks]
+zh = "用户钩子"
+en = "User hooks"
+
+[tui_phase_packages]
+zh = "系统软件包"
+en = "System packages"
+
+[tui_phase_unit]
+zh = "插件事务"
+en = "Plugin transaction"
+
+[tui_step_checking_deps]
+zh = "检查核心依赖"
+en = "Checking core dependencies"
+
+[tui_step_deps_ready]
+zh = "所有核心依赖已就绪"
+en = "All core dependencies ready"
+
+[tui_step_deps_installed]
+zh = "已安装 {0} 个依赖包"
+en = "Installed {0} package(s)"
+
+[tui_step_deps_failed]
+zh = "部分依赖安装失败"
+en = "Dependency install failed"
+
+[tui_step_snapshot_creating]
+zh = "创建配置快照"
+en = "Creating snapshot"
+
+[tui_step_snapshot_saved]
+zh = "已保存快照"
+en = "Snapshot saved"
+
+[tui_step_snapshot_skipped]
+zh = "未生成快照"
+en = "No snapshot created"
+
+[tui_step_user_hooks_ok]
+zh = "用户钩子执行完毕"
+en = "User hooks finished"
+
+[tui_step_user_hooks_warn]
+zh = "部分用户钩子需要注意"
+en = "Some user hooks reported notices"
+
+[tui_off_runtime_body]
+zh = "停用运行时单元 {0}？（不涉及本地配置文件改动）"
+en = "Disable runtime unit {0}? (No local config files are removed)"
+
+[tui_off_hook_only_body]
+zh = "停用 {0}？（仅运行停用钩子，无配置目录）"
+en = "Disable {0}? (Runs deactivation hook; no config directory)"
+
+[tui_off_merge_body]
+zh = "从 {1} 撤回 {0} 托管的文件？（你的自有文件会保留）"
+en = "Withdraw {0} managed files from {1}? (Your own files stay)"
+
+[tui_off_config_body]
+zh = "将 {0} 自定义收进存档并清空 {1}？（__custom__ 文件保留）"
+en = "Archive customs and wipe {1} for {0}? (__custom__ files stay)"
+
+[tui_kv_type]
+zh = "单元类型"
+en = "Type"
+
+[tui_kv_target]
+zh = "目标路径"
+en = "Target"
+
+[tui_kv_form]
+zh = "当前形态"
+en = "Form"
+
+[tui_kv_vault]
+zh = "存档位置"
+en = "Vault"
+
+[tui_kv_ledger]
+zh = "状态账本"
+en = "Ledger"
+
+[tui_kv_event]
+zh = "事件通知"
+en = "Event"
+
+[tui_kv_configs]
+zh = "配置插件"
+en = "Configs"
+
+[tui_kv_wallpapers]
+zh = "壁纸资产"
+en = "Wallpapers"
+
+[tui_kv_deps]
+zh = "系统依赖"
+en = "System Deps"
+
+[tui_kv_next]
+zh = "下一步"
+en = "Next"
+
+[tui_type_runtime]
+zh = "运行时单元（无磁盘配置文件）"
+en = "runtime unit (no config files on disk)"
+
+[tui_type_hook_only]
+zh = "纯钩子单元（无配置目录）"
+en = "hook-only unit (no config directory)"
+
+[tui_type_merge]
+zh = "共享合并单元（仅管理清单文件）"
+en = "merge unit (shared living area)"
+
+[tui_type_config]
+zh = "配置目录单元"
+en = "config unit"
+
+[tui_ledger_synced]
+zh = "state.json 已更新 · Synced"
+en = "state.json updated · Synced"
+
+[tui_ledger_disabled]
+zh = "state.json 已标记停用"
+en = "state.json updated · disabled"
+
+[tui_event_shell]
+zh = "已通知桌面外壳热重载"
+en = "notified active shell"
+
+[tui_deployed_files]
+zh = "{0} 个受管文件"
+en = "{0} managed file(s)"
+
+[tui_summary_ok]
+zh = "部署完成"
+en = "Installation complete"
+
+[tui_summary_update_ok]
+zh = "更新部署完成"
+en = "Update complete"
+
+[tui_summary_failed]
+zh = "部署未完全成功"
+en = "Installation incomplete"
+
+[tui_summary_next_hint]
+zh = "启动桌面 niri-session · 速查 nyxhelp · 诊断 nyxuri doctor"
+en = "Start niri-session · Manual nyxhelp · Check nyxuri doctor"
+
+[tui_snapshot_pick]
+zh = "选择一个快照"
+en = "Choose a snapshot"
+
+[tui_snapshot_none]
+zh = "还没有任何快照"
+en = "No snapshots found"
+
+[tui_snapshot_empty_title]
+zh = "快照列表"
+en = "Snapshots"
+
+[tui_upgrade_ask_title]
+zh = "更新后如何部署配置"
+en = "Deploy updated configs"
+
+[tui_upgrade_diff_title]
+zh = "配置差异预览"
+en = "Config diff"
+
+[tui_upgrade_no_diff]
+zh = "本地配置与最新模板没有差异"
+en = "No differences between live configs and templates"
+
+[tui_step_diff]
+zh = "配置差异"
+en = "Config diff"
+
+[tui_update_uptodate]
+zh = "{0} 已是最新"
+en = "{0} is already up to date"
+
+[tui_update_diff_confirm]
+zh = "应用 {0} 的以上更新？"
+en = "Apply these updates to {0}?"
+
+[tui_choice_apply]
+zh = "应用更新"
+en = "Apply update"
+
+[tui_remove_confirm]
+zh = "移除第三方插件 {0}？（会先停用；非纯净 git 目录会备份到 trash）"
+en = "Remove third-party plugin {0}? (Disables first; non-pristine dirs are backed up)"

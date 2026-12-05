@@ -188,12 +188,65 @@ class _DummyTask:
     def __init__(self, record: Record):
         self.record = record
         self.hold_open = False
+        self.has_output = False
+        self.has_summary = False
 
     def post_line(self, line: str) -> None:
+        self.has_output = True
         self.record.line(line)
 
     def post_result(self, kind: Optional[str], text: str) -> None:
+        self.has_output = True
         self.record.result(kind, text)
+
+    def post_phase(self, title: str, meta: str = "") -> None:
+        self.has_output = True
+        self.record.step(title)
+
+    def post_step_start(self, key: str, title: str, tag: str = "") -> None:
+        self.has_output = True
+
+    def post_step_line(self, key: str, text: str, *, kind: Optional[str] = None, dim: bool = True) -> None:
+        self.has_output = True
+        self.record.line(f"  {text}")
+
+    def post_step_kv(self, key: str, k: str, v: str, *, kind: Optional[str] = None) -> None:
+        self.has_output = True
+        self.record.line(f"  {k}: {v}")
+
+    def post_step_finish(self, key: str, status: str, summary: str = "", *, tag: Optional[str] = None) -> None:
+        self.has_output = True
+        if summary:
+            self.record.result(status, summary)
+
+    def post_summary(self, ok: bool, headline: str, rows=(), sections=()) -> None:
+        self.has_summary = True
+        self.record.result("ok" if ok else "fail", headline)
+
+
+class _TaskReporter:
+    """Adapter passed to pure-stdlib workflows for structured TaskScreen output."""
+
+    def __init__(self, task: TaskScreen):
+        self.task = task
+
+    def phase(self, title: str, meta: str = "") -> None:
+        self.task.post_phase(title, meta)
+
+    def step_start(self, key: str, title: str, tag: str = "") -> None:
+        self.task.post_step_start(key, title, tag)
+
+    def step_line(self, key: str, text: str, *, kind: Optional[str] = None, dim: bool = True) -> None:
+        self.task.post_step_line(key, text, kind=kind, dim=dim)
+
+    def step_kv(self, key: str, k: str, v: str, *, kind: Optional[str] = None) -> None:
+        self.task.post_step_kv(key, k, v, kind=kind)
+
+    def step_finish(self, key: str, status: str, summary: str = "", *, tag: Optional[str] = None) -> None:
+        self.task.post_step_finish(key, status, summary, tag=tag)
+
+    def summary(self, ok: bool, headline: str, rows=(), sections=()) -> None:
+        self.task.post_summary(ok, headline, rows, sections)
 
 
 def _needs_root(uids: List[str]) -> bool:
@@ -209,7 +262,82 @@ def _needs_root(uids: List[str]) -> bool:
     return False
 
 
+def _unit_meta(uid: str) -> tuple:
+    """Return (manifest_or_None, type_label, target_disp, short_tag)."""
+    from nyxuri.deploy import catalog
+    from nyxuri.system.env import get_env
+
+    try:
+        m = catalog.load_plugin(uid)
+    except Exception:
+        return None, msg("tui_type_config"), f"~/.config/{uid}", ""
+    if m.is_runtime:
+        return m, msg("tui_type_runtime"), "", "runtime"
+    if m.is_hook_only:
+        return m, msg("tui_type_hook_only"), "", "hook-only"
+    env = get_env()
+    dest = str(env.config_dir / (m.target or uid))
+    home = str(env.home)
+    where = "~" + dest[len(home):] if dest.startswith(home) else dest
+    if m.merge:
+        return m, msg("tui_type_merge"), where, "merge"
+    return m, msg("tui_type_config"), where, ""
+
+
 # --- Plugins -------------------------------------------------------------------
+
+def _render_unit_steps(
+    task: TaskScreen,
+    uid: str,
+    steps,
+    *,
+    action: str,
+) -> bool:
+    """Render engine.plugin_on / plugin_off Steps cleanly inside a StepBlock."""
+    from nyxuri.state import store
+
+    described = describe_steps(steps)
+    all_ok = bool(steps) and all(st.ok for st in steps)
+    m, type_label, target_disp, short_tag = _unit_meta(uid)
+    rec = store.get_plugin(uid) or {}
+    form = str(rec.get("form") or "default")
+    tag = short_tag or (form if action == "on" else "")
+    key = f"unit:{uid}"
+    if key not in getattr(task, "_steps", {}):
+        task.post_step_start(key, uid, tag=tag)
+
+    primary_kind, primary_line = described[0] if described else ("ok" if all_ok else "fail", "")
+    status = "fail" if (not all_ok or primary_kind == "fail") else ("skip" if primary_kind == "skip" else "ok")
+    if primary_line:
+        task.post_step_line(key, primary_line, kind=primary_kind, dim=False)
+    for extra_kind, extra_line in described[1:]:
+        task.post_step_line(key, extra_line, kind=extra_kind, dim=False)
+
+    task.post_step_kv(key, msg("tui_kv_type"), type_label)
+    if target_disp:
+        if action == "on" and isinstance(rec.get("files"), dict) and rec["files"]:
+            target_text = f"{target_disp} ({msg('tui_deployed_files', len(rec['files']))})"
+        else:
+            target_text = target_disp
+        task.post_step_kv(key, msg("tui_kv_target"), target_text)
+    if action == "on" and m is not None and not m.is_runtime and not m.is_hook_only and not m.merge:
+        task.post_step_kv(key, msg("tui_kv_form"), form)
+    if action == "off" and rec.get("vault"):
+        task.post_step_kv(key, msg("tui_kv_vault"), str(rec["vault"]))
+    if status != "fail":
+        task.post_step_kv(
+            key,
+            msg("tui_kv_ledger"),
+            msg("tui_ledger_synced") if action == "on" else msg("tui_ledger_disabled"),
+        )
+    if m is not None and m.is_runtime and status == "ok":
+        task.post_step_kv(key, msg("tui_kv_event"), msg("tui_event_shell"))
+
+    task.post_step_finish(key, status, tag=tag)
+    task.has_summary = True
+    task.hold_open = True
+    return all_ok if steps else True
+
 
 def _switch_on(s: Session, uid: str) -> None:
     from nyxuri.deploy import catalog, engine
@@ -220,22 +348,24 @@ def _switch_on(s: Session, uid: str) -> None:
     incoming = [u for u in engine.plan_on(uid) if u not in enabled]
     missing = [p for u in incoming for p in engine.missing_packages(catalog.load_plugin(u))]
     if missing:
-        body = [msg("tui_on_packages", " ".join(missing))]
-        if len(incoming) > 1:
-            body.insert(0, msg("tui_on_closure", " → ".join(incoming)))
-        if s.confirm(body, [msg("tui_choice_install"), msg("tui_choice_cancel")]) != 0:
+        ctx = [msg("tui_on_closure", " → ".join(incoming))] if len(incoming) > 1 else []
+        if s.confirm([msg("tui_on_packages", " ".join(missing))], [msg("tui_choice_install"), msg("tui_choice_cancel")], context=ctx) != 0:
             return
+    if s.app is not None and _needs_root(incoming) and not s.backend.ensure_sudo():
+        return
 
     def _work(task: TaskScreen):
-        if _needs_root(incoming) and not s.backend.ensure_sudo():
-            task.post_result("fail", msg("tui_sudo_aborted"))
-            task.hold_open = True
-            return False
+        _, _, _, short_tag = _unit_meta(uid)
+        if missing:
+            task.post_phase(msg("tui_phase_packages"))
+        steps_key = f"unit:{uid}"
+        if not missing:
+            task.post_step_start(steps_key, uid, tag=short_tag)
         steps = s._run_in_task(task, engine.plugin_on, uid, install_packages=plugin_package_installer)
-        for kind, line in describe_steps(steps):
-            task.post_result(kind, line)
-        task.hold_open = True
-        return all(st.ok for st in steps) if steps else True
+        if missing:
+            task.post_phase(msg("tui_phase_unit"))
+            task.post_step_start(steps_key, uid, tag=short_tag)
+        return _render_unit_steps(task, uid, steps, action="on")
 
     if s.app is None:
         s.record.step(msg("tui_step_on", uid))
@@ -255,32 +385,32 @@ def _switch_off(s: Session, uid: str) -> None:
     if not enabled and not dependents and s.app is not None:
         s.run_task(
             msg("tui_step_off", uid),
-            lambda task: (
-                [task.post_result(k, l) for k, l in describe_steps([Step(uid, True, "already-disabled")])],
-                setattr(task, "hold_open", True),
-                True,
-            )[-1],
+            lambda task: _render_unit_steps(task, uid, [Step(uid, True, "already-disabled")], action="off"),
             hold_on_output=True,
         )
         return
-    body = [msg("tui_off_body")]
-    if dependents:
-        body.append(msg("tui_off_cascade", ", ".join(dependents)))
-    if s.confirm(body, [msg("tui_choice_cancel"), msg("tui_choice_off")], default=0) != 1:
+    m, _, target_disp, _ = _unit_meta(uid)
+    if m is not None and m.is_runtime:
+        body = [msg("tui_off_runtime_body", uid)]
+    elif m is not None and m.is_hook_only:
+        body = [msg("tui_off_hook_only_body", uid)]
+    elif m is not None and m.merge:
+        body = [msg("tui_off_merge_body", uid, target_disp)]
+    else:
+        body = [msg("tui_off_config_body", uid, target_disp)]
+    ctx = [msg("tui_off_cascade", ", ".join(dependents))] if dependents else []
+    if s.confirm(body, [msg("tui_choice_cancel"), msg("tui_choice_off")], default=0, context=ctx) != 1:
         return
 
     affected = [uid, *dependents]
+    if s.app is not None and _needs_root(affected) and not s.backend.ensure_sudo():
+        return
 
     def _work(task: TaskScreen):
-        if _needs_root(affected) and not s.backend.ensure_sudo():
-            task.post_result("fail", msg("tui_sudo_aborted"))
-            task.hold_open = True
-            return False
+        _, _, _, short_tag = _unit_meta(uid)
+        task.post_step_start(f"unit:{uid}", uid, tag=short_tag)
         steps = s._run_in_task(task, engine.plugin_off, uid, cascade=bool(dependents))
-        for kind, line in describe_steps(steps):
-            task.post_result(kind, line)
-        task.hold_open = True
-        return all(st.ok for st in steps) if steps else True
+        return _render_unit_steps(task, uid, steps, action="off")
 
     if s.app is None:
         s.record.step(msg("tui_step_off", uid))
@@ -291,13 +421,58 @@ def _switch_off(s: Session, uid: str) -> None:
 
 
 def _plugin_doctor(s: Session, uid: str) -> None:
-    from nyxuri import cli
+    from nyxuri.deploy import catalog, engine
+    from nyxuri.state import store
 
-    s.run_task(
-        msg("tui_step_doctor", uid),
-        lambda task: _call_with_hold(s, task, cli._show_plugin_detail, uid),
-        hold_on_output=True,
-    )
+    def _work(task: TaskScreen):
+        m, type_label, target_disp, short_tag = _unit_meta(uid)
+        key = f"info:{uid}"
+        task.post_step_start(key, uid, tag=short_tag)
+        if m is None and uid not in store.all_plugins():
+            task.post_step_finish(key, "fail", msg("cli_unknown_plugin", uid))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+        if m is not None:
+            if m.label:
+                task.post_step_kv(key, msg("cli_detail_label"), m.label)
+            if m.category:
+                task.post_step_kv(key, msg("cli_detail_category"), m.category)
+            task.post_step_kv(key, msg("tui_kv_type"), type_label)
+            if target_disp:
+                task.post_step_kv(key, msg("tui_kv_target"), target_disp)
+            if m.dependencies:
+                task.post_step_kv(key, msg("cli_detail_dependencies"), ", ".join(m.dependencies))
+            pkgs = (*m.packages_repo, *m.packages_aur, *m.packages_flatpak)
+            if pkgs:
+                task.post_step_kv(key, msg("cli_detail_packages"), ", ".join(pkgs))
+            if m.requires_root or m.system_paths:
+                paths = f" ({', '.join(m.system_paths)})" if m.system_paths else ""
+                task.post_step_kv(key, msg("cli_detail_privilege"), f"root{paths}")
+        rec = store.get_plugin(uid)
+        if rec:
+            task.post_step_kv(key, msg("cli_detail_state"), str(rec.get("state", "-")))
+            task.post_step_kv(key, msg("cli_detail_form"), str(rec.get("form", "-")))
+            if rec.get("vault"):
+                task.post_step_kv(key, msg("cli_detail_vault"), str(rec["vault"]))
+            if rec.get("updated"):
+                task.post_step_kv(key, msg("cli_detail_updated"), str(rec["updated"]))
+        else:
+            task.post_step_kv(key, msg("cli_detail_state"), msg("cli_detail_never_switched"))
+        try:
+            audit = engine.audit_plugins(uid)
+        except KeyError:
+            audit = {}
+        verdict = audit.get(uid)
+        audit_kind = {"Synced": "ok", "Drifted": "warn", "Ghost": "fail"}.get(verdict or "")
+        if verdict:
+            task.post_step_kv(key, msg("cli_detail_audit"), verdict, kind=audit_kind)
+        task.post_step_finish(key, audit_kind or "ok")
+        task.has_summary = True
+        task.hold_open = True
+        return True
+
+    s.run_task(msg("tui_step_doctor", uid), _work, hold_on_output=True)
 
 
 def _call_with_hold(s: Session, task: TaskScreen, fn: Callable, *args, **kwargs):
@@ -353,7 +528,8 @@ def _pick_third_party(s: Session, title: str) -> Optional[str]:
 
 
 def add_plugin(s: Session) -> None:
-    from nyxuri import cli
+    from nyxuri.deploy import engine, sources as lifecycle
+    from nyxuri.system.pkg import plugin_package_installer
 
     source = s.text(msg("tui_add_prompt"), allow_empty=False)
     if not source:
@@ -364,9 +540,30 @@ def add_plugin(s: Session) -> None:
     enable = enable_choice == 0
 
     def _work(task: TaskScreen):
-        ok = s._run_in_task(task, cli._cmd_add, [source, *(["--enable"] if enable else [])])
-        good = is_ok(ok)
-        task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+        task.post_step_start("add", source)
+        try:
+            res = s._run_in_task(task, lifecycle.add, source)
+        except ValueError as exc:
+            task.post_step_finish("add", "fail", msg("cli_add_refused", source, str(exc)))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+        pid = res["id"]
+        task.post_step_kv("add", msg("tui_kv_target"), res["dir"])
+        task.post_step_finish("add", "ok", msg("cli_add_done", pid, res["dir"]))
+        ok = True
+        if enable:
+            if _needs_root([pid]) and not s.backend.ensure_sudo():
+                task.post_result("fail", msg("tui_sudo_aborted"))
+                task.has_summary = True
+                task.hold_open = True
+                return False
+            task.post_step_start(f"unit:{pid}", pid)
+            steps = s._run_in_task(task, engine.plugin_on, pid, install_packages=plugin_package_installer)
+            ok = _render_unit_steps(task, pid, steps, action="on")
+        else:
+            task.post_step_kv("add", msg("tui_kv_next"), msg("tui_add_off_hint"))
+        task.has_summary = True
         task.hold_open = True
         return ok
 
@@ -375,35 +572,88 @@ def add_plugin(s: Session) -> None:
 
 
 def remove_plugin(s: Session) -> None:
-    from nyxuri import cli
+    from nyxuri.deploy import sources as lifecycle
 
     uid = _pick_third_party(s, msg("tui_remove_title"))
-    if uid:
-        def _work(task: TaskScreen):
-            ok = s._run_in_task(task, cli._cmd_remove, [uid])
-            good = is_ok(ok)
-            task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
-            task.hold_open = True
-            return ok
+    if not uid:
+        return
+    if s.confirm([msg("tui_remove_confirm", uid)], [msg("tui_choice_cancel"), msg("tui_choice_delete")], default=0) != 1:
+        return
 
-        s.run_task(msg("tui_step_remove", uid), _work, hold_on_output=True)
-        s.invalidate_workshop(clear_details=True)
+    def _work(task: TaskScreen):
+        task.post_step_start("remove", uid)
+        res = s._run_in_task(task, lifecycle.remove, uid)
+        if res.get("off_failed"):
+            task.post_step_finish("remove", "fail", msg("cli_remove_off_failed", uid))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+        if res.get("backup"):
+            task.post_step_kv("remove", msg("tui_kv_vault"), str(res["backup"]))
+        task.post_step_finish("remove", "ok", msg("cli_remove_done", uid))
+        task.has_summary = True
+        task.hold_open = True
+        return True
+
+    s.run_task(msg("tui_step_remove", uid), _work, hold_on_output=True)
+    s.invalidate_workshop(clear_details=True)
 
 
 def update_plugin(s: Session) -> None:
-    from nyxuri import cli
+    from nyxuri.deploy import sources as lifecycle
 
     uid = _pick_third_party(s, msg("tui_update_plugin_title"))
-    if uid:
-        def _work(task: TaskScreen):
-            ok = s._run_in_task(task, cli._cmd_update_plugin, [uid])
-            good = is_ok(ok)
-            task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+    if not uid:
+        return
+    try:
+        preview = s.loading(msg("tui_loading_update"), lambda: lifecycle.update(uid))
+    except (KeyError, ValueError) as exc:
+        def _err(task: TaskScreen):
+            task.post_step_start("upd-err", uid)
+            task.post_step_finish("upd-err", "fail", str(exc))
+            task.has_summary = True
             task.hold_open = True
-            return ok
+            return False
 
-        s.run_task(msg("tui_step_update_plugin", uid), _work, hold_on_output=True)
-        s.invalidate_workshop(clear_details=True)
+        s.run_task(msg("tui_step_update_plugin", uid), _err, hold_on_output=True)
+        return
+
+    diff = preview.get("diff") or ""
+    if not diff:
+        def _uptodate(task: TaskScreen):
+            task.post_step_start("upd", uid, tag=preview.get("ref", ""))
+            task.post_step_finish("upd", "skip", msg("tui_update_uptodate", uid))
+            task.has_summary = True
+            task.hold_open = True
+            return True
+
+        s.run_task(msg("tui_step_update_plugin", uid), _uptodate, hold_on_output=True)
+        return
+
+    ctx = [msg("cli_update_preview", uid, preview["ref"]), *diff.splitlines()]
+    if s.confirm([msg("tui_update_diff_confirm", uid)], [msg("tui_choice_apply"), msg("tui_choice_cancel")], default=0, context=ctx) != 0:
+        return
+
+    def _work(task: TaskScreen):
+        task.post_step_start("upd", uid, tag=preview.get("ref", ""))
+        try:
+            applied = s._run_in_task(task, lifecycle.update_apply, uid, preview)
+        except ValueError as exc:
+            task.post_step_finish("upd", "fail", msg("cli_update_refused", uid, str(exc)))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+        for line in diff.splitlines():
+            task.post_step_line("upd", line)
+        note = msg("cli_update_redeployed", uid) if applied.get("redeployed") else msg("tui_update_disabled_hint")
+        task.post_step_kv("upd", msg("tui_kv_next"), note)
+        task.post_step_finish("upd", "ok", msg("cli_update_done", uid))
+        task.has_summary = True
+        task.hold_open = True
+        return True
+
+    s.run_task(msg("tui_step_update_plugin", uid), _work, hold_on_output=True)
+    s.invalidate_workshop(clear_details=True)
 
 
 # --- Forms (use) -----------------------------------------------------------------
@@ -414,26 +664,44 @@ def _form_names(app: str, editable_only: bool = False) -> List[str]:
     return [n for n, src, _ in collect_forms(app) if not editable_only or src == "user"]
 
 
+def _run_form_step(s: Session, title: str, app: str, detail_kv: tuple[str, str], fn: Callable, *args):
+    def _work(task: TaskScreen):
+        _, _, target_disp, _ = _unit_meta(app)
+        key = f"form:{app}"
+        task.post_step_start(key, app)
+        ok = s._run_in_task(task, fn, *args)
+        good = is_ok(ok)
+        if target_disp:
+            task.post_step_kv(key, msg("tui_kv_target"), target_disp)
+        task.post_step_kv(key, detail_kv[0], detail_kv[1])
+        task.post_step_finish(key, "ok" if good else "fail", title if not good else "")
+        task.has_summary = True
+        task.hold_open = True
+        return ok
+
+    return s.run_task(title, _work, hold_on_output=True)
+
+
 def _form_action(s: Session, verb: str, app: str, target: Optional[str], value: Optional[str]) -> None:
     from nyxuri.deploy import forms as f
 
     if verb == "apply" and target:
-        _run_outcome_task(s, msg("tui_step_use", app, target), f.apply_form, app, target)
+        _run_form_step(s, msg("tui_step_use", app, target), app, (msg("tui_kv_form"), target), f.apply_form, app, target)
         s.invalidate_workshop()
     elif verb == "slot" and target and value:
-        _run_outcome_task(s, msg("tui_step_slot", app, target, value), f.use_form, app, target, value)
+        _run_form_step(s, msg("tui_step_slot", app, target, value), app, (target, value), f.use_form, app, target, value)
         s.invalidate_workshop()
     elif verb == "save":
         new_name = s.text(msg("tui_forms_save_prompt"), allow_empty=False)
         if new_name:
-            _run_outcome_task(s, msg("tui_step_save", app, new_name), f.save_form, app, new_name)
+            _run_form_step(s, msg("tui_step_save", app, new_name), app, (msg("tui_kv_form"), new_name), f.save_form, app, new_name)
     elif verb == "edit" and target:
         edited = _run_outcome_task(s, msg("tui_step_edit", app, target), f.edit_form, app, target)
         if is_ok(edited) and s.confirm(
             [msg("tui_forms_edit_apply", app, target)],
             [msg("tui_choice_yes"), msg("tui_choice_no")],
         ) == 0:
-            _run_outcome_task(s, msg("tui_step_use", app, target), f.apply_form, app, target)
+            _run_form_step(s, msg("tui_step_use", app, target), app, (msg("tui_kv_form"), target), f.apply_form, app, target)
             s.invalidate_workshop()
     elif verb == "delete" and target:
         if s.confirm(
@@ -441,7 +709,7 @@ def _form_action(s: Session, verb: str, app: str, target: Optional[str], value: 
             [msg("tui_choice_cancel"), msg("tui_choice_delete")],
             default=0,
         ) == 1:
-            _run_outcome_task(s, msg("tui_step_delete", app, target), f.delete_form, app, target)
+            _run_form_step(s, msg("tui_step_delete", app, target), app, (msg("tui_kv_form"), target), f.delete_form, app, target)
             s.invalidate_workshop()
 
 
@@ -553,7 +821,8 @@ def _run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
         if s.backend.dismissed:
             task.post_result("skip", msg("tui_cancelled"))
             return True
-        task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+        if not task.has_summary and (not good or not task.has_output):
+            task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
         task.hold_open = True
         return ok
 
@@ -563,14 +832,107 @@ def _run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
 
 # --- Setup ----------------------------------------------------------------------
 
+def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[tuple[dict, bool]]:
+    """Run checklist + structured preflight confirmation + upfront sudo before TaskScreen."""
+    from nyxuri.system.ask import CheckboxList
+    from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm
+    from nyxuri.ui.menus import build_master_component_entries, parse_master_selection
+    from nyxuri.ui.workflows import _configs_need_root
+
+    entries = s.loading(
+        msg("tui_loading_components"),
+        lambda: build_master_component_entries(is_update=is_update, mode=mode),
+    )
+    chk = CheckboxList("master_menu_title", entries, hint_key="selective_hint")
+    chosen_keys = s.backend.checklist(chk, False)
+    if s.backend.cancelled:
+        s.backend.cancelled = False
+        raise Cancelled
+    if not chosen_keys:
+        return None
+    selection = parse_master_selection(chosen_keys)
+    chosen_configs = selection["configs"]
+    do_wallpapers = selection["wallpapers"]
+    if not chosen_configs and not do_wallpapers:
+        return None
+
+    selected_wms = [c for c in chosen_configs if c in COMPOSITORS]
+    if len(selected_wms) > 1:
+        preferred = detect_preferred_wm()
+        chosen_wm = preferred if preferred in selected_wms else selected_wms[0]
+        chosen_configs = [c for c in chosen_configs if c not in COMPOSITORS or c == chosen_wm]
+        selection["configs"] = chosen_configs
+
+    needs_sudo = (mode == "full" and not is_update) or _configs_need_root(chosen_configs)
+    preview = ", ".join(chosen_configs[:4]) + ("…" if len(chosen_configs) > 4 else "")
+    ctx = [msg("tui_preflight_title")]
+    if chosen_configs:
+        ctx.append(msg("tui_preflight_configs", len(chosen_configs), preview))
+    if do_wallpapers:
+        ctx.append(msg("tui_preflight_wallpapers"))
+    if mode == "full" and not is_update:
+        ctx.append(msg("tui_preflight_deps"))
+    if selection["backup"]:
+        ctx.append(msg("tui_preflight_backup"))
+    if needs_sudo:
+        ctx.append(msg("tui_preflight_sudo"))
+
+    if s.confirm(
+        [msg("tui_preflight_body")],
+        [msg("tui_preflight_start"), msg("tui_choice_cancel")],
+        default=0,
+        context=ctx,
+    ) != 0:
+        return None
+    if needs_sudo and not s.backend.ensure_sudo():
+        return None
+    return selection, needs_sudo
+
+
 def install(s: Session) -> None:
+    import shutil
     from nyxuri.ui.workflows import install_configs_workflow
 
     index = s.choose(msg("tui_install_title"), [msg("tui_install_full"), msg("tui_install_config")])
-    if index is not None:
-        mode = ("full", "config")[index]
+    if index is None:
+        return
+    mode = ("full", "config")[index]
+    if s.app is None:
         _run_outcome_task(s, msg("tui_install_title"), install_configs_workflow, mode)
         s.invalidate_workshop()
+        return
+
+    if mode == "full" and not shutil.which("pacman"):
+        def _unsupported(task: TaskScreen):
+            task.post_step_start("distro", msg("tui_install_title"))
+            task.post_step_line("distro", msg("distro_unsupported_hint"))
+            task.post_step_finish("distro", "fail", msg("distro_unsupported"))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+
+        s.run_task(msg("tui_install_title"), _unsupported, hold_on_output=True)
+        return
+
+    pre = _preflight_selection(s, is_update=False, mode=mode)
+    if pre is None:
+        return
+    selection, _ = pre
+
+    def _work(task: TaskScreen):
+        ok = s._run_in_task(
+            task,
+            install_configs_workflow,
+            mode,
+            selection=selection,
+            reporter=_TaskReporter(task),
+        )
+        task.has_summary = True
+        task.hold_open = True
+        return ok
+
+    s.run_task(msg("tui_install_title"), _work, hold_on_output=True)
+    s.invalidate_workshop()
 
 
 def _head_rev(repo_dir) -> str:
@@ -625,19 +987,92 @@ def _resnap_head(env) -> None:
         update_state(last_update_head=rev)
 
 
+def _show_upgrade_diffs(s: Session) -> None:
+    from nyxuri.deploy import config_item_dest, config_item_src, discover_config_items
+
+    def _collect():
+        diffs = []
+        for it in discover_config_items():
+            src = config_item_src(it)
+            dest = config_item_dest(it)
+            if src.exists() and dest.exists():
+                res = subprocess.run(
+                    ["diff", "-urN", str(dest), str(src)],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                if res.stdout.strip():
+                    diffs.append((it, res.stdout.splitlines()))
+        return diffs
+
+    diffs = s.loading(msg("tui_loading_update"), _collect)
+
+    def _work(task: TaskScreen):
+        if not diffs:
+            task.post_step_start("diff", msg("tui_step_diff"))
+            task.post_step_finish("diff", "skip", msg("tui_upgrade_no_diff"))
+        else:
+            task.post_phase(msg("tui_upgrade_diff_title"))
+            for item, lines in diffs:
+                key = f"diff:{item}"
+                task.post_step_start(key, item)
+                for line in lines:
+                    task.post_step_line(key, line)
+                task.post_step_finish(key, "warn", f"{len(lines)} lines")
+        task.has_summary = True
+        task.hold_open = True
+        return True
+
+    s.run_task(msg("tui_upgrade_diff_title"), _work, hold_on_output=True)
+
+
 def pending_upgrade(s: Session, flag: str) -> None:
     from nyxuri.ui.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
-    def _work(task: TaskScreen):
-        ok = s._run_in_task(task, offer_overwrite_upgrade, flag)
-        s._run_in_task(task, check_new_deps_post_update)
-        good = is_ok(ok)
-        task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
-        task.hold_open = True
-        return ok
+    if flag in ("--force", "--deploy", "--no-deploy") or s.app is None:
+        def _work_flag(task: TaskScreen):
+            ok = s._run_in_task(task, offer_overwrite_upgrade, flag, reporter=_TaskReporter(task))
+            s._run_in_task(task, check_new_deps_post_update)
+            task.has_summary = True
+            task.hold_open = True
+            return ok
 
-    s.run_task(msg("tui_step_after_update"), _work, hold_on_output=True)
-    s.invalidate_workshop()
+        s.run_task(msg("tui_step_after_update"), _work_flag, hold_on_output=True)
+        s.invalidate_workshop()
+        return
+
+    while True:
+        choice = s.choose(
+            msg("tui_upgrade_ask_title"),
+            [msg("overwrite_opt1"), msg("overwrite_opt2"), msg("overwrite_opt3")],
+        )
+        if choice is None or choice == 2:
+            return
+        if choice == 1:
+            _show_upgrade_diffs(s)
+            continue
+        pre = _preflight_selection(s, is_update=True, mode="full")
+        if pre is None:
+            continue
+        selection, _ = pre
+
+        def _work(task: TaskScreen):
+            ok = s._run_in_task(
+                task,
+                offer_overwrite_upgrade,
+                "",
+                selection=selection,
+                reporter=_TaskReporter(task),
+            )
+            s._run_in_task(task, check_new_deps_post_update)
+            task.has_summary = True
+            task.hold_open = True
+            return ok
+
+        s.run_task(msg("tui_step_after_update"), _work, hold_on_output=True)
+        s.invalidate_workshop()
+        return
 
 
 def deps(s: Session) -> None:
@@ -873,6 +1308,7 @@ def clean(s: Session) -> None:
 
 def snapshots(s: Session) -> None:
     from nyxuri.state import backup_configs, delete_backup, list_backups, rollback_configs
+    from nyxuri.state.backup import _snapshot_label, get_all_backups
 
     labels = [
         msg("snapshot_sub_create"),
@@ -894,7 +1330,18 @@ def snapshots(s: Session) -> None:
         if index == 1:
             s.run_task(labels[1], lambda task: _call_with_hold(s, task, list_backups), hold_on_output=True)
         elif index in (2, 3):
-            _run_outcome_task(s, labels[index], rollback_configs, "", keep_custom=index == 3)
+            backups = get_all_backups()
+            if not backups:
+                s.run_task(
+                    msg("tui_snapshot_empty_title"),
+                    lambda task: (task.post_result("skip", msg("tui_snapshot_none")), setattr(task, "has_summary", True), setattr(task, "hold_open", True))[-1],
+                    hold_on_output=True,
+                )
+                continue
+            pick = s.choose(msg("tui_snapshot_pick"), [_snapshot_label(i, b) for i, b in enumerate(backups, 1)])
+            if pick is None:
+                continue
+            _run_outcome_task(s, labels[index], rollback_configs, str(pick + 1), keep_custom=index == 3)
             s.invalidate_workshop()
         else:
             _run_outcome_task(s, labels[index], delete_backup, "")

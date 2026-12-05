@@ -91,6 +91,8 @@ class TestRecordColumn(unittest.TestCase):
         self.assertEqual(sanitize_line("\033[H\033[J:: Changes to apply:"), "● Changes to apply:")
         self.assertEqual(sanitize_line("  [✓] Configs: 10 installed"), "  ✓ Configs: 10 installed")
         self.assertEqual(sanitize_line("  [·] niri: already enabled"), "  · niri: already enabled")
+        self.assertEqual(sanitize_line("\033[2m[•]\033[0m niri: already enabled"), "\033[2m·\033[0m niri: already enabled")
+        self.assertEqual(sanitize_line("[\033[33m!\033[0m] check"), "\033[33m!\033[0m check")
 
 
 class TestPilot(unittest.TestCase):
@@ -325,15 +327,22 @@ class TestPilot(unittest.TestCase):
         self.assertEqual(asyncio.run(drive()), ("ok", ["a", "b"]))
 
     def test_main_menu_opens_full_install(self):
-        from nyxuri.tui.app import ChooseScreen, NyxuriApp, TaskScreen
+        from nyxuri.system.ask import CheckboxEntry
+        from nyxuri.tui.app import ChecklistScreen, ChooseScreen, ConfirmScreen, NyxuriApp, TaskScreen
         from nyxuri.tui.flow import install, menu_items
 
         _, actions = menu_items()
         install_idx = actions.index(install)
+        entries = [
+            CheckboxEntry("config_niri", "Config: niri  [Installed]", checked=True, radio_group="wm"),
+            CheckboxEntry("config_kitty", "Config: kitty  [Installed]", checked=True),
+            CheckboxEntry("behavior_backup", "Backup", checked=False),
+        ]
 
         async def drive():
             app = NyxuriApp()
-            with patch("nyxuri.ui.workflows.install_configs_workflow", return_value=True) as wf:
+            with patch("nyxuri.ui.menus.build_master_component_entries", return_value=entries), \
+                    patch("nyxuri.ui.workflows.install_configs_workflow", return_value=True) as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause()
                     opts = app.screen.query_one("PointerList")
@@ -348,6 +357,18 @@ class TestPilot(unittest.TestCase):
                     await pilot.press("down", "enter")
                     for _ in range(40):
                         await pilot.pause(0.02)
+                        if isinstance(app.screen, ChecklistScreen):
+                            break
+                    self.assertIsInstance(app.screen, ChecklistScreen)
+                    await pilot.press("enter")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, ConfirmScreen):
+                            break
+                    self.assertIsInstance(app.screen, ConfirmScreen)
+                    await pilot.press("enter")
+                    for _ in range(40):
+                        await pilot.pause(0.02)
                         if isinstance(app.screen, TaskScreen) and app.screen.finished:
                             break
                     self.assertIsInstance(app.screen, TaskScreen)
@@ -355,9 +376,118 @@ class TestPilot(unittest.TestCase):
                     await pilot.press("enter")
                     await pilot.pause(0.05)
                     self.assertIs(app.screen, app._menu_screen)
-                wf.assert_called_once_with("config")
+                wf.assert_called_once()
+                self.assertEqual(wf.call_args.args, ("config",))
+                self.assertEqual(
+                    wf.call_args.kwargs["selection"],
+                    {"configs": ["niri", "kitty"], "wallpapers": False, "backup": False},
+                )
 
         asyncio.run(drive())
+
+    def test_install_cancel_in_checklist_never_opens_task_screen(self):
+        from nyxuri.system.ask import CheckboxEntry
+        from nyxuri.tui.app import ChecklistScreen, ChooseScreen, NyxuriApp, TaskScreen
+        from nyxuri.tui.flow import install, menu_items
+
+        _, actions = menu_items()
+        install_idx = actions.index(install)
+        entries = [CheckboxEntry("config_kitty", "Config: kitty", checked=True)]
+
+        async def drive():
+            app = NyxuriApp()
+            with patch("nyxuri.ui.menus.build_master_component_entries", return_value=entries), \
+                    patch("nyxuri.ui.workflows.install_configs_workflow") as wf:
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause()
+                    opts = app.screen.query_one("PointerList")
+                    opts.highlighted = app.screen.index_of.index(install_idx)
+                    await pilot.pause()
+                    await pilot.press("enter")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, ChooseScreen):
+                            break
+                    await pilot.press("down", "enter")
+                    for _ in range(40):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, ChecklistScreen):
+                            break
+                    await pilot.press("escape")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if app.screen is app._menu_screen and not app._menu_screen.busy:
+                            break
+                    self.assertIs(app.screen, app._menu_screen)
+                    self.assertNotIsInstance(app.screen, TaskScreen)
+                wf.assert_not_called()
+
+        asyncio.run(drive())
+
+    def test_task_screen_step_tree_no_horizontal_overflow(self):
+        from textual.containers import VerticalScroll
+        from nyxuri.tui.app import NyxuriApp, TaskScreen
+        from nyxuri.tui.widgets import StepBlock, SummaryBlock
+
+        long_url = "Fetching https://api.github.com/repos/patrickf/fzf.fish/tarball/" + "a" * 60
+
+        def work(task: TaskScreen):
+            task.post_phase("Deploying plugins (2)")
+            task.post_step_start("p:niri", "niri", tag="default")
+            task.post_step_finish("p:niri", "skip", tag="already enabled")
+            task.post_step_start("p:fish", "fish", tag="default")
+            task.post_step_line("p:fish", long_url)
+            task.post_step_line("p:fish", "[•] pinned Fisher plugin set installed")
+            task.post_step_finish("p:fish", "ok")
+            task.post_summary(True, "Installation complete", [("Configs", "2 ready", "ok")])
+            return True
+
+        async def drive():
+            app = NyxuriApp(initial_screen_factory=lambda: TaskScreen("Full install", work, hold_on_output=True))
+            async with app.run_test(size=(90, 32)) as pilot:
+                for _ in range(50):
+                    await pilot.pause(0.02)
+                    if getattr(app.screen, "finished", False):
+                        break
+                await pilot.pause(0.05)
+                log = app.screen.query_one("#task-log", VerticalScroll)
+                steps = list(app.screen.query(StepBlock))
+                summaries = list(app.screen.query(SummaryBlock))
+                self.assertEqual(log.max_scroll_x, 0)
+                self.assertEqual(len(steps), 2)
+                self.assertEqual([s.status for s in steps], ["skip", "ok"])
+                self.assertEqual(len(summaries), 1)
+                self.assertTrue(app.screen.has_summary)
+                await pilot.press("enter")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertTrue(asyncio.run(drive()))
+
+    def test_runtime_off_confirm_uses_runtime_copy_and_command_title_formatting(self):
+        from nyxuri.system import i18n
+        from nyxuri.tui import flow
+        from nyxuri.tui.backend import _format_cmd_title, _is_noisy_progress
+        from nyxuri.tui.record import Record
+
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+        self.assertEqual(_format_cmd_title(["pacman", "-S", "--needed", "--noconfirm", "fish", "fzf"]), "pacman · install fish, fzf")
+        self.assertTrue(_is_noisy_progress("[####----] 50%"))
+        self.assertFalse(_is_noisy_progress("installing fish (4.0.2-1)"))
+
+        s = flow.Session(Record(io.StringIO()))
+        seen = {}
+
+        def fake_confirm(body, choices, default=0, context=()):
+            seen["body"] = body
+            return 0
+
+        with patch("nyxuri.state.store.get_plugin", return_value={"state": "enabled"}), \
+                patch("nyxuri.deploy.engine.plan_off", return_value=["shell.sidebars"]), \
+                patch.object(s, "confirm", side_effect=fake_confirm):
+            flow._switch_off(s, "shell.sidebars")
+        self.assertIn("No local config files are removed", seen["body"][0])
 
 
 class TestBackend(unittest.TestCase):
