@@ -80,6 +80,13 @@ class TestGenDeps(unittest.TestCase):
         # 31 shell QML files import Qt5Compat.GraphicalEffects and quickshell
         # does not depend on qt6-5compat — the chroot build's namcap found it.
         self.assertIn("qt6-5compat", self.opt_names)
+        # Shell icons are Material Symbols ligatures from the system font and
+        # the theme script spawns matugen — neither is pulled by quickshell.
+        labels = dict(self.optdepends)
+        self.assertEqual(
+            labels["ttf-material-symbols-variable"], "Nyxuri Shell icon font")
+        self.assertEqual(
+            labels["matugen"], "Nyxuri Shell wallpaper color extraction")
         # key-cli is external and deprecated: it must NOT appear here.
         self.assertNotIn("key-cli", self.opt_names)
 

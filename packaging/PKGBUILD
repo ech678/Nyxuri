@@ -67,6 +67,8 @@ optdepends=(
   'python-textual: interactive TUI panel'
   'quickshell: Nyxuri Shell runtime'
   'qt6-5compat: Nyxuri Shell visual effects'
+  'ttf-material-symbols-variable: Nyxuri Shell icon font'
+  'matugen: Nyxuri Shell wallpaper color extraction'
 )
 # <<< optdepends <<<
 
