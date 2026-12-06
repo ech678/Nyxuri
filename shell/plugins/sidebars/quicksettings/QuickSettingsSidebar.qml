@@ -8,15 +8,28 @@ import "../common"
 Item {
     id: root
 
+    signal presentationClosed
+
     property var panelScreen: null
     property bool presentationAllowed: true
     readonly property bool requestedOpen: WidgetState.quickSettingsOpen
     readonly property bool onLeft: PersonalizationConfig.quickSettingsSidebarSide === "left"
 
-    readonly property alias panelPresented: shade.panelPresented
-    readonly property alias contentOperational: shade.contentOperational
-    readonly property alias blurBackgroundItem: shade.blurBackgroundItem
-    readonly property alias blurBackgroundItems: shade.blurBackgroundItems
+    // ScreenBarLayout avoidance insets
+    readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
+    readonly property real topInset: ScreenBarLayout.reservation(panelScreen, "top")
+    readonly property real bottomInset: ScreenBarLayout.reservation(panelScreen, "bottom")
+    readonly property real outerMargin: Metrics.popupMargin
+    readonly property real topClearance: outerMargin + topInset
+    readonly property real bottomClearance: outerMargin + bottomInset
+    readonly property real leftClearance: outerMargin + (root.onLeft ? railInset : 0)
+    readonly property real rightClearance: outerMargin + (root.onLeft ? 0 : railInset)
+
+    readonly property real uiScale: height > 0 ? Math.max(0.75, Math.min(1.0, height / 1300)) : 1.0
+    readonly property real configuredBaseWidth: PersonalizationConfig.sidebarWidth === 420 ? Metrics.sidebarWidthComfortable : PersonalizationConfig.sidebarWidth
+    readonly property real sidebarWidth: Math.round(Math.min(configuredBaseWidth, Math.max(0, width - leftClearance - rightClearance)))
+    readonly property real cardGap: Math.round(NexusStyle.spacing.medium * uiScale)
+    readonly property real availableTotalHeight: Math.max(0, height - topClearance - bottomClearance)
 
     readonly property string activeSubView: {
         switch (WidgetState.quickSettingsView) {
@@ -33,117 +46,231 @@ Item {
     }
     readonly property bool hasSubView: activeSubView.length > 0
 
+    // Independent floating card geometry: mediaSurface -> primarySurface -> secondarySurface
+    readonly property real mediaHeight: Math.ceil(mediaCard.implicitHeight * uiScale)
+    readonly property real primaryNaturalHeight: Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap)))
+    readonly property real mediaTopY: Math.round(root.topClearance)
+    readonly property real primaryTopY: Math.round(mediaTopY + mediaHeight + cardGap)
+    readonly property real secondaryTopY: Math.round(primaryTopY + targetPrimaryHeight + cardGap)
+    readonly property real maxSecondaryHeight: Math.max(0, (root.height - root.bottomClearance) - secondaryTopY)
+    readonly property real secondaryNaturalHeight: Math.ceil((subViewLoader.item && subViewLoader.item.desiredContentHeight > 0 ? subViewLoader.item.desiredContentHeight : 320) * uiScale)
+    readonly property real targetSecondaryHeight: Math.round(hasSubView ? Math.min(maxSecondaryHeight, Math.max(Math.min(120, maxSecondaryHeight), secondaryNaturalHeight)) : 0)
+
+    property real primaryHeight: targetPrimaryHeight
+    property real secondaryHeight: targetSecondaryHeight
+
+    Behavior on primaryHeight {
+        enabled: root.panelPresented && root.revealProgress >= 0.99
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.standardDecel
+        }
+    }
+
+    Behavior on secondaryHeight {
+        enabled: root.panelPresented && root.revealProgress >= 0.99
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.standardDecel
+        }
+    }
+
+    readonly property alias blurBackgroundItem: primarySurface.surfaceItem
+    readonly property var blurBackgroundItems: [primarySurface.surfaceItem, secondarySurface.surfaceItem, mediaSurface.surfaceItem]
+
+    property bool panelPresented: false
+    property bool contentRetained: false
+    property bool presentationOpen: false
+    property real revealProgress: 0
     readonly property bool contentReady: quickSettingsLoader.status === Loader.Ready && quickSettingsLoader.item !== null && quickSettingsLoader.item.readyForPresentation
+    readonly property bool contentOperational: panelPresented
+
+    function preparePresentation() {
+        contentRetained = true;
+        startPresentation();
+    }
+
+    function startPresentation() {
+        if (!requestedOpen || !contentReady || !presentationAllowed)
+            return;
+        panelPresented = true;
+        presentationOpen = true;
+    }
+
+    function beginClosing() {
+        mediaCard.closeOutputs();
+        presentationOpen = false;
+        if (panelPresented)
+            return;
+        if (!PersonalizationConfig.keepSidebarsLoaded)
+            contentRetained = false;
+        root.presentationClosed();
+    }
 
     function finishClosing() {
+        if (requestedOpen)
+            return;
+        revealAnimation.stop();
+        revealProgress = 0;
+        panelPresented = false;
         mediaCard.closeOutputs();
-        if (quickSettingsLoader.item) {
+        if (quickSettingsLoader.item)
             quickSettingsLoader.item.editMode = false;
-            quickSettingsLoader.item.closeMenus();
+        if (!PersonalizationConfig.keepSidebarsLoaded)
+            contentRetained = false;
+        root.presentationClosed();
+    }
+
+    function animateReveal() {
+        revealAnimation.stop();
+        const targetProgress = presentationOpen ? 1 : 0;
+        if (revealProgress === targetProgress) {
+            if (!presentationOpen) {
+                Qt.callLater(() => {
+                    if (!root.presentationOpen && root.panelPresented && root.revealProgress === 0)
+                        root.finishClosing();
+                });
+            }
+            return;
         }
-        shade.finishClosing();
+        revealAnimation.from = revealProgress;
+        revealAnimation.to = targetProgress;
+        revealAnimation.duration = Math.round((presentationOpen ? Animations.durations.expressiveFastSpatial : Animations.durations.small) * Math.abs(targetProgress - revealProgress));
+        revealAnimation.easing.bezierCurve = presentationOpen ? Animations.curves.expressiveDefaultSpatial : Animations.curves.standardAccel;
+        revealAnimation.start();
     }
 
     function containsPoint(hostX, hostY) {
-        return shade.containsPoint(hostX, hostY);
+        if (!root.panelPresented)
+            return false;
+        return mediaSurface.containsPoint(root, hostX, hostY) || primarySurface.containsPoint(root, hostX, hostY) || secondarySurface.containsPoint(root, hostX, hostY);
+    }
+
+    Component.onCompleted: {
+        if (requestedOpen)
+            preparePresentation();
     }
 
     onRequestedOpenChanged: {
-        if (!requestedOpen) {
+        if (requestedOpen) {
+            preparePresentation();
+        } else {
             mediaCard.closeOutputs();
-            if (quickSettingsLoader.item)
-                quickSettingsLoader.item.closeMenus();
+            beginClosing();
         }
     }
 
-    SidebarShadeFrame {
-        id: shade
+    onPresentationOpenChanged: animateReveal()
 
-        anchors.fill: parent
-        panelScreen: root.panelScreen
+    onPresentationAllowedChanged: {
+        if (presentationAllowed)
+            startPresentation();
+    }
+
+    onContentReadyChanged: {
+        if (contentReady)
+            startPresentation();
+    }
+
+    NumberAnimation {
+        id: revealAnimation
+
+        target: root
+        property: "revealProgress"
+        easing.type: Easing.BezierSpline
+        onFinished: {
+            if (!root.presentationOpen)
+                root.finishClosing();
+        }
+    }
+
+    readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
+
+    // 1. Detached Media Player card
+    FloatingCardSurface {
+        id: mediaSurface
+
+        active: root.panelPresented
         onLeft: root.onLeft
-        requestedOpen: root.requestedOpen
-        presentationAllowed: root.presentationAllowed
-        contentReady: root.contentReady
-        minimumContentHeight: 360
-        desiredContentHeight: {
-            const pad = NexusStyle.padding.large * 2;
-            const mediaH = mediaCard.implicitHeight;
-            const qsH = quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430;
-            const baseH = pad + mediaH + NexusStyle.spacing.medium + qsH;
-            return root.hasSubView ? Math.max(baseH, 600) : baseH;
-        }
-        onPresentationClosed: {
-            if (quickSettingsLoader.item)
-                quickSettingsLoader.item.editMode = false;
-        }
+        slideFromBelow: root.bottomInset > 0
+        revealProgress: root.revealProgress
+        uiScale: root.uiScale
+        x: root.cardX
+        y: root.mediaTopY
+        width: root.sidebarWidth
+        height: root.mediaHeight
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: NexusStyle.padding.large
-            spacing: NexusStyle.spacing.medium
-
-            // Embedded M3 Expressive MediaPlayerCard inside the unified Shade
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: mediaCard.implicitHeight
-                radius: NexusStyle.rounding.largeIncreased
-                color: Appearance.m3colors.m3surfaceContainer
-                clip: true
-
-                MediaPlayerCard {
-                    id: mediaCard
-
-                    anchors.fill: parent
-                    activeTracking: shade.contentOperational && !root.hasSubView
-                    expanded: !PersonalizationConfig.sidebarMediaCardCompact
-                }
-            }
-
-            Loader {
-                id: quickSettingsLoader
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                active: shade.contentRetained
-                asynchronous: true
-                sourceComponent: quickSettingsComponent
-            }
-        }
-
-        // In-panel sliding detail dialog (Fork & Trim from iNiR ToggleDialog / WindowDialog)
-        ShadeDialogOverlay {
-            id: detailOverlay
+        MediaPlayerCard {
+            id: mediaCard
 
             anchors.fill: parent
-            z: 50
-            show: shade.panelPresented && root.hasSubView
-            backgroundHeight: Math.max(260, Math.min(height - NexusStyle.padding.large * 2, subViewLoader.item && subViewLoader.item.desiredContentHeight > 0 ? subViewLoader.item.desiredContentHeight + NexusStyle.padding.large * 2 : 460))
-            onDismiss: WidgetState.quickSettingsView = "settings"
+            activeTracking: root.contentOperational && !root.hasSubView
+            expanded: !PersonalizationConfig.sidebarMediaCardCompact
+        }
+    }
 
-            Loader {
-                id: subViewLoader
+    // 2. Detached Primary Quick Settings card
+    FloatingCardSurface {
+        id: primarySurface
 
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                active: shade.contentRetained && (root.hasSubView || detailOverlay.visible)
-                sourceComponent: {
-                    switch (root.activeSubView) {
-                    case "network":
-                        return subNetworkComponent;
-                    case "bluetooth":
-                        return subBluetoothComponent;
-                    case "idle":
-                        return subIdleComponent;
-                    case "audio":
-                        return subAudioComponent;
-                    case "microphone":
-                        return subMicrophoneComponent;
-                    case "night":
-                        return subNightComponent;
-                    default:
-                        return null;
-                    }
+        active: root.panelPresented
+        onLeft: root.onLeft
+        slideFromBelow: root.bottomInset > 0
+        revealProgress: root.revealProgress
+        uiScale: root.uiScale
+        x: root.cardX
+        y: root.primaryTopY
+        width: root.sidebarWidth
+        height: root.primaryHeight
+
+        Loader {
+            id: quickSettingsLoader
+
+            anchors.fill: parent
+            active: root.contentRetained
+            asynchronous: true
+            sourceComponent: quickSettingsComponent
+        }
+    }
+
+    // 3. Detached Subview card (opened separately below primarySurface)
+    FloatingCardSurface {
+        id: secondarySurface
+
+        active: root.panelPresented && root.hasSubView && root.secondaryHeight > 0
+        onLeft: root.onLeft
+        slideFromBelow: root.bottomInset > 0
+        revealProgress: root.revealProgress
+        uiScale: root.uiScale
+        x: root.cardX
+        y: root.secondaryTopY
+        width: root.sidebarWidth
+        height: root.secondaryHeight
+
+        Loader {
+            id: subViewLoader
+
+            anchors.fill: parent
+            active: root.contentRetained && root.hasSubView
+            sourceComponent: {
+                switch (root.activeSubView) {
+                case "network":
+                    return subNetworkComponent;
+                case "bluetooth":
+                    return subBluetoothComponent;
+                case "idle":
+                    return subIdleComponent;
+                case "audio":
+                    return subAudioComponent;
+                case "microphone":
+                    return subMicrophoneComponent;
+                case "night":
+                    return subNightComponent;
+                default:
+                    return null;
                 }
             }
         }
@@ -154,53 +281,49 @@ Item {
 
         QuickSettings {
             screen: root.panelScreen
-            foreground: shade.contentOperational && !root.hasSubView
+            foreground: root.contentOperational && !root.hasSubView
         }
     }
 
     Component {
         id: subNetworkComponent
-
         NetworkContent {
-            foreground: shade.contentOperational && root.activeSubView === "network"
+            outerPadding: NexusStyle.padding.large
         }
     }
 
     Component {
         id: subBluetoothComponent
-
         BluetoothContent {
-            foreground: shade.contentOperational && root.activeSubView === "bluetooth"
+            outerPadding: NexusStyle.padding.large
         }
     }
 
     Component {
         id: subIdleComponent
-
         IdleContent {
-            foreground: shade.contentOperational && root.activeSubView === "idle"
+            outerPadding: NexusStyle.padding.large
         }
     }
 
     Component {
         id: subAudioComponent
-
         AudioContent {
-            foreground: shade.contentOperational && root.activeSubView === "audio"
+            outerPadding: NexusStyle.padding.large
         }
     }
 
     Component {
         id: subMicrophoneComponent
-
         MicrophoneContent {
-            foreground: shade.contentOperational && root.activeSubView === "microphone"
+            outerPadding: NexusStyle.padding.large
         }
     }
 
     Component {
         id: subNightComponent
-
-        NightModeContent {}
+        NightModeContent {
+            outerPadding: NexusStyle.padding.large
+        }
     }
 }

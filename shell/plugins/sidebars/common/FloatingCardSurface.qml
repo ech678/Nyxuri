@@ -1,0 +1,66 @@
+import QtQuick
+import qs.commons
+import qs.services
+import qs.ui
+
+// Shared independent floating surface card used by detached multi-card sidebars.
+// Visual language is the pre-shade-refresh detached card look: colLayer0Base fill,
+// colLayer0Border hairline, extraLarge radius and a short vertical rise on reveal.
+Item {
+    id: root
+
+    property bool active: true
+    property bool onLeft: true
+    property bool slideFromBelow: false
+    property real revealProgress: 1
+    property real uiScale: 1
+    property real cardRadius: NexusStyle.rounding.extraLarge
+    property color surfaceColor: Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
+
+    default property alias content: contentSlot.data
+    readonly property alias surfaceItem: surface
+
+    readonly property real animOpacity: Math.max(0, Math.min(1, root.revealProgress))
+    readonly property real animScale: 0.975 + 0.025 * animOpacity
+    readonly property real animTranslateY: (1 - animOpacity) * (root.slideFromBelow ? 10 : -10)
+
+    function containsPoint(hostItem, hostX, hostY) {
+        if (!surface.visible || surface.width <= 0 || surface.height <= 0)
+            return false;
+        const pt = surface.mapFromItem(hostItem, hostX, hostY);
+        return pt.x >= 0 && pt.x < surface.width && pt.y >= 0 && pt.y < surface.height;
+    }
+
+    visible: root.active && root.height > 0
+
+    StyledRectangularShadow {
+        target: surface
+        opacity: surface.opacity
+    }
+
+    Rectangle {
+        id: surface
+
+        anchors.fill: parent
+        radius: root.cardRadius
+        color: root.surfaceColor
+        border.width: 1
+        border.color: Appearance.colors.colLayer0Border
+        clip: true
+        opacity: root.animOpacity
+        scale: root.animScale
+        transformOrigin: root.onLeft ? Item.TopLeft : Item.TopRight
+        transform: Translate {
+            y: root.animTranslateY
+        }
+
+        Item {
+            id: contentSlot
+
+            width: parent.width / root.uiScale
+            height: parent.height / root.uiScale
+            scale: root.uiScale
+            transformOrigin: Item.TopLeft
+        }
+    }
+}

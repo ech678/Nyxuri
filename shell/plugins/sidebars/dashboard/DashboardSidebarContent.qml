@@ -20,7 +20,7 @@ Item {
     readonly property bool readyForPresentation: isInfoView ? (profileLoader.active && profileLoader.status === Loader.Ready && profileLoader.item !== null) : (weatherLoader.active && weatherLoader.status === Loader.Ready && weatherLoader.item !== null)
     readonly property int instantiatedViewCount: (profileLoader.item ? 1 : 0) + (weatherLoader.item ? 1 : 0)
     readonly property var weatherView: weatherLoader.item
-    readonly property real desiredPrimaryHeight: Math.round(52 + NexusStyle.spacing.medium + (isInfoView ? (profileLoader.item ? profileLoader.item.implicitHeight : 200) : 620))
+    readonly property real desiredPrimaryHeight: Math.ceil(52 + NexusStyle.spacing.medium + (isInfoView ? (profileLoader.item ? profileLoader.item.implicitHeight : 200) : 620))
 
     onForegroundChanged: {
         const activeInfo = root.foreground && root.isInfoView;

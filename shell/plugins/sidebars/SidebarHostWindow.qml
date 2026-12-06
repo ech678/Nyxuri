@@ -130,10 +130,22 @@ PanelWindow {
         item: (root.anySidebarOpen && !CompositorDriver.inOverview) ? interactionRegion : null
 
         Region {
-            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItem : null
+            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[0] : null
         }
         Region {
-            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItem : null
+            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[1] : null
+        }
+        Region {
+            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[2] : null
+        }
+        Region {
+            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[0] : null
+        }
+        Region {
+            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[1] : null
+        }
+        Region {
+            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[2] : null
         }
 
         HotCornerExclusionRegion {
@@ -227,7 +239,7 @@ PanelWindow {
     CompositorBlurRegion {
         targetWindow: root
         backgroundItem: dashboardSidebar.blurBackgroundItem
-        additionalBackgroundItems: [quickSettingsSidebar.blurBackgroundItem]
+        additionalBackgroundItems: dashboardSidebar.blurBackgroundItems.concat(quickSettingsSidebar.blurBackgroundItems)
         blurEnabled: PersonalizationConfig.sidebarBlurEnabled
     }
 

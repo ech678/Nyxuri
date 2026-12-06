@@ -57,8 +57,6 @@ Rectangle {
                 iconSize: NexusStyle.icon.medium
                 iconColor: Appearance.m3colors.m3onSurface
                 accessibleName: I18n.tr("Back to Quick Settings")
-                hoverStateLayerColor: Appearance.m3colors.m3onSurface
-                pressedStateLayerColor: Appearance.m3colors.m3onSurface
                 onClicked: root.backAction()
             }
 

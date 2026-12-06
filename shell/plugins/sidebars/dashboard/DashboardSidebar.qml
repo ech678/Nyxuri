@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import "../../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons
 import qs.services
@@ -17,84 +16,254 @@ Item {
     property var panelScreen: null
     property bool presentationAllowed: true
     property var weatherSourceOverride: null
+    property bool keepLoaded: PersonalizationConfig.keepSidebarsLoaded
 
     readonly property bool requestedOpen: WidgetState.dashboardSidebarOpen
     readonly property bool onLeft: PersonalizationConfig.dashboardSidebarSide === "left"
     readonly property string activeView: WidgetState.dashboardSidebarView
     readonly property bool isInfoView: activeView !== "weather"
 
-    readonly property alias panelPresented: shade.panelPresented
-    readonly property alias contentOperational: shade.contentOperational
-    readonly property alias blurBackgroundItem: shade.blurBackgroundItem
-    readonly property alias blurBackgroundItems: shade.blurBackgroundItems
+    // ScreenBarLayout avoidance insets
+    readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
+    readonly property real topInset: ScreenBarLayout.reservation(panelScreen, "top")
+    readonly property real bottomInset: ScreenBarLayout.reservation(panelScreen, "bottom")
+    readonly property real outerMargin: Metrics.popupMargin
+    readonly property real topClearance: outerMargin + topInset
+    readonly property real bottomClearance: outerMargin + bottomInset
+    readonly property real leftClearance: outerMargin + (root.onLeft ? railInset : 0)
+    readonly property real rightClearance: outerMargin + (root.onLeft ? 0 : railInset)
+
+    readonly property real uiScale: height > 0 ? Math.max(0.75, Math.min(1.0, height / 1300)) : 1.0
+    readonly property real configuredBaseWidth: PersonalizationConfig.sidebarWidth === 420 ? Metrics.sidebarWidthComfortable : PersonalizationConfig.sidebarWidth
+    readonly property real sidebarWidth: Math.round(Math.min(configuredBaseWidth, Math.max(0, width - leftClearance - rightClearance)))
+    readonly property real cardGap: Math.round(NexusStyle.spacing.medium * uiScale)
+    readonly property real availableTotalHeight: Math.max(0, height - topClearance - bottomClearance)
+
+    // Independent floating card geometry: primarySurface -> notificationSurface -> drawerSurface
+    readonly property real cardPad: Math.round(NexusStyle.padding.large * uiScale)
+    readonly property real targetDrawerHeight: isInfoView ? Math.ceil((infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
+    readonly property bool notificationsCollapsed: NotificationService.list.length === 0 && PersonalizationConfig.collapseEmptyNotifications
+    readonly property real minNotificationHeight: isInfoView ? (notificationsCollapsed ? Math.ceil(notificationList.implicitHeight * uiScale + cardPad * 2) : Math.ceil(160 * uiScale)) : 0
+    readonly property real primaryNaturalHeight: Math.ceil((sidebarContentLoader.item ? sidebarContentLoader.item.desiredPrimaryHeight : (isInfoView ? 300 : 620)) * uiScale + cardPad * 2)
+    readonly property real maxPrimaryHeight: isInfoView ? Math.max(0, availableTotalHeight - targetDrawerHeight - minNotificationHeight - cardGap * 2) : availableTotalHeight
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, maxPrimaryHeight))
+    readonly property real drawerTopY: Math.round(Math.max(root.topClearance, root.height - root.bottomClearance - targetDrawerHeight))
+    readonly property real notificationTopY: Math.round(root.topClearance + targetPrimaryHeight + cardGap)
+    readonly property real maxNotificationHeight: isInfoView ? Math.max(0, drawerTopY - cardGap - notificationTopY) : 0
+    readonly property real naturalNotificationHeight: Math.ceil(notificationList.desiredContentHeight * uiScale + cardPad * 2)
+    readonly property real targetNotificationHeight: isInfoView ? Math.round(Math.min(maxNotificationHeight, Math.max(Math.min(minNotificationHeight, maxNotificationHeight), naturalNotificationHeight))) : 0
+
+    property real primaryHeight: targetPrimaryHeight
+    property real notificationHeight: targetNotificationHeight
+    property real drawerHeight: targetDrawerHeight
+
+    Behavior on primaryHeight {
+        enabled: root.panelPresented && root.revealProgress >= 0.99
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.standardDecel
+        }
+    }
+
+    Behavior on notificationHeight {
+        enabled: root.panelPresented && root.revealProgress >= 0.99
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.standardDecel
+        }
+    }
+
+    Behavior on drawerHeight {
+        enabled: root.panelPresented && root.revealProgress >= 0.99
+        NumberAnimation {
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.standardDecel
+        }
+    }
+
+    readonly property alias blurBackgroundItem: primarySurface.surfaceItem
+    readonly property var blurBackgroundItems: [primarySurface.surfaceItem, notificationSurface.surfaceItem, drawerSurface.surfaceItem]
+
+    property bool panelPresented: false
+    property bool contentRetained: false
+    property bool presentationOpen: false
+    property real revealProgress: 0
+    readonly property bool contentReady: sidebarContentLoader.status === Loader.Ready && sidebarContentLoader.item !== null && sidebarContentLoader.item.readyForPresentation
+    readonly property bool contentOperational: panelPresented
     readonly property int instantiatedViewCount: sidebarContentLoader.item ? sidebarContentLoader.item.instantiatedViewCount : 0
     readonly property var weatherView: sidebarContentLoader.item ? sidebarContentLoader.item.weatherView : null
-    readonly property bool contentReady: sidebarContentLoader.status === Loader.Ready && sidebarContentLoader.item !== null && sidebarContentLoader.item.readyForPresentation
+
+    function preparePresentation() {
+        contentRetained = true;
+        startPresentation();
+    }
+
+    function startPresentation() {
+        if (!requestedOpen || !contentReady || !presentationAllowed)
+            return;
+        panelPresented = true;
+        presentationOpen = true;
+    }
+
+    function beginClosing() {
+        presentationOpen = false;
+        if (panelPresented)
+            return;
+        if (!keepLoaded)
+            contentRetained = false;
+        root.presentationClosed();
+    }
 
     function finishClosing() {
-        shade.finishClosing();
+        if (requestedOpen)
+            return;
+        revealAnimation.stop();
+        revealProgress = 0;
+        panelPresented = false;
+        if (!root.keepLoaded)
+            contentRetained = false;
+        root.presentationClosed();
+    }
+
+    function animateReveal() {
+        revealAnimation.stop();
+        const targetProgress = presentationOpen ? 1 : 0;
+        if (revealProgress === targetProgress) {
+            if (!presentationOpen) {
+                Qt.callLater(() => {
+                    if (!root.presentationOpen && root.panelPresented && root.revealProgress === 0)
+                        root.finishClosing();
+                });
+            }
+            return;
+        }
+        revealAnimation.from = revealProgress;
+        revealAnimation.to = targetProgress;
+        revealAnimation.duration = Math.round((presentationOpen ? Animations.durations.expressiveFastSpatial : Animations.durations.small) * Math.abs(targetProgress - revealProgress));
+        revealAnimation.easing.bezierCurve = presentationOpen ? Animations.curves.expressiveDefaultSpatial : Animations.curves.standardAccel;
+        revealAnimation.start();
     }
 
     function containsPoint(hostX, hostY) {
-        return shade.containsPoint(hostX, hostY);
+        if (!root.panelPresented)
+            return false;
+        return primarySurface.containsPoint(root, hostX, hostY) || notificationSurface.containsPoint(root, hostX, hostY) || drawerSurface.containsPoint(root, hostX, hostY);
     }
 
-    SidebarShadeFrame {
-        id: shade
+    Component.onCompleted: {
+        if (requestedOpen)
+            preparePresentation();
+    }
 
-        anchors.fill: parent
-        panelScreen: root.panelScreen
-        onLeft: root.onLeft
-        requestedOpen: root.requestedOpen
-        presentationAllowed: root.presentationAllowed
-        contentReady: root.contentReady
-        minimumContentHeight: 320
-        desiredContentHeight: {
-            const pad = NexusStyle.padding.large * 2;
-            const primaryH = sidebarContentLoader.item ? sidebarContentLoader.item.desiredPrimaryHeight : (root.isInfoView ? 280 : 640);
-            if (!root.isInfoView)
-                return pad + primaryH;
-            const notifH = notificationList.desiredContentHeight;
-            const drawerH = infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64;
-            return pad + primaryH + NexusStyle.spacing.medium + notifH + NexusStyle.spacing.medium + drawerH;
+    onRequestedOpenChanged: {
+        if (requestedOpen)
+            preparePresentation();
+        else
+            beginClosing();
+    }
+
+    onPresentationOpenChanged: animateReveal()
+
+    onPresentationAllowedChanged: {
+        if (presentationAllowed)
+            startPresentation();
+    }
+
+    onContentReadyChanged: {
+        if (contentReady)
+            startPresentation();
+    }
+
+    onKeepLoadedChanged: {
+        if (!root.keepLoaded && !requestedOpen && !root.panelPresented)
+            root.contentRetained = false;
+    }
+
+    NumberAnimation {
+        id: revealAnimation
+
+        target: root
+        property: "revealProgress"
+        easing.type: Easing.BezierSpline
+        onFinished: {
+            if (!root.presentationOpen)
+                root.finishClosing();
         }
-        onPresentationClosed: root.presentationClosed()
+    }
 
-        ColumnLayout {
+    readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
+
+    // 1. Detached Primary card (Tabs + ProfileHeaderCard / WeatherView)
+    FloatingCardSurface {
+        id: primarySurface
+
+        active: root.panelPresented
+        onLeft: root.onLeft
+        slideFromBelow: root.bottomInset > 0
+        revealProgress: root.revealProgress
+        uiScale: root.uiScale
+        x: root.cardX
+        y: root.topClearance
+        width: root.sidebarWidth
+        height: root.primaryHeight
+
+        Loader {
+            id: sidebarContentLoader
+
             anchors.fill: parent
             anchors.margins: NexusStyle.padding.large
-            spacing: NexusStyle.spacing.medium
+            active: root.contentRetained
+            asynchronous: true
+            sourceComponent: dashboardSidebarContentComponent
+        }
+    }
 
-            Loader {
-                id: sidebarContentLoader
+    // 2. Detached Notifications card
+    FloatingCardSurface {
+        id: notificationSurface
 
-                Layout.fillWidth: true
-                Layout.fillHeight: !root.isInfoView
-                Layout.preferredHeight: root.isInfoView ? (item ? item.desiredPrimaryHeight : 280) : -1
-                active: shade.contentRetained
-                asynchronous: true
-                sourceComponent: dashboardSidebarContentComponent
-            }
+        active: root.panelPresented && root.isInfoView && root.notificationHeight > 0
+        onLeft: root.onLeft
+        slideFromBelow: root.bottomInset > 0
+        revealProgress: root.revealProgress
+        uiScale: root.uiScale
+        x: root.cardX
+        y: root.notificationTopY
+        width: root.sidebarWidth
+        height: root.notificationHeight
 
-            NotificationList {
-                id: notificationList
+        NotificationList {
+            id: notificationList
 
-                visible: root.isInfoView
-                Layout.fillWidth: true
-                Layout.fillHeight: !collapsed
-                Layout.minimumHeight: collapsed ? implicitHeight : 140
-                Layout.preferredHeight: collapsed ? implicitHeight : desiredContentHeight
-                collapsed: NotificationService.list.length === 0 && PersonalizationConfig.collapseEmptyNotifications
-            }
+            anchors.fill: parent
+            anchors.margins: NexusStyle.padding.large
+            collapsed: root.notificationsCollapsed
+        }
+    }
 
-            InfoToolDrawer {
-                id: infoDrawer
+    // 3. Detached Info Tool Drawer card
+    FloatingCardSurface {
+        id: drawerSurface
 
-                visible: root.isInfoView
-                Layout.fillWidth: true
-                Layout.preferredHeight: implicitHeight
-                active: shade.contentOperational && root.isInfoView
-            }
+        active: root.panelPresented && root.isInfoView && root.drawerHeight > 0
+        onLeft: root.onLeft
+        slideFromBelow: root.bottomInset > 0
+        revealProgress: root.revealProgress
+        uiScale: root.uiScale
+        x: root.cardX
+        y: root.drawerTopY
+        width: root.sidebarWidth
+        height: root.drawerHeight
+
+        InfoToolDrawer {
+            id: infoDrawer
+
+            anchors.fill: parent
+            anchors.margins: NexusStyle.padding.large
+            active: root.contentOperational && root.isInfoView
         }
     }
 
@@ -151,8 +320,8 @@ Item {
                     bannerColorPickerLoader.item.showFor("banner", "");
             }
             weatherSourceOverride: root.weatherSourceOverride
-            foreground: shade.contentOperational
-            presentationActive: shade.contentOperational
+            foreground: root.contentOperational
+            presentationActive: root.contentOperational
         }
     }
 }

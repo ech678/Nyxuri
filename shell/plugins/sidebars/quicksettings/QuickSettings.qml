@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.services
 import qs.ui
+import qs.commons.i18n
 import "../common"
 
 Item {
@@ -17,11 +18,8 @@ Item {
 
     readonly property bool readyForPresentation: true
     readonly property bool capturesWheel: quickPanel.capturesWheel
-    readonly property real desiredHeight: Math.round(header.implicitHeight + NexusStyle.spacing.medium + sliders.implicitHeight + NexusStyle.spacing.medium + quickPanel.implicitHeight)
-
-    function closeMenus() {
-        header.closeMenus();
-    }
+    readonly property real outerPadding: NexusStyle.padding.large
+    readonly property real desiredHeight: Math.ceil(outerPadding * 2 + headerRow.implicitHeight + NexusStyle.spacing.medium + sliders.implicitHeight + NexusStyle.spacing.medium + quickPanel.implicitHeight)
 
     function capturesWheelAt(x, y) {
         const pt = quickPanel.mapFromItem(root, x, y);
@@ -34,6 +32,7 @@ Item {
         id: sidebarScroll
 
         anchors.fill: parent
+        anchors.margins: root.outerPadding
         contentWidth: width
         contentHeight: contentColumn.implicitHeight + sidebarScroll.contentTopInset
 
@@ -44,19 +43,106 @@ Item {
             width: parent.width
             spacing: NexusStyle.spacing.medium
 
-            QuickSettingsHeader {
-                id: header
+            // Compact control-center action strip (no personal profile card)
+            RowLayout {
+                id: headerRow
 
                 Layout.fillWidth: true
                 Layout.topMargin: sidebarScroll.gapFor(0, 1)
-                panelScreen: root.screen
-                editMode: root.editMode
-                onEditModeRequested: root.editMode = !root.editMode
-                onSettingsRequested: {
-                    WidgetState.closeAllPopups();
-                    ActionGateway.requestSettingsOpen();
+                spacing: NexusStyle.spacing.small
+
+                MaterialSymbol {
+                    text: "tune"
+                    iconSize: NexusStyle.icon.medium
+                    color: Appearance.m3colors.m3primary
                 }
-                onPowerRequested: ActionGateway.requestSessionOpen(root.screen)
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: I18n.tr("Quick Settings")
+                    font.pixelSize: NexusStyle.font.titleSmall
+                    font.weight: NexusStyle.font.titleWeight
+                    color: Appearance.m3colors.m3onSurface
+                    elide: Text.ElideRight
+                }
+
+                Rectangle {
+                    visible: Battery.available
+                    implicitWidth: batRow.implicitWidth + NexusStyle.padding.small * 2
+                    implicitHeight: 28
+                    radius: NexusStyle.rounding.full
+                    color: Battery.isCharging ? Appearance.m3colors.m3primaryContainer : Appearance.m3colors.m3surfaceContainerHigh
+
+                    RowLayout {
+                        id: batRow
+
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        MaterialSymbol {
+                            text: Battery.isCharging ? "battery_charging_full" : "battery_std"
+                            iconSize: 15
+                            color: Battery.isCharging ? Appearance.m3colors.m3onPrimaryContainer : Appearance.m3colors.m3onSurfaceVariant
+                        }
+
+                        StyledText {
+                            text: Math.round(Battery.percentage) + "%"
+                            font.pixelSize: NexusStyle.font.labelMedium
+                            font.weight: NexusStyle.font.labelMediumWeight
+                            color: Battery.isCharging ? Appearance.m3colors.m3onPrimaryContainer : Appearance.m3colors.m3onSurfaceVariant
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: [
+                        {
+                            id: "edit",
+                            icon: "edit",
+                            tip: root.editMode ? I18n.tr("Done") : I18n.tr("Edit tiles"),
+                            active: root.editMode
+                        },
+                        {
+                            id: "settings",
+                            icon: "settings",
+                            tip: I18n.tr("Settings"),
+                            active: false
+                        },
+                        {
+                            id: "power",
+                            icon: "power_settings_new",
+                            tip: I18n.tr("Power"),
+                            active: false
+                        }
+                    ]
+
+                    delegate: IconButton {
+                        id: actionBtn
+
+                        required property var modelData
+
+                        controlSize: 34
+                        iconName: actionBtn.modelData.icon
+                        selectedIconName: "check"
+                        iconSize: NexusStyle.icon.small
+                        selected: actionBtn.modelData.active
+                        tooltipText: actionBtn.modelData.tip
+                        onClicked: {
+                            switch (actionBtn.modelData.id) {
+                            case "edit":
+                                root.editMode = !root.editMode;
+                                break;
+                            case "settings":
+                                WidgetState.closeAllPopups();
+                                ActionGateway.requestSettingsOpen();
+                                break;
+                            case "power":
+                                ActionGateway.requestSessionOpen(root.screen);
+                                break;
+                            }
+                        }
+                    }
+                }
             }
 
             QuickSliders {

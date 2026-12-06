@@ -154,6 +154,8 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "  readonly property QtObject colors: QtObject {\n"
         "    readonly property color colScrim: '#80000000'\n"
         "    readonly property color colOnSurface: '#dee3e6'\n"
+        "    readonly property color colLayer0Base: '#1b2023'\n"
+        "    readonly property color colLayer0Border: '#3a4246'\n"
         "  }\n"
         "  function applyAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }\n"
         "}\n",
@@ -175,11 +177,32 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "module qs.ui\n"
         "StateLayer 1.0 StateLayer.qml\n"
         "MaterialSymbol 1.0 MaterialSymbol.qml\n"
-        "PopupToolTip 1.0 PopupToolTip.qml\n",
+        "PopupToolTip 1.0 PopupToolTip.qml\n"
+        "StyledRectangularShadow 1.0 StyledRectangularShadow.qml\n",
         encoding="utf-8",
     )
     for name in ("StateLayer.qml", "MaterialSymbol.qml"):
         (ui / name).write_text((SHELL / "ui" / name).read_text(encoding="utf-8"), encoding="utf-8")
+    (ui / "StyledRectangularShadow.qml").write_text(
+        "import QtQuick\nItem { property var target; visible: false }\n",
+        encoding="utf-8",
+    )
+    services = imports / "qs" / "services"
+    services.mkdir(parents=True)
+    (services / "qmldir").write_text(
+        "module qs.services\n"
+        "singleton BlurService 1.0 BlurService.qml\n"
+        "singleton PersonalizationConfig 1.0 PersonalizationConfig.qml\n",
+        encoding="utf-8",
+    )
+    (services / "BlurService.qml").write_text(
+        "pragma Singleton\nimport QtQuick\nQtObject { function opaqueBackgroundColor(c) { return c; } }\n",
+        encoding="utf-8",
+    )
+    (services / "PersonalizationConfig.qml").write_text(
+        "pragma Singleton\nimport QtQuick\nQtObject { property real sidebarOpacity: 1.0; property real shellBackgroundOpacity: 1.0 }\n",
+        encoding="utf-8",
+    )
     (ui / "PopupToolTip.qml").write_text(
         "import QtQuick\nItem {\n"
         "  property string text: ''\n"
@@ -217,20 +240,26 @@ class TestSidebarsRefresh(unittest.TestCase):
         self.assertFalse((SHELL / "ui" / "SidebarFlickable.qml").exists())
         self.assertTrue((COMMON / "WidgetPanel.qml").is_file())
         self.assertTrue((COMMON / "SidebarFlickable.qml").is_file())
-        self.assertTrue((COMMON / "SidebarShadeFrame.qml").is_file())
-        self.assertTrue((COMMON / "ShadeDialogOverlay.qml").is_file())
+        self.assertTrue((COMMON / "FloatingCardSurface.qml").is_file())
+        self.assertFalse((COMMON / "SidebarShadeFrame.qml").exists())
+        self.assertFalse((COMMON / "ShadeDialogOverlay.qml").exists())
+        self.assertFalse((QUICKSETTINGS / "QuickSettingsHeader.qml").exists())
         self.assertFalse((QUICKSETTINGS / "SettingsContent.qml").exists())
         self.assertFalse((QUICKSETTINGS / "QuickSettingsSurface.qml").exists())
 
-    def test_unified_shade_replaces_detached_three_card_stacks(self):
+    def test_detached_multi_card_layout_and_blur_regions(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
         db_sidebar = (DASHBOARD / "DashboardSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("SidebarShadeFrame {", qs_sidebar)
-        self.assertIn("ShadeDialogOverlay {", qs_sidebar)
-        self.assertNotIn("secondarySurface", qs_sidebar)
-        self.assertIn("SidebarShadeFrame {", db_sidebar)
-        self.assertNotIn("notificationSurface", db_sidebar)
-        self.assertNotIn("drawerSurface", db_sidebar)
+        host_win = (SIDEBARS / "SidebarHostWindow.qml").read_text(encoding="utf-8")
+        self.assertIn("FloatingCardSurface {", qs_sidebar)
+        self.assertIn("id: mediaSurface", qs_sidebar)
+        self.assertIn("id: primarySurface", qs_sidebar)
+        self.assertIn("id: secondarySurface", qs_sidebar)
+        self.assertIn("FloatingCardSurface {", db_sidebar)
+        self.assertIn("id: primarySurface", db_sidebar)
+        self.assertIn("id: notificationSurface", db_sidebar)
+        self.assertIn("id: drawerSurface", db_sidebar)
+        self.assertIn("dashboardSidebar.blurBackgroundItems.concat(quickSettingsSidebar.blurBackgroundItems)", host_win)
 
     def test_quick_toggle_config_behavior(self):
         cfg = QUICKSETTINGS / "QuickToggleConfig.qml"
@@ -277,6 +306,9 @@ console.log(JSON.stringify({{norm, afterAdd, afterResize, afterMove, afterRemove
         if not QML_RUNNER.exists():
             self.skipTest("qml runtime not available")
 
+        # Exit codes double as the assertion channel: console.log output is
+        # routed to the system journal on some hosts, so only the process
+        # status is portable.
         probe = """import QtQuick
 Item {
     width: 460
@@ -296,10 +328,12 @@ Item {
         cellSize: 2
     }
 
-    ShadeDialogOverlay {
-        id: overlay
-        anchors.fill: parent
-        show: true
+    FloatingCardSurface {
+        id: cardSurface
+        width: 400
+        height: 160
+        active: true
+        revealProgress: 1
         Item { implicitHeight: 120 }
     }
 
@@ -307,9 +341,11 @@ Item {
         const offRadius = pillBtn.radius;
         pillBtn.toggled = true;
         const onRadius = pillBtn.radius;
-        console.log("TILE_MORPH=" + offRadius + "->" + onRadius);
-        console.log("OVERLAY_VISIBLE=" + overlay.visible);
-        Qt.quit();
+        if (offRadius !== 28 || onRadius !== 16) {
+            Qt.exit(10);
+            return;
+        }
+        Qt.exit(cardSurface.visible ? 0 : 11);
     }
 }
 """
@@ -317,7 +353,7 @@ Item {
             tmp = Path(tmpdir)
             imports = _setup_mock_qs_tree(tmp)
             os.symlink(QUICKSETTINGS / "QuickToggleButton.qml", tmp / "QuickToggleButton.qml")
-            os.symlink(COMMON / "ShadeDialogOverlay.qml", tmp / "ShadeDialogOverlay.qml")
+            os.symlink(COMMON / "FloatingCardSurface.qml", tmp / "FloatingCardSurface.qml")
             script = tmp / "probe.qml"
             script.write_text(probe, encoding="utf-8")
             result = subprocess.run(
@@ -335,9 +371,53 @@ Item {
                 },
             )
         output = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 0, output)
-        self.assertIn("TILE_MORPH=28->16", output)
-        self.assertIn("OVERLAY_VISIBLE=true", output)
+        self.assertEqual(result.returncode, 0, f"probe exit {result.returncode}: {output}")
+
+    def test_card_surface_restores_pre_refresh_visuals(self):
+        card = (COMMON / "FloatingCardSurface.qml").read_text(encoding="utf-8")
+        self.assertIn("NexusStyle.rounding.extraLarge", card)
+        self.assertIn("Appearance.colors.colLayer0Base", card)
+        self.assertIn("Appearance.colors.colLayer0Border", card)
+        self.assertIn("slideFromBelow", card)
+
+        qs = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
+        self.assertNotIn("visible: btnArea.containsMouse", qs)
+        self.assertIn("tooltipText: actionBtn.modelData.tip", qs)
+
+        qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
+        self.assertIn("outerPadding: NexusStyle.padding.large", qs_sidebar)
+
+    def test_widget_panel_back_button_keeps_alpha_state_layer(self):
+        # IconButton bakes state-layer opacity to 1 and expects pre-alpha'd
+        # colors; an opaque onSurface override paints a solid light disc on
+        # hover. The default applyAlpha(iconColor, 0.08/0.12) is the contract.
+        panel = (COMMON / "WidgetPanel.qml").read_text(encoding="utf-8")
+        self.assertNotIn("hoverStateLayerColor: Appearance.m3colors", panel)
+        self.assertNotIn("pressedStateLayerColor: Appearance.m3colors", panel)
+
+    def test_natural_heights_never_underflow_content(self):
+        # Natural sidebar heights are fractional (pulled from implicit heights);
+        # rounding them down leaves a sub-pixel overflow that summons the
+        # AsNeeded scrollbar even when everything visibly fits. They must ceil,
+        # and the shared flickable must ignore sub-pixel overflow entirely.
+        qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
+        self.assertIn("Math.ceil(mediaCard.implicitHeight * uiScale)", qs_sidebar)
+        self.assertIn("Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)", qs_sidebar)
+        self.assertIn("Math.ceil((subViewLoader.item", qs_sidebar)
+
+        db_sidebar = (DASHBOARD / "DashboardSidebar.qml").read_text(encoding="utf-8")
+        self.assertIn("Math.ceil((infoDrawer.implicitHeight", db_sidebar)
+        self.assertIn("Math.ceil((sidebarContentLoader.item", db_sidebar)
+        self.assertIn("Math.ceil(notificationList.desiredContentHeight * uiScale + cardPad * 2)", db_sidebar)
+
+        qs = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
+        self.assertIn("Math.ceil(outerPadding * 2", qs)
+
+        db_content = (DASHBOARD / "DashboardSidebarContent.qml").read_text(encoding="utf-8")
+        self.assertIn("Math.ceil(52 + NexusStyle.spacing.medium", db_content)
+
+        flickable = (SHELL / "ui" / "StyledFlickable.qml").read_text(encoding="utf-8")
+        self.assertIn("contentHeight > height + 0.5", flickable)
 
 
 if __name__ == "__main__":
