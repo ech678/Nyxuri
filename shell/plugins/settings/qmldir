@@ -1,3 +1,2 @@
 singleton SettingsBackend 1.0 SettingsBackend.qml
 singleton ShellControlService 1.0 ShellControlService.qml
-ShortcutKeycap 1.0 ShortcutKeycap.qml
