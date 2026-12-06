@@ -1,37 +1,37 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
 
-Button {
+RippleButton {
     id: root
 
     property string buttonIcon: ""
     property string buttonText: ""
-    property bool toggled: false
-    readonly property real baseWidth: contentItem.implicitWidth + 46
-    readonly property real targetRadius: down ? Appearance.rounding.small : height / 2
-    readonly property bool tabbedTo: activeFocus && (focusReason === Qt.TabFocusReason || focusReason
-                                                     === Qt.BacktabFocusReason)
+
+    readonly property real baseWidth: contentRow.implicitWidth + NexusStyle.padding.large * 2
+    readonly property color fgColor: root.toggled ? Appearance.m3colors.m3onPrimary : Appearance.m3colors.m3onSurface
 
     implicitHeight: 36
     implicitWidth: down ? baseWidth + 6 : baseWidth
-    leftInset: 0
-    rightInset: 0
-    topInset: 0
-    bottomInset: 0
     padding: 0
-    hoverEnabled: true
-    focusPolicy: Qt.StrongFocus
-    Material.elevation: 0
+    buttonRadius: NexusStyle.rounding.full
+    buttonRadiusPressed: NexusStyle.rounding.small
+    containerColor: Appearance.m3colors.m3surfaceContainerHigh
+    colBackgroundToggled: Appearance.m3colors.m3primary
+    colBackgroundToggledHover: Appearance.m3colors.m3primary
+    rippleColor: fgColor
+    hoverStateLayerColor: fgColor
+    focusStateLayerColor: fgColor
+    pressedStateLayerColor: fgColor
+    Accessible.name: root.buttonText.length > 0 ? root.buttonText : root.buttonIcon
 
     Behavior on implicitWidth {
+        enabled: Appearance.animationsEnabled
         NumberAnimation {
-            duration: Appearance.animation.clickBounce.duration
-            easing.type: Appearance.animation.clickBounce.type
-            easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
+            duration: Animations.durations.small
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.expressiveFastSpatial
         }
     }
 
@@ -44,13 +44,14 @@ Button {
             id: contentRow
 
             anchors.centerIn: parent
-            spacing: 5
+            spacing: NexusStyle.spacing.extraSmall
 
             MaterialSymbol {
                 visible: root.buttonIcon !== ""
                 text: root.buttonIcon
-                iconSize: 22
-                color: root.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
+                iconSize: NexusStyle.icon.small
+                fill: root.toggled ? 1 : 0
+                color: root.fgColor
             }
 
             Text {
@@ -59,44 +60,9 @@ Button {
                 text: root.buttonText
                 verticalAlignment: Text.AlignVCenter
                 font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
-                font.weight: Font.Medium
-                color: root.toggled ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer2
-            }
-        }
-    }
-
-    background: Rectangle {
-        id: buttonBackground
-
-        property real animatedRadius: root.targetRadius
-
-        implicitWidth: root.implicitWidth
-        implicitHeight: root.implicitHeight
-        radius: animatedRadius
-        color: root.toggled ? (root.down ? Appearance.colors.colPrimaryActive : root.hovered
-                                           ? Appearance.colors.colPrimaryHover :
-                                             Appearance.colors.colPrimary) : (root.down
-                                                                              ? Appearance.colors.colLayer2Active :
-                                                                                root.hovered
-                                                                                ? Appearance.colors.colLayer2Hover :
-                                                                                  Appearance.colors.colLayer2)
-        border.width: root.tabbedTo ? 2 : 0
-        border.color: Appearance.colors.colSecondary
-
-        Behavior on animatedRadius {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
-            }
-        }
-
-        Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                font.pixelSize: NexusStyle.font.labelMedium
+                font.weight: NexusStyle.font.labelMediumWeight
+                color: root.fgColor
             }
         }
     }

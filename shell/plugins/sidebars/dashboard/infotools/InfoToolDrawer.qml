@@ -34,9 +34,9 @@ Rectangle {
         }
     ]
 
-    implicitHeight: collapsed ? collapsedRow.implicitHeight : 350
-    radius: Appearance.rounding.normal
-    color: BlurService.opaqueBackgroundColor(Appearance.m3colors.m3surfaceContainerLow)
+    implicitHeight: collapsed ? collapsedRow.implicitHeight : 336
+    radius: NexusStyle.rounding.largeIncreased
+    color: Appearance.m3colors.m3surfaceContainer
     clip: true
     focus: active
 
@@ -153,28 +153,29 @@ Rectangle {
         RippleButton {
             id: expandButton
 
-            Layout.leftMargin: 10
-            Layout.topMargin: 10
-            Layout.bottomMargin: 10
+            Layout.leftMargin: NexusStyle.padding.small
+            Layout.topMargin: NexusStyle.padding.small
+            Layout.bottomMargin: NexusStyle.padding.small
             implicitWidth: 34
             implicitHeight: 34
-            buttonRadius: Appearance.rounding.full
-            containerColor: Appearance.colors.colLayer2
-            stateLayerColor: Appearance.colors.colLayer2Hover
-            pressedStateLayerColor: Appearance.colors.colLayer2Active
-            rippleColor: Appearance.colors.colOnLayer2
+            buttonRadius: NexusStyle.rounding.full
+            buttonRadiusPressed: NexusStyle.rounding.small
+            containerColor: Appearance.m3colors.m3surfaceContainerHigh
+            hoverStateLayerColor: Appearance.m3colors.m3onSurface
+            pressedStateLayerColor: Appearance.m3colors.m3onSurface
+            rippleColor: Appearance.m3colors.m3onSurface
             Accessible.name: I18n.tr("Expand tools")
             onClicked: root.setCollapsed(false)
 
             contentItem: MaterialSymbol {
                 text: "keyboard_arrow_up"
-                iconSize: 22
-                color: Appearance.colors.colOnLayer1
+                iconSize: NexusStyle.icon.small
+                color: Appearance.m3colors.m3onSurface
             }
 
             PopupToolTip {
                 text: I18n.tr("Expand tools")
-                alternativeVisibleCondition: expandButton.activeFocus
+                extraVisibleCondition: expandButton.pointerHovered || expandButton.visualFocus
             }
         }
 
@@ -184,10 +185,10 @@ Rectangle {
             readonly property int remainingTasks: TodoService.list.filter(task => !task.done).length
 
             Layout.fillWidth: true
-            Layout.rightMargin: 10
+            Layout.rightMargin: NexusStyle.padding.medium
             Layout.alignment: Qt.AlignVCenter
             text: root.formattedDate(root.currentDate) + I18n.tr("   •   %1 tasks").arg(remainingTasks)
-            color: Appearance.colors.colOnLayer1
+            color: Appearance.m3colors.m3onSurface
             font.family: Fonts.ui
             font.pixelSize: NexusStyle.font.bodyMedium
             elide: Text.ElideRight
@@ -214,23 +215,24 @@ Rectangle {
                 anchors.top: parent.top
                 implicitWidth: 34
                 implicitHeight: 34
-                buttonRadius: Appearance.rounding.full
-                containerColor: Appearance.colors.colLayer2
-                stateLayerColor: Appearance.colors.colLayer2Hover
-                pressedStateLayerColor: Appearance.colors.colLayer2Active
-                rippleColor: Appearance.colors.colOnLayer2
+                buttonRadius: NexusStyle.rounding.full
+                buttonRadiusPressed: NexusStyle.rounding.small
+                containerColor: Appearance.m3colors.m3surfaceContainerHigh
+                hoverStateLayerColor: Appearance.m3colors.m3onSurface
+                pressedStateLayerColor: Appearance.m3colors.m3onSurface
+                rippleColor: Appearance.m3colors.m3onSurface
                 Accessible.name: I18n.tr("Collapse tools")
                 onClicked: root.setCollapsed(true)
 
                 contentItem: MaterialSymbol {
                     text: "keyboard_arrow_down"
-                    iconSize: 22
-                    color: Appearance.colors.colOnLayer1
+                    iconSize: NexusStyle.icon.small
+                    color: Appearance.m3colors.m3onSurface
                 }
 
                 PopupToolTip {
                     text: I18n.tr("Collapse tools")
-                    alternativeVisibleCondition: collapseButton.activeFocus
+                    extraVisibleCondition: collapseButton.pointerHovered || collapseButton.visualFocus
                 }
             }
 
@@ -247,14 +249,14 @@ Rectangle {
                     y: root.selectedTab * 56 + 12
                     width: 56
                     height: 32
-                    radius: Appearance.rounding.full
-                    color: Appearance.colors.colSecondaryContainer
+                    radius: NexusStyle.rounding.full
+                    color: Appearance.m3colors.m3secondaryContainer
 
                     Behavior on y {
                         NumberAnimation {
-                            duration: Appearance.animation.expressiveFastSpatial.duration
-                            easing.type: Appearance.animation.expressiveFastSpatial.type
-                            easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                            duration: Animations.durations.expressiveFastSpatial
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Animations.curves.expressiveFastSpatial
                         }
                     }
                 }
@@ -276,11 +278,11 @@ Rectangle {
                             implicitWidth: 56
                             implicitHeight: 56
                             toggled: root.selectedTab === index
-                            buttonRadius: Appearance.rounding.full
+                            buttonRadius: NexusStyle.rounding.full
                             containerColor: "transparent"
-                            stateLayerColor: Appearance.colors.colLayer1Hover
-                            pressedStateLayerColor: Appearance.colors.colLayer1Active
-                            rippleColor: Appearance.colors.colLayer1
+                            hoverStateLayerColor: Appearance.m3colors.m3onSurface
+                            pressedStateLayerColor: Appearance.m3colors.m3onSurface
+                            rippleColor: Appearance.m3colors.m3onSurface
                             Accessible.name: modelData.name
                             onClicked: root.setSelectedTab(index)
 
@@ -291,17 +293,15 @@ Rectangle {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: tabButton.modelData.icon
-                                    iconSize: 24
+                                    iconSize: NexusStyle.icon.medium
                                     fill: tabButton.toggled ? 1 : 0
-                                    color: tabButton.toggled ? Appearance.colors.colOnSecondaryContainer :
-                                                               Appearance.colors.colOnLayer1
+                                    color: tabButton.toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurfaceVariant
 
                                     Behavior on color {
                                         ColorAnimation {
-                                            duration: Appearance.animation.expressiveDefaultEffects.duration
-                                            easing.type: Appearance.animation.expressiveDefaultEffects.type
-                                            easing.bezierCurve:
-                                                Appearance.animation.expressiveDefaultEffects.bezierCurve
+                                            duration: Animations.durations.expressiveDefaultEffects
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Animations.curves.expressiveDefaultEffects
                                         }
                                     }
                                 }
@@ -311,10 +311,9 @@ Rectangle {
                                     anchors.topMargin: 1
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     text: tabButton.modelData.name
-                                    color: tabButton.toggled ? Appearance.colors.colOnSecondaryContainer :
-                                                               Appearance.colors.colOnLayer1
+                                    color: tabButton.toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurfaceVariant
                                     font.family: Fonts.ui
-                                    font.pixelSize: NexusStyle.font.bodySmall
+                                    font.pixelSize: NexusStyle.font.labelSmall
                                 }
                             }
                         }
@@ -471,8 +470,7 @@ Rectangle {
     Component {
         id: timerComponent
         TimerWidget {
-            shortcutsEnabled: root.active && !root.collapsed && root.selectedTab === 2 && root.displayedTab
-                              === 2
+            shortcutsEnabled: root.active && !root.collapsed && root.selectedTab === 2 && root.displayedTab === 2
         }
     }
 }

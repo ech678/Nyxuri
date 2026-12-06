@@ -42,7 +42,7 @@ AccountProfileHeader {
     distroName: SystemIdentityService.distroName
     uptimeText: SystemIdentityService.uptimeText
     showNetworkStatus: false
-    surfaceColor: BlurService.opaqueBackgroundColor(Appearance.m3colors.m3surfaceContainerHigh)
+    surfaceColor: Appearance.m3colors.m3surfaceContainerHigh
 
     onBannerFileActivated: root.imageSelectionRequested(false)
     onBannerColorActivated: root.bannerColorRequested()

@@ -138,7 +138,7 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
 | bar 数据面/托盘 | iNiR | B9.1 已抄 |
 | 字号/圆角/间距/色彩/动效数值 | caelestia tokens.hpp | 本页即契约 |
 | 联动机制库 | caelestia drawers（同窗架构）+ clavis keystone（全屏窗+mask+SDF） | D3 试点（暂时放弃） |
-| quicksettings / sidebar | caelestia sidebar/popouts + iNiR | **D5 定母体** |
+| quicksettings / sidebar | iNiR（去方言化 Fork & Trim -> Material You 一体化 Shade + ShadeDialogOverlay） | **D5 已落，待实机** |
 | lock / session | 候选 caelestia lock/session | **D5 定母体** |
 | launcher | orbit 自研（保留） | 吃宪法与出生律 |
 | OSD / 通知 | end4 岛 OSD / 既有通知链 | D5 过堂 |
@@ -163,6 +163,7 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
 - ~~**tooltip 双套**（`M3ToolTip`/`PopupToolTip`）合一（D5）~~ **已清（2026-12-05）**：`M3ToolTip.qml` 与 `StyledToolTip.qml` 两个零增量包装层退役删除，全库统一为 `ui/PopupToolTip.qml`（配 `StyledToolTipContent`）。
 - **ui/ 单域控件归位**：
   - **已清（2026-12-05）**：`QuickToggleButton`/`QuickToggleGroup` 归入 `plugins/sidebars/quicksettings/`、`AttachedEdgeCurve` 归入 `plugins/dock/`、`PlayPauseButton` 归入 `plugins/lock/cards/`、`ThinReadOnlySlider` 归入 `plugins/settings/`；`RippleEffect` 因跨 `ui/RippleButton` + `lock/AuthCard` + `sidebars/ToolSecondaryTabButton` 三域消费，确认为真共享留守 `ui/`。
+  - **已清（2026-12-06，随侧栏焕新）**：`WidgetPanel` 与 `SidebarFlickable` 仅被 `plugins/sidebars/` 消费，随侧栏 D5 焕新迁入 `plugins/sidebars/common/`；`SettingsContent` 与 `QuickSettingsSurface` 两层空壳包装退役删除；`QuickSettingsSidebar` 与 `DashboardSidebar` 均以 `iNiR` 去方言化 Fork & Trim 收敛为单张 `SidebarShadeFrame`（`m3surfaceContainerLowest` / `extraLarge 28px`）+ `ShadeDialogOverlay`。
   - **待续（D5）**：其余仍在 `ui/` 的单域控件随各表面 D5 过堂进一步收口。
 
 ## 验收方式

@@ -1,5 +1,5 @@
+// Adapted from references/iNiR/modules/ii/sidebarRight/quickToggles/androidStyle/AndroidQuickToggleButton.qml (Fork & Trim -> Material You / NexusStyle).
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
@@ -15,6 +15,7 @@ Rectangle {
     property bool toggled: false
     property bool expanded: false
     property bool editMode: false
+    property bool isUnused: false
     property bool available: true
     property bool hasAltAction: false
     property bool bounce: true
@@ -27,118 +28,123 @@ Rectangle {
     property real padding: 6
 
     property var parentGroup: root.parent
-    readonly property int indexInParent: parentGroup && parentGroup.indexOfButton ? parentGroup.indexOfButton(
-                                                                                        root) : -1
-    readonly property int clickIndex: parentGroup && parentGroup.clickIndex !== undefined
-                                      ? parentGroup.clickIndex : -1
-    readonly property bool isAtSide: indexInParent === 0 || (parentGroup && indexInParent
-                                                             === parentGroup.childrenCount - 1)
+    readonly property int indexInParent: parentGroup && parentGroup.indexOfButton ? parentGroup.indexOfButton(root) : -1
+    readonly property int clickIndex: parentGroup && parentGroup.clickIndex !== undefined ? parentGroup.clickIndex : -1
+    readonly property bool isAtSide: indexInParent === 0 || (parentGroup && indexInParent === parentGroup.childrenCount - 1)
     readonly property bool expandedSplitStyle: expanded
     readonly property bool expandedAltAction: expandedSplitStyle && hasAltAction && !editMode
     property bool down: false
     property bool suppressRelease: false
-    property real baseWidth: (expanded && expandedWidth > 0) ? expandedWidth : baseCellWidth * cellSize
-                                                               + cellSpacing * (cellSize - 1)
+    property real baseWidth: (expanded && expandedWidth > 0) ? expandedWidth : baseCellWidth * cellSize + cellSpacing * (cellSize - 1)
     property real baseHeight: baseCellHeight
-    property real clickedWidth: baseWidth + (isAtSide ? 10 : 20)
+    property real clickedWidth: baseWidth + (isAtSide ? 8 : 14)
     property real clickedHeight: baseHeight
-    readonly property real restingRadius: toggled ? Appearance.rounding.large : baseHeight / 2
+    readonly property real restingRadius: toggled ? NexusStyle.rounding.large : baseHeight / 2
 
     signal triggered
     signal altTriggered
+    signal toggleEnabledRequested
     signal wheelMoved(int delta)
 
-    Layout.fillWidth: bounce && clickIndex >= 0 && indexInParent >= clickIndex - 1 && indexInParent <= clickIndex
-                      + 1
-    Layout.fillHeight: bounce && clickIndex >= 0 && indexInParent >= clickIndex - 1 && indexInParent
-                       <= clickIndex + 1
+    Layout.fillWidth: bounce && clickIndex >= 0 && indexInParent >= clickIndex - 1 && indexInParent <= clickIndex + 1
+    Layout.fillHeight: bounce && clickIndex >= 0 && indexInParent >= clickIndex - 1 && indexInParent <= clickIndex + 1
 
     implicitWidth: down && bounce ? clickedWidth : baseWidth
     implicitHeight: down && bounce ? clickedHeight : baseHeight
-    radius: down ? Appearance.rounding.normal : restingRadius
-    opacity: available || editMode ? 1.0 : 0.45
+    radius: down ? NexusStyle.rounding.medium : restingRadius
+    opacity: isUnused ? 0.85 : (available || editMode ? 1.0 : 0.45)
     clip: true
     enabled: available || editMode
+    border.width: editMode ? 1 : 0
+    border.color: editMode ? Appearance.applyAlpha(Appearance.m3colors.m3primary, isUnused ? 0.35 : 0.55) : "transparent"
 
-    readonly property color textColor: toggled && !expandedSplitStyle && enabled
-                                       ? Appearance.colors.colOnPrimary : Appearance.transparentize(
-                                             Appearance.colors.colOnLayer2, enabled ? 0 : 0.7)
-    readonly property color iconColor: expanded ? (toggled ? Appearance.colors.colOnPrimary :
-                                                             Appearance.colors.colOnLayer3) : textColor
-    readonly property color backgroundColor: {
+    readonly property bool filledTile: toggled && (!expandedSplitStyle || !hasAltAction)
+    readonly property color contentColor: {
         if (!root.enabled)
-            return Appearance.colors.colLayer2Disabled;
-        if (root.toggled && !root.expandedSplitStyle)
-            return root.down ? Appearance.colors.colPrimaryActive : buttonMouse.containsMouse
-                               ? Appearance.colors.colPrimaryHover : Appearance.colors.colPrimary;
-        return root.down ? Appearance.colors.colLayer2Active : buttonMouse.containsMouse
-                           ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2;
+            return Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.38);
+        if (root.filledTile)
+            return Appearance.m3colors.m3onPrimary;
+        return Appearance.m3colors.m3onSurface;
+    }
+    readonly property color secondaryContentColor: {
+        if (!root.enabled)
+            return Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.38);
+        if (root.filledTile)
+            return Appearance.applyAlpha(Appearance.m3colors.m3onPrimary, 0.85);
+        return Appearance.m3colors.m3onSurfaceVariant;
+    }
+    readonly property color iconColor: {
+        if (expanded)
+            return toggled ? Appearance.m3colors.m3onPrimary : Appearance.m3colors.m3onSurfaceVariant;
+        return contentColor;
+    }
+    readonly property color containerColor: {
+        if (!root.enabled)
+            return Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.12);
+        if (root.isUnused)
+            return Appearance.m3colors.m3surfaceContainerHigh;
+        if (root.filledTile)
+            return Appearance.m3colors.m3primary;
+        return Appearance.m3colors.m3surfaceContainerHigh;
     }
 
-    color: backgroundColor
+    color: containerColor
 
     Behavior on color {
+        enabled: Appearance.animationsEnabled
         ColorAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.type
-            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            duration: Animations.durations.expressiveFastEffects
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.expressiveFastEffects
         }
     }
     Behavior on radius {
+        enabled: Appearance.animationsEnabled
         NumberAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.type
-            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            duration: Animations.durations.expressiveFastSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.expressiveFastSpatial
         }
     }
     Behavior on implicitWidth {
-        enabled: !root.editMode
-
+        enabled: Appearance.animationsEnabled && !root.editMode
         NumberAnimation {
-            duration: Appearance.animation.clickBounce.duration
-            easing.type: Appearance.animation.clickBounce.type
-            easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
-        }
-    }
-    Behavior on implicitHeight {
-        enabled: !root.editMode
-
-        NumberAnimation {
-            duration: Appearance.animation.clickBounce.duration
-            easing.type: Appearance.animation.clickBounce.type
-            easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
+            duration: Animations.durations.small
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.expressiveFastSpatial
         }
     }
     Behavior on baseWidth {
+        enabled: Appearance.animationsEnabled
         NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
-        }
-    }
-    Behavior on baseHeight {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            duration: Animations.durations.expressiveDefaultSpatial
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Animations.curves.expressiveDefaultSpatial
         }
     }
     Behavior on opacity {
+        enabled: Appearance.animationsEnabled
         NumberAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.type
-            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            duration: Animations.durations.expressiveFastEffects
         }
+    }
+
+    StateLayer {
+        anchors.fill: parent
+        layerRadius: root.radius
+        hovered: buttonMouse.containsMouse && !iconMouseArea.containsMouse
+        pressed: root.down && !iconMouseArea.pressed
+        color: root.contentColor
     }
 
     RowLayout {
         z: 1
         anchors.fill: parent
         anchors.leftMargin: root.expanded ? root.padding : 0
-        anchors.rightMargin: root.expanded ? root.padding : 0
+        anchors.rightMargin: root.expanded ? (root.padding + NexusStyle.spacing.extraSmall) : 0
         anchors.topMargin: root.expanded ? root.padding : 0
         anchors.bottomMargin: root.expanded ? root.padding : 0
-        spacing: 4
+        spacing: NexusStyle.spacing.small
 
         MouseArea {
             id: iconMouseArea
@@ -157,53 +163,45 @@ Rectangle {
 
                 anchors.fill: parent
                 radius: Math.max(0, root.radius - root.padding)
-                color: root.expandedSplitStyle ? (root.toggled ? Appearance.colors.colPrimary :
-                                                                 Appearance.colors.colLayer3) : "transparent"
+                color: root.expandedSplitStyle ? (root.toggled ? Appearance.m3colors.m3primary : Appearance.m3colors.m3surfaceContainerHighest) : "transparent"
 
                 Behavior on radius {
+                    enabled: Appearance.animationsEnabled
                     NumberAnimation {
-                        duration: Appearance.animation.expressiveDefaultSpatial.duration
-                        easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                        easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+                        duration: Animations.durations.expressiveFastSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Animations.curves.expressiveFastSpatial
                     }
                 }
                 Behavior on color {
+                    enabled: Appearance.animationsEnabled
                     ColorAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                        duration: Animations.durations.expressiveFastEffects
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Animations.curves.expressiveFastEffects
                     }
+                }
+
+                StateLayer {
+                    anchors.fill: parent
+                    visible: root.expandedAltAction
+                    layerRadius: iconBackground.radius
+                    hovered: iconMouseArea.containsMouse
+                    pressed: iconMouseArea.pressed
+                    color: root.iconColor
                 }
 
                 MaterialSymbol {
                     anchors.centerIn: parent
                     text: root.iconName
-                    iconSize: root.expanded ? 22 : 24
+                    iconSize: root.expanded ? NexusStyle.icon.small : NexusStyle.icon.medium
                     fill: root.toggled ? 1 : 0
                     color: root.iconColor
 
                     Behavior on color {
+                        enabled: Appearance.animationsEnabled
                         ColorAnimation {
-                            duration: Appearance.animation.elementMoveFast.duration
-                            easing.type: Appearance.animation.elementMoveFast.type
-                            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
-                        }
-                    }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: root.expandedAltAction
-                    radius: iconBackground.radius
-                    color: Appearance.transparentize(root.iconColor, iconMouseArea.pressed ? 0.88 :
-                                                                                             iconMouseArea.containsMouse
-                                                                                             ? 0.95 : 1)
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Appearance.animation.elementMoveFast.duration
-                            easing.type: Appearance.animation.elementMoveFast.type
-                            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                            duration: Animations.durations.expressiveFastEffects
                         }
                     }
                 }
@@ -213,17 +211,17 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: -2
+            spacing: 0
             visible: root.expanded
 
             Text {
                 Layout.fillWidth: true
                 text: root.title
                 elide: Text.ElideRight
-                color: root.textColor
+                color: root.contentColor
                 font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
-                font.weight: 600
+                font.pixelSize: NexusStyle.font.labelLarge
+                font.weight: NexusStyle.font.labelLargeWeight
             }
 
             Text {
@@ -231,11 +229,26 @@ Rectangle {
                 visible: text.length > 0
                 text: root.subtitle
                 elide: Text.ElideRight
-                color: root.textColor
+                color: root.secondaryContentColor
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodySmall
-                font.weight: 100
             }
+        }
+
+        MaterialSymbol {
+            visible: root.expanded && root.hasAltAction && !root.editMode
+            Layout.alignment: Qt.AlignVCenter
+            text: "chevron_right"
+            iconSize: NexusStyle.icon.small
+            color: root.secondaryContentColor
+        }
+
+        MaterialSymbol {
+            visible: root.editMode && root.isUnused
+            Layout.alignment: Qt.AlignVCenter
+            text: "add"
+            iconSize: NexusStyle.icon.small
+            color: Appearance.m3colors.m3primary
         }
     }
 
@@ -253,6 +266,8 @@ Rectangle {
         }
 
         onPressed: event => {
+            if (root.isUnused)
+                return;
             if (event.button === Qt.RightButton) {
                 root.altTriggered();
                 return;
@@ -268,8 +283,10 @@ Rectangle {
             root.down = false;
             if (event.button !== Qt.LeftButton)
                 return;
-            if (root.editMode)
+            if (root.editMode) {
+                root.toggleEnabledRequested();
                 return;
+            }
             if (root.suppressRelease) {
                 root.suppressRelease = false;
                 return;
@@ -282,22 +299,24 @@ Rectangle {
         }
         onCanceled: root.down = false
         onPressAndHold: {
-            if (root.editMode)
+            if (root.editMode) {
+                if (!root.isUnused)
+                    root.altTriggered();
                 return;
+            }
             root.down = false;
             root.suppressRelease = true;
             root.altTriggered();
         }
         onWheel: wheel => {
-            wheel.accepted = root.editMode;
-            if (root.editMode)
+            wheel.accepted = root.editMode && !root.isUnused;
+            if (root.editMode && !root.isUnused)
                 root.wheelMoved(wheel.angleDelta.y);
         }
     }
 
     PopupToolTip {
-        extraVisibleCondition: root.tooltipText.length > 0 && (buttonMouse.containsMouse
-                                                               || iconMouseArea.containsMouse)
+        extraVisibleCondition: root.tooltipText.length > 0 && (buttonMouse.containsMouse || iconMouseArea.containsMouse)
         text: root.tooltipText
     }
 }

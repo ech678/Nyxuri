@@ -4,6 +4,7 @@ import qs.services
 import qs.ui
 import "./notifications"
 import "./infotools"
+import "../common"
 
 SidebarFlickable {
     id: root
@@ -25,10 +26,8 @@ SidebarFlickable {
             TimeService.refreshNow();
         }
     }
-    Component.onCompleted: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName,
-                                                                   root.isForeground)
-    Component.onDestruction: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName,
-                                                                     false)
+    Component.onCompleted: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, root.isForeground)
+    Component.onDestruction: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, false)
 
     ColumnLayout {
         id: infoContent

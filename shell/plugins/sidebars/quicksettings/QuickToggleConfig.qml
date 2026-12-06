@@ -13,51 +13,52 @@ Singleton {
     readonly property string filePath: ConfigService.filePath
 
     readonly property bool storeReady: ConfigService.storeReady
+    readonly property var availableTypes: ["network", "bluetooth", "caffeine", "mic", "audio", "theme", "dnd", "night"]
     property var toggles: defaultToggles()
     property bool _writing: false
 
     function defaultToggles() {
         return [
-                    {
-                        "type": "network",
-                        "size": 2
-                    },
-                    {
-                        "type": "bluetooth",
-                        "size": 2
-                    },
-                    {
-                        "type": "caffeine",
-                        "size": 1
-                    },
-                    {
-                        "type": "mic",
-                        "size": 1
-                    },
-                    {
-                        "type": "audio",
-                        "size": 2
-                    },
-                    {
-                        "type": "theme",
-                        "size": 2
-                    },
-                    {
-                        "type": "dnd",
-                        "size": 1
-                    },
-                    {
-                        "type": "night",
-                        "size": 2
-                    }
-                ];
+            {
+                "type": "network",
+                "size": 2
+            },
+            {
+                "type": "bluetooth",
+                "size": 2
+            },
+            {
+                "type": "caffeine",
+                "size": 1
+            },
+            {
+                "type": "mic",
+                "size": 1
+            },
+            {
+                "type": "audio",
+                "size": 2
+            },
+            {
+                "type": "theme",
+                "size": 2
+            },
+            {
+                "type": "dnd",
+                "size": 1
+            },
+            {
+                "type": "night",
+                "size": 2
+            }
+        ];
     }
 
     function normalizeToggles(rawToggles) {
         if (!Array.isArray(rawToggles))
             return root.defaultToggles();
 
-        const validTypes = root.defaultToggles().map(toggle => toggle.type);
+        const validTypes = root.availableTypes;
         const seen = {};
         const normalized = [];
         for (const item of rawToggles) {
@@ -67,16 +68,10 @@ Singleton {
 
             seen[type] = true;
             normalized.push({
-                                "type": type,
-                                "size": Number(item.size) === 2 ? 2 : 1
-                            });
+                "type": type,
+                "size": Number(item.size) === 2 ? 2 : 1
+            });
         }
-        // Existing saved layouts also receive the new action without reordering their buttons.
-        if (!seen.night)
-            normalized.push({
-                                "type": "night",
-                                "size": 2
-                            });
         return normalized;
     }
 
@@ -87,6 +82,23 @@ Singleton {
     function refreshBindings() {
         root.toggles = root.toggles.slice();
         root.save();
+    }
+
+    function toggleEnabled(type) {
+        if (root.availableTypes.indexOf(type) === -1)
+            return;
+        const index = root.indexOfType(type);
+        if (index === -1) {
+            root.toggles.push({
+                "type": type,
+                "size": 1
+            });
+        } else {
+            if (root.toggles.length <= 1)
+                return;
+            root.toggles.splice(index, 1);
+        }
+        root.refreshBindings();
     }
 
     function toggleSize(type) {
@@ -112,6 +124,11 @@ Singleton {
         root.toggles[index] = root.toggles[target];
         root.toggles[target] = current;
         root.refreshBindings();
+    }
+
+    function resetDefaults() {
+        root.toggles = root.defaultToggles();
+        root.save();
     }
 
     function save() {

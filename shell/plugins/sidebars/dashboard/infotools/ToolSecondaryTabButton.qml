@@ -9,11 +9,7 @@ TabButton {
     required property string buttonText
     required property string buttonIcon
 
-    readonly property int tabMargin: 3
-    readonly property color transparentSurface: Appearance.transparentize(
-                                                    Appearance.colors.colSurfaceContainer, 1)
-    readonly property color hoverSurface: Appearance.applyAlpha(Appearance.colors.colOnSurface, checked ? 0 :
-                                                                                                          0.05)
+    readonly property int tabMargin: NexusStyle.padding.extraSmall
 
     implicitHeight: 48
     padding: 0
@@ -25,22 +21,22 @@ TabButton {
 
         anchors.fill: parent
         anchors.margins: root.tabMargin
-        radius: Appearance.rounding.normal
-        color: pointerArea.containsMouse ? root.hoverSurface : root.transparentSurface
+        radius: NexusStyle.rounding.large
+        color: "transparent"
 
-        Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
-            }
+        StateLayer {
+            anchors.fill: parent
+            layerRadius: buttonBackground.radius
+            hovered: pointerArea.containsMouse && !root.checked
+            pressed: pointerArea.pressed
+            color: Appearance.m3colors.m3onSurface
         }
 
         RippleEffect {
             id: rippleEffect
 
             anchors.fill: parent
-            color: Appearance.colors.colOnSurface
+            color: Appearance.m3colors.m3onSurface
             shapeRadius: buttonBackground.radius
         }
     }

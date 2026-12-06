@@ -933,6 +933,7 @@ Singleton {
     property real sidebarOpacity: -1
     property bool sidebarBlurEnabled: true
     property bool sidebarMediaCardCompact: false
+    property bool collapseEmptyNotifications: false
     property string notificationPosition: "top-right"
     property int notificationWidth: 380
     property real notificationOpacity: -1
@@ -1593,6 +1594,10 @@ Singleton {
 
     function setSidebarMediaCardCompact(value) {
         setValue("sidebarMediaCardCompact", value === true);
+    }
+
+    function setCollapseEmptyNotifications(value) {
+        setValue("collapseEmptyNotifications", value === true);
     }
 
     function setNotificationPosition(value) {
@@ -3552,7 +3557,8 @@ Singleton {
                 "width": root.sidebarWidth,
                 "opacity": root.sidebarOpacity,
                 "blurEnabled": root.sidebarBlurEnabled,
-                "mediaCardCompact": root.sidebarMediaCardCompact
+                "mediaCardCompact": root.sidebarMediaCardCompact,
+                "collapseEmptyNotifications": root.collapseEmptyNotifications
             },
             "notifications": {
                 "position": root.notificationPosition,
@@ -3831,6 +3837,7 @@ Singleton {
         root.sidebarOpacity = (sidebar.opacity === undefined || Number(sidebar.opacity) < 0) ? -1 : normalizedBoundedReal(sidebar.opacity, 1, 0, 1);
         root.sidebarBlurEnabled = sidebar.blurEnabled !== false;
         root.sidebarMediaCardCompact = sidebar.mediaCardCompact === true;
+        root.collapseEmptyNotifications = sidebar.collapseEmptyNotifications === true;
         const notif = configSection(source.notifications);
         const validNotifPos = ["top-right", "top-left", "top-center", "bottom-right", "bottom-left", "bottom-center"];
         const notifPosition = typeof notif.position === "string" ? notif.position : "";

@@ -343,7 +343,8 @@ var SCHEMA = {
         width: { type: "int", min: 320, max: 640, default: 420 },
         opacity: { type: "real", min: 0, max: 1, sentinel: -1, default: -1 },
         blurEnabled: { type: "bool", default: true },
-        mediaCardCompact: { type: "bool", default: false }
+        mediaCardCompact: { type: "bool", default: false },
+        collapseEmptyNotifications: { type: "bool", default: false }
     },
 
     notifications: {

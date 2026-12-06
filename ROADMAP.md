@@ -17,7 +17,6 @@
 | --- | --- | --- | --- |
 | Settings 优化 | Shell | Settings 界面继续优化 | 待开始 |
 | 桌面表面 | Shell | Dock、Launcher、桌面小部件 | 待开始 |
-| 侧栏审查 | Shell | 侧栏（Sidebar / QuickSettings）审查 | 待开始 |
 | M3 审查 | Shell | Material Design（M3）标准符合性审查 | 待开始 |
 | 合成器设置插件 | Shell | 合成器相关设置选项独立成 plugin | 待开始 |
 | 深度性能优化 | Shell | 调研其他 QuickShell 优化方案并学习，评估引入 `qs-rs` | 待开始 |
@@ -34,6 +33,7 @@
 | 存量待过目 | B9.0–B9.7、D1–D2、D4a–D4h、T3 M3/M4、P4 机器证据已齐，攒批人工实机验收（[b9-baseline-matrix](llms-wiki/archive/b9-baseline-matrix.md) / [shell-roadmap-ledger](llms-wiki/archive/shell-roadmap-ledger.md) / [bar-config](llms-wiki/shell/bar-config.md)） | 待验收 |
 | Bar 重整 | Bar 去冗余并接入 Noctalia v4 解耦与自由风格化体系，保持现行外观可复现（[bar-config](llms-wiki/shell/bar-config.md)） | 待验收 |
 | T4 可控与透明 | 启动失败反馈、`doctor`/`shell status` 诊断透明度、UI 插件崩溃熔断已落地，待实机过目 | 待验收 |
+| 侧栏审查 | 双侧栏以 `iNiR` 去方言化 Fork & Trim 收敛为一体化 Material You Shade 与内嵌详情浮层，已通过离屏与契约单测，待实机过目（[design-system](llms-wiki/shell/design-system.md)） | 待验收 |
 | 电源插件化 | 独立为电源插件并落地空闲行为、全屏渐隐与防休眠控制（Session 面板后续治理），待实机过目 | 待验收 |
 
 ## 已交付与归档

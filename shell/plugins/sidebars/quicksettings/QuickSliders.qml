@@ -13,16 +13,15 @@ Rectangle {
     property bool detailed: false
     property real pullExpansion: 0
     readonly property var brightnessMonitor: BrightnessService.getMonitorForScreen(screen)
-    readonly property real brightnessValue: brightnessMonitor ? brightnessMonitor.brightness :
-                                                                BrightnessService.brightnessValue
+    readonly property real brightnessValue: brightnessMonitor ? brightnessMonitor.brightness : BrightnessService.brightnessValue
     property real verticalPadding: detailed ? Metrics.spacingL : 4
     property real horizontalPadding: detailed ? Metrics.spacingL : 12
 
     Layout.fillWidth: true
     implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
     implicitHeight: contentItem.implicitHeight + verticalPadding * 2
-    radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
+    radius: NexusStyle.rounding.largeIncreased
+    color: Appearance.m3colors.m3surfaceContainer
 
     ColumnLayout {
         id: contentItem
@@ -55,11 +54,41 @@ Rectangle {
 
             SequentialAnimation {
                 id: brightnessShake
-                NumberAnimation { target: brightnessWrap; property: "shakeOffset"; to: -5; duration: 40; easing.type: Easing.OutQuad }
-                NumberAnimation { target: brightnessWrap; property: "shakeOffset"; to: 5; duration: 50; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: brightnessWrap; property: "shakeOffset"; to: -4; duration: 45; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: brightnessWrap; property: "shakeOffset"; to: 3; duration: 40; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: brightnessWrap; property: "shakeOffset"; to: 0; duration: 40; easing.type: Easing.OutQuad }
+                NumberAnimation {
+                    target: brightnessWrap
+                    property: "shakeOffset"
+                    to: -5
+                    duration: 40
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: brightnessWrap
+                    property: "shakeOffset"
+                    to: 5
+                    duration: 50
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: brightnessWrap
+                    property: "shakeOffset"
+                    to: -4
+                    duration: 45
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: brightnessWrap
+                    property: "shakeOffset"
+                    to: 3
+                    duration: 40
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: brightnessWrap
+                    property: "shakeOffset"
+                    to: 0
+                    duration: 40
+                    easing.type: Easing.OutQuad
+                }
             }
 
             QuickMaterialSlider {
@@ -70,33 +99,20 @@ Rectangle {
                 materialSymbol: "light_mode"
                 secondaryMaterialSymbol: "wb_twilight"
                 secondaryIconLocation: root.gammaCutoff
-                stopIndicatorValues: (DisplayColor.dimming * 100) !== 100 && root.brightnessValue > 0 ? [root.gammaCutoff
-                                                                                                         + root.brightnessValue
-                                                                                                         * (1 - root.gammaCutoff)] :
-                                                                                                        []
-                value: (DisplayColor.dimming * 100) === 100 ? root.gammaCutoff + root.brightnessValue * (1
-                                                                                                         - root.gammaCutoff) :
-                                                              ((DisplayColor.dimming * 100) - (
-                                                                   DisplayColor.dimmingLowerLimit * 100)) / (100
-                                                                                                             - (DisplayColor.dimmingLowerLimit
-                                                                                                                * 100)) * root.gammaCutoff
-                percentText: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` :
-                                                                    `${Math.round(DisplayColor.dimming * 100)}%`
-                tooltipContent: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` :
-                                                                       I18n.tr("Software dimming: %1%").arg(
-                                                                           Math.round(DisplayColor.dimming * 100))
+                stopIndicatorValues: (DisplayColor.dimming * 100) !== 100 && root.brightnessValue > 0 ? [root.gammaCutoff + root.brightnessValue * (1 - root.gammaCutoff)] : []
+                value: (DisplayColor.dimming * 100) === 100 ? root.gammaCutoff + root.brightnessValue * (1 - root.gammaCutoff) : ((DisplayColor.dimming * 100) - (DisplayColor.dimmingLowerLimit * 100)) / (100 - (DisplayColor.dimmingLowerLimit * 100)) * root.gammaCutoff
+                percentText: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : `${Math.round(DisplayColor.dimming * 100)}%`
+                tooltipContent: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100))
                 onMoved: {
                     if (value >= root.gammaCutoff) {
-                        BrightnessService.setBrightnessForScreen(root.screen, (value - root.gammaCutoff) / (1
-                                                                                                            - root.gammaCutoff));
+                        BrightnessService.setBrightnessForScreen(root.screen, (value - root.gammaCutoff) / (1 - root.gammaCutoff));
 
                         if ((DisplayColor.dimming * 100) !== 100)
                             DisplayColor.setDimming(1);
                     } else {
                         if (root.brightnessValue > 0)
                             BrightnessService.setBrightnessForScreen(root.screen, 0, true);
-                        DisplayColor.setDimming(value / root.gammaCutoff * (1 - DisplayColor.dimmingLowerLimit)
-                                                + DisplayColor.dimmingLowerLimit);
+                        DisplayColor.setDimming(value / root.gammaCutoff * (1 - DisplayColor.dimmingLowerLimit) + DisplayColor.dimmingLowerLimit);
                     }
                 }
 
@@ -151,11 +167,41 @@ Rectangle {
 
             SequentialAnimation {
                 id: soundShake
-                NumberAnimation { target: soundWrap; property: "shakeOffset"; to: -5; duration: 40; easing.type: Easing.OutQuad }
-                NumberAnimation { target: soundWrap; property: "shakeOffset"; to: 5; duration: 50; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: soundWrap; property: "shakeOffset"; to: -4; duration: 45; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: soundWrap; property: "shakeOffset"; to: 3; duration: 40; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: soundWrap; property: "shakeOffset"; to: 0; duration: 40; easing.type: Easing.OutQuad }
+                NumberAnimation {
+                    target: soundWrap
+                    property: "shakeOffset"
+                    to: -5
+                    duration: 40
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: soundWrap
+                    property: "shakeOffset"
+                    to: 5
+                    duration: 50
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: soundWrap
+                    property: "shakeOffset"
+                    to: -4
+                    duration: 45
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: soundWrap
+                    property: "shakeOffset"
+                    to: 3
+                    duration: 40
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: soundWrap
+                    property: "shakeOffset"
+                    to: 0
+                    duration: 40
+                    easing.type: Easing.OutQuad
+                }
             }
 
             Connections {
@@ -229,11 +275,41 @@ Rectangle {
 
             SequentialAnimation {
                 id: micShake
-                NumberAnimation { target: micWrap; property: "shakeOffset"; to: -5; duration: 40; easing.type: Easing.OutQuad }
-                NumberAnimation { target: micWrap; property: "shakeOffset"; to: 5; duration: 50; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: micWrap; property: "shakeOffset"; to: -4; duration: 45; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: micWrap; property: "shakeOffset"; to: 3; duration: 40; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: micWrap; property: "shakeOffset"; to: 0; duration: 40; easing.type: Easing.OutQuad }
+                NumberAnimation {
+                    target: micWrap
+                    property: "shakeOffset"
+                    to: -5
+                    duration: 40
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: micWrap
+                    property: "shakeOffset"
+                    to: 5
+                    duration: 50
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: micWrap
+                    property: "shakeOffset"
+                    to: -4
+                    duration: 45
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: micWrap
+                    property: "shakeOffset"
+                    to: 3
+                    duration: 40
+                    easing.type: Easing.InOutQuad
+                }
+                NumberAnimation {
+                    target: micWrap
+                    property: "shakeOffset"
+                    to: 0
+                    duration: 40
+                    easing.type: Easing.OutQuad
+                }
             }
 
             QuickMaterialSlider {
@@ -294,7 +370,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: heading.title
-                color: Appearance.colors.colOnSurface
+                color: Appearance.m3colors.m3onSurface
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.titleSmall
                 font.weight: NexusStyle.font.titleWeight
@@ -302,27 +378,27 @@ Rectangle {
             }
 
             IconButton {
-                controlSize: 26
-                iconSize: 15
+                controlSize: 28
+                iconSize: 16
                 iconName: heading.locked ? "lock" : "lock_open"
                 selected: heading.locked
-                normalContainerColor: Appearance.colors.colLayer2
-                selectedContainerColor: Appearance.colors.colSecondaryContainer
-                iconColor: Appearance.colors.colOnSurfaceVariant
-                selectedIconColor: Appearance.colors.colOnSecondaryContainer
-                normalHoverStateLayerColor: Appearance.colors.colLayer2Hover
-                normalPressedStateLayerColor: Appearance.colors.colLayer2Active
+                normalContainerColor: Appearance.m3colors.m3surfaceContainerHigh
+                selectedContainerColor: Appearance.m3colors.m3secondaryContainer
+                iconColor: Appearance.m3colors.m3onSurfaceVariant
+                selectedIconColor: Appearance.m3colors.m3onSecondaryContainer
+                normalHoverStateLayerColor: Appearance.m3colors.m3onSurface
+                normalPressedStateLayerColor: Appearance.m3colors.m3onSurface
                 onClicked: heading.lockToggled()
             }
 
             IconButton {
-                controlSize: 26
-                iconSize: 16
+                controlSize: 28
+                iconSize: 18
                 iconName: "chevron_right"
-                normalContainerColor: Appearance.colors.colLayer2
-                iconColor: Appearance.colors.colOnSurfaceVariant
-                normalHoverStateLayerColor: Appearance.colors.colLayer2Hover
-                normalPressedStateLayerColor: Appearance.colors.colLayer2Active
+                normalContainerColor: Appearance.m3colors.m3surfaceContainerHigh
+                iconColor: Appearance.m3colors.m3onSurfaceVariant
+                normalHoverStateLayerColor: Appearance.m3colors.m3onSurface
+                normalPressedStateLayerColor: Appearance.m3colors.m3onSurface
                 onClicked: heading.menuRequested()
             }
         }
@@ -331,7 +407,7 @@ Rectangle {
             text: heading.detail
             visible: text.length > 0
             elide: Text.ElideRight
-            color: Appearance.colors.colOnSurfaceVariant
+            color: Appearance.m3colors.m3onSurfaceVariant
             font.family: Fonts.ui
             font.pixelSize: NexusStyle.font.bodySmall
         }

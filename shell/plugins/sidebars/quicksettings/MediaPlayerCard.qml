@@ -23,64 +23,22 @@ Item {
     readonly property bool canGoNext: player ? !!player.canGoNext : false
     readonly property bool canSeek: player ? !!player.canSeek : false
     readonly property real trackLength: player && player.length > 0 ? Number(player.length) : 0
-    readonly property real trackPosition: MediaService.currentPosition > 0
-                                          ? MediaService.currentPosition
-                                          : (player ? Math.max(0, Number(player.position) || 0) : 0)
+    readonly property real trackPosition: MediaService.currentPosition > 0 ? MediaService.currentPosition : (player ? Math.max(0, Number(player.position) || 0) : 0)
     readonly property string artUrl: player && player.trackArtUrl ? String(player.trackArtUrl) : ""
     readonly property string trackTitle: player && player.trackTitle ? String(player.trackTitle) : I18n.tr("No media")
     readonly property string trackArtist: player && player.trackArtist ? String(player.trackArtist) : I18n.tr("Not playing")
-    readonly property string outputDeviceLabel: VolumeService.sinkName.length > 0
-                                                ? VolumeService.sinkName
-                                                : I18n.tr("Audio output")
+    readonly property string outputDeviceLabel: VolumeService.sinkName.length > 0 ? VolumeService.sinkName : I18n.tr("Audio output")
     property bool trackingPosition: false
 
     readonly property bool hasReadyArt: coverImage.status === Image.Ready && root.artUrl.length > 0
-    readonly property color artSeedColor: MediaPalette.primary.a > 0
-                                          ? MediaPalette.primary
-                                          : Appearance.colors.colPrimary
-    readonly property color scrimBaseColor: ColorUtils.mix(
-                                                ColorUtils.applyAlpha(Appearance.m3colors.m3scrim, 1.0),
-                                                ColorUtils.colorWithLightness(root.artSeedColor, 0.14),
-                                                0.45)
-    readonly property color cardOnSurface: root.hasReadyArt
-                                           ? ColorUtils.ensureReadable(
-                                                 ColorUtils.mix(Appearance.colors.colOnImage, root.artSeedColor, 0.88),
-                                                 root.scrimBaseColor,
-                                                 4.5)
-                                           : Appearance.colors.colOnSurface
-    readonly property color cardOnSurfaceVariant: root.hasReadyArt
-                                                  ? ColorUtils.ensureReadable(
-                                                        ColorUtils.mix(Appearance.colors.colOnImageMuted, root.artSeedColor, 0.78),
-                                                        root.scrimBaseColor,
-                                                        4.5)
-                                                  : Appearance.colors.colOnSurfaceVariant
-    readonly property color cardPrimary: root.hasReadyArt
-                                         ? ColorUtils.readableAccentInk(
-                                               coverScheme.colPrimary,
-                                               root.scrimBaseColor,
-                                               3.5,
-                                               Appearance.colors.colOnImage)
-                                         : Appearance.colors.colPrimary
-    readonly property color cardOnPrimary: root.hasReadyArt
-                                           ? ColorUtils.ensureReadable(
-                                                 coverScheme.colOnPrimary,
-                                                 root.cardPrimary,
-                                                 4.5)
-                                           : Appearance.colors.colOnPrimary
-    readonly property color cardSecondaryContainer: root.hasReadyArt
-                                                    ? ColorUtils.applyAlpha(
-                                                          ColorUtils.mix(
-                                                              ColorUtils.colorWithLightness(root.artSeedColor, 0.26),
-                                                              root.scrimBaseColor,
-                                                              0.65),
-                                                          0.90)
-                                                    : Appearance.colors.colSecondaryContainer
-    readonly property color cardOnSecondaryContainer: root.hasReadyArt
-                                                      ? ColorUtils.ensureReadable(
-                                                            root.cardOnSurface,
-                                                            ColorUtils.applyAlpha(root.cardSecondaryContainer, 1.0),
-                                                            4.5)
-                                                      : Appearance.colors.colOnSecondaryContainer
+    readonly property color artSeedColor: MediaPalette.primary.a > 0 ? MediaPalette.primary : Appearance.colors.colPrimary
+    readonly property color scrimBaseColor: ColorUtils.mix(ColorUtils.applyAlpha(Appearance.m3colors.m3scrim, 1.0), ColorUtils.colorWithLightness(root.artSeedColor, 0.14), 0.45)
+    readonly property color cardOnSurface: root.hasReadyArt ? ColorUtils.ensureReadable(ColorUtils.mix(Appearance.colors.colOnImage, root.artSeedColor, 0.88), root.scrimBaseColor, 4.5) : Appearance.colors.colOnSurface
+    readonly property color cardOnSurfaceVariant: root.hasReadyArt ? ColorUtils.ensureReadable(ColorUtils.mix(Appearance.colors.colOnImageMuted, root.artSeedColor, 0.78), root.scrimBaseColor, 4.5) : Appearance.colors.colOnSurfaceVariant
+    readonly property color cardPrimary: root.hasReadyArt ? ColorUtils.readableAccentInk(coverScheme.colPrimary, root.scrimBaseColor, 3.5, Appearance.colors.colOnImage) : Appearance.colors.colPrimary
+    readonly property color cardOnPrimary: root.hasReadyArt ? ColorUtils.ensureReadable(coverScheme.colOnPrimary, root.cardPrimary, 4.5) : Appearance.colors.colOnPrimary
+    readonly property color cardSecondaryContainer: root.hasReadyArt ? ColorUtils.applyAlpha(ColorUtils.mix(ColorUtils.colorWithLightness(root.artSeedColor, 0.26), root.scrimBaseColor, 0.65), 0.90) : Appearance.colors.colSecondaryContainer
+    readonly property color cardOnSecondaryContainer: root.hasReadyArt ? ColorUtils.ensureReadable(root.cardOnSurface, ColorUtils.applyAlpha(root.cardSecondaryContainer, 1.0), 4.5) : Appearance.colors.colOnSecondaryContainer
 
     CoverScheme {
         id: coverScheme
@@ -170,7 +128,7 @@ Item {
         id: artworkMask
 
         anchors.fill: artworkLayer
-        radius: Math.max(0, Appearance.rounding.extraLarge - 1)
+        radius: Math.max(0, NexusStyle.rounding.largeIncreased - 1)
         visible: false
         layer.enabled: true
     }

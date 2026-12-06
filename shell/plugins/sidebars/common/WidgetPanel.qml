@@ -6,6 +6,7 @@ import qs.commons.i18n
 
 Rectangle {
     id: root
+
     property string title: ""
     property string icon: ""
     property alias headerTools: headerToolsLayout.data
@@ -13,6 +14,7 @@ Rectangle {
     property var closeAction: () => {}
     property bool showBackButton: false
     property var backAction: closeAction
+    property real outerPadding: 0
 
     function findFlickableContentHeight(item) {
         if (!item || !item.children)
@@ -21,8 +23,7 @@ Rectangle {
             const child = item.children[i];
             if (!child || !child.visible)
                 continue;
-            if (child.flickableDirection !== undefined && typeof child.contentHeight === "number"
-                    && child.contentHeight > 0) {
+            if (child.flickableDirection !== undefined && typeof child.contentHeight === "number" && child.contentHeight > 0) {
                 return child.contentHeight;
             }
             const nested = findFlickableContentHeight(child);
@@ -35,55 +36,55 @@ Rectangle {
     readonly property real desiredContentHeight: {
         const flickHeight = findFlickableContentHeight(contentLayout);
         const bodyHeight = flickHeight > 0 ? flickHeight : contentLayout.implicitHeight;
-        return Appearance.spacing.panelPadding * 2 + 40 + 16 + bodyHeight;
+        return root.outerPadding * 2 + 40 + NexusStyle.spacing.medium + bodyHeight;
     }
 
-    // 剥离背景色与边框，让底部固定的液态遮罩透出来！
     color: "transparent"
     border.color: "transparent"
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: Appearance.spacing.panelPadding
-        spacing: 16
+        anchors.margins: root.outerPadding
+        spacing: NexusStyle.spacing.medium
 
         RowLayout {
             Layout.fillWidth: true
+            spacing: NexusStyle.spacing.small
 
             IconButton {
                 visible: root.showBackButton
                 iconName: "arrow_back"
-                iconSize: 22
-                iconColor: Appearance.colors.colOnLayer2
+                iconSize: NexusStyle.icon.medium
+                iconColor: Appearance.m3colors.m3onSurface
                 accessibleName: I18n.tr("Back to Quick Settings")
-                hoverStateLayerColor: Appearance.colors.colLayer2Hover
-                pressedStateLayerColor: Appearance.colors.colLayer2Active
+                hoverStateLayerColor: Appearance.m3colors.m3onSurface
+                pressedStateLayerColor: Appearance.m3colors.m3onSurface
                 onClicked: root.backAction()
             }
 
             MaterialSymbol {
-                visible: !root.showBackButton
+                visible: !root.showBackButton && root.icon.length > 0
                 text: root.icon
-                iconSize: 22
-                color: Appearance.colors.colPrimary
-                Layout.preferredWidth: 22
+                iconSize: NexusStyle.icon.medium
+                color: Appearance.m3colors.m3primary
+                Layout.preferredWidth: NexusStyle.icon.medium
                 Layout.preferredHeight: 40
             }
 
             Text {
                 text: root.title
                 font.family: Fonts.ui
-                font.bold: true
-                font.pixelSize: NexusStyle.font.bodyLarge
-                color: Appearance.colors.colOnLayer2
+                font.weight: NexusStyle.font.titleWeight
+                font.pixelSize: NexusStyle.font.titleMedium
+                color: Appearance.m3colors.m3onSurface
                 Layout.fillWidth: true
-                Layout.leftMargin: root.showBackButton ? 0 : 10
+                Layout.leftMargin: root.showBackButton ? 0 : NexusStyle.spacing.small
                 elide: Text.ElideRight
             }
 
             RowLayout {
                 id: headerToolsLayout
-                spacing: 12
+                spacing: NexusStyle.spacing.small
             }
         }
 

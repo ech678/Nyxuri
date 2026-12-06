@@ -4,6 +4,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import "../common"
 
 // Lightweight QuickSettings subview for Keep Awake & Power status.
 // Full idle dim and behaviors configuration lives in Settings -> Power (shell.power).

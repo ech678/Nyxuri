@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import "../common"
 
 WidgetPanel {
     title: I18n.tr("Night Mode")

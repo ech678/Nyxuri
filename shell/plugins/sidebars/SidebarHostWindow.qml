@@ -102,8 +102,7 @@ PanelWindow {
     WlrLayershell.namespace: "nyxuri-shell-sidebars"
     // Reveal from physical screen edges, including the bar/dock reserved area.
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.keyboardFocus: (root.anySidebarOpen && !CompositorDriver.inOverview)
-                                 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (root.anySidebarOpen && !CompositorDriver.inOverview) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     Binding {
         target: WidgetState
@@ -130,12 +129,12 @@ PanelWindow {
     mask: Region {
         item: (root.anySidebarOpen && !CompositorDriver.inOverview) ? interactionRegion : null
 
-        Region { item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[0] : null }
-        Region { item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[1] : null }
-        Region { item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[2] : null }
-        Region { item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[0] : null }
-        Region { item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[1] : null }
-        Region { item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[2] : null }
+        Region {
+            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItem : null
+        }
+        Region {
+            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItem : null
+        }
 
         HotCornerExclusionRegion {
             active: NiriConfigService.ready("hot-corners")
@@ -228,7 +227,7 @@ PanelWindow {
     CompositorBlurRegion {
         targetWindow: root
         backgroundItem: dashboardSidebar.blurBackgroundItem
-        additionalBackgroundItems: dashboardSidebar.blurBackgroundItems.concat(quickSettingsSidebar.blurBackgroundItems)
+        additionalBackgroundItems: [quickSettingsSidebar.blurBackgroundItem]
         blurEnabled: PersonalizationConfig.sidebarBlurEnabled
     }
 
