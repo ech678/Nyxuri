@@ -264,6 +264,53 @@ def probe_running_shell() -> Tuple[str, Optional[int]]:
     return "none", None
 
 
+def _is_pid_zombie(pid: int) -> bool:
+    """Return True if /proc/<pid>/stat reports the process as zombie or dead."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+    rparen = stat.rfind(")")
+    if rparen == -1:
+        return False
+    rest = stat[rparen + 1:].lstrip()
+    return bool(rest) and rest[0] in ("Z", "X")
+
+
+def _reap_child(pid: int) -> bool:
+    """Attempt a non-blocking waitpid on pid; True when reaped."""
+    try:
+        reaped, _ = os.waitpid(pid, os.WNOHANG)
+        return reaped == pid
+    except OSError:
+        return False
+
+
+def _pid_exited(pid: int) -> bool:
+    """Return True once pid is gone, reaped as our child, or already a zombie.
+
+    A shell spawned earlier by the same long-lived process (such as the TUI)
+    turns into a zombie upon termination until reaped. On Linux, os.kill(pid, 0)
+    still succeeds on zombies, so waiting on os.kill alone stalls until timeout.
+    """
+    if _reap_child(pid):
+        return True
+
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return True
+    except OSError:
+        return False
+
+    if _is_pid_zombie(pid):
+        # The child may have transitioned to Z between the first waitpid and
+        # the /proc read; reap it now if it belongs to us so no zombie lingers.
+        _reap_child(pid)
+        return True
+    return False
+
+
 def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", timeout: float = 2.5) -> bool:
     """Gracefully terminate a shell process with bounded timeout.
 
@@ -292,26 +339,24 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
 
     deadline = time.time() + timeout
     while time.time() < deadline:
-        try:
-            os.kill(pid, 0)
-            time.sleep(0.1)
-        except ProcessLookupError:
+        if _pid_exited(pid):
             return True
+        time.sleep(0.1)
 
     # Force kill if still lingering
     try:
         os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        return True
     except Exception:
         pass
 
     # Bounded wait so SIGKILL delivery is observable, not assumed.
     deadline = time.time() + 1.0
     while time.time() < deadline:
-        try:
-            os.kill(pid, 0)
-            time.sleep(0.1)
-        except ProcessLookupError:
+        if _pid_exited(pid):
             return True
+        time.sleep(0.1)
     return False
 
 
@@ -354,14 +399,14 @@ def spawn_shell(shell_name: str, bin_path: str) -> subprocess.Popen:
     """Launch target shell in an independent session with logging."""
     log_path = shell_log_path(shell_name)
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    log_file = open(log_path, "a", encoding="utf-8")
     cmd = [bin_path]
-    return subprocess.Popen(
-        cmd,
-        stdout=log_file,
-        stderr=log_file,
-        start_new_session=True,
-    )
+    with open(log_path, "a", encoding="utf-8") as log_file:
+        return subprocess.Popen(
+            cmd,
+            stdout=log_file,
+            stderr=log_file,
+            start_new_session=True,
+        )
 
 
 def wait_shell_ready(shell_name: str, proc: subprocess.Popen, bin_path: str, timeout: float = 3.5) -> bool:
@@ -720,6 +765,7 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
             time.sleep(0.2)
             if new_proc.poll() is None:
                 new_proc.kill()
+                new_proc.wait(timeout=1.0)
         except Exception:
             pass
         stop_all_shell_instances("nyxuri-shell", "", timeout=1.5)
@@ -800,6 +846,7 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
             time.sleep(0.2)
             if new_proc.poll() is None:
                 new_proc.kill()
+                new_proc.wait(timeout=1.0)
         except Exception:
             pass
         stop_all_shell_instances(target, target_bin, timeout=1.5)
