@@ -3,11 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui
 
 // Theme page (M3 rebuild): NexusPageBase scaffold + theme-mode preview cards,
 // then panel style / color scheme / transparency / super key / lock screen /
@@ -23,6 +23,7 @@ NexusPageBase {
     readonly property Item searchLeaf: root.flickable
 
     property var parentModal: null
+    property bool presentationActive: false
     property var pendingDeleteTemplate: null
 
     function requestTemplateDeletion(template) {
@@ -37,10 +38,9 @@ NexusPageBase {
 
     Component.onCompleted: {
         NiriConfigService.refresh();
-        // Theme enumeration is only useful on this page. Keep the two
-        // filesystem scans out of the shell cold path while preserving the
-        // complete picker as soon as the user opens Settings > Theme.
-        ThemeService.ensureAvailableThemes();
+        // Theme enumeration is only useful on this page. Defer past the entry
+        // frame so filesystem scans never compete with page incubation/fade-in.
+        Qt.callLater(ThemeService.ensureAvailableThemes);
     }
 
     component PreviewSegmentGroup: Item {
@@ -222,7 +222,7 @@ NexusPageBase {
                 trackOpacity: themeCard.darkPreview ? 0.42 : 0.54
                 wavePortion: 0.72
                 phaseDuration: 1600
-                flowing: themeCard.active
+                flowing: themeCard.active && root.presentationActive
                 endDotColor: themeCard.waveFill
             }
 
@@ -436,7 +436,8 @@ NexusPageBase {
             from: 0
             to: 100
             stepSize: 1
-            onMoved: value => PersonalizationConfig.setShellBackgroundOpacity(value / 100)
+            onMoved: value => PersonalizationConfig.setShellBackgroundOpacity(value / 100, false)
+            onCommitted: value => PersonalizationConfig.setShellBackgroundOpacity(value / 100, true)
 
             SettingsSearchAnchor {
                 target: opacitySlider
@@ -474,7 +475,8 @@ NexusPageBase {
             to: 100
             stepSize: 5
             modified: Math.abs(PersonalizationConfig.shellContentTransparency - 0.9) > 0.005
-            onMoved: value => PersonalizationConfig.setShellContentTransparency(1 - Math.round(value) / 100)
+            onMoved: value => PersonalizationConfig.setShellContentTransparency(1 - Math.round(value) / 100, false)
+            onCommitted: value => PersonalizationConfig.setShellContentTransparency(1 - Math.round(value) / 100, true)
             onResetRequested: PersonalizationConfig.setShellContentTransparency(0.9)
         }
 
@@ -486,7 +488,8 @@ NexusPageBase {
             to: 200
             stepSize: 10
             modified: Math.abs(PersonalizationConfig.shellCornerRadiusScale - 1.0) > 0.01
-            onMoved: value => PersonalizationConfig.setShellCornerRadiusScale(Math.round(value) / 100)
+            onMoved: value => PersonalizationConfig.setShellCornerRadiusScale(Math.round(value) / 100, false)
+            onCommitted: value => PersonalizationConfig.setShellCornerRadiusScale(Math.round(value) / 100, true)
             onResetRequested: PersonalizationConfig.setShellCornerRadiusScale(1.0)
         }
 
@@ -509,7 +512,8 @@ NexusPageBase {
             to: 100
             stepSize: 5
             modified: Math.abs(PersonalizationConfig.shellGlobalBorderOpacity - 0.35) > 0.01
-            onMoved: value => PersonalizationConfig.setShellGlobalBorderOpacity(Math.round(value) / 100)
+            onMoved: value => PersonalizationConfig.setShellGlobalBorderOpacity(Math.round(value) / 100, false)
+            onCommitted: value => PersonalizationConfig.setShellGlobalBorderOpacity(Math.round(value) / 100, true)
             onResetRequested: PersonalizationConfig.setShellGlobalBorderOpacity(0.35)
         }
 
@@ -653,7 +657,8 @@ NexusPageBase {
             from: 12
             to: 128
             stepSize: 1
-            onMoved: value => ThemeService.setCursorSize(Math.round(value))
+            onMoved: value => ThemeService.setCursorSize(Math.round(value), false)
+            onCommitted: value => ThemeService.setCursorSize(Math.round(value), true)
         }
 
         PreferenceToggle {
@@ -672,7 +677,8 @@ NexusPageBase {
             from: 0
             to: 5000
             stepSize: 100
-            onMoved: value => ThemeService.setCursorHideAfterInactiveMs(Math.round(value))
+            onMoved: value => ThemeService.setCursorHideAfterInactiveMs(Math.round(value), false)
+            onCommitted: value => ThemeService.setCursorHideAfterInactiveMs(Math.round(value), true)
         }
 
         // Icon theme
@@ -761,7 +767,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            visible: !templateAddWindow.visible && TemplateService.operationError !== ""
+            visible: !templateAddWindow.windowVisible && TemplateService.operationError !== ""
             tone: "error"
             message: TemplateService.operationError
         }
@@ -885,41 +891,55 @@ NexusPageBase {
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
 
-                                Item {
+                                Loader {
                                     visible: templateRow.modelData.hasPostHook
-                                    implicitWidth: NexusStyle.icon.large
-                                    implicitHeight: NexusStyle.icon.large
-                                    Accessible.role: Accessible.StaticText
-                                    Accessible.name: I18n.tr("Run after each generation: %1").arg(templateRow.modelData.postHook)
+                                    active: visible
+                                    Layout.preferredWidth: visible ? NexusStyle.icon.large : 0
+                                    Layout.preferredHeight: visible ? NexusStyle.icon.large : 0
 
-                                    MaterialSymbol {
-                                        anchors.centerIn: parent
-                                        text: "terminal"
-                                        iconSize: NexusStyle.icon.medium
-                                        color: Appearance.m3colors.m3onSurfaceVariant
-                                    }
-                                    HoverHandler {
-                                        id: hookHover
-                                    }
-                                    PopupToolTip {
-                                        extraVisibleCondition: hookHover.hovered
-                                        text: I18n.tr("Run after each generation:\n%1").arg(templateRow.modelData.postHook)
+                                    sourceComponent: Item {
+                                        implicitWidth: NexusStyle.icon.large
+                                        implicitHeight: NexusStyle.icon.large
+                                        Accessible.role: Accessible.StaticText
+                                        Accessible.name: I18n.tr("Run after each generation: %1").arg(templateRow.modelData.postHook)
+
+                                        MaterialSymbol {
+                                            anchors.centerIn: parent
+                                            text: "terminal"
+                                            iconSize: NexusStyle.icon.medium
+                                            color: Appearance.m3colors.m3onSurfaceVariant
+                                        }
+                                        HoverHandler {
+                                            id: hookHover
+                                        }
+                                        PopupToolTip {
+                                            extraVisibleCondition: hookHover.hovered
+                                            text: I18n.tr("Run after each generation:\n%1").arg(templateRow.modelData.postHook)
+                                        }
                                     }
                                 }
 
-                                IconButton {
+                                Loader {
                                     visible: templateRow.modelData.origin === "user"
-                                    iconName: "folder_open"
-                                    tooltipText: I18n.tr("Open template location") + "\n" + templateRow.modelData.inputPath + "\n" + I18n.tr("Output: %1").arg(templateRow.modelData.outputPath)
-                                    onClicked: TemplateService.openLocation(templateRow.modelData)
+                                    active: visible
+
+                                    sourceComponent: IconButton {
+                                        iconName: "folder_open"
+                                        tooltipText: I18n.tr("Open template location") + "\n" + templateRow.modelData.inputPath + "\n" + I18n.tr("Output: %1").arg(templateRow.modelData.outputPath)
+                                        onClicked: TemplateService.openLocation(templateRow.modelData)
+                                    }
                                 }
 
-                                IconButton {
+                                Loader {
                                     visible: templateRow.modelData.origin === "user"
-                                    iconName: "delete"
-                                    tooltipText: I18n.tr("Delete template")
-                                    enabled: !TemplateService.busy && !ThemeService.generating && PersonalizationConfig.ready
-                                    onClicked: root.requestTemplateDeletion(templateRow.modelData)
+                                    active: visible
+
+                                    sourceComponent: IconButton {
+                                        iconName: "delete"
+                                        tooltipText: I18n.tr("Delete template")
+                                        enabled: !TemplateService.busy && !ThemeService.generating && PersonalizationConfig.ready
+                                        onClicked: root.requestTemplateDeletion(templateRow.modelData)
+                                    }
                                 }
 
                                 StyledSwitch {
@@ -938,10 +958,41 @@ NexusPageBase {
         // Non-visual children live inside the content column (NexusPageBase
         // takes a single Item; children on the page root are a type error
         // that kills the whole page — 2026-10-25 lesson).
-        MatugenTemplateAddWindow {
+        Item {
             id: templateAddWindow
 
-            parentModal: root.parentModal
+            property bool requested: false
+            readonly property bool windowVisible: templateAddLoader.item ? templateAddLoader.item.visible : false
+
+            function showWindow() {
+                requested = true;
+                if (templateAddLoader.item)
+                    templateAddLoader.item.showWindow();
+            }
+
+            function dismiss() {
+                if (templateAddLoader.item)
+                    templateAddLoader.item.dismiss();
+                requested = false;
+            }
+
+            LazyLoader {
+                id: templateAddLoader
+
+                active: templateAddWindow.requested
+                onItemChanged: {
+                    if (item && templateAddWindow.requested)
+                        item.showWindow();
+                }
+
+                MatugenTemplateAddWindow {
+                    parentModal: root.parentModal
+                    onVisibleChanged: {
+                        if (!visible)
+                            Qt.callLater(() => { templateAddWindow.requested = false; });
+                    }
+                }
+            }
         }
 
         MaterialDialog {

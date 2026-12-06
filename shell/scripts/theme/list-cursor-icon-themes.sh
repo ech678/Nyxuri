@@ -28,6 +28,7 @@ for directory in "$@"; do
         if [[ "$require_cursor" == true && ! -d "$theme/cursors" ]]; then
             continue
         fi
-        basename "$theme"
+        name="${theme%/}"
+        printf '%s\n' "${name##*/}"
     done
 done | grep -Ev "$excluded" | sort -u

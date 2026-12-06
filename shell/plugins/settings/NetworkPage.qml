@@ -2,11 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
-import qs.ui
 
 // Network page (T3 M4): NexusPageBase scaffold + M1 atom rows. Wired and
 // active rows ride the action/info atoms; the nearby list keeps its fixed
@@ -692,10 +692,76 @@ NexusPageBase {
             }
         }
 
-        NetworkConfigWindow {
+        Item {
             id: configWindow
 
-            parentModal: root.parentModal
+            property bool _requested: false
+            property string _pendingAction: ""
+            property var _pendingProfile: null
+            property string _pendingParentPage: ""
+
+            function _invoke(action, profile, parentPage) {
+                _pendingAction = action;
+                _pendingProfile = profile || null;
+                _pendingParentPage = String(parentPage || "");
+                _requested = true;
+                if (configWindowLoader.item)
+                    _dispatch(configWindowLoader.item);
+            }
+
+            function _dispatch(target) {
+                const action = _pendingAction;
+                const profile = _pendingProfile;
+                const parentPage = _pendingParentPage;
+                _pendingAction = "";
+                _pendingProfile = null;
+                _pendingParentPage = "";
+                if (action === "saved")
+                    target.openSavedNetworks();
+                else if (action === "profile")
+                    target.openProfile(profile, parentPage);
+                else if (action === "add")
+                    target.openAddNetwork();
+            }
+
+            function openSavedNetworks() {
+                _invoke("saved", null, "");
+            }
+
+            function openProfile(profile, parentPage) {
+                _invoke("profile", profile, parentPage);
+            }
+
+            function openAddNetwork() {
+                _invoke("add", null, "");
+            }
+
+            function dismiss() {
+                _pendingAction = "";
+                _pendingProfile = null;
+                _pendingParentPage = "";
+                if (configWindowLoader.item)
+                    configWindowLoader.item.dismiss();
+                _requested = false;
+            }
+
+            LazyLoader {
+                id: configWindowLoader
+
+                active: configWindow._requested
+                onItemChanged: {
+                    if (item && configWindow._requested)
+                        configWindow._dispatch(item);
+                }
+
+                NetworkConfigWindow {
+                    parentModal: root.parentModal
+                    onVisibleChanged: {
+                        if (!visible)
+                            Qt.callLater(() => { configWindow._requested = false; });
+                    }
+                }
+            }
         }
     }
 }

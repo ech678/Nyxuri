@@ -11,6 +11,8 @@ Item {
     property int navigationDepth: 0
     property bool presentationActive: false
     property bool animationsEnabled: true
+    property bool asynchronous: true
+    property bool holdPresentation: false
     property Component headerComponent: null
     readonly property var item: currentLayer ? currentLayer.page : null
     readonly property bool ready: currentLayer !== null && currentLayer.pageSource === source && pendingLayer
@@ -38,8 +40,17 @@ Item {
         next.load(source);
     }
 
+    function flushPending() {
+        if (!holdPresentation && pendingLayer && pendingLayer.loadedReady)
+            present(pendingLayer);
+    }
+
+    onHoldPresentationChanged: flushPending()
+
     function present(nextLayer) {
         if (pendingLayer !== nextLayer || nextLayer.pageSource !== root.source)
+            return;
+        if (root.holdPresentation)
             return;
         const previous = currentLayer;
         // Peers fade in place; deeper routes and back navigation share an axis.
@@ -85,10 +96,12 @@ Item {
             property real exitOffset: 0
             property Component header
             property bool retired: false
+            property bool loadedReady: false
             readonly property var page: loader.item
             readonly property url pageSource: loader.source
 
             function load(url) {
+                loadedReady = false;
                 loader.source = url;
             }
 
@@ -138,12 +151,13 @@ Item {
 
                 anchors.fill: parent
                 anchors.topMargin: headerLoader.height
-                asynchronous: root.animationsEnabled
+                asynchronous: root.asynchronous
                 onLoaded: {
                     // Schema pages (S0-3b) receive their route id by injection;
                     // panel pages ignore the property entirely.
                     if (item && item.settingsRoute !== undefined)
                         item.settingsRoute = pageLayer.route;
+                    pageLayer.loadedReady = true;
                     root.present(pageLayer);
                 }
             }

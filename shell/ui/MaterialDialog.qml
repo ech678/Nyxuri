@@ -16,6 +16,7 @@ Dialog {
     property Item initialFocusItem
     property real contentPadding: Metrics.spacingXL
     property real contentSpacing: Metrics.spacingM
+    property bool _materializing: false
     readonly property alias blurRegionItem: dialogSurface.blurRegionItem
 
     implicitWidth: 380
@@ -27,6 +28,11 @@ Dialog {
     dim: false
     focus: true
     closePolicy: Popup.CloseOnEscape
+    onAboutToShow: root._materializing = true
+    onVisibleChanged: {
+        if (!root.visible)
+            root._materializing = false;
+    }
     Overlay.modal: Rectangle {
         color: "transparent"
     }
@@ -90,7 +96,7 @@ Dialog {
 
                 Layout.fillWidth: true
                 visible: root.contentComponent !== null
-                active: root.contentComponent !== null
+                active: (root.visible || root._materializing) && root.contentComponent !== null
                 sourceComponent: root.contentComponent
                 Layout.preferredHeight: item ? item.implicitHeight : 0
             }
@@ -100,7 +106,7 @@ Dialog {
 
                 Layout.fillWidth: true
                 visible: root.actionsComponent !== null
-                active: root.actionsComponent !== null
+                active: (root.visible || root._materializing) && root.actionsComponent !== null
                 sourceComponent: root.actionsComponent
                 Layout.preferredHeight: item ? item.implicitHeight : 0
             }

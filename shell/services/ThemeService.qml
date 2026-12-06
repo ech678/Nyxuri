@@ -151,6 +151,8 @@ Singleton {
     property var pendingGeneration: null
     property bool coreReloaded: false
     property bool generating: false
+    property bool _previewingCursor: false
+    property bool _cursorDirtyPreview: false
     property string lastSource: ""
     readonly property bool cursorIntegrationReady: NiriConfigService.ready("cursor")
     readonly property string cursorLastError: NiriConfigService.error
@@ -217,16 +219,29 @@ Singleton {
         PersonalizationConfig.setCursorTheme(value);
     }
 
-    function setCursorSize(value) {
-        PersonalizationConfig.setCursorSize(value);
+    function _setCursorValue(setter, value, persist) {
+        const commit = persist !== false;
+        root._previewingCursor = !commit;
+        if (!commit)
+            root._cursorDirtyPreview = true;
+        setter.call(PersonalizationConfig, value, commit);
+        root._previewingCursor = false;
+        if (commit && root._cursorDirtyPreview) {
+            root._cursorDirtyPreview = false;
+            root.applyCursorSettings();
+        }
+    }
+
+    function setCursorSize(value, persist) {
+        root._setCursorValue(PersonalizationConfig.setCursorSize, value, persist);
     }
 
     function setCursorHideWhenTyping(value) {
         PersonalizationConfig.setCursorHideWhenTyping(value);
     }
 
-    function setCursorHideAfterInactiveMs(value) {
-        PersonalizationConfig.setCursorHideAfterInactiveMs(value);
+    function setCursorHideAfterInactiveMs(value, persist) {
+        root._setCursorValue(PersonalizationConfig.setCursorHideAfterInactiveMs, value, persist);
     }
 
     function setIconTheme(value) {
@@ -331,7 +346,7 @@ Singleton {
     }
 
     function applyCursorSettings() {
-        if (!root.isNiriSession || !PersonalizationConfig.ready)
+        if (root._previewingCursor || !root.isNiriSession || !PersonalizationConfig.ready)
             return;
         root.generateNiriCursorConfig();
     }

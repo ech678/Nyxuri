@@ -149,8 +149,8 @@ class TestWindowShellIsReskinnedNotRewired(unittest.TestCase):
         self.assertIn("animationsEnabled: false", source,
                       "the host swaps layers instantly; the container animates")
         self.assertIn("_animOffset", source)
-        self.assertIn("pageContainer.anchors", source,
-                      "the whole page pane slides vertically like Pages.qml")
+        self.assertIn("pageSlideTranslate", source,
+                      "the whole page pane slides vertically via GPU transform without relayout")
         self.assertIn("NexusStyle.padding.extraLarge * (root.currentPage", source,
                       "28px slide offset, direction-aware")
 

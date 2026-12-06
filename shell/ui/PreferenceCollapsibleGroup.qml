@@ -14,6 +14,7 @@ ColumnLayout {
     property string icon: "tune"
     property bool expanded: false
     property bool first: false
+    property Component bodyComponent: null
     default property alias content: innerGroup.data
 
     Layout.fillWidth: true
@@ -108,7 +109,7 @@ ColumnLayout {
         id: bodyHost
 
         Layout.fillWidth: true
-        implicitHeight: root.expanded ? innerGroup.implicitHeight : 0
+        implicitHeight: root.expanded ? (root.bodyComponent !== null ? (bodyLoader.item ? bodyLoader.item.implicitHeight : 0) : innerGroup.implicitHeight) : 0
         height: implicitHeight
         clip: true
         visible: height > 0 || root.expanded
@@ -124,9 +125,20 @@ ColumnLayout {
         PreferenceGroup {
             id: innerGroup
 
+            visible: root.bodyComponent === null
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
+        }
+
+        Loader {
+            id: bodyLoader
+
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            active: root.bodyComponent !== null && (root.expanded || bodyHost.height > 0)
+            sourceComponent: root.bodyComponent
         }
     }
 }

@@ -8,7 +8,6 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui
 
 // Wallpaper page (M3 rebuild): NexusPageBase scaffold. The preview heroes,
 // cycle/fill/transition button groups and the Bézier easing editor stay
@@ -92,6 +91,123 @@ NexusPageBase {
 
     function chooseOverviewColor() {
         overviewColorPicker.showFor("overview", root.selectedOverviewOutput);
+    }
+
+    component LazyFileBrowser: Item {
+        id: browserProxy
+
+        property var parentModal: null
+        property string startPath: ""
+        property bool _requested: false
+        property string _pendingPath: ""
+
+        signal fileSelected(string path)
+        signal folderSelected(string path)
+
+        function openAt(path) {
+            _pendingPath = String(path || "");
+            _requested = true;
+            if (browserLoader.item) {
+                const target = _pendingPath;
+                _pendingPath = "";
+                browserLoader.item.openAt(target);
+            }
+        }
+
+        function dismiss() {
+            _pendingPath = "";
+            if (browserLoader.item)
+                browserLoader.item.dismiss();
+            _requested = false;
+        }
+
+        LazyLoader {
+            id: browserLoader
+
+            active: browserProxy._requested
+            onItemChanged: {
+                if (item && browserProxy._requested) {
+                    const target = browserProxy._pendingPath;
+                    browserProxy._pendingPath = "";
+                    item.openAt(target);
+                }
+            }
+
+            WallpaperFileBrowser {
+                parentModal: browserProxy.parentModal
+                startPath: browserProxy.startPath
+                onFolderSelected: path => {
+                    browserProxy.folderSelected(path);
+                    Qt.callLater(() => { browserProxy._requested = false; });
+                }
+                onFileSelected: path => {
+                    browserProxy.fileSelected(path);
+                    Qt.callLater(() => { browserProxy._requested = false; });
+                }
+                onRejected: Qt.callLater(() => { browserProxy._requested = false; })
+                onVisibleChanged: {
+                    if (!visible)
+                        Qt.callLater(() => { browserProxy._requested = false; });
+                }
+            }
+        }
+    }
+
+    component LazyColorPicker: Item {
+        id: colorProxy
+
+        property var parentModal: null
+        property bool _requested: false
+        property string _pendingTarget: ""
+        property string _pendingOutput: ""
+
+        function showFor(target, output) {
+            _pendingTarget = String(target || "");
+            _pendingOutput = String(output || "");
+            _requested = true;
+            if (colorLoader.item) {
+                const targetArg = _pendingTarget;
+                const outputArg = _pendingOutput;
+                _pendingTarget = "";
+                _pendingOutput = "";
+                colorLoader.item.showFor(targetArg, outputArg);
+                if (!colorLoader.item.shouldBeVisible)
+                    Qt.callLater(() => { colorProxy._requested = false; });
+            }
+        }
+
+        function close() {
+            _pendingTarget = "";
+            _pendingOutput = "";
+            if (colorLoader.item)
+                colorLoader.item.close();
+            _requested = false;
+        }
+
+        LazyLoader {
+            id: colorLoader
+
+            active: colorProxy._requested
+            onItemChanged: {
+                if (item && colorProxy._requested) {
+                    const targetArg = colorProxy._pendingTarget;
+                    const outputArg = colorProxy._pendingOutput;
+                    colorProxy._pendingTarget = "";
+                    colorProxy._pendingOutput = "";
+                    item.showFor(targetArg, outputArg);
+                    if (!item.shouldBeVisible)
+                        Qt.callLater(() => { colorProxy._requested = false; });
+                }
+            }
+
+            WallpaperColorPicker {
+                parentModal: colorProxy.parentModal
+                onShouldBeVisibleChanged: {
+                    if (!shouldBeVisible)
+                        Qt.callLater(() => { colorProxy._requested = false; });
+                }
+            }
+        }
     }
 
     component WallpaperPreview: Item {
@@ -790,7 +906,7 @@ NexusPageBase {
         // Non-visual children live inside the content column (NexusPageBase
         // takes a single Item; children on the page root are a type error
         // that kills the whole page — 2026-10-25 lesson).
-        WallpaperFileBrowser {
+        LazyFileBrowser {
             id: wallpaperFileBrowser
 
             parentModal: root.parentModal
@@ -803,13 +919,13 @@ NexusPageBase {
             }
         }
 
-        WallpaperColorPicker {
+        LazyColorPicker {
             id: wallpaperColorPicker
 
             parentModal: root.parentModal
         }
 
-        WallpaperFileBrowser {
+        LazyFileBrowser {
             id: overviewFileBrowser
 
             parentModal: root.parentModal
@@ -817,17 +933,56 @@ NexusPageBase {
             onFileSelected: path => WallpaperService.setOverviewWallpaper(path, root.selectedOverviewOutput)
         }
 
-        WallpaperColorPicker {
+        LazyColorPicker {
             id: overviewColorPicker
 
             parentModal: root.parentModal
         }
 
-        BezierCurveLayerEditor {
+        Item {
             id: bezierCurveLayerEditor
 
-            parentModal: root.parentModal
-            onCurveEdited: nextCurve => WallpaperService.setTransitionBezierCurve(nextCurve)
+            property bool _requested: false
+            property var _pendingCurve: null
+
+            function openWithCurve(curve) {
+                _pendingCurve = curve;
+                _requested = true;
+                if (bezierLoader.item) {
+                    const targetCurve = _pendingCurve;
+                    _pendingCurve = null;
+                    bezierLoader.item.openWithCurve(targetCurve);
+                }
+            }
+
+            function dismiss() {
+                _pendingCurve = null;
+                if (bezierLoader.item)
+                    bezierLoader.item.dismiss();
+                _requested = false;
+            }
+
+            LazyLoader {
+                id: bezierLoader
+
+                active: bezierCurveLayerEditor._requested
+                onItemChanged: {
+                    if (item && bezierCurveLayerEditor._requested) {
+                        const targetCurve = bezierCurveLayerEditor._pendingCurve;
+                        bezierCurveLayerEditor._pendingCurve = null;
+                        item.openWithCurve(targetCurve);
+                    }
+                }
+
+                BezierCurveLayerEditor {
+                    parentModal: root.parentModal
+                    onCurveEdited: nextCurve => WallpaperService.setTransitionBezierCurve(nextCurve)
+                    onVisibleChanged: {
+                        if (!visible)
+                            Qt.callLater(() => { bezierCurveLayerEditor._requested = false; });
+                    }
+                }
+            }
         }
     }
 }

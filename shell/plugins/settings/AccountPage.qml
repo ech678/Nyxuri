@@ -4,12 +4,12 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Window
+import Quickshell
 import "../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
-import qs.ui
 
 // Account page (M3 rebuild): NexusPageBase scaffold + AccountProfileHeader
 // hero, then Language / Bluetooth / Keyboard shortcuts / Personalization
@@ -302,7 +302,7 @@ NexusPageBase {
             onBannerFileActivated: bannerEditor.chooseFile()
             onBannerColorActivated: bannerEditor.chooseColor()
             onBannerCleared: bannerEditor.clear()
-            onAvatarActivated: avatarPicker.openAt(avatarPicker.picturesDir)
+            onAvatarActivated: avatarPicker.openAt("")
             onNetworkActivated: root.navigateRequested("network")
         }
 
@@ -462,9 +462,8 @@ NexusPageBase {
                                 anchors.fill: parent
                                 source: WallpaperSource.isImage(wallpaperChoice.modelData)
                                         ? Paths.fileUrl(wallpaperChoice.modelData) : ""
-                                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio * 2)),
-                                                    Math.max(1, Math.ceil(height * Screen.devicePixelRatio
-                                                                          * 2)))
+                                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)),
+                                                    Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: true
@@ -554,15 +553,56 @@ NexusPageBase {
             parentModal: root.parentModal
         }
 
-        FilePickerWindow {
+        Item {
             id: avatarPicker
 
-            parentModal: root.parentModal
-            requiresParentWindow: true
-            dialogTitle: I18n.tr("Choose avatar")
-            onAccepted: (path, isDirectory) => {
-                if (!isDirectory)
-                    AvatarService.setAvatar(path);
+            property bool requested: false
+            property string pendingPath: ""
+
+            function openAt(path) {
+                pendingPath = String(path || "");
+                requested = true;
+                if (avatarPickerLoader.item) {
+                    const target = pendingPath;
+                    pendingPath = "";
+                    avatarPickerLoader.item.openAt(target);
+                }
+            }
+
+            function dismiss() {
+                pendingPath = "";
+                if (avatarPickerLoader.item)
+                    avatarPickerLoader.item.dismiss();
+                requested = false;
+            }
+
+            LazyLoader {
+                id: avatarPickerLoader
+
+                active: avatarPicker.requested
+                onItemChanged: {
+                    if (item && avatarPicker.requested) {
+                        const target = avatarPicker.pendingPath;
+                        avatarPicker.pendingPath = "";
+                        item.openAt(target);
+                    }
+                }
+
+                FilePickerWindow {
+                    parentModal: root.parentModal
+                    requiresParentWindow: true
+                    dialogTitle: I18n.tr("Choose avatar")
+                    onAccepted: (path, isDirectory) => {
+                        if (!isDirectory)
+                            AvatarService.setAvatar(path);
+                        Qt.callLater(() => { avatarPicker.requested = false; });
+                    }
+                    onRejected: Qt.callLater(() => { avatarPicker.requested = false; })
+                    onVisibleChanged: {
+                        if (!visible)
+                            Qt.callLater(() => { avatarPicker.requested = false; });
+                    }
+                }
             }
         }
     }

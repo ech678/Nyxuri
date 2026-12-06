@@ -43,6 +43,8 @@ FocusScope {
 
     property bool hasPendingAccepted: false
     property string pendingAcceptedValue: ""
+    property bool _popupActive: false
+    readonly property var _popup: optionsPopupLoader.item
 
     signal accepted(string value)
 
@@ -123,13 +125,14 @@ FocusScope {
     }
 
     function ensureHighlightedVisible() {
-        if (highlightedIndex < 0 || highlightedIndex >= options.length)
+        if (!root._popup || highlightedIndex < 0 || highlightedIndex >= options.length)
             return;
-        menuList.positionViewAtIndex(highlightedIndex, ListView.Contain);
+        root._popup.ensureHighlightedVisible(highlightedIndex);
     }
 
     function updatePopupGeometry() {
-        if (!popupParentItem)
+        const popup = root._popup;
+        if (!popupParentItem || !popup)
             return false;
 
         const boundsItem = popupBoundsItem || popupParentItem;
@@ -145,21 +148,21 @@ FocusScope {
             return false;
 
         const naturalHeight = menuPadding * 2 + listTargetHeight;
-        optionsPopup.width = Math.min(width, availableWidth);
-        optionsPopup.height = Math.min(naturalHeight, availableHeight);
-        optionsPopup.effectiveListHeight = Math.max(0, optionsPopup.height - menuPadding * 2);
+        popup.width = Math.min(width, availableWidth);
+        popup.height = Math.min(naturalHeight, availableHeight);
+        popup.effectiveListHeight = Math.max(0, popup.height - menuPadding * 2);
 
         const belowOrigin = fieldFrame.mapToItem(popupParentItem, 0, height + menuGap);
-        const aboveOrigin = fieldFrame.mapToItem(popupParentItem, 0, -optionsPopup.height - menuGap);
-        const maxX = boundsRight - optionsPopup.width;
-        optionsPopup.x = Math.max(boundsLeft, Math.min(belowOrigin.x, maxX));
+        const aboveOrigin = fieldFrame.mapToItem(popupParentItem, 0, -popup.height - menuGap);
+        const maxX = boundsRight - popup.width;
+        popup.x = Math.max(boundsLeft, Math.min(belowOrigin.x, maxX));
 
-        if (belowOrigin.y + optionsPopup.height <= boundsBottom)
-            optionsPopup.y = belowOrigin.y;
+        if (belowOrigin.y + popup.height <= boundsBottom)
+            popup.y = belowOrigin.y;
         else if (aboveOrigin.y >= boundsTop)
-            optionsPopup.y = aboveOrigin.y;
+            popup.y = aboveOrigin.y;
         else
-            optionsPopup.y = Math.max(boundsTop, Math.min(belowOrigin.y, boundsBottom - optionsPopup.height));
+            popup.y = Math.max(boundsTop, Math.min(belowOrigin.y, boundsBottom - popup.height));
         return true;
     }
 
@@ -169,8 +172,11 @@ FocusScope {
 
         hasPendingAccepted = false;
         highlightedIndex = selectedIndexInOptions();
+        _popupActive = true;
         if (updatePopupGeometry())
             expanded = true;
+        else
+            _popupActive = false;
     }
 
     function closeMenu() {
@@ -268,8 +274,10 @@ FocusScope {
 
     onExpandedChanged: {
         if (expanded) {
+            _popupActive = true;
             updatePopupGeometry();
-            optionsPopup.open();
+            if (root._popup)
+                root._popup.open();
             Qt.callLater(() => {
                 updatePopupGeometry();
                 root.forceActiveFocus();
@@ -278,8 +286,10 @@ FocusScope {
         } else {
             closeDelay.stop();
             hasPendingAccepted = false;
-            if (optionsPopup.visible)
-                optionsPopup.close();
+            if (root._popup && root._popup.visible)
+                root._popup.close();
+            else
+                _popupActive = false;
             root.forceActiveFocus();
         }
     }
@@ -428,34 +438,47 @@ FocusScope {
         onTriggered: root.closeMenu()
     }
 
-    Popup {
-        id: optionsPopup
+    Loader {
+        id: optionsPopupLoader
 
-        property real revealProgress: 0
-        property real effectiveListHeight: root.listTargetHeight
+        active: root._popupActive
+        sourceComponent: Component {
+            Popup {
+                id: optionsPopup
 
-        parent: root.popupParentItem
-        padding: 0
-        modal: true
-        dim: false
-        focus: true
-        clip: true
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        onAboutToShow: {
-            revealProgress = 0;
-            root.updatePopupGeometry();
-            Qt.callLater(() => revealProgress = 1);
-        }
-        onOpened: Qt.callLater(() => {
-            root.updatePopupGeometry();
-            popupContent.forceActiveFocus();
-        })
-        onAboutToHide: revealProgress = 0
-        onClosed: {
-            if (root.expanded)
-                root.expanded = false;
-            root.hasPendingAccepted = false;
-        }
+                property real revealProgress: 0
+                property real effectiveListHeight: root.listTargetHeight
+
+                function ensureHighlightedVisible(idx) {
+                    menuList.positionViewAtIndex(idx, ListView.Contain);
+                }
+
+                parent: root.popupParentItem
+                padding: 0
+                modal: true
+                dim: false
+                focus: true
+                clip: true
+                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                onAboutToShow: {
+                    revealProgress = 0;
+                    root.updatePopupGeometry();
+                    Qt.callLater(() => revealProgress = 1);
+                }
+                onOpened: Qt.callLater(() => {
+                    root.updatePopupGeometry();
+                    popupContent.forceActiveFocus();
+                })
+                onAboutToHide: revealProgress = 0
+                onClosed: {
+                    if (root.expanded)
+                        root.expanded = false;
+                    root.hasPendingAccepted = false;
+                    Qt.callLater(() => {
+                        if (!root.expanded)
+                            root._popupActive = false;
+                    });
+                }
 
         enter: Transition {
             NumberAnimation {
@@ -519,7 +542,7 @@ FocusScope {
                 width: parent.width
                 height: root.menuPadding * 2 + optionsPopup.effectiveListHeight * optionsPopup.revealProgress
                 visible: height > 0
-                layer.enabled: true
+                layer.enabled: optionsPopup.visible && optionsPopup.revealProgress < 1
                 layer.effect: OpacityMask {
                     maskSource: Rectangle {
                         width: maskedSurface.width
@@ -742,6 +765,8 @@ FocusScope {
                         elide: Text.ElideRight
                     }
                 }
+            }
+        }
             }
         }
     }

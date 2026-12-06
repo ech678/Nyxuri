@@ -285,7 +285,7 @@ Singleton {
         return root.originOf(path).layer === "override";
     }
 
-    function _commitEffectiveCandidate(candidate, emitSections) {
+    function _commitEffectiveCandidate(candidate, emitSections, prebuiltDefaults) {
         const diff = LayerEngine.diffAgainstBase(candidate, root.userBase) || {};
         const nextEffective = LayerEngine.deepMerge(root.userBase, diff);
         const prevEffective = root.rawConfig;
@@ -295,8 +295,7 @@ Singleton {
         root.overrideCount = root._countLeafOverrides(diff);
 
         // Refresh origins quickly from userBase + diff
-        const ctx = root.schemaContext();
-        const defaultsTree = ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, ctx);
+        const defaultsTree = prebuiltDefaults || ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, root.schemaContext());
         const reLayered = LayerEngine.buildLayeredConfig(defaultsTree, [
             {
                 label: "config.toml",
@@ -342,7 +341,7 @@ Singleton {
                 candidate[k] = LayerEngine.cloneValue(val);
             }
         }
-        root._commitEffectiveCandidate(candidate, null);
+        root._commitEffectiveCandidate(candidate, null, defaultsTree);
     }
 
     function promoteOverridesToUserConfig() {

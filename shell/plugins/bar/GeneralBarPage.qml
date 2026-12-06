@@ -26,6 +26,11 @@ Item {
     property bool presentationActive: false
     property string currentSection: "overview"
     property string barTab: "appearance"
+    property bool _modulesActivated: false
+    onBarTabChanged: {
+        if (barTab === "modules")
+            _modulesActivated = true;
+    }
     // D4b: the per-instance widget editor targets one entry uid; the
     // subpage is internal (not a manifest route — it is meaningless
     // without a uid).
@@ -172,7 +177,7 @@ Item {
                     id: tabHost
 
                     Layout.fillWidth: true
-                    implicitHeight: root.barTab === "appearance" ? appearanceSection.implicitHeight : modulesSection.implicitHeight
+                    implicitHeight: root.barTab === "appearance" ? appearanceSection.implicitHeight : (modulesLoader.item ? modulesLoader.item.implicitHeight : 0)
                     z: 1
 
                     BarAppearanceSection {
@@ -183,14 +188,19 @@ Item {
                         visible: root.barTab === "appearance"
                     }
 
-                    BarModulesSection {
-                        id: modulesSection
+                    Loader {
+                        id: modulesLoader
 
                         anchors.top: parent.top
                         width: parent.width
+                        active: root.barTab === "modules" || root._modulesActivated
                         visible: root.barTab === "modules"
-                        onIslandRequested: root.openSection("island")
-                        onWidgetEditorRequested: entryUid => root.openWidgetEditor(entryUid)
+                        onLoaded: SettingsSearch.retrySearch()
+
+                        sourceComponent: BarModulesSection {
+                            onIslandRequested: root.openSection("island")
+                            onWidgetEditorRequested: entryUid => root.openWidgetEditor(entryUid)
+                        }
                     }
                 }
             }
@@ -225,13 +235,17 @@ Item {
 
     // D4b per-instance widget editor: inline (same directory), instantiated
     // only while its section is active.
-    BarWidgetPage {
-        id: widgetEditor
+    Loader {
+        id: widgetEditorLoader
 
         anchors.fill: parent
-        visible: root.currentSection === "widget"
-        widgetUid: root.currentSection === "widget" ? root.widgetEditorUid : ""
-        onBackRequested: root.showOverview()
-        onRouteRequested: section => root.openSection(section)
+        active: root.currentSection === "widget"
+        visible: active
+
+        sourceComponent: BarWidgetPage {
+            widgetUid: root.widgetEditorUid
+            onBackRequested: root.showOverview()
+            onRouteRequested: section => root.openSection(section)
+        }
     }
 }

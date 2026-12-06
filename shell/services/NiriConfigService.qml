@@ -65,7 +65,10 @@ Singleton {
         return state(feature) === "ready";
     }
 
-    function refresh() {
+    function refresh(force) {
+        if (!force && root.snapshot && root.snapshot.revision && Array.isArray(root.snapshot.files)
+                && root.snapshot.files.length > 0)
+            return;
         if (operation.running) {
             refreshPending = true;
             return;
@@ -215,7 +218,7 @@ Singleton {
                 });
             } else if (root.refreshPending) {
                 root.refreshPending = false;
-                Qt.callLater(root.refresh);
+                Qt.callLater(() => root.refresh(true));
             }
         }
     }
@@ -237,7 +240,7 @@ Singleton {
                                                                                            && previous[entry.id].supported)
                                                                                    }));
                 root.catalogChecked = false;
-                Qt.callLater(root.refresh);
+                Qt.callLater(() => root.refresh(true));
             } catch (e) {
                 root.error = String(e);
             }
@@ -253,7 +256,7 @@ Singleton {
         delegate: FileView {
             path: modelData
             watchChanges: true
-            onFileChanged: Qt.callLater(root.refresh)
+            onFileChanged: Qt.callLater(() => root.refresh(true))
         }
     }
 

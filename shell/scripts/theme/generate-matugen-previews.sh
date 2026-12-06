@@ -45,6 +45,20 @@ fi
 if ! command -v mktemp >/dev/null 2>&1; then
     exit 0
 fi
+
+target_dir="$generated_home/nyxuri"
+target="$generated_home/nyxuri/scheme-previews.json"
+stamp_file="$target_dir/.scheme-previews.stamp"
+if [[ -n "$image_path" ]]; then
+    source_sig=$(stat -c '%n|%s|%Y' -- "$image_path" 2>/dev/null || printf '%s' "$image_path")
+else
+    source_sig="color|$source_color"
+fi
+stamp="$mode|$source_sig"
+if [[ -s "$target" && -f "$stamp_file" ]] && [[ "$(<"$stamp_file")" == "$stamp" ]]; then
+    exit 0
+fi
+
 runtime_home="${TMPDIR:-/tmp}/nyxuri-previews"
 mkdir -p -- "$runtime_home"
 work=$(mktemp -d "$runtime_home/previews.XXXXXX")
@@ -80,11 +94,11 @@ done
 if [[ ${#accepted[@]} -eq 0 ]]; then
     exit 0
 fi
-mkdir -p -- "$generated_home/nyxuri"
-target="$generated_home/nyxuri/scheme-previews.json"
-staged="$generated_home/nyxuri/.scheme-previews.tmp"
+mkdir -p -- "$target_dir"
+staged="$target_dir/.scheme-previews.tmp"
 if jq -S -s 'add' "${accepted[@]}" > "$staged" 2>/dev/null; then
     mv -f -- "$staged" "$target"
+    printf '%s' "$stamp" > "$stamp_file"
 else
     rm -f -- "$staged"
 fi

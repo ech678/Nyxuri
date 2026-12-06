@@ -13,7 +13,7 @@ Item {
     property real gap: Math.max(8, lineWidth * 2.4)
     property real waveAmplitude: Math.max(1.2, height * 0.16)
     property real cycles: 4.2
-    property real step: Math.max(2, width / 44)
+    property real step: Math.max(4, width / 24)
     property int phaseDuration: 1500
     property bool flowing: true
     property real endDotSize: Math.max(3, lineWidth * 0.8)
@@ -34,17 +34,16 @@ Item {
 
         readonly property real trackStartX: Math.min(width - root.lineWidth / 2, endX + root.gap)
         readonly property real span: Math.max(1, endX - startX)
+        readonly property real wavelength: span / Math.max(0.1, root.cycles)
         readonly property string wavePath: buildWavePath()
 
-        function waveY(x) {
-            const t = Math.max(0, Math.min(1, (x - startX) / span));
-            return centerY + Math.sin(t * Math.PI * 2 * root.cycles + wavePhase) * root.waveAmplitude;
+        function waveY(localX) {
+            return centerY + Math.sin((localX / wavelength) * Math.PI * 2) * root.waveAmplitude;
         }
 
-        function waveSlope(x) {
-            const t = Math.max(0, Math.min(1, (x - startX) / span));
-            const angle = t * Math.PI * 2 * root.cycles + wavePhase;
-            const angleSlope = Math.PI * 2 * root.cycles / span;
+        function waveSlope(localX) {
+            const angle = (localX / wavelength) * Math.PI * 2;
+            const angleSlope = (Math.PI * 2) / wavelength;
             return root.waveAmplitude * Math.cos(angle) * angleSlope;
         }
 
@@ -52,11 +51,13 @@ Item {
             if (endX <= startX || width <= 0 || height <= 0)
                 return "";
 
-            let path = "M " + startX.toFixed(2) + " " + waveY(startX).toFixed(2);
+            const minX = -root.lineWidth / 2;
+            const maxX = span + wavelength + root.lineWidth / 2;
+            let path = "M " + minX.toFixed(2) + " " + waveY(minX).toFixed(2);
             const sampleStep = Math.max(1, root.step);
 
-            for (let x = startX; x < endX; x += sampleStep) {
-                const nextX = Math.min(endX, x + sampleStep);
+            for (let x = minX; x < maxX; x += sampleStep) {
+                const nextX = Math.min(maxX, x + sampleStep);
                 const y0 = waveY(x);
                 const y1 = waveY(nextX);
                 const dx = nextX - x;
@@ -80,40 +81,44 @@ Item {
             running: root.visible && root.flowing
         }
 
-        Shape {
-            anchors.fill: parent
+        Rectangle {
+            x: waveContainer.trackStartX - root.lineWidth / 2
+            y: waveContainer.centerY - root.lineWidth / 2
+            width: Math.max(0, waveContainer.width - waveContainer.trackStartX + root.lineWidth / 2)
+            height: root.lineWidth
+            radius: height / 2
+            color: root.trackColor
             opacity: root.trackOpacity
-            preferredRendererType: Shape.CurveRenderer
-
-            ShapePath {
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                strokeWidth: root.lineWidth
-                strokeColor: root.trackColor
-                fillColor: "transparent"
-                startX: waveContainer.trackStartX
-                startY: waveContainer.centerY
-
-                PathLine {
-                    x: waveContainer.width - root.lineWidth / 2
-                    y: waveContainer.centerY
-                }
-            }
         }
 
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
+        Item {
+            x: waveContainer.startX - root.lineWidth / 2
+            y: 0
+            width: waveContainer.span + root.lineWidth
+            height: waveContainer.height
+            clip: true
 
-            ShapePath {
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-                strokeWidth: root.lineWidth
-                strokeColor: root.waveColor
-                fillColor: "transparent"
+            Shape {
+                x: root.lineWidth / 2
+                y: 0
+                width: waveContainer.span + waveContainer.wavelength + root.lineWidth
+                height: waveContainer.height
+                preferredRendererType: Shape.CurveRenderer
 
-                PathSvg {
-                    path: waveContainer.wavePath
+                transform: Translate {
+                    x: -(waveContainer.wavePhase / (Math.PI * 2)) * waveContainer.wavelength
+                }
+
+                ShapePath {
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    strokeWidth: root.lineWidth
+                    strokeColor: root.waveColor
+                    fillColor: "transparent"
+
+                    PathSvg {
+                        path: waveContainer.wavePath
+                    }
                 }
             }
         }

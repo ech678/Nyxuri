@@ -93,8 +93,10 @@ ColumnLayout {
     }
 
     Item {
+        id: overflowHost
+
         Layout.fillWidth: true
-        implicitHeight: root.overflowExpanded ? overflowGroup.implicitHeight : 0
+        implicitHeight: root.overflowExpanded && overflowLoader.item ? overflowLoader.item.implicitHeight : 0
         height: implicitHeight
         clip: true
         visible: height > 0 || root.overflowExpanded
@@ -107,22 +109,27 @@ ColumnLayout {
             }
         }
 
-        PreferenceGroup {
-            id: overflowGroup
+        Loader {
+            id: overflowLoader
 
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
+            active: root.overflowExpanded || overflowHost.height > 0
 
-            PreferenceToggle {
-                id: autoOverflowToggle
+            sourceComponent: Component {
+                PreferenceGroup {
+                    PreferenceToggle {
+                        id: autoOverflowToggle
 
-                text: I18n.tr("Auto overflow")
-                subtext: I18n.tr("Widgets move into the overflow menu when space runs out")
-                checked: root.overflowMode !== "bar"
-                modified: root.overflowModified
-                onToggled: PersonalizationConfig.setBarLaneOverflowMode(root.zone, autoOverflowToggle.checked ? "auto" : "bar")
-                onResetRequested: PersonalizationConfig.setBarLaneOverflowMode(root.zone, "auto")
+                        text: I18n.tr("Auto overflow")
+                        subtext: I18n.tr("Widgets move into the overflow menu when space runs out")
+                        checked: root.overflowMode !== "bar"
+                        modified: root.overflowModified
+                        onToggled: PersonalizationConfig.setBarLaneOverflowMode(root.zone, autoOverflowToggle.checked ? "auto" : "bar")
+                        onResetRequested: PersonalizationConfig.setBarLaneOverflowMode(root.zone, "auto")
+                    }
+                }
             }
         }
     }

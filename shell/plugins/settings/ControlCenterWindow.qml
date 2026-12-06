@@ -24,6 +24,7 @@ FloatingWindow {
     property int currentPage: 0
     property int _lastPage: 0
     property real _animOffset: 0
+    property bool _switchingPage: false
     property string pendingPageSection: ""
     readonly property var pages: SpotlightCatalog.routes.filter(entry => entry.path.length === 1 && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))).map(entry => Object.assign({}, entry, {
             title: SpotlightCatalog.title(entry.id),
@@ -82,10 +83,12 @@ FloatingWindow {
     }
 
     function showWindow() {
+        fadeOutAnim.stop();
         switchAnim.stop();
+        root._switchingPage = false;
+        pageLoader.holdPresentation = false;
         pageContainer.opacity = 1;
-        pageContainer.anchors.topMargin = 0;
-        pageContainer.anchors.bottomMargin = 0;
+        pageSlideTranslate.y = 0;
         root.updatePageSource();
         root._wasShown = true;
         root.visible = true;
@@ -93,10 +96,21 @@ FloatingWindow {
 
     function hideWindow() {
         if (root.visible) {
+            fadeOutAnim.stop();
             switchAnim.stop();
+            root._switchingPage = false;
+            pageLoader.holdPresentation = false;
             root.closeChildWindows();
             root.visible = false;
         }
+    }
+
+    function _maybeStartFadeIn() {
+        if (!root._switchingPage || fadeOutAnim.running || !pageLoader.ready)
+            return;
+        root._switchingPage = false;
+        pageSlideTranslate.y = root._animOffset;
+        switchAnim.restart();
     }
 
     function toggleWindow() {
@@ -234,12 +248,15 @@ FloatingWindow {
         root.closeChildWindows();
         SettingsSearch.retrySearch();
         if (root.visible && root._wasShown) {
-            switchAnim.complete();
+            fadeOutAnim.stop();
+            switchAnim.stop();
             // Direction-aware vertical slide (Caelestia Pages.qml): navigating
             // further down the list enters from below, going up enters from
-            // above.
+            // above. Swap synchronously while opacity === 0 to avoid multi-frame
+            // async incubator throttling on large pages (Theme / Bar).
             root._animOffset = NexusStyle.padding.extraLarge * (root.currentPage > root._lastPage ? 1 : -1);
-            switchAnim.restart();
+            root._switchingPage = true;
+            fadeOutAnim.restart();
         } else {
             root.updatePageSource();
         }
@@ -476,17 +493,21 @@ FloatingWindow {
                         id: pageContainer
 
                         anchors.fill: parent
+                        transform: Translate {
+                            id: pageSlideTranslate
+                            y: 0
+                        }
 
                         SettingsPageHost {
                             id: pageLoader
 
                             anchors.fill: parent
                             animationsEnabled: false
+                            asynchronous: false
 
                             property var parentModal: root
 
                             presentationActive: root.visible
-                            Component.onCompleted: root.updatePageSource()
                             onLoaded: {
                                 if (item && "parentModal" in item)
                                     item.parentModal = parentModal;
@@ -499,6 +520,7 @@ FloatingWindow {
 
                                 root.applyPendingPageSection();
                                 SettingsSearch.retrySearch();
+                                root._maybeStartFadeIn();
                             }
                         }
 
@@ -516,7 +538,22 @@ FloatingWindow {
         }
     }
 
-    SequentialAnimation {
+    NumberAnimation {
+        id: fadeOutAnim
+
+        target: pageContainer
+        property: "opacity"
+        to: 0
+        duration: 80
+        easing.type: Easing.OutCubic
+        onFinished: {
+            pageLoader.holdPresentation = false;
+            root.updatePageSource();
+            root._maybeStartFadeIn();
+        }
+    }
+
+    ParallelAnimation {
         id: switchAnim
 
         alwaysRunToEnd: false
@@ -524,45 +561,16 @@ FloatingWindow {
         NumberAnimation {
             target: pageContainer
             property: "opacity"
-            to: 0
-            duration: 80
+            to: 1
+            duration: 140
             easing.type: Easing.OutCubic
         }
-        ScriptAction {
-            script: root.updatePageSource()
-        }
-        PropertyAction {
-            target: pageContainer.anchors
-            property: "topMargin"
-            value: root._animOffset
-        }
-        PropertyAction {
-            target: pageContainer.anchors
-            property: "bottomMargin"
-            value: -root._animOffset
-        }
-        ParallelAnimation {
-            NumberAnimation {
-                target: pageContainer
-                property: "opacity"
-                to: 1
-                duration: 140
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: pageContainer.anchors
-                property: "topMargin"
-                to: 0
-                duration: 140
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: pageContainer.anchors
-                property: "bottomMargin"
-                to: 0
-                duration: 140
-                easing.type: Easing.OutCubic
-            }
+        NumberAnimation {
+            target: pageSlideTranslate
+            property: "y"
+            to: 0
+            duration: 140
+            easing.type: Easing.OutCubic
         }
     }
 }

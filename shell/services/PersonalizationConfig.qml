@@ -1083,12 +1083,22 @@ Singleton {
         return result;
     }
 
-    function setValue(propertyName, value) {
-        if (root[propertyName] === value)
+    property bool _hasUnpersistedPreview: false
+
+    function setValue(propertyName, value, persist) {
+        const commit = persist !== false;
+        if (root[propertyName] === value) {
+            if (commit && root._hasUnpersistedPreview)
+                root.save();
             return;
+        }
 
         root[propertyName] = value;
-        root.save();
+        if (commit) {
+            root.save();
+        } else {
+            root._hasUnpersistedPreview = true;
+        }
     }
 
     function setBannerSource(value) {
@@ -1473,16 +1483,16 @@ Singleton {
         setValue("cursorTheme", root.normalizedCursorTheme(value));
     }
 
-    function setCursorSize(value) {
-        setValue("cursorSize", root.normalizedBoundedInt(value, 24, 12, 128));
+    function setCursorSize(value, persist) {
+        setValue("cursorSize", root.normalizedBoundedInt(value, 24, 12, 128), persist);
     }
 
     function setCursorHideWhenTyping(value) {
         setValue("cursorHideWhenTyping", typeof value === "boolean" ? value : false);
     }
 
-    function setCursorHideAfterInactiveMs(value) {
-        setValue("cursorHideAfterInactiveMs", root.normalizedBoundedInt(value, 0, 0, 5000));
+    function setCursorHideAfterInactiveMs(value, persist) {
+        setValue("cursorHideAfterInactiveMs", root.normalizedBoundedInt(value, 0, 0, 5000), persist);
     }
 
     function setIconTheme(value) {
@@ -1540,24 +1550,24 @@ Singleton {
         return true;
     }
 
-    function setShellBackgroundOpacity(value) {
-        setValue("shellBackgroundOpacity", normalizedBoundedReal(value, 1, 0, 1));
+    function setShellBackgroundOpacity(value, persist) {
+        setValue("shellBackgroundOpacity", normalizedBoundedReal(value, 1, 0, 1), persist);
     }
 
-    function setShellContentTransparency(value) {
-        setValue("shellContentTransparency", normalizedBoundedReal(value, 0.9, 0, 0.95));
+    function setShellContentTransparency(value, persist) {
+        setValue("shellContentTransparency", normalizedBoundedReal(value, 0.9, 0, 0.95), persist);
     }
 
-    function setShellCornerRadiusScale(value) {
-        setValue("shellCornerRadiusScale", normalizedBoundedReal(value, 1.0, 0.0, 2.0));
+    function setShellCornerRadiusScale(value, persist) {
+        setValue("shellCornerRadiusScale", normalizedBoundedReal(value, 1.0, 0.0, 2.0), persist);
     }
 
     function setShellGlobalBorderEnabled(value) {
         setValue("shellGlobalBorderEnabled", !!value);
     }
 
-    function setShellGlobalBorderOpacity(value) {
-        setValue("shellGlobalBorderOpacity", normalizedBoundedReal(value, 0.35, 0, 1));
+    function setShellGlobalBorderOpacity(value, persist) {
+        setValue("shellGlobalBorderOpacity", normalizedBoundedReal(value, 0.35, 0, 1), persist);
     }
 
     function setShellBlurEnabled(value) {
@@ -3939,6 +3949,7 @@ Singleton {
     }
 
     function save() {
+        root._hasUnpersistedPreview = false;
         if (!root.storeReady || root.loading) {
             root.pendingTree = root.toJson();
             return;

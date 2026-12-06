@@ -31,7 +31,7 @@ StyledFlickable {
     flickableDirection: Flickable.VerticalFlick
     showVerticalScrollBar: false
 
-    layer.enabled: true
+    layer.enabled: root.visible && (root.topFadeOpacity < 1 || root.bottomFadeOpacity < 1)
     layer.effect: MultiEffect {
         maskEnabled: true
         maskSpreadAtMin: 1
@@ -43,7 +43,7 @@ StyledFlickable {
 
             anchors.fill: parent
             visible: false
-            layer.enabled: true
+            layer.enabled: root.visible && (root.topFadeOpacity < 1 || root.bottomFadeOpacity < 1)
 
             gradient: Gradient {
                 orientation: Gradient.Vertical

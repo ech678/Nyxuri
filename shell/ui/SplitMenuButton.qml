@@ -41,6 +41,16 @@ Item {
     property real popupHeight: menuPreferredHeight
     readonly property Item popupParentItem: root.Window.window ? root.Window.window.contentItem : null
     property var registeredPopupWindow: null
+    property var registeredPopupContent: null
+    property bool _menuActive: false
+    readonly property bool menuVisible: optionsPopupLoader.item ? optionsPopupLoader.item.visible : false
+    property string _cachedLongestLabel: ""
+    property var _cachedLongestModel: null
+    property int _cachedLongestCount: -1
+    property var _labelMap: null
+    property var _labelMapModel: null
+    property int _labelMapCount: -1
+    readonly property string currentLabelText: root.resolveLabel(root.currentValue) || root.fallbackText
     readonly property real menuPreferredWidth: Math.min(menuMaximumWidth, Math.max(menuMinimumWidth,
                                                                                    menuLabelMetrics.advanceWidth
                                                                                    + 64))
@@ -56,6 +66,26 @@ Item {
         return String(value);
     }
 
+    function resolveLabel(value) {
+        const key = String(value);
+        if (model && model.length > 16) {
+            if (root._labelMapModel !== model || root._labelMapCount !== model.length || !root._labelMap) {
+                const map = {};
+                for (let i = 0; i < model.length; i += 1) {
+                    const k = String(model[i].value);
+                    if (map[k] === undefined)
+                        map[k] = model[i].label;
+                }
+                root._labelMap = map;
+                root._labelMapModel = model;
+                root._labelMapCount = model.length;
+            }
+            const found = root._labelMap[key];
+            return found !== undefined ? found : key;
+        }
+        return root.labelFor(value);
+    }
+
     function longestLabel() {
         let longest = "";
         for (let i = 0; i < model.length; i += 1) {
@@ -64,6 +94,15 @@ Item {
                 longest = String(label);
         }
         return longest;
+    }
+
+    function ensureLongestLabel() {
+        const len = model ? model.length : 0;
+        if (root._cachedLongestModel === model && root._cachedLongestCount === len)
+            return;
+        root._cachedLongestModel = model;
+        root._cachedLongestCount = len;
+        root._cachedLongestLabel = root.longestLabel();
     }
 
     function clamp(value, minValue, maxValue) {
@@ -90,19 +129,25 @@ Item {
     }
 
     function openMenu() {
-        if (!optionsPopup.visible && root.updatePopupGeometry()) {
-            optionsPopup.open();
+        root.ensureLongestLabel();
+        root._menuActive = true;
+        const popup = optionsPopupLoader.item;
+        if (popup && !popup.visible && root.updatePopupGeometry()) {
+            popup.open();
             Qt.callLater(root.updatePopupGeometry);
         }
     }
 
     function closeMenu() {
-        optionsPopup.close();
+        if (optionsPopupLoader.item)
+            optionsPopupLoader.item.close();
+        else
+            root._menuActive = false;
     }
 
     function toggleMenu() {
-        if (optionsPopup.visible)
-            optionsPopup.close();
+        if (root.menuVisible)
+            root.closeMenu();
         else
             root.openMenu();
     }
@@ -111,15 +156,18 @@ Item {
         if (!root.inputRegionService)
             return;
         const popupWindow = root.Window.window;
-        if (active && popupWindow) {
-            if (root.registeredPopupWindow && root.registeredPopupWindow !== popupWindow)
-                root.inputRegionService.unregisterPopup(root.registeredPopupWindow, optionsPopup.contentItem);
+        const content = optionsPopupLoader.item ? optionsPopupLoader.item.contentItem : root.registeredPopupContent;
+        if (active && popupWindow && content) {
+            if (root.registeredPopupWindow && (root.registeredPopupWindow !== popupWindow || root.registeredPopupContent !== content))
+                root.inputRegionService.unregisterPopup(root.registeredPopupWindow, root.registeredPopupContent);
 
-            root.inputRegionService.registerPopup(popupWindow, optionsPopup.contentItem);
+            root.inputRegionService.registerPopup(popupWindow, content);
             root.registeredPopupWindow = popupWindow;
+            root.registeredPopupContent = content;
         } else if (root.registeredPopupWindow) {
-            root.inputRegionService.unregisterPopup(root.registeredPopupWindow, optionsPopup.contentItem);
+            root.inputRegionService.unregisterPopup(root.registeredPopupWindow, root.registeredPopupContent);
             root.registeredPopupWindow = null;
+            root.registeredPopupContent = null;
         }
     }
 
@@ -130,20 +178,29 @@ Item {
                                                    + trailingWidth))
     implicitHeight: buttonHeight
     Component.onDestruction: root.updateWindowInputRegion(false)
+    onModelChanged: {
+        root._cachedLongestModel = null;
+        root._cachedLongestCount = -1;
+        root._labelMap = null;
+        root._labelMapModel = null;
+        root._labelMapCount = -1;
+        if (root._menuActive)
+            root.ensureLongestLabel();
+    }
     onXChanged: {
-        if (optionsPopup.visible)
+        if (root.menuVisible)
             root.updatePopupGeometry();
     }
     onYChanged: {
-        if (optionsPopup.visible)
+        if (root.menuVisible)
             root.updatePopupGeometry();
     }
     onWidthChanged: {
-        if (optionsPopup.visible)
+        if (root.menuVisible)
             root.updatePopupGeometry();
     }
     onHeightChanged: {
-        if (optionsPopup.visible)
+        if (root.menuVisible)
             root.updatePopupGeometry();
     }
 
@@ -153,7 +210,7 @@ Item {
         font.family: Fonts.ui
         font.pixelSize: NexusStyle.font.bodySmall
         font.weight: Font.Medium
-        text: root.labelFor(root.currentValue) || root.fallbackText
+        text: root.currentLabelText
     }
 
     TextMetrics {
@@ -162,24 +219,24 @@ Item {
         font.family: Fonts.ui
         font.pixelSize: NexusStyle.font.bodyMedium
         font.weight: Font.Normal
-        text: root.longestLabel()
+        text: root._cachedLongestLabel
     }
 
     Connections {
         function onWidthChanged() {
-            if (optionsPopup.visible)
+            if (root.menuVisible)
                 root.updatePopupGeometry();
         }
 
         function onHeightChanged() {
-            if (optionsPopup.visible)
+            if (root.menuVisible)
                 root.updatePopupGeometry();
         }
 
         function onVisibleChanged() {
             if (!root.Window.window.visible)
-                optionsPopup.close();
-            else if (optionsPopup.visible)
+                root.closeMenu();
+            else if (root.menuVisible)
                 root.updatePopupGeometry();
         }
 
@@ -195,7 +252,7 @@ Item {
 
             property bool pressed: leadingMouse.pressed
             property bool hovered: leadingMouse.containsMouse
-            property real innerRadius: (pressed || hovered || optionsPopup.visible)
+            property real innerRadius: (pressed || hovered || root.menuVisible)
                                        ? Appearance.rounding.small : Appearance.rounding.extraSmall
             property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor :
                                                                                     root.buttonColor
@@ -254,7 +311,7 @@ Item {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.labelFor(root.currentValue) || root.fallbackText
+                    text: root.currentLabelText
                     color: root.buttonTextColor
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.bodySmall
@@ -280,7 +337,7 @@ Item {
 
             property bool pressed: trailingMouse.pressed
             property bool hovered: trailingMouse.containsMouse
-            property real innerRadius: optionsPopup.visible ? (root.buttonHeight / 2) : (pressed || hovered
+            property real innerRadius: root.menuVisible ? (root.buttonHeight / 2) : (pressed || hovered
                                                                                          ? Appearance.rounding.small :
                                                                                            Appearance.rounding.extraSmall)
             property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor :
@@ -329,7 +386,7 @@ Item {
                 text: "expand_more"
                 iconSize: 20
                 color: root.buttonTextColor
-                rotation: optionsPopup.visible ? 180 : 0
+                rotation: root.menuVisible ? 180 : 0
 
                 Behavior on rotation {
                     NumberAnimation {
@@ -351,110 +408,121 @@ Item {
         }
     }
 
-    Popup {
-        id: optionsPopup
+    Loader {
+        id: optionsPopupLoader
 
-        parent: root.popupParentItem
-        x: root.popupX
-        y: root.popupY
-        width: root.menuPreferredWidth
-        height: root.popupHeight
-        padding: root.menuPadding
-        modal: true
-        dim: false
-        focus: true
-        clip: true
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        onAboutToShow: root.updatePopupGeometry()
-        onOpened: Qt.callLater(root.updatePopupGeometry)
-        onVisibleChanged: root.updateWindowInputRegion(visible)
+        active: root._menuActive
+        sourceComponent: Component {
+            Popup {
+                id: optionsPopup
 
-        background: Rectangle {
-            radius: Appearance.rounding.small
-            color: root.menuSurfaceColor
-            border.width: 1
-            border.color: Appearance.m3colors.m3outlineVariant
-        }
-
-        contentItem: StyledListView {
-            id: menuList
-
-            clip: true
-            spacing: 0
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.model
-            interactive: contentHeight > height
-            animateAppearance: false
-            animateMovement: false
-            showVerticalScrollBar: root.menuPreferredHeight > optionsPopup.height
-
-            delegate: Item {
-                id: option
-
-                required property var modelData
-                property bool selected: String(root.currentValue) === String(modelData.value)
-                property bool pressed: optionMouse.pressed
-                property bool hovered: optionMouse.containsMouse
-                property color itemColor: selected ? Appearance.m3colors.m3secondaryContainer : pressed
-                                                     ? Appearance.mix(root.menuSurfaceColor,
-                                                                      Appearance.m3colors.m3onSurface, 0.82) :
-                                                       hovered ? Appearance.mix(root.menuSurfaceColor,
-                                                                                Appearance.m3colors.m3onSurface,
-                                                                                0.92) : root.menuSurfaceColor
-
-                width: ListView.view.width
-                height: 48
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Appearance.rounding.extraSmall
-                    color: option.itemColor
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 12
-
-                        MaterialSymbol {
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
-                            text: option.selected ? "check" : ""
-                            iconSize: 20
-                            color: Appearance.m3colors.m3onSecondaryContainer
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: option.modelData.label
-                            color: option.selected ? Appearance.m3colors.m3onSecondaryContainer :
-                                                     Appearance.m3colors.m3onSurface
-                            font.family: Fonts.ui
-                            font.pixelSize: NexusStyle.font.bodyMedium
-                            font.weight: option.selected ? Font.Medium : Font.Normal
-                            elide: Text.ElideRight
-                            verticalAlignment: Text.AlignVCenter
-                        }
-                    }
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Appearance.animation.expressiveEffects.duration
-                            easing.type: Appearance.animation.expressiveEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
-                        }
-                    }
+                parent: root.popupParentItem
+                x: root.popupX
+                y: root.popupY
+                width: root.menuPreferredWidth
+                height: root.popupHeight
+                padding: root.menuPadding
+                modal: true
+                dim: false
+                focus: true
+                clip: true
+                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+                onAboutToShow: root.updatePopupGeometry()
+                onOpened: Qt.callLater(root.updatePopupGeometry)
+                onVisibleChanged: root.updateWindowInputRegion(visible)
+                onClosed: {
+                    root.updateWindowInputRegion(false);
+                    Qt.callLater(() => { root._menuActive = false; });
                 }
 
-                MouseArea {
-                    id: optionMouse
+                background: Rectangle {
+                    radius: Appearance.rounding.small
+                    color: root.menuSurfaceColor
+                    border.width: 1
+                    border.color: Appearance.m3colors.m3outlineVariant
+                }
 
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.valueSelected(option.modelData.value);
-                        optionsPopup.close();
+                contentItem: StyledListView {
+                    id: menuList
+
+                    clip: true
+                    spacing: 0
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: root.model
+                    interactive: contentHeight > height
+                    animateAppearance: false
+                    animateMovement: false
+                    showVerticalScrollBar: root.menuPreferredHeight > optionsPopup.height
+
+                    delegate: Item {
+                        id: option
+
+                        required property var modelData
+                        property bool selected: String(root.currentValue) === String(modelData.value)
+                        property bool pressed: optionMouse.pressed
+                        property bool hovered: optionMouse.containsMouse
+                        property color itemColor: selected ? Appearance.m3colors.m3secondaryContainer : pressed
+                                                             ? Appearance.mix(root.menuSurfaceColor,
+                                                                              Appearance.m3colors.m3onSurface, 0.82) :
+                                                               hovered ? Appearance.mix(root.menuSurfaceColor,
+                                                                                        Appearance.m3colors.m3onSurface,
+                                                                                        0.92) : root.menuSurfaceColor
+
+                        width: ListView.view.width
+                        height: 48
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Appearance.rounding.extraSmall
+                            color: option.itemColor
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 12
+
+                                MaterialSymbol {
+                                    Layout.preferredWidth: 24
+                                    Layout.preferredHeight: 24
+                                    text: option.selected ? "check" : ""
+                                    iconSize: 20
+                                    color: Appearance.m3colors.m3onSecondaryContainer
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: option.modelData.label
+                                    color: option.selected ? Appearance.m3colors.m3onSecondaryContainer :
+                                                             Appearance.m3colors.m3onSurface
+                                    font.family: Fonts.ui
+                                    font.pixelSize: NexusStyle.font.bodyMedium
+                                    font.weight: option.selected ? Font.Medium : Font.Normal
+                                    elide: Text.ElideRight
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                            }
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Appearance.animation.expressiveEffects.duration
+                                    easing.type: Appearance.animation.expressiveEffects.type
+                                    easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: optionMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.valueSelected(option.modelData.value);
+                                optionsPopup.close();
+                            }
+                        }
                     }
                 }
             }
