@@ -29,7 +29,17 @@ Item {
     readonly property real configuredBaseWidth: PersonalizationConfig.sidebarWidth === 420 ? Metrics.sidebarWidthComfortable : PersonalizationConfig.sidebarWidth
     readonly property real sidebarWidth: Math.round(Math.min(configuredBaseWidth, Math.max(0, width - leftClearance - rightClearance)))
     readonly property real cardGap: Math.round(NexusStyle.spacing.medium * uiScale)
-    readonly property real availableTotalHeight: Math.max(0, height - topClearance - bottomClearance)
+    property real _availableHeightValue: 0
+    readonly property real availableTotalHeight: _availableHeightValue
+    function refreshAvailableHeight() {
+        root._availableHeightValue = Math.max(0, height - topClearance - bottomClearance);
+    }
+    function scheduleAvailableHeightRefresh() {
+        Qt.callLater(root.refreshAvailableHeight);
+    }
+    onHeightChanged: root.scheduleAvailableHeightRefresh()
+    onTopClearanceChanged: root.scheduleAvailableHeightRefresh()
+    onBottomClearanceChanged: root.scheduleAvailableHeightRefresh()
 
     readonly property string activeSubView: {
         switch (WidgetState.quickSettingsView) {
@@ -49,13 +59,25 @@ Item {
     // Independent floating card geometry: mediaSurface -> primarySurface -> secondarySurface
     readonly property real mediaHeight: Math.ceil(mediaCard.implicitHeight * uiScale)
     readonly property real primaryNaturalHeight: Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap)))
+    readonly property real secondaryReserve: hasSubView ? Math.min(Math.max(120, secondaryNaturalHeight), Math.max(0, availableTotalHeight - mediaHeight - cardGap - 160)) : 0
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap - secondaryReserve)))
     readonly property real mediaTopY: Math.round(root.topClearance)
     readonly property real primaryTopY: Math.round(mediaTopY + mediaHeight + cardGap)
     readonly property real secondaryTopY: Math.round(primaryTopY + targetPrimaryHeight + cardGap)
-    readonly property real maxSecondaryHeight: Math.max(0, (root.height - root.bottomClearance) - secondaryTopY)
+    readonly property real maxSecondaryHeight: Math.max(0, (root.availableTotalHeight + root.topClearance) - secondaryTopY)
     readonly property real secondaryNaturalHeight: Math.ceil((subViewLoader.item && subViewLoader.item.desiredContentHeight > 0 ? subViewLoader.item.desiredContentHeight : 320) * uiScale)
-    readonly property real targetSecondaryHeight: Math.round(hasSubView ? Math.min(maxSecondaryHeight, Math.max(Math.min(120, maxSecondaryHeight), secondaryNaturalHeight)) : 0)
+    property real _targetSecondaryHeightValue: 0
+    readonly property real targetSecondaryHeight: _targetSecondaryHeightValue
+    function refreshTargetSecondaryHeight() {
+        root._targetSecondaryHeightValue = Math.round(hasSubView ? Math.min(maxSecondaryHeight, Math.max(Math.min(120, maxSecondaryHeight), secondaryNaturalHeight)) : 0);
+    }
+    function scheduleTargetSecondaryHeightRefresh() {
+        Qt.callLater(root.refreshTargetSecondaryHeight);
+    }
+    onHasSubViewChanged: root.scheduleTargetSecondaryHeightRefresh()
+    onMaxSecondaryHeightChanged: root.scheduleTargetSecondaryHeightRefresh()
+    onSecondaryNaturalHeightChanged: root.scheduleTargetSecondaryHeightRefresh()
+    onAvailableTotalHeightChanged: root.scheduleTargetSecondaryHeightRefresh()
 
     property real primaryHeight: targetPrimaryHeight
     property real secondaryHeight: targetSecondaryHeight
@@ -150,6 +172,8 @@ Item {
     }
 
     Component.onCompleted: {
+        root.scheduleAvailableHeightRefresh();
+        root.scheduleTargetSecondaryHeightRefresh();
         if (requestedOpen)
             preparePresentation();
     }

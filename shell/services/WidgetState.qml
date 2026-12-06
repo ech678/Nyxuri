@@ -9,6 +9,10 @@ QtObject {
     property string quickSettingsScreenName: ""
     property bool dashboardSidebarOpen: false
     property string dashboardSidebarView: "info"
+    property bool brightnessLocked: false
+    property bool volumeLocked: false
+    property bool micLocked: false
+    property real lockedSinkVolume: 0
 
     // The shared host owns both panels on the same retained output.
     property string sidebarScreenName: ""
@@ -19,6 +23,7 @@ QtObject {
     }
 
     signal transientSurfacesDismissRequested
+    signal soundLockShakeRequested
 
     function closeAllPopups() {
         quickSettingsOpen = false;
