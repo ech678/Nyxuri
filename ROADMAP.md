@@ -19,7 +19,7 @@
 | 桌面表面 | Shell | Dock、Launcher、桌面小部件 | 待开始 |
 | M3 审查 | Shell | Material Design（M3）标准符合性审查 | 待开始 |
 | 合成器设置插件 | Shell | 合成器相关设置选项独立成 plugin | 待开始 |
-| 深度性能优化 | Shell | 调研其他 QuickShell 优化方案并学习，评估引入 `qs-rs` | 待开始 |
+| 深度性能优化 | Shell | qs-rs 实机评估完成：决定引入；补齐缺失类型并回归后切换（[delayed-decisions](llms-wiki/delayed-decisions.md)） | 进行中 |
 | 硬件测试 | 全局 | 所有涉及硬件功能的实机测试 | 待开始 |
 | 代码重整 | 全局 | 代码去冗余（去屎山）、彻底解耦、彻底优雅、彻底诗化 | 待开始 |
 | README | 文档 | 丰富 README（保留原意，不添油加醋） | 待开始 |
