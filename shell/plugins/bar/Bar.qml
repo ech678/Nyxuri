@@ -28,6 +28,10 @@ Scope {
         return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("state") : "UNAVAILABLE";
     }
 
+    function primaryOutputName(): string {
+        return Quickshell.screens && Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name || "") : "";
+    }
+
     IpcHandler {
         target: "bar"
 
@@ -56,6 +60,10 @@ Scope {
 
         function timer(): string {
             return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("timer") : "UNAVAILABLE";
+        }
+
+        function recording(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("recording") : "UNAVAILABLE";
         }
     }
 
@@ -103,6 +111,72 @@ Scope {
 
         function stopwatch(): string {
             TimerState.toggleStopwatch();
+            return status();
+        }
+    }
+
+    IpcHandler {
+        target: "recording"
+
+        function status(): string {
+            return JSON.stringify({
+                video: {
+                    state: RecordingService.state,
+                    backend: RecordingService.backendState,
+                    available: RecordingService.backendAvailable,
+                    type: RecordingService.recordingType,
+                    elapsed: RecordingService.elapsedText(),
+                    path: RecordingService.outputPath,
+                    error: RecordingService.errorMessage
+                },
+                audio: {
+                    state: AudioRecordingService.state,
+                    backend: AudioRecordingService.backendState,
+                    available: AudioRecordingService.backendAvailable,
+                    target: AudioRecordingService.targetKind,
+                    elapsed: AudioRecordingService.elapsedText(),
+                    path: AudioRecordingService.outputPath,
+                    error: AudioRecordingService.errorMessage
+                },
+                island: bar.islandState()
+            });
+        }
+
+        function start(): string {
+            RecordingService.startOutput(bar.primaryOutputName());
+            return status();
+        }
+
+        function startRegion(): string {
+            RecordingService.startRegion(bar.primaryOutputName());
+            return status();
+        }
+
+        function startGif(): string {
+            RecordingService.startGif({
+                "outputName": bar.primaryOutputName()
+            });
+            return status();
+        }
+
+        function stop(): string {
+            RecordingService.stop();
+            return status();
+        }
+
+        function audioStart(target: string): string {
+            AudioRecordingService.start(String(target || "microphone"));
+            return status();
+        }
+
+        function audioStop(): string {
+            AudioRecordingService.stop();
+            return status();
+        }
+
+        function clear(): string {
+            RecordingService.clear();
+            AudioRecordingService.clear();
             return status();
         }
     }
