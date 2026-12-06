@@ -42,6 +42,7 @@ Item {
     readonly property real osdWidth: 132
     readonly property real notificationWidth: 220
     readonly property real batteryWidth: 170
+    readonly property real timerWidth: 132
     readonly property real badgeSize: 32
     readonly property real badgeSpacing: 6
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
@@ -123,8 +124,38 @@ Item {
             return true;
         } else if (method === "state") {
             return root.activeContentId;
+        } else if (method === "timer") {
+            return JSON.stringify({
+                active: root.hasActiveTimer,
+                running: root.timerRunning(),
+                value: root.timerValueText(),
+                kind: TimerState.activeKind,
+                content: root.activeContentId
+            });
         }
         return "UNKNOWN_METHOD";
+    }
+
+    readonly property bool hasActiveTimer: TimerState.hasActiveTimer
+
+    function timerRunning(): bool {
+        return TimerState.activeTimerRunning;
+    }
+
+    function timerValueText(): string {
+        return TimerState.activeTimerText;
+    }
+
+    function timerIcon(): string {
+        return TimerState.activeTimerIcon;
+    }
+
+    function toggleActiveTimer(): void {
+        TimerState.toggleActiveTimer();
+    }
+
+    function resetActiveTimer(): void {
+        TimerState.resetActiveTimer();
     }
 
     readonly property var activePlayer: MediaService.active ?? null
@@ -343,6 +374,13 @@ Item {
             component: sessionComponent,
             width: root.sessionWidth,
             railLength: 168
+        },
+        {
+            id: "timer",
+            active: root.hasActiveTimer,
+            component: timerComponent,
+            width: root.timerWidth,
+            railLength: 92
         }
     ]
 
@@ -383,6 +421,8 @@ Item {
             return root.batteryIcon();
         case "osd":
             return root.osdIcon();
+        case "timer":
+            return root.timerIcon();
         default:
             return "circle";
         }
@@ -513,6 +553,14 @@ Item {
         Component {
             id: sessionComponent
             DiSession {
+                di: root
+            }
+        }
+
+        Component {
+            id: timerComponent
+
+            DiTimers {
                 di: root
             }
         }

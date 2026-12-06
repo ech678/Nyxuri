@@ -1766,8 +1766,8 @@ class TestShellManagement(unittest.TestCase):
                         f"Found interval: 0 in {full_p} - must use Qt.callLater or non-zero interval",
                     )
 
-        # TimerService stopwatchTimer interval is 100ms (not 10ms)
-        timer_service_path = os.path.join(shell_dir, "plugins", "sidebars", "dashboard", "infotools", "TimerService.qml")
+        # TimerState stopwatch timer interval is 100ms (not 10ms)
+        timer_service_path = os.path.join(shell_dir, "services", "TimerState.qml")
         with open(timer_service_path, "r", encoding="utf-8") as f:
             ts_code = f.read()
         self.assertIn("interval: 100", ts_code)

@@ -24,6 +24,10 @@ Scope {
     // the probe takes the newest).
     property var windowProbe: null
 
+    function islandState(): string {
+        return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("state") : "UNAVAILABLE";
+    }
+
     IpcHandler {
         target: "bar"
 
@@ -48,6 +52,58 @@ Scope {
 
         function state(): string {
             return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("state") : "UNAVAILABLE";
+        }
+
+        function timer(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("timer") : "UNAVAILABLE";
+        }
+    }
+
+    IpcHandler {
+        target: "timer"
+
+        function status(): string {
+            return JSON.stringify({
+                kind: TimerState.activeKind,
+                pomodoroRunning: TimerState.pomodoroRunning,
+                pomodoroSecondsLeft: TimerState.pomodoroSecondsLeft,
+                stopwatchRunning: TimerState.stopwatchRunning,
+                stopwatchTime: TimerState.stopwatchTime,
+                active: TimerState.hasActiveTimer,
+                running: TimerState.activeTimerRunning,
+                value: TimerState.activeTimerText,
+                icon: TimerState.activeTimerIcon,
+                content: bar.islandState()
+            });
+        }
+
+        function start(): string {
+            if (!TimerState.activeTimerRunning)
+                TimerState.toggleActiveTimer();
+            return status();
+        }
+
+        function pause(): string {
+            if (TimerState.pomodoroRunning)
+                TimerState.togglePomodoro();
+            else if (TimerState.stopwatchRunning)
+                TimerState.toggleStopwatch();
+            return status();
+        }
+
+        function reset(): string {
+            TimerState.resetActiveTimer();
+            return status();
+        }
+
+        function pomodoro(): string {
+            TimerState.togglePomodoro();
+            return status();
+        }
+
+        function stopwatch(): string {
+            TimerState.toggleStopwatch();
+            return status();
         }
     }
 
