@@ -34,7 +34,7 @@ Item {
     readonly property real mediaCollapsedWidth: 140
     readonly property real mediaExpandedWidthCap: 220
     property real mediaTextContentWidth: 0
-    property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running
+    property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running || (PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready)
     readonly property real mediaExpandedWidth: Math.min(root.mediaExpandedWidthCap, root.mediaTextContentWidth)
     readonly property real mediaWidth: root.mediaTrackInfoVisible ? root.mediaExpandedWidth : root.mediaCollapsedWidth
     // end4 runs every island channel at 132; the keyboard face follows suit
@@ -132,6 +132,8 @@ Item {
                 kind: TimerState.activeKind,
                 content: root.activeContentId
             });
+        } else if (method === "lyrics") {
+            return root.lyricsState();
         } else if (method === "recording") {
             return JSON.stringify({
                 active: root.hasRecording,
@@ -159,6 +161,22 @@ Item {
 
     readonly property bool hasActiveTimer: TimerState.hasActiveTimer
     readonly property bool hasRecording: RecordingService.isActive || AudioRecordingService.isActive
+    readonly property bool hasLyricsFace: LyricsService.ready && PersonalizationConfig.islandShowLyrics && !(root.hasMedia && root.option("showMediaFace"))
+
+    function lyricsState(): string {
+        return JSON.stringify({
+            ready: LyricsService.ready,
+            loading: LyricsService.loading,
+            source: LyricsService.source,
+            text: LyricsService.activeText,
+            translation: LyricsService.activeTranslation,
+            index: LyricsService.activeIndex,
+            count: LyricsService.lines.length,
+            islandEnabled: PersonalizationConfig.islandShowLyrics,
+            mediaFaceLine: PersonalizationConfig.lyricMediaFaceEnabled,
+            content: root.activeContentId
+        });
+    }
 
     function recordingElapsedText(): string {
         if (RecordingService.isActive)
@@ -437,6 +455,13 @@ Item {
             component: recordingComponent,
             width: 176,
             railLength: 92
+        },
+        {
+            id: "lyrics",
+            active: root.hasLyricsFace,
+            component: lyricsComponent,
+            width: 240,
+            railLength: 76
         }
     ]
 
@@ -481,6 +506,8 @@ Item {
             return root.timerIcon();
         case "recording":
             return root.recordingControlIcon();
+        case "lyrics":
+            return "lyrics";
         default:
             return "circle";
         }
@@ -627,6 +654,14 @@ Item {
             id: recordingComponent
 
             DiRecording {
+                di: root
+            }
+        }
+
+        Component {
+            id: lyricsComponent
+
+            DiLyrics {
                 di: root
             }
         }

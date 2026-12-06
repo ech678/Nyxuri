@@ -28,6 +28,10 @@ Scope {
         return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("state") : "UNAVAILABLE";
     }
 
+    function islandLyricsState(): string {
+        return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("lyrics") : "UNAVAILABLE";
+    }
+
     function primaryOutputName(): string {
         return Quickshell.screens && Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name || "") : "";
     }
@@ -64,6 +68,10 @@ Scope {
 
         function recording(): string {
             return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("recording") : "UNAVAILABLE";
+        }
+
+        function lyrics(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("lyrics") : "UNAVAILABLE";
         }
     }
 
@@ -111,6 +119,45 @@ Scope {
 
         function stopwatch(): string {
             TimerState.toggleStopwatch();
+            return status();
+        }
+    }
+
+    IpcHandler {
+        target: "lyrics"
+
+        function status(): string {
+            return bar.islandLyricsState();
+        }
+
+        function refresh(): string {
+            LyricsService.refresh();
+            return status();
+        }
+
+        function setEnabled(value: string): string {
+            PersonalizationConfig.setIslandShowLyrics(String(value) !== "false");
+            return status();
+        }
+
+        function mediaLine(value: string): string {
+            PersonalizationConfig.setLyricMediaFaceEnabled(String(value) === "true");
+            return status();
+        }
+
+        function setSource(value: string): string {
+            PersonalizationConfig.setLyricSource(String(value));
+            LyricsService.refresh();
+            return status();
+        }
+
+        function setTranslation(value: string): string {
+            PersonalizationConfig.setLyricShowTranslation(String(value) !== "false");
+            return status();
+        }
+
+        function offset(value: string): string {
+            PersonalizationConfig.setLyricOffsetMs(Number(value));
             return status();
         }
     }

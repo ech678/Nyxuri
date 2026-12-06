@@ -165,7 +165,26 @@ Item {
                 maximumLineCount: 1
             }
 
-            readonly property real widestLineWidth: Math.max(trackTitleMetrics.implicitWidth, trackArtistMetrics.implicitWidth)
+            StyledText {
+                id: lyricsMetrics
+                visible: false
+                text: LyricsService.displayText
+                font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(di.widgetBar)
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                visible: PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready
+                text: LyricsService.displayText
+                font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(di.widgetBar)
+                color: PersonalizationConfig.lyricAlbumArtTint ? MediaPalette.primary : Appearance.colors.colOnLayer0
+                opacity: 0.85
+                elide: Text.ElideRight
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
+            }
+
+            readonly property real widestLineWidth: Math.max(trackTitleMetrics.implicitWidth, trackArtistMetrics.implicitWidth, (PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready) ? lyricsMetrics.implicitWidth : 0)
 
             readonly property real computedContentWidth: artMask.width + (di.isMaterial ? 14 : 8) + trackInfoColumn.widestLineWidth + 12 + (mediaControlsRow.visible ? mediaControlsRow.implicitWidth : (visualizerCanvas.visible ? visualizerCanvas.width : (islandVisualizer.visible ? islandVisualizer.width : 0))) + (di.isMaterial ? 0 : 4) + 10
 
