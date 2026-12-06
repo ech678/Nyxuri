@@ -16,7 +16,15 @@
 
 ## 基础设施缺口（快速上线时跳过，回来先做这些）
 
-- [ ] **TUI 未接入**：`menus.py` 无 shell 切换菜单，`translations.toml` 无桌面外壳词条；目前只有 CLI `nyxuri shell` 一条路
+（当前无登记项。）
+
+- [x] **TUI 桌面外壳切换已接入（2026-12-07 复核）**：旧登记「`menus.py` 无 shell
+  切换菜单、`translations.toml` 无桌面外壳词条」与现状不符。TUI 主菜单
+  「外观与外壳 → 桌面外壳」已提供状态/切到 Noctalia/切到 Nyxuri Shell/自定义
+  二进制/重启五项，`flow.shell()` 统一走 `cli._cmd_shell`；`translations.toml`
+  的 `tui_menu_shell` 与 `tui_shell_*` 中英词条齐全。回归门禁：
+  `tests/tui/test_shell_menu.py`（路由单测 + Textual Pilot 真菜单导航 +
+  双语词条断言）与 CLI `nyxuri shell get/status` 实跑。
 
 ## 已修复
 
