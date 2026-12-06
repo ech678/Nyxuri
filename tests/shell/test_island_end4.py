@@ -73,14 +73,17 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
         for provider_id in ['id: "osd"', 'id: "notification"', 'id: "battery"',
                             'id: "media"', 'id: "session"']:
             self.assertIn(provider_id, content, f"contentProviders missing {provider_id}")
-        # Timer face is wired to the shared TimerState service; Recording is
-        # still parked until RecordingService exists.
+        # Timer and recording faces are wired to shared services.
         self.assertIn('id: "timer"', content)
         self.assertIn("DiTimers", content)
         self.assertIn("TimerState", content)
         self.assertIn("function timerValueText()", content)
         self.assertIn("function toggleActiveTimer()", content)
-        self.assertNotIn('id: "recording"', content)
+        self.assertIn('id: "recording"', content)
+        self.assertIn("DiRecording", content)
+        self.assertIn("RecordingService", content)
+        self.assertIn("AudioRecordingService", content)
+        self.assertIn("function recordingStop()", content)
 
         # Preemption list contains osd and notification
         self.assertIn('"osd"', content)
@@ -94,8 +97,8 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
         self.assertIn("VolumeService", content)
         self.assertIn("BrightnessService", content)
         self.assertIn("KeyboardIndicators", content)
-        # Recording is parked; no dead service bridge may lurk.
-        self.assertNotIn("RecordingService", content)
+        # Legacy island stopRecording IPC stays retired; the recording face
+        # talks to the service instead.
         self.assertNotIn("stopRecording", content)
 
     def test_di_idle_three_segments_and_bell_retired(self):

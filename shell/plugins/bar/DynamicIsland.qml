@@ -132,11 +132,60 @@ Item {
                 kind: TimerState.activeKind,
                 content: root.activeContentId
             });
+        } else if (method === "recording") {
+            return JSON.stringify({
+                active: root.hasRecording,
+                value: root.recordingElapsedText(),
+                icon: root.recordingControlIcon(),
+                video: {
+                    state: RecordingService.state,
+                    backend: RecordingService.backendState,
+                    type: RecordingService.recordingType,
+                    path: RecordingService.outputPath,
+                    error: RecordingService.errorMessage
+                },
+                audio: {
+                    state: AudioRecordingService.state,
+                    backend: AudioRecordingService.backendState,
+                    target: AudioRecordingService.targetKind,
+                    path: AudioRecordingService.outputPath,
+                    error: AudioRecordingService.errorMessage
+                },
+                content: root.activeContentId
+            });
         }
         return "UNKNOWN_METHOD";
     }
 
     readonly property bool hasActiveTimer: TimerState.hasActiveTimer
+    readonly property bool hasRecording: RecordingService.isActive || AudioRecordingService.isActive
+
+    function recordingElapsedText(): string {
+        if (RecordingService.isActive)
+            return RecordingService.elapsedText();
+        if (AudioRecordingService.isActive)
+            return AudioRecordingService.elapsedText();
+        return "00:00";
+    }
+
+    function recordingControlIcon(): string {
+        if (RecordingService.isActive)
+            return RecordingService.recordingType === "gif" ? "gif_box" : "videocam";
+        if (AudioRecordingService.isActive)
+            return AudioRecordingService.targetKind === "system" ? "speaker" : "mic";
+        return "fiber_manual_record";
+    }
+
+    function recordingAccentColor(): color {
+        return RecordingService.isError || AudioRecordingService.isError ? Appearance.colors.colError : Appearance.colors.colPrimary;
+    }
+
+    function recordingStop(): void {
+        if (RecordingService.isActive)
+            RecordingService.stop();
+        if (AudioRecordingService.isActive)
+            AudioRecordingService.stop();
+    }
 
     function timerRunning(): bool {
         return TimerState.activeTimerRunning;
@@ -381,6 +430,13 @@ Item {
             component: timerComponent,
             width: root.timerWidth,
             railLength: 92
+        },
+        {
+            id: "recording",
+            active: root.hasRecording,
+            component: recordingComponent,
+            width: 176,
+            railLength: 92
         }
     ]
 
@@ -423,6 +479,8 @@ Item {
             return root.osdIcon();
         case "timer":
             return root.timerIcon();
+        case "recording":
+            return root.recordingControlIcon();
         default:
             return "circle";
         }
@@ -561,6 +619,14 @@ Item {
             id: timerComponent
 
             DiTimers {
+                di: root
+            }
+        }
+
+        Component {
+            id: recordingComponent
+
+            DiRecording {
                 di: root
             }
         }
