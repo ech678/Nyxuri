@@ -33,11 +33,22 @@ Item {
     readonly property real leftClearance: outerMargin + (root.onLeft ? railInset : 0)
     readonly property real rightClearance: outerMargin + (root.onLeft ? 0 : railInset)
 
-    readonly property real uiScale: height > 0 ? Math.max(0.75, Math.min(1.0, height / 1300)) : 1.0
+    readonly property real layoutHeight: height > 0 ? height : (panelScreen ? panelScreen.height : 0)
+    readonly property real uiScale: layoutHeight > 0 ? Math.max(0.75, Math.min(1.0, layoutHeight / 1300)) : 1.0
     readonly property real configuredBaseWidth: PersonalizationConfig.sidebarWidth === 420 ? Metrics.sidebarWidthComfortable : PersonalizationConfig.sidebarWidth
     readonly property real sidebarWidth: Math.round(Math.min(configuredBaseWidth, Math.max(0, width - leftClearance - rightClearance)))
     readonly property real cardGap: Math.round(NexusStyle.spacing.medium * uiScale)
-    readonly property real availableTotalHeight: Math.max(0, height - topClearance - bottomClearance)
+    property real _availableHeightValue: 0
+    readonly property real availableTotalHeight: _availableHeightValue
+    function refreshAvailableHeight() {
+        root._availableHeightValue = Math.max(0, layoutHeight - topClearance - bottomClearance);
+    }
+    function scheduleAvailableHeightRefresh() {
+        Qt.callLater(root.refreshAvailableHeight);
+    }
+    onHeightChanged: root.scheduleAvailableHeightRefresh()
+    onTopClearanceChanged: root.scheduleAvailableHeightRefresh()
+    onBottomClearanceChanged: root.scheduleAvailableHeightRefresh()
 
     // Independent floating card geometry: primarySurface -> notificationSurface -> drawerSurface
     readonly property real cardPad: Math.round(NexusStyle.padding.large * uiScale)
@@ -154,6 +165,7 @@ Item {
     }
 
     Component.onCompleted: {
+        root.scheduleAvailableHeightRefresh();
         if (requestedOpen)
             preparePresentation();
     }
