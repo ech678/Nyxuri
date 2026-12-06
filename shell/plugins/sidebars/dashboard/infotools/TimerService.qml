@@ -2,240 +2,88 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import qs.services
-import qs.commons.i18n
+import qs.services as Services
 
 Singleton {
     id: root
 
-    readonly property int focusTime: 25 * 60
-    readonly property int breakTime: 5 * 60
-    readonly property int longBreakTime: 15 * 60
-    readonly property int cyclesBeforeLongBreak: 4
-    readonly property int pomodoroSequenceDuration: focusTime * cyclesBeforeLongBreak + breakTime * (
-                                                        cyclesBeforeLongBreak - 1) + longBreakTime
+    readonly property int focusTime: Services.TimerState.focusTime
+    readonly property int breakTime: Services.TimerState.breakTime
+    readonly property int longBreakTime: Services.TimerState.longBreakTime
+    readonly property int cyclesBeforeLongBreak: Services.TimerState.cyclesBeforeLongBreak
+    readonly property int pomodoroSequenceDuration: Services.TimerState.pomodoroSequenceDuration
 
-    readonly property bool pomodoroRunning: InfoDrawerState.pomodoroRunning
-    readonly property bool pomodoroBreak: InfoDrawerState.pomodoroBreak
-    readonly property int pomodoroCycle: InfoDrawerState.pomodoroCycle
-    readonly property bool pomodoroLongBreak: pomodoroBreak && pomodoroCycle + 1 === cyclesBeforeLongBreak
-    readonly property int pomodoroLapDuration: pomodoroLongBreak ? longBreakTime : pomodoroBreak ? breakTime :
-                                                                                                   focusTime
-    property int pomodoroSecondsLeft: focusTime
+    readonly property bool pomodoroRunning: Services.TimerState.pomodoroRunning
+    readonly property bool pomodoroBreak: Services.TimerState.pomodoroBreak
+    readonly property int pomodoroCycle: Services.TimerState.pomodoroCycle
+    readonly property bool pomodoroLongBreak: Services.TimerState.pomodoroLongBreak
+    readonly property int pomodoroLapDuration: Services.TimerState.pomodoroLapDuration
+    readonly property int pomodoroSecondsLeft: Services.TimerState.pomodoroSecondsLeft
 
-    readonly property bool stopwatchRunning: InfoDrawerState.stopwatchRunning
-    property int stopwatchTime: 0
-    readonly property var stopwatchLaps: InfoDrawerState.stopwatchLaps
+    readonly property bool stopwatchRunning: Services.TimerState.stopwatchRunning
+    readonly property int stopwatchTime: Services.TimerState.stopwatchTime
+    readonly property var stopwatchLaps: Services.TimerState.stopwatchLaps
 
     function currentSeconds() {
-        return Math.floor(Date.now() / 1000);
+        return Services.TimerState.currentSeconds();
     }
 
     function currentCentiseconds() {
-        return Math.floor(Date.now() / 10);
+        return Services.TimerState.currentCentiseconds();
     }
 
     function normalizedPomodoroCycle(value) {
-        const numberValue = Number(value);
-        if (!Number.isFinite(numberValue))
-            return 0;
-        return Math.max(0, Math.floor(numberValue)) % root.cyclesBeforeLongBreak;
+        return Services.TimerState.normalizedPomodoroCycle(value);
     }
 
     function pomodoroDurationFor(isBreak, cycle) {
-        if (!isBreak)
-            return root.focusTime;
-        return root.normalizedPomodoroCycle(cycle) + 1 === root.cyclesBeforeLongBreak ? root.longBreakTime :
-                                                                                        root.breakTime;
+        return Services.TimerState.pomodoroDurationFor(isBreak, cycle);
     }
 
     function syncFromStore() {
-        if (!InfoDrawerState.ready)
-            return;
-
-        const normalizedCycle = root.normalizedPomodoroCycle(InfoDrawerState.pomodoroCycle);
-        const cycleCorrected = normalizedCycle !== InfoDrawerState.pomodoroCycle;
-        const storedSecondsLeft = Number(InfoDrawerState.pomodoroSecondsLeft);
-        InfoDrawerState.pomodoroCycle = normalizedCycle;
-        root.pomodoroSecondsLeft = Math.max(0, Math.min(root.pomodoroLapDuration, Number.isFinite(
-                                                            storedSecondsLeft) ? storedSecondsLeft :
-                                                                                 root.pomodoroLapDuration));
-
-        if (root.pomodoroRunning)
-            root.refreshPomodoro();
-        else if (cycleCorrected || root.pomodoroSecondsLeft !== storedSecondsLeft)
-            root.persistPomodoro();
-
-        root.stopwatchTime = Math.max(0, InfoDrawerState.stopwatchElapsed);
-        if (root.stopwatchRunning)
-            root.refreshStopwatch();
     }
 
     function persistPomodoro() {
-        InfoDrawerState.pomodoroSecondsLeft = root.pomodoroSecondsLeft;
-        InfoDrawerState.flushSave();
+        Services.TimerState.persistPomodoro();
     }
 
     function notifyPomodoroStage() {
-        let message = "";
-        if (root.pomodoroLongBreak)
-            message = I18n.tr("🌿 Long break: %1 minutes").arg(Math.floor(root.longBreakTime / 60));
-        else if (root.pomodoroBreak)
-            message = I18n.tr("☕ Break: %1 minutes").arg(Math.floor(root.breakTime / 60));
-        else
-            message = I18n.tr("🔴 Focus: %1 minutes").arg(Math.floor(root.focusTime / 60));
-
-        ActionGateway.execute(["notify-send", I18n.tr("Pomodoro"), message, "-a", "Nyxuri Shell"],
-                              "timer:pomodoro-stage");
+        Services.TimerState.notifyPomodoroStage();
     }
 
     function refreshPomodoro() {
-        if (!root.pomodoroRunning)
-            return;
-
-        const now = root.currentSeconds();
-        let phaseStart = Number(InfoDrawerState.pomodoroStart);
-        let isBreak = InfoDrawerState.pomodoroBreak;
-        let cycle = root.normalizedPomodoroCycle(InfoDrawerState.pomodoroCycle);
-        let stateCorrected = cycle !== InfoDrawerState.pomodoroCycle;
-        let transitioned = false;
-
-        if (!Number.isFinite(phaseStart) || phaseStart <= 0 || phaseStart > now) {
-            phaseStart = now;
-            stateCorrected = true;
-        }
-
-        let duration = root.pomodoroDurationFor(isBreak, cycle);
-        while (now >= phaseStart + duration) {
-            phaseStart += duration;
-            if (isBreak)
-                cycle = (cycle + 1) % root.cyclesBeforeLongBreak;
-            isBreak = !isBreak;
-            transitioned = true;
-            duration = root.pomodoroDurationFor(isBreak, cycle);
-
-            if (!isBreak && cycle === 0) {
-                const fullSequences = Math.floor((now - phaseStart) / root.pomodoroSequenceDuration);
-                if (fullSequences > 0)
-                    phaseStart += fullSequences * root.pomodoroSequenceDuration;
-            }
-        }
-
-        InfoDrawerState.pomodoroBreak = isBreak;
-        InfoDrawerState.pomodoroCycle = cycle;
-        InfoDrawerState.pomodoroStart = phaseStart;
-        root.pomodoroSecondsLeft = Math.max(0, duration - (now - phaseStart));
-
-        if (transitioned || stateCorrected)
-            root.persistPomodoro();
-        if (transitioned)
-            root.notifyPomodoroStage();
+        Services.TimerState.refreshPomodoro();
     }
 
     function togglePomodoro() {
-        if (root.pomodoroRunning) {
-            root.refreshPomodoro();
-            InfoDrawerState.pomodoroRunning = false;
-            root.persistPomodoro();
-            return;
-        }
-
-        const remaining = Math.max(0, Math.min(root.pomodoroLapDuration, root.pomodoroSecondsLeft));
-        InfoDrawerState.pomodoroStart = root.currentSeconds() - (root.pomodoroLapDuration - remaining);
-        InfoDrawerState.pomodoroRunning = true;
-        root.persistPomodoro();
+        Services.TimerState.togglePomodoro();
     }
 
     function resetPomodoro() {
-        InfoDrawerState.pomodoroRunning = false;
-        InfoDrawerState.pomodoroBreak = false;
-        InfoDrawerState.pomodoroCycle = 0;
-        InfoDrawerState.pomodoroStart = root.currentSeconds();
-        root.pomodoroSecondsLeft = root.focusTime;
-        root.persistPomodoro();
+        Services.TimerState.resetPomodoro();
     }
 
     function refreshStopwatch() {
-        if (!root.stopwatchRunning)
-            return;
-
-        if (InfoDrawerState.stopwatchStart <= 0)
-            InfoDrawerState.stopwatchStart = root.currentCentiseconds() - InfoDrawerState.stopwatchElapsed;
-
-        root.stopwatchTime = Math.max(0, root.currentCentiseconds() - InfoDrawerState.stopwatchStart);
+        Services.TimerState.refreshStopwatch();
     }
 
     function toggleStopwatch() {
-        if (root.stopwatchRunning)
-            root.stopwatchPause();
-        else
-            root.stopwatchResume();
+        Services.TimerState.toggleStopwatch();
     }
 
     function stopwatchPause() {
-        root.refreshStopwatch();
-        InfoDrawerState.stopwatchElapsed = root.stopwatchTime;
-        InfoDrawerState.stopwatchRunning = false;
-        InfoDrawerState.flushSave();
+        Services.TimerState.stopwatchPause();
     }
 
     function stopwatchResume() {
-        if (root.stopwatchTime === 0)
-            InfoDrawerState.stopwatchLaps = [];
-
-        InfoDrawerState.stopwatchStart = root.currentCentiseconds() - root.stopwatchTime;
-        InfoDrawerState.stopwatchElapsed = root.stopwatchTime;
-        InfoDrawerState.stopwatchRunning = true;
-        InfoDrawerState.flushSave();
+        Services.TimerState.stopwatchResume();
     }
 
     function stopwatchReset() {
-        root.stopwatchTime = 0;
-        InfoDrawerState.stopwatchElapsed = 0;
-        InfoDrawerState.stopwatchLaps = [];
-        InfoDrawerState.stopwatchRunning = false;
-        InfoDrawerState.stopwatchStart = root.currentCentiseconds();
-        InfoDrawerState.flushSave();
+        Services.TimerState.stopwatchReset();
     }
 
     function stopwatchRecordLap() {
-        if (!root.stopwatchRunning)
-            return;
-
-        root.refreshStopwatch();
-        InfoDrawerState.stopwatchLaps = [...InfoDrawerState.stopwatchLaps, root.stopwatchTime];
-        InfoDrawerState.flushSave();
-    }
-
-    Component.onCompleted: root.syncFromStore()
-
-    Connections {
-        target: InfoDrawerState
-
-        function onReadyChanged() {
-            if (InfoDrawerState.ready)
-                root.syncFromStore();
-        }
-    }
-
-    Timer {
-        id: pomodoroTimer
-        interval: 1000
-        running: root.pomodoroRunning
-        repeat: true
-        onTriggered: root.refreshPomodoro()
-    }
-
-    Timer {
-        id: stopwatchTimer
-        interval: 100
-        running: root.stopwatchRunning
-        repeat: true
-        onTriggered: root.refreshStopwatch()
-    }
-
-    Component.onDestruction: {
-        pomodoroTimer.stop();
-        stopwatchTimer.stop();
+        Services.TimerState.stopwatchRecordLap();
     }
 }
