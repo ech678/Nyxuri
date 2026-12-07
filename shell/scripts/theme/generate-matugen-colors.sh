@@ -4,6 +4,9 @@
 # files and does no template rendering — application templates are rendered
 # by the in-shell TemplateService from the written palettes.
 #
+# issue #172: every matugen call passes a generated minimal --config so the
+# user's ~/.config/matugen/config.toml (templates/hooks) can never run here.
+#
 # Outputs (under $generated_home/nyxuri/):
 #   colors.json         50-key snake_case M3 palette for the active mode
 #                       (the shell's hot-load contract, byte-compatible with
@@ -95,6 +98,8 @@ fi
 
 runtime_dir=$(mktemp -d "${TMPDIR:-/tmp}/nyxuri-matugen.XXXXXX")
 cleanup() { rm -rf -- "$runtime_dir"; }
+matugen_config="$runtime_dir/isolation.toml"
+printf '[config]\nversion_check = false\n\n[templates]\n' > "$matugen_config"
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' HUP TERM
@@ -106,10 +111,10 @@ common_args=(--mode "$mode" --type "$scheme" --json hex -q)
 # through a subshell whose stdout is the palette file and redirect the hooks to
 # the log by way of a pipe that strips the JSON payload.
 if [[ -n "$image_path" ]]; then
-    matugen --source-color-index 0 image "$image_path" "${common_args[@]}" \
+    matugen --config "$matugen_config" --source-color-index 0 image "$image_path" "${common_args[@]}" \
         > "$runtime_dir/raw.json" 2> "$runtime_dir/log" || matugen_status=$?
 else
-    matugen color hex "$source_color" "${common_args[@]}" \
+    matugen --config "$matugen_config" color hex "$source_color" "${common_args[@]}" \
         > "$runtime_dir/raw.json" 2> "$runtime_dir/log" || matugen_status=$?
 fi
 
