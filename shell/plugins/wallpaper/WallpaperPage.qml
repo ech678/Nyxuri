@@ -61,6 +61,20 @@ NexusPageBase {
         "label": option.label,
         "enabled": true
     }))
+    readonly property var dynamicBackendOptions: [
+        {
+            "value": "auto",
+            "label": I18n.tr("Automatic")
+        },
+        {
+            "value": "mpvpaper",
+            "label": "mpvpaper"
+        },
+        {
+            "value": "static",
+            "label": I18n.tr("Static first frame")
+        }
+    ]
 
     Component.onCompleted: WallpaperService.refreshOverviewBackdropRule()
 
@@ -844,6 +858,34 @@ NexusPageBase {
                     onValueSelected: value => PersonalizationConfig.setOverviewTransitionType(value)
                 }
             }
+        }
+
+        PreferenceHeader {
+            text: I18n.tr("Dynamic wallpaper")
+        }
+
+        PreferenceToggle {
+            first: true
+            text: I18n.tr("Play video / animated wallpapers")
+            checked: PersonalizationConfig.dynamicWallpaperEnabled
+            modified: PersonalizationConfig.dynamicWallpaperEnabled !== false
+            onToggled: PersonalizationConfig.setDynamicWallpaperEnabled(checked)
+            onResetRequested: PersonalizationConfig.setDynamicWallpaperEnabled(false)
+        }
+
+        PreferenceSelect {
+            label: I18n.tr("Dynamic backend")
+            model: root.dynamicBackendOptions
+            currentValue: PersonalizationConfig.dynamicWallpaperBackend
+            inputRegionService: PopupInputRegionService
+            onSelected: value => PersonalizationConfig.setDynamicWallpaperBackend(String(value))
+        }
+
+        PreferenceInfo {
+            icon: DynamicWallpaperService.mpvpaperAvailable ? "movie" : "image"
+            label: I18n.tr("Detected backend: %1").arg(DynamicWallpaperService.backendLabel)
+            subtext: DynamicWallpaperService.mpvpaperAvailable ? "mpvpaper" : I18n.tr("mpvpaper not found; videos fall back to a static first frame")
+            last: true
         }
 
         PreferenceHeader {

@@ -192,6 +192,8 @@ Singleton {
     }
     property string wallpaperFillMode: "Fill"
     property string desktopWallpaperBackend: "quickshell"
+    property bool dynamicWallpaperEnabled: false
+    property string dynamicWallpaperBackend: "auto"
     property bool autoCycleEnabled: false
     property string autoCycleMode: "interval"
     property int autoCycleInterval: 300
@@ -1131,6 +1133,19 @@ Singleton {
 
     function setDesktopWallpaperBackend(value) {
         setValue("desktopWallpaperBackend", "quickshell");
+    }
+
+    function normalizedDynamicWallpaperBackend(value) {
+        const candidate = String(value || "");
+        return ["auto", "mpvpaper", "static"].indexOf(candidate) >= 0 ? candidate : "auto";
+    }
+
+    function setDynamicWallpaperEnabled(value) {
+        setValue("dynamicWallpaperEnabled", value === true);
+    }
+
+    function setDynamicWallpaperBackend(value) {
+        setValue("dynamicWallpaperBackend", root.normalizedDynamicWallpaperBackend(value));
     }
 
     function setMonitorWallpaper(screenName, value) {
@@ -3459,6 +3474,10 @@ Singleton {
                 "monitorFillModes": root.monitorWallpaperFillModes,
                 "fillMode": root.wallpaperFillMode,
                 "desktopBackend": root.desktopWallpaperBackend,
+                "dynamic": {
+                    "enabled": root.dynamicWallpaperEnabled,
+                    "backend": root.dynamicWallpaperBackend
+                },
                 "autoCycle": {
                     "enabled": root.autoCycleEnabled,
                     "mode": root.autoCycleMode,
@@ -3778,6 +3797,9 @@ Singleton {
         root.monitorWallpaperFillModes = normalizedFillModeMap(wallpaper.monitorFillModes);
         root.wallpaperFillMode = normalizedOption(root.desktopFillModes, wallpaper.fillMode, "Fill");
         root.desktopWallpaperBackend = "quickshell";
+        const dynamicWallpaper = configSection(wallpaper.dynamic);
+        root.dynamicWallpaperEnabled = dynamicWallpaper.enabled === true;
+        root.dynamicWallpaperBackend = root.normalizedDynamicWallpaperBackend(dynamicWallpaper.backend);
         root.autoCycleEnabled = !!autoCycle.enabled;
         root.autoCycleMode = autoCycle.mode === "time" ? "time" : "interval";
         root.autoCycleInterval = root.normalizedBoundedInt(autoCycle.interval, 300, 5, 1440);

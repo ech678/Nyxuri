@@ -43,6 +43,10 @@ Variants {
             // sceneFor() creates and registers a scene.  Keep creation
             // outside this binding and only observe the service cache here.
             readonly property var scene: WallpaperSceneService.scenes[root.screenKey] || null
+            readonly property var dynamicState: DynamicWallpaperService.stateForScreen(root.screenKey)
+            readonly property bool dynamicVideo: root.dynamicState.kind === "video"
+            readonly property string dynamicFallback: DynamicWallpaperService.fallbackPathForScreen(root.screenKey)
+            readonly property string dynamicNative: DynamicWallpaperService.nativeSourceForScreen(root.screenKey)
 
             // Wallpaper renderer and DesktopCardHost bind to this exact
             // scene object.  Card coordinates never observe Niri directly.
@@ -83,8 +87,9 @@ Variants {
                                                                                                   root.scene.canvasHeight) :
                                                                                          Math.max(1,
                                                                                                   root.height)
+                visible: !root.dynamicVideo
                 previewSource: WallpaperPaletteSession.previewForScreen("desktop", root.screenKey)
-                sourcePath: root.scene ? root.scene.sourcePath : ""
+                sourcePath: root.dynamicVideo ? "" : root.scene ? root.scene.sourcePath : ""
                 imageFillMode: root.scene ? root.scene.fillMode : Image.PreserveAspectCrop
                 shaderFillMode: root.scene ? WallpaperService.shaderFillMode(root.scene.fillModeName) : 2
                 panoramaEnabled: root.scene ? root.scene.panoramaSelected && !root.scene.sourceIsColor : false
@@ -103,6 +108,29 @@ Variants {
                     WallpaperService.reportDesktopError(modelData.name, message, source);
                 }
                 onContentReady: WallpaperService.clearDesktopError(modelData.name)
+            }
+
+            Image {
+                id: dynamicFallbackImage
+
+                anchors.fill: parent
+                visible: root.dynamicVideo
+                source: root.dynamicFallback.length > 0 ? Paths.fileUrl(root.dynamicFallback) : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+            }
+
+            AnimatedImage {
+                id: dynamicAnimatedImage
+
+                z: 100
+                anchors.fill: parent
+                visible: root.dynamicNative.length > 0
+                source: root.dynamicNative
+                fillMode: Image.PreserveAspectCrop
+                playing: visible
+                cache: false
             }
 
             Component.onCompleted: WallpaperSceneService.sceneFor(root.screenKey)

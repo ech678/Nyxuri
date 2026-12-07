@@ -13,7 +13,7 @@ FilePickerWindow {
     emptyStateText: I18n.tr("This folder contains no selectable wallpapers")
     selectionPrompt: I18n.tr("Select a wallpaper or folder")
     acceptLabel: I18n.tr("Apply")
-    formatSummary: "JPG · PNG · WebP\nBMP · GIF"
+    formatSummary: "JPG · PNG · WebP · GIF\nMP4 · WebM · MKV · MOV"
 
     signal fileSelected(string path)
     signal folderSelected(string path)

@@ -43,9 +43,11 @@ function kind(source) {
     var path = localPath(source);
     if (path.indexOf("\u0000") >= 0 || path.indexOf("\n") >= 0 || path.startsWith("#")
             || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(path)) return "invalid";
+    if (/\.(mp4|webm|mkv|mov|avi|m4v)$/i.test(path)) return "video";
     return /\.(jpg|jpeg|png|webp|bmp|gif)$/i.test(path) ? "image" : "invalid";
 }
-function isImage(source) { return kind(source) === "image"; }
+function isImage(source) { var type = kind(source); return type === "image" || type === "video"; }
+function isVideo(source) { return kind(source) === "video"; }
 function isSolid(source) { return kind(source) === "solid"; }
 function primary(source) {
     var type = kind(source);
@@ -55,5 +57,5 @@ function primary(source) {
 }
 function supported(source, backend) {
     var type = kind(source);
-    return ["image","solid","palette"].indexOf(type) >= 0;
+    return ["image","video","solid","palette"].indexOf(type) >= 0;
 }
