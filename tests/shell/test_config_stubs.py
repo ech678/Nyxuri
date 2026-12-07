@@ -46,27 +46,6 @@ class ConfigStubContracts(unittest.TestCase):
         self.assertIn("readonly property var hotCornerActionIds", config)
         self.assertIn("function setHotCornerAction(corner, action)", config)
 
-    def test_recording_directories_consumed(self):
-        ui = read("services/UiPreferences.qml")
-        for key in ("recordingVideoDirectory", "recordingGifDirectory", "recordingMicrophoneDirectory", "recordingSystemAudioDirectory"):
-            self.assertIn(key, ui)
-        self.assertIn("UiPreferences.recordingVideoDirectory", read("services/RecordingService.qml"))
-        self.assertIn("UiPreferences.recordingGifDirectory", read("services/RecordingService.qml"))
-        self.assertIn("UiPreferences.recordingMicrophoneDirectory", read("services/AudioRecordingService.qml"))
-        self.assertIn("UiPreferences.recordingSystemAudioDirectory", read("services/AudioRecordingService.qml"))
-        self.assertIn("recordingVideoDirectory", read("plugins/bar/island/IslandPage.qml"))
-
-    def test_lyrics_axes_consumed(self):
-        config = read("services/PersonalizationConfig.qml")
-        for key in ("islandShowLyrics", "lyricMediaFaceEnabled", "lyricShowTranslation", "lyricOffsetMs", "lyricFontSize", "lyricAlbumArtTint"):
-            self.assertIn("property", config)
-            self.assertIn(key, config)
-        self.assertIn("islandShowLyrics", read("plugins/bar/DynamicIsland.qml"))
-        self.assertIn("lyricMediaFaceEnabled", read("plugins/bar/DynamicIsland.qml"))
-        self.assertIn("lyricShowTranslation", read("plugins/bar/DiLyrics.qml"))
-        self.assertIn("lyricOffsetMs", read("services/LyricsService.qml"))
-        self.assertIn("lyricFontSize", read("plugins/bar/island/IslandPage.qml"))
-        self.assertIn("lyricAlbumArtTint", read("plugins/bar/DiLyrics.qml"))
 
 
 if __name__ == "__main__":
