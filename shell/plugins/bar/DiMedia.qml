@@ -185,7 +185,7 @@ Item {
 
         // D4g batch three: the rail compact face is art + play/pause stacked
         // along the track (dux MediaCompact's isVertical face lineage); the
-        // text and controls half stays a row face (window-growth infra).
+        // text/controls/spectrum grow from the rail through RailGrowthPopup.
         MouseArea {
             anchors {
                 horizontalCenter: parent.horizontalCenter

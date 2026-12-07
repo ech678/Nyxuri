@@ -45,8 +45,8 @@ QtObject {
     readonly property var all: [
         {
             // D4g batch three: the rail face is the compact pill growing
-            // along the track (idle/OSD/media/session column faces; text
-            // faces wait for the window-growth infra).
+            // along the track; media/notification text faces grow through
+            // RailGrowthPopup (window-growth infra).
             id: "island",
             label: "Island",
             icon: "vignette",

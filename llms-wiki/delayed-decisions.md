@@ -12,7 +12,7 @@
 | **媒体 marquee 循环滚动 / 锁宽**（iNiR 经典 bar `lockMediaWidth` 方案） | D1 媒体宽度钳制落地后，观感仍不满意（长歌名 elide 信息损失大）再引入 | 先按 D1 对齐 iNiR barM3 clamp + elide；marquee 是增强不是修复 |
 | **密度预设**（dux `DensityPresets` 四档，只迁移用户未改过的键） | bar 级随 D4e e6 落地；全 shell 密度刻度等 D5「几何一张表」把间距三张表归一之后（D-10，2026-11-28） | 单一 spacing/padding 体系（design-system 8 档）先立，预设是几何轴之上的编排；表没归一之前不设全局刻度 |
 | **per-screen token 配置层**（caelestia `monitors/<name>/` 覆盖） | 真实多屏用户需求出现（不同 DPI/缩放的屏组合） | 全局 token 单层；`barScreenList` 已按屏选 bar，token 分屏另议 |
-| **D3 撑大岛联动试点**（Clavis Keystone 三窗口架构 + SDF 融合） | D5 联动层铺开时同规格 morph+blur 观感不足，或作者重启岛屿风格评审 | end4 岛为唯一现行形态；试点设计留档 [shell-roadmap-ledger](archive/shell-roadmap-ledger.md)；SDF 融合（出生律重武器档）恢复验证前不启用（D-6，2026-11-21）；竖向岛不依赖本项——沿轨紧凑面进 D4g（D-9），只有文本面的跨轴生长随 D5 窗口增长基建（2026-11-28） |
+| **D3 撑大岛联动试点**（Clavis Keystone 三窗口架构 + SDF 融合） | D5 联动层铺开时同规格 morph+blur 观感不足，或作者重启岛屿风格评审 | end4 岛为唯一现行形态；试点设计留档 [shell-roadmap-ledger](archive/shell-roadmap-ledger.md)；SDF 融合（出生律重武器档）恢复验证前不启用（D-6，2026-11-21）；竖向岛不依赖本项——沿轨紧凑面进 D4g（D-9），只有文本面的跨轴生长随 D5 窗口增长基建（2026-11-28；2026-12-07 复核：`RailGrowthPopup` 已落地 media/notification 轨面文本增长，D5 跨表面收口仍进行中） |
 
 ## 这次重构已落地（主动覆盖延迟）
 
