@@ -2300,6 +2300,17 @@
 "Smart window indicator" = "智能焦点指示点"
 "Unpin from Dock" = "从 Dock 取消固定"
 "Window" = "窗口"
+"Checking for updates..." = "正在检查更新…"
+"Ethernet · Connected" = "以太网 · 已连接"
+"Local IP" = "本地 IP"
+"MAC address" = "MAC 地址"
+"New window" = "新窗口"
+"Pin to dock" = "固定到 Dock"
+"Unpin from dock" = "从 Dock 取消固定"
+"Update check failed" = "更新检查失败"
+"Updates" = "更新"
+"Wi-Fi disabled" = "Wi-Fi 已禁用"
+"this session" = "本次会话"
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"
 
