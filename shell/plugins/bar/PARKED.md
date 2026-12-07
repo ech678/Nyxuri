@@ -27,15 +27,13 @@
 | `BarGroupStylePopup.qml` | 右键就地调色已接线，样式持久化在 `PersonalizationConfig.barWidgetStyles` |
 | `Workspaces.qml` | B9.6 重写为 end4 骨架整抄 + iNiR `dynamicCount` 槽位口径（实机定案），选装集默认部件 |
 
-## 服务缺失（面已下架）
+## 曾下架、现已恢复（岛面三件）
 
-| 文件 | 缺的服务 | 下架方式 |
-| --- | --- | --- |
-| `DiTimers.qml` | `TimerService`（pomodoro/countdown/stopwatch） | 从 `DynamicIsland.contentProviders` 移除 timer 面，设置页无对应项 |
-| 录制面（原 `DynamicIsland` 内联 `recordingComponent`） | `RecordingService` / `AudioRecordingService` | 从 `contentProviders` 移除 recording 面；`island/IslandPage.qml` 删除录制目录设置与 `FilePickerWindow`；`Bar.qml` 删除 `island stopRecording` IPC |
-
-Timer/Recording 的配置键与 i18n 词条一并清空；恢复时按 end4 原件整抄
-（`DiTimers.qml` 仍在树上，接上真实服务即可复活）。
+| 文件 | 恢复方式 |
+| --- | --- |
+| `DiTimers.qml` | 接 `services/TimerState.qml`（pomodoro/stopwatch，会话间持久化），provider + `timer` IPC 回归 |
+| 录制面 `DiRecording.qml` | 接 `RecordingService` / `AudioRecordingService`（wf-recorder/parecord，GIF 转换与降级），目录设置回到 `IslandPage`，录制 IPC 回归 |
+| 歌词面 `DiLyrics.qml` | 接 `LyricsService`（kugou/lrclib、翻译、偏移），设置与媒体面歌词行同批落地 |
 
 ## 未接线的孤儿（不进选装集）
 
