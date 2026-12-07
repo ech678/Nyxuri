@@ -8,11 +8,10 @@
 
 （D1 快修四件已于 2026-11-21 修复，见下方已修复段；当前无未修复登记。）
 
-- [ ] **下架件与孤儿**：`NetworkSpeed*`/`DocktoPanel`/`LeftSidebarButton`
-  等依赖 iNiR 单例名的部件仍未接线；`Resources`/`ClockWidget`/
-  `BatteryIndicator` 已随 B8.2 基件整抄解冻并进选装集；Weather 三件与
-  Visualizer 已随 D1 解冻进选装集。清单见
-  [shell/plugins/bar/PARKED.md](../../shell/plugins/bar/PARKED.md)。
+- [ ] **下架件与孤儿**：仅剩 `DocktoPanel` 未接线（依赖 dock 数据面与
+  `CompositorService` 旧名）；`NetworkSpeed*`、`LeftSidebarButton`、
+  `RightSidebarButton`、`UpdatesCount` 已于 2026-12-07 接线并进选装集，
+  清单见 [shell/plugins/bar/PARKED.md](../../shell/plugins/bar/PARKED.md)。
 
 ## 基础设施缺口（快速上线时跳过，回来先做这些）
 

@@ -51,6 +51,29 @@ Scope {
         }
     }
 
+    IpcHandler {
+        target: "updates"
+
+        function status(): string {
+            return JSON.stringify({
+                state: UpdatesService.state,
+                count: UpdatesService.count,
+                official: UpdatesService.officialCount,
+                aur: UpdatesService.aurCount,
+                advised: UpdatesService.updateAdvised,
+                stronglyAdvised: UpdatesService.updateStronglyAdvised,
+                officialPackages: UpdatesService.officialPackages,
+                aurPackages: UpdatesService.aurPackages,
+                error: UpdatesService.errorMessage
+            });
+        }
+
+        function refresh(): string {
+            UpdatesService.refresh();
+            return status();
+        }
+    }
+
     // D4e multi-bar (dux ShellCore pattern): the rebuild signature decides
     // WHICH entries own windows; only identity/routing changes rebuild
     // (style edits flow through the live barConfig bindings below).
