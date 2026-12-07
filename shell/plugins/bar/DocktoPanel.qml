@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
 import qs.commons
+import qs.commons.i18n
 import qs.ui
 import "BarStyle.js" as BarStyle
 
@@ -40,7 +41,74 @@ Item {
     property bool vertical:    root.barAxes.position === "left" || root.barAxes.position === "right"
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
     property var pinnedApps: Config.options?.dock.pinnedApps ?? []
-    property var activeUnpinned: TaskbarApps.apps.filter(
+    readonly property var runningWindows: CompositorDriver.connected ? CompositorDriver.searchWindows("") : []
+
+    function toplevelFor(window) {
+        return {
+            appId: String(window.appId || ""),
+            title: String(window.title || ""),
+            niriWindowId: Number(window.id ?? -1),
+            activated: !!window.isFocused,
+            activate: () => CompositorDriver.focusWindow(window.id),
+            close: () => CompositorDriver.closeWindow(window.id)
+        };
+    }
+
+    readonly property var runningApps: {
+        const groups = [];
+        const indexByAppId = ({});
+        const windows = root.runningWindows;
+        for (let i = 0; i < windows.length; i += 1) {
+            const window = windows[i];
+            const appId = String(window.appId || window.app_id || "");
+            if (appId.length === 0)
+                continue;
+            let group = indexByAppId[appId];
+            if (!group) {
+                group = {
+                    appId: appId,
+                    pinned: root.pinnedApps.indexOf(appId) !== -1,
+                    toplevels: []
+                };
+                indexByAppId[appId] = group;
+                groups.push(group);
+            }
+            group.toplevels.push(root.toplevelFor(window));
+        }
+        return groups;
+    }
+
+    function appEntryFor(appId) {
+        const key = String(appId || "").toLowerCase();
+        const entry = root.runningApps.find(app => String(app.appId || "").toLowerCase() === key);
+        return entry ?? null;
+    }
+
+    function deskEntryFor(appId) {
+        return ApplicationService.findById(String(appId || ""));
+    }
+
+    function launchEntry(entry) {
+        if (entry)
+            ApplicationService.launchApplication(entry);
+    }
+
+    function launchDesktopAction(entry, action) {
+        if (!entry || !action)
+            return;
+        ApplicationService.launchApplicationAction(entry.id, action.id);
+    }
+
+    function guessIcon(appId) {
+        const entry = root.deskEntryFor(appId);
+        return entry && entry.icon ? ApplicationService.iconSource(entry.icon) : ApplicationService.iconSource(String(appId || "application-x-executable"));
+    }
+
+    function togglePin(appId) {
+        DockPinned.toggle(String(appId || ""));
+    }
+
+    readonly property var activeUnpinned: root.runningApps.filter(
         a => !a.pinned && a.appId !== "SEPARATOR" && a.toplevels.length > 0
     )
     property bool showSeparator: _workOrder.length > 0 && activeUnpinned.length > 0
@@ -54,7 +122,7 @@ Item {
     function toplevelIsActive(toplevel): bool {
         if (!toplevel)
             return false
-        if (CompositorService.isNiri) {
+        if (CompositorDriver.available) {
             if (root.focusedWindowId < 0)
                 return false
             if (Number(toplevel.niriWindowId ?? -1) === root.focusedWindowId)
@@ -77,10 +145,7 @@ Item {
         return root.toplevelIsActive(toplevels[index])
     }
 
-    Component.onCompleted:
-        CompositorService.setSortingConsumer("m3DockToPanel", true)
-    Component.onDestruction:
-        CompositorService.setSortingConsumer("m3DockToPanel", false)
+    Component.onDestruction: root._dragging = false
 
     onPinnedAppsChanged: {
         if (!_dragging)
@@ -104,9 +169,7 @@ Item {
     }
 
     function commitOrder() {
-        // Upstream assigned the list directly, which under iNiR's Config is
-        // session-only: the new order was lost on the next restart.
-        Config.setNestedValue("dock.pinnedApps", _workOrder.slice())
+        DockPinned.setPinnedIds(_workOrder.slice())
     }
 
     Rectangle {
@@ -152,17 +215,9 @@ Item {
                     required property int index
 
                     property string appId:        root._workOrder[index] ?? ""
-                    property var    appEntry:     TaskbarApps.apps.find(
-                        app => String(app.appId ?? "").toLowerCase() === appId.toLowerCase()) ?? null
-                    property var    deskEntry:    AppSearch.lookupDesktopEntry(appId)
+                    readonly property var appEntry: root.appEntryFor(appId)
+                    readonly property var deskEntry: root.deskEntryFor(appId)
                     property int    _lastFocused: -1
-
-                    Connections {
-                        target: DesktopEntries
-                        function onApplicationsChanged() {
-                            slotItem.deskEntry = AppSearch.lookupDesktopEntry(slotItem.appId)
-                        }
-                    }
 
                     width:  root.btnSize
                     height: root.btnSize
@@ -179,14 +234,14 @@ Item {
                         onClicked: {
                             const entry = slotItem.appEntry
                             if (!entry || entry.toplevels.length === 0) {
-                                AppSearch.launchEntry(slotItem.deskEntry)
+                                root.launchEntry(slotItem.deskEntry)
                                 return
                             }
                             const next = (slotItem._lastFocused + 1) % entry.toplevels.length
                             slotItem._lastFocused = next
                             entry.toplevels[next].activate()
                         }
-                        middleClickAction: () => { AppSearch.launchEntry(slotItem.deskEntry) }
+                        middleClickAction: () => { root.launchEntry(slotItem.deskEntry) }
                         // Upstream unpinned the app on right click, so a stray
                         // right click silently destroyed the layout. Right click
                         // opens the menu, exactly like iNiR's own dock.
@@ -204,30 +259,30 @@ Item {
                             model: [
                                 {
                                     iconName: "open_in_new",
-                                    text: Translation.tr("New window"),
+                                    text: I18n.tr("New window"),
                                     monochromeIcon: true,
-                                    action: () => AppSearch.launchEntry(slotItem.deskEntry)
+                                    action: () => root.launchEntry(slotItem.deskEntry)
                                 },
                                 ...((slotItem.deskEntry?.actions?.length ?? 0) > 0
                                     ? slotItem.deskEntry.actions.map(action => ({
                                         iconName: action.icon ?? "",
                                         text: action.name,
-                                        action: () => AppSearch.launchDesktopAction(slotItem.deskEntry, action)
+                                        action: () => root.launchDesktopAction(slotItem.deskEntry, action)
                                     })).concat({ type: "separator" })
                                     : []),
                                 {
                                     iconName: "keep_off",
-                                    text: Translation.tr("Unpin from dock"),
+                                    text: I18n.tr("Unpin from dock"),
                                     monochromeIcon: true,
-                                    action: () => TaskbarApps.togglePin(slotItem.appId)
+                                    action: () => root.togglePin(slotItem.appId)
                                 },
                                 ...((slotItem.appEntry?.toplevels?.length ?? 0) > 0 ? [
                                     { type: "separator" },
                                     {
                                         iconName: "close",
                                         text: slotItem.appEntry.toplevels.length > 1
-                                            ? Translation.tr("Close all windows")
-                                            : Translation.tr("Close window"),
+                                            ? I18n.tr("Close all windows")
+                                            : I18n.tr("Close window"),
                                         monochromeIcon: true,
                                         action: () => slotItem.appEntry.toplevels.forEach(toplevel => toplevel.close())
                                     }
@@ -242,7 +297,7 @@ Item {
                                 id: pinnedIcon
                                 anchors.centerIn: parent
                                 source: Quickshell.iconPath(
-                                    AppSearch.guessIcon(slotItem.appId), "image-missing")
+                                    root.guessIcon(slotItem.appId), "image-missing")
                                 implicitSize: root.iconSize
                             }
 
@@ -373,14 +428,7 @@ Item {
                     required property var modelData
 
                     property int  _lastFocused: -1
-                    property var deskEntry: AppSearch.lookupDesktopEntry(activeSlot.modelData.appId)
-
-                    Connections {
-                        target: DesktopEntries
-                        function onApplicationsChanged() {
-                            activeSlot.deskEntry = AppSearch.lookupDesktopEntry(activeSlot.modelData.appId)
-                        }
-                    }
+                    readonly property var deskEntry: root.deskEntryFor(activeSlot.modelData.appId)
 
                     width:  root.btnSize
                     height: root.btnSize
@@ -398,7 +446,7 @@ Item {
                             activeSlot.modelData.toplevels[next].activate()
                         }
                         middleClickAction: () => {
-                            AppSearch.launchEntry(activeSlot.deskEntry)
+                            root.launchEntry(activeSlot.deskEntry)
                         }
                         altAction: () => { activeMenu.requestOpen() }
 
@@ -414,29 +462,29 @@ Item {
                             model: [
                                 {
                                     iconName: "open_in_new",
-                                    text: Translation.tr("New window"),
+                                    text: I18n.tr("New window"),
                                     monochromeIcon: true,
-                                    action: () => AppSearch.launchEntry(activeSlot.deskEntry)
+                                    action: () => root.launchEntry(activeSlot.deskEntry)
                                 },
                                 ...((activeSlot.deskEntry?.actions?.length ?? 0) > 0
                                     ? activeSlot.deskEntry.actions.map(action => ({
                                         iconName: action.icon ?? "",
                                         text: action.name,
-                                        action: () => AppSearch.launchDesktopAction(activeSlot.deskEntry, action)
+                                        action: () => root.launchDesktopAction(activeSlot.deskEntry, action)
                                     })).concat({ type: "separator" })
                                     : []),
                                 {
                                     iconName: "keep",
-                                    text: Translation.tr("Pin to dock"),
+                                    text: I18n.tr("Pin to dock"),
                                     monochromeIcon: true,
-                                    action: () => TaskbarApps.togglePin(activeSlot.modelData.appId)
+                                    action: () => root.togglePin(activeSlot.modelData.appId)
                                 },
                                 { type: "separator" },
                                 {
                                     iconName: "close",
                                     text: activeSlot.modelData.toplevels.length > 1
-                                        ? Translation.tr("Close all windows")
-                                        : Translation.tr("Close window"),
+                                        ? I18n.tr("Close all windows")
+                                        : I18n.tr("Close window"),
                                     monochromeIcon: true,
                                     action: () => activeSlot.modelData.toplevels.forEach(toplevel => toplevel.close())
                                 }
@@ -450,7 +498,7 @@ Item {
                                 id: activeIcon
                                 anchors.centerIn: parent
                                 source: Quickshell.iconPath(
-                                    AppSearch.guessIcon(activeSlot.modelData.appId), "image-missing")
+                                    root.guessIcon(activeSlot.modelData.appId), "image-missing")
                                 implicitSize: root.iconSize
                             }
 

@@ -59,7 +59,8 @@ var IDS = [
     "networkSpeed",
     "leftSidebarButton",
     "rightSidebarButton",
-    "updatesCount"
+    "updatesCount",
+    "dockToPanel"
 ];
 
 // Per-widget defaults (D4b axes). Every default equals the pre-D4b
@@ -424,6 +425,10 @@ var DEFAULTS = {
         clickAction: "default"
     },
     updatesCount: {
+        displayMode: "always",
+        clickAction: "default"
+    },
+    dockToPanel: {
         displayMode: "always",
         clickAction: "default"
     },

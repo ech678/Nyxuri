@@ -8,10 +8,12 @@
 
 （D1 快修四件已于 2026-11-21 修复，见下方已修复段；当前无未修复登记。）
 
-- [ ] **下架件与孤儿**：仅剩 `DocktoPanel` 未接线（依赖 dock 数据面与
-  `CompositorService` 旧名）；`NetworkSpeed*`、`LeftSidebarButton`、
-  `RightSidebarButton`、`UpdatesCount` 已于 2026-12-07 接线并进选装集，
-  清单见 [shell/plugins/bar/PARKED.md](../../shell/plugins/bar/PARKED.md)。
+- [x] **下架件与孤儿已清零（2026-12-07）**：`DocktoPanel` 固定项抽到
+  `services/DockPinned.qml` 共享数据面，运行窗口/聚焦/关闭走
+  `CompositorDriver`、应用查找启动走 `ApplicationService`，已进选装集；
+  连同 `NetworkSpeed*`、`LeftSidebarButton`、`RightSidebarButton`、
+  `UpdatesCount` 全部解冻。清单见
+  [shell/plugins/bar/PARKED.md](../../shell/plugins/bar/PARKED.md)。
 
 ## 基础设施缺口（快速上线时跳过，回来先做这些）
 
