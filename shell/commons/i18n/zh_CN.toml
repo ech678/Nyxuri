@@ -2300,6 +2300,7 @@
 "Smart window indicator" = "智能焦点指示点"
 "Unpin from Dock" = "从 Dock 取消固定"
 "Window" = "窗口"
+"No active window" = "无活动窗口"
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"
 

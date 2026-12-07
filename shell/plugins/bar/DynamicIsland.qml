@@ -36,6 +36,7 @@ Item {
     property real mediaTextContentWidth: 0
     property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running
     property bool mediaGrowthRequested: false
+    property bool notificationGrowthRequested: false
     readonly property real mediaExpandedWidth: Math.min(root.mediaExpandedWidthCap, root.mediaTextContentWidth)
     readonly property real mediaWidth: root.mediaTrackInfoVisible ? root.mediaExpandedWidth : root.mediaCollapsedWidth
     // end4 runs every island channel at 132; the keyboard face follows suit
@@ -130,30 +131,13 @@ Item {
                 requested: root.mediaGrowthRequested,
                 content: root.activeContentId
             });
-        } else if (method === "lyrics") {
-            return root.lyricsState();
-        } else if (method === "recording") {
+        } else if (method === "notificationGrowth") {
+            root.notificationGrowthRequested = !root.notificationGrowthRequested;
             return JSON.stringify({
-                active: root.hasRecording,
-                value: root.recordingElapsedText(),
-                icon: root.recordingControlIcon(),
-                video: {
-                    state: RecordingService.state,
-                    backend: RecordingService.backendState,
-                    type: RecordingService.recordingType,
-                    path: RecordingService.outputPath,
-                    error: RecordingService.errorMessage
-                },
-                audio: {
-                    state: AudioRecordingService.state,
-                    backend: AudioRecordingService.backendState,
-                    target: AudioRecordingService.targetKind,
-                    path: AudioRecordingService.outputPath,
-                    error: AudioRecordingService.errorMessage
-                },
-                content: root.activeContentId
+                requested: root.notificationGrowthRequested,
+                content: root.activeContentId,
+                summary: root.latestNotification ? String(root.latestNotification.summary || "") : ""
             });
->>>>>>> b071b608 (feat(bar): 轨上窗口增长弹层与岛轨媒体/徽标增长面)
         }
         return "UNKNOWN_METHOD";
     }
