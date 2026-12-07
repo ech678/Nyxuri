@@ -90,6 +90,7 @@ ANCHOR_IDS = {
         "bar.island.section.island-style",
         "bar.island.section.keyboard-indicators",
         "bar.island.section.horizontal-clock",
+        "bar.island.section.recording",
     ),
     "HorizontalClockPage.qml": (
         "bar.island-clock.section.horizontal-clock-style",
@@ -319,7 +320,7 @@ class TestWallpaperPageRebuild(unittest.TestCase):
         for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSlider", "PreferenceSelect"):
             self.assertIn(atom, source, f"WallpaperPage must use the atom: {atom}")
         # Both output selectors register the compositor input region.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3)
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 4)
 
     def test_business_owners_unchanged(self):
         source = _read("WallpaperPage.qml")
@@ -634,7 +635,7 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
         # Selects ride the appearance tab (corner/borderless/groupColor/density/
         # lengthMode/surfaceColor/borderColor/widgetTextColor/outlineColor/
         # leftScrollAction/rightScrollAction); the modules tab carries none.
-        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 14,
+        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 15,
                          "the appearance selects must register the popup input region")
         self.assertEqual(modules.count("inputRegionService: PopupInputRegionService"), 0,
                          "the modules selects moved to the per-widget options pages")
@@ -881,16 +882,17 @@ class TestIslandPageRebuild(unittest.TestCase):
                      "PreferenceAction", "ConnectedRect"):
             self.assertIn(atom, source, f"IslandPage must use the atom: {atom}")
         # B-10 adds the visualizer-style select next to the satellite select.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 2,
-                         "the satellite and visualizer selects are the island page's select rows")
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3,
+                         "the satellite, visualizer, and lyrics-source selects are the island page's select rows")
 
-    def test_recording_surface_is_parked(self):
-        """Timer/Recording are parked until their services exist. The page must
-        not advertise a recording directory UI that nothing consumes."""
+    def test_recording_surface_is_wired(self):
+        """The recording face consumes RecordingService directories; the page
+        hosts the directory pickers and exposes the recording search anchor."""
         source = _read("IslandPage.qml")
-        self.assertNotIn("FilePickerWindow {", source)
-        self.assertNotIn("RecordingDirectoryField", source)
-        self.assertNotIn("bar.island.section.recording", source)
+        self.assertIn("FilePickerWindow {", source)
+        self.assertIn("RecordingDirectoryField", source)
+        self.assertIn("bar.island.section.recording", source)
+        self.assertIn("UiPreferences.setRecordingDirectory", source)
 
     def test_subpage_chrome_moves_into_the_subpage(self):
         source = _read("IslandPage.qml")

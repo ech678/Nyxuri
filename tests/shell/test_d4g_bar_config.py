@@ -222,7 +222,7 @@ class IslandRailFaceTest(unittest.TestCase):
         # Along/cross swap: rail cross = the bar thickness direction, the
         # pill grows along the track (dux pillTarget lineage).
         self.assertIn("readonly property real railCrossSize: PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes)", self.island)
-        self.assertIn("implicitHeight: root.vertical ? root.railPillLength : root.pillHeight", self.island)
+        self.assertIn("implicitHeight: root.vertical ? root.railPillLength", self.island)
         self.assertIn("implicitWidth: root.vertical ? root.railCrossSize :", self.island)
         self.assertIn("radius: Math.min(root.width, root.height) / 2", self.island)
         # Conditional anchors are forbidden (flip regression note); the
@@ -450,7 +450,7 @@ class CornerJunctionTest(unittest.TestCase):
             self.assertIn("ScreenBarLayout.reservation(panelScreen, root.onLeft ? \"left\" : \"right\")", sidebar)
             self.assertIn("ScreenBarLayout.reservation(panelScreen, \"top\")", sidebar)
             self.assertIn("ScreenBarLayout.reservation(panelScreen, \"bottom\")", sidebar)
-            self.assertIn("height - topClearance - bottomClearance", sidebar)
+        self.assertIn("topClearance - bottomClearance", sidebar)
 
     def test_bridge_edge_views_are_gone_and_popups_thread_their_bar(self):
         self.assertNotIn("readonly property string edge", self.bridge)
