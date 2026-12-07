@@ -49,6 +49,10 @@ Scope {
         function state(): string {
             return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("state") : "UNAVAILABLE";
         }
+
+        function mediaGrowth(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("mediaGrowth") : "UNAVAILABLE";
+        }
     }
 
     // D4e multi-bar (dux ShellCore pattern): the rebuild signature decides
