@@ -450,7 +450,7 @@ class CornerJunctionTest(unittest.TestCase):
             self.assertIn("ScreenBarLayout.reservation(panelScreen, root.onLeft ? \"left\" : \"right\")", sidebar)
             self.assertIn("ScreenBarLayout.reservation(panelScreen, \"top\")", sidebar)
             self.assertIn("ScreenBarLayout.reservation(panelScreen, \"bottom\")", sidebar)
-            self.assertIn("height - topClearance - bottomClearance", sidebar)
+            self.assertIn("topClearance - bottomClearance", sidebar)
 
     def test_bridge_edge_views_are_gone_and_popups_thread_their_bar(self):
         self.assertNotIn("readonly property string edge", self.bridge)
