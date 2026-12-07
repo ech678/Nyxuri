@@ -46,6 +46,7 @@ PanelWindow {
     // Component-root properties shadow outer ids; inject the existing style object.
     readonly property alias launcherStyle: style
     readonly property string mode: session.viewMode
+    readonly property string appsLayout: session.appsLayout
     // Keep the content query while the input is used for a slash command.
     property string contentQuery: ""
     readonly property bool toolMode: ["calculator", "currency", "time"].includes(mode)

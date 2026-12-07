@@ -360,8 +360,6 @@ Singleton {
             "icon": "block"
         }
     ]
-    // B3-1 one-shot marker: seed the middle lane with the island exactly once.
-    property bool islandLayoutMigrated: false
     // D4c: the bar-level axes live on the [[bar.configs]] entry
     // (normalizeBarAxes); the properties below are derived views so every
     // existing consumer (Config bridge, Bar window, popups) keeps its read
@@ -3166,7 +3164,6 @@ Singleton {
     // The drag layout only accepts widgets the bar actually renders. The set is
     // exactly BarComponentLoader's dispatch table, so ids the project has not
     // implemented are rejected rather than silently stored and ignored.
-    readonly property var barLayoutAllowedIds: root.barComponentIds
 
     function arraysEqual(first, second) {
         if (!Array.isArray(first) || !Array.isArray(second) || first.length !== second.length)
@@ -3895,11 +3892,8 @@ Singleton {
         root.barTrayInvertPinnedItems = typeof tray.invertPinnedItems === "boolean" ? tray.invertPinnedItems : true;
         // D4a truth: lanes live in [[bar.configs]] entries. A lane missing
         // from storage reads as the default lane; an explicitly empty lane
-        // stays empty. The one-shot island seed spent itself in the v3
-        // migration for pre-v3 files, so the marker is always armed after
-        // this load.
+        // stays empty.
         root.barConfigs = root.normalizeBarConfigs(bar.configs);
-        root.islandLayoutMigrated = true;
         root.quickSettingsComponents = root.normalizedQuickSettingsComponents(bar.quickSettingsComponents);
         root.keepSidebarsLoaded = sidebar.keepLoaded === undefined ? true : !!sidebar.keepLoaded;
         root.sidebarPositions = SidebarPolicy.restoredPositions(sidebar);

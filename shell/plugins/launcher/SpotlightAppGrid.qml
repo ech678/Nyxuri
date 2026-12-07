@@ -12,7 +12,7 @@ GridView {
     required property var results
     required property int selectedIndex
     property bool searchActive: false
-    readonly property int columns: Math.max(1, Math.floor(width / style.appGridCellWidth))
+    readonly property int columns: Math.max(1, Math.min(PersonalizationConfig.spotlightGridColumns, Math.floor(width / style.appGridCellWidth)))
 
     signal selectionRequested(int index)
     signal activationRequested(int index)
