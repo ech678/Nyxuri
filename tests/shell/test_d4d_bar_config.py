@@ -133,11 +133,13 @@ class StoreTest(unittest.TestCase):
 class ForkTest(unittest.TestCase):
     """The dux resolver fork is verbatim (SegmentRoles precedent)."""
 
+    @unittest.skipUnless(os.path.isdir(DUX_BAR), "dux-shell reference baseline is not checked out")
     def test_overflow_layout_fork_is_verbatim_dux(self):
         ours, upstream = dux_original("OverflowLayout.js")
         self.assertIn("Fork & Trim: dux-shell", read(os.path.join(BAR_DIR, "OverflowLayout.js")))
         self.assertEqual(ours, upstream)
 
+    @unittest.skipUnless(os.path.isdir(DUX_BAR), "dux-shell reference baseline is not checked out")
     def test_center_layout_fork_is_verbatim_dux(self):
         ours, upstream = dux_original("CenterLayout.js")
         self.assertIn("Fork & Trim: dux-shell", read(os.path.join(BAR_DIR, "CenterLayout.js")))
