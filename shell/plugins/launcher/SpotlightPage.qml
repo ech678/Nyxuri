@@ -126,6 +126,19 @@ NexusPageBase {
             onResetRequested: PersonalizationConfig.setSpotlightIconSize(56)
         }
 
+        PreferenceSlider {
+            visible: UiPreferences.spotlightAppStyle === "grid"
+            label: I18n.tr("Grid columns")
+            valueLabel: PersonalizationConfig.spotlightGridColumns
+            value: PersonalizationConfig.spotlightGridColumns
+            from: 3
+            to: 8
+            stepSize: 1
+            modified: PersonalizationConfig.spotlightGridColumns !== 5
+            onMoved: value => PersonalizationConfig.setSpotlightGridColumns(Math.round(value))
+            onResetRequested: PersonalizationConfig.setSpotlightGridColumns(5)
+        }
+
         PreferenceToggle {
             text: I18n.tr("Follow theme opacity")
             checked: PersonalizationConfig.spotlightOpacity < 0

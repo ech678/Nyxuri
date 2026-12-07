@@ -139,6 +139,18 @@ Scope {
         function openMode(mode: string): string {
             return root.openMode(mode);
         }
+
+        function gridState(): string {
+            const panel = root.launcherItem ? root.launcherItem.resultsPanel : null;
+            return JSON.stringify({
+                phase: root.windowPhase,
+                visible: root.launcherItem ? root.launcherItem.visible : false,
+                mode: root.launcherItem ? root.launcherItem.mode : "",
+                layout: root.launcherItem ? root.launcherItem.appsLayout : "",
+                columns: panel ? panel.appGridColumns : 0,
+                configured: PersonalizationConfig.spotlightGridColumns
+            });
+        }
     }
 
     LazyLoader {
