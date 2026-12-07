@@ -41,6 +41,7 @@ Singleton {
     readonly property string distroId: system.distroId || "linux"
     readonly property string distroName: system.osName || "Linux"
     readonly property string uptimeText: formatUptime(uptimeSeconds)
+    readonly property string uptimeCompactText: formatUptimeCompact(uptimeSeconds)
 
     function setUptimeConsumer(owner, active) {
         const key = String(owner || "").trim();
@@ -132,6 +133,21 @@ Singleton {
             return fields[2].slice(1, -1).trim();
         }
         return "";
+    }
+
+    function formatUptimeCompact(value) {
+        const total = Math.max(0, Math.floor(Number(value) || 0));
+        const days = Math.floor(total / 86400);
+        const hours = Math.floor((total % 86400) / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        let formatted = "";
+        if (days > 0)
+            formatted += `${days}d`;
+        if (hours > 0)
+            formatted += `${formatted ? ", " : ""}${hours}h`;
+        if (minutes > 0 || !formatted)
+            formatted += `${formatted ? ", " : ""}${minutes}m`;
+        return formatted;
     }
 
     function formatUptime(value) {
