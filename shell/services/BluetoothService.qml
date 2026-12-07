@@ -401,8 +401,8 @@ Singleton {
     }
 
     function pairDevice(device) {
-        // TODO(Extras phase 2): custom PIN/passkey confirmation requires a
-        // project-owned BlueZ agent, which the installed Quickshell API does not expose.
+        // Quickshell exposes no BlueZ agent API; PIN/passkey confirmation is
+        // served by BluetoothPairingAgent (bluetoothctl agent over stdin).
         const current = root._resolveDevice(device);
         if (current && current.paired)
             return;

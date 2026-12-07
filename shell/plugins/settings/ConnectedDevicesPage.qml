@@ -21,6 +21,7 @@ Item {
     property string selectedAdapterId: ""
     property bool presentationActive: false
     property var parentModal: null
+    readonly property bool subpageLoaded: subpageLoader.ready
 
     readonly property var searchLeaf: currentView === "overview" ? overviewPage.flickable :
                                                                    subpageLoader.item ? (
@@ -48,6 +49,16 @@ Item {
             return "loading";
         return typeof subpageLoader.item.openSearchPath === "function" ? subpageLoader.item.openSearchPath(
                                                                              path.slice(1), serial) : "ready";
+    }
+
+    function openSection(section) {
+        const wanted = String(section || "");
+        if (wanted === "bluetooth-pairing") {
+            root.currentView = "pairing";
+            return true;
+        }
+        root.currentView = "overview";
+        return false;
     }
 
     onCurrentViewChanged: {
