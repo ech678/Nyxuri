@@ -54,7 +54,8 @@ var FILES = {
     networkSpeed: "NetworkSpeed.qml",
     leftSidebarButton: "LeftSidebarButton.qml",
     rightSidebarButton: "RightSidebarButton.qml",
-    updatesCount: "UpdatesCount.qml"
+    updatesCount: "UpdatesCount.qml",
+    dockToPanel: "DocktoPanel.qml"
 };
 
 function fileFor(id) {

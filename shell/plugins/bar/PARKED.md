@@ -44,7 +44,7 @@ Timer/Recording 的配置键与 i18n 词条一并清空；恢复时按 end4 原�
 
 | 文件 | 状况 |
 | --- | --- |
-| `DocktoPanel.qml` | 依赖 `Config.options.dock.pinnedApps` / `Config.setNestedValue` / `CompositorService` / `AppSearch` / `TaskbarApps`；接线前先迁到服务层数据面（等 dock 插件数据面抽取） |
+| `DocktoPanel.qml` | 2026-12-07 接线：固定项抽到 `services/DockPinned.qml`（读写 ConfigService `dock` 段，与 dock 插件同源），运行窗口/聚焦/关闭走 `CompositorDriver`，应用查找/启动走 `ApplicationService`；进选装集（`dockToPanel`），配置桥补 `dock.pinnedApps` 与 `bar.m3.dockToPanel` |
 
 （Weather 三件与 Visualizer 已随 D1 解冻进选装集：`WeatherBar`/`WeatherPopup`
 换绑 `WeatherService`（租约制），`Visualizer` 经 `IslandVisualizerService`
