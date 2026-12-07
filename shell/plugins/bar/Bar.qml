@@ -36,6 +36,8 @@ Scope {
         return Quickshell.screens && Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name || "") : "";
     }
 
+    BluetoothPairingPrompt {}
+
     IpcHandler {
         target: "bar"
 
@@ -119,6 +121,56 @@ Scope {
 
         function stopwatch(): string {
             TimerState.toggleStopwatch();
+            return status();
+        }
+    }
+
+    IpcHandler {
+        target: "bluetoothPairing"
+
+        function status(): string {
+            return JSON.stringify({
+                available: BluetoothPairingAgent.available,
+                running: BluetoothPairingAgent.running,
+                state: BluetoothPairingAgent.state,
+                kind: BluetoothPairingAgent.requestKind,
+                deviceName: BluetoothPairingAgent.deviceName,
+                deviceAddress: BluetoothPairingAgent.deviceAddress,
+                passkey: BluetoothPairingAgent.passkey,
+                prompt: BluetoothPairingAgent.promptActive,
+                result: BluetoothPairingAgent.lastResult,
+                answer: BluetoothPairingAgent.lastAnswer,
+                error: BluetoothPairingAgent.errorMessage
+            });
+        }
+
+        function start(): string {
+            BluetoothPairingAgent.start();
+            return status();
+        }
+
+        function stop(): string {
+            BluetoothPairingAgent.stop();
+            return status();
+        }
+
+        function accept(): string {
+            BluetoothPairingAgent.accept();
+            return status();
+        }
+
+        function reject(): string {
+            BluetoothPairingAgent.reject();
+            return status();
+        }
+
+        function passkey(value: string): string {
+            BluetoothPairingAgent.submitPasskey(String(value || ""));
+            return status();
+        }
+
+        function pin(value: string): string {
+            BluetoothPairingAgent.submitPin(String(value || ""));
             return status();
         }
     }
