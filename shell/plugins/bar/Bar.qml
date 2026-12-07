@@ -75,6 +75,10 @@ Scope {
         function lyrics(): string {
             return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("lyrics") : "UNAVAILABLE";
         }
+
+        function mediaGrowth(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("mediaGrowth") : "UNAVAILABLE";
+        }
     }
 
     IpcHandler {

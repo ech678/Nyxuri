@@ -48,6 +48,8 @@ Item {
     readonly property string cleanedTitle: root.trackTitle.length > 0 ? root.trackTitle : Translation.tr("No media")
     readonly property string popupMode: Config.options?.media?.popupMode ?? "dock"
     property bool barMediaPopupVisible: false
+    property bool railMediaPopupVisible: false
+    property bool _railMediaPopupClosing: false
 
     readonly property string artUrl: MprisController.artUrlOf(activePlayer) ?? ""
     readonly property string trackTitle: MprisController.titleOf(activePlayer) ?? ""
@@ -132,7 +134,7 @@ Item {
     // Keep the same From bar contract as the stock/vertical bar. M3 owns the
     // anchor and chrome; BarMediaPopup remains the canonical player content.
     Loader {
-        active: root.barMediaPopupVisible && root.popupMode === "bar" && CompositorDriver.available
+        active: root.barMediaPopupVisible && root.popupMode === "bar"
         sourceComponent: PanelWindow {
             anchors {
                 top: true
@@ -179,8 +181,14 @@ Item {
             anchor {
                 window: root.QsWindow.window
                 item: root
-                edges: root.barAxes.position === "bottom" ? Edges.Top : Edges.Bottom
-                gravity: root.barAxes.position === "bottom" ? Edges.Top : Edges.Bottom
+                edges: root.barAxes.position === "bottom" ? Edges.Top : root.barAxes.position === "top"
+                                                                              ? Edges.Bottom :
+                                                                                root.barAxes.position === "left"
+                                                                                ? Edges.Right : Edges.Left
+                gravity: root.barAxes.position === "bottom" ? Edges.Top : root.barAxes.position === "top"
+                                                                                ? Edges.Bottom :
+                                                                                  root.barAxes.position === "left"
+                                                                                  ? Edges.Right : Edges.Left
             }
             implicitWidth: mediaPopupContent.width + Appearance.sizes.elevationMargin * 2
             implicitHeight: mediaPopupContent.height + Appearance.sizes.elevationMargin * 2
@@ -233,8 +241,23 @@ Item {
                 MprisController.previousForPlayer(activePlayer);
             else if (event.button === Qt.ForwardButton || event.button === Qt.RightButton)
                 MprisController.nextForPlayer(activePlayer);
-            else if (event.button === Qt.LeftButton)
-                root.toggleMediaSurface();
+            else if (event.button === Qt.LeftButton) {
+                if (root.vertical) {
+                    root._railMediaPopupClosing = false;
+                    root.railMediaPopupVisible = !root.railMediaPopupVisible;
+                    root.barMediaPopupVisible = false;
+                } else {
+                    root.toggleMediaSurface();
+                }
+            }
+        }
+        onEntered: {
+            if (root.vertical && root.barAxes.hoverPopouts && root.activePlayer !== null)
+                root.railMediaPopupVisible = true;
+        }
+        onExited: {
+            if (root.vertical && root.barAxes.hoverPopouts)
+                root.railMediaPopupVisible = false;
         }
         onPressAndHold: event => {
             if (event.button === Qt.RightButton)
@@ -249,6 +272,28 @@ Item {
             }
             VolumeService.setSinkVolume(VolumeService.sinkVolume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05));
             wheel.accepted = true;
+        }
+    }
+
+    RailGrowthPopup {
+        anchorItem: root
+        contentComponent: railMediaPopupContent
+        presented: root.railMediaPopupVisible || GlobalStates.railMediaPopupOpen
+        closing: root._railMediaPopupClosing
+        barAxes: root.barAxes
+    }
+
+    Component {
+        id: railMediaPopupContent
+
+        Item {
+            implicitWidth: 340
+            implicitHeight: 120
+
+            BarMediaPopup {
+                anchors.centerIn: parent
+                onCloseRequested: root.railMediaPopupVisible = false
+            }
         }
     }
 

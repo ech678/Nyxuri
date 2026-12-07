@@ -20,6 +20,9 @@ import qs.ui
 Item {
     id: diMediaRoot
     required property Item di
+
+    property bool growthPopupVisible: false
+    property bool _growthPopupClosing: false
     anchors.fill: parent
 
     readonly property bool showMediaControls: di && typeof di.option === "function" ? di.option("showMediaControls") : false
@@ -27,6 +30,86 @@ Item {
 
     // Probe surface (scripts/dev/probe-bar.sh): the B-10 control matrix
     // (controls x visualizer style) and the cava lease, read at runtime.
+    HoverHandler {
+        id: mediaGrowthHover
+
+        enabled: diMediaRoot.di ? diMediaRoot.di.vertical : false
+        onHoveredChanged: {
+            if (hovered) {
+                mediaGrowthHideTimer.stop();
+                mediaGrowthShowTimer.restart();
+            } else {
+                mediaGrowthShowTimer.stop();
+                mediaGrowthHideTimer.restart();
+            }
+        }
+    }
+
+    TapHandler {
+        enabled: diMediaRoot.di ? diMediaRoot.di.vertical : false
+        onTapped: {
+            if (!diMediaRoot.di)
+                return;
+            diMediaRoot.di.mediaGrowthRequested = !diMediaRoot.di.mediaGrowthRequested;
+        }
+    }
+
+    Timer {
+        id: mediaGrowthShowTimer
+        interval: 200
+        repeat: false
+        onTriggered: {
+            if (!diMediaRoot.di)
+                return;
+            diMediaRoot.di.mediaGrowthRequested = true;
+        }
+    }
+
+    Timer {
+        id: mediaGrowthHideTimer
+        interval: 240
+        repeat: false
+        onTriggered: {
+            if (!diMediaRoot.di)
+                return;
+            diMediaRoot.di.mediaGrowthRequested = false;
+        }
+    }
+
+    Timer {
+        id: mediaGrowthCloseTimer
+        interval: 200
+        repeat: false
+        onTriggered: diMediaRoot._growthPopupClosing = false
+    }
+
+    Connections {
+        target: diMediaRoot.di
+
+        function onMediaGrowthRequestedChanged() {
+            if (!diMediaRoot.di)
+                return;
+            diMediaRoot._growthPopupClosing = false;
+            diMediaRoot.growthPopupVisible = diMediaRoot.di.mediaGrowthRequested;
+        }
+    }
+
+    RailGrowthPopup {
+        anchorItem: diMediaRoot
+        contentComponent: mediaGrowthComponent
+        presented: diMediaRoot.growthPopupVisible
+        closing: diMediaRoot._growthPopupClosing
+        barAxes: diMediaRoot.di && diMediaRoot.di.widgetBar ? diMediaRoot.di.widgetBar.axes : PersonalizationConfig.barAxes
+    }
+
+    Component {
+        id: mediaGrowthComponent
+
+        IslandMediaGrowthPopup {
+            player: diMediaRoot.di ? diMediaRoot.di.activePlayer : null
+        }
+    }
+
     readonly property bool probeMediaFace: true
     readonly property bool probeControlsVisible: mediaControlsRow.visible
     readonly property bool probeWaveVisible: visualizerCanvas.visible

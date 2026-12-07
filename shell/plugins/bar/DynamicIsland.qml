@@ -35,6 +35,7 @@ Item {
     readonly property real mediaExpandedWidthCap: 220
     property real mediaTextContentWidth: 0
     property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running || (PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready)
+    property bool mediaGrowthRequested: false
     readonly property real mediaExpandedWidth: Math.min(root.mediaExpandedWidthCap, root.mediaTextContentWidth)
     readonly property real mediaWidth: root.mediaTrackInfoVisible ? root.mediaExpandedWidth : root.mediaCollapsedWidth
     // end4 runs every island channel at 132; the keyboard face follows suit
@@ -130,6 +131,12 @@ Item {
                 running: root.timerRunning(),
                 value: root.timerValueText(),
                 kind: TimerState.activeKind,
+                content: root.activeContentId
+            });
+        } else if (method === "mediaGrowth") {
+            root.mediaGrowthRequested = !root.mediaGrowthRequested;
+            return JSON.stringify({
+                requested: root.mediaGrowthRequested,
                 content: root.activeContentId
             });
         } else if (method === "lyrics") {
@@ -515,7 +522,9 @@ Item {
 
     readonly property string activeContentId: root.displayedProvider?.id ?? "idle"
 
-    implicitHeight: root.vertical ? root.railPillLength : root.pillHeight
+    implicitHeight: root.vertical ? root.railPillLength + (root.badgeProviders.length > 0 ? root.badgeProviders.length
+                                                                                           * (root.badgeSpacing
+                                                                                              + root.badgeSize) : 0) : root.pillHeight
     implicitWidth: root.vertical ? root.railCrossSize : (root.displayedProvider?.width ?? root.idleWidth) + (root.badgeProviders.length > 0 ? root.badgeProviders.length * (root.badgeSpacing + root.badgeSize) : 0)
 
     Behavior on implicitWidth {
@@ -734,6 +743,44 @@ Item {
                         }
                         color: root.batteryAlertColor()
                     }
+                }
+            }
+        }
+    }
+
+    Column {
+        id: badgesColumn
+        visible: root.badgeProviders.length > 0 && root.vertical
+        anchors {
+            top: pill.bottom
+            topMargin: root.badgeSpacing
+            horizontalCenter: pill.horizontalCenter
+        }
+        spacing: root.badgeSpacing
+
+        Repeater {
+            model: root.badgeProviders
+            delegate: Item {
+                id: railBadgeItem
+                required property var modelData
+                width: root.badgeSize
+                height: root.badgeSize
+
+                MaterialShapeWrappedMaterialSymbol {
+                    anchors.fill: parent
+                    wrappedShape: MaterialShape.Shape.Cookie7Sided
+                    color: root.isMaterial ? Appearance.colors.colPrimary : Appearance.colors.colLayer0
+                    colSymbol: root.isMaterial ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer0
+                    text: root.iconForProviderId(railBadgeItem.modelData.id)
+                    iconSize: Appearance.sizes.barUtilIconSize * BarScale.iconFor(root.widgetBar)
+                    fill: 1
+                    padding: 4
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.manualFocusId = railBadgeItem.modelData.id
                 }
             }
         }

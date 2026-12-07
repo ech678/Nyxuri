@@ -18,6 +18,8 @@ Singleton {
     property bool sidebarRightOpen: WidgetState.dashboardSidebarOpen
     property string sidebarRightPresentationOutput: ""
     property bool mediaControlsOpen: false
+    property bool railMediaPopupOpen: false
+    property bool railWindowPopupOpen: false
     property bool controlPanelOpen: false
     // Single island OSD channel (B8.4): "" | "volume" | "brightness" | "caps" | "num".
     // The island owns the producer; the bar's scroll-away hint clears it.

@@ -51,6 +51,10 @@ Item {
     readonly property string activeIcon: root.primaryWindow?.iconPath ?? ""
     readonly property string workspaceFallbackTitle: `${Translation.tr("Workspace")} ${root.workspace?.idx ?? 1}`
 
+
+    property bool windowPopupVisible: false
+    property bool _windowPopupClosing: false
+
     readonly property color subtextColor: root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.7) : Appearance.colors.colSubtext
 
     visible: root.barWidgetVisible
@@ -59,11 +63,60 @@ Item {
 
     // D4b click axes: transparent to the lane unless an action consumed
     // the click ("none" default swallows nothing, the handler is inert).
+    HoverHandler {
+        id: windowHover
+
+        enabled: root.vertical && root.barAxes.hoverPopouts
+        onHoveredChanged: {
+            if (hovered) {
+                windowHideTimer.stop();
+                windowShowTimer.restart();
+            } else {
+                windowShowTimer.stop();
+                windowHideTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: windowShowTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            root._windowPopupClosing = false;
+            root.windowPopupVisible = true;
+        }
+    }
+
+    Timer {
+        id: windowHideTimer
+        interval: 220
+        repeat: false
+        onTriggered: {
+            root._windowPopupClosing = true;
+            root.windowPopupVisible = false;
+            windowCloseTimer.restart();
+        }
+    }
+
+    Timer {
+        id: windowCloseTimer
+        interval: 180
+        repeat: false
+        onTriggered: root._windowPopupClosing = false
+    }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         enabled: BarWidgetDefaults.option("activeWindow", root.widgetEntry, BarWidgetActions.axisForButton(Qt.LeftButton)) !== "none" || BarWidgetDefaults.option("activeWindow", root.widgetEntry, BarWidgetActions.axisForButton(Qt.MiddleButton)) !== "none" || BarWidgetDefaults.option("activeWindow", root.widgetEntry, BarWidgetActions.axisForButton(Qt.RightButton)) !== "none"
         onClicked: mouse => {
+            if (root.vertical && mouse.button === Qt.LeftButton) {
+                root._windowPopupClosing = false;
+                root.windowPopupVisible = !root.windowPopupVisible;
+                mouse.accepted = true;
+                return;
+            }
             mouse.accepted = BarWidgetActions.dispatchMouse("activeWindow", root.widgetEntry, mouse.button);
         }
     }
@@ -127,6 +180,23 @@ Item {
                 elide: Text.ElideRight
                 text: root.activeTitle !== "" ? root.activeTitle : root.workspaceFallbackTitle
             }
+        }
+    }
+
+    RailGrowthPopup {
+        anchorItem: root
+        contentComponent: windowPopupContent
+        presented: root.windowPopupVisible || GlobalStates.railWindowPopupOpen
+        closing: root._windowPopupClosing
+        barAxes: root.barAxes
+    }
+
+    Component {
+        id: windowPopupContent
+
+        ActiveWindowPopup {
+            window: root.focusedWindow
+            workspaceLabel: root.workspace ? Translation.tr("Workspace %1").arg(root.workspace.idx ?? 1) : ""
         }
     }
 }
