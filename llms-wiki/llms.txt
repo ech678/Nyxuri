@@ -23,6 +23,7 @@
 
 - [shell-rules](../shell/AGENTS.md): 开发契约、原版 Niri 基线与五层/生命周期约束
 - [shell-performance-plan](shell/performance-plan.md): Nyxuri Shell 性能、资源治理与容器验收清单
+- [shell-performance-audit-2026-12-07](shell/performance-audit-2026-12-07.md): 静态性能盘点、热点与 qs-rs 评估（不含运行时验收）
 - [shell-startup-resource-map](shell/startup-resource-map.md): Shell 启动路径、按需资源 owner 与创建回收条件
 - [shell-known-issues](shell/known-issues.md): 已知问题、暂缓缺口与历史修复记录
 - [shell-architecture-matrix](shell/architecture-matrix.md): 五层纯 QML 架构边界分层、所有者与 import 白名单（S0-1）
