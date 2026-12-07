@@ -1,0 +1,176 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import qs.services
+import qs.ui
+import qs.commons
+import qs.commons.i18n
+
+PanelWindow {
+    id: root
+
+    visible: BluetoothPairingAgent.promptActive
+    color: "transparent"
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    WlrLayershell.namespace: "nyxuri-shell-bluetooth-pairing"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.exclusionMode: ExclusionMode.Ignore
+
+    Rectangle {
+        id: card
+
+        anchors.centerIn: parent
+        width: 420
+        height: content.implicitHeight + 40
+        radius: Appearance.rounding.extraLarge
+        color: Appearance.colors.colSurfaceContainerHigh
+        border.width: 1
+        border.color: Appearance.colors.colOutlineVariant
+
+        ColumnLayout {
+            id: content
+
+            anchors {
+                fill: parent
+                margins: 20
+            }
+            spacing: 12
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+
+                MaterialSymbol {
+                    text: "lock"
+                    iconSize: 26
+                    fill: 1
+                    color: Appearance.colors.colPrimary
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: BluetoothPairingAgent.requestLabel
+                    font.pixelSize: 20
+                    font.weight: Font.DemiBold
+                    color: Appearance.colors.colOnSurface
+                }
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                visible: BluetoothPairingAgent.deviceName.length > 0 || BluetoothPairingAgent.deviceAddress.length > 0
+                text: BluetoothPairingAgent.deviceName.length > 0 ? BluetoothPairingAgent.deviceName : BluetoothPairingAgent.deviceAddress
+                font.pixelSize: 15
+                color: Appearance.colors.colOnSurfaceVariant
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignHCenter
+                visible: BluetoothPairingAgent.passkey.length > 0
+                text: BluetoothPairingAgent.passkey
+                font.pixelSize: 44
+                font.weight: Font.Bold
+                font.features: {
+                    "tnum": 1
+                }
+                color: Appearance.colors.colPrimary
+            }
+
+            MaterialFilledTextField {
+                id: codeField
+
+                Layout.fillWidth: true
+                visible: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin"
+                labelText: BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("PIN code") : I18n.tr("Passkey")
+                placeholderText: I18n.tr("Numbers only")
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                Rectangle {
+                    width: 96
+                    height: 40
+                    radius: 20
+                    color: cancelArea.containsMouse ? Appearance.colors.colLayer1Hover : Appearance.colors.colLayer1
+
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: I18n.tr("Cancel")
+                        color: Appearance.colors.colOnSurface
+                    }
+
+                    MouseArea {
+                        id: cancelArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: BluetoothPairingAgent.stop()
+                    }
+                }
+
+                Rectangle {
+                    width: 96
+                    height: 40
+                    radius: 20
+                    color: rejectArea.containsMouse ? Appearance.colors.colErrorContainer : Appearance.colors.colLayer2
+
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: I18n.tr("Reject")
+                        color: Appearance.colors.colOnSurface
+                    }
+
+                    MouseArea {
+                        id: rejectArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: BluetoothPairingAgent.reject()
+                    }
+                }
+
+                Rectangle {
+                    width: 112
+                    height: 40
+                    radius: 20
+                    color: Appearance.colors.colPrimary
+                    opacity: confirmArea.containsMouse ? 0.9 : 1
+
+                    StyledText {
+                        anchors.centerIn: parent
+                        text: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("Submit") : I18n.tr("Confirm")
+                        color: Appearance.colors.colOnPrimary
+                    }
+
+                    MouseArea {
+                        id: confirmArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (BluetoothPairingAgent.requestKind === "passkey")
+                                BluetoothPairingAgent.submitPasskey(codeField.text);
+                            else if (BluetoothPairingAgent.requestKind === "pin")
+                                BluetoothPairingAgent.submitPin(codeField.text);
+                            else
+                                BluetoothPairingAgent.accept();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

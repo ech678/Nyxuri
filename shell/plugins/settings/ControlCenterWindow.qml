@@ -32,6 +32,7 @@ FloatingWindow {
             description: SpotlightCatalog.description(entry.id)
         }))
     readonly property string currentRouteId: pages && pages[currentPage] ? pages[currentPage].id : ""
+    readonly property var currentPageItem: pageLoader.item
     onPagesChanged: {
         if (pages && pages.length > 0 && currentPage >= pages.length) {
             currentPage = Math.max(0, pages.length - 1);
