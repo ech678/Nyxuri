@@ -318,8 +318,8 @@ class TestWallpaperPageRebuild(unittest.TestCase):
         source = _read("WallpaperPage.qml")
         for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSlider", "PreferenceSelect"):
             self.assertIn(atom, source, f"WallpaperPage must use the atom: {atom}")
-        # Both output selectors register the compositor input region.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3)
+        # Output, fill, dynamic-backend and desktop-backend selectors register the input region.
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 5)
 
     def test_business_owners_unchanged(self):
         source = _read("WallpaperPage.qml")
