@@ -61,6 +61,16 @@ NexusPageBase {
         "label": option.label,
         "enabled": true
     }))
+    readonly property var desktopBackendOptions: [
+        {
+            "value": "quickshell",
+            "label": I18n.tr("Quickshell renderer")
+        },
+        {
+            "value": "awww",
+            "label": "awww"
+        }
+    ]
     readonly property var dynamicBackendOptions: [
         {
             "value": "auto",
@@ -858,6 +868,30 @@ NexusPageBase {
                     onValueSelected: value => PersonalizationConfig.setOverviewTransitionType(value)
                 }
             }
+        }
+
+        PreferenceHeader {
+            text: I18n.tr("Rendering backend")
+        }
+
+        PreferenceSelect {
+            first: true
+            label: I18n.tr("Desktop backend")
+            model: root.desktopBackendOptions
+            currentValue: PersonalizationConfig.desktopWallpaperBackend
+            inputRegionService: PopupInputRegionService
+            onSelected: value => {
+                PersonalizationConfig.setDesktopWallpaperBackend(String(value));
+                AwwwBackendService.probe();
+                AwwwBackendService.refresh();
+            }
+        }
+
+        PreferenceInfo {
+            last: true
+            icon: AwwwBackendService.active ? "check_circle" : "info"
+            label: AwwwBackendService.stateLabel
+            subtext: AwwwBackendService.errorMessage
         }
 
         PreferenceHeader {

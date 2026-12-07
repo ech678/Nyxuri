@@ -67,7 +67,10 @@ NexusPageBase {
     }
     Component.onDestruction: root.closeChildWindows()
 
-    Connections {
+    Item {
+        anchors.fill: parent
+
+        Connections {
         function onAvailableChanged() {
             root.updateDiscoveryLease();
             if (!BluetoothService.available)
@@ -100,6 +103,8 @@ NexusPageBase {
         target: BluetoothService
     }
 
+    }
+
     component NearbyDeviceRow: ConnectedRect {
         id: nearbyRow
 
@@ -115,7 +120,7 @@ NexusPageBase {
             anchors.fill: parent
             layerRadius: (nearbyRow.first || nearbyRow.last) ? NexusStyle.rounding.extraLarge :
                                                                NexusStyle.rounding.extraSmall
-            disabled: !rowPress.enabled
+            enabled: rowPress.enabled
             color: Appearance.m3colors.m3onSurface
             hovered: rowPress.containsMouse
             pressed: rowPress.pressed

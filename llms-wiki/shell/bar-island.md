@@ -78,4 +78,4 @@ TypeError/ReferenceError/compiled empty。静态字符串测试只作结构回�
 - lyrics 面板、岛悬浮模式、竖排 bar 岛角部按钮、battery 岛面在停车场；
   未复活前不回到搜索、设置或默认键位。
 - 依赖 iNiR 单例名的 `HyprlandXkbIndicator`/`NetworkSpeed*`/`Weather*`/
-  `DocktoPanel`/`SidebarButton` 未接线，清单以 PARKED.md 为准。
+  `DocktoPanel`/`SidebarButton` 已于 2026-12-07 接线并进选装集；清单以 PARKED.md 为准。

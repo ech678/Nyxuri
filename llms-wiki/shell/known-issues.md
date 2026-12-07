@@ -121,9 +121,10 @@
 - [x] **Divisor/Media/Notification 刷 TypeError**（2026-11-14）：Config 桥缺
   `bar.m3.divider`/`resources`/`indicators`/`verbose`/`clock`，补齐；`CompositorService`
   正名 `CompositorDriver`，删除 `SysTrayMenuEntry` 里不存在的 `buttonColor` 赋值。
-- [x] **Timer/Recording 岛面空转**（2026-11-14，按作者决定下架）：provider、
-  内联组件、`island stopRecording` IPC、`IslandPage` 录制目录 UI + `FilePickerWindow`、
-  manifest 路由与 i18n 词条一并移除；`DiTimers.qml` 留文件待接 `TimerService`。
+- [x] **Timer/Recording 岛面空转**（2026-11-14 下架，2026-12-07 重新接线）：当时
+  provider、`island stopRecording` IPC、`IslandPage` 录制目录 UI 一并移除；本轮以
+  `services/TimerState.qml`、`RecordingService`/`AudioRecordingService` 恢复 timer/
+  recording provider、目录设置与 IPC，并补离屏探针（见 PARKED.md「曾下架、现已恢复」）。
 
 - [x] **key-cli 依赖彻底废弃与清理**（2026-11-07）：确认并执行纯减法，废弃外部
   AUR 包 key-cli；清理控制面探活诊断与面向用户的安装提示，宿主机卸载后 Shell 各单元

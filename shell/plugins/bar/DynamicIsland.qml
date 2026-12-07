@@ -36,6 +36,7 @@ Item {
     property real mediaTextContentWidth: 0
     property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running || (PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready)
     property bool mediaGrowthRequested: false
+    property bool notificationGrowthRequested: false
     readonly property real mediaExpandedWidth: Math.min(root.mediaExpandedWidthCap, root.mediaTextContentWidth)
     readonly property real mediaWidth: root.mediaTrackInfoVisible ? root.mediaExpandedWidth : root.mediaCollapsedWidth
     // end4 runs every island channel at 132; the keyboard face follows suit
@@ -132,6 +133,13 @@ Item {
                 value: root.timerValueText(),
                 kind: TimerState.activeKind,
                 content: root.activeContentId
+            });
+        } else if (method === "notificationGrowth") {
+            root.notificationGrowthRequested = !root.notificationGrowthRequested;
+            return JSON.stringify({
+                requested: root.notificationGrowthRequested,
+                content: root.activeContentId,
+                summary: root.latestNotification ? String(root.latestNotification.summary || "") : ""
             });
         } else if (method === "mediaGrowth") {
             root.mediaGrowthRequested = !root.mediaGrowthRequested;
@@ -413,8 +421,8 @@ Item {
             active: root.latestNotification !== null,
             component: notificationComponent,
             width: root.notificationWidth,
-            // Text face on the row; the rail gets the icon compact face
-            // (the text face waits for the window-growth infra, D-9).
+            // Text face on the row; the rail grows the text face through
+            // RailGrowthPopup (window-growth infra, D-9).
             railLength: 56
         },
         {

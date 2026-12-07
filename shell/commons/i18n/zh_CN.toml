@@ -2370,6 +2370,14 @@
 "mpvpaper exited unexpectedly" = "mpvpaper 意外退出"
 "mpvpaper not found; videos fall back to a static first frame" = "未找到 mpvpaper；视频回退为静态首帧"
 "this session" = "本次会话"
+"Desktop backend" = "桌面后端"
+"Quickshell renderer" = "Quickshell 渲染器"
+"Rendering backend" = "渲染后端"
+"awww failed to apply the wallpaper" = "awww 应用壁纸失败"
+"awww is unavailable; using the Quickshell renderer" = "awww 不可用；已改用 Quickshell 渲染器"
+"awww not found (Quickshell fallback)" = "未找到 awww（回退到 Quickshell）"
+"awww-daemon exited unexpectedly" = "awww-daemon 意外退出"
+"awww-daemon not found (Quickshell fallback)" = "未找到 awww-daemon（回退到 Quickshell）"
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"
 

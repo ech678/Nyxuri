@@ -145,6 +145,7 @@ Scope {
                 visible: SettingsBackend.visible,
                 route: window ? window.currentRouteId : "",
                 view: item && item.currentView !== undefined ? String(item.currentView) : "",
+                subpage: item && item.subpageLoaded !== undefined ? item.subpageLoaded : null,
                 prompt: BluetoothPairingAgent.promptActive
             });
         }
@@ -176,6 +177,7 @@ Scope {
                 visible: SettingsBackend.visible,
                 route: window ? window.currentRouteId : "",
                 view: item && item.currentView !== undefined ? String(item.currentView) : "",
+                subpage: item && item.subpageLoaded !== undefined ? item.subpageLoaded : null,
                 prompt: BluetoothPairingAgent.promptActive
             });
         }

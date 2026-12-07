@@ -450,6 +450,21 @@ ShellRoot {
                 const host = ActionGateway.wallpaperHost;
                 return host ? host.dynamicRefresh() : "NOT_AVAILABLE";
             }
+
+            function backendStatus(): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.externalBackendStatus() : "NOT_AVAILABLE";
+            }
+
+            function setBackend(value: string): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.setExternalBackend(String(value || "quickshell")) : "NOT_AVAILABLE";
+            }
+
+            function refreshBackend(): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.refreshExternalBackend() : "NOT_AVAILABLE";
+            }
         }
     }
 }

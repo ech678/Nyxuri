@@ -22,6 +22,18 @@ Singleton {
     property var _processes: ({})
     property var _pendingFallback: ({})
     property var _fallbacks: ({})
+    property var _animationTicks: ({})
+
+    function reportAnimationFrame(screenName, frame) {
+        const name = String(screenName || "");
+        if (name.length === 0)
+            return;
+        const next = {};
+        for (const key in root._animationTicks)
+            next[key] = root._animationTicks[key] || 0;
+        next[name] = (next[name] || 0) + 1;
+        root._animationTicks = next;
+    }
 
     readonly property bool enabled: PersonalizationConfig.dynamicWallpaperEnabled
     readonly property string backendPreference: PersonalizationConfig.dynamicWallpaperBackend
@@ -123,6 +135,7 @@ Singleton {
             mpvpaperAvailable: root.mpvpaperAvailable,
             backendLabel: root.backendLabel,
             error: root.lastError,
+            animationTicks: root._animationTicks,
             screens: payload
         });
     }

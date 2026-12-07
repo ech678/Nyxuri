@@ -15,6 +15,9 @@ Item {
 
     readonly property var notif: di.latestNotification
 
+    property bool growthPopupVisible: false
+    property bool _growthPopupClosing: false
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -30,8 +33,72 @@ Item {
         }
     }
 
-    // D4g batch three: the rail face is the icon compact face — the
-    // summary/body text face waits for the window-growth infra (D-9).
+    HoverHandler {
+        id: notificationGrowthHover
+
+        enabled: diNotifsRoot.di ? diNotifsRoot.di.vertical : false
+        onHoveredChanged: {
+            if (hovered) {
+                notificationGrowthHideTimer.stop();
+                notificationGrowthShowTimer.restart();
+            } else {
+                notificationGrowthShowTimer.stop();
+                notificationGrowthHideTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: notificationGrowthShowTimer
+        interval: 200
+        repeat: false
+        onTriggered: {
+            if (!diNotifsRoot.di)
+                return;
+            diNotifsRoot.di.notificationGrowthRequested = true;
+        }
+    }
+
+    Timer {
+        id: notificationGrowthHideTimer
+        interval: 240
+        repeat: false
+        onTriggered: {
+            if (!diNotifsRoot.di)
+                return;
+            diNotifsRoot.di.notificationGrowthRequested = false;
+        }
+    }
+
+    Connections {
+        target: diNotifsRoot.di
+
+        function onNotificationGrowthRequestedChanged() {
+            if (!diNotifsRoot.di)
+                return;
+            diNotifsRoot._growthPopupClosing = false;
+            diNotifsRoot.growthPopupVisible = diNotifsRoot.di.notificationGrowthRequested;
+        }
+    }
+
+    RailGrowthPopup {
+        anchorItem: diNotifsRoot
+        contentComponent: notificationGrowthComponent
+        presented: diNotifsRoot.growthPopupVisible
+        closing: diNotifsRoot._growthPopupClosing
+        barAxes: diNotifsRoot.di && diNotifsRoot.di.widgetBar ? diNotifsRoot.di.widgetBar.axes : PersonalizationConfig.barAxes
+    }
+
+    Component {
+        id: notificationGrowthComponent
+
+        NotificationGrowthPopup {
+            notification: diNotifsRoot.notif
+        }
+    }
+
+    // D4g batch three: the rail face is the icon compact face; the
+    // summary/body text face grows out of it through RailGrowthPopup.
     ColumnLayout {
         visible: di.vertical
         anchors.centerIn: parent

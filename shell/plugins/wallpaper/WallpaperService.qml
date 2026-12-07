@@ -943,6 +943,23 @@ Singleton {
         return root.dynamicStatus();
     }
 
+    function externalBackendStatus() {
+        return AwwwBackendService.statusJson();
+    }
+
+    function setExternalBackend(value) {
+        PersonalizationConfig.setDesktopWallpaperBackend(String(value || "quickshell"));
+        AwwwBackendService.probe();
+        AwwwBackendService.refresh();
+        return root.externalBackendStatus();
+    }
+
+    function refreshExternalBackend() {
+        AwwwBackendService.probe();
+        AwwwBackendService.refresh();
+        return root.externalBackendStatus();
+    }
+
     function dynamicRefresh() {
         DynamicWallpaperService.probe();
         DynamicWallpaperService.refresh();

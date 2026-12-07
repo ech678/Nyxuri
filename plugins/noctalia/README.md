@@ -333,6 +333,11 @@ GTK 相关的两件事不变：
   JSON schema 有 `foreground` 字段，但 `{{ colors.foreground.default.hex }}` 会渲染
   失败。`window_fg_color` 必须用 `on_background` 替代（语义相同，M3 规范里
   `foreground` 就是 `onBackground` 的别名）。
+
+  **Nyxuri 现状**：共享模板池 `plugins/theme/gtk-{3,4}.0.css` 全部使用
+  `on_background`；回归门禁 `tests/shell/test_leftover_fixes.py::TechnicalLimitGuards`
+  防止 `colors.foreground` 重新混入。该限制在 Noctalia 引擎侧，无法由 Nyxuri
+  侧修复；模板作者按上面的替代写法即可。
 - **`gtk-dark.css` 软链接覆盖 M3 配色**：`~/.config/gtk-{3,4}.0/gtk-dark.css` 若是
   指向 adw-gtk3 的软链接，内容是 `@import url('libadwaita.css')`，libadwaita.css
   定义 110 个 `@define-color`（硬编码灰），在 `gtk.css` **之后**加载会覆盖 M3 定义。

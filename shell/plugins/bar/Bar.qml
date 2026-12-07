@@ -79,6 +79,10 @@ Scope {
         function mediaGrowth(): string {
             return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("mediaGrowth") : "UNAVAILABLE";
         }
+
+        function notificationGrowth(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("notificationGrowth") : "UNAVAILABLE";
+        }
     }
 
     IpcHandler {
