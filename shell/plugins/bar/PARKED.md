@@ -7,7 +7,8 @@
 > 2026-11-14 B8.4/B8.5 复核：岛 OSD 已接线（`DynamicIsland` 监听音量/亮度/
 > 键盘锁服务，`DiOsd` 是真实消费者），`islandStyle/islandOverlay/islandPosition/
 > hoverAction/click*/media*Style/keyhole` 已从配置与设置页退役——它们不再是
-> “待接线”，而是明确删除。`DiTimers.qml` 仍按下方服务缺失口径停车。
+> “待接线”，而是明确删除。`DiTimers.qml` 曾按服务缺失口径停车，2026-12-07 已接
+`TimerState` 恢复。
 >
 > 2026-11-14 B8.2 复核：旧条目里「缺基件、参考树也没有」的判定是错的——
 > `BarWidgetSwitcher*`、`ClippedProgressBar`、`Clipped*CircularProgress`、
