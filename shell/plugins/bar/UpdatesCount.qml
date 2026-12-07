@@ -14,12 +14,12 @@ MouseArea {
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
-    readonly property color statusContainer: Updates.updateStronglyAdvised
+    readonly property color statusContainer: UpdatesService.updateStronglyAdvised
         ? M3Palette.error
-        : Updates.updateAdvised ? M3Palette.tertiary : M3Palette.primary
-    readonly property color statusInk: Updates.updateStronglyAdvised
+        : UpdatesService.updateAdvised ? M3Palette.tertiary : M3Palette.primary
+    readonly property color statusInk: UpdatesService.updateStronglyAdvised
         ? M3Palette.errorForeground
-        : Updates.updateAdvised ? M3Palette.tertiaryForeground : M3Palette.primaryForeground
+        : UpdatesService.updateAdvised ? M3Palette.tertiaryForeground : M3Palette.primaryForeground
 
     implicitWidth: vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : (contentLoader.item?.implicitWidth ?? 0)
     implicitHeight: vertical ? (contentLoader.item?.implicitHeight ?? 0) : PersonalizationConfig.resolvedBarHeight(root.barAxes)
@@ -28,11 +28,11 @@ MouseArea {
     acceptedButtons: Qt.LeftButton | Qt.RightButton
 
     onClicked: mouse => {
-        Updates.refresh()
+        UpdatesService.refresh()
         if (mouse.button === Qt.LeftButton || mouse.button === Qt.RightButton) {
             ActionGateway.execute(["notify-send",
-                Translation.tr("Updates"),
-                Translation.tr("Checking for updates..."),
+                I18n.tr("Updates"),
+                I18n.tr("Checking for updates..."),
                 "-a", "Shell"
             ], "bar.updates")
         }
@@ -47,7 +47,7 @@ MouseArea {
             color: root.isMaterial
                 ? M3Palette.pillInk("updatesCount")
                 : Appearance.colors.colOnLayer1
-            text: Updates.count
+            text: UpdatesService.count
         }
     }
 
@@ -67,8 +67,8 @@ MouseArea {
                 Layout.alignment: Qt.AlignVCenter
                 text: "deployed_code_update"
                 iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                color: Updates.updateStronglyAdvised ? Appearance.m3colors.m3error
-                    : Updates.updateAdvised ? Appearance.colors.colTertiary
+                color: UpdatesService.updateStronglyAdvised ? Appearance.m3colors.m3error
+                    : UpdatesService.updateAdvised ? Appearance.colors.colTertiary
                     : Appearance.colors.colOnLayer1
             }
 
@@ -104,8 +104,8 @@ MouseArea {
                 Layout.alignment: Qt.AlignHCenter
                 text: "deployed_code_update"
                 iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                color: Updates.updateStronglyAdvised ? Appearance.m3colors.m3error
-                    : Updates.updateAdvised ? Appearance.colors.colTertiary
+                color: UpdatesService.updateStronglyAdvised ? Appearance.m3colors.m3error
+                    : UpdatesService.updateAdvised ? Appearance.colors.colTertiary
                     : Appearance.colors.colOnLayer1
             }
 

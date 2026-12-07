@@ -55,7 +55,11 @@ var IDS = [
     "diskUsage",
     "swapUsage",
     "screenSnip",
-    "colorPicker"
+    "colorPicker",
+    "networkSpeed",
+    "leftSidebarButton",
+    "rightSidebarButton",
+    "updatesCount"
 ];
 
 // Per-widget defaults (D4b axes). Every default equals the pre-D4b
@@ -406,7 +410,23 @@ var DEFAULTS = {
         middleClickAction: "none",
         rightClickAction: "none",
         clickCommand: []
-    }
+    },
+    networkSpeed: {
+        displayMode: "always",
+        clickAction: "default"
+    },
+    leftSidebarButton: {
+        displayMode: "alwaysHide",
+        clickAction: "default"
+    },
+    rightSidebarButton: {
+        displayMode: "alwaysHide",
+        clickAction: "default"
+    },
+    updatesCount: {
+        displayMode: "always",
+        clickAction: "default"
+    },
 };
 
 // quickSettings and utilButtons are one component (BarWidgetFiles maps

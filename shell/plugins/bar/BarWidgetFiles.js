@@ -50,7 +50,11 @@ var FILES = {
     diskUsage: "DiskUsageWidget.qml",
     swapUsage: "SwapUsageWidget.qml",
     screenSnip: "ScreenSnipWidget.qml",
-    colorPicker: "ColorPickerWidget.qml"
+    colorPicker: "ColorPickerWidget.qml",
+    networkSpeed: "NetworkSpeed.qml",
+    leftSidebarButton: "LeftSidebarButton.qml",
+    rightSidebarButton: "RightSidebarButton.qml",
+    updatesCount: "UpdatesCount.qml"
 };
 
 function fileFor(id) {

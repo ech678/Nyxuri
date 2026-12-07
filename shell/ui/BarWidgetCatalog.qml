@@ -343,6 +343,35 @@ QtObject {
             orientations: ["horizontal", "vertical"],
             verticalMode: "stack"
         }
+        {
+            id: "networkSpeed",
+            label: "Network speed",
+            icon: "speed",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "leftSidebarButton",
+            label: "Left sidebar",
+            icon: "space_dashboard",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "rightSidebarButton",
+            label: "Right sidebar",
+            icon: "right_panel_open",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+        {
+            id: "updatesCount",
+            label: "Updates",
+            icon: "deployed_code_update",
+            orientations: ["horizontal", "vertical"],
+            verticalMode: "stack"
+        },
+
     ]
 
     function displayName(entry) {

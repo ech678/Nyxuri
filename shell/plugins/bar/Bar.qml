@@ -124,6 +124,29 @@ Scope {
     }
 
     IpcHandler {
+        target: "updates"
+
+        function status(): string {
+            return JSON.stringify({
+                state: UpdatesService.state,
+                count: UpdatesService.count,
+                official: UpdatesService.officialCount,
+                aur: UpdatesService.aurCount,
+                advised: UpdatesService.updateAdvised,
+                stronglyAdvised: UpdatesService.updateStronglyAdvised,
+                officialPackages: UpdatesService.officialPackages,
+                aurPackages: UpdatesService.aurPackages,
+                error: UpdatesService.errorMessage
+            });
+        }
+
+        function refresh(): string {
+            UpdatesService.refresh();
+            return status();
+        }
+    }
+
+    IpcHandler {
         target: "lyrics"
 
         function status(): string {
