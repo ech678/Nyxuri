@@ -1,3 +1,4 @@
 singleton WallpaperPaletteSession 1.0 WallpaperPaletteSession.qml
 singleton WallpaperSceneService 1.0 WallpaperSceneService.qml
 singleton WallpaperService 1.0 WallpaperService.qml
+singleton DynamicWallpaperService 1.0 DynamicWallpaperService.qml
