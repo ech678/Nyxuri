@@ -1131,8 +1131,13 @@ Singleton {
         setValue("perMonitorWallpaper", !!value);
     }
 
+    function normalizedDesktopWallpaperBackend(value) {
+        const candidate = String(value || "");
+        return candidate === "awww" ? "awww" : "quickshell";
+    }
+
     function setDesktopWallpaperBackend(value) {
-        setValue("desktopWallpaperBackend", "quickshell");
+        setValue("desktopWallpaperBackend", root.normalizedDesktopWallpaperBackend(value));
     }
 
     function normalizedDynamicWallpaperBackend(value) {
@@ -3796,7 +3801,7 @@ Singleton {
         root.monitorWallpapers = normalizedStringMap(wallpaper.monitorWallpapers);
         root.monitorWallpaperFillModes = normalizedFillModeMap(wallpaper.monitorFillModes);
         root.wallpaperFillMode = normalizedOption(root.desktopFillModes, wallpaper.fillMode, "Fill");
-        root.desktopWallpaperBackend = "quickshell";
+        root.desktopWallpaperBackend = normalizedDesktopWallpaperBackend(wallpaper.desktopBackend);
         const dynamicWallpaper = configSection(wallpaper.dynamic);
         root.dynamicWallpaperEnabled = dynamicWallpaper.enabled === true;
         root.dynamicWallpaperBackend = root.normalizedDynamicWallpaperBackend(dynamicWallpaper.backend);

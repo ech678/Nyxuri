@@ -47,6 +47,8 @@ Variants {
             readonly property bool dynamicVideo: root.dynamicState.kind === "video"
             readonly property string dynamicFallback: DynamicWallpaperService.fallbackPathForScreen(root.screenKey)
             readonly property string dynamicNative: DynamicWallpaperService.nativeSourceForScreen(root.screenKey)
+            readonly property bool externalBackend: AwwwBackendService.active
+            onExternalBackendChanged: AwwwBackendService.reportRenderer(root.screenKey, externalBackend)
 
             // Wallpaper renderer and DesktopCardHost bind to this exact
             // scene object.  Card coordinates never observe Niri directly.
@@ -87,7 +89,7 @@ Variants {
                                                                                                   root.scene.canvasHeight) :
                                                                                          Math.max(1,
                                                                                                   root.height)
-                visible: !root.dynamicVideo
+                visible: !root.dynamicVideo && !root.externalBackend
                 previewSource: WallpaperPaletteSession.previewForScreen("desktop", root.screenKey)
                 sourcePath: root.dynamicVideo ? "" : root.scene ? root.scene.sourcePath : ""
                 imageFillMode: root.scene ? root.scene.fillMode : Image.PreserveAspectCrop
@@ -114,7 +116,7 @@ Variants {
                 id: dynamicFallbackImage
 
                 anchors.fill: parent
-                visible: root.dynamicVideo
+                visible: root.dynamicVideo && !root.externalBackend
                 source: root.dynamicFallback.length > 0 ? Paths.fileUrl(root.dynamicFallback) : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -126,14 +128,18 @@ Variants {
 
                 z: 100
                 anchors.fill: parent
-                visible: root.dynamicNative.length > 0
+                visible: root.dynamicNative.length > 0 && !root.externalBackend
                 source: root.dynamicNative
                 fillMode: Image.PreserveAspectCrop
                 playing: visible
                 cache: false
+                onCurrentFrameChanged: DynamicWallpaperService.reportAnimationFrame(root.screenKey, currentFrame)
             }
 
-            Component.onCompleted: WallpaperSceneService.sceneFor(root.screenKey)
+            Component.onCompleted: {
+                WallpaperSceneService.sceneFor(root.screenKey);
+                AwwwBackendService.reportRenderer(root.screenKey, externalBackend);
+            }
         }
     }
 }
