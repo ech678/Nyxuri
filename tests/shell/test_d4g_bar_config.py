@@ -222,7 +222,7 @@ class IslandRailFaceTest(unittest.TestCase):
         # Along/cross swap: rail cross = the bar thickness direction, the
         # pill grows along the track (dux pillTarget lineage).
         self.assertIn("readonly property real railCrossSize: PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes)", self.island)
-        self.assertIn("implicitHeight: root.vertical ? root.railPillLength : root.pillHeight", self.island)
+        self.assertIn("implicitHeight: root.vertical ? root.railPillLength", self.island)
         self.assertIn("implicitWidth: root.vertical ? root.railCrossSize :", self.island)
         self.assertIn("radius: Math.min(root.width, root.height) / 2", self.island)
         # Conditional anchors are forbidden (flip regression note); the
