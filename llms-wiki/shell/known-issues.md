@@ -119,6 +119,15 @@
 - [x] **key-cli 依赖彻底废弃与清理**（2026-11-07）：确认并执行纯减法，废弃外部
   AUR 包 key-cli；清理控制面探活诊断与面向用户的安装提示，宿主机卸载后 Shell 各单元
   100% 正常稳定运行，无额外残留。
+
+- [x] **`key` 后端缺失导致 sysmon/剪贴板/系统信息不可用**（2026-12-09，issue #184）：
+  `Paths.stableKey` 仍默认指向已退役的外部 `key`，而 nyxuri-git 不提供该程序；
+  `SystemMonitorService`/`SystemIdentityService`/`ClipboardService` 及 file/tool
+  调用全部 spawn 失败。修复方向为 Shell 自带第一方后端而不是重新引入外部 key：
+  新增 `shell/scripts/system/nyxuri-shell-backend.py`（Linux `/proc`+sysfs、
+  cliphist/wl-clipboard、xdg-open、安全算式），`Paths.stableKey` 默认指向它并保留
+  `NYXURI_KEY` 覆盖。离屏验证：sysmon ready、identity ready、clipboard 2 条记录、
+  `errors=0`；契约测试见 `tests/shell/test_shell_backend.py`。
 - [x] **settings 开关全部无反应**（2026-10-17，同日复核发现）：开关派发本身正常
   （状态落记录、`unit switch done`），但桌面纹丝不动——`nyxuri/system/
   shell.py` 的 `probe_running_shells()` 把 `os.getppid()` 一并排除，

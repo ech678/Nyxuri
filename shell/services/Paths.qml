@@ -34,7 +34,11 @@ Singleton {
         return raw || (homeDir + "/.cache");
     }
     readonly property string binHome: root.absoluteEnvironment("NYXURI_BIN_HOME") || homeDir + "/.local/bin"
-    readonly property string stableKey: root.absoluteEnvironment("NYXURI_KEY") || "key"
+    // First-party shell backend (sysmon/clipboard/file/tool). NYXURI_KEY still
+    // overrides it for advanced setups; the retired external key CLI is not a
+    // runtime dependency (issue #184).
+    readonly property string shellBackend: systemScriptsDir + "/nyxuri-shell-backend.py"
+    readonly property string stableKey: root.absoluteEnvironment("NYXURI_KEY") || root.shellBackend
     readonly property string fallbackConfigHome: xdgConfigHome + "/nyxuri"
     readonly property string configHome: root.absoluteEnvironment("NYXURI_SHELL_CONFIG_HOME")
                                           || fallbackConfigHome
