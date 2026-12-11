@@ -5,6 +5,9 @@
 # generate-matugen-colors.sh so the scheme-switch path never waits on it; also
 # safe to run by hand. Best effort: any single-scheme failure is skipped, the
 # picker falls back to the live palette.
+#
+# issue #172: each call passes a generated minimal --config so the user's
+# ~/.config/matugen/config.toml (templates/hooks) can never run here.
 set -uo pipefail
 
 mode=dark
@@ -63,6 +66,8 @@ runtime_home="${TMPDIR:-/tmp}/nyxuri-previews"
 mkdir -p -- "$runtime_home"
 work=$(mktemp -d "$runtime_home/previews.XXXXXX")
 cleanup() { rm -rf -- "$work"; }
+matugen_config="$work/isolation.toml"
+printf '[config]\nversion_check = false\n\n[templates]\n' > "$matugen_config"
 trap cleanup EXIT
 
 accepted=()
@@ -73,10 +78,10 @@ for scheme in scheme-tonal-spot scheme-content scheme-expressive scheme-fidelity
               scheme-fruit-salad scheme-monochrome scheme-neutral scheme-rainbow scheme-vibrant; do
     common_args=(--mode "$mode" --type "$scheme" --json hex -q)
     if [[ -n "$image_path" ]]; then
-        matugen --source-color-index 0 image "$image_path" "${common_args[@]}" \
+        matugen --config "$matugen_config" --source-color-index 0 image "$image_path" "${common_args[@]}" \
             > "$work/$scheme.json" 2>/dev/null || continue
     else
-        matugen color hex "$source_color" "${common_args[@]}" \
+        matugen --config "$matugen_config" color hex "$source_color" "${common_args[@]}" \
             > "$work/$scheme.json" 2>/dev/null || continue
     fi
     [[ -s "$work/$scheme.json" ]] || continue
