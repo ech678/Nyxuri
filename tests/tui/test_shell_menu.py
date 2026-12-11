@@ -42,6 +42,12 @@ class FakeSession:
             return ""
         return self.texts.pop(0)
 
+    def loading(self, _label, fn, *args, **kwargs):
+        return fn(*args, **kwargs)
+
+    def confirm(self, _body, _choices, default=0):
+        return default
+
 
 def dispatched_commands(choices, texts=()):
     calls = []
@@ -50,7 +56,10 @@ def dispatched_commands(choices, texts=()):
         calls.append((title, fn, args, kwargs))
         return True
 
-    with patch.object(flow, "_run_outcome_task", side_effect=fake_task):
+    with TempEnv(), \
+         patch.object(flow, "_run_outcome_task", side_effect=fake_task), \
+         patch("nyxuri.system.shell.missing_nyxuri_shell_packages", return_value=[]), \
+         patch("nyxuri.system.shell.probe_running_shell", return_value=("none", None)):
         flow.shell(FakeSession(choices, texts))
     return calls
 
