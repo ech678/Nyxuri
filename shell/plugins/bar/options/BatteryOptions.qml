@@ -40,20 +40,20 @@ ColumnLayout {
         model: root.displayModes
         currentValue: root.page.value("displayMode")
         inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("displayMode", String(value) === "inline" ? undefined : String(value))
+        onSelected: value => root.page.set("displayMode", String(value))
     }
 
     PreferenceToggle {
         text: I18n.tr("Show percentage")
         checked: root.page.value("showPercent")
-        onToggled: checked => root.page.set("showPercent", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("showPercent", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Show power draw")
         subtext: I18n.tr("Wattage while plugged in")
         checked: root.page.value("showPower")
-        onToggled: checked => root.page.set("showPower", checked || undefined)
+        onToggled: checked => root.page.set("showPower", checked)
     }
 
     PreferenceSlider {
@@ -63,20 +63,20 @@ ColumnLayout {
         from: 5
         to: 50
         stepSize: 5
-        onMoved: value => root.page.set("warningThreshold", Math.round(value) === 20 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("warningThreshold", Math.round(value))
     }
 
     PreferenceToggle {
         text: I18n.tr("Hide when no battery")
         checked: root.page.value("hideIfNotDetected")
-        onToggled: checked => root.page.set("hideIfNotDetected", checked || undefined)
+        onToggled: checked => root.page.set("hideIfNotDetected", checked)
     }
 
     PreferenceToggle {
         last: true
         text: I18n.tr("Hide when full / idle")
         checked: root.page.value("hideIfIdle")
-        onToggled: checked => root.page.set("hideIfIdle", checked || undefined)
+        onToggled: checked => root.page.set("hideIfIdle", checked)
     }
 
     PreferenceHeader {

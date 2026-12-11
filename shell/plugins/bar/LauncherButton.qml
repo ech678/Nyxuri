@@ -1,54 +1,45 @@
-// Fork & Trim: end4-pC modules/ii/bar/LauncherButton.qml
-// SPDX-License-Identifier: GPL-3.0-or-later
-//
-// Trimmed for Nyxuri: the upstream press toggled GlobalStates.overviewOpen
-// (a Hyprland-era fact this tree never writes). The button now asks the
-// ActionGateway to toggle the launcher unit, so a disabled launcher fails
-// visibly instead of toggling a stale global.
-
 import QtQuick
-import qs.services
 import qs.commons
+import qs.services
 import qs.ui
 import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
-import "BarStyle.js" as BarStyle
 
-RippleButton {
+// Pure launcher trigger button. BarCapsule owns circular 1:1 chrome & hover.
+Item {
     id: root
+
+    property color contentColor: Appearance.colors.colOnLayer1
+    property bool contentColorOverridden: false
+    property color iconColor: Appearance.colors.colOnLayer1
+    property bool iconColorOverridden: false
     property var widgetEntry: null
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
-    property color contentColor: Appearance.colors.colOnLayer0
-    property bool contentColorOverridden: false
-    property color iconColor: Appearance.colors.colOnLayer0
-    property bool iconColorOverridden: false
-    property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
-    property bool isMaterial: BarStyle.isTinted(root.barAxes)
+    property bool vertical: false
+
     readonly property string iconName: String(BarWidgetDefaults.option("launcherButton", root.widgetEntry, "iconName") || "search")
-    readonly property bool usePrimaryColor: BarWidgetDefaults.option("launcherButton", root.widgetEntry, "usePrimaryColor")
+    readonly property bool usePrimaryColor: BarWidgetDefaults.option("launcherButton", root.widgetEntry, "usePrimaryColor") === true
+    readonly property bool circularWhenCompact: true
+    readonly property bool hasRightAction: String(BarWidgetDefaults.option("launcherButton", root.widgetEntry, "rightClickAction") || "none") !== "none"
+    readonly property bool consumesRightClick: root.hasRightAction
 
-    implicitWidth: 22
-    implicitHeight: 22
+    implicitWidth: Math.ceil(iconSymbol.implicitWidth)
+    implicitHeight: Math.ceil(iconSymbol.implicitHeight)
 
-    buttonRadius: root.widgetEntry?.overrides?.radius !== undefined ? Number(root.widgetEntry.overrides.radius) : Appearance.rounding.full
-    colBackground: isMaterial ? Appearance.colors.colPrimaryContainer : "transparent"
-    colBackgroundHover: isMaterial ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colLayer1Hover
-    colRipple: Appearance.colors.colLayer1Active
-    colBackgroundToggled: "transparent"
-    colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
-    colRippleToggled: Appearance.colors.colSecondaryContainerActive
-
-    onPressed: mouse => {
-        if (!BarWidgetActions.dispatchMouse("launcherButton", root.widgetEntry, mouse.button))
-            ActionGateway.executeIntent({
-                "target": "launcher"
-            });
+    TapHandler {
+        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: (_eventPoint, button) => {
+            if (!BarWidgetActions.dispatchMouse("launcherButton", root.widgetEntry, button) && button === Qt.LeftButton)
+                ActionGateway.requestLauncherToggle();
+        }
     }
 
     MaterialSymbol {
+        id: iconSymbol
         anchors.centerIn: parent
-        iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
         text: root.iconName
-        color: root.iconColorOverridden ? root.iconColor : (root.contentColorOverridden ? root.contentColor : (root.usePrimaryColor ? Appearance.colors.colPrimary : root.contentColor))
+        iconSize: 17 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+        color: root.iconColorOverridden ? root.iconColor : (root.usePrimaryColor && !root.contentColorOverridden ? Appearance.colors.colPrimary : root.contentColor)
     }
 }

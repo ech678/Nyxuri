@@ -27,39 +27,39 @@ ColumnLayout {
         from: 120
         to: 600
         stepSize: 4
-        onMoved: value => root.page.set("maxWidth", Math.round(value) === 280 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("maxWidth", Math.round(value))
     }
 
     PreferenceToggle {
         text: I18n.tr("Show app icon")
         checked: root.page.value("showIcon")
-        onToggled: checked => root.page.set("showIcon", checked || undefined)
+        onToggled: checked => root.page.set("showIcon", checked)
     }
 
     PreferenceToggle {
         visible: root.page.value("showIcon")
         text: I18n.tr("Colorize app icon")
         checked: root.page.value("colorizeIcons")
-        onToggled: checked => root.page.set("colorizeIcons", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("colorizeIcons", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Compact single-line")
         checked: root.page.value("compactMode")
-        onToggled: checked => root.page.set("compactMode", checked || undefined)
+        onToggled: checked => root.page.set("compactMode", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Fixed maximum width")
         checked: root.page.value("useFixedWidth")
-        onToggled: checked => root.page.set("useFixedWidth", checked || undefined)
+        onToggled: checked => root.page.set("useFixedWidth", checked)
     }
 
     PreferenceToggle {
         last: true
         text: I18n.tr("Hide when no window focused")
         checked: root.page.value("hideWhenEmpty")
-        onToggled: checked => root.page.set("hideWhenEmpty", checked || undefined)
+        onToggled: checked => root.page.set("hideWhenEmpty", checked)
     }
 
     PreferenceHeader {

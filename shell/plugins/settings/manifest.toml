@@ -132,6 +132,14 @@ context = "AccountPage"
 icon = "settings"
 
 [[settings]]
+id = "account.section.hot-corners"
+route = "account"
+title = "Hot corners"
+context = "AccountPage"
+icon = "touch_app"
+aliases = ["corner", "hot corner", "gesture"]
+
+[[settings]]
 id = "account.section.language"
 route = "account"
 title = "Language"

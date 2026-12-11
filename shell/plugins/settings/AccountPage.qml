@@ -42,6 +42,27 @@ NexusPageBase {
         "label": lang.label,
         "value": lang.code
     }))
+    readonly property var hotCornerIds: ["top-left", "top-right", "bottom-left", "bottom-right"]
+    readonly property var hotCornerLabels: ({
+        "top-left": I18n.tr("Top left"),
+        "top-right": I18n.tr("Top right"),
+        "bottom-left": I18n.tr("Bottom left"),
+        "bottom-right": I18n.tr("Bottom right")
+    })
+    readonly property var hotCornerActionOptions: [
+        { "value": "disabled", "label": I18n.tr("Disabled") },
+        { "value": "overview", "label": I18n.tr("Overview") },
+        { "value": "dashboard:info", "label": I18n.tr("Dashboard · Info") },
+        { "value": "dashboard:drawer", "label": I18n.tr("Dashboard · Drawer") },
+        { "value": "dashboard:weather", "label": I18n.tr("Dashboard · Weather") },
+        { "value": "quicksettings:settings", "label": I18n.tr("Quick settings · Settings") },
+        { "value": "quicksettings:network", "label": I18n.tr("Quick settings · Network") },
+        { "value": "quicksettings:bluetooth", "label": I18n.tr("Quick settings · Bluetooth") },
+        { "value": "quicksettings:audio", "label": I18n.tr("Quick settings · Audio") },
+        { "value": "quicksettings:microphone", "label": I18n.tr("Quick settings · Microphone") },
+        { "value": "quicksettings:idle", "label": I18n.tr("Quick settings · Idle") },
+        { "value": "quicksettings:night", "label": I18n.tr("Quick settings · Night light") }
+    ]
     readonly property var colorModeOptions: [
         {
             "label": I18n.tr("Light"),
@@ -395,6 +416,35 @@ NexusPageBase {
             SettingsSearchAnchor {
                 target: shortcutsRow
                 anchorId: "account.section.keyboard-shortcuts"
+            }
+        }
+
+        // Hot corners
+        PreferenceHeader {
+            id: hotCornersHeader
+            text: I18n.tr("Hot corners")
+
+            SettingsSearchAnchor {
+                target: hotCornersHeader
+                anchorId: "account.section.hot-corners"
+            }
+        }
+
+        Repeater {
+            model: root.hotCornerIds
+
+            delegate: PreferenceSelect {
+                required property string modelData
+
+                first: modelData === "top-left"
+                last: modelData === "bottom-right"
+                label: root.hotCornerLabels[modelData]
+                model: root.hotCornerActionOptions
+                currentValue: PersonalizationConfig.hotCornerActions[modelData] ?? "disabled"
+                inputRegionService: PopupInputRegionService
+                modified: (PersonalizationConfig.hotCornerActions[modelData] ?? "disabled") !== (modelData === "top-left" ? "overview" : "disabled")
+                onSelected: value => PersonalizationConfig.setHotCornerAction(modelData, String(value))
+                onResetRequested: PersonalizationConfig.setHotCornerAction(modelData, modelData === "top-left" ? "overview" : "disabled")
             }
         }
 

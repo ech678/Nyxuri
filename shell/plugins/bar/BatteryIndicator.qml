@@ -4,19 +4,17 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
-import "BarStyle.js" as BarStyle
 
 MouseArea {
     id: root
     property var widgetEntry: null
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
-    property color contentColor: Appearance.colors.colOnSecondaryContainer
+    property color contentColor: Appearance.colors.colOnLayer1
     property bool contentColorOverridden: false
-    property color iconColor: Appearance.colors.colOnSecondaryContainer
+    property color iconColor: Appearance.colors.colOnLayer1
     property bool iconColorOverridden: false
     property bool vertical: false
-    property bool isMaterial: BarStyle.isTinted(root.barAxes)
     readonly property bool showPercent: BarWidgetDefaults.option("battery", root.widgetEntry, "showPercent")
     readonly property bool showPower: BarWidgetDefaults.option("battery", root.widgetEntry, "showPower")
     readonly property string displayMode: BarWidgetDefaults.option("battery", root.widgetEntry, "displayMode")
@@ -46,19 +44,20 @@ MouseArea {
     readonly property string powerText: root.isPluggedIn ? Math.round(Battery.energyRate) + " W" : ""
     readonly property string displayText: (root.vertical && root.percentage > 99) || !root.showPercent ? "" : batteryProgress.text
     readonly property bool idleHidden: root.hideIfIdle && root.percentage >= 0.99 && !root.isCharging
-    readonly property bool barWidgetVisible: Battery.available && !root.idleHidden
+    readonly property bool barWidgetVisible: (!root.hideIfNotDetected || Battery.available) && !root.idleHidden
+    readonly property bool circularWhenCompact: root.useHoverPill && !hoverPill.revealed
+    readonly property bool hasRightAction: String(BarWidgetDefaults.option("battery", root.widgetEntry, "rightClickAction") || "none") !== "none"
+    readonly property bool consumesRightClick: root.hasRightAction
 
     visible: root.barWidgetVisible
 
     implicitWidth: !root.barWidgetVisible ? 0 : (root.useHoverPill ? hoverPill.implicitWidth : (vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : batteryProgress.valueBarWidth + 8 + (powerLabel.visible ? powerLabel.implicitWidth + 4 : 0)))
-    implicitHeight: !root.barWidgetVisible ? 0 : (root.useHoverPill ? (vertical ? hoverPill.implicitHeight : PersonalizationConfig.resolvedBarHeight(root.barAxes)) : (vertical ? batteryProgress.valueBarWidth + 8 : PersonalizationConfig.resolvedBarHeight(root.barAxes)))
+    implicitHeight: !root.barWidgetVisible ? 0 : (root.useHoverPill ? hoverPill.implicitHeight : (vertical ? batteryProgress.valueBarWidth + 8 : 26))
 
     readonly property bool clickForDetails: !root.barAxes.hoverPopouts
     hoverEnabled: !root.clickForDetails
 
-    // D4b click axes: a consumed dispatch ends here; "default"/"none" fall
-    // through to the built-in popup behavior.
-    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+    acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
     onClicked: mouse => {
         if (BarWidgetActions.dispatchMouse("battery", root.widgetEntry, mouse.button))
             mouse.accepted = true;
@@ -147,12 +146,8 @@ MouseArea {
         text: root.showPercent ? `${Math.round(root.percentage * 100)}%` : ""
         suffix: root.showPower && root.powerText !== "" ? ` · ${root.powerText}` : ""
         tooltipText: `${Math.round(root.percentage * 100)}%${root.powerText !== "" ? " • " + root.powerText : ""}`
-        iconColor: (root.isLow && !root.isCharging) ? M3Palette.error : (root.iconColorOverridden ? root.iconColor : (root.contentColorOverridden ? root.contentColor : M3Palette.pillInk("batteryIndicator")))
-        textColor: root.contentColorOverridden ? root.contentColor : Appearance.colors.colOnLayer1
-        onClicked: button => {
-            if (!BarWidgetActions.dispatchMouse("battery", root.widgetEntry, button) && button === Qt.LeftButton && root.clickForDetails)
-                batteryPopup.active = !batteryPopup.active;
-        }
+        iconColor: (root.isLow && !root.isCharging) ? M3Palette.error : (root.iconColorOverridden ? root.iconColor : root.contentColor)
+        textColor: root.contentColor
     }
 
     BatteryPopup {

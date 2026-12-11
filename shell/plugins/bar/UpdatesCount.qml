@@ -1,134 +1,85 @@
-pragma ComponentBehavior: Bound
+import qs.commons
+import qs.commons.i18n
 import qs.services
+import qs.ui
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
-import qs.commons
-import qs.ui
-import "BarStyle.js" as BarStyle
+import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 
+// Pure updates counter widget wired into full entry/scale/color/action protocol.
 MouseArea {
     id: root
+
+    property color contentColor: Appearance.colors.colOnLayer1
+    property bool contentColorOverridden: false
+    property color iconColor: Appearance.colors.colOnLayer1
+    property bool iconColorOverridden: false
+    property var widgetEntry: null
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
-    property bool isMaterial: BarStyle.isTinted(root.barAxes)
-    readonly property color statusContainer: UpdatesService.updateStronglyAdvised
-        ? M3Palette.error
-        : UpdatesService.updateAdvised ? M3Palette.tertiary : M3Palette.primary
-    readonly property color statusInk: UpdatesService.updateStronglyAdvised
-        ? M3Palette.errorForeground
-        : UpdatesService.updateAdvised ? M3Palette.tertiaryForeground : M3Palette.primaryForeground
 
-    implicitWidth: vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : (contentLoader.item?.implicitWidth ?? 0)
-    implicitHeight: vertical ? (contentLoader.item?.implicitHeight ?? 0) : PersonalizationConfig.resolvedBarHeight(root.barAxes)
+    readonly property string configuredIcon: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "iconName") || "")
+    readonly property string configuredDisplayMode: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "displayMode") || "always")
+    readonly property bool hasUpdates: UpdatesService.count > 0
+    readonly property bool showText: root.configuredDisplayMode !== "alwaysHide" && root.hasUpdates && (root.configuredDisplayMode === "always" || root.containsMouse)
+    readonly property bool circularWhenCompact: !root.showText
+    readonly property bool hasRightAction: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "rightClickAction") || "none") !== "none"
+    readonly property bool consumesRightClick: root.hasRightAction
 
-    cursorShape: Qt.PointingHandCursor
-    acceptedButtons: Qt.LeftButton | Qt.RightButton
+    readonly property color resolvedInk: {
+        if (root.iconColorOverridden)
+            return root.iconColor;
+        if (UpdatesService.updateStronglyAdvised)
+            return M3Palette.error;
+        if (UpdatesService.updateAdvised)
+            return M3Palette.tertiary;
+        return root.contentColor;
+    }
+
+    implicitWidth: root.vertical ? Math.max(24, contentGrid.implicitWidth) : contentGrid.implicitWidth
+    implicitHeight: root.vertical ? contentGrid.implicitHeight : Math.max(20, contentGrid.implicitHeight)
+
+    hoverEnabled: true
+    acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
 
     onClicked: mouse => {
-        UpdatesService.refresh()
-        if (mouse.button === Qt.LeftButton || mouse.button === Qt.RightButton) {
-            ActionGateway.execute(["notify-send",
-                I18n.tr("Updates"),
-                I18n.tr("Checking for updates..."),
-                "-a", "Shell"
-            ], "bar.updates")
+        if (BarWidgetActions.dispatchMouse("updatesCount", root.widgetEntry, mouse.button))
+            return;
+        if (mouse.button === Qt.LeftButton) {
+            UpdatesService.refresh();
+            ActionGateway.execute(["notify-send", I18n.tr("Updates"), I18n.tr("Checking for updates..."), "-a", "Shell"], "bar.updates");
         }
     }
 
-    Component {
-        id: textComp
-        StyledText {
-            leftPadding: 5
-            rightPadding: 3
-            font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
-            color: root.isMaterial
-                ? M3Palette.pillInk("updatesCount")
-                : Appearance.colors.colOnLayer1
-            text: UpdatesService.count
-        }
-    }
-
-    Loader {
-        id: contentLoader
+    GridLayout {
+        id: contentGrid
         anchors.centerIn: parent
-        sourceComponent: root.vertical ? colContent : rowContent
-    }
+        columns: root.vertical ? 1 : 2
+        rows: root.vertical ? 2 : 1
+        rowSpacing: 2
+        columnSpacing: 4
 
-    Component {
-        id: rowContent
-        RowLayout {
-            spacing: 4
+        MaterialSymbol {
+            Layout.alignment: Qt.AlignCenter
+            text: root.configuredIcon !== "" ? root.configuredIcon : "deployed_code_update"
+            iconSize: 16 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+            fill: root.hasUpdates ? 1 : 0
+            color: root.resolvedInk
+        }
 
-            MaterialSymbol {
-                visible: !root.isMaterial
-                Layout.alignment: Qt.AlignVCenter
-                text: "deployed_code_update"
-                iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                color: UpdatesService.updateStronglyAdvised ? Appearance.m3colors.m3error
-                    : UpdatesService.updateAdvised ? Appearance.colors.colTertiary
-                    : Appearance.colors.colOnLayer1
-            }
-
-            Rectangle {
-                visible: root.isMaterial
-                width: 24
-                height: 24
-                radius: Appearance.rounding.full
-                color: root.statusContainer
-
-                MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "deployed_code_update"
-                    iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                    color: root.statusInk
-                }
-            }
-
-            Loader {
-                Layout.alignment: Qt.AlignVCenter
-                sourceComponent: textComp
-            }
+        StyledText {
+            visible: root.showText
+            Layout.alignment: Qt.AlignCenter
+            font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+            font.features: ({ tnum: 1 })
+            color: root.contentColorOverridden ? root.contentColor : root.resolvedInk
+            text: String(UpdatesService.count)
         }
     }
 
-    Component {
-        id: colContent
-        ColumnLayout {
-            spacing: 4
-
-            MaterialSymbol {
-                visible: !root.isMaterial
-                Layout.alignment: Qt.AlignHCenter
-                text: "deployed_code_update"
-                iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                color: UpdatesService.updateStronglyAdvised ? Appearance.m3colors.m3error
-                    : UpdatesService.updateAdvised ? Appearance.colors.colTertiary
-                    : Appearance.colors.colOnLayer1
-            }
-
-            Rectangle {
-                visible: root.isMaterial
-                width: 24
-                height: 24
-                radius: Appearance.rounding.full
-                color: root.statusContainer
-                Layout.alignment: Qt.AlignHCenter
-
-                MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "deployed_code_update"
-                    iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(root.widgetBar)
-                    color: root.statusInk
-                }
-            }
-
-            Loader {
-                Layout.alignment: Qt.AlignHCenter
-                sourceComponent: textComp
-            }
-        }
+    PopupToolTip {
+        text: root.hasUpdates ? `${I18n.tr("Updates")}: ${UpdatesService.count}` : I18n.tr("System up to date")
+        extraVisibleCondition: root.containsMouse
     }
 }

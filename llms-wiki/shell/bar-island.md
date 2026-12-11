@@ -11,18 +11,11 @@
   而是中段布局部件 `componentId: "island"`，设置随 bar 页的 `bar.island` 子页。
 - `Bar.qml`：窗口壳（layer/exclusive/nonExclusive/autohide/delay/overview/屏框 `BarFrameOverlay` 按需装载/bar/island IPC）。
 - `BarContent.qml`：唯一单树分发点。三段 lane（left/middle/right 各 1 组 `Repeater`），通过 `BarStyle` 与 `BarDefaults` 原子轴按需叠加底布/段胶囊/阴影，并承载空白区滚轮（含 Niri `"content"` 列滚动）与中/右键动作；部件通过 `BarWidgetFiles.fileFor()` 装载。
-- `BarGroup.qml`：控件外框与样式注入槽——兼容 **Nyxuri 经典态**（`SegmentRoles` 首中尾融合与 `M3Palette`）及 **Noctalia 式完全解耦态**（零胶水融合，任何控件无论 Bar 是否开启全局胶囊，皆可单独覆盖圆角 `0..32px`、字体/图标倍率 `0.5..2.0`、内边距/上下缩进、背景/文字/图标/边框色）。
+- `BarCapsule.qml`（取代历史 `BarGroup.qml`）：统一单层胶囊容器——兼容 **Nyxuri 融合态**（`SegmentRoles` 首中尾融合、`M3Palette` 着色与分段外裹底丸）与 **Noctalia v5 解耦独立胶囊 / 可逆胶囊组（`capsuleGroup`）**（1:1 圆形图标、手风琴展开、组色/边距/圆角/字体图标缩放/内缩独立覆盖，且不再嵌套双层底板或双 `StateLayer`）。
 - `DynamicIsland.qml` + `Di*.qml`：岛本体与 Notif/Battery/OSD/Media/Session 面；`island/` 下是路由页面与横排时钟编辑器。
-- 部件池：完整涵盖独立原子小部件（`clock`、`workspaces`、`activeWindow`、`media`、`battery`、`weather`、`tray`、`visualizer`、`launcherButton`、`powerButton`、`spacer`、`separator`、`island`、`customButton`、`taskbar`、`lockKeys`、`volume`、`brightness`、`microphone`、`network`、`bluetooth`、`keyboardLayout`、`notificationHistory`、`darkMode`、`keepAwake`、`nightLight`、`powerProfile`、`settingsButton`，以及本轮补拆的 `cpuUsage` / `memoryUsage` / `cpuTemp` / `diskUsage` / `swapUsage` / `screenSnip` / `colorPicker`），旧捆绑件仅留作向后兼容。
-- 设置：`GeneralBarPage.qml` 是瘦组合根——顶部内嵌实时 `BarLivePreview`，Appearance/Modules 两 tab（`StyledButtonGroup`
-  页内切换，`barTab` 状态）+ 页尾 island 入口 + `bar.island` 路由子页；`BarAppearanceSection.qml` 为无预设缩略图墙的纯正交控制面板；`BarSectionGrid.qml` 遵循 Noctalia `WidgetsSubTab` / `NSectionEditor` 规范（纵向堆叠 Left / Center / Right 三区卡片，区内 3 列矩形筹码网格、跨区拖拽与弹窗 `BarWidgetPage`），并支持一键将捆绑控件拆散。锚点 `bar.appearance.*` / `bar.modules.*` 按归属
-  前缀判别 tab（`openSearchPath` 读 `SettingsSearch.searchTarget.id`，父路由 path
-  不带锚点段）。`SortableMultiSelectField` 与 `LayoutDragCoordinator` 是
-  bar 单消费者控件，住 `plugins/bar/`（不在 `ui/`）。
-  **tab 宿主约束**：两个 section 必须做单个常驻 `tabHost Item` 下的 visibility
-  翻转（island 翻转同构），禁止作为 ColumnLayout 子项直接 `visible` 切换——本
-  Quickshell 运行时对「首布局时隐藏、后来才显示」的 layout 子项永不补发 fill
-  宽度（实机探针定案 2026-11-15，内联翻转可复现），modules tab 会零宽塌缩。
+- 部件池：完整涵盖独立原子小部件（`clock`、`workspaces`、`activeWindow`、`media`、`battery`、`weather`、`tray`、`visualizer`、`launcherButton`、`powerButton`、`spacer`、`separator`、`island`、`customButton`、`taskbar`、`lockKeys`、`volume`、`brightness`、`microphone`、`network`、`bluetooth`、`keyboardLayout`、`notificationHistory`、`darkMode`、`keepAwake`、`nightLight`、`powerProfile`、`settingsButton`、`cpuUsage`、`memoryUsage`、`cpuTemp`、`diskUsage`、`swapUsage`、`screenSnip`、`colorPicker`、`networkSpeed`、`leftSidebarButton`、`rightSidebarButton`、`updatesCount`、`dockToPanel`），以及容器条目 `capsuleGroup`（`CONTAINER_IDS`）；旧捆绑件（`systemMonitor`、`systemIcons`、`utilButtons`、`quickSettings`）已在 schema v8 迁移进 `capsuleGroup`。
+- 设置：`GeneralBarPage.qml` 是瘦组合根——顶部内嵌实时 `BarLivePreview`，**Appearance / Modules / Behavior** 三 tab（`StyledButtonGroup` 页内切换，`barTab` 状态）+ 页尾 island 入口 + `bar.island` 路由子页；`BarAppearanceSection.qml` 只留外形/尺寸/画布/胶囊样式正交轴，`BarModulesSection.qml` + `BarSectionGrid.qml` 负责左/中/右三区 3 列筹码网格与 `capsuleGroup` 可逆合散编辑（`BarCapsuleGroupEditor.qml` / `BarCapsuleGroupDialog.qml`，右键实机胶囊呼出 `BarLiveEditorWindow.qml` 复用同一编辑器），`BarBehaviorSection.qml` 承接显示/自动隐藏/滚轮/空区点击/多屏开关；原混在 Bar 页的 `Hot corners` 迁至 `AccountPage.qml`（`account.section.hot-corners`）。锚点 `bar.appearance.*` / `bar.modules.*` / `bar.behavior.*` 按归属前缀判别 tab（`openSearchPath` 读 `SettingsSearch.searchTarget.id`，父路由 path 不带锚点段）。
+  **tab 宿主约束**：三个 section 必须做单个常驻 `tabHost Item` 下的 visibility 翻转（island 翻转同构），禁止作为 ColumnLayout 子项直接 `visible` 切换——本 Quickshell 运行时对「首布局时隐藏、后来才显示」的 layout 子项永不补发 fill 宽度（实机探针定案 2026-11-15，内联翻转可复现），modules tab 会零宽塌缩。
 
 - 岛设置：`island/IslandPage.qml`（岛开关、卫星、键盘指示、横排时钟）。
 

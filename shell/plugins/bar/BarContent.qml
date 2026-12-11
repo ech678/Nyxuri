@@ -341,8 +341,44 @@ Item {
         return !blacklist.includes(name);
     }
 
-    function getMaterialPillColor(name) {
+    function getMaterialPillColor(entryOrName) {
+        if (entryOrName && typeof entryOrName === "object" && entryOrName.widgetId === "capsuleGroup") {
+            const members = Array.isArray(entryOrName.members) ? entryOrName.members : [];
+            for (let i = 0; i < members.length; i += 1) {
+                const mid = members[i].widgetId;
+                if (mid === "cpuUsage" || mid === "memoryUsage" || mid === "cpuTemp" || mid === "diskUsage" || mid === "swapUsage")
+                    return M3Palette.pillContainer("systemMonitor");
+                if (mid === "volume" || mid === "microphone" || mid === "network" || mid === "bluetooth" || mid === "keyboardLayout" || mid === "notificationHistory")
+                    return M3Palette.pillContainer("systemIcons");
+            }
+            return M3Palette.pillContainer("default");
+        }
+        const name = (entryOrName && typeof entryOrName === "object") ? entryOrName.widgetId : String(entryOrName || "");
         return M3Palette.pillContainer(name);
+    }
+
+    property Item liveEditorAnchor: null
+    property string liveEditorUid: ""
+    property bool liveEditorIsGroup: false
+
+    function openLiveEditor(anchorItem, uid, isGroup) {
+        if (!anchorItem || !uid)
+            return;
+        if (liveEditorLoader.active && root.liveEditorUid === uid) {
+            root.closeLiveEditor();
+            return;
+        }
+        root.liveEditorAnchor = anchorItem;
+        root.liveEditorUid = uid;
+        root.liveEditorIsGroup = isGroup === true;
+        liveEditorLoader.active = true;
+    }
+
+    function closeLiveEditor() {
+        liveEditorLoader.active = false;
+        root.liveEditorAnchor = null;
+        root.liveEditorUid = "";
+        root.liveEditorIsGroup = false;
     }
 
     // Edge scroll (iNiR behaviour kept through the B8.1 re-fork): the bare bar
@@ -374,6 +410,21 @@ Item {
             let up = isUp;
             if (Config.options?.bar?.workspaces?.invertScroll ?? false)
                 up = !up;
+
+            if (root.axes.scrollWrap === false) {
+                const list = CompositorDriver.workspacesForOutput(root.screen ? root.screen.name : "");
+                if (Array.isArray(list) && list.length > 0) {
+                    const idxs = list.map(w => Number(w ? w.idx : NaN)).filter(n => isFinite(n)).sort((a, b) => a - b);
+                    const active = list.find(w => w && (w.isFocused || w.isActive));
+                    if (active && idxs.length > 0) {
+                        const cur = Number(active.idx);
+                        if (up && cur <= idxs[0])
+                            return;
+                        if (!up && cur >= idxs[idxs.length - 1])
+                            return;
+                    }
+                }
+            }
 
             if (up)
                 CompositorDriver.focusWorkspaceUp();
@@ -637,8 +688,9 @@ Item {
 
                     Component {
                         id: leftBarGroupDelegate
-                        BarGroup {
+                        BarCapsule {
                             barAxes: root.axes
+                            widgetBar: root.barConfig
                             vertical: root.vertical
                             Layout.fillWidth: root.vertical
                             Layout.fillHeight: !root.vertical
@@ -646,14 +698,8 @@ Item {
                             widgetName: modelData.widgetId
                             widgetEntry: modelData
                             paintMaterialPill: root.shouldPaintMaterialPill(modelData.widgetId)
-                            bgColor: root.getMaterialPillColor(modelData.widgetId)
-                            Loader {
-                                Layout.fillWidth: root.vertical
-                                Layout.fillHeight: !root.vertical
-                                active: true
-                                source: root.getWidgetUrl(modelData.widgetId)
-                                onLoaded: root.injectWidgetEntry(this, modelData)
-                            }
+                            bgColor: root.getMaterialPillColor(modelData)
+                            onEditRequested: (anchor, uid, isGrp) => root.openLiveEditor(anchor, uid, isGrp)
                         }
                     }
                 }
@@ -748,8 +794,9 @@ Item {
 
                     Component {
                         id: middleBarGroupDelegate
-                        BarGroup {
+                        BarCapsule {
                             barAxes: root.axes
+                            widgetBar: root.barConfig
                             vertical: root.vertical
                             Layout.fillWidth: root.vertical
                             Layout.fillHeight: !root.vertical
@@ -758,14 +805,8 @@ Item {
                             widgetEntry: modelData
                             paintBackground: modelData.widgetId !== "island"
                             paintMaterialPill: root.shouldPaintMaterialPill(modelData.widgetId)
-                            bgColor: root.getMaterialPillColor(modelData.widgetId)
-                            Loader {
-                                Layout.fillWidth: root.vertical
-                                Layout.fillHeight: !root.vertical
-                                active: true
-                                source: root.getWidgetUrl(modelData.widgetId)
-                                onLoaded: root.injectWidgetEntry(this, modelData)
-                            }
+                            bgColor: root.getMaterialPillColor(modelData)
+                            onEditRequested: (anchor, uid, isGrp) => root.openLiveEditor(anchor, uid, isGrp)
                         }
                     }
                 }
@@ -860,8 +901,9 @@ Item {
 
                     Component {
                         id: rightBarGroupDelegate
-                        BarGroup {
+                        BarCapsule {
                             barAxes: root.axes
+                            widgetBar: root.barConfig
                             vertical: root.vertical
                             Layout.fillWidth: root.vertical
                             Layout.fillHeight: !root.vertical
@@ -869,18 +911,24 @@ Item {
                             widgetName: modelData.widgetId
                             widgetEntry: modelData
                             paintMaterialPill: root.shouldPaintMaterialPill(modelData.widgetId)
-                            bgColor: root.getMaterialPillColor(modelData.widgetId)
-                            Loader {
-                                Layout.fillWidth: root.vertical
-                                Layout.fillHeight: !root.vertical
-                                active: true
-                                source: root.getWidgetUrl(modelData.widgetId)
-                                onLoaded: root.injectWidgetEntry(this, modelData)
-                            }
+                            bgColor: root.getMaterialPillColor(modelData)
+                            onEditRequested: (anchor, uid, isGrp) => root.openLiveEditor(anchor, uid, isGrp)
                         }
                     }
                 }
             }
+        }
+    }
+
+    Loader {
+        id: liveEditorLoader
+        active: false
+        sourceComponent: BarLiveEditorWindow {
+            anchorItem: root.liveEditorAnchor
+            barAxes: root.axes
+            targetUid: root.liveEditorUid
+            editGroup: root.liveEditorIsGroup
+            onDismissed: root.closeLiveEditor()
         }
     }
 

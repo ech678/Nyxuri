@@ -22,13 +22,13 @@ ColumnLayout {
         first: true
         text: I18n.tr("Hide when idle")
         checked: root.page.value("hideWhenIdle")
-        onToggled: checked => root.page.set("hideWhenIdle", checked || undefined)
+        onToggled: checked => root.page.set("hideWhenIdle", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Mirror spectrum")
         checked: root.page.value("spectrumMirrored")
-        onToggled: checked => root.page.set("spectrumMirrored", checked || undefined)
+        onToggled: checked => root.page.set("spectrumMirrored", checked)
     }
 
     PreferenceSlider {
@@ -38,7 +38,7 @@ ColumnLayout {
         from: 8
         to: 36
         stepSize: 2
-        onMoved: value => root.page.set("barCount", Math.round(value) === 20 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("barCount", Math.round(value))
     }
 
     PreferenceSlider {
@@ -48,7 +48,7 @@ ColumnLayout {
         from: 2
         to: 8
         stepSize: 1
-        onMoved: value => root.page.set("dotSize", Math.round(value) === 3 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("dotSize", Math.round(value))
     }
 
     PreferenceSlider {
@@ -59,6 +59,6 @@ ColumnLayout {
         from: 1
         to: 8
         stepSize: 1
-        onMoved: value => root.page.set("dotSpacing", Math.round(value) === 3 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("dotSpacing", Math.round(value))
     }
 }

@@ -201,35 +201,30 @@ class EngineTest(unittest.TestCase):
 
 
 class GroupProtocolTest(unittest.TestCase):
-    """BarGroup: collapse + measurement + relocation; Media flexibility."""
+    """BarCapsule: collapse + measurement + relocation; Media flexibility."""
 
     @classmethod
     def setUpClass(cls):
-        cls.group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
+        cls.group = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
         cls.media = read(os.path.join(BAR_DIR, "Media.qml"))
         cls.host = read(os.path.join(BAR_DIR, "LaneOverflowHost.qml"))
 
     def test_overflow_collapse_folds_into_has_content(self):
         self.assertIn("property bool inOverflow: false", self.group)
-        self.assertIn("root.inOverflow ? false :", self.group)
+        self.assertIn("!root.inOverflow &&", self.group)
 
     def test_measurement_protocol(self):
         self.assertIn("readonly property real overflowEntrySize:", self.group)
         self.assertIn("readonly property real overflowEntryMin:", self.group)
-        self.assertIn('"naturalPrimarySize" in widget ? widget.naturalPrimarySize', self.group)
-        self.assertIn('return Math.min(widget.minimumPrimarySize + root.padding * 2, root.overflowEntrySize);', self.group)
+        self.assertIn('"naturalPrimarySize" in root.singleItem', self.group)
+        self.assertIn('return Math.min(root.singleItem.minimumPrimarySize + root.basePadding * 2, root.overflowEntrySize);', self.group)
 
     def test_relocation_api(self):
-        self.assertIn("function setWidgetHost(host: Item): void", self.group)
-        self.assertIn("function restoreWidget(): void", self.group)
+        self.assertIn("function setWidgetHost(host)", self.group)
+        self.assertIn("function restoreWidget()", self.group)
         self.assertIn("function setOverflowAllotment(size: real): void", self.group)
-        self.assertIn("loader.parent = host;", self.group)
-        # The loader reference is captured ONCE at completion: a bound
-        # children-lookup dies mid-relocation (nulls the moment the loader
-        # leaves the layout, so restore would no-op and the loader would be
-        # destroyed with the popup window — probe-caught).
-        self.assertIn("property Item widgetLoader: null", self.group)
-        self.assertIn("root.widgetLoader = gridLayout.children[0];", self.group)
+        self.assertIn("root.widgetLoader.parent = host;", self.group)
+        self.assertIn("readonly property Item widgetLoader: root.isGroup ? groupHost : singleLoader", self.group)
 
     def test_media_flexible_protocol(self):
         self.assertIn("property real allottedPrimarySize: -1", self.media)
@@ -253,7 +248,7 @@ class HoverPopoutsTest(unittest.TestCase):
     """The axis absorbs the retired clickToShow hardcode."""
 
     CONSUMERS = (
-        "ClockWidget.qml", "Resources.qml", "BatteryIndicator.qml",
+        "ClockWidget.qml", "BatteryIndicator.qml",
         "NetworkSpeed.qml", "WeatherBar.qml", "Media.qml",
     )
 
@@ -276,7 +271,7 @@ class HoverPopoutsTest(unittest.TestCase):
             self.assertIn("property var widgetBar: null", source, name)
             self.assertIn("readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes", source, name)
             self.assertIn("!root.barAxes.hoverPopouts", source, name)
-        self.assertIn("hoverEnabled: root.barAxes.hoverPopouts", read(os.path.join(BAR_DIR, "Media.qml")))
+        self.assertIn("hoverPopouts", read(os.path.join(BAR_DIR, "BarBehaviorSection.qml")))
 
     def test_styled_popup_pinned_open_and_axis_delay(self):
         popup = read(os.path.join(BAR_DIR, "StyledPopup.qml"))
@@ -342,24 +337,17 @@ class SettingsPageTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.appearance = read(os.path.join(BAR_DIR, "BarAppearanceSection.qml"))
+        cls.behavior = read(os.path.join(BAR_DIR, "BarBehaviorSection.qml"))
         cls.widget_page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
 
     def test_behavior_group_rows(self):
-        behavior_idx = self.appearance.index('text: I18n.tr("Behavior")')
-        section = self.appearance[behavior_idx:]
         for text in (
             "setBarAutoHideDelay", "setBarAutoHideStrict", "setBarHideOnFullscreen",
             "setBarClickThrough", "setBarHoverPopouts", "setBarHoverPopoutDelay",
         ):
-            self.assertIn(text, section)
-        # D4h: the toggle became the three-state segmented control (the
-        # single home for the autohide storage keys); the plain "Autohide"
-        # toggle row no longer exists anywhere in the section.
-        self.assertIn("setBarAutoHideMode", section)
-        self.assertIn("autoHideModePicker", self.appearance)
-        self.assertNotIn('text: I18n.tr("Autohide")', section)
-        self.assertNotIn("setBarAutoHideMode", self.appearance[:behavior_idx])
+            self.assertIn(text, self.behavior)
+        self.assertIn("setBarAutoHideMode", self.behavior)
+        self.assertIn("autoHideModePicker", self.behavior)
 
     def test_widget_editor_overflow_group(self):
         self.assertIn('["spacer", "separator", "island"].indexOf(root.widgetId) === -1', self.widget_page)

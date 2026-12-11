@@ -33,6 +33,14 @@ icon = "dock_to_bottom"
 aliases = ["general.bar.section.position", "bar.section.position"]
 
 [[settings]]
+id = "bar.appearance.capsules"
+route = "bar"
+title = "Widget capsules"
+context = "GeneralBarPage"
+icon = "rounded_corner"
+aliases = ["capsule", "tint", "pill", "fused", "flat"]
+
+[[settings]]
 id = "bar.modules.components"
 route = "bar"
 title = "Components"
@@ -56,6 +64,14 @@ title = "Autohide"
 context = "GeneralBarPage"
 icon = "visibility_off"
 aliases = ["general.bar.section.autohide", "bar.section.autohide"]
+
+[[settings]]
+id = "bar.behavior.screens"
+route = "bar"
+title = "Displays"
+context = "GeneralBarPage"
+icon = "monitor"
+aliases = ["screen", "monitor", "multi-monitor"]
 
 # ── Island (B1: merged from the retired island unit; one plugin, one bar) ────
 # The island is a bar layout part, so its settings live INSIDE the Bar tab:

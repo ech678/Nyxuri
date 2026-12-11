@@ -75,7 +75,7 @@ class BarRuntimeProbeTest(unittest.TestCase):
             self.assertIsInstance(keyboard.get("num"), bool)
         self.assertEqual(len(report["styles"]), 6)
         self.assertEqual([entry["preset"] for entry in report["styles"]],
-                         ["hug", "floating", "islands", "material", "materialHug", "panel"])
+                         ["standard:fused", "floating:fused", "standard:fused", "floating:fused", "standard:fused", "standard:fused"])
         for entry in report["styles"]:
             with self.subTest(preset=entry["preset"]):
                 self.assertTrue(entry["ready"])
@@ -96,7 +96,7 @@ class BarRuntimeProbeTest(unittest.TestCase):
 
         self.assertTrue(report["borderless"]["ok"], report["borderless"])
         self.assertEqual(report["borderless"]["modes"],
-                         ["fused", "separate", "flat"])
+                         ["fused", "capsule", "flat"])
 
         self.assertTrue(report["mediaHidden"]["ok"], report["mediaHidden"])
         cases = report["mediaHidden"]["cases"]
@@ -125,15 +125,13 @@ class BarRuntimeProbeTest(unittest.TestCase):
         self.assertTrue(tray["persisted"], "the pin choice was not written to config.toml")
         self.assertEqual(tray["reset"]["unpinnedCount"], 0)
 
-        # B9.2 status cluster: fixed 26px slots, tooltips on every visible
-        # status, and two injected peripherals (one critical).
-        icons = report["systemIcons"]
-        self.assertTrue(icons["ok"], icons)
-        self.assertGreaterEqual(icons["slotCount"], 5)
-        self.assertLessEqual(abs(icons["groupWidth"] - icons["expectedGroupWidth"]), 0.5)
-        self.assertIn("mouse", icons["fakeIcons"])
-        self.assertIn("headphones", icons["fakeIcons"])
-        self.assertEqual(icons["fakeCritical"], 1)
+        v8 = report["v8Decoupled"]
+        self.assertTrue(v8["ok"], v8)
+        self.assertTrue(v8["sceneClean"], v8)
+        self.assertTrue(v8["groupOk"], v8)
+        self.assertTrue(v8["ungroupedOk"], v8)
+        self.assertTrue(v8["clockAfterToggleOff"], v8)
+        self.assertTrue(v8["scrollWrapFalse"], v8)
 
         # D4a bar customization engine: entry objects drive instantiation
         # (disabled collapses, overrides inject, duplicates coexist), the
@@ -220,7 +218,7 @@ class BarRuntimeProbeTest(unittest.TestCase):
         d4f = report["d4f"]
         self.assertTrue(d4f["ok"], d4f)
         self.assertTrue(d4f["style"]["v7Migrated"], d4f["style"])
-        self.assertEqual(d4f["style"]["presetCount"], 6)
+        self.assertTrue(d4f["style"]["islandsAxes"], d4f["style"])
         self.assertTrue(d4f["style"]["d8BonusesRetired"], d4f["style"])
         self.assertTrue(d4f["style"]["radiusVocabulary"], d4f["style"])
 

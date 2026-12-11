@@ -22,19 +22,19 @@ ColumnLayout {
         first: true
         text: I18n.tr("Show Caps Lock")
         checked: root.page.value("showCapsLock")
-        onToggled: checked => root.page.set("showCapsLock", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("showCapsLock", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Show Num Lock")
         checked: root.page.value("showNumLock")
-        onToggled: checked => root.page.set("showNumLock", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("showNumLock", checked)
     }
 
     PreferenceToggle {
         last: true
         text: I18n.tr("Hide when inactive")
         checked: root.page.value("hideWhenInactive")
-        onToggled: checked => root.page.set("hideWhenInactive", checked || undefined)
+        onToggled: checked => root.page.set("hideWhenInactive", checked)
     }
 }

@@ -77,7 +77,7 @@ Item {
         popup.pinnedOpen = false;
     }
 
-    BarGroup {
+    BarCapsule {
         id: button
         // Explicit geometry, not anchors: the host item is layout-managed
         // (RowLayout/ColumnLayout child), and anchoring inside one is
@@ -86,6 +86,8 @@ Item {
         y: 0
         width: root.width
         height: root.height
+        barAxes: root.barAxes
+        widgetBar: root.widgetBar
         segmentRole: "solo"
         vertical: root.vertical
         widgetName: ""

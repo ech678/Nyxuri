@@ -13,7 +13,7 @@ function breaksRun(entry, state) {
     if (state === false)
         return true;
     const id = entry?.widgetId ?? "";
-    return id === "spacer" || id === "separator";
+    return id === "spacer" || id === "separator" || id === "capsuleGroup";
 }
 
 function resolve(entries, participating) {

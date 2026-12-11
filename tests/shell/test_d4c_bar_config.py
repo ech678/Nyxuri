@@ -105,17 +105,17 @@ class BarDefaultsTest(unittest.TestCase):
         for key, value in checks.items():
             self.assertIn(f"\n    {key}: {value},", body, f"{key} default changed")
 
-    def test_widget_style_vocabulary_includes_flat(self):
+    def test_widget_style_vocabulary_includes_capsule_and_flat(self):
         match = re.search(r"var WIDGET_STYLES = \[(.*?)\];", self.defaults, re.S)
         self.assertIsNotNone(match)
         modes = set(re.findall(r'"([a-z]+)"', match.group(1)))
-        self.assertEqual(modes, {"fused", "separate", "flat"})
+        self.assertEqual(modes, {"capsule", "fused", "flat"})
 
-    def test_baselines_carry_the_end4_values(self):
+    def test_baselines_carry_the_normalized_values(self):
         self.assertIn("return style.vertical ? -4 : -7;", self.defaults)
-        self.assertIn("return style.squareCorners ? 3 : (style.vertical ? -2 : -1);", self.defaults)
+        self.assertIn("if (style.isCapsule)", self.defaults)
         self.assertIn("return style.gapsOut;", self.defaults)
-        self.assertIn("return 5;", self.defaults)
+        self.assertIn("return 6;", self.defaults)
 
     def test_shadow_axes_are_registered_out(self):
         body = js_var_body(self.defaults, "DEFAULTS")
@@ -138,8 +138,8 @@ class MigrationV5Test(unittest.TestCase):
         cls.defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
-    def test_version_is_seven(self):
-        self.assertIn("var CURRENT_VERSION = 7", self.migrations)
+    def test_version_is_eight(self):
+        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
         self.assertIn("changed = migrateBarGlobals(config, seed) || changed;", self.migrations)
         self.assertIn("changed = migrateBarStyleAxes(config, seed) || changed;", self.migrations)
 
@@ -250,15 +250,16 @@ class ConsumptionTest(unittest.TestCase):
     """Lane hosts and BarGroup consume the axes; the fusion is SegmentRoles."""
 
     BAR_SURFACE_FONT_FILES = (
-        "ClockWidget.qml", "Workspaces.qml", "UtilButtons.qml", "Media.qml",
+        "ClockWidget.qml", "Workspaces.qml", "Media.qml",
         "ActiveWindow.qml", "BatteryIndicator.qml", "WeatherBar.qml",
-        "Resources.qml", "SystemIcons.qml", "SysTray.qml", "Divisor.qml",
+        "SysTray.qml", "Divisor.qml", "CpuUsageWidget.qml",
         "LauncherButton.qml", "PowerButton.qml", "DynamicIsland.qml",
     )
     SETTINGS_SURFACE_FILES = (
-        "BarManagerCard.qml", "BarLaneSection.qml", "BarWidgetPickerPopup.qml",
+        "BarManagerCard.qml", "BarSectionGrid.qml", "BarWidgetPickerPopup.qml",
         "QuickSettingsListCard.qml", "BarModulesSection.qml",
-        "BarAppearanceSection.qml", "GeneralBarPage.qml", "BarWidgetPage.qml",
+        "BarAppearanceSection.qml", "BarBehaviorSection.qml",
+        "GeneralBarPage.qml", "BarWidgetPage.qml",
     )
 
     @classmethod
@@ -266,7 +267,7 @@ class ConsumptionTest(unittest.TestCase):
         # D4g: one host file serves both orientations.
         cls.content = read(os.path.join(BAR_DIR, "BarContent.qml"))
         cls.hosts = (cls.content,)
-        cls.group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
+        cls.group = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
 
     def test_lane_geometry_resolves_through_the_store(self):
         # D4e: the host resolves through its OWN entry's axes (per-bar);
@@ -285,7 +286,7 @@ class ConsumptionTest(unittest.TestCase):
     def test_segment_roles_fork_is_verbatim_dux(self):
         roles = read(os.path.join(BAR_DIR, "SegmentRoles.js"))
         self.assertIn("Fork & Trim: dux-shell", roles)
-        self.assertIn('id === "spacer" || id === "separator"', roles)
+        self.assertIn('id === "spacer" || id === "separator" || id === "capsuleGroup"', roles)
         self.assertIn('roles[run[0]] = "first"', roles)
 
     def test_bargroup_consumes_segment_role_not_indices(self):
@@ -310,13 +311,13 @@ class ConsumptionTest(unittest.TestCase):
         self.assertIn("root.shellRadius", self.content)
 
     def test_flat_mode_capsule_chrome(self):
-        self.assertIn("readonly property bool isFlat: root.styleContext.capsuleFlat", self.group)
-        self.assertIn("if (root.isFlat)", self.group)
+        self.assertIn("root.styleContext.capsuleFlat", self.group)
+        self.assertIn("root.showsBackground", self.group)
 
     def test_widget_layer_axes_reach_the_capsule(self):
         # D4e: the capsule resolves through the injected per-bar axes.
-        self.assertIn("property var barAxes: PersonalizationConfig.activeBarConfig().axes", self.group)
-        self.assertIn("PersonalizationConfig.resolvedBarWidgetColor(root.baseBackgroundColor, root.barAxes, root.style.opacity)", self.group)
+        self.assertIn("property var barAxes: PersonalizationConfig.barAxes", self.group)
+        self.assertIn("root.resolvedDefaultFill", self.group)
         self.assertIn("PersonalizationConfig.resolvedBarWidgetPadding(root.paintMaterialPill, root.barAxes)", self.group)
         self.assertIn("PersonalizationConfig.barWidgetOutlineWidth(", self.group)
         self.assertIn("PersonalizationConfig.barWidgetOutlineColor(", self.group)
@@ -365,6 +366,7 @@ class SettingsPageTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.page = read(os.path.join(BAR_DIR, "BarAppearanceSection.qml"))
+        cls.behavior = read(os.path.join(BAR_DIR, "BarBehaviorSection.qml"))
 
     def test_d4c_rows_exist(self):
         for call in ('PersonalizationConfig.setBarSideMarginPercent(', 'PersonalizationConfig.setBarSpacing(',
@@ -373,10 +375,10 @@ class SettingsPageTest(unittest.TestCase):
                      'PersonalizationConfig.setBarRadius(', 'PersonalizationConfig.setBarSurfaceColor(',
                      'PersonalizationConfig.setBarSurfaceTransparency(', 'PersonalizationConfig.setBarBorderEnabled(',
                      'PersonalizationConfig.setBarWidgetOutlineEnabled(', 'PersonalizationConfig.setBarWidgetTransparency(',
-                     'PersonalizationConfig.setBarScreenList(', 'PersonalizationConfig.setBarBackplate(',
-                     # D4h: the toggle became the three-state mode writer.
-                     'PersonalizationConfig.setBarAutoHideMode('):
+                     'PersonalizationConfig.setBarBackplate('):
             self.assertIn(call, self.page, call)
+        for call in ('PersonalizationConfig.setBarScreenList(', 'PersonalizationConfig.setBarAutoHideMode('):
+            self.assertIn(call, self.behavior, call)
 
     def test_sentinel_rows_render_auto(self):
         self.assertIn('I18n.tr("Auto")', self.page)

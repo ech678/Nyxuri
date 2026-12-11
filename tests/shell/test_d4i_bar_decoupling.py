@@ -46,7 +46,6 @@ class BarCanvasDefaultsTest(unittest.TestCase):
     def setUpClass(cls):
         cls.bar_defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
         cls.density = read(os.path.join(SERVICES_DIR, "DensityPresets.js"))
-        cls.presets = read(os.path.join(SERVICES_DIR, "BarStylePresets.js"))
         cls.config = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_baseline_visual_defaults_preserved(self):
@@ -65,7 +64,7 @@ class BarCanvasDefaultsTest(unittest.TestCase):
         self.assertIn("CLICK_ACTIONS", self.bar_defaults)
         self.assertIn('"content"', self.bar_defaults)
         for token in (
-            'shellMode: "auto"',
+            'shellMode: "floating"',
             "frameThickness: 8",
             "frameRadius: 12",
             "outerCorners: true",
@@ -82,12 +81,9 @@ class BarCanvasDefaultsTest(unittest.TestCase):
         ):
             self.assertIn(token, self.bar_defaults)
 
-    def test_density_mini_tier_and_extended_presets(self):
+    def test_density_mini_tier_and_clean_no_preset_bloat(self):
         self.assertIn('"mini"', self.density)
-        self.assertIn("EXTENDED_ORDER", self.presets)
-        self.assertIn("ALL_ORDER", self.presets)
-        for pid in ("nyxuri", "noctaliaSimple", "noctaliaFloating", "noctaliaFramed", "noctaliaMinimal"):
-            self.assertIn(pid + ":", self.presets)
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "BarStylePresets.js")))
 
     def test_personalization_widens_ranges_and_exposes_setters(self):
         for fn in (
@@ -120,8 +116,9 @@ class SingleTreeAndFrameOverlayTest(unittest.TestCase):
         cls.content = read(os.path.join(BAR_DIR, "BarContent.qml"))
         cls.frame = read(os.path.join(BAR_DIR, "BarFrameOverlay.qml"))
         cls.corners = read(os.path.join(BAR_DIR, "ShapeCornerHelper.js"))
-        cls.group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
-        cls.group_popup = read(os.path.join(BAR_DIR, "BarGroupStylePopup.qml"))
+        cls.capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
+        cls.group_editor = read(os.path.join(BAR_DIR, "BarCapsuleGroupEditor.qml"))
+        cls.live_editor = read(os.path.join(BAR_DIR, "BarLiveEditorWindow.qml"))
         cls.widget_page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
         cls.general = read(os.path.join(BAR_DIR, "GeneralBarPage.qml"))
         cls.preview = read(os.path.join(BAR_DIR, "BarLivePreview.qml"))
@@ -155,11 +152,11 @@ class SingleTreeAndFrameOverlayTest(unittest.TestCase):
         self.assertIn("noctalia-legacy-v4", self.frame)
         self.assertIn("getFlattenedRadius", self.corners)
 
-    def test_bargroup_unlocks_tint_and_color_overrides(self):
-        self.assertIn('styleEditable: root.widgetName !== ""', self.group)
-        self.assertIn("textColor", self.group)
-        self.assertIn("iconColor", self.group)
-        self.assertIn("textColor", self.group_popup)
+    def test_barcapsule_unlocks_tint_and_color_overrides(self):
+        self.assertIn("textColor", self.capsule)
+        self.assertIn("iconColor", self.capsule)
+        self.assertIn("BarCapsuleGroupEditor", self.live_editor)
+        self.assertIn("BarWidgetPage", self.live_editor)
         self.assertIn("Text color", self.widget_page)
         self.assertIn("Icon color", self.widget_page)
 
@@ -178,26 +175,28 @@ class HoverPillAndWidgetOptionsTest(unittest.TestCase):
         cls.battery = read(os.path.join(BAR_DIR, "BatteryIndicator.qml"))
         cls.clock = read(os.path.join(BAR_DIR, "ClockWidget.qml"))
         cls.visualizer = read(os.path.join(BAR_DIR, "Visualizer.qml"))
-        cls.sys_icons = read(os.path.join(BAR_DIR, "SystemIcons.qml"))
+        cls.sysmon = read(os.path.join(BAR_DIR, "options", "SysmonMetricOptions.qml"))
 
     def test_hover_pill_dual_orientation_and_license(self):
-        self.assertIn("SPDX-License-Identifier: MIT", self.hover_pill)
-        self.assertIn("noctalia-legacy-v4", self.hover_pill)
         self.assertIn("property bool vertical", self.hover_pill)
         self.assertIn("property string displayMode", self.hover_pill)
+        self.assertIn("circularWhenCompact", self.hover_pill)
+        self.assertIn("capsuleHeight", self.hover_pill)
 
-    def test_previously_empty_widgets_have_options_pages(self):
+    def test_previously_empty_and_new_widgets_have_options_pages(self):
         self.assertIn('visualizer: "VisualizerOptions.qml"', self.catalog)
-        self.assertIn('systemIcons: "SystemIconsOptions.qml"', self.catalog)
+        self.assertIn('notificationHistory: "NotificationHistoryOptions.qml"', self.catalog)
+        self.assertIn('cpuUsage: "SysmonMetricOptions.qml"', self.catalog)
         self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "VisualizerOptions.qml")))
-        self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "SystemIconsOptions.qml")))
+        self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "NotificationHistoryOptions.qml")))
+        self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "SysmonMetricOptions.qml")))
 
     def test_existing_widgets_wire_new_axes(self):
         self.assertIn("BarHoverPill", self.battery)
-        self.assertIn('displayMode', self.battery)
+        self.assertIn("displayMode", self.battery)
         self.assertIn("usePrimaryColor", self.clock)
         self.assertIn("hideWhenIdle", self.visualizer)
-        self.assertIn("showPeripheralBattery", self.sys_icons)
+        self.assertIn("visualization", self.sysmon)
 
 
 class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
@@ -252,32 +251,32 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
     def test_bar_section_grid_integrated_into_modules_section(self):
         grid = read(os.path.join(BAR_DIR, "BarSectionGrid.qml"))
         modules = read(os.path.join(BAR_DIR, "BarModulesSection.qml"))
-        self.assertIn("noctalia-legacy-v4", grid)
+        self.assertIn("capsuleGroups", grid)
         self.assertIn("columns: 3", grid)
-        self.assertIn("explodeBundledBarEntries", grid)
-        self.assertIn("BarWidgetPage", grid)
+        self.assertIn("ungroupBarCapsuleGroup", grid)
+        self.assertIn("ejectFromBarCapsuleGroup", grid)
+        self.assertIn("groupEntryWithAdjacent", grid)
         self.assertIn("BarSectionGrid", modules)
         self.assertIn("dropTargetAt", modules)
 
-    def test_per_widget_visual_freedom_and_no_preset_bloat(self):
+    def test_per_widget_visual_freedom_and_capsule_decoupling(self):
         scale = read(os.path.join(BAR_DIR, "BarScale.qml"))
-        group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
+        capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
         appearance = read(os.path.join(BAR_DIR, "BarAppearanceSection.qml"))
         page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
-        popup = read(os.path.join(BAR_DIR, "BarGroupStylePopup.qml"))
+        group_editor = read(os.path.join(BAR_DIR, "BarCapsuleGroupEditor.qml"))
         pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
         self.assertIn("function fontFor(widgetBar, widgetEntry)", scale)
         self.assertIn("function iconFor(widgetBar, widgetEntry)", scale)
-        self.assertIn('readonly property bool styleEditable: root.widgetName !== ""', group)
-        self.assertIn("root.style.verticalInset", group)
-        self.assertNotIn('previewMode: "barStyle"', appearance)
-        self.assertIn("applyBarNoctaliaMode", appearance)
+        self.assertIn("root.verticalInset", capsule)
+        self.assertIn("verticalInset", page)
         self.assertIn("fontScale", page)
         self.assertIn("iconScale", page)
-        self.assertIn("verticalInset", page)
-        self.assertIn("fontScale", popup)
-        self.assertIn("iconScale", popup)
-        self.assertIn("function explodeBundledBarEntries()", pc)
+        self.assertIn("accordion", group_editor)
+        self.assertNotIn("applyBarNoctaliaMode", appearance)
+        self.assertNotIn("BarStylePresets", pc)
+        self.assertIn("function createBarCapsuleGroup(", pc)
+        self.assertIn("function ungroupBarCapsuleGroup(", pc)
 
 
 if __name__ == "__main__":

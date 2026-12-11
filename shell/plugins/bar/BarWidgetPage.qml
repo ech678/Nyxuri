@@ -20,15 +20,18 @@ Item {
 
     signal backRequested
     signal routeRequested(string section)
+    signal groupEditRequested(string groupUid)
 
     function openRoute(section) {
         root.routeRequested(section);
     }
 
+    property bool embeddedHeader: true
     // Session identity of the edited entry (chip gear → GeneralBarPage).
     property string widgetUid: ""
 
     readonly property var entry: PersonalizationConfig.barEntryByUid(root.widgetUid)
+    readonly property string parentGroupUid: PersonalizationConfig.barEntryParentGroupUid(root.widgetUid)
     readonly property string widgetId: root.entry ? root.entry.widgetId : ""
     readonly property bool entryAlive: root.entry !== null
     // D4g batch two: the editor edits the selected bar; on a rail, widgets
@@ -60,11 +63,12 @@ Item {
 
     readonly property string zoneLabel: {
         const uid = root.widgetUid;
-        if (PersonalizationConfig.barLayoutEntriesLeft.some(entry => entry.uid === uid))
+        const matchZone = entries => entries.some(entry => entry.uid === uid || (entry.widgetId === "capsuleGroup" && Array.isArray(entry.members) && entry.members.some(m => m.uid === uid)));
+        if (matchZone(PersonalizationConfig.barLayoutEntriesLeft))
             return I18n.tr("Left");
-        if (PersonalizationConfig.barLayoutEntriesMiddle.some(entry => entry.uid === uid))
+        if (matchZone(PersonalizationConfig.barLayoutEntriesMiddle))
             return I18n.tr("Center");
-        if (PersonalizationConfig.barLayoutEntriesRight.some(entry => entry.uid === uid))
+        if (matchZone(PersonalizationConfig.barLayoutEntriesRight))
             return I18n.tr("Right");
         return "";
     }
@@ -76,10 +80,26 @@ Item {
             root.backRequested();
     }
 
+    implicitHeight: root.embeddedHeader ? 0 : embeddedHost.implicitHeight
+
+    Item {
+        id: embeddedHost
+        visible: !root.embeddedHeader
+        width: parent.width
+        implicitHeight: visible ? embeddedColumn.implicitHeight : 0
+
+        ColumnLayout {
+            id: embeddedColumn
+            width: parent.width
+            spacing: NexusStyle.padding.extraSmall / 2
+        }
+    }
+
     NexusPageBase {
         id: pageBase
 
         anchors.fill: parent
+        visible: root.embeddedHeader
         isSubPage: true
         title: widgetCatalog.displayName(widgetCatalog.byId(root.widgetId))
         onBackRequested: root.backRequested()
@@ -93,10 +113,40 @@ Item {
             ColumnLayout {
                 id: contentColumn
 
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                width: pageBase.cappedWidth
+                parent: root.embeddedHeader ? content : embeddedColumn
+                x: root.embeddedHeader ? Math.round((content.width - width) / 2) : 0
+                y: 0
+                width: root.embeddedHeader ? pageBase.cappedWidth : embeddedColumn.width
                 spacing: NexusStyle.padding.extraSmall / 2
+
+                PreferenceGroup {
+                    visible: root.entryAlive && root.widgetId !== "island"
+                    Layout.bottomMargin: NexusStyle.padding.small
+
+                    PreferenceAction {
+                        visible: root.parentGroupUid !== ""
+                        icon: "workspaces"
+                        text: I18n.tr("Edit parent capsule group")
+                        subtext: I18n.tr("Adjust shared capsule colors, spacing, accordion, or ungroup")
+                        onClicked: root.groupEditRequested(root.parentGroupUid)
+                    }
+
+                    PreferenceAction {
+                        visible: root.parentGroupUid !== ""
+                        icon: "open_in_full"
+                        text: I18n.tr("Move out of capsule group")
+                        subtext: I18n.tr("Place back as a standalone capsule keeping your overrides")
+                        onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(root.widgetUid)
+                    }
+
+                    PreferenceAction {
+                        visible: root.parentGroupUid === ""
+                        icon: "merge_type"
+                        text: I18n.tr("Group with adjacent widget")
+                        subtext: I18n.tr("Share one capsule container with a neighboring widget")
+                        onClicked: PersonalizationConfig.groupEntryWithAdjacent(root.widgetUid)
+                    }
+                }
 
                 PreferenceHeader {
                     first: true

@@ -1,18 +1,12 @@
-// Fork & Trim: noctalia-legacy-v4 Modules/Bar/Extras/BarPill.qml
-// + BarPillHorizontal.qml + BarPillVertical.qml
-// SPDX-License-Identifier: MIT
-//
-// Unified dual-orientation expandable capsule pill for atomic bar widgets:
-// renders a compact icon pill in collapsed state (`displayMode: "onhover"` or
-// `"alwaysHide"`), smoothly revealing text + suffix on hover or `forceOpen`
-// (`displayMode: "always"`). Uses explicit geometry rather than conditional
-// anchors so vertical/horizontal axis swaps remain warning-free.
-
+pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
-import qs.services
 import qs.ui
+import qs.services
 
+// Pure expandable content host (icon slot + smoothly clipped text region).
+// Outer capsule fill, border, 1:1 circular geometry, and StateLayer hover live
+// exclusively in BarCapsule — never paint a second competing capsuleBg here.
 Item {
     id: root
 
@@ -26,7 +20,6 @@ Item {
     property string suffix: ""
     property string tooltipText: ""
 
-    // "always" | "onhover" | "alwaysHide"
     property string displayMode: "onhover"
     property bool autoHide: false
     property bool oppositeDirection: false
@@ -34,20 +27,14 @@ Item {
     property bool rotateText: false
     property bool hovered: false
 
+    // Legacy background props accepted silently so existing callers compile cleanly.
     property color pillColor: "transparent"
+    property color hoverColor: "transparent"
     property color iconColor: Appearance.colors.colOnLayer1
     property color textColor: Appearance.colors.colOnLayer1
-    property color hoverColor: Appearance.colors.colLayer1Hover
 
-    property real customRadius: {
-        const r = root.widgetEntry && root.widgetEntry.overrides ? root.widgetEntry.overrides.radius : undefined;
-        if (r !== undefined && Number(r) >= 0)
-            return Number(r);
-        if ((root.barAxes.capsuleRadius === "px" || root.barAxes.widgetStyle === "separate") && (root.barAxes.widgetRadius ?? -1) >= 0)
-            return Number(root.barAxes.widgetRadius);
-        return -1;
-    }
-    property real capsuleHeight: Math.max(20, PersonalizationConfig.resolvedBarHeight(root.barAxes) - ((root.widgetEntry?.overrides?.verticalInset ?? root.barAxes.capsuleVerticalInset ?? 4) * 2))
+    property real customRadius: -1
+    property real capsuleHeight: Math.max(18, PersonalizationConfig.resolvedBarHeight(root.barAxes) - ((root.widgetEntry?.overrides?.verticalInset ?? root.barAxes.capsuleVerticalInset ?? 4) * 2))
     property real iconSize: 16 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
     property real fontPixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
     property string fontFamily: Appearance.font.main
@@ -60,156 +47,133 @@ Item {
 
     property bool showPill: false
     readonly property bool revealed: root.hasText && !root.forceClose && (root.forceOpen || root.showPill)
+    readonly property bool circularWhenCompact: !root.revealed && root.hasIcon
 
-    signal shown
-    signal hidden
-    signal clicked(int button)
-    signal wheeled(int delta)
+    default property alias badgeOverlay: iconOverlaySlot.data
 
-    function show(): void {
-        if (!root.showPill && root.hasText) {
-            root.showPill = true;
-            root.shown();
-        }
-        hideTimer.stop();
-    }
-
-    function hide(): void {
-        if (root.forceOpen)
-            return;
-        if (root.showPill) {
-            root.showPill = false;
-            root.hidden();
-        }
-        hideTimer.stop();
-    }
-
-    function showDelayed(): void {
-        root.show();
-        if (root.autoHide && !root.forceOpen)
-            hideTimer.restart();
-    }
-
-    readonly property real padH: NexusStyle.padding.small
-    readonly property real padV: NexusStyle.padding.extraSmall
-    readonly property real iconExtent: root.hasIcon ? root.capsuleHeight : 0
-    readonly property real textBlockW: root.hasText ? Math.ceil(labelText.implicitWidth + root.padH * 2) : 0
-    readonly property real textBlockH: root.hasText ? Math.ceil(labelText.implicitHeight + root.padV * 2) : 0
-
-    // Horizontal vs vertical revealed pill extents
-    readonly property real horizTextTargetW: root.collapseToIcon ? 0 : (root.revealed ? Math.max(1, root.textBlockW) : 0)
-    readonly property real vertTextTargetW: root.collapseToIcon ? root.capsuleHeight : (root.revealed ? (root.rotateText ? root.capsuleHeight : Math.max(root.capsuleHeight, root.textBlockW)) : 0)
-    readonly property real vertTextTargetH: root.collapseToIcon ? 0 : (root.revealed ? (root.rotateText ? Math.max(1, labelText.implicitWidth + root.padH * 2) : Math.max(1, root.textBlockH)) : 0)
-
-    property real animHorizTextW: root.horizTextTargetW
-    property real animVertTextH: root.vertTextTargetH
+    readonly property real innerGap: (root.hasIcon && root.revealed) ? 4 : 0
+    readonly property real textTargetW: root.collapseToIcon ? 0 : (root.revealed ? Math.max(1, Math.ceil(labelText.implicitWidth)) : 0)
+    readonly property real textTargetH: root.collapseToIcon ? 0 : (root.revealed ? (root.rotateText ? Math.max(1, Math.ceil(labelText.implicitWidth)) : Math.max(1, Math.ceil(labelText.implicitHeight))) : 0)
+    property real animHorizTextW: root.textTargetW
+    property real animVertTextH: root.textTargetH
 
     Behavior on animHorizTextW {
         NumberAnimation {
-            duration: 200
-            easing.type: Easing.OutCubic
+            duration: Appearance.animation.elementMoveFast.duration
+            easing.type: Appearance.animation.elementMoveFast.type
+            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
         }
     }
+
     Behavior on animVertTextH {
         NumberAnimation {
-            duration: 200
-            easing.type: Easing.OutCubic
+            duration: Appearance.animation.elementMoveFast.duration
+            easing.type: Appearance.animation.elementMoveFast.type
+            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
         }
     }
 
+    readonly property real iconW: root.hasIcon ? Math.ceil(Math.max(root.iconSize, iconSymbol.implicitWidth)) : 0
+    readonly property real iconH: root.hasIcon ? Math.ceil(Math.max(root.iconSize, iconSymbol.implicitHeight)) : 0
     readonly property bool iconAtStart: (root.iconPosition === "left" || root.iconPosition === "right") ? (root.iconPosition === "left") : !root.oppositeDirection
 
-    implicitWidth: root.vertical ? Math.max(root.capsuleHeight, root.revealed && !root.rotateText ? Math.min(root.capsuleHeight + 16, root.textBlockW) : root.capsuleHeight) : Math.max(root.hasIcon ? root.capsuleHeight : 0, (root.hasIcon ? (root.capsuleHeight + Math.max(0, root.animHorizTextW - 4)) : root.animHorizTextW))
-    implicitHeight: root.vertical ? (root.hasIcon ? (root.capsuleHeight + Math.max(0, root.animVertTextH - 4)) : root.animVertTextH) : root.capsuleHeight
+    onAutoHideChanged: {
+        if (root.autoHide && root.revealed)
+            hideTimer.restart();
+        else
+            hideTimer.stop();
+    }
+    onTextChanged: {
+        if (root.autoHide && root.hasText) {
+            root.showPill = true;
+            hideTimer.restart();
+        }
+    }
+    onHoveredChanged: {
+        if (root.displayMode === "onhover")
+            root.showPill = root.hovered;
+        if (root.hovered)
+            hideTimer.stop();
+        else if (root.autoHide && root.revealed)
+            hideTimer.restart();
+    }
+
+    implicitWidth: {
+        if (root.vertical)
+            return Math.max(root.iconW, root.revealed && !root.rotateText ? Math.min(root.capsuleHeight + 12, Math.ceil(labelText.implicitWidth)) : root.iconW);
+        if (!root.hasIcon)
+            return Math.max(0, root.animHorizTextW);
+        return root.iconW + (root.animHorizTextW > 0 ? (root.innerGap + root.animHorizTextW) : 0);
+    }
+
+    implicitHeight: {
+        if (!root.vertical)
+            return Math.max(root.iconH, root.hasText && root.revealed ? Math.ceil(labelText.implicitHeight) : 0);
+        if (!root.hasIcon)
+            return Math.max(0, root.animVertTextH);
+        return root.iconH + (root.animVertTextH > 0 ? (root.innerGap + root.animVertTextH) : 0);
+    }
 
     Timer {
         id: hideTimer
-        interval: 2200
-        repeat: false
+        interval: 2500
         onTriggered: {
-            if (!root.hovered && !root.forceOpen)
-                root.hide();
-        }
-    }
-
-    Rectangle {
-        id: capsuleBg
-        x: 0
-        y: 0
-        width: root.implicitWidth
-        height: root.implicitHeight
-        radius: root.customRadius >= 0 ? root.customRadius : (root.capsuleHeight / 2)
-        color: root.hovered ? root.hoverColor : root.pillColor
-    }
-
-    // Text label item positioned to complement the icon circle
-    Item {
-        id: textClip
-        clip: true
-        x: root.vertical ? 0 : (root.hasIcon ? (root.iconAtStart ? (root.capsuleHeight - 4) : 0) : 0)
-        y: root.vertical ? (root.hasIcon ? (root.iconAtStart ? (root.capsuleHeight - 4) : 0) : 0) : 0
-        width: root.vertical ? root.implicitWidth : Math.max(0, root.animHorizTextW)
-        height: root.vertical ? Math.max(0, root.animVertTextH) : root.capsuleHeight
-
-        StyledText {
-            id: labelText
-            x: (parent.width - width) / 2
-            y: (parent.height - height) / 2
-            rotation: root.vertical && root.rotateText ? -90 : 0
-            text: root.text + (root.suffix || "")
-            color: root.textColor
-            font.family: root.fontFamily
-            font.pixelSize: root.fontPixelSize
-            font.features: ({
-                    "tnum": 1
-                })
-            opacity: root.revealed ? 1 : 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 160
-                    easing.type: Easing.OutCubic
-                }
-            }
+            if (!root.hovered && root.displayMode !== "always")
+                root.showPill = false;
         }
     }
 
     Item {
         id: iconHolder
         visible: root.hasIcon
-        x: root.vertical ? (root.implicitWidth - width) / 2 : (root.iconAtStart ? 0 : Math.max(0, root.implicitWidth - width))
-        y: root.vertical ? (root.iconAtStart ? 0 : Math.max(0, root.implicitHeight - height)) : 0
-        width: root.capsuleHeight
-        height: root.capsuleHeight
+        width: root.iconW
+        height: root.iconH
+        x: root.vertical ? Math.round((parent.width - width) / 2) : (root.iconAtStart ? 0 : Math.max(0, parent.width - width))
+        y: root.vertical ? (root.iconAtStart ? 0 : Math.max(0, parent.height - height)) : Math.round((parent.height - height) / 2)
 
         MaterialSymbol {
+            id: iconSymbol
             anchors.centerIn: parent
             text: root.icon
             iconSize: root.iconSize
             color: root.iconColor
         }
+
+        Item {
+            id: iconOverlaySlot
+            anchors.fill: parent
+        }
+    }
+
+    Item {
+        id: textClip
+        clip: true
+        width: root.vertical ? parent.width : Math.max(0, root.animHorizTextW)
+        height: root.vertical ? Math.max(0, root.animVertTextH) : parent.height
+        x: root.vertical ? 0 : (root.iconAtStart ? (root.hasIcon ? iconHolder.width + root.innerGap : 0) : 0)
+        y: root.vertical ? (root.iconAtStart ? (root.hasIcon ? iconHolder.height + root.innerGap : 0) : 0) : 0
+
+        StyledText {
+            id: labelText
+            anchors.centerIn: parent
+            rotation: root.vertical && root.rotateText ? 90 : 0
+            text: root.text + root.suffix
+            font.pixelSize: root.fontPixelSize
+            font.family: root.fontFamily
+            color: root.textColor
+        }
     }
 
     MouseArea {
         anchors.fill: parent
+        acceptedButtons: Qt.NoButton
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        cursorShape: Qt.PointingHandCursor
-        onEntered: {
-            root.hovered = true;
-            if (!root.forceOpen && !root.forceClose && root.hasText)
-                root.show();
-        }
-        onExited: {
-            root.hovered = false;
-            if (!root.forceOpen)
-                root.hide();
-        }
-        onClicked: mouse => root.clicked(mouse.button)
-        onWheel: wheel => root.wheeled(wheel.angleDelta.y)
+        onEntered: root.hovered = true
+        onExited: root.hovered = false
     }
 
     PopupToolTip {
         text: root.tooltipText
-        extraVisibleCondition: root.hovered && root.tooltipText !== ""
+        extraVisibleCondition: root.hovered && root.tooltipText !== "" && (!root.revealed || root.tooltipText !== (root.text + root.suffix))
     }
 }

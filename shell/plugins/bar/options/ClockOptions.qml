@@ -5,73 +5,88 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 
-// Clock entry options (D4b): date line, the per-instance long-date
-// pattern (the old [time].dateFormat key) and the click actions.
 ColumnLayout {
     id: root
 
     property var page: null
 
-    spacing: 0
+    readonly property var clockStyles: [
+        { value: "plain", label: I18n.tr("Plain (single or multiline)") },
+        { value: "accentPill", label: I18n.tr("Accent time pill (end4)") }
+    ]
+
+    spacing: NexusStyle.padding.large
 
     PreferenceHeader {
         first: true
         text: I18n.tr("Clock")
     }
 
-    PreferenceToggle {
-        first: true
-        text: I18n.tr("Show time")
-        checked: root.page.value("showTime")
-        onToggled: checked => root.page.set("showTime", checked === true ? undefined : checked)
-    }
+    PreferenceGroup {
+        PreferenceSelect {
+            label: I18n.tr("Clock style")
+            model: root.clockStyles
+            currentValue: String(root.page.value("style") || "plain")
+            onSelected: value => root.page.set("style", String(value))
+        }
 
-    PreferenceInput {
-        label: I18n.tr("Time format")
-        subtext: I18n.tr("Qt time pattern, e.g. hh:mm or hh:mm AP")
-        placeholderText: "hh:mm"
-        value: root.page.value("timeFormat") ?? ""
-        emptyIsValid: true
-        onEditingFinished: value => root.page.set("timeFormat", String(value || "").trim() || undefined)
-    }
+        PreferenceInput {
+            label: I18n.tr("Custom format")
+            subtext: I18n.tr("Overrides date/time toggles (e.g. MM/dd/yy HH:mm or HH:mm\\ndd/MM)")
+            value: String(root.page.value("format") ?? "")
+            placeholderText: "MM/dd/yy HH:mm"
+            onEditingFinished: text => root.page.set("format", String(text ?? "").trim())
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Show date")
-        checked: root.page.value("showDate")
-        onToggled: checked => root.page.set("showDate", checked || undefined)
-    }
+        PreferenceToggle {
+            text: I18n.tr("Show time")
+            visible: String(root.page.value("format") || "") === ""
+            checked: root.page.value("showTime") !== false
+            onToggled: checked => root.page.set("showTime", checked)
+        }
 
-    PreferenceInput {
-        label: I18n.tr("Date format")
-        subtext: I18n.tr("Qt date pattern, e.g. ddd, dd/MM")
-        placeholderText: "dddd, dd/MM"
-        value: root.page.value("dateFormat") ?? ""
-        emptyIsValid: true
-        onEditingFinished: value => root.page.set("dateFormat", String(value || "").trim() || undefined)
-    }
+        PreferenceInput {
+            label: I18n.tr("Time format")
+            subtext: I18n.tr("Qt format string (empty follows system clock format)")
+            visible: String(root.page.value("format") || "") === "" && root.page.value("showTime") !== false
+            value: String(root.page.value("timeFormat") ?? "")
+            placeholderText: "HH:mm"
+            onEditingFinished: text => root.page.set("timeFormat", String(text ?? "").trim())
+        }
 
-    PreferenceInput {
-        label: I18n.tr("Custom font")
-        placeholderText: I18n.tr("Theme default")
-        value: root.page.value("customFont") ?? ""
-        emptyIsValid: true
-        onEditingFinished: value => root.page.set("customFont", String(value || "").trim() || undefined)
-    }
+        PreferenceToggle {
+            text: I18n.tr("Show date")
+            visible: String(root.page.value("format") || "") === ""
+            checked: root.page.value("showDate") !== false
+            onToggled: checked => root.page.set("showDate", checked)
+        }
 
-    PreferenceToggle {
-        last: true
-        text: I18n.tr("Use primary accent color")
-        checked: root.page.value("usePrimaryColor")
-        onToggled: checked => root.page.set("usePrimaryColor", checked || undefined)
-    }
+        PreferenceInput {
+            label: I18n.tr("Date format")
+            subtext: I18n.tr("Qt date pattern (empty uses dddd, dd/MM)")
+            visible: String(root.page.value("format") || "") === "" && root.page.value("showDate") !== false
+            value: String(root.page.value("dateFormat") ?? "")
+            placeholderText: "dddd, dd/MM"
+            onEditingFinished: text => root.page.set("dateFormat", String(text ?? "").trim())
+        }
 
-    PreferenceHeader {
-        text: I18n.tr("Actions")
+        PreferenceInput {
+            label: I18n.tr("Custom font family")
+            subtext: I18n.tr("Empty inherits shell UI font")
+            value: String(root.page.value("customFont") ?? "")
+            placeholderText: Appearance.font.main
+            onEditingFinished: text => root.page.set("customFont", String(text ?? "").trim())
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Use primary color")
+            checked: root.page.value("usePrimaryColor") === true
+            onToggled: checked => root.page.set("usePrimaryColor", checked)
+        }
     }
 
     WidgetClickRows {
-        Layout.fillWidth: true
         page: root.page
-        includeDefault: false
+        actionOptions: root.page.genericClickActions
     }
 }

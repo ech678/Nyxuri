@@ -19,29 +19,31 @@ Item {
     // height is user-configurable (bar.height), so at anything but 40 the
     // icons floated as small chips in a taller bar. Scale off the real bar
     // size and let bar.m3.dockToPanel.* override with an explicit px value.
+    property var widgetEntry: null
     property var widgetBar: null
+    property color contentColor: Appearance.colors.colOnLayer1
+    property bool contentColorOverridden: false
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     readonly property real slotSize: root.vertical
         ? root.barAxes.verticalThickness
         : root.barAxes.barThickness
-    readonly property real cfgIconSize: Config.options?.bar?.m3?.dockToPanel?.iconSize ?? 0
-    readonly property real cfgBtnSize: Config.options?.bar?.m3?.dockToPanel?.buttonSize ?? 0
-    readonly property real naturalIconSize: Math.round(root.slotSize * 0.68)
-    readonly property real naturalButtonSize: Math.round(root.slotSize * 0.86)
-    readonly property real requestedIconSize: root.cfgIconSize > 0
-        ? Math.max(12, root.cfgIconSize)
-        : root.naturalIconSize
-    readonly property real requestedButtonSize: root.cfgBtnSize > 0
-        ? Math.max(18, root.cfgBtnSize)
-        : root.naturalButtonSize
-    property real btnSize: Math.max(root.requestedButtonSize, root.requestedIconSize + 6)
-    property real iconSize: Math.min(root.requestedIconSize, root.btnSize - 6) * BarScale.iconFor(root.widgetBar)
-    property real btnSpacing: Math.max(0, Config.options?.bar?.m3?.dockToPanel?.buttonSpacing ?? 2)
-    property real buttonPadding: Math.max(3, Math.round(root.btnSize * 0.1))
+    readonly property real naturalIconSize: Math.round(root.slotSize * 0.62)
+    readonly property real naturalButtonSize: Math.round(root.slotSize * 0.78)
+    readonly property real requestedIconSize: root.naturalIconSize
+    readonly property real requestedButtonSize: root.naturalButtonSize
+    property real btnSize: Math.max(root.requestedButtonSize, root.requestedIconSize + 4)
+    property real iconSize: Math.min(root.requestedIconSize, root.btnSize - 4) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+    property real btnSpacing: 2
+    property real buttonPadding: Math.max(2, Math.round(root.btnSize * 0.1))
     property bool vertical:    root.barAxes.position === "left" || root.barAxes.position === "right"
-    property bool isMaterial: BarStyle.isTinted(root.barAxes)
-    property var pinnedApps: Config.options?.dock.pinnedApps ?? []
-    readonly property var runningWindows: CompositorDriver.connected ? CompositorDriver.searchWindows("") : []
+    implicitWidth: root.vertical ? Math.max(root.btnSize, flow.implicitWidth) : flow.implicitWidth + 4
+    implicitHeight: root.vertical ? flow.implicitHeight + 4 : Math.max(root.btnSize, flow.implicitHeight)
+
+    Item {
+        id: pill
+        anchors.centerIn: parent
+        implicitWidth: flow.implicitWidth + 4
+        implicitHeight: flow.implicitHeight + 4
 
     function toplevelFor(window) {
         return {
@@ -414,7 +416,7 @@ Item {
                     anchors.centerIn: parent
                     width:  root.vertical ? Math.round(root.btnSize * 0.6) : 1
                     height: root.vertical ? 1 : Math.round(root.btnSize * 0.6)
-                    color: root.isMaterial ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
+                    color: root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.45) : Appearance.colors.colOutlineVariant
                 }
             }
 

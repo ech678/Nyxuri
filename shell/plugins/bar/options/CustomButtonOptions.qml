@@ -54,7 +54,7 @@ ColumnLayout {
         placeholderText: "terminal"
         value: root.page.value("icon") ?? ""
         emptyIsValid: true
-        onEditingFinished: value => root.page.set("icon", String(value || "").trim() || undefined)
+        onEditingFinished: value => root.page.set("icon", String(value || "").trim())
     }
 
     PreferenceInput {
@@ -62,7 +62,7 @@ ColumnLayout {
         placeholderText: I18n.tr("Optional static text")
         value: root.page.value("textCollapse") ?? ""
         emptyIsValid: true
-        onEditingFinished: value => root.page.set("textCollapse", String(value || "").trim() || undefined)
+        onEditingFinished: value => root.page.set("textCollapse", String(value || "").trim())
     }
 
     PreferenceSelect {
@@ -70,7 +70,7 @@ ColumnLayout {
         model: root.hideModes
         currentValue: root.page.value("hideMode")
         inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("hideMode", String(value) === "alwaysExpanded" ? undefined : String(value))
+        onSelected: value => root.page.set("hideMode", String(value))
     }
 
     PreferenceSlider {
@@ -81,7 +81,7 @@ ColumnLayout {
         from: 4
         to: 48
         stepSize: 2
-        onMoved: value => root.page.set("maxTextLength", Math.round(value) === 16 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("maxTextLength", Math.round(value))
     }
 
     PreferenceHeader {
@@ -101,7 +101,7 @@ ColumnLayout {
     PreferenceToggle {
         text: I18n.tr("Parse JSON output")
         checked: root.page.value("parseJson")
-        onToggled: checked => root.page.set("parseJson", checked || undefined)
+        onToggled: checked => root.page.set("parseJson", checked)
     }
 
     PreferenceInput {
@@ -110,7 +110,7 @@ ColumnLayout {
         placeholderText: "text"
         value: root.page.value("textKey") ?? ""
         emptyIsValid: true
-        onEditingFinished: value => root.page.set("textKey", String(value || "").trim() || undefined)
+        onEditingFinished: value => root.page.set("textKey", String(value || "").trim())
     }
 
     PreferenceSlider {
@@ -120,7 +120,7 @@ ColumnLayout {
         from: 1000
         to: 60000
         stepSize: 1000
-        onMoved: value => root.page.set("textIntervalMs", Math.round(value) === 5000 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("textIntervalMs", Math.round(value))
     }
 
     PreferenceInput {

@@ -26,6 +26,7 @@ ANCHOR_IDS = {
         "account.section.language",
         "account.section.bluetooth-devices",
         "account.section.keyboard-shortcuts",
+        "account.section.hot-corners",
         "account.section.personalization",
     ),
     "ThemePage.qml": (
@@ -68,6 +69,11 @@ ANCHOR_IDS = {
     ),
     "BarAppearanceSection.qml": (
         "bar.appearance.position",
+        "bar.appearance.capsules",
+    ),
+    "BarBehaviorSection.qml": (
+        "bar.behavior.autohide",
+        "bar.behavior.screens",
     ),
     "BarModulesSection.qml": (
         "bar.modules.components",
@@ -166,9 +172,9 @@ class TestAccountPageRebuild(unittest.TestCase):
         source = _read("AccountPage.qml")
         for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSelect", "PreferenceAction"):
             self.assertIn(atom, source, f"AccountPage must use the atom: {atom}")
-        # The select rows inject the compositor input-region service.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 2,
-                         "both select rows must register popup input regions")
+        # The select rows + hot-corners select inject the compositor input-region service.
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3,
+                         "account and hot-corner select rows must register popup input regions")
 
     def test_business_owners_unchanged(self):
         source = _read("AccountPage.qml")
@@ -611,10 +617,11 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
                       "the appearance/modules tab switcher must stay a segmented control")
         self.assertIn("BarAppearanceSection {", source)
         self.assertIn("BarModulesSection {", source)
+        self.assertIn("BarBehaviorSection {", source)
         self.assertIn("function showTab(", source)
 
     def test_search_anchor_ids_are_stable(self):
-        for name in ("BarAppearanceSection.qml", "BarModulesSection.qml", "options/TrayOptions.qml"):
+        for name in ("BarAppearanceSection.qml", "BarModulesSection.qml", "BarBehaviorSection.qml", "options/TrayOptions.qml"):
             source = _read(name.rsplit("/", 1)[-1])
             for anchor_id in ANCHOR_IDS[name]:
                 self.assertIn('anchorId: "%s"' % anchor_id, source,
@@ -623,31 +630,32 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
     def test_atom_groups_present(self):
         appearance = _read("BarAppearanceSection.qml")
         modules = _read("BarModulesSection.qml")
+        behavior = _read("BarBehaviorSection.qml")
         manager = _read("BarManagerCard.qml")
         for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceVisualPicker",
                      "PreferenceToggle", "PreferenceSelect", "PreferenceSlider"):
             self.assertIn(atom, appearance, f"BarAppearanceSection must use the atom: {atom}")
-        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceAction", "BarLaneSection"):
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceAction", "BarSectionGrid"):
             self.assertIn(atom, modules, f"BarModulesSection must use the atom: {atom}")
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle", "PreferenceSelect", "PreferenceSlider"):
+            self.assertIn(atom, behavior, f"BarBehaviorSection must use the atom: {atom}")
         for atom in ("PreferenceHeader", "PreferenceGroup", "ConnectedRect"):
             self.assertIn(atom, manager, f"BarManagerCard must use the atom: {atom}")
-        # Selects ride the appearance tab (corner/borderless/groupColor/density/
-        # lengthMode/surfaceColor/borderColor/widgetTextColor/outlineColor/
-        # leftScrollAction/rightScrollAction); the modules tab carries none.
-        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 15,
-                         "the appearance selects must register the popup input region")
+        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 9,
+                         "appearance selects must register the popup input region")
+        self.assertEqual(behavior.count("inputRegionService: PopupInputRegionService"), 5,
+                         "behavior selects must register the popup input region")
         self.assertEqual(modules.count("inputRegionService: PopupInputRegionService"), 0,
                          "the modules selects moved to the per-widget options pages")
 
     def test_drag_fields_and_coordinators_survive(self):
-        lane = _read("BarLaneSection.qml")
+        grid = _read("BarSectionGrid.qml")
         modules = _read("BarModulesSection.qml")
-        self.assertEqual(modules.count("BarLaneSection {"), 3,
-                         "three bar lane sections stay drag-enabled")
+        self.assertIn("BarSectionGrid {", modules)
         self.assertIn("id: listDrag", modules)
         self.assertIn("dragCoordinator: listDrag", modules)
         self.assertIn("function beginDrag(", modules)
-        self.assertIn("drag_indicator", lane)
+        self.assertIn("drag_indicator", grid)
         # The floating drag ghost must live outside the scrolling column.
         wrapper = modules.index("implicitHeight: modulesColumn.implicitHeight")
         self.assertGreater(modules.index("visible: listDrag.active"), wrapper,
@@ -655,16 +663,16 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
 
     def test_business_owners_unchanged(self):
         appearance = _read("BarAppearanceSection.qml")
-        lane = _read("BarLaneSection.qml")
+        grid = _read("BarSectionGrid.qml")
         modules = _read("BarModulesSection.qml")
         qs = _read("QuickSettingsListCard.qml")
         for owner in ("PersonalizationConfig.setBarPosition(", "edgeChoices"):
             self.assertIn(owner, appearance, f"business owner dropped: {owner}")
         for owner in (
             "PersonalizationConfig.removeBarEntry(",
-            "PersonalizationConfig.setBarEntryEnabled(",
+            "PersonalizationConfig.toggleBarEntryEnabled(",
         ):
-            self.assertIn(owner, lane, f"business owner dropped: {owner}")
+            self.assertIn(owner, grid, f"business owner dropped: {owner}")
         for owner in (
             "PersonalizationConfig.toggleQuickSettingsComponent(",
             "PersonalizationConfig.removeQuickSettingsComponent(",
@@ -676,12 +684,12 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
                       "business owner dropped: moveBarEntry")
         self.assertIn("PersonalizationConfig.addBarEntry(", modules,
                       "business owner dropped: addBarEntry")
-        self.assertIn("PersonalizationConfig.barLayoutEntriesLeft", modules)
-        self.assertIn("PersonalizationConfig.barLayoutEntriesMiddle", modules)
-        self.assertIn("PersonalizationConfig.barLayoutEntriesRight", modules)
+        self.assertIn("PersonalizationConfig.barLayoutEntriesLeft", grid)
+        self.assertIn("PersonalizationConfig.barLayoutEntriesMiddle", grid)
+        self.assertIn("PersonalizationConfig.barLayoutEntriesRight", grid)
 
     def test_legacy_chrome_stays_out(self):
-        for name in ("GeneralBarPage.qml", "BarAppearanceSection.qml", "BarModulesSection.qml"):
+        for name in ("GeneralBarPage.qml", "BarAppearanceSection.qml", "BarModulesSection.qml", "BarBehaviorSection.qml"):
             source = _read(name)
             for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow", "StyledSwitch",
                                               "EdgePositionSelector"):

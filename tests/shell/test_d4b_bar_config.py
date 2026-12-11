@@ -64,8 +64,8 @@ def js_object_keys(body: str) -> set[str]:
 
 
 WIDGETS_WITH_ENTRY = (
-    "Workspaces.qml", "ClockWidget.qml", "UtilButtons.qml", "Resources.qml",
-    "Divisor.qml", "SysTray.qml", "BatteryIndicator.qml",
+    "Workspaces.qml", "ClockWidget.qml", "CpuUsageWidget.qml", "MemoryUsageWidget.qml",
+    "NotificationHistoryWidget.qml", "Divisor.qml", "SysTray.qml", "BatteryIndicator.qml",
     "Media.qml", "ActiveWindow.qml", "WeatherBar.qml", "LauncherButton.qml",
     "PowerButton.qml",
 )
@@ -134,21 +134,22 @@ class DefaultsAxesTest(unittest.TestCase):
         self.assertEqual(axes["showAppIcons"], "false")
         self.assertEqual(axes["alwaysShowNumbers"], "true")
         self.assertEqual(axes["indicatorStyle"], '"dot"')
-        self.assertEqual(axes["style"], '"default"')
+        self.assertEqual(axes["style"], '"end4"')
         self.assertEqual(axes["numberStyle"], '"normal"')
         self.assertEqual(axes["shown"], "10")
         self.assertEqual(axes["activeColorMode"], '"theme"')
         self.assertEqual(axes["occupiedColorMode"], '"theme"')
 
-    def test_system_monitor_axes(self):
-        axes = self.axes("systemMonitor")
-        self.assertEqual(axes["cpu"], "true")
-        self.assertEqual(axes["cpuTemp"], "false")
-        self.assertEqual(axes["ram"], "true")
-        self.assertEqual(axes["disk"], "false")
-        self.assertEqual(axes["swap"], "false")
-        self.assertEqual(axes["iconStyle"], '"outline"')
-        self.assertEqual(axes["showValue"], "false")
+    def test_system_monitor_atomic_axes(self):
+        cpu = self.axes("cpuUsage")
+        self.assertEqual(cpu["visualization"], '"value"')
+        self.assertEqual(cpu["showUnit"], "true")
+        self.assertEqual(cpu["showIcon"], "true")
+        mem = self.axes("memoryUsage")
+        self.assertEqual(mem["displayFormat"], '"percent"')
+        self.assertIn("cpuTemp", self.defaults)
+        self.assertIn("diskUsage", self.defaults)
+        self.assertIn("swapUsage", self.defaults)
 
     def test_tray_battery_media_active_window(self):
         tray = self.axes("tray")
@@ -169,11 +170,13 @@ class DefaultsAxesTest(unittest.TestCase):
         self.assertEqual(media["scrollAction"], '"none"')
         self.assertEqual(self.axes("activeWindow")["maxWidth"], "280")
 
-    def test_util_buttons_and_quick_settings_share_one_table(self):
-        self.assertIn("DEFAULTS.quickSettings = DEFAULTS.utilButtons", self.defaults)
+    def test_legacy_bundled_ids_expand_cleanly(self):
+        self.assertIn("LEGACY_BUNDLED_DEFAULTS", self.defaults)
+        self.assertIn("function expandLegacyBundledMembers(", self.defaults)
         files = read(os.path.join(BAR_DIR, "BarWidgetFiles.js"))
-        self.assertIn('quickSettings: "UtilButtons.qml"', files)
-        self.assertIn('utilButtons: "UtilButtons.qml"', files)
+        self.assertNotIn("UtilButtons.qml", files)
+        self.assertIn('cpuUsage: "CpuUsageWidget.qml"', files)
+        self.assertIn('memoryUsage: "MemoryUsageWidget.qml"', files)
 
     def test_number_map_helper_moved(self):
         self.assertIn("function workspaceNumberMap(style)", self.defaults)
@@ -193,34 +196,37 @@ class MigrationV4Test(unittest.TestCase):
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_version_constants(self):
-        # D4f bumped the chain to 7; the v4 step itself is unchanged.
-        self.assertIn("var CURRENT_VERSION = 7", self.migrations)
+        # v8 decoupled bar bumped the chain to 8.
+        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
 
     def test_stamp_bumped_and_fast_path_keeps_older(self):
-        # D4f writes stamp 7; the fast path accepts 2..7.
-        self.assertIn("# nyxuri-config-schema: 7\\n", self.config_service)
-        for stamp in ("2", "3", "4", "5", "6", "7"):
+        # v8 writes stamp 8; the fast path accepts 2..8.
+        self.assertIn("# nyxuri-config-schema: 8\\n", self.config_service)
+        for stamp in ("2", "3", "4", "5", "6", "7", "8"):
             self.assertIn(f'"# nyxuri-config-schema: {stamp}"', self.config_service)
 
-    def test_migration_map_targets_canonical_ids(self):
+    def test_migration_map_targets_canonical_or_legacy_bundled_ids(self):
         ids = js_ids(self.defaults, "IDS")
+        legacy = js_ids(self.defaults, "LEGACY_BUNDLED_IDS")
         body = js_var_body(self.migrations, "MIGRATED_WIDGET_GLOBALS")
         for match in re.finditer(r"^\s{4}([a-zA-Z_][a-zA-Z0-9_]*): \{", body, re.M):
-            self.assertIn(match.group(1), ids, f"migration targets unknown widget {match.group(1)}")
+            self.assertIn(match.group(1), ids | legacy, f"migration targets unknown widget {match.group(1)}")
 
     def test_every_migration_entry_key_is_a_real_axis(self):
         defaults_body = js_var_body(self.defaults, "DEFAULTS")
         defaults_keys = js_object_keys(defaults_body)
-        defaults_keys.add("quickSettings")  # aliased outside the literal
+        legacy_body = js_var_body(self.defaults, "LEGACY_BUNDLED_DEFAULTS")
+        legacy_keys = js_object_keys(legacy_body)
         body = js_var_body(self.migrations, "MIGRATED_WIDGET_GLOBALS")
         pairs = [m.groups() for m in re.finditer(r"^\s{4}([a-zA-Z_][a-zA-Z0-9_]*): \{(.*?)^\s{4}\}", body, re.M | re.S)]
         self.assertTrue(pairs)
         for widget, block in pairs:
-            # quickSettings shares the utilButtons table (one component).
-            axes_widget = "utilButtons" if widget == "quickSettings" else widget
             for entry_key in re.findall(r"([a-zA-Z_][a-zA-Z0-9_]*): \[", block):
-                self.assertIn(widget, defaults_keys)
-                widget_axes = self.axes_of(defaults_body, axes_widget)
+                if widget in defaults_keys:
+                    widget_axes = self.axes_of(defaults_body, widget)
+                else:
+                    self.assertIn(widget, legacy_keys)
+                    widget_axes = self.axes_of(legacy_body, widget)
                 self.assertIn(entry_key, widget_axes,
                               f"{widget}.{entry_key} migrates but is not a declared axis")
 
@@ -249,20 +255,21 @@ class WidgetConsumptionTest(unittest.TestCase):
     def test_widgets_declare_entry_and_option(self):
         for name in WIDGETS_WITH_ENTRY:
             content = read(os.path.join(BAR_DIR, name))
-            self.assertIn("property var widgetEntry", content, name)
-            self.assertIn("widgetEntry", content.replace("property var widgetEntry", "", 1), name)
+            if "AtomicBarPillWidget" in content:
+                self.assertIn("root.widgetEntry", content, name)
+            else:
+                self.assertIn("property var widgetEntry", content, name)
+                self.assertIn("widgetEntry", content.replace("property var widgetEntry", "", 1), name)
             self.assertTrue("BarWidgetDefaults.option(" in content or "BarWidgetActions.dispatchMouse(" in content,
                             f"{name} resolves no entry axis")
 
     def test_widgets_subcomponents_resolve_through_their_root(self):
-        # Sub-components of the resources widget receive the axes from the
-        # widget root, never from the bridge.
-        resource = read(os.path.join(BAR_DIR, "Resource.qml"))
-        self.assertIn('property string iconStyle: "outline"', resource)
-        self.assertIn("property bool showValue: false", resource)
-        self.assertNotIn("Config.options.bar.m3.resources.style", resource)
-        resources = read(os.path.join(BAR_DIR, "Resources.qml"))
-        self.assertIn("iconStyle: root.iconStyle", resources)
+        # Atomic sysmon widgets resolve their entry axes cleanly through AtomicBarPillWidget.
+        cpu = read(os.path.join(BAR_DIR, "CpuUsageWidget.qml"))
+        self.assertIn("AtomicBarPillWidget", cpu)
+        self.assertIn('BarWidgetDefaults.option("cpuUsage", root.widgetEntry, "visualization")', cpu)
+        self.assertIn('BarWidgetDefaults.option("cpuUsage", root.widgetEntry, "showUnit")', cpu)
+        self.assertNotIn("Config.options.bar.m3.resources.style", cpu)
 
     def test_tray_filter_is_per_instance(self):
         systray = read(os.path.join(BAR_DIR, "SysTray.qml"))
@@ -353,13 +360,14 @@ class OptionsPagesTest(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(OPTIONS_DIR, file)),
                             f"{widget} -> options/{file} is missing")
 
-    def test_quick_settings_shares_the_util_buttons_page(self):
-        self.assertEqual(self.files["quickSettings"], self.files["utilButtons"])
+    def test_retired_options_cleaned_out_and_sysmon_registered(self):
+        self.assertNotIn("quickSettings", self.files)
+        self.assertNotIn("utilButtons", self.files)
+        self.assertEqual(self.files["cpuUsage"], "SysmonMetricOptions.qml")
+        self.assertEqual(self.files["memoryUsage"], "SysmonMetricOptions.qml")
 
     def test_pages_are_storage_blind(self):
         for widget, file in self.files.items():
-            if file == "UtilButtonsOptions.qml":
-                continue  # carries the shared quickpanel data-shape rows
             content = read(os.path.join(OPTIONS_DIR, file))
             self.assertIn("property var page: null", content, f"{file}")
             self.assertNotIn("PersonalizationConfig.setBarEntryOverride", content,
@@ -397,9 +405,9 @@ class SettingsSurfaceTest(unittest.TestCase):
         self.assertNotIn("setTimeDateFormat", section)
 
     def test_chip_field_has_the_gear(self):
-        section = read(os.path.join(BAR_DIR, "BarLaneSection.qml"))
-        self.assertIn("signal configureRequested(string entryUid)", section)
-        self.assertIn("root.configureRequested(widgetRow.modelData.uid)", section)
+        section = read(os.path.join(BAR_DIR, "BarSectionGrid.qml"))
+        self.assertIn("signal configureRequested(string uid)", section)
+        self.assertIn("root.configureRequested(slotWrapper.entryUid)", section)
 
     def test_card_and_page_route_the_editor(self):
         modules = read(os.path.join(BAR_DIR, "BarModulesSection.qml"))

@@ -1,0 +1,53 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.commons
+import qs.services
+import qs.ui
+import qs.commons.i18n
+
+ColumnLayout {
+    id: root
+
+    property var page: null
+
+    readonly property var badgeStyles: [
+        { value: "dot", label: I18n.tr("Unread dot badge") },
+        { value: "count", label: I18n.tr("Unread count pill") },
+        { value: "none", label: I18n.tr("None (icon only)") }
+    ]
+
+    spacing: NexusStyle.padding.large
+
+    PreferenceHeader {
+        first: true
+        text: I18n.tr("Notifications")
+    }
+
+    PreferenceGroup {
+        PreferenceSelect {
+            label: I18n.tr("Unread indicator")
+            model: root.badgeStyles
+            currentValue: String(root.page.value("badgeStyle") || "dot")
+            onSelected: value => root.page.set("badgeStyle", String(value))
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Hide when empty")
+            checked: root.page.value("hideWhenEmpty") === true
+            onToggled: checked => root.page.set("hideWhenEmpty", checked)
+        }
+
+        PreferenceInput {
+            label: I18n.tr("Icon override")
+            placeholderText: I18n.tr("Automatic")
+            value: root.page.value("iconName") ?? ""
+            emptyIsValid: true
+            onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+        }
+    }
+
+    WidgetClickRows {
+        page: root.page
+        actionOptions: root.page.genericClickActions
+    }
+}

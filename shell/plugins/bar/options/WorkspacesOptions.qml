@@ -5,229 +5,264 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 
-// Workspaces entry options (D4b): the six B9.6/B9.7 axes moved off the
-// flat [bar] keys plus the default-skin state colors (dux
-// workspaceColorMode family trimmed to the two states this skin paints).
 ColumnLayout {
     id: root
 
     property var page: null
 
-    readonly property bool defaultSkin: root.page.value("style") === "default"
+    readonly property string resolvedStyle: {
+        const s = String(root.page.value("style") || "end4");
+        return s === "default" ? "end4" : s;
+    }
+    readonly property bool isEnd4Style: root.resolvedStyle === "end4"
+    readonly property bool isPillsStyle: root.resolvedStyle === "pills"
+
     readonly property var styles: [
-        {
-            value: "default",
-            label: I18n.tr("Default")
-        },
-        {
-            value: "gnome",
-            label: I18n.tr("Gnome")
-        },
-        {
-            value: "dots",
-            label: I18n.tr("Dots")
-        },
-        {
-            value: "ticks",
-            label: I18n.tr("Ticks")
-        }
-    ]
-    readonly property var indicatorStyles: [
-        {
-            value: "dot",
-            label: I18n.tr("Dot")
-        },
-        {
-            value: "icon",
-            label: I18n.tr("Icon")
-        }
-    ]
-    readonly property var numberStyles: [
-        {
-            value: "normal",
-            label: I18n.tr("Normal")
-        },
-        {
-            value: "han",
-            label: I18n.tr("Han chars")
-        },
-        {
-            value: "roman",
-            label: I18n.tr("Roman")
-        }
-    ]
-    readonly property var colorModes: [
-        {
-            value: "theme",
-            label: I18n.tr("Theme color")
-        },
-        {
-            value: "none",
-            label: I18n.tr("None")
-        },
-        {
-            value: "custom",
-            label: I18n.tr("Custom color")
-        }
-    ]
-    readonly property var activeColorModes: [
-        {
-            value: "theme",
-            label: I18n.tr("Theme color")
-        },
-        {
-            value: "custom",
-            label: I18n.tr("Custom color")
-        }
+        { value: "end4", label: I18n.tr("Connected (end4)") },
+        { value: "pills", label: I18n.tr("Pills (Noctalia)") },
+        { value: "gnome", label: I18n.tr("GNOME") },
+        { value: "dots", label: I18n.tr("Dots") },
+        { value: "ticks", label: I18n.tr("Ticks") }
     ]
 
-    spacing: 0
+    readonly property var labelModes: [
+        { value: "index", label: I18n.tr("Number") },
+        { value: "name", label: I18n.tr("Workspace name") },
+        { value: "index+name", label: I18n.tr("Number + name") },
+        { value: "none", label: I18n.tr("None") }
+    ]
+
+    readonly property var indicatorStyles: [
+        { value: "dot", label: I18n.tr("Dot") },
+        { value: "icon", label: I18n.tr("Star") }
+    ]
+
+    readonly property var numberStyles: [
+        { value: "normal", label: I18n.tr("Digits") },
+        { value: "han", label: I18n.tr("Chinese numerals") },
+        { value: "roman", label: I18n.tr("Roman numerals") }
+    ]
+
+    readonly property var colorModes: [
+        { value: "theme", label: I18n.tr("Theme") },
+        { value: "none", label: I18n.tr("None") },
+        { value: "custom", label: I18n.tr("Custom") }
+    ]
+
+    readonly property var activeColorModes: [
+        { value: "theme", label: I18n.tr("Theme") },
+        { value: "custom", label: I18n.tr("Custom") }
+    ]
+
+    spacing: NexusStyle.padding.large
 
     PreferenceHeader {
         first: true
         text: I18n.tr("Workspaces")
     }
 
-    PreferenceToggle {
-        first: true
-        text: I18n.tr("Show app icons")
-        checked: root.page.value("showAppIcons")
-        onToggled: checked => root.page.set("showAppIcons", checked || undefined)
-    }
+    PreferenceGroup {
+        PreferenceSelect {
+            label: I18n.tr("Style")
+            model: root.styles
+            currentValue: root.resolvedStyle
+            onSelected: value => root.page.set("style", String(value))
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Monochrome app icons")
-        visible: root.page.value("showAppIcons")
-        checked: root.page.value("monochromeIcons")
-        onToggled: checked => root.page.set("monochromeIcons", checked || undefined)
-    }
+        PreferenceSelect {
+            label: I18n.tr("Labels")
+            model: root.labelModes
+            currentValue: String(root.page.value("labelMode") || "index")
+            onSelected: value => root.page.set("labelMode", String(value))
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Always show numbers")
-        checked: root.page.value("alwaysShowNumbers")
-        onToggled: checked => root.page.set("alwaysShowNumbers", checked === true ? undefined : checked)
-    }
+        PreferenceSelect {
+            label: I18n.tr("Number glyphs")
+            visible: String(root.page.value("labelMode") || "index") !== "none"
+            model: root.numberStyles
+            currentValue: root.page.value("numberStyle")
+            onSelected: value => root.page.set("numberStyle", String(value))
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Hide empty workspaces")
-        checked: root.page.value("hideEmpty")
-        onToggled: checked => root.page.set("hideEmpty", checked || undefined)
-    }
+        PreferenceToggle {
+            text: I18n.tr("Labels only when occupied")
+            subtext: I18n.tr("Hide digits on empty workspaces in Pills style")
+            visible: root.isPillsStyle
+            checked: root.page.value("labelsOnlyWhenOccupied") === true
+            onToggled: checked => root.page.set("labelsOnlyWhenOccupied", checked)
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Invert scroll direction")
-        checked: root.page.value("invertScroll")
-        onToggled: checked => root.page.set("invertScroll", checked || undefined)
-    }
+        PreferenceToggle {
+            text: I18n.tr("Show app icons")
+            checked: root.page.value("showAppIcons") === true
+            onToggled: checked => root.page.set("showAppIcons", checked)
+        }
 
-    PreferenceSelect {
-        label: I18n.tr("Indicator style")
-        model: root.indicatorStyles
-        currentValue: root.page.value("indicatorStyle")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("indicatorStyle", String(value) === "dot" ? undefined : String(value))
-    }
+        PreferenceSlider {
+            label: I18n.tr("App icon scale")
+            visible: root.page.value("showAppIcons") === true
+            from: 0.5
+            to: 1.4
+            stepSize: 0.05
+            value: Number(root.page.value("iconScale"))
+            valueLabel: Math.round(Number(root.page.value("iconScale")) * 100) + "%"
+            onCommitted: value => root.page.set("iconScale", Math.round(value * 100) / 100)
+        }
 
-    PreferenceSelect {
-        label: I18n.tr("Workspace style")
-        model: root.styles
-        currentValue: root.page.value("style")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("style", String(value) === "default" ? undefined : String(value))
-    }
+        PreferenceToggle {
+            text: I18n.tr("Monochrome app icons")
+            visible: root.page.value("showAppIcons") === true
+            checked: root.page.value("monochromeIcons") === true
+            onToggled: checked => root.page.set("monochromeIcons", checked)
+        }
 
-    // Only the default skin renders number labels (B9.7).
-    PreferenceSelect {
-        visible: root.defaultSkin
-        label: I18n.tr("Numbers style")
-        model: root.numberStyles
-        currentValue: root.page.value("numberStyle")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("numberStyle", String(value) === "normal" ? undefined : String(value))
-    }
+        PreferenceToggle {
+            text: I18n.tr("Always show numbers")
+            visible: root.isEnd4Style
+            checked: root.page.value("alwaysShowNumbers") !== false
+            onToggled: checked => root.page.set("alwaysShowNumbers", checked)
+        }
 
-    PreferenceSlider {
-        label: I18n.tr("Shown workspaces")
-        value: root.page.value("shown")
-        valueLabel: Math.round(root.page.value("shown")) + ""
-        from: 1
-        to: 50
-        stepSize: 1
-        onMoved: value => root.page.set("shown", Math.round(value) === 10 ? undefined : Math.round(value))
-    }
+        PreferenceSelect {
+            label: I18n.tr("Empty indicator")
+            visible: root.isEnd4Style
+            model: root.indicatorStyles
+            currentValue: root.page.value("indicatorStyle")
+            onSelected: value => root.page.set("indicatorStyle", String(value))
+        }
 
-    PreferenceSlider {
-        label: I18n.tr("Pill size")
-        value: root.page.value("pillSize")
-        valueLabel: Math.round(root.page.value("pillSize") * 100) + "%"
-        from: 0.4
-        to: 1.0
-        stepSize: 0.05
-        onMoved: value => {
-            const snapped = Math.round(value * 20) / 20;
-            root.page.set("pillSize", Math.abs(snapped - 0.6) < 0.01 ? undefined : snapped);
+        PreferenceToggle {
+            text: I18n.tr("Hide empty")
+            checked: root.page.value("hideEmpty") === true
+            onToggled: checked => root.page.set("hideEmpty", checked)
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Follow focused screen")
+            checked: root.page.value("followFocusedScreen") === true
+            onToggled: checked => root.page.set("followFocusedScreen", checked)
+        }
+
+        PreferenceToggle {
+            text: I18n.tr("Invert scroll")
+            checked: root.page.value("invertScroll") === true
+            onToggled: checked => root.page.set("invertScroll", checked)
+        }
+
+        PreferenceSlider {
+            label: I18n.tr("Shown per page")
+            from: 1
+            to: 12
+            stepSize: 1
+            value: Number(root.page.value("shown"))
+            valueLabel: String(Math.round(Number(root.page.value("shown"))))
+            onCommitted: value => root.page.set("shown", Math.round(value))
         }
     }
 
-    PreferenceToggle {
-        last: true
-        text: I18n.tr("Follow focused screen")
-        checked: root.page.value("followFocusedScreen")
-        onToggled: checked => root.page.set("followFocusedScreen", checked || undefined)
+    PreferenceHeader {
+        visible: root.isPillsStyle
+        text: I18n.tr("Pill geometry")
+    }
+
+    PreferenceGroup {
+        visible: root.isPillsStyle
+
+        PreferenceSlider {
+            label: I18n.tr("Pill height ratio")
+            from: 0.4
+            to: 1.0
+            stepSize: 0.05
+            value: Number(root.page.value("pillSize"))
+            valueLabel: Math.round(Number(root.page.value("pillSize")) * 100) + "%"
+            onCommitted: value => root.page.set("pillSize", Math.round(value * 100) / 100)
+        }
+
+        PreferenceSlider {
+            label: I18n.tr("Active pill elongation")
+            from: 1.0
+            to: 3.5
+            stepSize: 0.1
+            value: Number(root.page.value("activePillSize"))
+            valueLabel: Number(root.page.value("activePillSize")).toFixed(1) + "×"
+            onCommitted: value => root.page.set("activePillSize", Math.round(value * 10) / 10)
+        }
+
+        PreferenceSlider {
+            label: I18n.tr("Inactive badge width")
+            from: 0.6
+            to: 1.6
+            stepSize: 0.1
+            value: Number(root.page.value("inactivePillSize"))
+            valueLabel: Number(root.page.value("inactivePillSize")).toFixed(1) + "×"
+            onCommitted: value => root.page.set("inactivePillSize", Math.round(value * 10) / 10)
+        }
     }
 
     PreferenceHeader {
-        visible: root.defaultSkin
         text: I18n.tr("State colors")
+        visible: root.isEnd4Style || root.isPillsStyle
     }
 
-    StyledText {
-        Layout.fillWidth: true
-        Layout.leftMargin: NexusStyle.padding.extraSmall
-        visible: root.defaultSkin
-        text: I18n.tr("Only the default skin carries state colors")
-        color: Appearance.m3colors.m3onSurfaceVariant
-        font.pixelSize: NexusStyle.font.bodySmall
-        wrapMode: Text.Wrap
-    }
+    PreferenceGroup {
+        visible: root.isEnd4Style || root.isPillsStyle
 
-    PreferenceSelect {
-        visible: root.defaultSkin
-        first: true
-        label: I18n.tr("Active color")
-        model: root.activeColorModes
-        currentValue: root.page.value("activeColorMode")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("activeColorMode", String(value) === "theme" ? undefined : String(value))
-    }
+        PreferenceSelect {
+            label: I18n.tr("Active color")
+            model: root.activeColorModes
+            currentValue: root.page.value("activeColorMode")
+            onSelected: value => root.page.set("activeColorMode", String(value))
+        }
 
-    PreferenceInput {
-        visible: root.defaultSkin && root.page.value("activeColorMode") === "custom"
-        label: I18n.tr("Active custom color")
-        placeholderText: "#6750A4"
-        value: root.page.value("activeCustomColor") ?? ""
-        validate: /^#[0-9a-fA-F]{6}$/
-        errorText: I18n.tr("Hex color, e.g. #6750A4")
-        onEditingFinished: value => root.page.set("activeCustomColor", String(value || "").trim() || undefined)
-    }
+        PreferenceInput {
+            label: I18n.tr("Custom active color")
+            subtext: I18n.tr("Hex color (#rrggbb)")
+            visible: root.page.value("activeColorMode") === "custom"
+            value: String(root.page.value("activeCustomColor") ?? "#6750A4")
+            onEditingFinished: text => {
+                const trimmed = String(text || "").trim();
+                if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(trimmed))
+                    root.page.set("activeCustomColor", trimmed);
+            }
+        }
 
-    PreferenceSelect {
-        visible: root.defaultSkin
-        label: I18n.tr("Occupied color")
-        model: root.colorModes
-        currentValue: root.page.value("occupiedColorMode")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("occupiedColorMode", String(value) === "theme" ? undefined : String(value))
-    }
+        PreferenceSelect {
+            label: I18n.tr("Occupied color")
+            model: root.colorModes
+            currentValue: root.page.value("occupiedColorMode")
+            onSelected: value => root.page.set("occupiedColorMode", String(value))
+        }
 
-    PreferenceInput {
-        visible: root.defaultSkin && root.page.value("occupiedColorMode") === "custom"
-        last: true
-        label: I18n.tr("Occupied custom color")
-        placeholderText: "#625B71"
-        value: root.page.value("occupiedCustomColor") ?? ""
-        validate: /^#[0-9a-fA-F]{6}$/
-        errorText: I18n.tr("Hex color, e.g. #6750A4")
-        onEditingFinished: value => root.page.set("occupiedCustomColor", String(value || "").trim() || undefined)
+        PreferenceInput {
+            label: I18n.tr("Custom occupied color")
+            subtext: I18n.tr("Hex color (#rrggbb)")
+            visible: root.page.value("occupiedColorMode") === "custom"
+            value: String(root.page.value("occupiedCustomColor") ?? "#625B71")
+            onEditingFinished: text => {
+                const trimmed = String(text || "").trim();
+                if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(trimmed))
+                    root.page.set("occupiedCustomColor", trimmed);
+            }
+        }
+
+        PreferenceSelect {
+            label: I18n.tr("Empty color")
+            visible: root.isPillsStyle
+            model: root.colorModes
+            currentValue: root.page.value("emptyColorMode")
+            onSelected: value => root.page.set("emptyColorMode", String(value))
+        }
+
+        PreferenceInput {
+            label: I18n.tr("Custom empty color")
+            subtext: I18n.tr("Hex color (#rrggbb)")
+            visible: root.isPillsStyle && root.page.value("emptyColorMode") === "custom"
+            value: String(root.page.value("emptyCustomColor") ?? "#49454F")
+            onEditingFinished: text => {
+                const trimmed = String(text || "").trim();
+                if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(trimmed))
+                    root.page.set("emptyCustomColor", trimmed);
+            }
+        }
     }
 }

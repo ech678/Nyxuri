@@ -23,20 +23,20 @@ ColumnLayout {
         first: true
         text: I18n.tr("Show temperature")
         checked: root.page.value("showTemp")
-        onToggled: checked => root.page.set("showTemp", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("showTemp", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Show weather icon")
         checked: root.page.value("showConditionIcon")
-        onToggled: checked => root.page.set("showConditionIcon", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("showConditionIcon", checked)
     }
 
     PreferenceToggle {
         last: true
         text: I18n.tr("Compact mode")
         checked: root.page.value("compactMode")
-        onToggled: checked => root.page.set("compactMode", checked || undefined)
+        onToggled: checked => root.page.set("compactMode", checked)
     }
 
     PreferenceHeader {

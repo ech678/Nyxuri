@@ -72,15 +72,6 @@ QtObject {
             verticalMode: "stack"
         },
         {
-            // Five gauges stack along the rail (colDefault/colMaterial
-            // vertical column of the same meters).
-            id: "systemMonitor",
-            label: "System Monitor",
-            icon: "monitoring",
-            orientations: ["horizontal", "vertical"],
-            verticalMode: "stack"
-        },
-        {
             id: "weather",
             label: "Weather",
             icon: "partly_cloudy_day",
@@ -103,30 +94,6 @@ QtObject {
             orientations: ["horizontal", "vertical"],
             // The whole progress bar turns -90° on the rail.
             verticalMode: "rotate"
-        },
-        {
-            id: "systemIcons",
-            label: "System Icons",
-            icon: "volume_up",
-            orientations: ["horizontal", "vertical"],
-            // Icon flow turns TopToBottom.
-            verticalMode: "stack"
-        },
-        {
-            id: "quickSettings",
-            label: "Quick Settings",
-            icon: "tune",
-            orientations: ["horizontal", "vertical"],
-            // One component with utilButtons: the same UtilButtons.qml flow.
-            verticalMode: "stack"
-        },
-        {
-            id: "utilButtons",
-            label: "Utility buttons",
-            icon: "widgets",
-            orientations: ["horizontal", "vertical"],
-            // Icon flow turns TopToBottom.
-            verticalMode: "stack"
         },
         {
             id: "launcherButton",
@@ -391,11 +358,7 @@ QtObject {
             island: "IslandOptions.qml",
             clock: "ClockOptions.qml",
             workspaces: "WorkspacesOptions.qml",
-            systemMonitor: "SystemMonitorOptions.qml",
-            systemIcons: "SystemIconsOptions.qml",
             visualizer: "VisualizerOptions.qml",
-            utilButtons: "UtilButtonsOptions.qml",
-            quickSettings: "UtilButtonsOptions.qml",
             tray: "TrayOptions.qml",
             battery: "BatteryOptions.qml",
             media: "MediaOptions.qml",
@@ -414,19 +377,24 @@ QtObject {
             network: "AtomicPillOptions.qml",
             bluetooth: "AtomicPillOptions.qml",
             keyboardLayout: "AtomicPillOptions.qml",
-            notificationHistory: "AtomicPillOptions.qml",
+            notificationHistory: "NotificationHistoryOptions.qml",
             darkMode: "AtomicPillOptions.qml",
             keepAwake: "AtomicPillOptions.qml",
             nightLight: "AtomicPillOptions.qml",
             powerProfile: "AtomicPillOptions.qml",
             settingsButton: "AtomicPillOptions.qml",
-            cpuUsage: "AtomicPillOptions.qml",
-            memoryUsage: "AtomicPillOptions.qml",
-            cpuTemp: "AtomicPillOptions.qml",
-            diskUsage: "AtomicPillOptions.qml",
-            swapUsage: "AtomicPillOptions.qml",
+            cpuUsage: "SysmonMetricOptions.qml",
+            memoryUsage: "SysmonMetricOptions.qml",
+            cpuTemp: "SysmonMetricOptions.qml",
+            diskUsage: "SysmonMetricOptions.qml",
+            swapUsage: "SysmonMetricOptions.qml",
             screenSnip: "AtomicPillOptions.qml",
-            colorPicker: "AtomicPillOptions.qml"
+            colorPicker: "AtomicPillOptions.qml",
+            networkSpeed: "AtomicPillOptions.qml",
+            leftSidebarButton: "AtomicPillOptions.qml",
+            rightSidebarButton: "AtomicPillOptions.qml",
+            updatesCount: "AtomicPillOptions.qml",
+            dockToPanel: "AtomicPillOptions.qml"
         })
 
     function optionsFile(id) {

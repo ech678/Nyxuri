@@ -45,10 +45,14 @@ ColumnLayout {
         model: root.displayModes
         currentValue: root.page.value("displayMode")
         inputRegionService: PopupInputRegionService
-        onSelected: value => {
-            const widgetDefault = String(BarWidgetDefaults.option(root.page.widgetId, null, "displayMode") || "onhover");
-            root.page.set("displayMode", String(value) === widgetDefault ? undefined : String(value));
-        }
+        onSelected: value => root.page.set("displayMode", String(value))
+    }
+
+    PreferenceToggle {
+        visible: root.page && root.page.widgetId === "networkSpeed"
+        text: I18n.tr("Show direction icons")
+        checked: root.page.value("showIcon") !== false
+        onToggled: checked => root.page.set("showIcon", checked)
     }
 
     PreferenceInput {
@@ -57,7 +61,7 @@ ColumnLayout {
         placeholderText: I18n.tr("Automatic")
         value: root.page.value("iconName") ?? ""
         emptyIsValid: true
-        onEditingFinished: value => root.page.set("iconName", String(value || "").trim() || undefined)
+        onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
     }
 
     PreferenceHeader {

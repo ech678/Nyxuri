@@ -44,7 +44,6 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
-        cls.presets = read(os.path.join(SERVICES_DIR, "BarStylePresets.js"))
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_retired_enums_removed_from_bar_defaults(self):
@@ -59,9 +58,9 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         for axis in ("backplate: false,", "lanePill: true,", "tint: true,",
                      'widgetStyle: "fused",', 'capsuleRadius: "pill",',
                      "widgetRadius: -1,", 'groupColor: "layer1",',
-                     "edgeMargin: 12,", "sideMargin: 16,"):
+                     "edgeMargin: 12,", "sideMargin: 16,", "hoverHighlight: true,"):
             self.assertIn(axis, self.defaults, f"missing axis default: {axis}")
-        self.assertIn('var WIDGET_STYLES = ["fused", "separate", "flat"];', self.defaults)
+        self.assertIn('var WIDGET_STYLES = ["capsule", "fused", "flat"];', self.defaults)
         self.assertIn('var CAPSULE_RADII = ["pill", "rounded", "px"];', self.defaults)
         self.assertIn('"transparent"', self.defaults)
         self.assertIn("function deriveStyle(", self.defaults)
@@ -70,12 +69,9 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         self.assertIn("function capsuleFullRadius(", self.defaults)
         self.assertIn("function capsuleMidRadius(", self.defaults)
 
-    def test_six_starter_presets_without_persisted_preset_key(self):
-        self.assertIn('var ORDER = ["hug", "floating", "islands", "material", "materialHug", "panel"];', self.presets)
-        for key in ("hug:", "floating:", "islands:", "material:", "materialHug:", "panel:"):
-            self.assertIn(key, self.presets)
-        self.assertIn("function currentPreset(axes)", self.presets)
-        self.assertIn("function applyBarStylePreset(key)", self.pc)
+    def test_no_bloated_presets_file_or_persisted_preset_key(self):
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "BarStylePresets.js")))
+        self.assertNotIn("applyBarNoctaliaMode", self.pc)
         self.assertNotIn("stylePreset:", self.defaults)
 
     def test_d8_retired_dark_bonuses(self):
@@ -86,7 +82,7 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         # Only isLaneHug keeps +4 boost.
         self.assertIn("return style && style.isLaneHug ? 4 : 0;", self.defaults)
         # Islands midRadius 8 retired (unified to Appearance.rounding.unsharpenmore = 6).
-        group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
+        group = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
         self.assertNotIn("unsharpenmore + 2", group)
         self.assertIn("BarDefaults.capsuleFullRadius(", group)
         self.assertIn("BarDefaults.capsuleMidRadius(", group)
@@ -95,7 +91,7 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
 
 
 class MigrationV7Test(unittest.TestCase):
-    """v7 migration folds cornerStyle/borderless/showBackground into atomic axes."""
+    """v7/v8 migration folds cornerStyle/borderless/showBackground into atomic axes."""
 
     @classmethod
     def setUpClass(cls):
@@ -103,13 +99,13 @@ class MigrationV7Test(unittest.TestCase):
         cls.config_service = read(os.path.join(SERVICES_DIR, "ConfigService.qml"))
 
     def test_v7_step_and_explicit_maps(self):
-        self.assertIn("var CURRENT_VERSION = 7", self.migrations)
+        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
         self.assertIn("if (version < 7)", self.migrations)
         self.assertIn("function migrateBarStyleAxes(config, seed)", self.migrations)
         self.assertIn('var MIGRATED_STYLE_KEYS = ["cornerStyle", "borderless", "showBackground"]', self.migrations)
         for mode in ("pills:", "separated:", "segmented:", "transparent:", "flat:"):
             self.assertIn(mode, self.migrations)
-        self.assertIn("# nyxuri-config-schema: 7", self.config_service)
+        self.assertIn("# nyxuri-config-schema: 8", self.config_service)
 
 
 class SingleStyleResolverTest(unittest.TestCase):
@@ -140,32 +136,30 @@ class SingleStyleResolverTest(unittest.TestCase):
 
 
 class AppearanceUiStructureTest(unittest.TestCase):
-    """D4f settings UI ordering, visual picker, and Advanced collapsible group."""
+    """D4f/v8 settings UI ordering across BarAppearanceSection and BarBehaviorSection."""
 
     @classmethod
     def setUpClass(cls):
         cls.appearance = read(os.path.join(BAR_DIR, "BarAppearanceSection.qml"))
+        cls.behavior = read(os.path.join(BAR_DIR, "BarBehaviorSection.qml"))
         cls.picker = read(os.path.join(UI_DIR, "PreferenceVisualPicker.qml"))
 
-    def test_section_order_and_advanced_group(self):
-        idx_appearance = self.appearance.index('I18n.tr("Appearance")')
-        idx_layout = self.appearance.index('I18n.tr("Layout")')
-        idx_advanced = self.appearance.index('I18n.tr("Advanced")')
-        idx_structure = self.appearance.index('I18n.tr("Structure")')
-        idx_surface = self.appearance.index('I18n.tr("Surface")')
-        idx_behavior = self.appearance.index('I18n.tr("Behavior")')
-        self.assertLess(idx_appearance, idx_layout)
-        self.assertLess(idx_layout, idx_advanced)
-        self.assertLess(idx_advanced, idx_structure)
-        self.assertLess(idx_structure, idx_surface)
-        self.assertLess(idx_surface, idx_behavior)
+    def test_section_order_and_clean_separation(self):
+        idx_form = self.appearance.index('I18n.tr("Form & position")')
+        idx_sizing = self.appearance.index('I18n.tr("Sizing & rhythm")')
+        idx_canvas = self.appearance.index('I18n.tr("Bar canvas")')
+        idx_capsules = self.appearance.index('I18n.tr("Widget capsules")')
+        self.assertLess(idx_form, idx_sizing)
+        self.assertLess(idx_sizing, idx_canvas)
+        self.assertLess(idx_canvas, idx_capsules)
         self.assertIn('previewMode: "edge"', self.appearance)
-        self.assertIn('previewMode === "barStyle"', self.picker)
-        self.assertIn('PersonalizationConfig.applyBarNoctaliaMode(', self.appearance)
+        self.assertIn('PersonalizationConfig.setBarShellMode(', self.appearance)
         self.assertIn('PersonalizationConfig.setBarCapsuleRadius(', self.appearance)
         self.assertIn('PersonalizationConfig.setBarWidgetRadius(', self.appearance)
         self.assertIn('PersonalizationConfig.setBarTint(', self.appearance)
         self.assertIn('PersonalizationConfig.setBarLanePill(', self.appearance)
+        self.assertIn('PersonalizationConfig.setBarHoverHighlight(', self.appearance)
+        self.assertIn('PersonalizationConfig.setBarScrollWrap(', self.behavior)
 
 
 class BarOpacityAndBlurTest(unittest.TestCase):

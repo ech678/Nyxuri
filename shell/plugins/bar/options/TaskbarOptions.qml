@@ -33,19 +33,19 @@ ColumnLayout {
         first: true
         text: I18n.tr("Only current screen")
         checked: root.page.value("onlySameOutput")
-        onToggled: checked => root.page.set("onlySameOutput", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("onlySameOutput", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Only active workspace")
         checked: root.page.value("onlyActiveWorkspace")
-        onToggled: checked => root.page.set("onlyActiveWorkspace", checked === true ? undefined : checked)
+        onToggled: checked => root.page.set("onlyActiveWorkspace", checked)
     }
 
     PreferenceToggle {
         text: I18n.tr("Show window titles")
         checked: root.page.value("showTitle")
-        onToggled: checked => root.page.set("showTitle", checked || undefined)
+        onToggled: checked => root.page.set("showTitle", checked)
     }
 
     PreferenceSlider {
@@ -56,7 +56,7 @@ ColumnLayout {
         from: 80
         to: 260
         stepSize: 10
-        onMoved: value => root.page.set("maxWidth", Math.round(value) === 140 ? undefined : Math.round(value))
+        onMoved: value => root.page.set("maxWidth", Math.round(value))
     }
 
     PreferenceSelect {
@@ -65,6 +65,6 @@ ColumnLayout {
         model: root.hideModes
         currentValue: root.page.value("hideMode")
         inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("hideMode", String(value) === "hideEmpty" ? undefined : String(value))
+        onSelected: value => root.page.set("hideMode", String(value))
     }
 }

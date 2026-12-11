@@ -84,10 +84,11 @@ class MultiBarStoreTest(unittest.TestCase):
         self.assertIn("out.enabled = false", sparse)
 
     def test_uid_embeds_bar_scope(self):
-        body = self.fn("normalizeLaneEntries")
-        self.assertIn('uid: canonical + "@" + scope + "." + zone + index,', body)
+        body = self.fn("normalizeSingleEntry")
+        self.assertIn('canonical + "@" + scope + "." + zone + uidString', body)
         for fn in ("addBarEntry", "moveBarComponent", "setBarLaneEntries"):
-            self.assertIn('"@" + config.id + "."', self.fn(fn), f"{fn} mints an unscoped uid")
+            src = self.fn(fn)
+            self.assertTrue('"@"' in src or "normalizeSingleEntry" in src, f"{fn} mints an unscoped uid")
 
     def test_sparse_write_per_entry(self):
         body = self.fn("sparseBarConfigs")
@@ -241,7 +242,7 @@ class SettingsSurfaceE4Test(unittest.TestCase):
                              f"{retired} must remain retired")
 
     def test_e4_surfaces_wired_to_per_bar_store(self):
-        for name in ("BarManagerCard.qml", "BarLaneSection.qml",
+        for name in ("BarManagerCard.qml", "BarSectionGrid.qml",
                      "BarWidgetPickerPopup.qml", "QuickSettingsListCard.qml"):
             self.assertTrue(os.path.isfile(os.path.join(self.bar_dir, name)), f"missing {name}")
         with open(os.path.join(self.bar_dir, "BarManagerCard.qml"), encoding="utf-8") as f:
@@ -252,13 +253,13 @@ class SettingsSurfaceE4Test(unittest.TestCase):
             self.assertIn(token, mgr)
         with open(os.path.join(self.bar_dir, "BarModulesSection.qml"), encoding="utf-8") as f:
             mods = f.read()
-        for token in ("BarLaneSection", "BarWidgetPickerPopup", "QuickSettingsListCard",
+        for token in ("BarSectionGrid", "BarWidgetPickerPopup", "QuickSettingsListCard",
                       "PersonalizationConfig.resetBarLanes", "PersonalizationConfig.moveBarEntry"):
             self.assertIn(token, mods)
         with open(os.path.join(self.bar_dir, "BarAppearanceSection.qml"), encoding="utf-8") as f:
             app = f.read()
         for token in ("PreferenceGroup", "PreferenceVisualPicker",
-                      "PersonalizationConfig.resetBarAxes",
+                      "PersonalizationConfig.setBarShellMode",
                       "PersonalizationConfig.setBarIconScale",
                       "PersonalizationConfig.applyBarDensityPreset"):
             self.assertIn(token, app)
@@ -282,7 +283,7 @@ class IslandFoldingE5Test(unittest.TestCase):
         for key in ("satellite", "showAvatar", "showMediaControls", "visualizerStyle", "hideDate"):
             self.assertIn(f"{key}:", self.defaults)
             self.assertIn(f'{key}: "{key}"', self.migrations)
-        self.assertIn("var CURRENT_VERSION = 7", self.migrations)
+        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
         self.assertIn("function migrateIslandGlobals(config, seed)", self.migrations)
         self.assertIn("if (version < 6)", self.migrations)
         # showMediaFace (2026-11-29): user gate on the media face itself,
@@ -317,7 +318,7 @@ class IslandFoldingE5Test(unittest.TestCase):
         # sparse write pattern of a default-true key.
         page = read(opts)
         self.assertIn('root.page.value("showMediaFace")', page)
-        self.assertIn('root.page.set("showMediaFace", checked === true ? undefined : checked)', page)
+        self.assertIn('root.page.set("showMediaFace", checked)', page)
 
 
 class DensityAndPerBarLeafE6Test(unittest.TestCase):
@@ -354,7 +355,7 @@ class DensityAndPerBarLeafE6Test(unittest.TestCase):
                               "Config.options.bar.cornerStyle",
                               "Config.options?.bar?.m3?.cornerStyle"):
                 self.assertNotIn(forbidden, content, f"{name} still reads global {forbidden}")
-        group = read(os.path.join(self.bar_dir, "BarGroup.qml"))
+        group = read(os.path.join(self.bar_dir, "BarCapsule.qml"))
         self.assertIn("barAxes", group)
         self.assertNotIn("Config.options.bar.", group)
 

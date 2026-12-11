@@ -140,23 +140,15 @@ class MediaFillContractTest(unittest.TestCase):
 
     def test_material_row_fills_and_elides(self):
         content = read(os.path.join(BAR_DIR, "Media.qml"))
-        self.assertIn("clip: true", content)
-        self.assertIn("id: materialRow", content)
-        material_section = content[content.index("id: materialRow"):]
-        self.assertIn("anchors.fill: parent", material_section)
-        # Both text pairs cap at 120 and absorb the leftover width.
-        self.assertEqual(material_section.count("Layout.maximumWidth: 120"), 4)
-        self.assertGreaterEqual(material_section.count("Layout.fillWidth: true"), 4)
+        self.assertIn("id: horizRow", content)
+        row_section = content[content.index("id: horizRow"):]
+        self.assertIn("anchors.left: parent.left", row_section)
+        self.assertIn("elide: Text.ElideRight", row_section)
+        self.assertIn("Layout.fillWidth: true", row_section)
 
     def test_iNir_clamp_formula_unchanged(self):
-        """The width authority stays the iNiR clamp; only the inner layout
-        adapted. Defaults keep the user's chosen 160/300 (D4b: the clamp
-        bounds are the media entry's min/maxWidth axes). D4d feeds the
-        resolver's allotment through the SAME clamp (allottedPrimarySize
-        replaces the natural width inside min(); the skeleton and the
-        bounds are untouched)."""
         content = read(os.path.join(BAR_DIR, "Media.qml"))
-        self.assertIn("Math.max(root.mediaMinWidth, Math.min((root.allottedPrimarySize > 0 ? root.allottedPrimarySize : (isMaterial ? materialRow.implicitWidth : rowLayout.implicitWidth + 8)), root.mediaMaxWidth))", content)
+        self.assertIn("Math.min(root.mediaMaxWidth, root.allottedPrimarySize > 0 ? Math.min(root.allottedPrimarySize, Math.max(root.minimumPrimarySize, horizRow.implicitWidth)) : Math.max(root.mediaMinWidth, horizRow.implicitWidth))", content)
         self.assertIn('BarWidgetDefaults.option("media", root.widgetEntry, "minWidth")', content)
         self.assertIn('BarWidgetDefaults.option("media", root.widgetEntry, "maxWidth")', content)
         defaults = read(os.path.join(SHELL, "services", "BarWidgetDefaults.js"))

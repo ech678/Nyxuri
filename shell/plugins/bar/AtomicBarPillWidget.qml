@@ -1,13 +1,14 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
+import qs.ui
 import qs.services
 import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "BarStyle.js" as BarStyle
 
-// Reusable host wrapper for standalone atomic split widgets built on top of
-// BarHoverPill (volume, brightness, microphone, network, bluetooth,
-// keyboardLayout, notificationHistory, darkMode, keepAwake, nightLight,
-// powerProfile, settingsButton).
+// Pure atomic hover-pill widget host (volume, brightness, microphone, network,
+// bluetooth, keyboardLayout, notificationHistory, powerProfile, toggles, metrics).
+// Outer capsule sizing/background/StateLayer live on BarCapsule.
 Item {
     id: root
 
@@ -30,41 +31,131 @@ Item {
     property bool activeTint: false
     property bool widgetVisible: true
     property string defaultDisplayMode: "onhover"
+    property string fontFamily: Appearance.font.main
+
+    // Pure atomic options consumed by sysmon / indicator widgets.
+    property bool showIcon: true
+    property string visualization: "value" // "value" | "ring" | "iconOnly"
+    property real progressValue: 0
+    property bool handleWheel: root.widgetId === "volume" || root.widgetId === "brightness" || root.widgetId === "microphone"
 
     readonly property string configuredDisplayMode: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "displayMode") || root.defaultDisplayMode)
     readonly property string configuredIcon: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "iconName") || "")
+    readonly property bool isRingMode: root.visualization === "ring"
+    readonly property bool isIconOnlyMode: root.visualization === "iconOnly"
+    readonly property string effectiveIcon: root.showIcon ? (root.configuredIcon !== "" ? root.configuredIcon : root.icon) : ""
+    readonly property string effectiveDisplayMode: root.isIconOnlyMode ? "alwaysHide" : root.configuredDisplayMode
     readonly property bool barWidgetVisible: root.widgetVisible
+    readonly property bool hasContent: root.widgetVisible && (root.isRingMode || pill.hasIcon || pill.revealed)
+    readonly property bool circularWhenCompact: root.isRingMode ? true : pill.circularWhenCompact
 
-    signal activated
-    signal middleActivated
-    signal wheeled(int delta)
+    default property alias badgeOverlay: badgeSlot.data
+
+    readonly property color resolvedIconInk: root.activeTint && !root.iconColorOverridden ? M3Palette.primary : (root.iconColorOverridden ? root.iconColor : root.contentColor)
+    readonly property color resolvedTextInk: root.activeTint && !root.contentColorOverridden ? M3Palette.primary : root.contentColor
+
+    readonly property bool hasRightAction: {
+        const action = String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "rightClickAction") || "none");
+        return action !== "none" && action !== "";
+    }
 
     visible: root.widgetVisible
-    implicitWidth: !root.widgetVisible ? 0 : (root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : Math.max(24, pill.implicitWidth))
-    implicitHeight: !root.widgetVisible ? 0 : (root.vertical ? Math.max(24, pill.implicitHeight) : PersonalizationConfig.resolvedBarHeight(root.barAxes))
+    implicitWidth: !root.widgetVisible ? 0 : (root.isRingMode ? ringHolder.implicitWidth : pill.implicitWidth)
+    implicitHeight: !root.widgetVisible ? 0 : (root.isRingMode ? ringHolder.implicitHeight : pill.implicitHeight)
+
+    Item {
+        id: ringHolder
+        visible: root.isRingMode
+        anchors.centerIn: parent
+        implicitWidth: 20
+        implicitHeight: 20
+
+        ClippedOutlineCircularProgress {
+            anchors.centerIn: parent
+            lineWidth: Appearance.rounding.unsharpen
+            value: Math.max(0, Math.min(1, root.progressValue))
+            implicitSize: 20
+            colPrimary: root.activeTint ? Appearance.colors.colError : root.resolvedIconInk
+            enableAnimation: false
+
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: root.configuredIcon !== "" ? root.configuredIcon : root.icon
+                iconSize: 12 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                fill: 1
+                color: root.resolvedIconInk
+            }
+        }
+
+        HoverHandler {
+            id: ringHover
+        }
+
+        PopupToolTip {
+            text: root.tooltipText
+            extraVisibleCondition: root.isRingMode && ringHover.hovered && root.tooltipText !== ""
+        }
+    }
 
     BarHoverPill {
         id: pill
+        visible: !root.isRingMode
         anchors.centerIn: parent
         widgetEntry: root.widgetEntry
         widgetBar: root.widgetBar
         vertical: root.vertical
-        displayMode: root.configuredDisplayMode
-        icon: root.configuredIcon !== "" ? root.configuredIcon : root.icon
+        icon: root.effectiveIcon
         text: root.text
         suffix: root.suffix
         tooltipText: root.tooltipText
-        pillColor: root.isMaterial && root.activeTint ? M3Palette.primaryContainer : "transparent"
-        iconColor: root.iconColorOverridden ? root.iconColor : (root.activeTint ? Appearance.colors.colPrimary : root.contentColor)
-        textColor: root.contentColor
-        onClicked: button => {
-            if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, button))
-                return;
-            if (button === Qt.LeftButton)
-                root.activated();
-            else if (button === Qt.MiddleButton)
-                root.middleActivated();
+        displayMode: root.effectiveDisplayMode
+        fontFamily: root.fontFamily
+        iconColor: root.resolvedIconInk
+        textColor: root.resolvedTextInk
+
+        Item {
+            id: badgeSlot
+            anchors.fill: parent
         }
-        onWheeled: delta => root.wheeled(delta)
     }
+
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        enabled: root.handleWheel
+        onWheel: event => {
+            root.wheeled(event.angleDelta.y);
+            event.accepted = true;
+        }
+    }
+
+    TapHandler {
+        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: (eventPoint, button) => {
+            if (button === Qt.LeftButton) {
+                if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, Qt.LeftButton))
+                    return;
+                root.activated();
+                root.leftClicked();
+            } else if (button === Qt.MiddleButton) {
+                if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, Qt.MiddleButton))
+                    return;
+                root.middleActivated();
+                root.middleClicked();
+            } else if (button === Qt.RightButton) {
+                if (BarWidgetActions.dispatchMouse(root.widgetId, root.widgetEntry, Qt.RightButton))
+                    return;
+                root.rightActivated();
+                root.rightClicked();
+            }
+        }
+    }
+
+    signal activated
+    signal middleActivated
+    signal rightActivated
+    signal wheeled(int delta)
+    signal leftClicked
+    signal middleClicked
+    signal rightClicked
 }

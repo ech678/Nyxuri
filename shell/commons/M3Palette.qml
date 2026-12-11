@@ -54,8 +54,19 @@ Singleton {
             return secondaryContainer;
         case "resources":
         case "systemMonitor":
+        case "cpuUsage":
+        case "memoryUsage":
+        case "cpuTemp":
+        case "diskUsage":
+        case "swapUsage":
             return tertiaryContainer;
         case "systemIcons":
+        case "volume":
+        case "microphone":
+        case "network":
+        case "bluetooth":
+        case "keyboardLayout":
+        case "notificationHistory":
             return primary;
         default:
             return primaryContainer;
@@ -71,8 +82,19 @@ Singleton {
             return ColorUtils.ensureReadable(secondaryContainerForeground, pillContainer(name), 4.5);
         case "resources":
         case "systemMonitor":
+        case "cpuUsage":
+        case "memoryUsage":
+        case "cpuTemp":
+        case "diskUsage":
+        case "swapUsage":
             return ColorUtils.ensureReadable(tertiaryContainerForeground, pillContainer(name), 4.5);
         case "systemIcons":
+        case "volume":
+        case "microphone":
+        case "network":
+        case "bluetooth":
+        case "keyboardLayout":
+        case "notificationHistory":
             return ColorUtils.ensureReadable(primaryForeground, pillContainer(name), 4.5);
         default:
             return ColorUtils.ensureReadable(primaryContainerForeground, pillContainer(name), 4.5);

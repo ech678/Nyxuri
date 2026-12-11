@@ -47,8 +47,8 @@ D4H_AXES = {
 }
 
 NEW_ROWS = {
-    "Reserve space when hidden": "setBarPushWindows",
-    "Reveal while holding Super": "setBarSuperReveal",
+    "Push windows while visible": "setBarPushWindows",
+    "Reveal on Super key": "setBarSuperReveal",
     "Peek on workspace switch": "setBarPeekOnWorkspaceSwitch",
 }
 
@@ -109,11 +109,8 @@ class StoreTest(unittest.TestCase):
         self.assertIn('setBarAutoHide(mode === "on" || mode === "smart");', self.store)
         self.assertIn('setBarAutoHideSmart(mode === "smart");', self.store)
 
-    def test_no_config_version_bump(self):
-        # New keys only: nothing was renamed or moved, so the version chain
-        # stays at 7 (a bump here would be a regression in minimal-change
-        # discipline, not a feature).
-        self.assertIn("var CURRENT_VERSION = 7;", self.migrations)
+    def test_config_version_chain_reaches_v8(self):
+        self.assertIn("var CURRENT_VERSION = 8;", self.migrations)
         for key in D4H_AXES:
             self.assertNotIn(key, self.migrations)
 
@@ -255,42 +252,38 @@ class ScrollZonesTest(unittest.TestCase):
 
 
 class SettingsPageTest(unittest.TestCase):
-    """Three-state picker + mode-gated follow-up rows."""
+    """Behavior tab autohide select + mode-gated follow-up rows."""
 
     @classmethod
     def setUpClass(cls):
-        cls.appearance = read(os.path.join(BAR_DIR, "BarAppearanceSection.qml"))
+        cls.behavior = read(os.path.join(BAR_DIR, "BarBehaviorSection.qml"))
         cls.manifest = read(os.path.join(BAR_DIR, "manifest.toml"))
 
     def test_mode_derivation_and_writer(self):
         self.assertIn(
-            'readonly property string autoHideMode: root.axes.autoHideSmart ? "smart" : (root.axes.autoHide ? "on" : "off")',
-            self.appearance,
+            'currentValue: root.axes.autoHideSmart ? "smart" : (root.axes.autoHide ? "on" : "off")',
+            self.behavior,
         )
-        self.assertIn("onSelected: key => PersonalizationConfig.setBarAutoHideMode(String(key))", self.appearance)
+        self.assertIn("onSelected: value => PersonalizationConfig.setBarAutoHideMode(String(value))", self.behavior)
 
-    def test_three_state_picker_choices(self):
-        for key, icon in (("off", "visibility_off"), ("on", "auto_hide"), ("smart", "brightness_auto")):
-            self.assertIn(f'key: "{key}"', self.appearance, key)
-            self.assertIn(f'icon: "{icon}"', self.appearance, icon)
+    def test_three_state_select_choices(self):
+        for key in ("off", "on", "smart"):
+            self.assertIn(f'"value": "{key}"', self.behavior, key)
 
     def test_follow_up_rows_gated_on_active_mode(self):
-        # The default view gains no rows: delay/showDelay/strict + D4h rows only show while mode is active.
-        self.assertEqual(self.appearance.count('visible: root.autoHideMode !== "off"'), 6)
+        self.assertEqual(self.behavior.count("visible: root.axes.autoHide"), 6)
 
     def test_new_rows_wire_the_named_setters(self):
         for text, setter in NEW_ROWS.items():
-            # Concatenated so the i18n corpus regex (test_i18n_catalog) does
-            # not mistake this loop for an unresolvable tr() call site.
             marker = "text: I18n." + 'tr("' + text + '")'
-            row_idx = self.appearance.index(marker)
-            row = self.appearance[row_idx:row_idx + 500]
+            row_idx = self.behavior.index(marker)
+            row = self.behavior[row_idx:row_idx + 500]
             self.assertIn("checked: root.axes.", row, text)
             self.assertIn(f"PersonalizationConfig.{setter}(checked)", row, text)
             self.assertIn(f"PersonalizationConfig.{setter}(BarDefaults.DEFAULTS.", row, text)
 
     def test_search_anchor_registered_in_manifest(self):
-        self.assertIn('anchorId: "bar.behavior.autohide"', self.appearance)
+        self.assertIn('anchorId: "bar.behavior.autohide"', self.behavior)
         self.assertIn('id = "bar.behavior.autohide"', self.manifest)
 
 

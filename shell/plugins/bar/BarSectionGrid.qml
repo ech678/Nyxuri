@@ -1,11 +1,4 @@
-// Fork & Trim: noctalia-legacy-v4 Widgets/NSectionEditor.qml + WidgetsSubTab.qml
-// SPDX-License-Identifier: MIT
-//
-// Faithful stacked-section 3-column grid editor (Left / Center / Right stacked
-// cards, each rendering a 3-column grid of rectangular widget chips with inline
-// settings gear button, visibility toggle, remove control, cross-section drag
-// reordering, modal BarWidgetPage dialog, and a 1-click bundle-split helper).
-
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -14,36 +7,34 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 
+// 3-section module editor supporting top-level atomic widgets and 1-level
+// reversible capsuleGroups. No legacy "Split all" banner.
 Item {
     id: root
 
     required property var widgetCatalog
     property var dragCoordinator: null
 
-    signal addRequested(string zone)
-    signal configureRequested(string entryUid)
+    signal addRequested(string zone, string targetGroupUid)
+    signal configureRequested(string uid)
+    signal groupEditorRequested(string groupUid)
 
     readonly property bool horizontalBar: PersonalizationConfig.barPosition === "top" || PersonalizationConfig.barPosition === "bottom"
-    readonly property bool hasBundledWidgets: PersonalizationConfig.hasBundledBarEntries()
 
-    function openWidgetModal(entryUid): void {
-        if (!entryUid)
-            return;
-        widgetDialog.editingUid = entryUid;
-        widgetDialog.open();
-    }
-
-    function dropTargetAt(overlay, overlayX, overlayY): var {
+    function dropTargetAt(overlay, overlayX, overlayY, draggingWidgetId): var {
+        const allowGroupDrop = draggingWidgetId !== "capsuleGroup" && draggingWidgetId !== "island";
         for (let i = 0; i < zoneBoxesRepeater.count; i += 1) {
             const box = zoneBoxesRepeater.itemAt(i);
             if (!box)
                 continue;
+            if (allowGroupDrop) {
+                const grpHit = box.groupDropAt(overlay, overlayX, overlayY);
+                if (grpHit)
+                    return grpHit;
+            }
             const pt = box.mapFromItem(overlay, overlayX, overlayY);
             if (pt.x >= 0 && pt.x <= box.width && pt.y >= 0 && pt.y <= box.height)
-                return {
-                    zone: box.zoneName,
-                    index: box.zoneEntries.length
-                };
+                return { zone: box.zoneName, index: box.zoneEntries.length, groupUid: "" };
         }
         return null;
     }
@@ -55,16 +46,6 @@ Item {
         width: parent.width
         spacing: NexusStyle.padding.small
 
-        PreferenceControlledBy {
-            visible: root.hasBundledWidgets
-            Layout.fillWidth: true
-            icon: "splitscreen"
-            title: I18n.tr("Split bundled widgets into independent blocks")
-            reason: I18n.tr("Expand System Icons, Utility Buttons, and System Monitor into individual widgets so every icon can be styled and arranged separately")
-            actionLabel: I18n.tr("Split all")
-            onActionClicked: PersonalizationConfig.explodeBundledBarEntries()
-        }
-
         Repeater {
             id: zoneBoxesRepeater
             model: [
@@ -72,19 +53,22 @@ Item {
                     zone: "left",
                     icon: root.horizontalBar ? "align_horizontal_left" : "align_vertical_top",
                     title: root.horizontalBar ? I18n.tr("Left section") : I18n.tr("Top section"),
-                    entries: PersonalizationConfig.barLayoutEntriesLeft
+                    entries: PersonalizationConfig.barLayoutEntriesLeft,
+                    overflowAxis: PersonalizationConfig.barAxes.leftOverflowMode
                 },
                 {
                     zone: "middle",
                     icon: "align_horizontal_center",
                     title: I18n.tr("Center section"),
-                    entries: PersonalizationConfig.barLayoutEntriesMiddle
+                    entries: PersonalizationConfig.barLayoutEntriesMiddle,
+                    overflowAxis: PersonalizationConfig.barAxes.middleOverflowMode
                 },
                 {
                     zone: "right",
                     icon: root.horizontalBar ? "align_horizontal_right" : "align_vertical_bottom",
                     title: root.horizontalBar ? I18n.tr("Right section") : I18n.tr("Bottom section"),
-                    entries: PersonalizationConfig.barLayoutEntriesRight
+                    entries: PersonalizationConfig.barLayoutEntriesRight,
+                    overflowAxis: PersonalizationConfig.barAxes.rightOverflowMode
                 }
             ]
 
@@ -93,7 +77,20 @@ Item {
                 required property var modelData
                 readonly property string zoneName: modelData.zone
                 readonly property var zoneEntries: modelData.entries || []
-                readonly property bool dragHover: !!(root.dragCoordinator && root.dragCoordinator.active && root.dragCoordinator.targetZone === zoneBox.zoneName)
+                readonly property bool dragHover: !!(root.dragCoordinator && root.dragCoordinator.active && root.dragCoordinator.targetZone === zoneBox.zoneName && root.dragCoordinator.targetGroupUid === "")
+                readonly property string overflowMode: String(modelData.overflowAxis || "auto")
+
+                function groupDropAt(overlay, overlayX, overlayY): var {
+                    for (let k = 0; k < entriesRepeater.count; k += 1) {
+                        const item = entriesRepeater.itemAt(k);
+                        if (!item || !item.isCapsuleGroup)
+                            continue;
+                        const pt = item.mapFromItem(overlay, overlayX, overlayY);
+                        if (pt.x >= 0 && pt.x <= item.width && pt.y >= 0 && pt.y <= item.height)
+                            return { zone: zoneBox.zoneName, index: item.groupMembers.length, groupUid: item.entryUid };
+                    }
+                    return null;
+                }
 
                 first: true
                 last: true
@@ -125,18 +122,27 @@ Item {
                             text: zoneBox.modelData.title
                             color: Appearance.m3colors.m3onSurface
                             font.pixelSize: NexusStyle.font.titleSmall
-                            font.weight: Font.Medium
+                            font.weight: Font.DemiBold
                         }
 
                         IconButton {
-                            width: 28
-                            height: 28
-                            controlSize: 28
-                            iconSize: NexusStyle.icon.small
+                            iconName: zoneBox.overflowMode === "bar" ? "push_pin" : "more_horiz"
+                            selected: zoneBox.overflowMode === "bar"
+                            onClicked: PersonalizationConfig.setBarLaneOverflowMode(zoneBox.zoneName, zoneBox.overflowMode === "bar" ? "auto" : "bar")
+                        }
+
+                        IconButton {
+                            iconName: "workspaces"
+                            onClicked: {
+                                const grpUid = PersonalizationConfig.createBarCapsuleGroup(zoneBox.zoneName, zoneBox.zoneEntries.length, []);
+                                if (grpUid)
+                                    root.groupEditorRequested(grpUid);
+                            }
+                        }
+
+                        IconButton {
                             iconName: "add"
-                            accessibleName: I18n.tr("Add widget")
-                            tooltipText: accessibleName
-                            onClicked: root.addRequested(zoneBox.zoneName)
+                            onClicked: root.addRequested(zoneBox.zoneName, "")
                         }
                     }
 
@@ -148,121 +154,313 @@ Item {
                         rowSpacing: NexusStyle.padding.small
 
                         Repeater {
+                            id: entriesRepeater
                             model: zoneBox.zoneEntries
-                            delegate: Rectangle {
-                                id: chip
+
+                            delegate: Item {
+                                id: slotWrapper
                                 required property var modelData
                                 required property int index
-                                readonly property var meta: root.widgetCatalog.byId(modelData.widgetId)
+
+                                readonly property string entryUid: modelData.uid
+                                readonly property bool isCapsuleGroup: modelData.widgetId === "capsuleGroup"
+                                readonly property var groupMembers: isCapsuleGroup && Array.isArray(modelData.members) ? modelData.members : []
+                                readonly property var meta: !isCapsuleGroup ? root.widgetCatalog.byId(modelData.widgetId) : null
                                 readonly property bool enabledEntry: modelData.enabled !== false
 
                                 Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                implicitHeight: 40
-                                radius: Appearance.rounding.normal
-                                color: chip.enabledEntry ? Appearance.m3colors.m3surfaceContainerHigh : Appearance.m3colors.m3surfaceContainer
-                                opacity: chip.enabledEntry ? 1.0 : 0.6
-                                border.width: chipMouse.containsMouse ? 1.5 : 1
-                                border.color: chipMouse.containsMouse ? Appearance.colors.colPrimary : Qt.alpha(Appearance.m3colors.m3outlineVariant, 0.45)
+                                Layout.columnSpan: slotWrapper.isCapsuleGroup ? 3 : 1
+                                Layout.preferredWidth: slotWrapper.isCapsuleGroup ? -1 : 1
+                                implicitHeight: slotWrapper.isCapsuleGroup ? groupCard.implicitHeight : singleChip.implicitHeight
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 8
-                                    anchors.rightMargin: 6
-                                    spacing: 6
+                                // Capsule Group card (spanning 3 columns, reversible ungroup, editable members).
+                                Rectangle {
+                                    id: groupCard
+                                    visible: slotWrapper.isCapsuleGroup
+                                    width: parent.width
+                                    implicitHeight: groupInnerCol.implicitHeight + NexusStyle.padding.small * 2
+                                    radius: Appearance.rounding.normal
+                                    readonly property bool groupDragHover: !!(root.dragCoordinator && root.dragCoordinator.active && root.dragCoordinator.targetGroupUid === slotWrapper.entryUid)
+                                    color: groupDragHover ? Qt.alpha(Appearance.colors.colPrimary, 0.14) : Appearance.m3colors.m3surfaceContainer
+                                    opacity: slotWrapper.enabledEntry ? 1.0 : 0.6
+                                    border.width: groupDragHover ? 1.5 : 1
+                                    border.color: groupDragHover ? Appearance.colors.colPrimary : Qt.alpha(Appearance.m3colors.m3outlineVariant, 0.55)
 
-                                    MaterialSymbol {
-                                        text: "drag_indicator"
-                                        iconSize: 15
-                                        color: Appearance.m3colors.m3onSurfaceVariant
-                                        opacity: 0.7
+                                    ColumnLayout {
+                                        id: groupInnerCol
+                                        anchors.fill: parent
+                                        anchors.margins: NexusStyle.padding.small
+                                        spacing: NexusStyle.padding.extraSmall
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.OpenHandCursor
-                                            preventStealing: true
-                                            onPressed: mouse => {
-                                                if (!root.dragCoordinator)
-                                                    return;
-                                                const pt = mapToItem(null, mouse.x, mouse.y);
-                                                root.dragCoordinator.beginDrag(chip.modelData.uid, chip.modelData.widgetId, root.widgetCatalog.displayName(chip.meta), chip.meta.icon || "widgets", zoneBox.zoneName, chip.index, pt);
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+
+                                            MaterialSymbol {
+                                                text: "drag_indicator"
+                                                iconSize: 15
+                                                color: Appearance.m3colors.m3onSurfaceVariant
+                                                opacity: 0.7
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.OpenHandCursor
+                                                    preventStealing: true
+                                                    onPressed: mouse => {
+                                                        if (!root.dragCoordinator)
+                                                            return;
+                                                        const pt = mapToItem(null, mouse.x, mouse.y);
+                                                        const gLabel = String(slotWrapper.modelData.overrides?.name || "") || I18n.tr("Capsule group");
+                                                        root.dragCoordinator.beginDrag(slotWrapper.entryUid, "capsuleGroup", gLabel, "workspaces", zoneBox.zoneName, slotWrapper.index, pt, "");
+                                                    }
+                                                    onPositionChanged: mouse => {
+                                                        if (root.dragCoordinator && root.dragCoordinator.active)
+                                                            root.dragCoordinator.updateDrag(mapToItem(null, mouse.x, mouse.y));
+                                                    }
+                                                    onReleased: if (root.dragCoordinator) root.dragCoordinator.finishDrag()
+                                                    onCanceled: if (root.dragCoordinator) root.dragCoordinator.cancelDrag()
+                                                }
                                             }
-                                            onPositionChanged: mouse => {
-                                                if (root.dragCoordinator && root.dragCoordinator.active)
-                                                    root.dragCoordinator.updateDrag(mapToItem(null, mouse.x, mouse.y));
+
+                                            MaterialSymbol {
+                                                text: "workspaces"
+                                                iconSize: 16
+                                                color: Appearance.colors.colPrimary
                                             }
-                                            onReleased: {
-                                                if (root.dragCoordinator && root.dragCoordinator.active)
-                                                    root.dragCoordinator.finishDrag();
+
+                                            StyledText {
+                                                Layout.fillWidth: true
+                                                text: (String(slotWrapper.modelData.overrides?.name || "") || I18n.tr("Capsule group")) + ` (${slotWrapper.groupMembers.length})`
+                                                font.pixelSize: NexusStyle.font.bodySmall
+                                                font.weight: Font.DemiBold
+                                                color: Appearance.m3colors.m3onSurface
+                                                elide: Text.ElideRight
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.groupEditorRequested(slotWrapper.entryUid)
+                                                }
                                             }
-                                            onCanceled: {
-                                                if (root.dragCoordinator && root.dragCoordinator.active)
-                                                    root.dragCoordinator.cancelDrag();
+
+                                            IconButton {
+                                                iconName: "add"
+                                                onClicked: root.addRequested(zoneBox.zoneName, slotWrapper.entryUid)
+                                            }
+
+                                            IconButton {
+                                                iconName: "call_split"
+                                                onClicked: PersonalizationConfig.ungroupBarCapsuleGroup(slotWrapper.entryUid)
+                                            }
+
+                                            IconButton {
+                                                iconName: "tune"
+                                                onClicked: root.groupEditorRequested(slotWrapper.entryUid)
+                                            }
+
+                                            IconButton {
+                                                iconName: "close"
+                                                onClicked: PersonalizationConfig.removeBarEntry(slotWrapper.entryUid)
                                             }
                                         }
-                                    }
 
-                                    MaterialSymbol {
-                                        text: chip.meta.icon || "widgets"
-                                        iconSize: 16
-                                        color: chip.enabledEntry ? Appearance.colors.colPrimary : Appearance.m3colors.m3onSurfaceVariant
-                                    }
+                                        GridLayout {
+                                            Layout.fillWidth: true
+                                            columns: 3
+                                            columnSpacing: NexusStyle.padding.small
+                                            rowSpacing: NexusStyle.padding.small
 
-                                    StyledText {
-                                        Layout.fillWidth: true
-                                        text: root.widgetCatalog.displayName(chip.meta)
-                                        color: Appearance.m3colors.m3onSurface
-                                        font.pixelSize: NexusStyle.font.bodySmall
-                                        elide: Text.ElideRight
-                                    }
+                                            Repeater {
+                                                model: slotWrapper.groupMembers
 
-                                    MaterialSymbol {
-                                        text: chip.enabledEntry ? "visibility" : "visibility_off"
-                                        iconSize: 15
-                                        color: Appearance.m3colors.m3onSurfaceVariant
-                                        opacity: 0.75
+                                                delegate: Rectangle {
+                                                    id: memberChip
+                                                    required property var modelData
+                                                    required property int index
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: PersonalizationConfig.toggleBarEntryEnabled(chip.modelData.uid)
+                                                    readonly property var mMeta: root.widgetCatalog.byId(modelData.widgetId)
+                                                    readonly property bool mEnabled: modelData.enabled !== false
+
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredWidth: 1
+                                                    implicitHeight: 36
+                                                    radius: Appearance.rounding.small
+                                                    color: memberChip.mEnabled ? Appearance.m3colors.m3surfaceContainerHighest : Appearance.m3colors.m3surfaceContainerLow
+                                                    opacity: memberChip.mEnabled ? 1.0 : 0.6
+                                                    border.width: memberMouse.containsMouse ? 1.5 : 1
+                                                    border.color: memberMouse.containsMouse ? Appearance.colors.colPrimary : Qt.alpha(Appearance.m3colors.m3outlineVariant, 0.35)
+
+                                                    RowLayout {
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: 6
+                                                        anchors.rightMargin: 4
+                                                        spacing: 4
+
+                                                        MaterialSymbol {
+                                                            text: "drag_indicator"
+                                                            iconSize: 14
+                                                            color: Appearance.m3colors.m3onSurfaceVariant
+                                                            opacity: 0.7
+
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.OpenHandCursor
+                                                                preventStealing: true
+                                                                onPressed: mouse => {
+                                                                    if (!root.dragCoordinator)
+                                                                        return;
+                                                                    const pt = mapToItem(null, mouse.x, mouse.y);
+                                                                    root.dragCoordinator.beginDrag(memberChip.modelData.uid, memberChip.modelData.widgetId, root.widgetCatalog.displayName(memberChip.mMeta), memberChip.mMeta.icon || "widgets", zoneBox.zoneName, memberChip.index, pt, slotWrapper.entryUid);
+                                                                }
+                                                                onPositionChanged: mouse => {
+                                                                    if (root.dragCoordinator && root.dragCoordinator.active)
+                                                                        root.dragCoordinator.updateDrag(mapToItem(null, mouse.x, mouse.y));
+                                                                }
+                                                                onReleased: if (root.dragCoordinator) root.dragCoordinator.finishDrag()
+                                                                onCanceled: if (root.dragCoordinator) root.dragCoordinator.cancelDrag()
+                                                            }
+                                                        }
+
+                                                        MaterialSymbol {
+                                                            text: memberChip.mMeta ? (memberChip.mMeta.icon || "widgets") : "widgets"
+                                                            iconSize: 15
+                                                            color: memberChip.mEnabled ? Appearance.colors.colPrimary : Appearance.m3colors.m3onSurfaceVariant
+                                                        }
+
+                                                        StyledText {
+                                                            Layout.fillWidth: true
+                                                            text: root.widgetCatalog.displayName(memberChip.mMeta)
+                                                            font.pixelSize: NexusStyle.font.bodySmall
+                                                            color: Appearance.m3colors.m3onSurface
+                                                            elide: Text.ElideRight
+                                                        }
+
+                                                        IconButton {
+                                                            iconName: "open_in_full"
+                                                            onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(memberChip.modelData.uid)
+                                                        }
+
+                                                        IconButton {
+                                                            iconName: "tune"
+                                                            onClicked: root.configureRequested(memberChip.modelData.uid)
+                                                        }
+
+                                                        IconButton {
+                                                            iconName: "close"
+                                                            onClicked: PersonalizationConfig.removeBarEntry(memberChip.modelData.uid)
+                                                        }
+                                                    }
+
+                                                    MouseArea {
+                                                        id: memberMouse
+                                                        anchors.fill: parent
+                                                        z: -1
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.configureRequested(memberChip.modelData.uid)
+                                                    }
+                                                }
+                                            }
                                         }
-                                    }
 
-                                    MaterialSymbol {
-                                        text: "tune"
-                                        iconSize: 15
-                                        color: Appearance.colors.colPrimary
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.openWidgetModal(chip.modelData.uid)
-                                        }
-                                    }
-
-                                    MaterialSymbol {
-                                        visible: chip.modelData.widgetId !== "island"
-                                        text: "close"
-                                        iconSize: 15
-                                        color: Appearance.m3colors.m3error
-                                        opacity: 0.8
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: PersonalizationConfig.removeBarEntry(chip.modelData.uid)
+                                        StyledText {
+                                            visible: slotWrapper.groupMembers.length === 0
+                                            Layout.fillWidth: true
+                                            text: I18n.tr("Empty capsule group — click + or drag widgets here")
+                                            color: Appearance.m3colors.m3onSurfaceVariant
+                                            font.pixelSize: NexusStyle.font.labelSmall
+                                            horizontalAlignment: Text.AlignHCenter
                                         }
                                     }
                                 }
 
-                                MouseArea {
-                                    id: chipMouse
-                                    anchors.fill: parent
-                                    z: -1
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.openWidgetModal(chip.modelData.uid)
+                                // Top-level atomic widget chip.
+                                Rectangle {
+                                    id: singleChip
+                                    visible: !slotWrapper.isCapsuleGroup
+                                    width: parent.width
+                                    implicitHeight: 40
+                                    radius: Appearance.rounding.normal
+                                    color: slotWrapper.enabledEntry ? Appearance.m3colors.m3surfaceContainerHigh : Appearance.m3colors.m3surfaceContainer
+                                    opacity: slotWrapper.enabledEntry ? 1.0 : 0.6
+                                    border.width: chipMouse.containsMouse ? 1.5 : 1
+                                    border.color: chipMouse.containsMouse ? Appearance.colors.colPrimary : Qt.alpha(Appearance.m3colors.m3outlineVariant, 0.45)
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 8
+                                        anchors.rightMargin: 6
+                                        spacing: 4
+
+                                        MaterialSymbol {
+                                            text: "drag_indicator"
+                                            iconSize: 15
+                                            color: Appearance.m3colors.m3onSurfaceVariant
+                                            opacity: 0.7
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.OpenHandCursor
+                                                preventStealing: true
+                                                onPressed: mouse => {
+                                                    if (!root.dragCoordinator)
+                                                        return;
+                                                    const pt = mapToItem(null, mouse.x, mouse.y);
+                                                    root.dragCoordinator.beginDrag(slotWrapper.entryUid, slotWrapper.modelData.widgetId, root.widgetCatalog.displayName(slotWrapper.meta), slotWrapper.meta.icon || "widgets", zoneBox.zoneName, slotWrapper.index, pt, "");
+                                                }
+                                                onPositionChanged: mouse => {
+                                                    if (root.dragCoordinator && root.dragCoordinator.active)
+                                                        root.dragCoordinator.updateDrag(mapToItem(null, mouse.x, mouse.y));
+                                                }
+                                                onReleased: if (root.dragCoordinator) root.dragCoordinator.finishDrag()
+                                                onCanceled: if (root.dragCoordinator) root.dragCoordinator.cancelDrag()
+                                            }
+                                        }
+
+                                        MaterialSymbol {
+                                            text: slotWrapper.meta ? (slotWrapper.meta.icon || "widgets") : "widgets"
+                                            iconSize: 16
+                                            color: slotWrapper.enabledEntry ? Appearance.colors.colPrimary : Appearance.m3colors.m3onSurfaceVariant
+                                        }
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: root.widgetCatalog.displayName(slotWrapper.meta)
+                                            font.pixelSize: NexusStyle.font.bodySmall
+                                            color: Appearance.m3colors.m3onSurface
+                                            elide: Text.ElideRight
+                                        }
+
+                                        IconButton {
+                                            visible: slotWrapper.modelData.widgetId !== "island"
+                                            iconName: "merge_type"
+                                            onClicked: PersonalizationConfig.groupEntryWithAdjacent(slotWrapper.entryUid)
+                                        }
+
+                                        IconButton {
+                                            iconName: slotWrapper.enabledEntry ? "visibility" : "visibility_off"
+                                            onClicked: PersonalizationConfig.toggleBarEntryEnabled(slotWrapper.entryUid)
+                                        }
+
+                                        IconButton {
+                                            iconName: "tune"
+                                            onClicked: root.configureRequested(slotWrapper.entryUid)
+                                        }
+
+                                        IconButton {
+                                            iconName: "close"
+                                            onClicked: PersonalizationConfig.removeBarEntry(slotWrapper.entryUid)
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: chipMouse
+                                        anchors.fill: parent
+                                        z: -1
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.configureRequested(slotWrapper.entryUid)
+                                    }
                                 }
                             }
                         }
@@ -277,36 +475,6 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                     }
                 }
-            }
-        }
-    }
-
-    Dialog {
-        id: widgetDialog
-        property string editingUid: ""
-
-        modal: true
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(560, (Overlay.overlay ? Overlay.overlay.width : 640) - 48)
-        height: Math.min(680, (Overlay.overlay ? Overlay.overlay.height : 720) - 64)
-        padding: 0
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-
-        onClosed: editingUid = ""
-
-        background: Rectangle {
-            radius: Appearance.rounding.extraLarge
-            color: Appearance.m3colors.m3surfaceContainerHigh
-            border.width: 1
-            border.color: Qt.alpha(Appearance.m3colors.m3outlineVariant, 0.5)
-        }
-
-        contentItem: Loader {
-            active: widgetDialog.visible && widgetDialog.editingUid !== ""
-            sourceComponent: BarWidgetPage {
-                widgetUid: widgetDialog.editingUid
-                onBackRequested: widgetDialog.close()
-                onRouteRequested: widgetDialog.close()
             }
         }
     }

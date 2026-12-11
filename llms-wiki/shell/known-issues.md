@@ -40,9 +40,7 @@
   - **岛水平时钟不居中**：DiIdle 三段式重排——头像左锚 / 时钟簇 `centerIn` /
     状态图标右锚；`computedIdleWidth` 三段合计（含右缘 10px）继续喂
     `di.idleTextContentWidth`；probe 断言 `clockCenterX == faceWidth/2`。
-  - **DiIdle 通知铃铛处决**：未读 Revealer 块删除；未读唯一归宿 = SystemIcons 通知槽
-    （默认 8px 圆点、`showUnreadCount` 可配）。副作用：`systemIconsElsewhere=false`
-    时 idle 面无未读指示——end4 原版同答案，DiNotifs 实时通知仍在，属已接受边界。
+  - **托盘与通知角标收口（B9.1 / B9.2 / v8）**：托盘与状态按钮组经 v8 彻底原子化并由可逆 `capsuleGroup` 承载，`NotificationHistoryWidget` 承载通知历史与角标（`dot`/`count`/`none`）——不再依赖单体 `SystemIcons` 捆绑。
   - **托盘箭头 hover 近黑（D0 交互反馈合一落地）**：`RippleButton` 四个状态层透明度
     默认直取 `Appearance.interaction`（hover 8/focus 10/press 10/selected 10），
     删除 `stateLayerOpacity:1` 隐形压制链（全库 26 处手动绕行赋值一并清除）；

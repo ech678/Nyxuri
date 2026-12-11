@@ -31,7 +31,7 @@ ColumnLayout {
             text: I18n.tr("Show avatar")
             checked: root.page.value("showAvatar")
             modified: root.page.value("showAvatar") !== BarWidgetDefaults.DEFAULTS.island.showAvatar
-            onToggled: root.page.set("showAvatar", checked || undefined)
+            onToggled: checked => root.page.set("showAvatar", checked)
             onResetRequested: root.page.set("showAvatar", undefined)
         }
 
@@ -41,7 +41,7 @@ ColumnLayout {
             currentValue: root.page.value("satellite")
             inputRegionService: PopupInputRegionService
             modified: root.page.value("satellite") !== BarWidgetDefaults.DEFAULTS.island.satellite
-            onSelected: value => root.page.set("satellite", String(value) === "clock" ? undefined : String(value))
+            onSelected: value => root.page.set("satellite", String(value))
             onResetRequested: root.page.set("satellite", undefined)
         }
 
@@ -49,7 +49,7 @@ ColumnLayout {
             text: I18n.tr("Show media face")
             checked: root.page.value("showMediaFace")
             modified: root.page.value("showMediaFace") !== BarWidgetDefaults.DEFAULTS.island.showMediaFace
-            onToggled: root.page.set("showMediaFace", checked === true ? undefined : checked)
+            onToggled: checked => root.page.set("showMediaFace", checked)
             onResetRequested: root.page.set("showMediaFace", undefined)
         }
 
@@ -57,7 +57,7 @@ ColumnLayout {
             text: I18n.tr("Show media controls")
             checked: root.page.value("showMediaControls")
             modified: root.page.value("showMediaControls") !== BarWidgetDefaults.DEFAULTS.island.showMediaControls
-            onToggled: root.page.set("showMediaControls", checked || undefined)
+            onToggled: checked => root.page.set("showMediaControls", checked)
             onResetRequested: root.page.set("showMediaControls", undefined)
         }
 
@@ -67,7 +67,7 @@ ColumnLayout {
             currentValue: root.page.value("visualizerStyle")
             inputRegionService: PopupInputRegionService
             modified: root.page.value("visualizerStyle") !== BarWidgetDefaults.DEFAULTS.island.visualizerStyle
-            onSelected: value => root.page.set("visualizerStyle", String(value) === "dots" ? undefined : String(value))
+            onSelected: value => root.page.set("visualizerStyle", String(value))
             onResetRequested: root.page.set("visualizerStyle", undefined)
         }
 
@@ -75,7 +75,7 @@ ColumnLayout {
             text: I18n.tr("Hide date")
             checked: root.page.value("hideDate")
             modified: root.page.value("hideDate") !== BarWidgetDefaults.DEFAULTS.island.hideDate
-            onToggled: root.page.set("hideDate", checked === true ? undefined : checked)
+            onToggled: checked => root.page.set("hideDate", checked)
             onResetRequested: root.page.set("hideDate", undefined)
         }
     }

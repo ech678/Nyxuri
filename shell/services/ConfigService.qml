@@ -410,7 +410,7 @@ Singleton {
                 if (!emptied)
                     payload[k] = value;
             }
-            let tomlText = "# ====================================================================\n" + "# Nyxuri Shell GUI Overrides (diff-only)\n" + "# nyxuri-config-schema: 7\n" + "# User declarative config lives in ~/.config/nyxuri/config.toml.\n" + "# ====================================================================\n\n";
+            let tomlText = "# ====================================================================\n" + "# Nyxuri Shell GUI Overrides (diff-only)\n" + "# nyxuri-config-schema: 8\n" + "# User declarative config lives in ~/.config/nyxuri/config.toml.\n" + "# ====================================================================\n\n";
             if (Object.keys(payload).length > 0)
                 tomlText += Toml.stringify(payload);
             root._lastWrittenText = tomlText;
@@ -506,7 +506,7 @@ Singleton {
             // key (schema 7 = atomic bar style axes). 2..7 all
             // take the fast path — older files migrate in QML at load
             // (ConfigMigrations), not through the legacy-JSON python helper.
-            const stamped = ["# nyxuri-config-schema: 2", "# nyxuri-config-schema: 3", "# nyxuri-config-schema: 4", "# nyxuri-config-schema: 5", "# nyxuri-config-schema: 6", "# nyxuri-config-schema: 7"].some(stamp => text.indexOf(stamp) !== -1);
+            const stamped = ["# nyxuri-config-schema: 2", "# nyxuri-config-schema: 3", "# nyxuri-config-schema: 4", "# nyxuri-config-schema: 5", "# nyxuri-config-schema: 6", "# nyxuri-config-schema: 7", "# nyxuri-config-schema: 8"].some(stamp => text.indexOf(stamp) !== -1);
             if (stamped && text.indexOf("[keystone") === -1)
                 root.storeReady = true;
             else

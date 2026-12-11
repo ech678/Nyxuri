@@ -87,10 +87,8 @@ class RegistryAlignmentTest(unittest.TestCase):
                          "plugins/bar/BarWidgetFiles.js ids diverge from BarWidgetDefaults.IDS")
 
     def test_defaults_cover_every_widget(self):
-        # quickSettings is aliased to utilButtons outside the literal (one
-        # component, one axes table — pinned by test_d4b).
-        self.assertIn("DEFAULTS.quickSettings = DEFAULTS.utilButtons", self.defaults)
-        self.assertEqual(self.ids - {"quickSettings"}, self.defaults_keys,
+        # CONTAINER_IDS ("capsuleGroup") also has a DEFAULTS table alongside every active widget ID.
+        self.assertEqual(self.ids | {"capsuleGroup"}, self.defaults_keys,
                          "every widget id needs a DEFAULTS entry (empty table is fine)")
 
     def test_whitelist_is_derived_not_duplicated(self):
@@ -102,10 +100,11 @@ class RegistryAlignmentTest(unittest.TestCase):
 
     def test_legacy_aliases_only_map_to_canonical_ids(self):
         aliases = js_object_keys(self.defaults, "LEGACY_ID_ALIASES")
+        legacy_bundled = js_ids(self.defaults, "LEGACY_BUNDLED_IDS")
         for value in re.findall(r':\s*"([a-zA-Z_][a-zA-Z0-9_]*)"',
                                 re.search(r"var LEGACY_ID_ALIASES = \{(.*?)\};",
                                           self.defaults, re.S).group(1)):
-            self.assertIn(value, self.ids, f"alias target {value} is not canonical")
+            self.assertIn(value, self.ids | legacy_bundled, f"alias target {value} is not canonical")
 
     def test_divisor_is_separator_alias_and_spacer_exists(self):
         self.assertIn("divisor", js_object_keys(self.defaults, "LEGACY_ID_ALIASES"))
@@ -144,15 +143,15 @@ class FallbackChainTest(unittest.TestCase):
         # D4g: one host file serves both orientations.
         for name in ("BarContent.qml",):
             content = read(os.path.join(BAR_DIR, name))
-            self.assertIn("function injectWidgetEntry(loader, entry)", content, name)
             self.assertIn("widgetEntry: modelData", content, name)
-            self.assertIn("item.widgetEntry !== undefined", content, name)
             # Disabled entries are not instantiated at all.
             self.assertIn("entry.enabled !== false", content, name)
 
-    def test_bar_group_carries_the_entry(self):
-        group = read(os.path.join(BAR_DIR, "BarGroup.qml"))
-        self.assertIn("property var widgetEntry: null", group)
+    def test_bar_capsule_carries_the_entry(self):
+        capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
+        self.assertIn("property var widgetEntry: null", capsule)
+        self.assertIn("function applyContext(item, entry)", capsule)
+        self.assertIn("item.widgetEntry !== undefined", capsule)
 
     def test_bridge_serves_enabled_ids_only(self):
         bridge = read(os.path.join(SERVICES_DIR, "Config.qml"))
@@ -191,8 +190,8 @@ class BarConfigsSchemaTest(unittest.TestCase):
         for fn in ("function setBarLaneEntries(zone, entries)",
                    "function setBarEntryEnabled(uid, enabled)",
                    "function setBarEntryOverride(uid, key, value)",
-                   "function addBarEntry(zone, widgetId, index)",
-                   "function moveBarEntry(uid, zone, index)",
+                   "function addBarEntry(zone, widgetId, index, targetGroupUid)",
+                   "function moveBarEntry(uid, zone, index, targetGroupUid)",
                    "function removeBarEntry(uid)",
                    "function toggleBarEntryEnabled(uid)"):
             self.assertIn(fn, self.pc)
@@ -253,9 +252,8 @@ class VersionChainTest(unittest.TestCase):
         cls.config_service = read(os.path.join(SERVICES_DIR, "ConfigService.qml"))
 
     def test_version_constants(self):
-        # D4f bumped the chain to 7 (atomic bar style axes);
-        # the LEGACY floor stays 2.
-        self.assertIn("var CURRENT_VERSION = 7", self.migrations)
+        # v8 decoupled bar + capsuleGroup; the LEGACY floor stays 2.
+        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
         self.assertIn("var LEGACY_VERSION = 2", self.migrations)
 
     def test_explicit_legacy_layout_keys(self):
@@ -274,14 +272,10 @@ class VersionChainTest(unittest.TestCase):
                         pc.index("const source = configSection(migration.config)"))
 
     def test_stamp_bumped_and_fast_path_keeps_v2(self):
-        # D4f writes stamp 7; the fast path accepts 2..7.
-        self.assertIn("# nyxuri-config-schema: 7\\n", self.config_service)
-        self.assertIn('"# nyxuri-config-schema: 2"', self.config_service)
-        self.assertIn('"# nyxuri-config-schema: 3"', self.config_service)
-        self.assertIn('"# nyxuri-config-schema: 4"', self.config_service)
-        self.assertIn('"# nyxuri-config-schema: 5"', self.config_service)
-        self.assertIn('"# nyxuri-config-schema: 6"', self.config_service)
-        self.assertIn('"# nyxuri-config-schema: 7"', self.config_service)
+        # v8 writes stamp 8; the fast path accepts 2..8.
+        self.assertIn("# nyxuri-config-schema: 8\\n", self.config_service)
+        for stamp in range(2, 9):
+            self.assertIn(f'"# nyxuri-config-schema: {stamp}"', self.config_service)
 
 
 class CatalogConsumersTest(unittest.TestCase):
@@ -289,22 +283,23 @@ class CatalogConsumersTest(unittest.TestCase):
 
     def test_card_uses_catalog_and_entries(self):
         modules = read(os.path.join(BAR_DIR, "BarModulesSection.qml"))
+        grid = read(os.path.join(BAR_DIR, "BarSectionGrid.qml"))
         self.assertIn("BarWidgetCatalog {", modules)
-        self.assertIn("PersonalizationConfig.barLayoutEntriesLeft", modules)
+        self.assertIn("PersonalizationConfig.barLayoutEntriesLeft", grid)
         self.assertNotIn("PersonalizationConfig.barComponentOptions", modules)
         picker = read(os.path.join(BAR_DIR, "BarWidgetPickerPopup.qml"))
         self.assertIn("widgetCatalog.options()", picker)
 
     def test_field_supports_entries_and_enabled_toggle(self):
-        section = read(os.path.join(BAR_DIR, "BarLaneSection.qml"))
-        self.assertIn("signal configureRequested(string entryUid)", section)
-        self.assertIn("PersonalizationConfig.setBarEntryEnabled(", section)
+        section = read(os.path.join(BAR_DIR, "BarSectionGrid.qml"))
+        self.assertIn("signal configureRequested(string uid)", section)
+        self.assertIn("PersonalizationConfig.toggleBarEntryEnabled(", section)
         self.assertIn("PersonalizationConfig.removeBarEntry(", section)
 
     def test_coordinator_drags_by_uid(self):
         modules = read(os.path.join(BAR_DIR, "BarModulesSection.qml"))
         self.assertIn("property string dragUid:", modules)
-        self.assertIn("PersonalizationConfig.moveBarEntry(uid, zone, index)", modules)
+        self.assertIn("PersonalizationConfig.moveBarEntry(uid, zone, index, groupUid)", modules)
 
     def test_catalog_labels_lazy_translated(self):
         catalog = read(os.path.join(UI_DIR, "BarWidgetCatalog.qml"))
