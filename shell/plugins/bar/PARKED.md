@@ -25,6 +25,9 @@
 | `SystemIcons.qml` | B9.2 重做为固定 26px 状态槽（`SystemIconSlot`），直连 Nyxuri 服务，进选装集（`systemIcons`） |
 | `PowerButton.qml` / `LauncherButton.qml` | 对齐 end4 原件，进选装集 |
 | `BarGroupStylePopup.qml` | 右键就地调色已接线，样式持久化在 `PersonalizationConfig.barWidgetStyles` |
+| `NetworkSpeed.qml` / `NetworkSpeedPopup.qml` | 2026-12-07 接线：速度读 `SystemMonitorService.network` 租约，弹层改读 `NetworkService`（activeNetwork/wifiConnected/signalStrength），进选装集（`networkSpeed`） |
+| `LeftSidebarButton.qml` / `RightSidebarButton.qml` | 2026-12-07 接线：去掉 `ShellLayoutController`/`Ai`/`Booru`/`SystemInfo` 死依赖，开合走 `ActionGateway.requestSidebarToggle`，状态读 `WidgetState.dashboardSidebarOpen` / `quickSettingsOpen`，进选装集（`leftSidebarButton` / `rightSidebarButton`） |
+| `UpdatesCount.qml` | 2026-12-07 接线：新增 `services/UpdatesService.qml`（checkupdates → pacman 回退 + AUR helper 探测，暴击包判定），进选装集（`updatesCount`） |
 | `Workspaces.qml` | B9.6 重写为 end4 骨架整抄 + iNiR `dynamicCount` 槽位口径（实机定案），选装集默认部件 |
 
 ## 服务缺失（面已下架）
@@ -41,9 +44,7 @@ Timer/Recording 的配置键与 i18n 词条一并清空；恢复时按 end4 原�
 
 | 文件 | 状况 |
 | --- | --- |
-| `NetworkSpeed.qml` / `NetworkSpeedPopup.qml` | 依赖 iNiR `Network` 单例名；接线前先映射 `NetworkService`，不建转发别名 |
-| `DocktoPanel.qml` / `LeftSidebarButton.qml` / `RightSidebarButton.qml` | 依赖树内没有的 `ShellLayoutController` / 侧栏宿主直连；接线前先走 `ActionGateway` |
-| `UpdatesCount.qml` | 依赖包管理器更新源；暂不引入 |
+| `DocktoPanel.qml` | 2026-12-07 接线：固定项抽到 `services/DockPinned.qml`（读写 ConfigService `dock` 段，与 dock 插件同源），运行窗口/聚焦/关闭走 `CompositorDriver`，应用查找/启动走 `ApplicationService`；进选装集（`dockToPanel`），配置桥补 `dock.pinnedApps` 与 `bar.m3.dockToPanel` |
 
 （Weather 三件与 Visualizer 已随 D1 解冻进选装集：`WeatherBar`/`WeatherPopup`
 换绑 `WeatherService`（租约制），`Visualizer` 经 `IslandVisualizerService`

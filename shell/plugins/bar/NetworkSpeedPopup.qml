@@ -2,7 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.commons
+import qs.commons.i18n
 import qs.ui
+import M3Shapes
 
 StyledPopup {
     id: root
@@ -21,30 +23,33 @@ StyledPopup {
     readonly property bool hasInterfaceDetails: interfaceName.length > 0
         || localAddress.length > 0 || gatewayAddress.length > 0 || macAddress.length > 0
 
-    readonly property bool wifiConnected: Network.wifiStatus === "connected"
+    readonly property bool wifiConnected: NetworkService.wifiConnected
+    readonly property bool wiredConnected: activeNet !== null && activeNet !== undefined && activeNet.type === "wired"
     readonly property string connectionName: {
-        if (Network.ethernet)
-            return Network.networkName || Translation.tr("Ethernet")
+        if (wiredConnected)
+            return NetworkService.activeConnection
         if (wifiConnected)
-            return Network.active?.ssid || Network.networkName || Translation.tr("Wi-Fi")
-        return Translation.tr("Not connected")
+            return NetworkService.activeSsid || NetworkService.activeConnection
+        return I18n.tr("Not connected")
     }
     readonly property string connectionDetails: {
-        if (Network.ethernet)
-            return Translation.tr("Ethernet · Connected")
+        if (wiredConnected)
+            return I18n.tr("Ethernet · Connected")
         if (wifiConnected) {
-            const strength = Network.networkStrength > 0
-                ? ` · ${Network.networkStrength}%`
+            const strength = NetworkService.signalStrength > 0
+                ? ` · ${NetworkService.signalStrength}%`
                 : ""
-            return `${Translation.tr("Wi-Fi")}${strength}`
+            return `${I18n.tr("Wi-Fi")}${strength}`
         }
-        switch (Network.wifiStatus) {
-        case "connecting": return Translation.tr("Connecting")
-        case "limited": return Translation.tr("Limited connection")
-        case "disabled": return Translation.tr("Wi-Fi disabled")
-        default: return Translation.tr("Disconnected")
-        }
+        if (NetworkService.busy || NetworkService.wifiConnecting)
+            return I18n.tr("Connecting")
+        if (!NetworkService.wifiEnabled)
+            return I18n.tr("Wi-Fi disabled")
+        if (NetworkService.limitedConnectivity)
+            return I18n.tr("Limited connection")
+        return I18n.tr("Disconnected")
     }
+    readonly property string materialSymbol: wiredConnected ? "settings_ethernet" : wifiConnected ? "wifi" : "wifi_off"
 
     function formatRate(rate) {
         return formatBytes(rate, "/s")
@@ -120,7 +125,7 @@ StyledPopup {
             }
 
             StyledText {
-                text: `${root.formatTotal(card.total)} ${Translation.tr("this session")}`
+                text: `${root.formatTotal(card.total)} ${I18n.tr("this session")}`
                 color: Appearance.colors.colOnSurfaceVariant
                 opacity: 0.6
                 font.pixelSize: NexusStyle.font.labelSmall * BarScale.font
@@ -140,7 +145,7 @@ StyledPopup {
 
             MaterialShapeWrappedMaterialSymbol {
                 shape: MaterialShape.Shape.Circle
-                text: Network.materialSymbol
+                text: root.materialSymbol
                 iconSize: NexusStyle.font.bodyLarge * BarScale.font
                 implicitSize: 36
                 color: Appearance.colors.colPrimaryContainer
@@ -174,7 +179,7 @@ StyledPopup {
             spacing: 6
 
             SpeedCard {
-                label: Translation.tr("Upload")
+                label: I18n.tr("Upload")
                 iconName: "arrow_upward"
                 speed: root.uploadSpeed
                 total: root.uploadedBytes
@@ -182,7 +187,7 @@ StyledPopup {
             }
 
             SpeedCard {
-                label: Translation.tr("Download")
+                label: I18n.tr("Download")
                 iconName: "arrow_downward"
                 speed: root.downloadSpeed
                 total: root.downloadedBytes
@@ -200,7 +205,7 @@ StyledPopup {
                 Layout.fillWidth: true
                 visible: root.interfaceName.length > 0
                 icon: "settings_ethernet"
-                label: Translation.tr("Interface")
+                label: I18n.tr("Interface")
                 value: root.interfaceName
             }
 
@@ -208,7 +213,7 @@ StyledPopup {
                 Layout.fillWidth: true
                 visible: root.localAddress.length > 0
                 icon: "lan"
-                label: Translation.tr("Local IP")
+                label: I18n.tr("Local IP")
                 value: root.localAddress
             }
 
@@ -216,7 +221,7 @@ StyledPopup {
                 Layout.fillWidth: true
                 visible: root.gatewayAddress.length > 0
                 icon: "router"
-                label: Translation.tr("Gateway")
+                label: I18n.tr("Gateway")
                 value: root.gatewayAddress
             }
 
@@ -224,7 +229,7 @@ StyledPopup {
                 Layout.fillWidth: true
                 visible: root.macAddress.length > 0
                 icon: "fingerprint"
-                label: Translation.tr("MAC address")
+                label: I18n.tr("MAC address")
                 value: root.macAddress
             }
         }

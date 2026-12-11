@@ -12,7 +12,6 @@ RippleButton {
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
-    readonly property string screenName: root.QsWindow.window?.screen?.name ?? ""
 
     implicitWidth: 32
     implicitHeight: 32
@@ -24,9 +23,9 @@ RippleButton {
     colBackgroundToggled: isMaterial ? M3Palette.secondaryContainer : Appearance.colors.colSecondaryContainer
     colBackgroundToggledHover: isMaterial ? M3Palette.secondaryContainerHover : Appearance.colors.colSecondaryContainerHover
     colRippleToggled: isMaterial ? M3Palette.secondaryContainerActive : Appearance.colors.colSecondaryContainerActive
-    toggled: ShellLayoutController.sidebarOpenAtSlot("right", screenName)
+    toggled: WidgetState.quickSettingsOpen
 
-    onPressed: ShellLayoutController.toggleSidebarAtSlot("right", screenName)
+    onPressed: ActionGateway.requestSidebarToggle("quicksettings")
 
     MaterialSymbol {
         anchors.centerIn: parent

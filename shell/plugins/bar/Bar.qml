@@ -102,6 +102,72 @@ Scope {
         }
     }
 
+    IpcHandler {
+        target: "dockToPanel"
+
+        function status(): string {
+            return JSON.stringify({
+                ready: DockPinned.ready,
+                pinned: DockPinned.pinned,
+                resolved: DockPinned.pinned.map(id => {
+                    const entry = ApplicationService.findById(id);
+                    return {
+                        id: id,
+                        name: entry ? String(entry.name || "") : "",
+                        icon: entry ? String(entry.icon || "") : ""
+                    };
+                })
+            });
+        }
+
+        function setPinned(value: string): string {
+            const raw = String(value || "").trim();
+            let list = [];
+            if (raw.startsWith("[")) {
+                try {
+                    list = JSON.parse(raw);
+                } catch (error) {
+                    return JSON.stringify({
+                        error: String(error)
+                    });
+                }
+            } else if (raw.length > 0) {
+                list = raw.split(/[|,]/).map(item => item.trim()).filter(item => item.length > 0);
+            }
+            if (Array.isArray(list))
+                DockPinned.setPinnedIds(list);
+            return status();
+        }
+
+        function toggle(appId: string): string {
+            DockPinned.toggle(String(appId || ""));
+            return status();
+        }
+    }
+
+    IpcHandler {
+        target: "updates"
+
+        function status(): string {
+            return JSON.stringify({
+                state: UpdatesService.state,
+                count: UpdatesService.count,
+                official: UpdatesService.officialCount,
+                aur: UpdatesService.aurCount,
+                advised: UpdatesService.updateAdvised,
+                stronglyAdvised: UpdatesService.updateStronglyAdvised,
+                officialPackages: UpdatesService.officialPackages,
+                aurPackages: UpdatesService.aurPackages,
+                error: UpdatesService.errorMessage
+            });
+        }
+
+        function refresh(): string {
+            UpdatesService.refresh();
+            return status();
+        }
+    }
+
     // D4e multi-bar (dux ShellCore pattern): the rebuild signature decides
     // WHICH entries own windows; only identity/routing changes rebuild
     // (style edits flow through the live barConfig bindings below).
