@@ -138,6 +138,18 @@ Scope {
             return ActionGateway.requestSettingsClose() ? "OK" : "CLOSED";
         }
 
+        function state(): string {
+            const window = SettingsBackend.controlCenterWindow;
+            const item = window ? window.currentPageItem : null;
+            return JSON.stringify({
+                visible: SettingsBackend.visible,
+                route: window ? window.currentRouteId : "",
+                view: item && item.currentView !== undefined ? String(item.currentView) : "",
+                subpage: item && item.subpageLoaded !== undefined ? item.subpageLoaded : null,
+                prompt: BluetoothPairingAgent.promptActive
+            });
+        }
+
         function toggle(pageId: string): string {
             if (!root.pageKnown(pageId))
                 return "UNKNOWN_PAGE";
@@ -156,6 +168,18 @@ Scope {
 
         function close(): string {
             return ActionGateway.requestSettingsClose() ? "OK" : "CLOSED";
+        }
+
+        function state(): string {
+            const window = SettingsBackend.controlCenterWindow;
+            const item = window ? window.currentPageItem : null;
+            return JSON.stringify({
+                visible: SettingsBackend.visible,
+                route: window ? window.currentRouteId : "",
+                view: item && item.currentView !== undefined ? String(item.currentView) : "",
+                subpage: item && item.subpageLoaded !== undefined ? item.subpageLoaded : null,
+                prompt: BluetoothPairingAgent.promptActive
+            });
         }
 
         function toggle(pageId: string): string {

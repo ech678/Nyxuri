@@ -30,6 +30,15 @@ NexusPageBase {
 
     signal returnRequested
 
+    function promptCardState() {
+        return {
+            visible: pairingPromptCard.visible,
+            width: Math.round(pairingPromptCard.width),
+            height: Math.round(pairingPromptCard.height),
+            prompt: BluetoothPairingAgent.promptActive
+        };
+    }
+
     onBackRequested: root.returnRequested()
 
     function updateDiscoveryLease() {
@@ -58,7 +67,10 @@ NexusPageBase {
     }
     Component.onDestruction: root.closeChildWindows()
 
-    Connections {
+    Item {
+        anchors.fill: parent
+
+        Connections {
         function onAvailableChanged() {
             root.updateDiscoveryLease();
             if (!BluetoothService.available)
@@ -69,6 +81,11 @@ NexusPageBase {
             root.updateDiscoveryLease();
             if (!BluetoothService.enabled)
                 root.returnRequested();
+        }
+
+        function onOperationStarted(operation) {
+            if (operation === "pair")
+                BluetoothPairingAgent.start();
         }
 
         function onOperationSucceeded(operation) {
@@ -86,6 +103,8 @@ NexusPageBase {
         target: BluetoothService
     }
 
+    }
+
     component NearbyDeviceRow: ConnectedRect {
         id: nearbyRow
 
@@ -101,7 +120,7 @@ NexusPageBase {
             anchors.fill: parent
             layerRadius: (nearbyRow.first || nearbyRow.last) ? NexusStyle.rounding.extraLarge :
                                                                NexusStyle.rounding.extraSmall
-            disabled: !rowPress.enabled
+            enabled: rowPress.enabled
             color: Appearance.m3colors.m3onSurface
             hovered: rowPress.containsMouse
             pressed: rowPress.pressed
@@ -116,6 +135,7 @@ NexusPageBase {
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 root.pendingAddress = nearbyRow.modelData.address;
+                BluetoothPairingAgent.start();
                 BluetoothService.pairDevice(nearbyRow.modelData);
             }
         }
@@ -182,10 +202,108 @@ NexusPageBase {
             message: BluetoothService.lastError
         }
 
+        ConnectedRect {
+            id: pairingPromptCard
+
+            Layout.fillWidth: true
+            first: true
+            last: true
+            visible: BluetoothPairingAgent.promptActive
+            implicitHeight: Math.max(140, pairingPromptContent.implicitHeight + NexusStyle.padding.medium * 2)
+            color: Appearance.colors.colSurfaceContainerHigh
+
+            ColumnLayout {
+                id: pairingPromptContent
+
+                anchors.fill: parent
+                anchors.margins: NexusStyle.padding.largeIncreased
+                spacing: NexusStyle.padding.small
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: NexusStyle.padding.small
+
+                    MaterialSymbol {
+                        text: BluetoothPairingAgent.requestKind === "pin" ? "pin" : "lock"
+                        iconSize: NexusStyle.icon.medium
+                        fill: 1
+                        color: Appearance.colors.colPrimary
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: BluetoothPairingAgent.requestLabel
+                        font.pixelSize: NexusStyle.font.bodyLarge
+                        color: Appearance.colors.colOnSurface
+                    }
+
+                    StyledText {
+                        visible: BluetoothPairingAgent.deviceName.length > 0
+                        text: BluetoothPairingAgent.deviceName
+                        font.pixelSize: NexusStyle.font.bodySmall
+                        color: Appearance.colors.colOnSurfaceVariant
+                    }
+                }
+
+                StyledText {
+                    visible: BluetoothPairingAgent.passkey.length > 0
+                    text: BluetoothPairingAgent.passkey
+                    font.pixelSize: NexusStyle.font.displayMedium
+                    font.weight: Font.DemiBold
+                    font.features: {
+                        "tnum": 1
+                    }
+                    color: Appearance.colors.colPrimary
+                }
+
+                MaterialFilledTextField {
+                    id: pairingCodeField
+
+                    Layout.fillWidth: true
+                    visible: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin"
+                    labelText: BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("PIN code") : I18n.tr("Passkey")
+                    placeholderText: I18n.tr("Numbers only")
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: NexusStyle.padding.small
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+
+                    ActionButton {
+                        text: I18n.tr("Cancel")
+                        onClicked: BluetoothPairingAgent.stop()
+                    }
+
+                    ActionButton {
+                        text: I18n.tr("Reject")
+                        onClicked: BluetoothPairingAgent.reject()
+                    }
+
+                    ActionButton {
+                        filled: true
+                        text: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("Submit") : I18n.tr("Confirm")
+                        enabled: BluetoothPairingAgent.requestKind !== "passkey" && BluetoothPairingAgent.requestKind !== "pin" || pairingCodeField.text.length > 0
+                        onClicked: {
+                            if (BluetoothPairingAgent.requestKind === "passkey")
+                                BluetoothPairingAgent.submitPasskey(pairingCodeField.text);
+                            else if (BluetoothPairingAgent.requestKind === "pin")
+                                BluetoothPairingAgent.submitPin(pairingCodeField.text);
+                            else
+                                BluetoothPairingAgent.accept();
+                        }
+                    }
+                }
+            }
+        }
+
         PreferenceHeader {
             id: nearbyHeader
 
-            first: true
+            first: BluetoothPairingAgent.promptActive !== true
             text: I18n.tr("Nearby devices")
 
             SettingsSearchAnchor {
