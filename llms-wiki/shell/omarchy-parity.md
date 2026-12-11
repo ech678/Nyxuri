@@ -94,8 +94,8 @@ switchLayout 等——合成器 binds 直接执行 `niri msg`,不经 shell)、�
 socket 版 quit/powerOff/powerOn(被进程版动词取代)。
 
 **key-cli 收敛判定(实勘修正)**:ROADMAP 原句「key-cli 收敛进一个驱动」,
-实勘后判定——key-cli 命令真相已单源于 `app/Paths.qml` 的 `stableKey`
-(`NYXURI_KEY` 重定向),9 个消费文件(SystemMonitor/KeyboardLock/
+实勘后判定——key 命令面已单源于 `Paths.stableKey`（默认指向 Shell 自带
+`scripts/system/nyxuri-shell-backend.py`，`NYXURI_KEY` 可重定向），9 个消费文件(SystemMonitor/KeyboardLock/
 FileSearch/Spotlight tool/Recording 等)是各自域的流管理与生命周期,
 塞进合成器驱动会造上帝对象、违反「新抽象必须减少复杂度」门禁。收敛点
 = `Paths.stableKey` 唯一命令源(既有事实),驱动不重复登记;此判定如需
