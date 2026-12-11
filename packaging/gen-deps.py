@@ -45,6 +45,14 @@ ENGINE_OPTDEPENDS = [
     # quickshell does not depend on it — a bare quickshell install alone would
     # render the Shell's surfaces without effects. (chroot namcap finding)
     ("qt6-5compat", "Nyxuri Shell visual effects"),
+    # Every Shell icon is a Material Symbols ligature drawn from the system
+    # font (ui/MaterialSymbol.qml); nothing is bundled, so without the font
+    # each icon renders as its name in plain text. (real-machine finding)
+    ("ttf-material-symbols-variable", "Nyxuri Shell icon font"),
+    # scripts/theme/generate-matugen-colors.sh spawns matugen for wallpaper
+    # palette extraction; `nyxuri doctor` already reports it as an optional
+    # dependency, the Shell falls back to builtin colors without it.
+    ("matugen", "Nyxuri Shell wallpaper color extraction"),
 ]
 
 
