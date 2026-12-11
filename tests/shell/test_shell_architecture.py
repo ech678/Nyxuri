@@ -1241,8 +1241,6 @@ class TestShellManagement(unittest.TestCase):
         old_service_names = [
             "FileSearchService.qml",
             "SpotlightToolService.qml",
-            "AudioRecordingService.qml",
-            "RecordingService.qml",
             "TrayService.qml",
             "QuickToggleConfig.qml",
             "TodoService.qml",
@@ -1252,6 +1250,12 @@ class TestShellManagement(unittest.TestCase):
         for name in old_service_names:
             old_file = os.path.join(shell_dir, "services", name)
             self.assertFalse(os.path.exists(old_file), f"Old service duplicate must not exist in app/services: {old_file}")
+
+        # RecordingService/AudioRecordingService are live QML services again
+        # (island recording face); they have no app-layer counterpart and are
+        # owned by the shell services domain, not this retired-duplicate list.
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "RecordingService.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "AudioRecordingService.qml")))
 
         # 4. Redundant forwarders and duplicate wrappers physically deleted
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "bar", "island", "tools", "ToolsBackend.qml")),
@@ -1766,8 +1770,8 @@ class TestShellManagement(unittest.TestCase):
                         f"Found interval: 0 in {full_p} - must use Qt.callLater or non-zero interval",
                     )
 
-        # TimerService stopwatchTimer interval is 100ms (not 10ms)
-        timer_service_path = os.path.join(shell_dir, "plugins", "sidebars", "dashboard", "infotools", "TimerService.qml")
+        # TimerState stopwatch timer interval is 100ms (not 10ms)
+        timer_service_path = os.path.join(shell_dir, "services", "TimerState.qml")
         with open(timer_service_path, "r", encoding="utf-8") as f:
             ts_code = f.read()
         self.assertIn("interval: 100", ts_code)

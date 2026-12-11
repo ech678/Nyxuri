@@ -34,7 +34,7 @@ Item {
     readonly property real mediaCollapsedWidth: 140
     readonly property real mediaExpandedWidthCap: 220
     property real mediaTextContentWidth: 0
-    property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running
+    property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running || (PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready)
     readonly property real mediaExpandedWidth: Math.min(root.mediaExpandedWidthCap, root.mediaTextContentWidth)
     readonly property real mediaWidth: root.mediaTrackInfoVisible ? root.mediaExpandedWidth : root.mediaCollapsedWidth
     // end4 runs every island channel at 132; the keyboard face follows suit
@@ -42,6 +42,7 @@ Item {
     readonly property real osdWidth: 132
     readonly property real notificationWidth: 220
     readonly property real batteryWidth: 170
+    readonly property real timerWidth: 132
     readonly property real badgeSize: 32
     readonly property real badgeSpacing: 6
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
@@ -123,8 +124,105 @@ Item {
             return true;
         } else if (method === "state") {
             return root.activeContentId;
+        } else if (method === "timer") {
+            return JSON.stringify({
+                active: root.hasActiveTimer,
+                running: root.timerRunning(),
+                value: root.timerValueText(),
+                kind: TimerState.activeKind,
+                content: root.activeContentId
+            });
+        } else if (method === "lyrics") {
+            return root.lyricsState();
+        } else if (method === "recording") {
+            return JSON.stringify({
+                active: root.hasRecording,
+                value: root.recordingElapsedText(),
+                icon: root.recordingControlIcon(),
+                video: {
+                    state: RecordingService.state,
+                    backend: RecordingService.backendState,
+                    type: RecordingService.recordingType,
+                    path: RecordingService.outputPath,
+                    error: RecordingService.errorMessage
+                },
+                audio: {
+                    state: AudioRecordingService.state,
+                    backend: AudioRecordingService.backendState,
+                    target: AudioRecordingService.targetKind,
+                    path: AudioRecordingService.outputPath,
+                    error: AudioRecordingService.errorMessage
+                },
+                content: root.activeContentId
+            });
         }
         return "UNKNOWN_METHOD";
+    }
+
+    readonly property bool hasActiveTimer: TimerState.hasActiveTimer
+    readonly property bool hasRecording: RecordingService.isActive || AudioRecordingService.isActive
+    readonly property bool hasLyricsFace: LyricsService.ready && PersonalizationConfig.islandShowLyrics && !(root.hasMedia && root.option("showMediaFace"))
+
+    function lyricsState(): string {
+        return JSON.stringify({
+            ready: LyricsService.ready,
+            loading: LyricsService.loading,
+            source: LyricsService.source,
+            text: LyricsService.activeText,
+            translation: LyricsService.activeTranslation,
+            index: LyricsService.activeIndex,
+            count: LyricsService.lines.length,
+            islandEnabled: PersonalizationConfig.islandShowLyrics,
+            mediaFaceLine: PersonalizationConfig.lyricMediaFaceEnabled,
+            content: root.activeContentId
+        });
+    }
+
+    function recordingElapsedText(): string {
+        if (RecordingService.isActive)
+            return RecordingService.elapsedText();
+        if (AudioRecordingService.isActive)
+            return AudioRecordingService.elapsedText();
+        return "00:00";
+    }
+
+    function recordingControlIcon(): string {
+        if (RecordingService.isActive)
+            return RecordingService.recordingType === "gif" ? "gif_box" : "videocam";
+        if (AudioRecordingService.isActive)
+            return AudioRecordingService.targetKind === "system" ? "speaker" : "mic";
+        return "fiber_manual_record";
+    }
+
+    function recordingAccentColor(): color {
+        return RecordingService.isError || AudioRecordingService.isError ? Appearance.colors.colError : Appearance.colors.colPrimary;
+    }
+
+    function recordingStop(): void {
+        if (RecordingService.isActive)
+            RecordingService.stop();
+        if (AudioRecordingService.isActive)
+            AudioRecordingService.stop();
+    }
+
+    function timerRunning(): bool {
+        return TimerState.activeTimerRunning;
+    }
+
+    function timerValueText(): string {
+        return TimerState.activeTimerText;
+    }
+
+    function timerIcon(): string {
+        return TimerState.activeTimerIcon;
+    }
+
+    function toggleActiveTimer(): void {
+        TimerState.toggleActiveTimer();
+    }
+
+    function resetActiveTimer(): void {
+        TimerState.resetActiveTimer();
     }
 
     readonly property var activePlayer: MediaService.active ?? null
@@ -343,6 +441,27 @@ Item {
             component: sessionComponent,
             width: root.sessionWidth,
             railLength: 168
+        },
+        {
+            id: "timer",
+            active: root.hasActiveTimer,
+            component: timerComponent,
+            width: root.timerWidth,
+            railLength: 92
+        },
+        {
+            id: "recording",
+            active: root.hasRecording,
+            component: recordingComponent,
+            width: 176,
+            railLength: 92
+        },
+        {
+            id: "lyrics",
+            active: root.hasLyricsFace,
+            component: lyricsComponent,
+            width: 240,
+            railLength: 76
         }
     ]
 
@@ -383,6 +502,12 @@ Item {
             return root.batteryIcon();
         case "osd":
             return root.osdIcon();
+        case "timer":
+            return root.timerIcon();
+        case "recording":
+            return root.recordingControlIcon();
+        case "lyrics":
+            return "lyrics";
         default:
             return "circle";
         }
@@ -513,6 +638,30 @@ Item {
         Component {
             id: sessionComponent
             DiSession {
+                di: root
+            }
+        }
+
+        Component {
+            id: timerComponent
+
+            DiTimers {
+                di: root
+            }
+        }
+
+        Component {
+            id: recordingComponent
+
+            DiRecording {
+                di: root
+            }
+        }
+
+        Component {
+            id: lyricsComponent
+
+            DiLyrics {
                 di: root
             }
         }

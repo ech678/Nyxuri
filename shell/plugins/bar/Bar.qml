@@ -25,6 +25,18 @@ Scope {
     property var windowProbe: null
 
     BluetoothPairingPrompt {}
+
+    function islandState(): string {
+        return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("state") : "UNAVAILABLE";
+    }
+
+    function islandLyricsState(): string {
+        return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("lyrics") : "UNAVAILABLE";
+    }
+
+    function primaryOutputName(): string {
+        return Quickshell.screens && Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name || "") : "";
+    }
     IpcHandler {
         target: "bar"
 
@@ -49,6 +61,171 @@ Scope {
 
         function state(): string {
             return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("state") : "UNAVAILABLE";
+        }
+
+        function timer(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("timer") : "UNAVAILABLE";
+        }
+
+        function recording(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("recording") : "UNAVAILABLE";
+        }
+
+        function lyrics(): string {
+            return ActionGateway.islandHost ? ActionGateway.islandHost.invoke("lyrics") : "UNAVAILABLE";
+        }
+    }
+
+    IpcHandler {
+        target: "timer"
+
+        function status(): string {
+            return JSON.stringify({
+                kind: TimerState.activeKind,
+                pomodoroRunning: TimerState.pomodoroRunning,
+                pomodoroSecondsLeft: TimerState.pomodoroSecondsLeft,
+                stopwatchRunning: TimerState.stopwatchRunning,
+                stopwatchTime: TimerState.stopwatchTime,
+                active: TimerState.hasActiveTimer,
+                running: TimerState.activeTimerRunning,
+                value: TimerState.activeTimerText,
+                icon: TimerState.activeTimerIcon,
+                content: bar.islandState()
+            });
+        }
+
+        function start(): string {
+            if (!TimerState.activeTimerRunning)
+                TimerState.toggleActiveTimer();
+            return status();
+        }
+
+        function pause(): string {
+            if (TimerState.pomodoroRunning)
+                TimerState.togglePomodoro();
+            else if (TimerState.stopwatchRunning)
+                TimerState.toggleStopwatch();
+            return status();
+        }
+
+        function reset(): string {
+            TimerState.resetActiveTimer();
+            return status();
+        }
+
+        function pomodoro(): string {
+            TimerState.togglePomodoro();
+            return status();
+        }
+
+        function stopwatch(): string {
+            TimerState.toggleStopwatch();
+            return status();
+        }
+    }
+
+    IpcHandler {
+        target: "lyrics"
+
+        function status(): string {
+            return bar.islandLyricsState();
+        }
+
+        function refresh(): string {
+            LyricsService.refresh();
+            return status();
+        }
+
+        function setEnabled(value: string): string {
+            PersonalizationConfig.setIslandShowLyrics(String(value) !== "false");
+            return status();
+        }
+
+        function mediaLine(value: string): string {
+            PersonalizationConfig.setLyricMediaFaceEnabled(String(value) === "true");
+            return status();
+        }
+
+        function setSource(value: string): string {
+            PersonalizationConfig.setLyricSource(String(value));
+            LyricsService.refresh();
+            return status();
+        }
+
+        function setTranslation(value: string): string {
+            PersonalizationConfig.setLyricShowTranslation(String(value) !== "false");
+            return status();
+        }
+
+        function offset(value: string): string {
+            PersonalizationConfig.setLyricOffsetMs(Number(value));
+            return status();
+        }
+    }
+
+    IpcHandler {
+        target: "recording"
+
+        function status(): string {
+            return JSON.stringify({
+                video: {
+                    state: RecordingService.state,
+                    backend: RecordingService.backendState,
+                    available: RecordingService.backendAvailable,
+                    type: RecordingService.recordingType,
+                    elapsed: RecordingService.elapsedText(),
+                    path: RecordingService.outputPath,
+                    error: RecordingService.errorMessage
+                },
+                audio: {
+                    state: AudioRecordingService.state,
+                    backend: AudioRecordingService.backendState,
+                    available: AudioRecordingService.backendAvailable,
+                    target: AudioRecordingService.targetKind,
+                    elapsed: AudioRecordingService.elapsedText(),
+                    path: AudioRecordingService.outputPath,
+                    error: AudioRecordingService.errorMessage
+                },
+                island: bar.islandState()
+            });
+        }
+
+        function start(): string {
+            RecordingService.startOutput(bar.primaryOutputName());
+            return status();
+        }
+
+        function startRegion(): string {
+            RecordingService.startRegion(bar.primaryOutputName());
+            return status();
+        }
+
+        function startGif(): string {
+            RecordingService.startGif({
+                "outputName": bar.primaryOutputName()
+            });
+            return status();
+        }
+
+        function stop(): string {
+            RecordingService.stop();
+            return status();
+        }
+
+        function audioStart(target: string): string {
+            AudioRecordingService.start(String(target || "microphone"));
+            return status();
+        }
+
+        function audioStop(): string {
+            AudioRecordingService.stop();
+            return status();
+        }
+
+        function clear(): string {
+            RecordingService.clear();
+            AudioRecordingService.clear();
+            return status();
         }
     }
 

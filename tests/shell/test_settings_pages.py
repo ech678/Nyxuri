@@ -881,16 +881,17 @@ class TestIslandPageRebuild(unittest.TestCase):
                      "PreferenceAction", "ConnectedRect"):
             self.assertIn(atom, source, f"IslandPage must use the atom: {atom}")
         # B-10 adds the visualizer-style select next to the satellite select.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 2,
-                         "the satellite and visualizer selects are the island page's select rows")
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3,
+                         "the satellite, visualizer, and lyrics-source selects are the island page's select rows")
 
-    def test_recording_surface_is_parked(self):
-        """Timer/Recording are parked until their services exist. The page must
-        not advertise a recording directory UI that nothing consumes."""
+    def test_recording_surface_is_wired(self):
+        """The recording face consumes RecordingService directories; the page
+        hosts the directory pickers and exposes the recording search anchor."""
         source = _read("IslandPage.qml")
-        self.assertNotIn("FilePickerWindow {", source)
-        self.assertNotIn("RecordingDirectoryField", source)
-        self.assertNotIn("bar.island.section.recording", source)
+        self.assertIn("FilePickerWindow {", source)
+        self.assertIn("RecordingDirectoryField", source)
+        self.assertIn("bar.island.section.recording", source)
+        self.assertIn("UiPreferences.setRecordingDirectory", source)
 
     def test_subpage_chrome_moves_into_the_subpage(self):
         source = _read("IslandPage.qml")

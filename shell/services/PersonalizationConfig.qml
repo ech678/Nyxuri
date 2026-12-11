@@ -265,6 +265,18 @@ Singleton {
 
     property bool lyricShowTranslation: true
 
+    property bool islandShowLyrics: true
+
+    property bool lyricMediaFaceEnabled: false
+
+    function setIslandShowLyrics(value) {
+        setValue("islandShowLyrics", value === true);
+    }
+
+    function setLyricMediaFaceEnabled(value) {
+        setValue("lyricMediaFaceEnabled", value === true);
+    }
+
     function setLyricSource(value) {
         setValue("lyricSource", normalizedOption(root.lyricSources, value, "kugou"));
     }
@@ -3504,6 +3516,8 @@ Singleton {
                 "lyricFontSize": root.lyricFontSize,
                 "lyricAlbumArtTint": root.lyricAlbumArtTint,
                 "lyricShowTranslation": root.lyricShowTranslation,
+                "islandShowLyrics": root.islandShowLyrics,
+                "lyricMediaFaceEnabled": root.lyricMediaFaceEnabled,
                 "cursorTheme": root.cursorTheme,
                 "cursorSize": root.cursorSize,
                 "cursorHideWhenTyping": root.cursorHideWhenTyping,
@@ -3815,6 +3829,8 @@ Singleton {
         // Absent in older configs; default to on rather than mirroring the
         // `=== true` pattern used above, which would read a missing key as off.
         root.lyricShowTranslation = theme.lyricShowTranslation !== false;
+        root.islandShowLyrics = theme.islandShowLyrics !== false;
+        root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true;
         root.themeMode = theme.mode === "light" ? "light" : "dark";
         root.superKeyStyle = root.superKeyStyles.some(style => style.value === theme.superKeyStyle) ? theme.superKeyStyle : "text";
         root.cursorTheme = root.normalizedCursorTheme(theme.cursorTheme);

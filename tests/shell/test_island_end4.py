@@ -4,7 +4,7 @@ Verifies:
   - DiNotifs.qml and DiOsd.qml exist and carry GPL-3 Fork & Trim headers
   - DiNotifs connects to TimeService, ThemeService, and NotificationService actions
   - DiOsd connects to dynamic island OSD bindings and VolumeService
-  - DynamicIsland.qml contentProviders registers all 6 faces and alwaysWinIds
+  - DynamicIsland.qml contentProviders registers the timer face and alwaysWinIds
   - DynamicIsland.qml connects to RecordingService, AudioRecordingService,
     VolumeService, BrightnessService, KeyboardIndicators
   - No bare import qs statements in the end4 bundle
@@ -73,11 +73,17 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
         for provider_id in ['id: "osd"', 'id: "notification"', 'id: "battery"',
                             'id: "media"', 'id: "session"']:
             self.assertIn(provider_id, content, f"contentProviders missing {provider_id}")
-        # Timer and Recording are parked until TimerService/RecordingService
-        # exist; no dead provider rows and no dead component may remain.
-        self.assertNotIn('id: "timer"', content)
-        self.assertNotIn('id: "recording"', content)
-        self.assertNotIn("DiTimers", content)
+        # Timer and recording faces are wired to shared services.
+        self.assertIn('id: "timer"', content)
+        self.assertIn("DiTimers", content)
+        self.assertIn("TimerState", content)
+        self.assertIn("function timerValueText()", content)
+        self.assertIn("function toggleActiveTimer()", content)
+        self.assertIn('id: "recording"', content)
+        self.assertIn("DiRecording", content)
+        self.assertIn("RecordingService", content)
+        self.assertIn("AudioRecordingService", content)
+        self.assertIn("function recordingStop()", content)
 
         # Preemption list contains osd and notification
         self.assertIn('"osd"', content)
@@ -91,8 +97,8 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
         self.assertIn("VolumeService", content)
         self.assertIn("BrightnessService", content)
         self.assertIn("KeyboardIndicators", content)
-        # Recording is parked; no dead service bridge may lurk.
-        self.assertNotIn("RecordingService", content)
+        # Legacy island stopRecording IPC stays retired; the recording face
+        # talks to the service instead.
         self.assertNotIn("stopRecording", content)
 
     def test_di_idle_three_segments_and_bell_retired(self):
