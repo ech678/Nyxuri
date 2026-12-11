@@ -997,7 +997,7 @@ def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
     from nyxuri import cli
     from nyxuri.system.shell import missing_nyxuri_shell_packages
 
-    missing = s.loading(msg("tui_loading"), missing_nyxuri_shell_packages)
+    missing = s.loading(msg("tui_loading_deps"), missing_nyxuri_shell_packages)
     if not missing:
         return True
     if s.confirm(
