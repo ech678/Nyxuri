@@ -87,16 +87,42 @@ def command(action: str, packages=(), *, source: str = "repo", automatic: bool =
     return argv
 
 
+def _filter_missing_packages(packages: list[str]) -> list[str]:
+    """Filter out packages already satisfied (name or `provides`) via `pacman -T`."""
+    if not packages or not shutil.which("pacman"):
+        return packages
+    targets = [(pkg, pkg.split("/", 1)[1] if "/" in pkg else pkg) for pkg in packages]
+    query_names = [q for _, q in targets if q and not q.startswith("-")]
+    if not query_names:
+        return packages
+    result = run(["pacman", "-T", "--", *query_names], capture=True, timeout=QUERY_TIMEOUT)
+    if result.returncode == 0:
+        return []
+    if result.stdout and result.stdout.strip():
+        missing = set(result.stdout.splitlines())
+        return [pkg for pkg, q in targets if q in missing]
+    return packages
+
+
 def install(packages, *, source="repo", manager=None, automatic=True) -> bool:
     if isinstance(packages, str):
         packages = [packages]
+    packages = list(dict.fromkeys(packages))
     if not packages:
         return True
+    resolved_manager = manager or preferred_manager()
     try:
-        argv = command("install", list(dict.fromkeys(packages)), source=source,
-                       manager=manager, automatic=automatic)
+        argv = command("install", packages, source=source,
+                       manager=resolved_manager, automatic=automatic)
     except ValueError:
         return False
+    if automatic:
+        missing = _filter_missing_packages(packages)
+        if not missing:
+            return True
+        if len(missing) != len(packages):
+            argv = command("install", missing, source=source,
+                           manager=resolved_manager, automatic=automatic)
     return run(argv).returncode == 0
 
 
@@ -134,8 +160,17 @@ class DependencyProbe:
     def flatpaks(self):
         return set(self._query("flatpak", ["list", "--system", "--app", "--columns=application"], 15).split())
 
+    def _pacman_satisfied(self, name: str) -> bool:
+        if not name or name.startswith("-") or not shutil.which("pacman"):
+            return False
+        result = timed_run(["pacman", "-T", "--", name], 10, capture_output=True, text=True,
+                           check=False, env={**os.environ, "LC_ALL": "C"})
+        return result is not None and result.returncode == 0
+
     def installed(self, name: str) -> bool:
         if name in self.packages:
+            return True
+        if self._pacman_satisfied(name):
             return True
         if name == "inotify-tools":
             return shutil.which("inotifywait") is not None

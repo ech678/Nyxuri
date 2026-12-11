@@ -33,7 +33,9 @@ class TestPackageAdapter(unittest.TestCase):
             ("shelly", "aur", ["shelly", "install", "aur", "--no-confirm", "fish"]),
         ]
         for manager, source, expected in cases:
-            with self.subTest(manager=manager, source=source), patch("nyxuri.system.pkg.subprocess.run") as run:
+            with self.subTest(manager=manager, source=source), \
+                 patch("nyxuri.system.pkg._filter_missing_packages", side_effect=lambda pkgs: pkgs), \
+                 patch("nyxuri.system.pkg.subprocess.run") as run:
                 run.return_value = subprocess.CompletedProcess(expected, 0)
                 self.assertTrue(pkg.install(["fish", "fish"], source=source, manager=manager))
                 run.assert_called_once_with(expected, check=False, capture_output=False, text=True, timeout=1800)
@@ -151,9 +153,43 @@ class TestPackageArgv(unittest.TestCase):
         self.assertEqual(argv[-1], "fish")
         self.assertNotIn("f", argv)
         with patch.object(pkg, "preferred_manager", return_value="pacman"), \
+             patch.object(pkg, "_filter_missing_packages", side_effect=lambda pkgs: pkgs), \
              patch.object(pkg, "run", return_value=type("R", (), {"returncode": 0})()) as runner:
             pkg.install("fish")
         self.assertEqual(runner.call_args.args[0][-1], "fish")
+
+    def test_install_skips_packages_satisfied_by_provides(self):
+        from nyxuri.system import pkg
+        with patch("shutil.which", return_value="/usr/bin/pacman"), \
+             patch.object(pkg, "preferred_manager", return_value="pacman"), \
+             patch.object(pkg, "run") as runner:
+            runner.return_value = subprocess.CompletedProcess([], 0, "", "")
+            self.assertTrue(pkg.install(["vim"]))
+        runner.assert_called_once_with(["pacman", "-T", "--", "vim"], capture=True, timeout=pkg.QUERY_TIMEOUT)
+
+    def test_install_filters_satisfied_packages_from_mixed_batch(self):
+        from nyxuri.system import pkg
+        with patch("shutil.which", return_value="/usr/bin/pacman"), \
+             patch.object(pkg, "preferred_manager", return_value="pacman"), \
+             patch.object(pkg, "run") as runner:
+            runner.side_effect = [
+                subprocess.CompletedProcess([], 127, "fish\n", ""),
+                subprocess.CompletedProcess([], 0, "", ""),
+            ]
+            self.assertTrue(pkg.install(["vim", "fish"]))
+        self.assertEqual([c.args[0] for c in runner.call_args_list], [
+            ["pacman", "-T", "--", "vim", "fish"],
+            ["sudo", "pacman", "-S", "--needed", "--noconfirm", "fish"],
+        ])
+
+    def test_probe_recognizes_packages_satisfied_by_provides(self):
+        with patch("shutil.which", return_value="/usr/bin/pacman"), \
+             patch("nyxuri.system.pkg.timed_run", side_effect=[
+                 subprocess.CompletedProcess([], 0, "gvim\n", ""),
+                 subprocess.CompletedProcess([], 0, "", ""),
+             ]) as trun:
+            self.assertTrue(DependencyProbe().installed("vim"))
+        self.assertEqual(trun.call_args_list[1].args[0], ["pacman", "-T", "--", "vim"])
 
     def test_shelly_aur_search_passes_the_separator(self):
         from nyxuri.system import pkg as cli
