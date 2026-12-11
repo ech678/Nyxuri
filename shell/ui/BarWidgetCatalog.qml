@@ -342,7 +342,7 @@ QtObject {
             icon: "colorize",
             orientations: ["horizontal", "vertical"],
             verticalMode: "stack"
-        }
+        },
         {
             id: "networkSpeed",
             label: "Network speed",
