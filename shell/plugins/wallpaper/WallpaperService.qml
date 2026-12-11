@@ -43,7 +43,7 @@ Singleton {
     readonly property bool overviewBackdropRuleProbeComplete: NiriConfigService.revision !== ""
 
     readonly property bool busy: scanning || switching || ThemeService.generating
-    readonly property var imageExtensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif"]
+    readonly property var imageExtensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif", "mp4", "webm", "mkv", "mov", "avi", "m4v"]
     readonly property var connectedScreenNames: {
         const names = [];
         for (let index = 0; index < Quickshell.screens.length; index += 1)
@@ -350,7 +350,9 @@ Singleton {
         const scanRoot = folder.charAt(0) === "-" ? "./" + folder : folder;
         scanProcess.command = ["find", scanRoot, "-type", "f", "(", "-iname", "*.jpg",
                                "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp",
-                               "-o", "-iname", "*.bmp", "-o", "-iname", "*.gif", ")", "-print0"];
+                               "-o", "-iname", "*.bmp", "-o", "-iname", "*.gif", "-o", "-iname", "*.mp4",
+                               "-o", "-iname", "*.webm", "-o", "-iname", "*.mkv", "-o", "-iname", "*.mov",
+                               "-o", "-iname", "*.avi", "-o", "-iname", "*.m4v", ")", "-print0"];
         scanProcess.running = false;
         scanProcess.running = true;
         scanSpawnWatch.restart();
@@ -923,5 +925,44 @@ Singleton {
         dailyTimer.stop();
         if (scanProcess)
             scanProcess.running = false;
+    }
+
+    function dynamicStatus() {
+        return DynamicWallpaperService.statusJson();
+    }
+
+    function setDynamicEnabled(value) {
+        PersonalizationConfig.setDynamicWallpaperEnabled(value === true || String(value) === "true");
+        DynamicWallpaperService.refresh();
+        return root.dynamicStatus();
+    }
+
+    function setDynamicBackend(value) {
+        PersonalizationConfig.setDynamicWallpaperBackend(String(value || "auto"));
+        DynamicWallpaperService.refresh();
+        return root.dynamicStatus();
+    }
+
+    function externalBackendStatus() {
+        return AwwwBackendService.statusJson();
+    }
+
+    function setExternalBackend(value) {
+        PersonalizationConfig.setDesktopWallpaperBackend(String(value || "quickshell"));
+        AwwwBackendService.probe();
+        AwwwBackendService.refresh();
+        return root.externalBackendStatus();
+    }
+
+    function refreshExternalBackend() {
+        AwwwBackendService.probe();
+        AwwwBackendService.refresh();
+        return root.externalBackendStatus();
+    }
+
+    function dynamicRefresh() {
+        DynamicWallpaperService.probe();
+        DynamicWallpaperService.refresh();
+        return root.dynamicStatus();
     }
 }

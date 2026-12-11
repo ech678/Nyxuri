@@ -45,6 +45,7 @@ Variants {
             readonly property string targetFillModeName: settingsRevision >= 0
                                                          ? WallpaperService.overviewFillModeForScreen(
                                                                modelData.name) : "Fill"
+            readonly property bool dynamicVideo: DynamicWallpaperService.videoSourceForScreen(modelData.name)
 
             function reportSurface() {
                 WallpaperService.reportOverviewSurface(modelData.name, !PersonalizationConfig.overviewEnabled
@@ -59,7 +60,8 @@ Variants {
 
                 anchors.fill: parent
                 anchors.margins: -root.blurOverflow
-                sourcePath: root.targetSource
+                visible: !root.dynamicVideo
+                sourcePath: root.dynamicVideo ? "" : root.targetSource
                 previewSource: WallpaperPaletteSession.previewForScreen("overview", modelData.name)
                 imageFillMode: WallpaperService.qtFillMode(root.targetFillModeName)
                 shaderFillMode: WallpaperService.shaderFillMode(root.targetFillModeName)

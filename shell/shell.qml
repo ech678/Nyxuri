@@ -430,6 +430,41 @@ ShellRoot {
                 const host = ActionGateway.wallpaperHost;
                 return host ? (host.setWallpaperFolder(path || "") ? "OK" : "INVALID") : "NOT_AVAILABLE";
             }
+
+            function dynamicStatus(): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.dynamicStatus() : "NOT_AVAILABLE";
+            }
+
+            function dynamicSetEnabled(value: string): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.setDynamicEnabled(String(value || "") === "true") : "NOT_AVAILABLE";
+            }
+
+            function dynamicSetBackend(value: string): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.setDynamicBackend(String(value || "auto")) : "NOT_AVAILABLE";
+            }
+
+            function dynamicRefresh(): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.dynamicRefresh() : "NOT_AVAILABLE";
+            }
+
+            function backendStatus(): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.externalBackendStatus() : "NOT_AVAILABLE";
+            }
+
+            function setBackend(value: string): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.setExternalBackend(String(value || "quickshell")) : "NOT_AVAILABLE";
+            }
+
+            function refreshBackend(): string {
+                const host = ActionGateway.wallpaperHost;
+                return host ? host.refreshExternalBackend() : "NOT_AVAILABLE";
+            }
         }
     }
 }
