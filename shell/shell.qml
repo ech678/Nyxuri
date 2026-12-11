@@ -10,6 +10,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 // Shared layers, imported here on purpose (loader-form.md rule 3): the
 // startup scan closure synthesises a qmldir per imported directory, and this
@@ -29,6 +30,39 @@ import qs.ui
 // unit loads through data-driven Loaders keyed by StateProjection.
 ShellRoot {
     id: shellRoot
+
+    PanelWindow {
+        id: pluginScanFallback
+
+        visible: PluginRegistry.scanError !== "" && PluginRegistry.units.length === 0
+        screen: Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
+        color: "#121216"
+
+        anchors {
+            left: true
+            right: true
+            top: true
+            bottom: true
+        }
+
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+        Text {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 96, 680)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            color: "#f4f4f8"
+            font.pixelSize: NexusStyle.font.bodyLarge
+            text: I18n.tr("Unable to scan plugins") + "\n" + PluginRegistry.scanError
+        }
+
+        onVisibleChanged: {
+            if (visible)
+                ShellStartupService.recordRealFirstFrame("plugin-scan-error");
+        }
+    }
 
     Item {
         id: root

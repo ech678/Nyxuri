@@ -276,6 +276,13 @@ Singleton {
         onTriggered: registry.rescan()
     }
 
+    property Timer scanHealRetry: Timer {
+        interval: 30000
+        repeat: true
+        running: registry.scanError !== ""
+        onTriggered: registry.rescan()
+    }
+
     property Timer scanTimeout: Timer {
         interval: 10000
         repeat: false
@@ -415,15 +422,19 @@ Singleton {
         // shape: <root>/<name>/manifest.toml at depth 2. find never follows
         // symlinks (no -L), so a symlinked plugin directory or manifest
         // simply yields nothing — the engine's 禁软链 rule, scan-layer form.
-        var script = "" + "emit_manifest() { local kind=\"$1\"; local manifest=\"$2\"; "
+        var script = "" + "set -o pipefail; "
+                + "emit_manifest() { local kind=\"$1\"; local manifest=\"$2\"; "
                 + "  printf '===%s::%s===\\n' \"$kind\" \"${manifest%/manifest.toml}\"; "
                 + "  printf '%s\\n' \"$(<\"$manifest\")\"; " + "  printf '\\n=== EOM ===\\n'; " + "}; "
-                + "scan_root() { local kind=\"$1\"; local dir=\"$2\"; " + "  [[ -d \"$dir\" ]] || return 0; "
-                + "  while IFS= read -r manifest; do emit_manifest \"$kind\" \"$manifest\"; "
-                + "  done < <(find \"$dir\" -mindepth 2 -maxdepth 2 -type f -name manifest.toml | sort); "
+                + "scan_root() { local kind=\"$1\"; local dir=\"$2\"; local manifests status; "
+                + "  [[ -d \"$dir\" ]] || return 0; "
+                + "  manifests=$(find \"$dir\" -mindepth 2 -maxdepth 2 -type f -name manifest.toml | sort); status=$?; "
+                + "  [[ $status -eq 0 ]] || return $status; "
+                + "  while IFS= read -r manifest; do if [[ -n \"$manifest\" ]]; then emit_manifest \"$kind\" \"$manifest\"; fi; "
+                + "  done <<< \"$manifests\"; "
                 + "}; "
                 + "command -v find >/dev/null 2>&1 || { echo 'find is required for the plugin scan' >&2; exit 1; }; "
-                + "scan_root firstparty \"$0\"; " + "scan_root thirdparty \"$1\"";
+                + "scan_root firstparty \"$0\" || exit $?; " + "scan_root thirdparty \"$1\" || exit $?";
         scanProcess.command = ["bash", "-c", script, registry.firstPartyDir, registry.pluginsDir];
         scanProcess.running = true;
         scanTimeout.restart();

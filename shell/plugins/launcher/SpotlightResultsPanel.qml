@@ -848,7 +848,7 @@ Item {
                                 MaterialSymbol {
                                     anchors.centerIn: parent
                                     visible: !clipboardPreviewFrame.visible
-                                    text: clipboardDelegate.displayData.icon
+                                    text: String(clipboardDelegate.displayData.icon || "")
                                     iconSize: 24
                                     color: clipboardDelegate.index === root.selectedIndex
                                            ? root.style.selectedContentColor : Appearance.colors.colPrimary
@@ -868,7 +868,7 @@ Item {
 
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
-                                    text: clipboardDelegate.displayData.title
+                                    text: String(clipboardDelegate.displayData.title || "")
                                     color: clipboardDelegate.index === root.selectedIndex
                                            ? root.style.selectedContentColor : Appearance.colors.colOnSurface
                                     font.family: Fonts.ui
@@ -888,7 +888,7 @@ Item {
                                     Layout.minimumWidth: 0
                                     text: clipboardDelegate.actionForThis && root.clipboardActionState
                                           === "error" && root.clipboardActionError !== ""
-                                          ? root.clipboardActionError : clipboardDelegate.displayData.subtitle
+                                          ? root.clipboardActionError : String(clipboardDelegate.displayData.subtitle || "")
                                     color: clipboardDelegate.index === root.selectedIndex
                                            ? root.style.selectedContentColor :
                                              Appearance.colors.colOnSurfaceVariant
@@ -974,7 +974,7 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             acceptedButtons: Qt.LeftButton
-                            Accessible.name: clipboardDelegate.displayData.title
+                            Accessible.name: String(clipboardDelegate.displayData.title || "")
                             Accessible.role: Accessible.ListItem
                             onClicked: mouse => {
                                 root.selectionRequested(clipboardDelegate.index);

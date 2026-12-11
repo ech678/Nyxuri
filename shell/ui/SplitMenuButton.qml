@@ -47,9 +47,6 @@ Item {
     property string _cachedLongestLabel: ""
     property var _cachedLongestModel: null
     property int _cachedLongestCount: -1
-    property var _labelMap: null
-    property var _labelMapModel: null
-    property int _labelMapCount: -1
     readonly property string currentLabelText: root.resolveLabel(root.currentValue) || root.fallbackText
     readonly property real menuPreferredWidth: Math.min(menuMaximumWidth, Math.max(menuMinimumWidth,
                                                                                    menuLabelMetrics.advanceWidth
@@ -67,22 +64,6 @@ Item {
     }
 
     function resolveLabel(value) {
-        const key = String(value);
-        if (model && model.length > 16) {
-            if (root._labelMapModel !== model || root._labelMapCount !== model.length || !root._labelMap) {
-                const map = {};
-                for (let i = 0; i < model.length; i += 1) {
-                    const k = String(model[i].value);
-                    if (map[k] === undefined)
-                        map[k] = model[i].label;
-                }
-                root._labelMap = map;
-                root._labelMapModel = model;
-                root._labelMapCount = model.length;
-            }
-            const found = root._labelMap[key];
-            return found !== undefined ? found : key;
-        }
         return root.labelFor(value);
     }
 
@@ -181,9 +162,6 @@ Item {
     onModelChanged: {
         root._cachedLongestModel = null;
         root._cachedLongestCount = -1;
-        root._labelMap = null;
-        root._labelMapModel = null;
-        root._labelMapCount = -1;
         if (root._menuActive)
             root.ensureLongestLabel();
     }
