@@ -992,6 +992,32 @@ def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[
     return _confirm_preflight(s, info, is_update=is_update, mode=mode)
 
 
+def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
+    """Check and interactively install missing nyxuri-shell runtime packages in TUI."""
+    from nyxuri.system import pkg
+    from nyxuri.system.shell import missing_nyxuri_shell_packages
+
+    missing = s.loading(msg("tui_loading"), missing_nyxuri_shell_packages)
+    if not missing:
+        return True
+    if s.confirm(
+        [msg("tui_on_packages", " ".join(missing))],
+        [msg("tui_choice_install"), msg("tui_choice_cancel")],
+    ) != 0:
+        return False
+    if s.app is not None and not s.backend.ensure_sudo():
+        return False
+    ok = _run_outcome_task(
+        s,
+        msg("tui_pkg_install_step", " ".join(missing)),
+        pkg.install,
+        missing,
+        source="repo",
+        manager=pkg.preferred_manager(),
+    )
+    return is_ok(ok)
+
+
 def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
     from nyxuri.deploy.workflows import install_configs_workflow
 
@@ -1018,6 +1044,10 @@ def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
 
     res = s.run_task(msg("tui_install_title"), _work, hold_on_output=True)
     s.invalidate_workshop()
+    if is_ok(res) and mode == "full" and not plan.get("skip_packages"):
+        from nyxuri.state.store import active_shell
+        if active_shell() == "nyxuri-shell":
+            _ensure_nyxuri_shell_deps_tui(s)
     return is_ok(res)
 
 
@@ -1729,6 +1759,9 @@ def theme(s: Session) -> None:
 
 def shell(s: Session) -> None:
     from nyxuri import cli
+    from nyxuri.state.store import active_shell
+    from nyxuri.system.i18n import text
+    from nyxuri.system.shell import probe_running_shell
 
     labels = [
         msg("tui_shell_status"),
@@ -1750,7 +1783,24 @@ def shell(s: Session) -> None:
             args = ["set", "nyxuri-shell", path]
         else:
             args = [["status"], ["set", "noctalia"], ["set", "nyxuri-shell"], None, ["restart"]][index]
-        _run_outcome_task(s, labels[index], cli._cmd_shell, args)
+        needs_nyxuri_deps = index in (2, 3) or (index == 4 and active_shell() == "nyxuri-shell")
+        if needs_nyxuri_deps and not _ensure_nyxuri_shell_deps_tui(s):
+            continue
+        task_label = labels[index]
+        if index == 2:
+            running_name, running_pid = probe_running_shell()
+            if running_name == "nyxuri-shell" and running_pid:
+                if s.confirm(
+                    [text(
+                        f"Nyxuri Shell 已在运行 (PID: {running_pid})。若桌面未显示或刚从息屏恢复，可重启刷新界面。",
+                        f"Nyxuri Shell is already running (PID: {running_pid}). Restart to refresh the UI?",
+                    )],
+                    [text("重启刷新", "Restart"), text("取消", "Cancel")],
+                ) != 0:
+                    continue
+                args = ["restart"]
+                task_label = msg("tui_shell_restart")
+        _run_outcome_task(s, task_label, cli._cmd_shell, args)
 
 
 # --- Upkeep ---------------------------------------------------------------------

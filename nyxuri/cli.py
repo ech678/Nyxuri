@@ -487,9 +487,36 @@ _SHELL_EXPERIMENTAL_NOTE = (
 )
 
 
+def _ensure_nyxuri_shell_deps_cli(yes: bool) -> bool:
+    """Check and interactively install missing nyxuri-shell packages in CLI mode."""
+    from nyxuri.system import pkg
+    from nyxuri.system.shell import missing_nyxuri_shell_packages
+
+    missing = missing_nyxuri_shell_packages()
+    if not missing:
+        return True
+    line = msg("cli_plan_packages", "nyxuri-shell", ", ".join(missing))
+    print(line)
+    if not yes and not prompt_confirm("cli_confirm_install", "y", context=[line]):
+        print(msg("cli_aborted"), file=sys.stderr)
+        return False
+    if not pkg.install(missing, source="repo", manager=pkg.preferred_manager(), automatic=yes):
+        print(f"[✗] {text('安装 Nyxuri Shell 依赖失败', 'Failed to install Nyxuri Shell dependencies')}: {' '.join(missing)}", file=sys.stderr)
+        return False
+    return True
+
+
 def _cmd_shell(sub_args: List[str]) -> int:
+    yes = False
+    cleaned_args: List[str] = []
+    for arg in sub_args:
+        if arg in ("-y", "--yes"):
+            yes = True
+        else:
+            cleaned_args.append(arg)
+    sub_args = cleaned_args
     sub = sub_args[0] if sub_args else "status"
-    usage = f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|status] [EXPERIMENTAL]"
+    usage = f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|deps|status] [-y] [EXPERIMENTAL]"
     from nyxuri.state.store import active_shell, nyxuri_shell_bin
     from nyxuri.system.shell import (normalize_shell_name, probe_running_shell,
                                      probe_nyxuri_shell_runtime, read_shell_log_tail,
@@ -572,12 +599,23 @@ def _cmd_shell(sub_args: List[str]) -> int:
                 if tail:
                     print(f"Last Session Log ({shell_log_path('nyxuri-shell')}): {tail[-1]}")
         return 0
+    elif sub == "deps":
+        if len(sub_args) > 1:
+            exit_usage(usage)
+        from nyxuri.system.shell import missing_nyxuri_shell_packages
+        if not missing_nyxuri_shell_packages():
+            print(f"[✓] {text('Nyxuri Shell 运行依赖已全部安装', 'Nyxuri Shell runtime dependencies are already installed')}")
+            return 0
+        return 0 if _ensure_nyxuri_shell_deps_cli(yes) else 1
     elif sub == "restart":
         if len(sub_args) > 1:
             exit_usage(usage)
         running_name, _ = probe_running_shell()
         if running_name == "nyxuri-shell":
             print(exp_note)
+        if not tui_mode and (running_name == "nyxuri-shell" or active_shell() == "nyxuri-shell"):
+            if not _ensure_nyxuri_shell_deps_cli(yes):
+                return 1
         success, message = restart_shell()
         if success:
             print(f"[✓] {message}")
@@ -600,6 +638,8 @@ def _cmd_shell(sub_args: List[str]) -> int:
 
         if target == "nyxuri-shell":
             print(exp_note)
+            if not tui_mode and not _ensure_nyxuri_shell_deps_cli(yes):
+                return 1
 
         success, message = hot_switch_shell(target, bin_path)
         if success:

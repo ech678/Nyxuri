@@ -201,6 +201,16 @@ Scope {
         root._restoreMonitors();
     }
 
+    function _hasVirtualDisplay() {
+        const screens = Quickshell.screens || [];
+        for (let i = 0; i < screens.length; ++i) {
+            const name = String(screens[i] && screens[i].name || "");
+            if (/^(Virtual-|QXL-|VGA-)/i.test(name))
+                return true;
+        }
+        return false;
+    }
+
     function _restoreMonitors() {
         if (!root._screenOffActive)
             return;
@@ -295,6 +305,10 @@ Scope {
                 root.lastError = I18n.tr("Lock-screen request failed: ") + String(res || "unknown");
             }
         } else if (behavior.preset === "screenOff") {
+            if (root._hasVirtualDisplay()) {
+                LogService.info("idle", "Skipping screenOff on virtual display to prevent layer-shell loss");
+                return;
+            }
             const accepted = CompositorDriver.setMonitorsPower(true, exitCode => {
                 if (exitCode !== 0) {
                     root._screenOffActive = false;
@@ -307,6 +321,10 @@ Scope {
                 root.monitorsOff = true;
             }
         } else if (behavior.preset === "suspend") {
+            if (root._hasVirtualDisplay()) {
+                LogService.info("idle", "Skipping suspend on virtual display to prevent VM wake failure");
+                return;
+            }
             if (!ActionGateway.powerAction("suspend", "idle"))
                 root.lastError = I18n.tr("Suspend request was rejected");
         }

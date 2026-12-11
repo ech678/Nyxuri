@@ -6,7 +6,17 @@
 
 set -euo pipefail
 
+export PATH="$HOME/.local/bin:$PATH"
+
 systemctl --user stop 'app-*-noctalia-*.scope' >/dev/null 2>&1 || true
+
+# Wait briefly for Wayland socket on cold login before spawning the shell.
+if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break
+        sleep 0.2
+    done
+fi
 
 state_root="${XDG_STATE_HOME:-$HOME/.local/state}"
 state_file="$state_root/nyxuri/state.json"
@@ -41,7 +51,17 @@ if [ "$active_shell" = "nyxuri-shell" ] || [ "$active_shell" = "custom" ]; then
     fi
 
     if [ -n "$custom_shell_bin" ] && [ -x "$custom_shell_bin" ]; then
-        exec "$custom_shell_bin"
+        log_dir="$state_root/nyxuri"
+        mkdir -p "$log_dir" 2>/dev/null || true
+        if "$custom_shell_bin" >>"$log_dir/nyxuri-shell-session.log" 2>&1; then
+            exit 0
+        fi
+        (
+            sleep 1
+            notify-send -u critical -a "Nyxuri" "Nyxuri Desktop Shell" \
+                "自研 Shell 启动异常，已回退至 Noctalia\nNyxuri shell exited unexpectedly, fell back to Noctalia."
+        ) >/dev/null 2>&1 &
+        echo "Nyxuri shell ($custom_shell_bin) exited unexpectedly, falling back to Noctalia" >&2
     else
         (
             sleep 2
