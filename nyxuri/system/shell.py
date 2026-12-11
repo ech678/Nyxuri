@@ -24,6 +24,21 @@ from nyxuri.state.store import active_shell, custom_shell_bin, set_shell
 READY_TIMEOUT_COLD = 60.0
 READY_TIMEOUT_WARM = 20.0
 
+NYXURI_SHELL_PACKAGES = (
+    "quickshell",
+    "qt6-5compat",
+    "matugen",
+    "ttf-material-symbols-variable",
+)
+
+
+def missing_nyxuri_shell_packages() -> list[str]:
+    """Return missing runtime packages required by the experimental Nyxuri Shell."""
+    from nyxuri.system.pkg import DependencyProbe
+
+    probe = DependencyProbe()
+    return [pkg_name for pkg_name in NYXURI_SHELL_PACKAGES if not probe.installed(pkg_name)]
+
 
 def normalize_shell_name(name: str) -> str:
     """Normalize shell slot names, accepting aliases 'custom' and 'nyxuri'."""
@@ -115,6 +130,8 @@ def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, 
         return False, resolved, f"Nyxuri Shell binary does not exist: {resolved}"
     if not os.access(resolved, os.X_OK):
         return False, resolved, f"Nyxuri Shell binary is not executable: {resolved}"
+    if os.path.basename(resolved) == "nyxuri-shell" and not shutil.which("qs"):
+        return False, resolved, "Executable 'qs' (quickshell) not found in PATH; install quickshell first"
 
     return True, resolved, ""
 

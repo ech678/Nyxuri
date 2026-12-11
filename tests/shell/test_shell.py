@@ -628,3 +628,40 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("error: module qs.ui missing", message)
         self.assertIn(str(log_file), message)
+
+    def test_cli_shell_deps_install_and_abort(self):
+        from nyxuri.cli import _cmd_shell
+
+        with patch("nyxuri.system.ask.owns_tty", return_value=True), \
+             patch("nyxuri.system.shell.missing_nyxuri_shell_packages", return_value=["quickshell", "qt6-5compat"]), \
+             patch("nyxuri.cli.prompt_confirm", return_value=False) as mock_confirm, \
+             patch("nyxuri.system.pkg.install") as mock_install:
+            rc = _cmd_shell(["deps"])
+            self.assertEqual(rc, 1)
+            mock_confirm.assert_called_once()
+            mock_install.assert_not_called()
+
+        with patch("nyxuri.system.ask.owns_tty", return_value=True), \
+             patch("nyxuri.system.shell.missing_nyxuri_shell_packages", return_value=["quickshell", "qt6-5compat"]), \
+             patch("nyxuri.system.pkg.preferred_manager", return_value="pacman"), \
+             patch("nyxuri.system.pkg.install", return_value=True) as mock_install:
+            rc = _cmd_shell(["deps", "-y"])
+            self.assertEqual(rc, 0)
+            mock_install.assert_called_once_with(
+                ["quickshell", "qt6-5compat"], source="repo", manager="pacman", automatic=True
+            )
+
+    def test_cli_shell_switch_installs_missing_deps(self):
+        from nyxuri.cli import _cmd_shell
+
+        with patch("nyxuri.system.ask.owns_tty", return_value=True), \
+             patch("nyxuri.system.shell.missing_nyxuri_shell_packages", return_value=["matugen"]), \
+             patch("nyxuri.system.pkg.preferred_manager", return_value="pacman"), \
+             patch("nyxuri.system.pkg.install", return_value=True) as mock_install, \
+             patch("nyxuri.system.shell.hot_switch_shell", return_value=(True, "ok")) as mock_switch:
+            rc = _cmd_shell(["switch", "nyxuri-shell", "-y"])
+            self.assertEqual(rc, 0)
+            mock_install.assert_called_once_with(
+                ["matugen"], source="repo", manager="pacman", automatic=True
+            )
+            mock_switch.assert_called_once_with("nyxuri-shell", None)

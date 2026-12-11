@@ -179,7 +179,7 @@ class DependencyProbe:
             result = timed_run([sys.executable, "-c", code], 10, capture_output=True, check=False)
             return result is not None and result.returncode == 0
         patterns = {"ttf-jetbrains-mono": "jetbrains mono", "ttf-jetbrains-mono-nerd": r"jetbrains.*nerd",
-                    "noto-fonts-cjk": r"noto.*cjk"}
+                    "noto-fonts-cjk": r"noto.*cjk", "ttf-material-symbols-variable": r"material symbols"}
         if name in patterns:
             return bool(re.search(patterns[name], self.fonts))
         return shutil.which(name) is not None

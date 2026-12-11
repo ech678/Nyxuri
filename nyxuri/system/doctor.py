@@ -186,6 +186,27 @@ def _check_matugen(env) -> None:
         "Color engine: matugen is missing — the shell falls back to builtin colors; wallpaper extraction is unavailable (optional dependency)")))
 
 
+def _check_nyxuri_shell_deps(env) -> None:
+    """Check runtime packages required when nyxuri-shell is the active shell."""
+    from nyxuri.state.store import active_shell
+    from nyxuri.system.shell import NYXURI_SHELL_PACKAGES, missing_nyxuri_shell_packages
+
+    if active_shell() != "nyxuri-shell":
+        return
+    missing = missing_nyxuri_shell_packages()
+    if missing:
+        joined = " ".join(missing)
+        print(msg("doctor_err", text(
+            f"Nyxuri Shell 缺少运行依赖: {joined}（请运行 sudo pacman -S {joined}）",
+            f"Nyxuri Shell missing runtime dependencies: {joined} (run: sudo pacman -S {joined})",
+        )))
+        return
+    print(msg("doctor_ok", text(
+        f"Nyxuri Shell 运行依赖已就绪: {', '.join(NYXURI_SHELL_PACKAGES)}",
+        f"Nyxuri Shell runtime dependencies installed: {', '.join(NYXURI_SHELL_PACKAGES)}",
+    )))
+
+
 def _check_scripts(env) -> None:
     config_dir = env.config_dir
     active_comp = get_compositor()
@@ -515,6 +536,7 @@ DOCTOR_SECTIONS = [
         _check_compositor,
         _check_wayland_session,
         _check_shell_provider,
+        _check_nyxuri_shell_deps,
         _check_noctalia,
         _check_wallpapers,
     ]),
