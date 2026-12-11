@@ -205,7 +205,7 @@ Scope {
         const screens = Quickshell.screens || [];
         for (let i = 0; i < screens.length; ++i) {
             const name = String(screens[i] && screens[i].name || "");
-            if (/^(Virtual-|QXL-|VGA-)/i.test(name))
+            if (/^(Virtual-|QXL-)/i.test(name))
                 return true;
         }
         return false;

@@ -487,12 +487,24 @@ _SHELL_EXPERIMENTAL_NOTE = (
 )
 
 
-def _ensure_nyxuri_shell_deps_cli(yes: bool) -> bool:
-    """Check and interactively install missing nyxuri-shell packages in CLI mode."""
+def _install_shell_packages(missing: List[str], *, automatic: bool) -> bool:
+    """Install nyxuri-shell packages via repo manager, with AUR fallback when available."""
     from nyxuri.system import pkg
+
+    mgr = pkg.preferred_manager()
+    if pkg.install(missing, source="repo", manager=mgr, automatic=automatic):
+        return True
+    aur_mgr = pkg.aur_helper_usable()
+    if aur_mgr and aur_mgr != "pacman":
+        return pkg.install(missing, source="aur", manager=aur_mgr, automatic=automatic)
+    return False
+
+
+def _ensure_nyxuri_shell_deps_cli(yes: bool, *, include_optional: bool = False) -> bool:
+    """Check and interactively install missing nyxuri-shell packages in CLI mode."""
     from nyxuri.system.shell import missing_nyxuri_shell_packages
 
-    missing = missing_nyxuri_shell_packages()
+    missing = missing_nyxuri_shell_packages(include_optional=True) if include_optional else missing_nyxuri_shell_packages()
     if not missing:
         return True
     line = msg("cli_plan_packages", "nyxuri-shell", ", ".join(missing))
@@ -500,7 +512,7 @@ def _ensure_nyxuri_shell_deps_cli(yes: bool) -> bool:
     if not yes and not prompt_confirm("cli_confirm_install", "y", context=[line]):
         print(msg("cli_aborted"), file=sys.stderr)
         return False
-    if not pkg.install(missing, source="repo", manager=pkg.preferred_manager(), automatic=yes):
+    if not _install_shell_packages(missing, automatic=yes):
         print(f"[✗] {text('安装 Nyxuri Shell 依赖失败', 'Failed to install Nyxuri Shell dependencies')}: {' '.join(missing)}", file=sys.stderr)
         return False
     return True
@@ -603,10 +615,10 @@ def _cmd_shell(sub_args: List[str]) -> int:
         if len(sub_args) > 1:
             exit_usage(usage)
         from nyxuri.system.shell import missing_nyxuri_shell_packages
-        if not missing_nyxuri_shell_packages():
+        if not missing_nyxuri_shell_packages(include_optional=True):
             print(f"[✓] {text('Nyxuri Shell 运行依赖已全部安装', 'Nyxuri Shell runtime dependencies are already installed')}")
             return 0
-        return 0 if _ensure_nyxuri_shell_deps_cli(yes) else 1
+        return 0 if _ensure_nyxuri_shell_deps_cli(yes, include_optional=True) else 1
     elif sub == "restart":
         if len(sub_args) > 1:
             exit_usage(usage)

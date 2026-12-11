@@ -665,3 +665,42 @@ class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
                 ["matugen"], source="repo", manager="pacman", automatic=True
             )
             mock_switch.assert_called_once_with("nyxuri-shell", None)
+
+    def test_missing_nyxuri_shell_packages_keeps_matugen_optional_and_honors_qs_bin(self):
+        from nyxuri.system import shell as shell_switcher
+
+        fake_qs = self._ctx.home / "qs-rs"
+        fake_qs.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake_qs.chmod(0o755)
+
+        class _StubProbe:
+            def installed(self, name):
+                return name == "qt6-5compat"
+
+        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_StubProbe()), \
+             patch.dict(os.environ, {"QS_BIN": ""}):
+            self.assertEqual(
+                shell_switcher.missing_nyxuri_shell_packages(),
+                ["quickshell", "ttf-material-symbols-variable"],
+            )
+            self.assertEqual(
+                shell_switcher.missing_nyxuri_shell_packages(include_optional=True),
+                ["quickshell", "ttf-material-symbols-variable", "matugen"],
+            )
+
+        with patch("nyxuri.system.pkg.DependencyProbe", return_value=_StubProbe()), \
+             patch.dict(os.environ, {"QS_BIN": str(fake_qs)}):
+            self.assertEqual(
+                shell_switcher.missing_nyxuri_shell_packages(),
+                ["ttf-material-symbols-variable"],
+            )
+
+    def test_install_shell_packages_falls_back_to_aur_helper(self):
+        from nyxuri.cli import _install_shell_packages
+
+        with patch("nyxuri.system.pkg.preferred_manager", return_value="shelly"), \
+             patch("nyxuri.system.pkg.aur_helper_usable", return_value="shelly"), \
+             patch("nyxuri.system.pkg.install", side_effect=[False, True]) as mock_install:
+            self.assertTrue(_install_shell_packages(["ttf-material-symbols-variable"], automatic=True))
+        self.assertEqual(mock_install.call_args_list[0].kwargs["source"], "repo")
+        self.assertEqual(mock_install.call_args_list[1].kwargs["source"], "aur")

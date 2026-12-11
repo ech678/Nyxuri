@@ -994,7 +994,7 @@ def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[
 
 def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
     """Check and interactively install missing nyxuri-shell runtime packages in TUI."""
-    from nyxuri.system import pkg
+    from nyxuri import cli
     from nyxuri.system.shell import missing_nyxuri_shell_packages
 
     missing = s.loading(msg("tui_loading"), missing_nyxuri_shell_packages)
@@ -1010,10 +1010,9 @@ def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
     ok = _run_outcome_task(
         s,
         msg("tui_pkg_install_step", " ".join(missing)),
-        pkg.install,
+        cli._install_shell_packages,
         missing,
-        source="repo",
-        manager=pkg.preferred_manager(),
+        automatic=True,
     )
     return is_ok(ok)
 

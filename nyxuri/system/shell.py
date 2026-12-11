@@ -24,20 +24,38 @@ from nyxuri.state.store import active_shell, custom_shell_bin, set_shell
 READY_TIMEOUT_COLD = 60.0
 READY_TIMEOUT_WARM = 20.0
 
-NYXURI_SHELL_PACKAGES = (
+NYXURI_SHELL_REQUIRED_PACKAGES = (
     "quickshell",
     "qt6-5compat",
-    "matugen",
     "ttf-material-symbols-variable",
 )
+NYXURI_SHELL_OPTIONAL_PACKAGES = ("matugen",)
+NYXURI_SHELL_PACKAGES = NYXURI_SHELL_REQUIRED_PACKAGES + NYXURI_SHELL_OPTIONAL_PACKAGES
 
 
-def missing_nyxuri_shell_packages() -> list[str]:
+def _has_qs_runtime() -> bool:
+    """Return True when qs (or a QS_BIN override such as qs-rs) is executable."""
+    qs_override = os.environ.get("QS_BIN", "").strip()
+    if qs_override and os.path.isfile(qs_override) and os.access(qs_override, os.X_OK):
+        return True
+    return shutil.which("qs") is not None
+
+
+def missing_nyxuri_shell_packages(*, include_optional: bool = False) -> list[str]:
     """Return missing runtime packages required by the experimental Nyxuri Shell."""
     from nyxuri.system.pkg import DependencyProbe
 
     probe = DependencyProbe()
-    return [pkg_name for pkg_name in NYXURI_SHELL_PACKAGES if not probe.installed(pkg_name)]
+    targets = NYXURI_SHELL_PACKAGES if include_optional else NYXURI_SHELL_REQUIRED_PACKAGES
+    qs_override = os.environ.get("QS_BIN", "").strip()
+    has_qs_override = bool(qs_override and os.path.isfile(qs_override) and os.access(qs_override, os.X_OK))
+    missing: list[str] = []
+    for pkg_name in targets:
+        if pkg_name == "quickshell" and has_qs_override:
+            continue
+        if not probe.installed(pkg_name):
+            missing.append(pkg_name)
+    return missing
 
 
 def normalize_shell_name(name: str) -> str:
@@ -130,8 +148,8 @@ def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, 
         return False, resolved, f"Nyxuri Shell binary does not exist: {resolved}"
     if not os.access(resolved, os.X_OK):
         return False, resolved, f"Nyxuri Shell binary is not executable: {resolved}"
-    if os.path.basename(resolved) == "nyxuri-shell" and not shutil.which("qs"):
-        return False, resolved, "Executable 'qs' (quickshell) not found in PATH; install quickshell first"
+    if os.path.basename(resolved) == "nyxuri-shell" and not _has_qs_runtime():
+        return False, resolved, "Executable 'qs' (quickshell) not found in PATH; install quickshell or set QS_BIN"
 
     return True, resolved, ""
 

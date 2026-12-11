@@ -187,9 +187,9 @@ def _check_matugen(env) -> None:
 
 
 def _check_nyxuri_shell_deps(env) -> None:
-    """Check runtime packages required when nyxuri-shell is the active shell."""
+    """Check core runtime packages required when nyxuri-shell is the active shell."""
     from nyxuri.state.store import active_shell
-    from nyxuri.system.shell import NYXURI_SHELL_PACKAGES, missing_nyxuri_shell_packages
+    from nyxuri.system.shell import NYXURI_SHELL_REQUIRED_PACKAGES, missing_nyxuri_shell_packages
 
     if active_shell() != "nyxuri-shell":
         return
@@ -202,8 +202,8 @@ def _check_nyxuri_shell_deps(env) -> None:
         )))
         return
     print(msg("doctor_ok", text(
-        f"Nyxuri Shell 运行依赖已就绪: {', '.join(NYXURI_SHELL_PACKAGES)}",
-        f"Nyxuri Shell runtime dependencies installed: {', '.join(NYXURI_SHELL_PACKAGES)}",
+        f"Nyxuri Shell 核心运行依赖已就绪: {', '.join(NYXURI_SHELL_REQUIRED_PACKAGES)}",
+        f"Nyxuri Shell core runtime dependencies installed: {', '.join(NYXURI_SHELL_REQUIRED_PACKAGES)}",
     )))
 
 
