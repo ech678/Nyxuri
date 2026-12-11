@@ -634,7 +634,7 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
         # Selects ride the appearance tab (corner/borderless/groupColor/density/
         # lengthMode/surfaceColor/borderColor/widgetTextColor/outlineColor/
         # leftScrollAction/rightScrollAction); the modules tab carries none.
-        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 14,
+        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 15,
                          "the appearance selects must register the popup input region")
         self.assertEqual(modules.count("inputRegionService: PopupInputRegionService"), 0,
                          "the modules selects moved to the per-widget options pages")

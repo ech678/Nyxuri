@@ -56,6 +56,7 @@ Item {
     readonly property int modeIndex: mode === "wallpapers" ? 1 : (mode === "clipboard" ? 2 : 0)
     readonly property int clipboardHeaderHeight: mode === "clipboard" ? 46 : 0
     readonly property int wallpaperColumnCount: style.wallpaperColumnsForWidth(wallpaperGrid.width)
+    readonly property int appGridColumns: appGrid.columns
     readonly property real wallpaperCellWidth: wallpaperGrid.width / Math.max(1, wallpaperColumnCount)
     readonly property real wallpaperPreviewWidth: Math.max(1, wallpaperCellWidth - style.wallpaperGridGap)
     readonly property real wallpaperPreviewHeight: wallpaperPreviewWidth / style.wallpaperPreviewAspectRatio

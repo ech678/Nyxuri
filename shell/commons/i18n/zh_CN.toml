@@ -2300,6 +2300,17 @@
 "Smart window indicator" = "智能焦点指示点"
 "Unpin from Dock" = "从 Dock 取消固定"
 "Window" = "窗口"
+"Dashboard · Drawer" = "仪表盘 · 抽屉"
+"Dashboard · Info" = "仪表盘 · 信息"
+"Dashboard · Weather" = "仪表盘 · 天气"
+"Grid columns" = "网格列数"
+"Quick settings · Audio" = "快捷设置 · 音频"
+"Quick settings · Bluetooth" = "快捷设置 · 蓝牙"
+"Quick settings · Idle" = "快捷设置 · 空闲"
+"Quick settings · Microphone" = "快捷设置 · 麦克风"
+"Quick settings · Network" = "快捷设置 · 网络"
+"Quick settings · Night" = "快捷设置 · 夜间"
+"Quick settings · Settings" = "快捷设置 · 设置"
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"
 
