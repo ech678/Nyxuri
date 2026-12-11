@@ -325,3 +325,94 @@ class TestShellRestart(unittest.TestCase):
         self.assertFalse(result[0])
         self.assertIn("nyxuri-shell-session.log", result[1])
         self.assertEqual(mocks["stop_all_shell_instances"].call_count, 2)
+
+    def test_stop_shell_process_reaps_direct_child_without_hanging_on_zombie(self):
+        """A shell spawned earlier by the same long-lived process (e.g. TUI)
+        becomes a zombie when terminated until reaped; os.kill(pid, 0) still
+        succeeds on zombies, which used to make stop_shell_process time out."""
+        from nyxuri.system import shell as shell_switcher
+
+        fake_shell = self._ctx.home / "fake-shell.sh"
+        fake_shell.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+        fake_shell.chmod(0o755)
+
+        proc = shell_switcher.spawn_shell("noctalia", str(fake_shell))
+        pid = proc.pid
+        try:
+            start = time.monotonic()
+            stopped = shell_switcher.stop_shell_process("noctalia", pid, str(fake_shell), timeout=0.6)
+            elapsed = time.monotonic() - start
+            self.assertTrue(stopped, "stop_shell_process hung on unreaped direct child zombie")
+            self.assertLess(elapsed, 0.5, f"expected immediate reap, took {elapsed:.2f}s")
+            with self.assertRaises(ChildProcessError):
+                os.waitpid(pid, os.WNOHANG)
+        finally:
+            try:
+                os.kill(pid, 9)
+            except ProcessLookupError:
+                pass
+            try:
+                proc.wait(timeout=1.0)
+            except Exception:
+                pass
+
+    def test_restart_succeeds_for_direct_child_spawned_in_same_process(self):
+        """Reproduces switching then immediately restarting inside one TUI session."""
+        from nyxuri.system import shell as shell_switcher
+
+        fake_shell = self._ctx.home / "fake-shell.sh"
+        fake_shell.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
+        fake_shell.chmod(0o755)
+
+        first = shell_switcher.spawn_shell("noctalia", str(fake_shell))
+        first_pid = first.pid
+        second_pid = None
+        try:
+            with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}), \
+                 patch.object(shell_switcher, "probe_running_shells", return_value=[("noctalia", first_pid)]), \
+                 patch.object(shell_switcher, "preflight_shell", return_value=(True, str(fake_shell), "")), \
+                 patch.object(shell_switcher, "is_shell_locked", return_value=False), \
+                 patch.object(shell_switcher, "wait_shell_ready", return_value=True):
+                ok, message = shell_switcher.restart_shell()
+            self.assertTrue(ok, message)
+            match = re.search(r"PID:\s*(\d+)", message)
+            self.assertIsNotNone(match, message)
+            second_pid = int(match.group(1))
+            self.assertNotEqual(second_pid, first_pid)
+            with self.assertRaises(ChildProcessError):
+                os.waitpid(first_pid, os.WNOHANG)
+        finally:
+            for pid in (first_pid, second_pid):
+                if not pid:
+                    continue
+                try:
+                    os.kill(pid, 9)
+                except ProcessLookupError:
+                    pass
+                try:
+                    os.waitpid(pid, 0)
+                except ChildProcessError:
+                    pass
+            try:
+                first.wait(timeout=1.0)
+            except Exception:
+                pass
+
+    def test_pid_exited_treats_zombie_stat_as_exited_and_alive_as_running(self):
+        from nyxuri.system import shell as shell_switcher
+
+        real_read_text = Path.read_text
+
+        def fake_stat(state_char):
+            def _reader(self, *args, **kwargs):
+                if str(self) == "/proc/99999/stat":
+                    return f"99999 (qs (worker)) {state_char} 1 1 1 0 -1 0\n"
+                return real_read_text(self, *args, **kwargs)
+            return _reader
+
+        with patch("nyxuri.system.shell.os.waitpid", side_effect=ChildProcessError), \
+             patch("nyxuri.system.shell.os.kill", return_value=None):
+            with patch.object(Path, "read_text", fake_stat("Z")):
+                self.assertTrue(shell_switcher._pid_exited(99999))
+            with patch.object(Path, "read_text", fake_stat("S")):
+                self.assertFalse(shell_switcher._pid_exited(99999))
