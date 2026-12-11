@@ -411,7 +411,7 @@ ShellRoot {
         FileThemeIcon { resolvedSources: [] }
         AccountProfileHeader {
             width: 600
-            wallpaperComponent: ProfileWallpaper {}
+            wallpaperComponent: Component { Item {} }
         }
         DockWindowCard { windowData: ({id: 1, title: "Test"}) }
 

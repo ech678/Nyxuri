@@ -12,7 +12,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.commons
 import qs.services
 
@@ -37,43 +36,4 @@ Singleton {
     // axis (D4b): ClockWidget formats per instance, so there is no global
     // long form anymore.
     readonly property string collapsedCalendarFormat: Qt.formatDateTime(clock.date, "dd MMMM yyyy")
-    property string uptime: "0h, 0m"
-
-    Timer {
-        id: uptimeTimer
-
-        triggeredOnStart: true
-        // Uptime doesn't change fast - 60s updates are sufficient and reduce I/O
-        interval: 60000
-        running: true
-        repeat: true
-        onTriggered: fileUptime.reload()
-    }
-
-    Component.onDestruction: uptimeTimer.stop()
-
-    FileView {
-        id: fileUptime
-
-        path: "/proc/uptime"
-        // reload() reads in the background: parsing right after it read nothing,
-        // so every start said 0 m for a minute.
-        onLoaded: {
-            const uptimeSeconds = Number(fileUptime.text().split(" ")[0] ?? 0);
-
-            // Convert seconds to days, hours, and minutes
-            const days = Math.floor(uptimeSeconds / 86400);
-            const hours = Math.floor((uptimeSeconds % 86400) / 3600);
-            const minutes = Math.floor((uptimeSeconds % 3600) / 60);
-
-            let formatted = "";
-            if (days > 0)
-                formatted += `${days}d`;
-            if (hours > 0)
-                formatted += `${formatted ? ", " : ""}${hours}h`;
-            if (minutes > 0 || !formatted)
-                formatted += `${formatted ? ", " : ""}${minutes}m`;
-            root.uptime = formatted;
-        }
-    }
 }

@@ -9,6 +9,10 @@ StyledPopup {
     id: root
     property var today: new Date()
 
+    onActiveChanged: SystemIdentityService.setUptimeConsumer("bar.clock-popup", root.active)
+    Component.onCompleted: SystemIdentityService.setUptimeConsumer("bar.clock-popup", root.active)
+    Component.onDestruction: SystemIdentityService.setUptimeConsumer("bar.clock-popup", false)
+
     function usageColor(value) {
         if (value > 0.9)
             return Appearance.colors.colError;
@@ -86,7 +90,7 @@ StyledPopup {
 
             StyledText {
                 Layout.fillWidth: true
-                text: Translation.tr("System Uptime") + "  •  " + DateTime.uptime
+                text: Translation.tr("System Uptime") + "  •  " + SystemIdentityService.uptimeCompactText
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 font.pixelSize: NexusStyle.font.bodySmall * BarScale.font
