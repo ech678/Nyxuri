@@ -25,6 +25,7 @@ Item {
     readonly property bool isMaterial: BarStyle.isTinted(root.barAxes)
 
     property string icon: ""
+    property real iconFill: 0
     property string text: ""
     property string suffix: ""
     property string tooltipText: ""
@@ -105,6 +106,7 @@ Item {
         widgetBar: root.widgetBar
         vertical: root.vertical
         icon: root.effectiveIcon
+        iconFill: root.iconFill
         text: root.text
         suffix: root.suffix
         tooltipText: root.tooltipText

@@ -20,6 +20,8 @@ ConnectedRect {
     // Shown when currentValue matches no model entry (Caelestia SelectRow
     // fallbackText; e.g. an unset default application).
     property alias fallbackText: splitButton.fallbackText
+    property alias searchable: splitButton.searchable
+    property alias searchPlaceholder: splitButton.searchPlaceholder
     property var inputRegionService: null
     property bool modified: false
     property string resetTooltip: ""

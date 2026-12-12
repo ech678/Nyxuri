@@ -128,7 +128,7 @@ Rectangle {
         case "night":
             return "nightlight";
         case "network":
-            return NetworkService.wifiEnabled ? "wifi" : "wifi_off";
+            return NetworkService.wifiMaterialSymbol;
         case "bluetooth":
             return BluetoothService.connected ? "bluetooth_connected" : BluetoothService.enabled ? "bluetooth" : "bluetooth_disabled";
         case "caffeine":

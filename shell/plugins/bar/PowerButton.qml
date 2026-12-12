@@ -52,7 +52,7 @@ Item {
         visible: !root.isCookie
         anchors.centerIn: parent
         text: root.configuredIcon
-        iconSize: 17 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+        iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
         color: root.iconColorOverridden ? root.iconColor : root.contentColor
     }
 

@@ -39,7 +39,7 @@ Item {
         id: iconSymbol
         anchors.centerIn: parent
         text: root.iconName
-        iconSize: 17 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+        iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
         color: root.iconColorOverridden ? root.iconColor : (root.usePrimaryColor && !root.contentColorOverridden ? Appearance.colors.colPrimary : root.contentColor)
     }
 }

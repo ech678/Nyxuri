@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import qs.commons
+import qs.commons.i18n
 import qs.ui
 
 Item {
@@ -24,6 +25,9 @@ Item {
     property int menuMaximumWidth: 260
     property string leadingIcon: ""
     property var inputRegionService: null
+    property bool searchable: false
+    property string searchPlaceholder: ""
+    property string _searchQuery: ""
     readonly property int gap: 2
     readonly property int menuMargin: 12
     readonly property int menuPadding: 8
@@ -48,10 +52,29 @@ Item {
     property var _cachedLongestModel: null
     property int _cachedLongestCount: -1
     readonly property string currentLabelText: root.resolveLabel(root.currentValue) || root.fallbackText
-    readonly property real menuPreferredWidth: Math.min(menuMaximumWidth, Math.max(menuMinimumWidth,
-                                                                                   menuLabelMetrics.advanceWidth
-                                                                                   + 64))
-    readonly property real menuPreferredHeight: Math.max(menuPadding * 2, model.length * 48 + menuPadding * 2)
+    readonly property var filteredModel: {
+        const list = Array.isArray(root.model) ? root.model : [];
+        if (!root.searchable)
+            return list;
+        const q = String(root._searchQuery || "").trim().toLowerCase();
+        if (q === "")
+            return list;
+        return list.filter(entry => {
+            if (!entry)
+                return false;
+            const label = String(entry.label !== undefined ? entry.label : "").toLowerCase();
+            const val = String(entry.value !== undefined ? entry.value : "").toLowerCase();
+            return label.indexOf(q) !== -1 || val.indexOf(q) !== -1;
+        });
+    }
+    readonly property real searchHeaderHeight: root.searchable ? 46 : 0
+    readonly property real menuPreferredWidth: Math.min(root.searchable ? Math.max(menuMaximumWidth, 300) : menuMaximumWidth,
+                                                        Math.max(root.searchable ? 260 : menuMinimumWidth,
+                                                                 menuLabelMetrics.advanceWidth + 64))
+    readonly property real menuPreferredHeight: {
+        const rowsHeight = Math.max(root.searchable ? 48 : 0, root.filteredModel.length * 48);
+        return Math.max(menuPadding * 2 + searchHeaderHeight, rowsHeight + searchHeaderHeight + menuPadding * 2);
+    }
 
     signal valueSelected(string value)
 
@@ -101,10 +124,18 @@ Item {
         const below = root.mapToItem(parentItem, 0, root.height + root.menuVerticalGap).y;
         const minY = root.menuMargin;
         const availableBelow = parentItem.height - root.menuMargin - below;
-        const nextHeight = Math.min(root.menuPreferredHeight, Math.max(96, availableBelow));
+        const aboveTop = root.mapToItem(parentItem, 0, -root.menuVerticalGap).y;
+        const availableAbove = aboveTop - root.menuMargin;
+        const maxAvailable = Math.max(availableBelow, availableAbove, 96);
+        const targetCap = root.searchable && availableBelow < 220 && availableAbove > availableBelow
+                          ? maxAvailable : Math.max(96, availableBelow);
+        const nextHeight = Math.min(root.menuPreferredHeight, targetCap);
         const maxY = Math.max(minY, parentItem.height - root.menuMargin - nextHeight);
         root.popupX = root.clamp(origin.x, minX, maxX);
-        root.popupY = root.clamp(below, minY, maxY);
+        if (root.searchable && availableBelow < 220 && availableAbove > availableBelow)
+            root.popupY = root.clamp(aboveTop - nextHeight, minY, maxY);
+        else
+            root.popupY = root.clamp(below, minY, maxY);
         root.popupHeight = nextHeight;
         return true;
     }
@@ -405,10 +436,18 @@ Item {
                 focus: true
                 clip: true
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-                onAboutToShow: root.updatePopupGeometry()
-                onOpened: Qt.callLater(root.updatePopupGeometry)
+                onAboutToShow: {
+                    root._searchQuery = "";
+                    root.updatePopupGeometry();
+                }
+                onOpened: {
+                    Qt.callLater(root.updatePopupGeometry);
+                    if (root.searchable && searchInputLoader.item)
+                        Qt.callLater(() => searchInputLoader.item.focusInput());
+                }
                 onVisibleChanged: root.updateWindowInputRegion(visible)
                 onClosed: {
+                    root._searchQuery = "";
                     root.updateWindowInputRegion(false);
                     Qt.callLater(() => { root._menuActive = false; });
                 }
@@ -420,86 +459,178 @@ Item {
                     border.color: Appearance.m3colors.m3outlineVariant
                 }
 
-                contentItem: StyledListView {
-                    id: menuList
+                contentItem: ColumnLayout {
+                    spacing: root.searchable ? 6 : 0
 
-                    clip: true
-                    spacing: 0
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: root.model
-                    interactive: contentHeight > height
-                    animateAppearance: false
-                    animateMovement: false
-                    showVerticalScrollBar: root.menuPreferredHeight > optionsPopup.height
+                    Loader {
+                        id: searchInputLoader
 
-                    delegate: Item {
-                        id: option
+                        active: root.searchable
+                        visible: active
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: active ? 40 : 0
+                        sourceComponent: Rectangle {
+                            function focusInput() {
+                                searchField.forceActiveFocus();
+                            }
 
-                        required property var modelData
-                        property bool selected: String(root.currentValue) === String(modelData.value)
-                        property bool pressed: optionMouse.pressed
-                        property bool hovered: optionMouse.containsMouse
-                        property color itemColor: selected ? Appearance.m3colors.m3secondaryContainer : pressed
-                                                             ? Appearance.mix(root.menuSurfaceColor,
-                                                                              Appearance.m3colors.m3onSurface, 0.82) :
-                                                               hovered ? Appearance.mix(root.menuSurfaceColor,
-                                                                                        Appearance.m3colors.m3onSurface,
-                                                                                        0.92) : root.menuSurfaceColor
-
-                        width: ListView.view.width
-                        height: 48
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Appearance.rounding.extraSmall
-                            color: option.itemColor
+                            radius: NexusStyle.rounding.full
+                            color: Appearance.m3colors.m3surfaceContainerLow
+                            border.width: searchField.activeFocus ? 1 : 0
+                            border.color: Appearance.m3colors.m3primary
 
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 12
+                                anchors.rightMargin: 6
+                                spacing: 6
 
                                 MaterialSymbol {
-                                    Layout.preferredWidth: 24
-                                    Layout.preferredHeight: 24
-                                    text: option.selected ? "check" : ""
-                                    iconSize: 20
-                                    color: Appearance.m3colors.m3onSecondaryContainer
+                                    text: "search"
+                                    iconSize: 18
+                                    color: Appearance.m3colors.m3onSurfaceVariant
                                 }
 
-                                Text {
+                                TextField {
+                                    id: searchField
+
                                     Layout.fillWidth: true
-                                    text: option.modelData.label
-                                    color: option.selected ? Appearance.m3colors.m3onSecondaryContainer :
-                                                             Appearance.m3colors.m3onSurface
+                                    Layout.fillHeight: true
+                                    text: root._searchQuery
+                                    placeholderText: root.searchPlaceholder || I18n.tr("Search")
+                                    placeholderTextColor: Appearance.m3colors.m3onSurfaceVariant
+                                    color: Appearance.m3colors.m3onSurface
+                                    selectionColor: Appearance.applyAlpha(Appearance.m3colors.m3primary, 0.4)
+                                    selectedTextColor: color
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    selectByMouse: true
                                     font.family: Fonts.ui
                                     font.pixelSize: NexusStyle.font.bodyMedium
-                                    font.weight: option.selected ? Font.Medium : Font.Normal
-                                    elide: Text.ElideRight
-                                    verticalAlignment: Text.AlignVCenter
+                                    background: null
+                                    onTextChanged: {
+                                        if (root._searchQuery !== text) {
+                                            root._searchQuery = text;
+                                            Qt.callLater(root.updatePopupGeometry);
+                                        }
+                                    }
+                                    Keys.onEscapePressed: optionsPopup.close()
+                                }
+
+                                IconButton {
+                                    visible: searchField.text.length > 0
+                                    controlSize: 28
+                                    iconSize: 16
+                                    iconName: "clear"
+                                    accessibleName: I18n.tr("Clear")
+                                    showTooltip: false
+                                    onClicked: {
+                                        searchField.clear();
+                                        searchField.forceActiveFocus();
+                                    }
                                 }
                             }
+                        }
+                    }
 
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Appearance.animation.expressiveEffects.duration
-                                    easing.type: Appearance.animation.expressiveEffects.type
-                                    easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+
+                        StyledListView {
+                            id: menuList
+
+                            anchors.fill: parent
+                            clip: true
+                            spacing: 0
+                            boundsBehavior: Flickable.StopAtBounds
+                            model: root.filteredModel
+                            interactive: contentHeight > height
+                            animateAppearance: false
+                            animateMovement: false
+                            showVerticalScrollBar: root.menuPreferredHeight > optionsPopup.height
+
+                            delegate: Item {
+                                id: option
+
+                                required property var modelData
+                                property bool selected: String(root.currentValue) === String(modelData.value)
+                                property bool pressed: optionMouse.pressed
+                                property bool hovered: optionMouse.containsMouse
+                                property color itemColor: selected ? Appearance.m3colors.m3secondaryContainer : pressed
+                                                                     ? Appearance.mix(root.menuSurfaceColor,
+                                                                                      Appearance.m3colors.m3onSurface, 0.82) :
+                                                                       hovered ? Appearance.mix(root.menuSurfaceColor,
+                                                                                                Appearance.m3colors.m3onSurface,
+                                                                                                0.92) : root.menuSurfaceColor
+
+                                width: ListView.view.width
+                                height: 48
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: Appearance.rounding.extraSmall
+                                    color: option.itemColor
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 12
+
+                                        MaterialSymbol {
+                                            Layout.preferredWidth: 24
+                                            Layout.preferredHeight: 24
+                                            text: option.selected ? "check" : ""
+                                            iconSize: 20
+                                            color: Appearance.m3colors.m3onSecondaryContainer
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: option.modelData.label
+                                            color: option.selected ? Appearance.m3colors.m3onSecondaryContainer :
+                                                                     Appearance.m3colors.m3onSurface
+                                            font.family: Fonts.ui
+                                            font.pixelSize: NexusStyle.font.bodyMedium
+                                            font.weight: option.selected ? Font.Medium : Font.Normal
+                                            elide: Text.ElideRight
+                                            verticalAlignment: Text.AlignVCenter
+                                        }
+                                    }
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Appearance.animation.expressiveEffects.duration
+                                            easing.type: Appearance.animation.expressiveEffects.type
+                                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: optionMouse
+
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        root.valueSelected(option.modelData.value);
+                                        optionsPopup.close();
+                                    }
                                 }
                             }
                         }
 
-                        MouseArea {
-                            id: optionMouse
-
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.valueSelected(option.modelData.value);
-                                optionsPopup.close();
-                            }
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 24
+                            visible: root.searchable && root.filteredModel.length === 0
+                            text: I18n.tr("No matching results")
+                            color: Appearance.m3colors.m3onSurfaceVariant
+                            font.family: Fonts.ui
+                            font.pixelSize: NexusStyle.font.bodySmall
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
                         }
                     }
                 }

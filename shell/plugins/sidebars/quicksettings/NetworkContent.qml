@@ -228,7 +228,7 @@ WidgetPanel {
 
                     SettingsRow {
                         Layout.fillWidth: true
-                        iconName: NetworkService.activeNetwork && NetworkService.activeNetwork.type === "wired" ? "lan" : NetworkService.wifiConnected ? "wifi" : "wifi_off"
+                        iconName: NetworkService.wifiIconName("lan")
                         title: NetworkService.activeNetwork ? NetworkService.activeConnection : I18n.tr("Not connected")
                         supportingText: root.connectivityText()
                         highlighted: NetworkService.connected
@@ -523,7 +523,7 @@ WidgetPanel {
 
         SettingsRow {
             anchors.fill: parent
-            iconName: profile.strength > 75 ? "signal_wifi_4_bar" : profile.strength > 50 ? "network_wifi_3_bar" : profile.strength > 25 ? "network_wifi_2_bar" : "signal_wifi_0_bar"
+            iconName: NetworkService.wifiStrengthIcon(profile.strength)
             title: profile.name || profile.ssid
             supportingText: root.savedProfileDetails(profile)
             interactive: !NetworkService.busy
@@ -614,7 +614,7 @@ WidgetPanel {
 
         SettingsRow {
             height: 64
-            iconName: wifiNetwork.strength > 75 ? "signal_wifi_4_bar" : wifiNetwork.strength > 50 ? "network_wifi_3_bar" : wifiNetwork.strength > 25 ? "network_wifi_2_bar" : "signal_wifi_0_bar"
+            iconName: NetworkService.wifiStrengthIcon(wifiNetwork.strength)
             title: wifiNetwork.ssid
             supportingText: networkActive ? I18n.tr("Connected · ") + wifiNetwork.strength + "%" : (networkKnown ? I18n.tr("Saved · ") : "") + (networkSecure ? wifiNetwork.security : I18n.tr("Open network")) + " · " + wifiNetwork.strength + "%"
             interactive: !NetworkService.busy && !networkAskingPassword

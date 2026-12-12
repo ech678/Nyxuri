@@ -29,16 +29,20 @@ MouseArea {
     readonly property bool useHoverPill: root.displayMode === "hoverPill" || root.displayMode === "iconOnly"
     readonly property string pillIconName: {
         if (root.isCharging)
-            return "battery_charging_full";
-        if (root.percentage >= 0.9)
-            return "battery_full";
-        if (root.percentage >= 0.65)
-            return "battery_5_bar";
+            return "battery_android_frame_bolt";
+        if (root.percentage >= 0.95)
+            return "battery_android_full";
+        if (root.percentage >= 0.8)
+            return "battery_android_frame_5";
+        if (root.percentage >= 0.6)
+            return "battery_android_frame_4";
         if (root.percentage >= 0.4)
-            return "battery_3_bar";
-        if (root.percentage >= 0.15)
-            return "battery_2_bar";
-        return "battery_alert";
+            return "battery_android_frame_3";
+        if (root.percentage >= 0.2)
+            return "battery_android_frame_2";
+        if (root.percentage > 0.1)
+            return "battery_android_frame_1";
+        return "battery_android_frame_alert";
     }
     // Wattage line: UPower energyRate (W) while a cable is attached.
     readonly property string powerText: root.isPluggedIn ? Math.round(Battery.energyRate) + " W" : ""

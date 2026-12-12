@@ -16,6 +16,7 @@ Item {
 
     property bool vertical: false
     property string icon: ""
+    property real iconFill: 0
     property string text: ""
     property string suffix: ""
     property string tooltipText: ""
@@ -35,7 +36,7 @@ Item {
 
     property real customRadius: -1
     property real capsuleHeight: Math.max(18, PersonalizationConfig.resolvedBarHeight(root.barAxes) - ((root.widgetEntry?.overrides?.verticalInset ?? root.barAxes.capsuleVerticalInset ?? 4) * 2))
-    property real iconSize: 16 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+    property real iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
     property real fontPixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
     property string fontFamily: Appearance.font.main
 
@@ -136,6 +137,7 @@ Item {
             anchors.centerIn: parent
             text: root.icon
             iconSize: root.iconSize
+            fill: root.iconFill
             color: root.iconColor
         }
 

@@ -188,6 +188,37 @@ Singleton {
                                                                                                      "Wi-Fi") :
                                                                    ""
     readonly property int signalStrength: activeWifi ? activeWifi.strength : 0
+    readonly property string wifiMaterialSymbol: root.wifiIconName("lan")
+
+    // Single source of truth for iNiR / end4-pC Material Symbols Wi-Fi glyphs.
+    function wifiStrengthIcon(strength) {
+        const value = Number(strength || 0);
+        if (value > 83)
+            return "signal_wifi_4_bar";
+        if (value > 67)
+            return "network_wifi";
+        if (value > 50)
+            return "network_wifi_3_bar";
+        if (value > 33)
+            return "network_wifi_2_bar";
+        if (value > 17)
+            return "network_wifi_1_bar";
+        return "signal_wifi_0_bar";
+    }
+
+    function wifiIconName(wiredIcon) {
+        if (root.wiredConnected)
+            return wiredIcon || "lan";
+        if (!root.available || !root.wifiEnabled)
+            return "signal_wifi_off";
+        if (root.wifiConnecting)
+            return "signal_wifi_statusbar_not_connected";
+        if (!root.wifiConnected)
+            return "wifi_find";
+        if (root.limitedConnectivity || root.captivePortal)
+            return "signal_wifi_bad";
+        return root.wifiStrengthIcon(root.signalStrength);
+    }
     readonly property var wifiConnectTarget: connectTargetSsid.length > 0 ? accessPoints.find(network => {
         return network.ssid === connectTargetSsid && (connectTargetDeviceName.length === 0
                                                       || network.deviceName === connectTargetDeviceName);

@@ -148,17 +148,7 @@ NexusPageBase {
     }
 
     function networkStatusIcon() {
-        if (NetworkService.wifiConnecting)
-            return "wifi_find";
-        if (!NetworkService.available || !NetworkService.connected)
-            return "wifi_off";
-        if (NetworkService.activeNetwork && NetworkService.activeNetwork.type === "wired")
-            return "settings_ethernet";
-        if (NetworkService.signalStrength >= 70)
-            return "signal_wifi_4_bar";
-        if (NetworkService.signalStrength >= 35)
-            return "network_wifi_2_bar";
-        return "network_wifi_1_bar";
+        return NetworkService.wifiMaterialSymbol;
     }
 
     function networkStatusText() {

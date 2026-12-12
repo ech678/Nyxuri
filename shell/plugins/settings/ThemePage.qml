@@ -716,6 +716,7 @@ NexusPageBase {
             subtext: I18n.tr("Regular headings, body text, and controls")
             model: FontService.fontOptions
             currentValue: PersonalizationConfig.uiFontFamily
+            searchable: true
             inputRegionService: PopupInputRegionService
             onSelected: value => PersonalizationConfig.setFontFamily("ui", value)
 
@@ -730,6 +731,7 @@ NexusPageBase {
             subtext: I18n.tr("Commands, paths, and technical information")
             model: FontService.fontOptions
             currentValue: PersonalizationConfig.monoFontFamily
+            searchable: true
             inputRegionService: PopupInputRegionService
             onSelected: value => PersonalizationConfig.setFontFamily("mono", value)
         }
@@ -739,6 +741,7 @@ NexusPageBase {
             subtext: I18n.tr("Time, percentages, and system values")
             model: FontService.fontOptions
             currentValue: PersonalizationConfig.numericFontFamily
+            searchable: true
             inputRegionService: PopupInputRegionService
             onSelected: value => PersonalizationConfig.setFontFamily("numeric", value)
         }
@@ -749,6 +752,7 @@ NexusPageBase {
             subtext: I18n.tr("Expressive visual components such as weather")
             model: FontService.fontOptions
             currentValue: PersonalizationConfig.expressiveFontFamily
+            searchable: true
             inputRegionService: PopupInputRegionService
             onSelected: value => PersonalizationConfig.setFontFamily("expressive", value)
         }

@@ -207,9 +207,7 @@ NexusPageBase {
             spacing: NexusStyle.padding.small
 
             MaterialSymbol {
-                text: wifiListRow.modelData.strength >= 70 ? "signal_wifi_4_bar" :
-                                                             wifiListRow.modelData.strength >= 35
-                                                             ? "network_wifi_2_bar" : "network_wifi_1_bar"
+                text: NetworkService.wifiStrengthIcon(wifiListRow.modelData.strength)
                 iconSize: NexusStyle.icon.medium
                 fill: 1
                 color: Appearance.m3colors.m3onSurfaceVariant

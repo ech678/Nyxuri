@@ -15,28 +15,7 @@ BarLabelButton {
                                                   "Network connected")) + I18n.tr(
                                                  "\nClick to open network settings")) : I18n.tr(
                                                 "Network disconnected\nClick to open network settings")
-    readonly property string networkIcon: {
-        if (NetworkService.activeConnectionType === "ETHERNET")
-            return "settings_ethernet";
-
-        if (!NetworkService.connected)
-            return "wifi_off";
-
-        const strength = Number(NetworkService.signalStrength || 0);
-        if (strength >= 80)
-            return "signal_wifi_4_bar";
-
-        if (strength >= 60)
-            return "network_wifi_3_bar";
-
-        if (strength >= 40)
-            return "network_wifi_2_bar";
-
-        if (strength >= 20)
-            return "network_wifi_1_bar";
-
-        return "signal_wifi_0_bar";
-    }
+    readonly property string networkIcon: NetworkService.wifiMaterialSymbol
 
     function toggleNetworkView() {
         if (root.screen && root.screen.name)

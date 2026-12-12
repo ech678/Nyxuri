@@ -6,13 +6,13 @@ Text {
     property real iconSize: 22
     property real fill: 0
     property real grade: 0
+    property int glyphWeight: Font.Normal
+    property bool animateFill: false
     property string symbolFamily: "Material Symbols Rounded"
     readonly property real roundedFill: Number(fill).toFixed(1)
     readonly property real roundedGrade: Number(grade).toFixed(1)
     readonly property int renderedIconSize: Math.max(1, Math.round(root.iconSize))
     readonly property int opticalSize: {
-        if (root.renderedIconSize <= 20)
-            return 20;
         if (root.renderedIconSize <= 28)
             return 24;
         if (root.renderedIconSize <= 44)
@@ -24,11 +24,18 @@ Text {
     height: root.renderedIconSize
     clip: true
 
+    // Snap glyphs onto integer pixels so centered Bar/QuickSettings icons stay crisp.
+    transform: Translate {
+        x: Math.round(root.x) - root.x
+        y: Math.round(root.y) - root.y
+    }
+
     renderType: Text.NativeRendering
     font {
+        hintingPreference: Font.PreferNoHinting
         family: root.symbolFamily
         pixelSize: root.renderedIconSize
-        weight: Font.Normal + (Font.DemiBold - Font.Normal) * root.roundedFill
+        weight: root.glyphWeight
         variableAxes: {
             "FILL": root.roundedFill,
             "GRAD": root.roundedGrade,
@@ -37,4 +44,12 @@ Text {
     }
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
+
+    Behavior on fill {
+        enabled: root.animateFill
+        NumberAnimation {
+            duration: 150
+            easing.type: Easing.OutCubic
+        }
+    }
 }

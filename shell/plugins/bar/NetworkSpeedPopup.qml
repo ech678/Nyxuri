@@ -49,7 +49,7 @@ StyledPopup {
             return I18n.tr("Limited connection")
         return I18n.tr("Disconnected")
     }
-    readonly property string materialSymbol: wiredConnected ? "settings_ethernet" : wifiConnected ? "wifi" : "wifi_off"
+    readonly property string materialSymbol: NetworkService.wifiMaterialSymbol
 
     function formatRate(rate) {
         return formatBytes(rate, "/s")

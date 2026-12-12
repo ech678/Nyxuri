@@ -21,14 +21,7 @@ Item {
     readonly property var player: MediaService.active
     readonly property string title: player && player.trackTitle ? player.trackTitle : I18n.tr("No media")
     readonly property real batteryPercent: Math.max(0, Math.min(100, PowerService.percentage * 100))
-    readonly property string networkIcon: {
-        if (!NetworkService.connected)
-            return "wifi_off";
-        if (NetworkService.ethernetConnected)
-            return "settings_ethernet";
-        const strength = Number(NetworkService.signalStrength || 0);
-        return strength >= 80 ? "signal_wifi_4_bar" : strength >= 60 ? "network_wifi_3_bar" : strength >= 40 ? "network_wifi_2_bar" : strength >= 20 ? "network_wifi_1_bar" : "signal_wifi_0_bar";
-    }
+    readonly property string networkIcon: NetworkService.wifiMaterialSymbol
 
     implicitWidth: statusRow.width
     implicitHeight: 40

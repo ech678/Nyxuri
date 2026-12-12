@@ -299,7 +299,7 @@ Item {
         id: wifiComponent
 
         SystemLiquidMetricCard {
-            iconName: NetworkService.wifiConnected ? "wifi" : "wifi_off"
+            iconName: NetworkService.wifiConnected ? NetworkService.wifiStrengthIcon(NetworkService.signalStrength) : "signal_wifi_off"
             valueText: NetworkService.wifiConnected ? Format.percent(NetworkService.signalStrength, 0) : "—"
             supportingText: I18n.tr("Wi-Fi signal strength")
             level: root.normalizedPercent(NetworkService.signalStrength)

@@ -112,7 +112,7 @@ Item {
 
             MaterialSymbol {
                 anchors.centerIn: parent
-                iconSize: 16 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                 text: root.barAxes.position === "bottom" ? "keyboard_control_key" : "expand_more"
                 horizontalAlignment: Text.AlignHCenter
                 color: root.iconColorOverridden ? root.iconColor : root.contentColor

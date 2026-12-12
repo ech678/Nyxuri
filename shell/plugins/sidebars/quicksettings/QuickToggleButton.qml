@@ -196,6 +196,7 @@ Rectangle {
                     text: root.iconName
                     iconSize: root.expanded ? NexusStyle.icon.small : NexusStyle.icon.medium
                     fill: root.toggled ? 1 : 0
+                    animateFill: true
                     color: root.iconColor
 
                     Behavior on color {
