@@ -15,6 +15,7 @@ import qs.ui
 Item {
     id: root
 
+    readonly property bool rendersPageTitle: true
     property int searchRequestSerial: -1
     property string currentView: "overview" // "overview", "pairing", "device"
     property string selectedAddress: ""
