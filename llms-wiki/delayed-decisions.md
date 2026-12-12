@@ -18,7 +18,7 @@
 
 | 事项 | 裁决 | 依据与缺口 |
 |---|---|---|
-| **引入 qs-rs**（Quickshell 的 Rust 重写，同 `qs` 二进制/CLI/IPC） | **引入**：用官方预编译 bundle（自带 Qt），以启动器 `QS_BIN` 式覆写接入；切换前置条件是补齐缺失类型并过一轮回归 | 实机 v0.1.15 以 `/tmp` 隔离跑通本仓 shell（bar/wallpaper/dock、全部 IPC target、`shell-action.sh` 热键链路），线程 26、RSS 约 390 MB，并附带 `qs memory / errors / ui` 诊断子命令。缺口：上游按「只为 iNiR」裁剪，本仓使用而 qs-rs 未移植的类型需本地补齐——`IdleInhibitor`（空闲抑制失效，影响全屏视频）、`parentWindow`（弹窗 transient 层级）、`TransformWatcher`（模糊区域不跟窗口）、`ElapsedTimer`（可用单调计时无损替换）；`Quickshell.Widgets` 以本地假模块兜底。首次补齐并回归后正式切换，后续升级同样回归这几项 |
+| **引入 qs-rs**（Quickshell 的 Rust 重写，同 `qs` 二进制/CLI/IPC） | **引入**：用官方预编译 bundle（自带 Qt），以启动器 `QS_BIN` 式覆写接入；切换前置条件是补齐缺失类型并过一轮回归 | 实机 v0.1.15 以 `/tmp` 隔离跑通本仓 shell（bar/wallpaper/dock、全部 IPC target、`shell-action.sh` 热键链路），线程 26、RSS 约 390 MB，并附带 `qs memory / errors / ui` 诊断子命令。缺口：上游按「只为 iNiR」裁剪，本仓使用而 qs-rs 未移植的类型/方法需本地补齐——`IdleInhibitor`（空闲抑制失效，影响全屏视频）、`parentWindow`（弹窗 transient 层级）、`TransformWatcher`（模糊区域不跟窗口）、`ElapsedTimer`（可用单调计时无损替换）、`Window.startSystemMove()`（窗口拖拽移动失效）；`Quickshell.Widgets` 以本地假模块兜底。首次补齐并回归后正式切换，后续升级同样回归这几项 |
 
 ## 这次重构已落地（主动覆盖延迟）
 
