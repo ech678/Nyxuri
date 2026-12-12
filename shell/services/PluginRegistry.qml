@@ -135,6 +135,7 @@ Singleton {
                     unitId: record.id,
                     id: record.domain,
                     label: record.label,
+                    category: record.category || "",
                     kind: kind,
                     order: record.order,
                     entryUrl: record.entryUrls[kind]
@@ -142,11 +143,15 @@ Singleton {
             }
             for (let r = 0; r < record.settingsRoutes.length; r++)
                 routes.push(Object.assign({
-                    pluginId: record.id
+                    pluginId: record.id,
+                    pluginDomain: record.domain,
+                    pluginCategory: record.category || ""
                 }, record.settingsRoutes[r]));
             for (let a = 0; a < record.settingsAnchors.length; a++)
                 anchors.push(Object.assign({
-                    pluginId: record.id
+                    pluginId: record.id,
+                    pluginDomain: record.domain,
+                    pluginCategory: record.category || ""
                 }, record.settingsAnchors[a]));
             for (let s = 0; s < record.actions.length; s++)
                 acts.push(Object.assign({

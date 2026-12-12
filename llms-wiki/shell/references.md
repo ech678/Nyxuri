@@ -23,7 +23,7 @@ Bar 资源控件的补齐版本为 `pctrade/end4-pC` 提交 `b881970bfc25ff92b0f
 
 ## 2. 纯逻辑架构参考：iNiR
 - **设计启发**：按功能域组织模块、Niri IPC 集中式单一状态源服务（`app/services/NiriService.qml`）、去 C++ 化纯 QML 取向。
-- **现行状态**：部分纯逻辑工具与资源消费者采用 Fork & Trim，文件头保留来源；`plugins/bar/ResourceUsageMonitor.qml` 基于 `snowarch/iNiR` 的 `28365436c2a00d083d29503aacfc0b5b321d67c6`（GPL-3.0），适配现有 SystemMonitorService 租约，不另起采样后端。
+- **现行状态**：部分纯逻辑工具与资源消费者采用 Fork & Trim，文件头保留来源；`plugins/bar/ResourceUsageMonitor.qml` 基于 `snowarch/iNiR` 的 `28365436c2a00d083d29503aacfc0b5b321d67c6`（GPL-3.0），适配现有 SystemMonitorService 租约，不另起采样后端；`plugins/umbriel/UmbrielModel.js` 与 `UmbrielToml.js` 基于 `snowarch/iNiR` 的 `6f808a11527c33e36fbb324b1f52c584bd21c99a`（GPL-3.0）Fork & Trim，承接 Umbriel JSON-lines IPC 与 TOML 键位解析。
 
 ## 3. 设置界面与安卓视觉范式参考：Caelestia Shell (`caelestia`)
 - **上游来源**：[caelestia-dots/shell](https://github.com/caelestia-dots/shell)

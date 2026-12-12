@@ -1,0 +1,106 @@
+# Umbriel Keybindings (1:1 aligned with plugins/niri/binds.kdl)
+# Heading comments (`# Section`) are grouped by ShortcutMap (Mod+/).
+
+[keybinds]
+
+# Session
+"Mod+Tab" = { action = "overview-toggle", repeat = false }
+"Mod+Q" = { action = "window-close", repeat = false }
+"Mod+Shift+Q" = { action = "session-quit", repeat = false }
+"Mod+Shift+R" = { action = "config-reload", repeat = false }
+"Mod+Alt+R" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh restart", repeat = false }
+"Mod+L" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh lock", allow_when_locked = true, repeat = false }
+"Mod+Slash" = { action = "cheatsheet-toggle", repeat = false }
+
+# Applications and custom actions
+"Mod+Return" = { action = "spawn kitty", repeat = false }
+"Mod+E" = { action = "spawn nautilus", repeat = false }
+"Mod+R" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh launcher", repeat = false }
+"Mod+X" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh session", repeat = false }
+"Mod+I" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh settings", repeat = false }
+"Mod+V" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh clipboard", repeat = false }
+"Mod+W" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh wallpaper-picker", repeat = false }
+"Mod+Ctrl+W" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh wallpaper-random", repeat = false }
+"Mod+A" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh radial-launcher", repeat = false }
+"Alt+E" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh translate", repeat = false, cooldown_ms = 500 }
+
+# Scratchpad
+"Mod+Grave" = { action = "scratchpad-toggle", repeat = false }
+"Mod+Shift+Grave" = { action = "window-move-to-scratchpad", repeat = false }
+
+# Windows
+"Mod+Left" = "window-focus-left"
+"Mod+Right" = "window-focus-right"
+"Mod+Down" = "window-focus-down"
+"Mod+Up" = "window-focus-up"
+"Mod+Z" = "window-focus-left"
+"Mod+C" = "window-focus-right"
+
+"Mod+Ctrl+Left" = "window-move-left"
+"Mod+Ctrl+Right" = "window-move-right"
+"Mod+Ctrl+Down" = "window-move-down"
+"Mod+Ctrl+Up" = "window-move-up"
+
+"Mod+Shift+Left" = { action = "window-swap-left", repeat = false }
+"Mod+Shift+Right" = { action = "window-swap-right", repeat = false }
+"Mod+Shift+Down" = { action = "window-swap-down", repeat = false }
+"Mod+Shift+Up" = { action = "window-swap-up", repeat = false }
+
+"Mod+Shift+Ctrl+Left" = "column-move-to-output-left"
+"Mod+Shift+Ctrl+Right" = "column-move-to-output-right"
+"Mod+Shift+Ctrl+Down" = "column-move-to-output-down"
+"Mod+Shift+Ctrl+Up" = "column-move-to-output-up"
+
+"Mod+T" = { action = "window-toggle-floating", repeat = false }
+"Mod+G" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+F" = { action = "window-toggle-maximize", repeat = false }
+"Mod+Shift+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+Space" = { action = "window-cycle-primary-extent", repeat = false }
+"Mod+Minus" = "window-modify-primary-extent -0.05"
+"Mod+Equal" = "window-modify-primary-extent 0.05"
+"Mod+Comma" = { action = "window-consume-or-expel-left", repeat = false }
+"Mod+Period" = { action = "window-consume-or-expel-right", repeat = false }
+
+# Workspaces
+"Mod+D" = { action = "workspace-next", repeat = false }
+"Mod+U" = { action = "workspace-previous", repeat = false }
+"Mod+1" = "workspace-switch 1"
+"Mod+2" = "workspace-switch 2"
+"Mod+3" = "workspace-switch 3"
+"Mod+4" = "workspace-switch 4"
+"Mod+5" = "workspace-switch 5"
+"Mod+6" = "workspace-switch 6"
+"Mod+7" = "workspace-switch 7"
+"Mod+8" = "workspace-switch 8"
+"Mod+9" = "workspace-switch 9"
+
+"Mod+Shift+1" = "column-move-to-workspace 1"
+"Mod+Shift+2" = "column-move-to-workspace 2"
+"Mod+Shift+3" = "column-move-to-workspace 3"
+"Mod+Shift+4" = "column-move-to-workspace 4"
+"Mod+Shift+5" = "column-move-to-workspace 5"
+"Mod+Shift+6" = "column-move-to-workspace 6"
+"Mod+Shift+7" = "column-move-to-workspace 7"
+"Mod+Shift+8" = "column-move-to-workspace 8"
+"Mod+Shift+9" = "column-move-to-workspace 9"
+
+# Mouse & Wheel
+"Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
+"Mod+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
+"Mod+Ctrl+WheelDown" = { action = "column-move-to-workspace-next", cooldown_ms = 150 }
+"Mod+Ctrl+WheelUp" = { action = "column-move-to-workspace-previous", cooldown_ms = 150 }
+"Mod+Shift+WheelDown" = "window-focus-right"
+"Mod+Shift+WheelUp" = "window-focus-left"
+"Mod+Ctrl+Shift+WheelDown" = "window-move-right"
+"Mod+Ctrl+Shift+WheelUp" = "window-move-left"
+
+# Multimedia & Hardware
+"XF86AudioRaiseVolume" = { action = "spawn wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn brightnessctl set 5%+", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn brightnessctl set 5%-", allow_when_locked = true }
+
+# Screenshots and recording
+"Mod+Shift+S" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh screenshot", repeat = false }
+"Print" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh screenshot", repeat = false }

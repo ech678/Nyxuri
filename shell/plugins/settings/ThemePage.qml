@@ -37,7 +37,7 @@ NexusPageBase {
     }
 
     Component.onCompleted: {
-        NiriConfigService.refresh();
+        CompositorDriver.refreshConfig();
         // Theme enumeration is only useful on this page. Defer past the entry
         // frame so filesystem scans never compete with page incubation/fade-in.
         Qt.callLater(ThemeService.ensureAvailableThemes);
@@ -254,16 +254,18 @@ NexusPageBase {
         width: root.cappedWidth
         spacing: NexusStyle.padding.extraSmall / 2
 
-        // Cursor integration gate (Niri config setup).
-        NiriSetupPrompt {
+        // Cursor integration gate (compositors that support managed cursor config).
+        CompositorSetupPrompt {
             Layout.fillWidth: true
+            visible: CompositorDriver.hasConfigFeature("cursor") && CompositorDriver.configState("cursor") !== "ready" && (CompositorDriver.configState("cursor") !== "loading" || CompositorDriver.configFeatureError.length > 0)
             title: I18n.tr("Cursor integration")
             description: I18n.tr("Create or connect the Nyxuri cursor configuration.")
-            integrationState: NiriConfigService.state("cursor")
-            busy: NiriConfigService.busy && NiriConfigService.activeFeature === "cursor"
-            blocked: NiriConfigService.busy
-            error: NiriConfigService.error
-            onSetupRequested: NiriConfigService.setup("cursor")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("cursor")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "cursor"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("cursor")
         }
 
         // Theme mode preview pair — the page's visual anchor.
@@ -415,21 +417,24 @@ NexusPageBase {
             text: I18n.tr("Transparency and blur")
         }
 
-        NiriSetupPrompt {
+        CompositorSetupPrompt {
             Layout.fillWidth: true
+            visible: CompositorDriver.hasConfigFeature("effects") && CompositorDriver.configState("effects") !== "ready" && (CompositorDriver.configState("effects") !== "loading" || CompositorDriver.configFeatureError.length > 0)
             title: I18n.tr("Background effects")
             description: I18n.tr("Create or connect the Nyxuri X-Ray rules.")
-            integrationState: NiriConfigService.state("effects")
-            busy: NiriConfigService.busy && NiriConfigService.activeFeature === "effects"
-            blocked: NiriConfigService.busy
-            error: NiriConfigService.error
-            onSetupRequested: NiriConfigService.setup("effects")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("effects")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "effects"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("effects")
         }
 
         PreferenceSlider {
             id: opacitySlider
 
             first: true
+            last: !CompositorDriver.supportsBlurRegions
             label: I18n.tr("Background opacity")
             valueLabel: Math.round(PersonalizationConfig.shellBackgroundOpacity * 100) + " %"
             value: PersonalizationConfig.shellBackgroundOpacity * 100
@@ -446,6 +451,7 @@ NexusPageBase {
         }
 
         PreferenceToggle {
+            visible: CompositorDriver.supportsBlurRegions
             text: I18n.tr("Background blur")
             enabled: BlurService.available
             checked: PersonalizationConfig.shellBlurEnabled
@@ -454,9 +460,10 @@ NexusPageBase {
 
         PreferenceToggle {
             last: true
+            visible: CompositorDriver.supportsBlurRegions
             text: I18n.tr("Blur wallpaper only")
-            subtext: BlurService.niriIntegrationReady ? I18n.tr("Turning this off also blurs windows and uses more resources") : I18n.tr("Configure Niri blur integration first")
-            enabled: BlurService.available && BlurService.niriIntegrationReady
+            subtext: BlurService.effectsIntegrationReady ? I18n.tr("Turning this off also blurs windows and uses more resources") : I18n.tr("Configure %1 blur integration first").arg(CompositorDriver.compositorLabel)
+            enabled: BlurService.available && BlurService.effectsIntegrationReady
             checked: PersonalizationConfig.shellBlurXray
             onToggled: PersonalizationConfig.setShellBlurXray(checked)
         }
@@ -618,7 +625,7 @@ NexusPageBase {
             id: cursorThemeRow
 
             first: true
-            enabled: NiriConfigService.ready("cursor")
+            enabled: !CompositorDriver.hasConfigFeature("cursor") || CompositorDriver.configReady("cursor")
             Layout.fillWidth: true
             implicitHeight: cursorSelect.height + NexusStyle.padding.medium * 2
 
@@ -650,7 +657,7 @@ NexusPageBase {
         }
 
         PreferenceSlider {
-            enabled: NiriConfigService.ready("cursor")
+            enabled: !CompositorDriver.hasConfigFeature("cursor") || CompositorDriver.configReady("cursor")
             label: I18n.tr("Cursor size")
             valueLabel: Math.round(PersonalizationConfig.cursorSize) + " " + I18n.tr("pixels")
             value: PersonalizationConfig.cursorSize
@@ -662,7 +669,7 @@ NexusPageBase {
         }
 
         PreferenceToggle {
-            enabled: NiriConfigService.ready("cursor")
+            enabled: !CompositorDriver.hasConfigFeature("cursor") || CompositorDriver.configReady("cursor")
             text: I18n.tr("Hide while typing")
             checked: PersonalizationConfig.cursorHideWhenTyping
             onToggled: ThemeService.setCursorHideWhenTyping(checked)
@@ -670,7 +677,7 @@ NexusPageBase {
 
         PreferenceSlider {
             last: true
-            enabled: NiriConfigService.ready("cursor")
+            enabled: !CompositorDriver.hasConfigFeature("cursor") || CompositorDriver.configReady("cursor")
             label: I18n.tr("Hide after timeout")
             valueLabel: PersonalizationConfig.cursorHideAfterInactiveMs === 0 ? I18n.tr("Off") : Math.round(PersonalizationConfig.cursorHideAfterInactiveMs) + " " + I18n.tr("milliseconds")
             value: PersonalizationConfig.cursorHideAfterInactiveMs

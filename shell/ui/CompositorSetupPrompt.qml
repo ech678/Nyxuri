@@ -8,6 +8,7 @@ ColumnLayout {
     required property string title
     required property string description
     required property string integrationState
+    property string compositorLabel: ""
     property bool busy: false
     property bool blocked: false
     property string error: ""
@@ -20,7 +21,9 @@ ColumnLayout {
         title: I18n.tr("First-time setup")
         iconName: "warning"
         color: Appearance.applyAlpha(Appearance.colors.colPrimary, 0.1)
-        supportingText: root.integrationState === "unsupported" ? I18n.tr("Available in a niri session") : root.description || root.title
+        supportingText: root.integrationState === "unsupported"
+            ? (root.compositorLabel !== "" ? I18n.tr("Available in a %1 session").arg(root.compositorLabel) : I18n.tr("Unavailable in this session"))
+            : (root.description || root.title)
         trailing: ActionButton {
             text: I18n.tr("Set up")
             enabled: !root.busy && !root.blocked && root.integrationState !== "unsupported" && root.integrationState !== "loading"

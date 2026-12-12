@@ -37,9 +37,9 @@ Singleton {
     property bool _verifyStarted: false
     property bool _scanStarted: false
     property string lastOverviewError: ""
-    readonly property bool overviewBackdropRuleDetected: NiriConfigService.snapshot.overviewBackdrop === true
-    readonly property bool niriTransparentBackgroundDetected: NiriConfigService.snapshot.overviewTransparent === true
-    readonly property bool overviewBackdropRuleProbeComplete: NiriConfigService.revision !== ""
+    readonly property bool overviewBackdropRuleDetected: CompositorDriver.overviewBackdropDetected
+    readonly property bool niriTransparentBackgroundDetected: CompositorDriver.overviewTransparentDetected
+    readonly property bool overviewBackdropRuleProbeComplete: CompositorDriver.overviewBackdropProbeComplete
 
     readonly property bool busy: scanning || switching || ThemeService.generating
     readonly property var imageExtensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif"]
@@ -586,7 +586,7 @@ Singleton {
     }
 
     function refreshOverviewBackdropRule() {
-        NiriConfigService.refresh();
+        CompositorDriver.refreshConfig();
     }
 
     Component.onCompleted: {

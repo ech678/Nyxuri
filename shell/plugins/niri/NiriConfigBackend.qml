@@ -1,4 +1,4 @@
-pragma Singleton
+pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
@@ -6,8 +6,11 @@ import Quickshell.Io
 import qs.commons
 import qs.services
 import qs.commons.i18n
+import "./NiriActionNames.js" as ActionNames
 
-Singleton {
+// Niri KDL configuration backend scoped to shell.niri.
+// Owns niri_config.py invocations, niri-actions.json catalog, and binds projection.
+Scope {
     id: root
 
     readonly property string sessionDesktop: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "").toLowerCase()
@@ -27,13 +30,6 @@ Singleton {
     readonly property var diagnostics: snapshot.diagnostics || ({})
     readonly property string configurationMessage: readError !== "" ? I18n.tr("Unable to check configuration") : diagnostics.invalid ? I18n.tr("Configuration is invalid") : diagnostics.writable === false ? I18n.tr("Configuration is not writable") : ""
 
-    function clearEditError() {
-        if (errorFeature === "binds" || errorFeature === "") {
-            error = "";
-            errorFeature = "";
-        }
-    }
-
     property string activeFeature: ""
     property bool refreshPending: false
     readonly property bool busy: operation.running
@@ -42,7 +38,59 @@ Singleton {
     readonly property var outputs: snapshot.outputs || []
     readonly property string minimizeEffect: snapshot.minimizeAnimation?.effect || "scale"
     readonly property bool minimizeAnimationsDisabled: snapshot.minimizeAnimation?.disabled === true
+
+    readonly property string shortcutModKey: snapshot.modKey || "Super"
+    readonly property var shortcutEntries: {
+        const names = {};
+        root.actionCatalog.forEach(action => {
+            names[action.expression + ";"] = ActionNames.translated(action.name);
+        });
+        return root.bindings.map(binding => ({
+            key: binding.key,
+            category: root._shortcutCategory(binding.action),
+            name: binding.props["hotkey-overlay-title"] || names[binding.group] || root._shortcutActionName(binding.action)
+        }));
+    }
+
     signal saved
+
+    function _shortcutCategory(expression) {
+        const command = String(expression || "").split(/\s/)[0].replace(/;$/, "");
+        if (command === "spawn" || command === "spawn-sh")
+            return /"(?:qs|key|nyxuri-shell)".*(?:"ipc"|"--ipc"|"--action")/.test(expression) ? I18n.tr("Shell") : I18n.tr("Applications and custom actions");
+        if (/workspace/.test(command))
+            return I18n.tr("Workspaces");
+        if (/screenshot|cast/.test(command))
+            return I18n.tr("Screenshots and recording");
+        if (/quit|suspend|power-off|power-on/.test(command))
+            return I18n.tr("Session");
+        if (/monitor|output/.test(command))
+            return I18n.tr("Displays");
+        if (/debug|overlay|inhibit|layout/.test(command))
+            return I18n.tr("System");
+        return I18n.tr("Windows");
+    }
+
+    function _shortcutActionName(expression) {
+        const knownCommand = ActionNames.commandName(expression);
+        if (knownCommand)
+            return knownCommand;
+        const command = String(expression || "").split(/\s/)[0];
+        const entry = root.actionCatalog.find(action => action.category === "niri" && action.expression.split(/\s/)[0] === command);
+        if (entry) {
+            const argumentsText = expression.substring(command.length).replace(/;\s*$/, "").trim();
+            return argumentsText ? I18n.tr("%1: %2").arg(ActionNames.translated(entry.name)).arg(argumentsText) : ActionNames.translated(entry.name);
+        }
+        const program = String(expression || "").match(/^spawn\s+"([^"]+)"/);
+        return program ? I18n.tr("Run %1").arg(program[1].split("/").pop()) : expression;
+    }
+
+    function clearEditError() {
+        if (errorFeature === "binds" || errorFeature === "") {
+            error = "";
+            errorFeature = "";
+        }
+    }
 
     function state(feature) {
         if (!supported)
@@ -231,13 +279,14 @@ Singleton {
         }
         onLoadFailed: error => {
             root.error = "cannot read niri-actions.json: " + error;
-            console.warn("[NiriConfigService] " + root.error);
+            console.warn("[NiriConfigBackend] " + root.error);
         }
     }
 
     Instantiator {
         model: root.snapshot.files || []
         delegate: FileView {
+            required property string modelData
             path: modelData
             watchChanges: true
             onFileChanged: Qt.callLater(() => root.refresh(true))

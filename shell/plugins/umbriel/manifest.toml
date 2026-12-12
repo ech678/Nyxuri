@@ -1,0 +1,22 @@
+# Umbriel compositor runtime & integration plugin (T5 multi-compositor).
+schemaVersion = 1
+id = "shell.umbriel"
+kinds = ["service"]
+category = "compositor"
+label = "Umbriel"
+description = "Umbriel compositor IPC driver, TOML keybind projection, and compositor settings"
+order = 6
+
+[entryPoints]
+service = "Driver.qml"
+
+[[settings]]
+id = "compositor-umbriel"
+source = "UmbrielSettingsPage.qml"
+title = "Umbriel"
+description = "Connection status, layout rules, and TOML configuration"
+context = "ControlCenterWindow"
+icon = "view_carousel"
+group = "system"
+order = 128
+aliases = ["umbriel", "compositor", "toml", "layer_rule"]

@@ -126,6 +126,10 @@ ShellRoot {
             if (!StateProjection.isEnabledUnit(unit.unitId)) {
                 return unit.id === "lock" && ActionGateway.lockEngaged;
             }
+            // Compositor service plugins are mutually exclusive: only the plugin
+            // matching the active session compositor instantiates; others stay cold.
+            if (unit.category === "compositor" && unit.id !== CompositorDriver.sessionCompositor)
+                return false;
             // Slot contract: the island owns popup:notification while the bar
             // unit is on and the island is a bar layout member (B9.3: layout
             // membership is the only truth, not the retired islandEnabled

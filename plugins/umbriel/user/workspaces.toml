@@ -1,0 +1,23 @@
+# Fork & Trim from JellyCat/JellyDotFiles (user/workspaces.toml)
+
+[workspaces]
+back_and_forth = true
+
+[layout]
+mode = "scrolling"
+gap = 11
+extent_presets = [0.333, 0.5, 0.667]
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_underfull_strip = true
+
+[layout.tabs]
+middle_click_closes = true
+
+[overview]
+zoom = 0.5
+background_blur = true
+workspace_wallpaper = true
+shortcuts = true
+shortcut_keys = "1234567890"

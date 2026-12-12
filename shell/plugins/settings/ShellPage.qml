@@ -52,8 +52,8 @@ NexusPageBase {
 
         PreferenceAction {
             icon: "hub"
-            text: I18n.tr("Niri integration")
-            subtext: !CompositorDriver.available ? I18n.tr("Niri session not detected") : CompositorDriver.connected ? I18n.tr("Connected") : CompositorDriver.reconnecting ? I18n.tr("Reconnecting") : I18n.tr("Disconnected")
+            text: I18n.tr("%1 integration").arg(CompositorDriver.compositorLabel)
+            subtext: !CompositorDriver.available ? I18n.tr("Compositor session not detected") : CompositorDriver.connected ? I18n.tr("Connected") : CompositorDriver.reconnecting ? I18n.tr("Reconnecting") : I18n.tr("Disconnected")
             trailingIcon: CompositorDriver.available && !CompositorDriver.connected ? "restart_alt" : ""
             onClicked: {
                 if (CompositorDriver.available && !CompositorDriver.connected)

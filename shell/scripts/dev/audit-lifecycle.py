@@ -53,10 +53,13 @@ ALLOWED_OPTIONAL_IMPORTERS = {
 }
 
 GATEWAY_FILE = "services/ActionGateway.qml"
-# S0-5: the compositor driver is the sole argv truth for the niri dialect
-# (`niri msg` / `niri --version`). Its exec calls are the confined channel
-# itself, not a bypass of the gateway.
-COMPOSITOR_DRIVER_FILE = "services/NiriDriver.qml"
+# S0-5 / T5: compositor drivers are the sole argv truth for their dialects
+# (`niri msg` / `niri --version` / `umbriel msg`). Their exec calls are the
+# confined channel itself, not a bypass of the gateway.
+COMPOSITOR_DRIVER_FILES = (
+    "plugins/niri/Driver.qml",
+    "plugins/umbriel/Driver.qml",
+)
 # S1-3: the plugin heart (Omarchy Fork & Trim) runs its guard trio (scan /
 # init / watcher-reaper) through `bash -c` with static script literals;
 # runtime paths travel as positional argv ($0/$1), never concatenated.
@@ -79,6 +82,7 @@ UI_IO_ALLOWED_SUFFIXES = (
     "Service.qml",
     "Config.qml",
     "Backend.qml",
+    "Driver.qml",
     "State.qml",
     "Catalog.qml",
     "Session.qml",
@@ -235,7 +239,7 @@ def check_file_violations(
     lines = content.splitlines()
 
     is_shared = is_shared_override if is_shared_override is not None else (rel_path.startswith(("commons/", "ui/")) or file_path.name.startswith("shared") or "shared_sideeffect" in file_path.name)
-    is_gateway = rel_path.endswith(GATEWAY_FILE) or rel_path.endswith(COMPOSITOR_DRIVER_FILE)
+    is_gateway = rel_path.endswith(GATEWAY_FILE) or any(rel_path.endswith(f) for f in COMPOSITOR_DRIVER_FILES)
     has_destruction = ("Component.onDestruction" in content) or ("function closeChildWindows()" in content) or ("function unload()" in content and "Component.onDestruction: unload()" in content)
 
     # 1. LIFE003: Shared layer side-effects

@@ -728,10 +728,10 @@ class TestShellManagement(unittest.TestCase):
                         rel_p = os.path.relpath(full_p, shell_dir)
                         if rel_p == "services/ActionGateway.qml":
                             continue
-                        # S0-5: the compositor driver is the sole argv truth
-                        # for the niri dialect; its exec calls are the
-                        # confined channel, not a gateway bypass.
-                        if rel_p == "services/NiriDriver.qml":
+                        # S0-5 / T5: compositor drivers are the sole argv truth
+                        # for their dialects; their exec calls are the confined
+                        # channel, not a gateway bypass.
+                        if rel_p in ("plugins/niri/Driver.qml", "plugins/umbriel/Driver.qml"):
                             continue
                         with open(full_p, "r", encoding="utf-8") as f:
                             c = f.read()
@@ -1415,9 +1415,11 @@ class TestShellManagement(unittest.TestCase):
         NiriDriver is the only live file allowed to speak niri's dialect."""
         repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         shell_dir = os.path.join(repo_root, "shell")
-        driver_path = os.path.join(shell_dir, "services", "NiriDriver.qml")
+        driver_path = os.path.join(shell_dir, "plugins", "niri", "Driver.qml")
+        umbriel_path = os.path.join(shell_dir, "plugins", "umbriel", "Driver.qml")
         surface_path = os.path.join(shell_dir, "services", "CompositorDriver.qml")
-        self.assertTrue(os.path.isfile(driver_path), f"NiriDriver.qml must exist at {driver_path}")
+        self.assertTrue(os.path.isfile(driver_path), f"Niri plugin Driver.qml must exist at {driver_path}")
+        self.assertTrue(os.path.isfile(umbriel_path), f"Umbriel plugin Driver.qml must exist at {umbriel_path}")
         self.assertTrue(os.path.isfile(surface_path), f"CompositorDriver.qml must exist at {surface_path}")
 
         with open(driver_path, "r", encoding="utf-8") as f:
@@ -1426,8 +1428,7 @@ class TestShellManagement(unittest.TestCase):
             surface_content = f.read()
 
         # 1. Driver contract invariants: the niri dialect (socket env, argv)
-        # and the IPC machinery are confined to this one file.
-        self.assertIn("pragma Singleton", driver_content)
+        # and the IPC machinery are confined to the niri plugin.
         self.assertIn("Component.onDestruction", driver_content)
         self.assertIn("eventStreamSocket", driver_content)
         self.assertIn("requestSocket", driver_content)
@@ -1441,18 +1442,19 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn('Quickshell.env("NIRI_SOCKET")', driver_content)
         self.assertIn("setMonitorsPower", driver_content)
         self.assertIn("quitSession", driver_content)
+        self.assertIn("CompositorDriver.attachDriver(root)", driver_content)
 
-        # 2. Surface contract: the singleton facade projects the driver and
-        # carries no niri dialect of its own.
+        # 2. Surface contract: the singleton facade projects the active plugin
+        # driver and carries no compositor IPC dialect of its own.
         self.assertIn("pragma Singleton", surface_content)
-        self.assertIn("NiriDriver.isNiri", surface_content)
+        self.assertIn("function attachDriver(driver)", surface_content)
         self.assertNotIn("niri msg", surface_content)
-        self.assertNotIn("NIRI_SOCKET", surface_content)
+        self.assertNotIn("umbriel msg", surface_content)
         self.assertIn("readonly property bool available:", surface_content)
         self.assertIn("function quitSession()", surface_content)
         self.assertIn("function setMonitorsPower(", surface_content)
 
-        # 2a. Only the surface may reference the driver (single dial point).
+        # 2a. No file outside plugins/niri/ may reference NiriConfigBackend.
         driver_referrers = []
         for scope_dir in ["plugins", "services", "ui", "commons"]:
             target_path = os.path.join(shell_dir, scope_dir)
@@ -1462,12 +1464,13 @@ class TestShellManagement(unittest.TestCase):
                         continue
                     full_path = os.path.join(root_dir, f)
                     rel = os.path.relpath(full_path, shell_dir)
-                    if rel in ("services/NiriDriver.qml", "services/CompositorDriver.qml"):
+                    if rel.startswith("plugins/niri/"):
                         continue
                     with open(full_path, "r", encoding="utf-8") as qml_f:
-                        if "NiriDriver" in qml_f.read():
+                        txt = qml_f.read()
+                        if "NiriDriver" in txt or "NiriConfigService" in txt or "NiriConfigBackend" in txt:
                             driver_referrers.append(rel)
-        self.assertEqual(driver_referrers, [], f"Only CompositorDriver may reach the driver: {driver_referrers}")
+        self.assertEqual(driver_referrers, [], f"Niri driver/config must stay inside plugins/niri/: {driver_referrers}")
 
         # 2b. S0-5 death sentence: the NiriService name must stay dead across
         # the live tree (references/ is a read-only upstream mirror).
@@ -1496,7 +1499,7 @@ class TestShellManagement(unittest.TestCase):
                         continue
                     full_path = os.path.join(root_dir, f)
                     rel = os.path.relpath(full_path, shell_dir)
-                    if rel == "services/NiriDriver.qml":
+                    if rel == "plugins/niri/Driver.qml":
                         continue
                     with open(full_path, "r", encoding="utf-8") as qml_f:
                         if '["niri"' in qml_f.read():
@@ -1608,8 +1611,8 @@ class TestShellManagement(unittest.TestCase):
         shell_dir = os.path.join(repo_root, "shell")
 
         # 1. The compositor driver is the sole runtime entry for compositor
-        # state & IPC (S0-5: NiriDriver behind the CompositorDriver surface)
-        niri_service_path = os.path.join(shell_dir, "services", "NiriDriver.qml")
+        # state & IPC (T5: plugins/niri/Driver.qml behind CompositorDriver)
+        niri_service_path = os.path.join(shell_dir, "plugins", "niri", "Driver.qml")
         self.assertTrue(os.path.isfile(niri_service_path))
         with open(niri_service_path, "r", encoding="utf-8") as f:
             ns_content = f.read()
@@ -1618,13 +1621,12 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("property var windows:", ns_content)
         self.assertIn("property string currentOutput:", ns_content)
 
-        # 2. Units tier self-containment: expected domains exist (B1: 11 units
-        # — the island merged into plugins/bar/island as a layout part)
+        # 2. Units tier self-containment: expected domains exist
         units_dir = os.path.join(shell_dir, "plugins")
         expected_domains = [
             "bar", "desktopcards", "dock", "launcher", "lock",
-            "notifications", "power", "regionselector", "settings",
-            "sidebars", "wallpaper"
+            "niri", "notifications", "power", "regionselector", "settings",
+            "sidebars", "umbriel", "wallpaper"
         ]
         for domain in expected_domains:
             self.assertTrue(os.path.isdir(os.path.join(units_dir, domain)), f"Domain {domain} must exist in plugins/")
@@ -2116,9 +2118,12 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("atomicWrites: true", state)
 
         # 6. Compositor reconnection is publicly visible and recoverable.
-        niri = read("services/NiriDriver.qml")
+        niri = read("plugins/niri/Driver.qml")
+        umbriel = read("plugins/umbriel/Driver.qml")
         self.assertIn("readonly property bool reconnecting: reconnectTimer.running", niri)
         self.assertIn("function reconnect()", niri)
+        self.assertIn("readonly property bool reconnecting: reconnectTimer.running", umbriel)
+        self.assertIn("function reconnect()", umbriel)
 
         # 7. IPC diagnostics() delegates; shell.qml stays a thin assembler.
         app = read("shell.qml")

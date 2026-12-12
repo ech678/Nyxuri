@@ -290,6 +290,8 @@ var SCHEMA = {
         lyricFontSize: { type: "int", min: 16, max: 40, default: 26 },
         lyricAlbumArtTint: { type: "bool", default: false },
         lyricShowTranslation: { type: "bool", default: true },
+        islandShowLyrics: { type: "bool", default: true },
+        lyricMediaFaceEnabled: { type: "bool", default: false },
         cursorTheme: { type: "string", default: "", trim: true, maxLength: 256, noControl: true },
         cursorSize: { type: "int", min: 12, max: 128, default: 24 },
         cursorHideWhenTyping: { type: "bool", default: false },

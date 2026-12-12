@@ -8,7 +8,6 @@ import Quickshell.Wayland
 import qs.commons
 import qs.services
 import qs.ui
-import "./NiriActionNames.js" as ActionNames
 import qs.commons.i18n
 
 PanelWindow {
@@ -29,32 +28,7 @@ PanelWindow {
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property var entries: {
-        const names = {};
-        NiriConfigService.actionCatalog.forEach(action => names[action.expression + ";"] = ActionNames.translated(action.name));
-        return NiriConfigService.bindings.map(binding => ({
-                    key: binding.key,
-                    category: root.category(binding.action),
-                    name: binding.props["hotkey-overlay-title"] || names[binding.group] || root.actionName(binding.action)
-                }));
-    }
-
-    function category(expression) {
-        const command = expression.split(/\s/)[0].replace(/;$/, "");
-        if (command === "spawn" || command === "spawn-sh")
-            return /"(?:qs|key)".*"ipc".*"call"/.test(expression) ? I18n.tr("Shell") : I18n.tr("Applications and custom actions");
-        if (/workspace/.test(command))
-            return I18n.tr("Workspaces");
-        if (/screenshot|cast/.test(command))
-            return I18n.tr("Screenshots and recording");
-        if (/quit|suspend|power-off|power-on/.test(command))
-            return I18n.tr("Session");
-        if (/monitor|output/.test(command))
-            return I18n.tr("Displays");
-        if (/debug|overlay|inhibit|layout/.test(command))
-            return I18n.tr("System");
-        return I18n.tr("Windows");
-    }
+    readonly property var entries: CompositorDriver.shortcutEntries
 
     readonly property var sections: {
         const result = [];
@@ -71,20 +45,6 @@ PanelWindow {
         }
         const custom = byCategory[I18n.tr("Applications and custom actions")];
         return custom ? result.filter(section => section !== custom).concat([custom]) : result;
-    }
-
-    function actionName(expression) {
-        const knownCommand = ActionNames.commandName(expression);
-        if (knownCommand)
-            return knownCommand;
-        const command = expression.split(/\s/)[0];
-        const entry = NiriConfigService.actionCatalog.find(action => action.category === "niri" && action.expression.split(/\s/)[0] === command);
-        if (entry) {
-            const argumentsText = expression.substring(command.length).replace(/;\s*$/, "").trim();
-            return argumentsText ? I18n.tr("%1: %2").arg(ActionNames.translated(entry.name)).arg(argumentsText) : ActionNames.translated(entry.name);
-        }
-        const program = expression.match(/^spawn\s+"([^"]+)"/);
-        return program ? I18n.tr("Run %1").arg(program[1].split("/").pop()) : expression;
     }
 
     function keys(value) {
@@ -105,7 +65,7 @@ PanelWindow {
         };
         return value.split("+").map(key => {
             if (key.toLowerCase() === "mod")
-                return NiriConfigService.snapshot.modKey || "Super";
+                return CompositorDriver.shortcutModKey || "Super";
             return aliases[key.toLowerCase()] || key;
         });
     }
@@ -158,8 +118,8 @@ PanelWindow {
             }
             InlineStatusBanner {
                 Layout.fillWidth: true
-                visible: NiriConfigService.error.length > 0
-                message: NiriConfigService.error
+                visible: CompositorDriver.shortcutError.length > 0
+                message: CompositorDriver.shortcutError
                 tone: "error"
             }
             StyledText {

@@ -154,9 +154,9 @@ Singleton {
     property bool _previewingCursor: false
     property bool _cursorDirtyPreview: false
     property string lastSource: ""
-    readonly property bool cursorIntegrationReady: NiriConfigService.ready("cursor")
-    readonly property string cursorLastError: NiriConfigService.error
-    readonly property bool cursorSyncBusy: NiriConfigService.busy && NiriConfigService.activeFeature === "cursor"
+    readonly property bool cursorIntegrationReady: CompositorDriver.cursorIntegrationReady
+    readonly property string cursorLastError: CompositorDriver.cursorLastError
+    readonly property bool cursorSyncBusy: CompositorDriver.cursorSyncBusy
     property var availableIconThemes: [({
                 "label": I18n.tr("System default"),
                 "value": ""
@@ -169,7 +169,7 @@ Singleton {
     readonly property int iconThemeRevision: iconThemeController.revision
     property string systemDefaultCursorTheme: ""
 
-    readonly property bool isNiriSession: NiriConfigService.supported
+    readonly property bool supportsCursorSync: CompositorDriver.supportsCursorConfig
 
     function applyConfigToAppearance() {
         Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
@@ -346,14 +346,14 @@ Singleton {
     }
 
     function applyCursorSettings() {
-        if (root._previewingCursor || !root.isNiriSession || !PersonalizationConfig.ready)
+        if (root._previewingCursor || !root.supportsCursorSync || !PersonalizationConfig.ready)
             return;
-        root.generateNiriCursorConfig();
+        root.syncCompositorCursorConfig();
     }
 
-    function generateNiriCursorConfig() {
+    function syncCompositorCursorConfig() {
         if (PersonalizationConfig.ready)
-            NiriConfigService.update("cursor");
+            CompositorDriver.syncCursorConfig();
     }
 
     function generateFromWallpaper(path, templateId) {
@@ -528,7 +528,7 @@ Singleton {
     }
 
     function refreshCursorIntegrationState() {
-        NiriConfigService.refresh();
+        CompositorDriver.refreshConfig();
     }
 
     Process {

@@ -13,7 +13,7 @@ Item {
     // The compositor owns its native corners until the user explicitly sets
     // up the managed integration. Never compete with its overview gesture.
     Variants {
-        model: NiriConfigService.ready("hot-corners") ? Quickshell.screens : []
+        model: CompositorDriver.hotCornersReady ? Quickshell.screens : []
 
         Scope {
             id: output

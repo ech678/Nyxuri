@@ -326,20 +326,22 @@ NexusPageBase {
         width: root.cappedWidth
         spacing: NexusStyle.padding.extraSmall / 2
 
-        NiriSetupPrompt {
+        CompositorSetupPrompt {
             Layout.fillWidth: true
+            visible: CompositorDriver.hasConfigFeature("layer-rules") && CompositorDriver.configState("layer-rules") !== "ready" && (CompositorDriver.configState("layer-rules") !== "loading" || CompositorDriver.configFeatureError.length > 0)
             title: I18n.tr("Overview integration")
             description: I18n.tr("Create or connect backdrop rules and make the global workspace background transparent.")
-            integrationState: NiriConfigService.state("layer-rules")
-            busy: NiriConfigService.busy && NiriConfigService.activeFeature === "layer-rules"
-            blocked: NiriConfigService.busy
-            error: NiriConfigService.error
-            onSetupRequested: NiriConfigService.setup("layer-rules")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("layer-rules")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "layer-rules"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("layer-rules")
         }
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            visible: NiriConfigService.snapshot.overviewSatisfied === true && !NiriConfigService.ready("layer-rules")
+            visible: CompositorDriver.hasConfigFeature("layer-rules") && CompositorDriver.overviewBackdropDetected === true && !CompositorDriver.configReady("layer-rules")
             message: I18n.tr("Overview is already configured outside Nyxuri")
         }
 

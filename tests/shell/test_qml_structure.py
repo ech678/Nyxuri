@@ -44,8 +44,8 @@ class TestShellModuleImports(unittest.TestCase):
 class TestDisabledOutputDetection(unittest.TestCase):
 
     def _service(self):
-        return (Path(__file__).resolve().parents[2] / "shell" / "services"
-                / "NiriDriver.qml")
+        return (Path(__file__).resolve().parents[2] / "shell" / "commons"
+                / "CompositorModel.js")
 
     def test_enabled_state_is_derived_from_the_logical_output(self):
         source = self._service().read_text(encoding="utf-8")

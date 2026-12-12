@@ -149,7 +149,7 @@ PanelWindow {
         }
 
         HotCornerExclusionRegion {
-            active: NiriConfigService.ready("hot-corners")
+            active: CompositorDriver.hotCornersReady
             cornerActions: PersonalizationConfig.hotCornerActions
             surfaceWidth: root.width
             surfaceHeight: root.height

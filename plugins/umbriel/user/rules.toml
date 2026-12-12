@@ -1,0 +1,14 @@
+# Fork & Trim from JellyCat/JellyDotFiles (user/rules.toml)
+
+[[window_rule]]
+match.is_alone = true
+default_scrolling_extent = 0.667
+
+[include]
+files = [
+    "window_rules/global.toml",
+    "window_rules/terminal.toml",
+    "window_rules/code_editors.toml",
+    "window_rules/settings.toml",
+    "layer_rules/nyxuri.toml",
+]

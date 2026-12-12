@@ -1,0 +1,5 @@
+[[window_rule]]
+match.app_id = "^(com\\.mitchellh\\.ghostty|kitty|foot)$"
+blur = true
+blur_ignore_alpha = 0.5
+opacity = 0.85

@@ -348,6 +348,8 @@ QtObject {
     ]
 
     function displayName(entry) {
+        if (!entry || !entry.label)
+            return "";
         return I18n.tr(entry.label);
     }
 

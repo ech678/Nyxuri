@@ -391,7 +391,7 @@ class TestAISpecs(unittest.TestCase):
                             line, rf"^\s*{dead}\s*=",
                             f"{d.name} still declares the retired key '{dead}'",
                         )
-        self.assertEqual(len(shipped), 13, "supply execution must leave 13 real plugins")
+        self.assertEqual(len(shipped), 14, "real plugins (13 baseline + umbriel)")
         for gone in ("telegram", "steam", "vscode", "nautilus", "shelly", "quickshell"):
             self.assertFalse((plugins / gone).exists(), f"{gone} supply plugin must be gone")
 

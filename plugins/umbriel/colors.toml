@@ -1,0 +1,52 @@
+# Default colors overwritten by Nyxuri ThemeService (plugins/theme/umbriel.toml)
+
+[colors]
+background = "#1d2022FF"
+text_primary = "#e1e2e6FF"
+text_muted = "#c0c7ceFF"
+accent_primary = "#8dcef7FF"
+accent_secondary = "#b2cadcFF"
+warning = "#e5b6f5FF"
+error = "#ffb4abFF"
+insert_hint = "#e5b6f580"
+backdrop = "#40484eFF"
+
+[colors.border]
+focused = "#8dcef7FF"
+unfocused = "#40484eFF"
+outer = "#111416FF"
+
+[colors.overview]
+background_tint = "#11141688"
+badge = "#8dcef7FF"
+workspace_background = "#111416FF"
+
+[colors.tab_bar]
+background = "#1d2022FF"
+text = "#c0c7ceFF"
+active = "#8dcef7FF"
+active_text = "#00344bFF"
+active_unfocused = "#40484eFF"
+active_unfocused_text = "#e1e2e6FF"
+urgent = "#ffb4abFF"
+urgent_text = "#690005FF"
+
+[colors.title_bar]
+background = "#1d2022FF"
+background_unfocused = "#111416FF"
+text = "#e1e2e6FF"
+text_unfocused = "#c0c7ceFF"
+close = "#ffb4abFF"
+close_glyph = "#690005FF"
+close_glyph_hover = "#690005FF"
+maximize = "#8dcef7FF"
+maximize_glyph = "#00344bFF"
+maximize_glyph_hover = "#00344bFF"
+minimize = "#b2cadcFF"
+minimize_glyph = "#1c3341FF"
+minimize_glyph_hover = "#1c3341FF"
+
+[[window_rule]]
+match.is_scratchpad = true
+border_color_focused = "#e5b6f5FF"
+border_color_unfocused = "#b88cc8FF"

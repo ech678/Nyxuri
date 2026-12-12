@@ -101,12 +101,22 @@ NexusPageBase {
                 readonly property bool isEnabled: StateProjection.isEnabledUnit(builtinItem.modelData.unitId)
                 readonly property bool isTripped: !!ShellStartupService.trippedUnits[builtinItem.modelData.unitId]
                 readonly property bool isResetConfirm: root.confirmingResetId === builtinItem.modelData.unitId
+                readonly property bool isCompositor: builtinItem.modelData.category === "compositor"
+                readonly property bool isActiveCompositor: isCompositor && builtinItem.modelData.id === CompositorDriver.sessionCompositor
 
                 PreferenceToggle {
                     first: false
                     last: false
                     text: I18n.tr(builtinItem.modelData.label)
-                    subtext: builtinItem.isPending ? I18n.tr("Applying…") : builtinItem.isTripped ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)") : builtinItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")
+                    subtext: builtinItem.isPending
+                        ? I18n.tr("Applying…")
+                        : builtinItem.isTripped
+                            ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)")
+                            : builtinItem.isCompositor
+                                ? (builtinItem.isActiveCompositor
+                                    ? (builtinItem.isEnabled ? I18n.tr("Active compositor driver") : I18n.tr("Disabled (active session compositor)"))
+                                    : I18n.tr("Standby compositor driver (inactive in this session)"))
+                                : (builtinItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled"))
                     checked: builtinItem.isEnabled
                     enabled: !builtinItem.isPending && UnitControlService.canToggle(builtinItem.modelData.unitId)
                     onToggled: UnitControlService.setUnit(builtinItem.modelData.unitId, checked)

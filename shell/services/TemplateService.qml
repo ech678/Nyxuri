@@ -250,6 +250,14 @@ Singleton {
             root.renderNext();
             return;
         }
+        if (id === "umbriel_colors" && CompositorDriver.sessionCompositor !== "umbriel") {
+            root.renderNext();
+            return;
+        }
+        if (id === "niri_glow" && CompositorDriver.sessionCompositor !== "" && CompositorDriver.sessionCompositor !== "niri") {
+            root.renderNext();
+            return;
+        }
         if (!template.outputPath) {
             // A render with no destination would stall the queue silently;
             // surface it like any other per-template failure instead.

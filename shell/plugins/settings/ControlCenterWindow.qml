@@ -26,7 +26,7 @@ FloatingWindow {
     property real _animOffset: 0
     property bool _switchingPage: false
     property string pendingPageSection: ""
-    readonly property var pages: SpotlightCatalog.routes.filter(entry => entry.path.length === 1 && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))).map(entry => Object.assign({}, entry, {
+    readonly property var pages: SpotlightCatalog.routes.filter(entry => entry.path.length === 1 && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId)) && (entry.pluginCategory !== "compositor" || entry.pluginDomain === CompositorDriver.sessionCompositor)).map(entry => Object.assign({}, entry, {
             title: SpotlightCatalog.title(entry.id),
             sourceTitle: entry.title,
             description: SpotlightCatalog.description(entry.id)

@@ -263,7 +263,7 @@ class TestThemePageRebuild(unittest.TestCase):
             "PersonalizationConfig.setShellBlurXray",
             "PersonalizationConfig.setLockScreenStyle",
             "PersonalizationConfig.setFontFamily",
-            "NiriConfigService.refresh()",
+            "CompositorDriver.refreshConfig()",
             "BlurService.available",
             "FontService.fontOptions",
             "TemplateService.remove",
@@ -358,7 +358,7 @@ class TestWallpaperPageRebuild(unittest.TestCase):
             "BezierCurveLayerEditor",
             "WallpaperFileBrowser",
             "WallpaperColorPicker",
-            "NiriSetupPrompt",
+            "CompositorSetupPrompt",
         ):
             self.assertIn(shape, source, f"sanctioned custom shape dropped: {shape}")
 

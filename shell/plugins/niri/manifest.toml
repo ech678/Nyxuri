@@ -1,0 +1,22 @@
+# Niri compositor runtime & integration plugin (T5 multi-compositor).
+schemaVersion = 1
+id = "shell.niri"
+kinds = ["service"]
+category = "compositor"
+label = "Niri"
+description = "Niri compositor IPC driver, KDL integration, and compositor settings"
+order = 5
+
+[entryPoints]
+service = "Driver.qml"
+
+[[settings]]
+id = "compositor-niri"
+source = "NiriSettingsPage.qml"
+title = "Niri"
+description = "Connection status, KDL integrations, and compositor effects"
+context = "ControlCenterWindow"
+icon = "view_carousel"
+group = "system"
+order = 128
+aliases = ["niri", "compositor", "kdl", "xray", "hot-corners"]

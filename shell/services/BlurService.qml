@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.commons
 import qs.services
 import qs.commons.i18n
@@ -10,23 +9,26 @@ import qs.commons.i18n
 Singleton {
     id: root
 
-    readonly property bool runningOnNiri: CompositorDriver.available
+    readonly property bool compositorAvailable: CompositorDriver.available
+    readonly property bool supportsRegions: CompositorDriver.supportsBlurRegions
     property bool compositorSupported: false
-    readonly property bool available: root.runningOnNiri && root.compositorSupported
-    readonly property bool enabled: root.available && PersonalizationConfig.shellBlurEnabled
+    readonly property bool available: root.compositorAvailable && (!root.supportsRegions || root.compositorSupported)
+    readonly property bool enabled: root.available && root.supportsRegions && PersonalizationConfig.shellBlurEnabled
     readonly property bool xray: PersonalizationConfig.shellBlurXray
-    readonly property bool integrationBusy: NiriConfigService.busy && NiriConfigService.activeFeature === "effects"
+    readonly property bool integrationBusy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "effects"
 
-    readonly property bool niriIntegrationReady: NiriConfigService.ready("effects")
+    readonly property bool effectsIntegrationReady: CompositorDriver.effectsIntegrationReady
     property string versionErrorText: ""
-    readonly property string lastError: versionErrorText || NiriConfigService.error
-    readonly property string niriVersion: CompositorDriver.compositorVersion
+    readonly property string lastError: versionErrorText || CompositorDriver.configFeatureError
+    readonly property string compositorVersion: CompositorDriver.compositorVersion
 
     signal integrationConfigured
     signal integrationFailed(string message)
 
-    // Publish the capability into the shared layer, which cannot read config or
-    // probe the compositor itself. CompositorBlurRegion gates submission on it.
+    // Publish region-blur capability into the shared layer, which cannot read
+    // config or probe the compositor itself. On compositors that blur via
+    // layer rules (e.g. Umbriel), supportsRegions stays false so surfaces
+    // leave ext-background-effect-v1 regions unset.
     Binding {
         target: Appearance
         property: "compositorBlurEnabled"
@@ -37,14 +39,10 @@ Singleton {
         return Appearance.applyAlpha(baseColor, PersonalizationConfig.shellBackgroundOpacity);
     }
 
-    // A shell-managed Material surface. It starts from an opaque base but
-    // intentionally follows the shell's configurable glass opacity.
     function opaqueBackgroundColor(baseColor) {
         return backgroundColor(Appearance.applyAlpha(baseColor, 1));
     }
 
-    // A material surface that must remain opaque independently from the
-    // shell's configurable glass opacity.
     function solidBackgroundColor(baseColor) {
         return Appearance.applyAlpha(baseColor, 1);
     }
@@ -59,25 +57,33 @@ Singleton {
     }
 
     function refreshIntegrationState() {
-        NiriConfigService.refresh();
-    }
-    function writeEffectsConfig() {
-        if (root.available)
-            NiriConfigService.update("effects");
-    }
-    function configureNiriIntegration() {
-        NiriConfigService.setup("effects");
+        CompositorDriver.refreshConfig();
     }
 
-    // The version probe lives in the compositor driver (S0-5); this service
-    // only interprets the reported version against its own requirement.
+    function writeEffectsConfig() {
+        if (root.available && CompositorDriver.supportsEffectsConfig)
+            CompositorDriver.updateConfig("effects");
+    }
+
+    function configureIntegration() {
+        if (CompositorDriver.supportsEffectsConfig)
+            CompositorDriver.setupConfig("effects");
+    }
+
     function _evaluateCompositorVersion() {
+        if (!root.supportsRegions) {
+            root.compositorSupported = true;
+            root.versionErrorText = "";
+            return;
+        }
         if (!CompositorDriver.compositorVersionReady)
             return;
         const version = CompositorDriver.compositorVersion;
         root.compositorSupported = version.length > 0 && root.supportsVersion(version);
         if (!root.compositorSupported) {
-            root.versionErrorText = version.length > 0 ? I18n.tr("The current Niri version does not support background blur") : (CompositorDriver.compositorVersionError || I18n.tr("Unable to detect the Niri version"));
+            root.versionErrorText = version.length > 0
+                ? I18n.tr("The current %1 version does not support background blur").arg(CompositorDriver.compositorLabel)
+                : (CompositorDriver.compositorVersionError || I18n.tr("Unable to detect the %1 version").arg(CompositorDriver.compositorLabel));
             return;
         }
 
@@ -90,7 +96,15 @@ Singleton {
     Connections {
         target: CompositorDriver
 
+        function onDriverChanged() {
+            root._evaluateCompositorVersion();
+        }
+
         function onCompositorVersionReadyChanged() {
+            root._evaluateCompositorVersion();
+        }
+
+        function onSupportsBlurRegionsChanged() {
             root._evaluateCompositorVersion();
         }
     }

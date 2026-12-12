@@ -1,0 +1,28 @@
+# Nyxuri Umbriel Compositor Configuration
+# Fork & Trim from JellyCat/JellyDotFiles (items/umbriel/src/config.toml)
+
+[include]
+files = [
+    # Appearance & animation
+    "user/appearance.toml",
+    "user/animation.toml",
+
+    # System & environment
+    "user/general.toml",
+    "user/env.toml",
+
+    # Input & keybinds
+    "user/input.toml",
+    "user/keybinds.toml",
+
+    # Layouts & rules
+    "user/rules.toml",
+    "user/workspaces.toml",
+]
+
+# Dynamic Material You colors (ThemeService) & user overrides
+[include.optional]
+files = [
+    "colors.toml",
+    "user/__custom__.toml",
+]

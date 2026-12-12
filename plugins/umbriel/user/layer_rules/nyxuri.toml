@@ -1,0 +1,7 @@
+# Nyxuri Shell layer rules (blur & popups)
+
+[[layer_rule]]
+match.namespace = "^nyxuri-shell-(bar|sidebar|launcher|notifications|osd|dock|regionselector|backdrop|lock)(-.+)?$"
+blur = true
+blur_ignore_alpha = 0.5
+blur_popups = true

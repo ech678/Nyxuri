@@ -44,6 +44,10 @@ output_path = "~/.config/gtk-4.0/gtk.css"
 input_path = "~/.config/nyxuri/templates/niri-glow-material-you.kdl"
 output_path = "~/.config/niri/colors.kdl"
 
+[templates.umbriel_colors]
+input_path = "~/.config/nyxuri/templates/umbriel.toml"
+output_path = "~/.config/umbriel/colors.toml"
+
 [templates.palette_toml]
 input_path = "~/.config/nyxuri/templates/palette.toml"
 output_path = "~/.cache/nyxuri/palette.toml"

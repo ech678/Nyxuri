@@ -1527,6 +1527,11 @@ Singleton {
         const next = root.normalizedMatugenTemplates(root.matugenTemplates);
         let changed = false;
         for (const template of templates) {
+            const compositorGate = template.id === "umbriel_colors" ? CompositorDriver.sessionCompositor === "umbriel"
+                : template.id === "niri_glow" ? CompositorDriver.sessionCompositor === "niri"
+                : true;
+            if (!compositorGate)
+                continue;
             if (!Object.prototype.hasOwnProperty.call(next, template.id)) {
                 next[template.id] = template.origin === "builtin";
                 changed = true;
@@ -4261,7 +4266,7 @@ Singleton {
         // Absent in older configs; default to on rather than mirroring the
         // `=== true` pattern used above, which would read a missing key as off.
         root.lyricShowTranslation = theme.lyricShowTranslation !== false;
-        root.islandShowLyrics = theme.islandShowLyrics === true;
+        root.islandShowLyrics = theme.islandShowLyrics !== false;
         root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true;
         root.themeMode = theme.mode === "light" ? "light" : "dark";
         root.superKeyStyle = root.superKeyStyles.some(style => style.value === theme.superKeyStyle) ? theme.superKeyStyle : "text";

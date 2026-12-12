@@ -18,12 +18,12 @@
 | Settings 优化 | Shell | Settings 界面继续优化 | 待开始 |
 | 桌面表面 | Shell | Dock、Launcher、桌面小部件 | 待开始 |
 | M3 审查 | Shell | Material Design（M3）标准符合性审查 | 待开始 |
-| 合成器设置插件 | Shell | 合成器相关设置选项独立成 plugin | 待开始 |
+| 合成器设置插件 | Shell | 合成器驱动与设置独立为 `shell/plugins/niri/`、`shell/plugins/umbriel/`（`category = "compositor"` 按会话激活），待实机过目 | 待验收 |
 | 深度性能优化 | Shell | qs-rs 实机评估完成：决定引入；补齐缺失类型并回归后切换（[delayed-decisions](llms-wiki/delayed-decisions.md)） | 进行中 |
 | 硬件测试 | 全局 | 所有涉及硬件功能的实机测试 | 待开始 |
 | 代码重整 | 全局 | 首批死代码清理与 uptime 单源化已落地；其余去冗余/解耦待续 | 进行中 |
 | README | 文档 | 丰富 README（保留原意，不添油加醋） | 待开始 |
-| T5 多合成器解耦 | 跨端 | 门禁触发：第三个合成器接入前收编残余字面量（[delayed-decisions](llms-wiki/delayed-decisions.md)） | 待开始 |
+| T5 多合成器解耦 | 跨端 | `CompositorDriver` 插件化、清退 `NiriConfigService`/`DisplayColor` 硬编码、接入 `iNiR` Umbriel IPC 与 `plugins/umbriel/`，待实机过目（[delayed-decisions](llms-wiki/delayed-decisions.md)） | 待验收 |
 | P6 整体验收 | Shell | D 卷主体完成后，验收离线、缺设备、锁屏、崩溃恢复与多合成器适配 | 待开始 |
 
 ## 待实机验收（存量清账）

@@ -1,0 +1,12 @@
+# Fork & Trim from JellyCat/JellyDotFiles (user/general.toml)
+
+[general]
+autostart = [
+    "~/.config/nyxuri/scripts/session-shell.sh",
+    "sh -c 'command -v fcitx5 >/dev/null 2>&1 && exec fcitx5 -d'",
+]
+mod_key = "Super"
+xwayland = true
+xwayland_native_resolution = true
+show_cheatsheet = false
+focus_on_activate = false

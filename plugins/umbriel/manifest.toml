@@ -1,0 +1,11 @@
+# Umbriel Wayland Compositor manifest
+schemaVersion = 1
+id = "umbriel"
+kinds = ["config"]
+optional = true
+packages_aur = ["umbriel-git"]
+label = "Umbriel"
+category = "compositor"
+support = "experimental"
+description = { zh = "现代平铺合成器（原生支持滚动布局、模糊规则与 JSON-lines IPC）", en = "Modern wlroots/SceneFX tiling compositor with scrolling/dwindle layouts and JSON-lines IPC" }
+preserve = ["colors.toml", "__custom__.toml", "user/__custom__.toml"]

@@ -1,37 +1,34 @@
-// Niri compositor driver (S0-5): the sole file allowed to speak niri's
-// dialect — NIRI_SOCKET IPC, `niri msg` argv and the `niri --version` probe
-// all live here. Everything else in the shell talks to CompositorDriver,
-// which projects this driver's live surface. Zero-consumer legacy verbs
-// (workspace navigation owned by compositor binds, keyboard-layout state,
-// foreign-toplevel mapping) were executed with the S0-5 rename instead of
-// being carried over.
+// Niri compositor driver (S0-5 / T5): the sole runtime file allowed to speak
+// niri's dialect — NIRI_SOCKET IPC, `niri msg` argv, `niri --version` probe,
+// KDL config backend, and niri eyecare symlink/scripts live inside this plugin.
+// Mounted by SlotHost only when CompositorDriver.sessionCompositor === "niri".
 
-pragma Singleton
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.commons
 import qs.services
+import "../../commons/CompositorModel.js" as CompositorModel
 
-Singleton {
+Scope {
     id: root
 
+    readonly property string displayName: "Niri"
     readonly property string socketPath: Quickshell.env("NIRI_SOCKET")
     readonly property bool isNiri: socketPath.length > 0
+    readonly property bool available: isNiri
     property bool connected: false
 
     // Workspaces
     property var workspacesMap: ({})
-    property int _focusedWorkspaceIdx: 0
     property string currentOutput: ""
 
     ListModel {
         id: workspacesModel
     }
     readonly property alias workspaces: workspacesModel
-    // Sorted snapshot of workspace records (id/idx/name/output/isActive) for
-    // consumers that filter by output or build their own slot arrays.
     readonly property var workspaceList: Object.values(root.workspacesMap || {}).sort((a, b) => a.idx - b.idx)
 
     // Outputs
@@ -45,23 +42,31 @@ Singleton {
     property var activeWindow: null
     readonly property alias focusedWindow: root.activeWindow
 
-    // Keyboard layouts (niri IPC projection; the sole dialect stays here)
+    // Keyboard layouts
     property var keyboardLayoutNames: []
     property int currentKeyboardLayoutIndex: 0
     readonly property string currentKeyboardLayoutName: (root.keyboardLayoutNames[root.currentKeyboardLayoutIndex] ?? "")
     signal keyboardLayoutsChanged
 
-    // Overview & capabilities (upstream niri: no minimize, no animation hooks)
+    // Overview & capabilities
     property bool inOverview: false
+    readonly property bool supportsOverview: true
     readonly property bool supportsMinimize: false
     readonly property bool supportsMinimizeAnimation: false
     readonly property var minimizeEffects: []
+    readonly property bool supportsBlurRegions: true
+    readonly property bool supportsHotCornersConfig: true
+    readonly property bool supportsCursorConfig: true
+    readonly property bool supportsEffectsConfig: true
+    readonly property bool supportsLayerRulesConfig: true
+    readonly property bool supportsShortcutMap: true
+    readonly property bool supportsEyecareEffects: true
 
     // Config load status
     property bool configLoadFailed: false
     property string configError: ""
 
-    // Version probe (published for capability consumers such as blur)
+    // Version probe
     property string compositorVersion: ""
     property bool compositorVersionReady: false
     property string compositorVersionError: ""
@@ -71,6 +76,99 @@ Singleton {
     property bool _windowsDirty: false
     property var _pendingWindows: []
     property var _latestFocusedWindowId: null
+
+    // KDL config backend (formerly NiriConfigService)
+    NiriConfigBackend {
+        id: configBackend
+    }
+
+    readonly property bool hotCornersReady: configBackend.ready("hot-corners")
+    readonly property bool overviewBackdropDetected: configBackend.snapshot.overviewBackdrop === true
+    readonly property bool overviewTransparentDetected: configBackend.snapshot.overviewTransparent === true
+    readonly property bool overviewBackdropProbeComplete: configBackend.revision !== ""
+    readonly property bool cursorIntegrationReady: configBackend.ready("cursor")
+    readonly property bool cursorSyncBusy: configBackend.busy && configBackend.activeFeature === "cursor"
+    readonly property string cursorLastError: configBackend.error
+    readonly property bool effectsIntegrationReady: configBackend.ready("effects")
+    readonly property bool configBusy: configBackend.busy
+    readonly property string activeConfigFeature: configBackend.activeFeature
+    readonly property string configFeatureError: configBackend.error
+    readonly property var shortcutEntries: configBackend.shortcutEntries
+    readonly property string shortcutModKey: configBackend.shortcutModKey
+    readonly property string shortcutError: configBackend.error
+
+    function configState(feature) {
+        return configBackend.state(feature);
+    }
+
+    function configReady(feature) {
+        return configBackend.ready(feature);
+    }
+
+    function refreshConfig() {
+        configBackend.refresh();
+    }
+
+    function setupConfig(feature) {
+        configBackend.setup(feature);
+    }
+
+    function updateConfig(feature) {
+        configBackend.update(feature);
+    }
+
+    function syncCursorConfig() {
+        if (PersonalizationConfig.ready)
+            configBackend.update("cursor");
+    }
+
+    // Niri eyecare symlink / wlsunset reconciliation
+    property bool eyecareActive: false
+    readonly property bool eyecareManagedByDriver: true
+
+    function setEyecareEnabled(enabled) {
+        eyecareToggleProc.command = [Paths.xdgConfigHome + "/niri/scripts/toggle-eyecare.sh", enabled ? "on" : "off"];
+        eyecareToggleProc.running = true;
+        return true;
+    }
+
+    function setEyecareTemperature(temp) {
+        eyecareTempProc.command = [Paths.xdgConfigHome + "/niri/scripts/toggle-eyecare.sh", "set-temp", String(temp)];
+        eyecareTempProc.running = true;
+        return true;
+    }
+
+    function checkEyecareSync() {
+        if (!effectsCheckProc.running)
+            effectsCheckProc.running = true;
+    }
+
+    Process {
+        id: eyecareToggleProc
+        onExited: root.checkEyecareSync()
+    }
+
+    Process {
+        id: eyecareTempProc
+    }
+
+    Process {
+        id: effectsCheckProc
+        command: ["readlink", Paths.xdgConfigHome + "/niri/effects.kdl"]
+        property string linkTarget: ""
+        onRunningChanged: {
+            if (running)
+                effectsCheckProc.linkTarget = "";
+        }
+        onExited: exitCode => {
+            if (exitCode !== 0 || effectsCheckProc.linkTarget === "")
+                return;
+            root.eyecareActive = effectsCheckProc.linkTarget.indexOf("effects_eyecare.kdl") >= 0;
+        }
+        stdout: StdioCollector {
+            onStreamFinished: effectsCheckProc.linkTarget = (this.text || "").trim()
+        }
+    }
 
     // Sockets
     Socket {
@@ -172,8 +270,6 @@ Singleton {
         root._reconnectAttempt++;
     }
 
-    // Recovery entry for the shell control plane: resets the backoff and
-    // cycles any dead socket. Idempotent when both sockets are healthy.
     readonly property bool reconnecting: reconnectTimer.running
 
     function reconnect() {
@@ -187,7 +283,6 @@ Singleton {
         return true;
     }
 
-    // Process: Fetch outputs
     Process {
         id: fetchOutputsProcess
         command: ["niri", "msg", "-j", "outputs"]
@@ -271,7 +366,7 @@ Singleton {
                     const data = JSON.parse(this.text);
                     root.applyKeyboardLayouts(data);
                 } catch (e) {
-                    // The event stream still carries later changes.
+                    // Event stream still carries later changes.
                 }
             }
         }
@@ -312,7 +407,6 @@ Singleton {
         nextOutputs.count = Object.keys(outputsData || {}).length;
         root.outputs = nextOutputs;
 
-        // Current output fallback: the focused workspace's output if known
         const outputNames = Object.keys(outputsData || {});
         let nextCurrentOutput = "";
         for (const ws of Object.values(root.workspacesMap || {})) {
@@ -329,63 +423,22 @@ Singleton {
         }
 
         if (windows.length > 0) {
-            windows = sortWindowsByLayout(windows);
+            windows = CompositorModel.sortWindowsByLayout(windows, root.workspacesMap, root.outputs);
         }
         root.outputsChanged();
     }
 
     function outputSnapshot() {
-        const result = [];
-        if (!root.outputs)
-            return result;
-        for (const name in root.outputs) {
-            if (name === "count")
-                continue;
-            const out = root.outputs[name];
-            if (!out || typeof out !== "object")
-                continue;
-            const logical = out.logical || {};
-            const modes = out.modes || [];
-            const curModeIdx = out.current_mode;
-            let curModeStr = "";
-            if (curModeIdx !== undefined && curModeIdx !== null && modes[curModeIdx]) {
-                const m = modes[curModeIdx];
-                curModeStr = m.width + "x" + m.height + "@" + (Number(m.refresh_rate || 0) / 1000).toFixed(3);
-            }
-            result.push({
-                name: name,
-                make: out.make || "Unknown",
-                model: out.model || "Unknown",
-                serial: out.serial || "Unknown",
-                logicalX: logical.x !== undefined ? logical.x : 0,
-                logicalY: logical.y !== undefined ? logical.y : 0,
-                logicalWidth: logical.width !== undefined ? logical.width : 0,
-                logicalHeight: logical.height !== undefined ? logical.height : 0,
-                scale: logical.scale !== undefined ? logical.scale : 1.0,
-                transform: logical.transform || "normal",
-                currentMode: curModeStr,
-                modes: modes.map(m => ({
-                            width: m.width,
-                            height: m.height,
-                            refreshMilliHz: m.refresh_rate,
-                            preferred: !!m.is_preferred
-                        })),
-                enabled: !!out.logical,
-                vrrSupported: !!out.vrr_supported,
-                vrrEnabled: !!out.vrr_enabled
-            });
-        }
-        return result;
+        return CompositorModel.outputSnapshot(root.outputs);
     }
 
-    // Windows update batching
     Timer {
         id: windowsUpdateTimer
         interval: 50
         repeat: false
         onTriggered: {
             if (root._windowsDirty) {
-                const nextWindows = root.sortWindowsByLayout(root._pendingWindows);
+                const nextWindows = CompositorModel.sortWindowsByLayout(root._pendingWindows, root.workspacesMap, root.outputs);
                 root.windows = nextWindows;
                 const nextActive = nextWindows.find(w => w.isFocused || w.is_focused) || null;
                 if (root.activeWindow !== nextActive) {
@@ -397,115 +450,21 @@ Singleton {
         }
     }
 
+    function _lookupApp(appId, title) {
+        const app = ApplicationService ? ApplicationService.findById(appId) : null;
+        const iconPath = app && app.icon ? ApplicationService.iconSource(app.icon) : (ApplicationService ? ApplicationService.iconSource(appId) : "");
+        const appName = app ? (app.name || app.id) : (appId || title || "");
+        return { appName: appName, iconPath: iconPath };
+    }
+
     function scheduleWindowsUpdate(newWindowsList) {
-        const enriched = (newWindowsList || []).map(w => root._enrichWindow(w));
-        const normalized = root._normalizeWindowFocus(enriched);
+        const enriched = (newWindowsList || []).map(w => CompositorModel.enrichWindow(w, root._lookupApp));
+        const normalized = CompositorModel.normalizeWindowFocus(enriched, root._latestFocusedWindowId);
         root._pendingWindows = normalized;
         root._windowsDirty = true;
         if (!windowsUpdateTimer.running) {
             windowsUpdateTimer.restart();
         }
-    }
-
-    function _enrichWindow(rawWindow) {
-        if (!rawWindow)
-            return null;
-        const appId = rawWindow.app_id || rawWindow.appId || "";
-        const app = ApplicationService ? ApplicationService.findById(appId) : null;
-        const icon = app && app.icon ? ApplicationService.iconSource(app.icon) : (ApplicationService ? ApplicationService.iconSource(appId) : "");
-        const appName = app ? (app.name || app.id) : (appId || rawWindow.title || "");
-        const pos = rawWindow.layout?.pos_in_scrolling_layout;
-        const col = (Array.isArray(pos) && pos.length >= 1) ? pos[0] : 999999;
-        const row = (Array.isArray(pos) && pos.length >= 2) ? pos[1] : 999999;
-
-        return {
-            id: rawWindow.id,
-            title: rawWindow.title || "",
-            appId: appId,
-            app_id: appId,
-            appName: appName,
-            iconPath: icon,
-            workspaceId: rawWindow.workspace_id,
-            workspace_id: rawWindow.workspace_id,
-            isFocused: !!rawWindow.is_focused,
-            is_focused: !!rawWindow.is_focused,
-            isFullscreen: !!rawWindow.is_fullscreen,
-            is_fullscreen: !!rawWindow.is_fullscreen,
-            isFloating: !!rawWindow.is_floating,
-            is_floating: !!rawWindow.is_floating,
-            isMinimized: !!rawWindow.is_minimized,
-            is_minimized: !!rawWindow.is_minimized,
-            layout: rawWindow.layout || {},
-            layoutColumn: col,
-            layoutRow: row,
-            hasLayoutPosition: Array.isArray(pos) && pos.length >= 2
-        };
-    }
-
-    function _normalizeWindowFocus(windowList) {
-        if (!Array.isArray(windowList) || root._latestFocusedWindowId === undefined)
-            return windowList;
-
-        let changed = false;
-        const normalized = windowList.map(window => {
-            const shouldBeFocused = root._latestFocusedWindowId !== null && window.id === root._latestFocusedWindowId;
-            if (window.isFocused === shouldBeFocused)
-                return window;
-            changed = true;
-            const copy = Object.assign({}, window);
-            copy.isFocused = shouldBeFocused;
-            copy.is_focused = shouldBeFocused;
-            return copy;
-        });
-        return changed ? normalized : windowList;
-    }
-
-    function sortWindowsByLayout(windowList) {
-        const enriched = (windowList || []).map(w => {
-            const ws = root.workspacesMap[w.workspace_id];
-            if (!ws) {
-                return {
-                    window: w,
-                    outputX: 999999,
-                    outputY: 999999,
-                    wsIdx: 999999,
-                    col: 999999,
-                    row: 999999
-                };
-            }
-
-            const outputInfo = root.outputs[ws.output];
-            const outputX = (outputInfo && outputInfo.logical) ? outputInfo.logical.x : 999999;
-            const outputY = (outputInfo && outputInfo.logical) ? outputInfo.logical.y : 999999;
-            const pos = w.layout?.pos_in_scrolling_layout;
-            const col = (pos && pos.length >= 2) ? pos[0] : 999999;
-            const row = (pos && pos.length >= 2) ? pos[1] : 999999;
-
-            return {
-                window: w,
-                outputX: outputX,
-                outputY: outputY,
-                wsIdx: ws.idx !== undefined ? ws.idx : 999999,
-                col: col,
-                row: row
-            };
-        });
-
-        enriched.sort((a, b) => {
-            if (a.outputX !== b.outputX)
-                return a.outputX - b.outputX;
-            if (a.outputY !== b.outputY)
-                return a.outputY - b.outputY;
-            if (a.wsIdx !== b.wsIdx)
-                return a.wsIdx - b.wsIdx;
-            if (a.col !== b.col)
-                return a.col - b.col;
-            if (a.row !== b.row)
-                return a.row - b.row;
-            return Number(a.window.id) - Number(b.window.id);
-        });
-
-        return enriched.map(e => e.window);
     }
 
     // Event Stream dispatch
@@ -766,11 +725,6 @@ Singleton {
         root.configError = (failed && data && data.error) ? data.error : "";
     }
 
-    // --- Process-backed actions (argv truth lives here, nowhere else) ---
-
-    // Managed monitor power with exit-code callback. A null callback means
-    // fire-and-forget: the request must outlive the host (idle teardown), so
-    // it is detached instead of riding a host-owned process.
     property var _monitorsPowerCallback: null
 
     function setMonitorsPower(off, callback) {
@@ -791,8 +745,6 @@ Singleton {
         return true;
     }
 
-    // End the compositor session. Detached on purpose: the shell may be on
-    // its way out when this fires (logout), and the request must survive it.
     function quitSession() {
         try {
             Quickshell.execDetached(["niri", "msg", "action", "quit", "--skip-confirmation"]);
@@ -814,13 +766,9 @@ Singleton {
         }
     }
 
-    // Version probe: runs once when a niri session is present. Consumers
-    // interpret the version (blur needs >= 26.4); the driver only reports it.
     Process {
         id: versionProcess
         command: ["niri", "--version"]
-        // Armed one event-loop turn after assembly so the probe does not compete
-        // with the first-frame path; consumers gate on compositorVersionReady.
         property bool armed: false
         running: root.isNiri && armed
         onRunningChanged: {
@@ -870,8 +818,6 @@ Singleton {
         }
     }
 
-    // Actions (live surface only; workspace navigation verbs belong to the
-    // compositor's own binds, not to the shell)
     function toggleOverview() {
         return send({
             "Action": {
@@ -892,10 +838,6 @@ Singleton {
         });
     }
 
-    // Fixed-slot workspaces: clicking a slot with no real workspace yet must
-    // land on the bar's own output. Niri resolves an `Index` reference
-    // against the focused output, so the monitor is focused first; both
-    // writes queue on the same socket and are applied in order.
     function focusWorkspaceOnOutput(outputName, index) {
         send({
             "Action": {
@@ -979,34 +921,13 @@ Singleton {
     }
 
     function minimizeWindow(windowId) {
-        if (!root.supportsMinimize)
-            return false;
-        return send({
-            "Action": {
-                "MinimizeWindow": {
-                    "id": Number(windowId)
-                }
-            }
-        });
+        return false;
     }
 
     function restoreWindow(windowId, output) {
-        if (!root.supportsMinimize)
-            return false;
-        const payload = {
-            "id": Number(windowId)
-        };
-        if (output)
-            payload.output = String(output);
-        return send({
-            "Action": {
-                "RestoreWindow": payload
-            }
-        });
+        return false;
     }
 
-    // Capability stubs (upstream niri has no IPC surface for these; the
-    // parallax/animation consumers degrade on these constants)
     function setFloatingParallaxOffsets(offsets) {
         return false;
     }
@@ -1015,56 +936,31 @@ Singleton {
         return false;
     }
 
-    // Query methods
     function windowById(id) {
-        const numId = Number(id);
         const list = root._windowsDirty ? root._pendingWindows : root.windows;
-        return list.find(w => Number(w.id) === numId) || null;
+        return CompositorModel.windowById(list, id);
     }
 
     function workspacesForOutput(outputName) {
-        const all = Object.values(root.workspacesMap || {}).sort((a, b) => a.idx - b.idx);
-        if (!outputName)
-            return all;
-        return all.filter(w => w.output === outputName);
+        return CompositorModel.workspacesForOutput(root.workspacesMap, outputName);
     }
 
     function activeWorkspaceForOutput(outputName) {
-        return Object.values(root.workspacesMap || {}).find(w => w.output === outputName && (w.isActive || w.is_active)) || null;
+        return CompositorModel.activeWorkspaceForOutput(root.workspacesMap, outputName);
     }
 
     function windowsForWorkspace(wsId) {
-        const numId = Number(wsId);
-        return root.windows.filter(w => Number(w.workspaceId || w.workspace_id) === numId);
+        return CompositorModel.windowsForWorkspace(root.windows, wsId);
     }
 
-    // D4d hideOnFullscreen (bar-config.md): a non-minimized fullscreen
-    // toplevel sits somewhere on the given output. Niri fullscreen windows
-    // cover their whole output, so any workspace of that output counts.
     function fullscreenToplevelOnScreen(outputName) {
-        const name = String(outputName || "");
-        if (!name || !Array.isArray(root.windows))
-            return false;
-        const ids = {};
-        for (const ws of Object.values(root.workspacesMap || {})) {
-            if (ws.output === name)
-                ids[Number(ws.id)] = true;
-        }
-        return root.windows.some(w => w.isFullscreen && !w.isMinimized && ids[Number(w.workspaceId || w.workspace_id)]);
+        return CompositorModel.fullscreenToplevelOnScreen(root.windows, root.workspacesMap, outputName);
     }
 
     function searchWindows(query) {
-        if (!root.windows || root.windows.length === 0)
-            return [];
-        if (!query || String(query).trim() === "")
-            return root.windows.slice();
-        const q = String(query).toLowerCase().trim();
-        return root.windows.filter(w => {
-            return (w.title && w.title.toLowerCase().includes(q)) || (w.appName && w.appName.toLowerCase().includes(q)) || (w.appId && w.appId.toLowerCase().includes(q));
-        });
+        return CompositorModel.searchWindows(root.windows, query);
     }
 
-    // Explicit Teardown (Lifecycle contract)
     Component.onCompleted: {
         ShellStartupService.registerQmlResource("NiriDriver", "timer", reconnectTimer);
         ShellStartupService.registerQmlResource("NiriDriver", "timer", fetchOutputsDebounce);
@@ -1074,36 +970,24 @@ Singleton {
         ShellStartupService.registerQmlResource("NiriDriver", "process", monitorsPowerProcess);
         ShellStartupService.registerQmlResource("NiriDriver", "process", versionProcess);
         ShellStartupService.registerQmlResource("NiriDriver", "timer", versionWatchdog);
+        CompositorDriver.attachDriver(root);
+        root.checkEyecareSync();
         Qt.callLater(() => {
             versionProcess.armed = true;
         });
     }
+
     Component.onDestruction: {
+        CompositorDriver.detachDriver(root);
         ShellStartupService.unregisterQmlResources("NiriDriver", [
-            {
-                "object": reconnectTimer
-            },
-            {
-                "object": fetchOutputsDebounce
-            },
-            {
-                "object": fetchOutputsWatchdog
-            },
-            {
-                "object": windowsUpdateTimer
-            },
-            {
-                "object": fetchOutputsProcess
-            },
-            {
-                "object": monitorsPowerProcess
-            },
-            {
-                "object": versionProcess
-            },
-            {
-                "object": versionWatchdog
-            }
+            { "object": reconnectTimer },
+            { "object": fetchOutputsDebounce },
+            { "object": fetchOutputsWatchdog },
+            { "object": windowsUpdateTimer },
+            { "object": fetchOutputsProcess },
+            { "object": monitorsPowerProcess },
+            { "object": versionProcess },
+            { "object": versionWatchdog }
         ]);
         windowsUpdateTimer.stop();
         fetchOutputsDebounce.stop();
@@ -1112,14 +996,17 @@ Singleton {
         versionWatchdog.stop();
         eventStreamSocket.connected = false;
         requestSocket.connected = false;
-        if (fetchOutputsProcess.running) {
+        if (fetchOutputsProcess.running)
             fetchOutputsProcess.running = false;
-        }
-        if (monitorsPowerProcess.running) {
+        if (monitorsPowerProcess.running)
             monitorsPowerProcess.running = false;
-        }
-        if (versionProcess.running) {
+        if (versionProcess.running)
             versionProcess.running = false;
-        }
+        if (effectsCheckProc.running)
+            effectsCheckProc.running = false;
+        if (eyecareToggleProc.running)
+            eyecareToggleProc.running = false;
+        if (eyecareTempProc.running)
+            eyecareTempProc.running = false;
     }
 }

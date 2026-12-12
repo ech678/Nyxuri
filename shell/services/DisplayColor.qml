@@ -54,11 +54,17 @@ Singleton {
         ConfigService.updateSection("display", preferences);
 
         if (key === "nightEnabled" && oldNightEnabled !== value) {
-            eyecareToggleProc.command = [Paths.xdgConfigHome + "/niri/scripts/toggle-eyecare.sh", value ? "on" : "off"];
-            eyecareToggleProc.running = true;
+            if (CompositorDriver.eyecareManagedByDriver) {
+                CompositorDriver.setEyecareEnabled(value);
+            } else {
+                root._syncFallbackGamma();
+            }
         } else if (key === "nightTemperature") {
-            eyecareTempProc.command = [Paths.xdgConfigHome + "/niri/scripts/toggle-eyecare.sh", "set-temp", String(value)];
-            eyecareTempProc.running = true;
+            if (CompositorDriver.eyecareManagedByDriver) {
+                CompositorDriver.setEyecareTemperature(value);
+            } else if (preferences.nightEnabled) {
+                root._syncFallbackGamma();
+            }
         }
 
         if (key === "useIP") {
@@ -139,8 +145,23 @@ Singleton {
         if (target === root._appliedScheduledTemperature)
             return;
         root._appliedScheduledTemperature = target;
-        eyecareTempProc.command = [Paths.xdgConfigHome + "/niri/scripts/toggle-eyecare.sh", "set-temp", String(target)];
-        eyecareTempProc.running = true;
+        if (CompositorDriver.eyecareManagedByDriver) {
+            CompositorDriver.setEyecareTemperature(target);
+        } else {
+            root._syncFallbackGamma(target);
+        }
+    }
+
+    function _syncFallbackGamma(tempOverride) {
+        if (CompositorDriver.eyecareManagedByDriver)
+            return;
+        if (wlsunsetProc.running)
+            wlsunsetProc.running = false;
+        if (!preferences.nightEnabled)
+            return;
+        const temp = Math.round(tempOverride !== undefined ? tempOverride : (preferences.mode === "fixed" ? preferences.nightTemperature : schedule.temperature));
+        wlsunsetProc.command = ["wlsunset", "-T", "6500", "-t", String(Math.max(1000, Math.min(10000, temp))), "-d", "0.3", "-S", "00:00", "-s", "00:00"];
+        wlsunsetProc.running = true;
     }
 
     function setConsumer(owner, active) {
@@ -156,31 +177,8 @@ Singleton {
     }
 
     function checkSystemEyecareSync() {
-        if (!effectsCheckProc.running)
-            effectsCheckProc.running = true;
-    }
-
-    Process {
-        id: eyecareToggleProc
-        onExited: root.checkSystemEyecareSync()
-    }
-
-    Process {
-        id: eyecareTempProc
-    }
-
-    Process {
-        id: effectsCheckProc
-        command: ["readlink", Paths.xdgConfigHome + "/niri/effects.kdl"]
-        property string linkTarget: ""
-        onRunningChanged: {
-            if (running)
-                effectsCheckProc.linkTarget = "";
-        }
-        onExited: exitCode => {
-            if (exitCode !== 0 || effectsCheckProc.linkTarget === "")
-                return;
-            const isOn = effectsCheckProc.linkTarget.indexOf("effects_eyecare.kdl") >= 0;
+        if (CompositorDriver.eyecareManagedByDriver) {
+            const isOn = CompositorDriver.eyecareActive;
             if (root.ready && root.preferences.nightEnabled !== isOn) {
                 root.preferences = Schedule.normalize(Object.assign({}, root.preferences, {
                     nightEnabled: isOn
@@ -188,8 +186,19 @@ Singleton {
                 root.evaluate();
             }
         }
-        stdout: StdioCollector {
-            onStreamFinished: effectsCheckProc.linkTarget = (this.text || "").trim()
+    }
+
+    Process {
+        id: wlsunsetProc
+    }
+
+    Connections {
+        target: CompositorDriver
+        function onEyecareActiveChanged() {
+            root.checkSystemEyecareSync();
+        }
+        function onEyecareManagedByDriverChanged() {
+            root.checkSystemEyecareSync();
         }
     }
 
@@ -256,11 +265,7 @@ Singleton {
     Component.onDestruction: {
         deadline.stop();
         eyecarePollTimer.stop();
-        if (effectsCheckProc)
-            effectsCheckProc.running = false;
-        if (eyecareToggleProc)
-            eyecareToggleProc.running = false;
-        if (eyecareTempProc)
-            eyecareTempProc.running = false;
+        if (wlsunsetProc)
+            wlsunsetProc.running = false;
     }
 }

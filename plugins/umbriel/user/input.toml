@@ -1,0 +1,25 @@
+# Fork & Trim from JellyCat/JellyDotFiles (user/input.toml)
+
+# Keep compositor hot corners off so Nyxuri Shell owns corner triggers.
+[hot_corners.top_left]
+enabled = false
+
+[input]
+middle_click_paste = false
+
+[input.touchpad]
+enabled = true
+disable_while_typing = true
+tap = true
+natural_scroll = true
+
+[input.focus]
+follows_mouse = "always"
+
+[input.cursor]
+theme = "Adwaita"
+size = 24
+hardware_cursor = true
+follows_focus = true
+hide_when_typing = true
+hide_timeout_ms = 0

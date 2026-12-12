@@ -1,0 +1,25 @@
+# Fork & Trim from JellyCat/JellyDotFiles (user/appearance.toml)
+
+[appearance]
+prefer_no_csd = true
+corner_radius = 20
+outer_border_width = 1
+border_width = 1
+drag_opacity = 1.0
+
+[appearance.blur]
+enabled = true
+optimized = true
+radius = 2
+noise = 0.02
+brightness = 1.0
+contrast = 0.95
+saturation = 1.8
+
+[appearance.shadow]
+softness = 12
+offset_x = 0
+offset_y = 3
+
+[appearance.tab_bar]
+style = "titles"
