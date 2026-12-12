@@ -35,6 +35,7 @@ post_hook = "bash \"$TEMPLATE_DIR/starship-apply.sh\""
 [templates.gtk3]
 input_path = "~/.config/nyxuri/templates/gtk-3.0.css"
 output_path = "~/.config/gtk-3.0/gtk.css"
+post_hook = "bash -c 't=$(gsettings get org.gnome.desktop.interface gtk-theme | tr -d \"\\x27\"); gsettings set org.gnome.desktop.interface gtk-theme \"\"; gsettings set org.gnome.desktop.interface gtk-theme \"$t\"' >/dev/null 2>&1 || true"
 
 [templates.gtk4]
 input_path = "~/.config/nyxuri/templates/gtk-4.0.css"
@@ -51,6 +52,7 @@ output_path = "~/.config/umbriel/colors.toml"
 [templates.palette_toml]
 input_path = "~/.config/nyxuri/templates/palette.toml"
 output_path = "~/.cache/nyxuri/palette.toml"
+post_hook = "bash -c '[ -f $HOME/.config/nyxuri/templates/sync-chrome-m3.py ] && python3 $HOME/.config/nyxuri/templates/sync-chrome-m3.py || true; [ -f $HOME/.config/nyxuri/templates/sync-apps-m3.py ] && python3 $HOME/.config/nyxuri/templates/sync-apps-m3.py || true'"
 
 # Fcitx5 NyxMellow 动态皮肤（mellow 形状 + Material You 自动取色）
 [templates.fcitx5_theme]

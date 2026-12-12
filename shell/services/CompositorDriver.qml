@@ -72,6 +72,11 @@ Singleton {
                     root._driver.workspacesChanged.disconnect(root.workspacesChanged);
                 } catch (e) {}
             }
+            if (typeof root._driver.outputsChanged === "object") {
+                try {
+                    root._driver.outputsChanged.disconnect(root.outputsChanged);
+                } catch (e) {}
+            }
         }
         root._driver = driver;
         if (driver.keyboardLayoutsChanged) {
@@ -82,6 +87,11 @@ Singleton {
         if (driver.workspacesChanged) {
             try {
                 driver.workspacesChanged.connect(root.workspacesChanged);
+            } catch (e) {}
+        }
+        if (driver.outputsChanged) {
+            try {
+                driver.outputsChanged.connect(root.outputsChanged);
             } catch (e) {}
         }
         root.driverChanged();
@@ -98,6 +108,11 @@ Singleton {
         if (driver.workspacesChanged) {
             try {
                 driver.workspacesChanged.disconnect(root.workspacesChanged);
+            } catch (e) {}
+        }
+        if (driver.outputsChanged) {
+            try {
+                driver.outputsChanged.disconnect(root.outputsChanged);
             } catch (e) {}
         }
         root._driver = null;

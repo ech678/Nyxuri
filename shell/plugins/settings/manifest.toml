@@ -72,6 +72,17 @@ order = 91
 aliases = ["general.bluetooth-pairing"]
 
 [[settings]]
+id = "display"
+source = "DisplayPage.qml"
+title = "Display"
+description = "Resolution, refresh rate, layout, and monitors"
+context = "ControlCenterWindow"
+icon = "monitor"
+group = "system"
+order = 115
+aliases = ["monitors", "outputs", "screen"]
+
+[[settings]]
 id = "language-region"
 source = "LanguageAndRegionPage.qml"
 title = "Language & region"

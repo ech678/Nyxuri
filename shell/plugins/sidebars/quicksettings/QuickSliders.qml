@@ -41,6 +41,7 @@ Rectangle {
             detail: root.screen ? root.screen.name : ""
             locked: WidgetState.brightnessLocked
             onLockToggled: WidgetState.brightnessLocked = !WidgetState.brightnessLocked
+            onMenuRequested: WidgetState.quickSettingsView = "display"
         }
 
         Item {
@@ -125,6 +126,15 @@ Rectangle {
                         if ((DisplayColor.dimming * 100) !== 100)
                             DisplayColor.setDimming(1);
                         brightnessSlider.value = 1.0;
+                    }
+                    onWheel: event => {
+                        if (event.angleDelta.y === 0)
+                            return;
+                        const step = event.angleDelta.y > 0 ? 0.05 : -0.05;
+                        const next = Math.max(0, Math.min(1.0, root.brightnessValue + step));
+                        BrightnessService.setBrightnessForScreen(root.screen, next, true);
+                        brightnessSlider.value = root.gammaCutoff + next * (1 - root.gammaCutoff);
+                        event.accepted = true;
                     }
                 }
             }
@@ -238,6 +248,15 @@ Rectangle {
                         VolumeService.setSinkVolume(1.0);
                         soundSlider.value = 1.0;
                     }
+                    onWheel: event => {
+                        if (event.angleDelta.y === 0)
+                            return;
+                        const step = event.angleDelta.y > 0 ? 0.05 : -0.05;
+                        const next = Math.max(0, Math.min(1.5, soundSlider.value + step));
+                        soundSlider.value = next;
+                        VolumeService.setSinkVolume(next);
+                        event.accepted = true;
+                    }
                 }
             }
 
@@ -337,6 +356,15 @@ Rectangle {
                     onClicked: {
                         VolumeService.setSourceVolume(1.0);
                         micSlider.value = 1.0;
+                    }
+                    onWheel: event => {
+                        if (event.angleDelta.y === 0)
+                            return;
+                        const step = event.angleDelta.y > 0 ? 0.05 : -0.05;
+                        const next = Math.max(0, Math.min(1.5, micSlider.value + step));
+                        micSlider.value = next;
+                        VolumeService.setSourceVolume(next);
+                        event.accepted = true;
                     }
                 }
             }

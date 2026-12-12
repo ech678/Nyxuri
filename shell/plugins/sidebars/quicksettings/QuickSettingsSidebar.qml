@@ -49,6 +49,7 @@ Item {
         case "audio":
         case "microphone":
         case "night":
+        case "display":
             return WidgetState.quickSettingsView;
         default:
             return "";
@@ -297,9 +298,15 @@ Item {
                     return subMicrophoneComponent;
                 case "night":
                     return subNightComponent;
+                case "display":
+                    return subDisplayComponent;
                 default:
                     return null;
                 }
+            }
+            onLoaded: {
+                if (item && item.foreground !== undefined)
+                    item.foreground = Qt.binding(function() { return root.contentOperational; });
             }
         }
     }
@@ -337,6 +344,13 @@ Item {
     Component {
         id: subAudioComponent
         AudioContent {
+            outerPadding: NexusStyle.padding.large
+        }
+    }
+
+    Component {
+        id: subDisplayComponent
+        DisplayContent {
             outerPadding: NexusStyle.padding.large
         }
     }

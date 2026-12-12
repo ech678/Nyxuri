@@ -63,7 +63,7 @@ FloatingWindow {
     }
 
     visible: false
-    parentWindow: root.parentModal
+    // parentWindow: root.parentModal
     // Stable compositor rule identity; visible headings remain localized.
     title: "nyxuri-control-center-network"
     implicitWidth: 620

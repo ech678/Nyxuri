@@ -67,7 +67,7 @@ FloatingWindow {
     signal rejected
 
     visible: false
-    parentWindow: root.parentModal
+    // parentWindow is unsupported on this Quickshell FloatingWindow version
     title: "nyxuri-file-picker"
     implicitWidth: 920
     implicitHeight: 600

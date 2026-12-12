@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import qs.commons
 import qs.services
 import qs.ui
@@ -827,6 +828,114 @@ NexusPageBase {
             searchable: false
             inputRegionService: PopupInputRegionService
             onSelected: value => PersonalizationConfig.setFontUiWeight(value)
+        }
+
+        // Browser theme sync (Chrome M3 & Firefox)
+        PreferenceHeader {
+            text: "浏览器主题同步"
+        }
+
+        ConnectedRect {
+            id: browserSyncCard
+            first: true
+            last: true
+            Layout.fillWidth: true
+            implicitHeight: browserSyncCol.implicitHeight + NexusStyle.padding.medium * 2
+
+            property string syncStatusText: ""
+            property bool policyAuthorized: false
+
+            function checkPolicyStatus() {
+                chromePolicyCheck.running = true;
+            }
+
+            Component.onCompleted: checkPolicyStatus()
+
+            Process {
+                id: chromePolicyCheck
+                command: ["bash", "-c", "test -w /etc/opt/chrome/policies/managed/nyxuri-theme.json || test -w /etc/opt/edge/policies/managed/nyxuri-theme.json || test -w /etc/brave/policies/managed/nyxuri-theme.json || test -w /etc/chromium/policies/managed/nyxuri-theme.json"]
+                onExited: (exitCode) => {
+                    browserSyncCard.policyAuthorized = (exitCode === 0);
+                }
+            }
+
+            Process {
+                id: chromeSyncProcess
+                command: ["python3", Quickshell.env("HOME") + "/.config/nyxuri/templates/sync-chrome-m3.py"]
+                onExited: (exitCode) => {
+                    browserSyncCard.checkPolicyStatus();
+                    browserSyncCard.syncStatusText = exitCode === 0
+                        ? "已同步 Chrome M3 扩展配色（在 chrome://extensions 或重启 Chrome 后生效）"
+                        : "同步 Chrome M3 扩展失败";
+                }
+            }
+
+            Process {
+                id: chromePolicyProcess
+                onExited: (exitCode) => {
+                    browserSyncCard.checkPolicyStatus();
+                    if (exitCode === 0) {
+                        chromeSyncProcess.running = true;
+                        browserSyncCard.syncStatusText = "已开启全量动态策略，请将浏览器主题设为「默认」并重启一次";
+                    } else {
+                        browserSyncCard.syncStatusText = "授权已取消或失败";
+                    }
+                }
+            }
+
+            ColumnLayout {
+                id: browserSyncCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: NexusStyle.padding.largeIncreased
+                anchors.rightMargin: NexusStyle.padding.largeIncreased
+                spacing: NexusStyle.padding.small
+
+                SettingsRow {
+                    Layout.fillWidth: true
+                    iconName: "public"
+                    title: "Chromium 系浏览器同步 (Chrome / Edge / Brave)"
+                    supportingText: (browserSyncCard.policyAuthorized ? "全量取色状态：已授权" : "全量取色状态：未授权") + " · 扩展目录 ~/.local/share/nyxuri/chrome-m3-theme"
+                    trailing: RowLayout {
+                        spacing: 8
+                        ActionButton {
+                            text: "立即同步"
+                            filled: true
+                            onClicked: chromeSyncProcess.running = true
+                        }
+                        ActionButton {
+                            text: browserSyncCard.policyAuthorized ? "已授权" : "授权全量取色"
+                            onClicked: {
+                                const user = Quickshell.env("USER") || "starwhite";
+                                const dirs = "/etc/opt/chrome/policies/managed /etc/opt/edge/policies/managed /etc/brave/policies/managed /etc/chromium/policies/managed";
+                                const cmd = "for d in " + dirs + "; do mkdir -p \"$d\" && echo '{\"BrowserThemeColor\": \"#ffb778\"}' > \"$d/nyxuri-theme.json\" && chown " + user + ":" + user + " \"$d/nyxuri-theme.json\"; done";
+                                chromePolicyProcess.command = ["pkexec", "bash", "-c", cmd];
+                                chromePolicyProcess.running = true;
+                            }
+                        }
+                    }
+                }
+
+                SettingsRow {
+                    Layout.fillWidth: true
+                    iconName: "local_fire_department"
+                    title: "Firefox Material You 同步 (browser_m3)"
+                    supportingText: "同步 userChrome.css / userContent.css 到 Firefox 配置"
+                    trailing: StyledSwitch {
+                        checked: PersonalizationConfig.isMatugenTemplateEnabled("browser_m3")
+                        onToggled: ThemeService.setMatugenTemplateEnabled("browser_m3", checked)
+                    }
+                }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: browserSyncCard.syncStatusText.length > 0
+                    tone: "info"
+                    message: browserSyncCard.syncStatusText
+                }
+            }
+
         }
 
         // Matugen template generation
