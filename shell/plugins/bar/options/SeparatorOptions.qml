@@ -27,31 +27,35 @@ ColumnLayout {
         }
     ]
 
-    spacing: 0
+    spacing: NexusStyle.padding.large
 
     PreferenceHeader {
         first: true
         text: I18n.tr("Divider")
     }
 
-    PreferenceSelect {
-        first: true
-        label: I18n.tr("Divider style")
-        model: root.styles
-        currentValue: root.page.value("style")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("style", String(value) === "rect" ? undefined : String(value))
-    }
+    PreferenceGroup {
+        PreferenceSelect {
+            label: I18n.tr("Divider style")
+            model: root.styles
+            currentValue: root.page.value("style")
+            inputRegionService: PopupInputRegionService
+            modified: root.page.isModified("style")
+            onSelected: value => root.page.set("style", String(value))
+            onResetRequested: root.page.reset("style")
+        }
 
-    PreferenceSlider {
-        last: true
-        visible: root.page.value("style") === "space"
-        label: I18n.tr("Space width")
-        value: root.page.value("spacing")
-        valueLabel: Math.round(root.page.value("spacing")) + " px"
-        from: 4
-        to: 400
-        stepSize: 2
-        onMoved: value => root.page.set("spacing", Math.round(value / 2) * 2 === 4 ? undefined : Math.round(value / 2) * 2)
+        PreferenceSlider {
+            visible: root.page.value("style") === "space"
+            label: I18n.tr("Space width")
+            value: root.page.value("spacing")
+            valueLabel: Math.round(root.page.value("spacing")) + " px"
+            from: 4
+            to: 400
+            stepSize: 2
+            modified: root.page.isModified("spacing")
+            onMoved: value => root.page.set("spacing", Math.round(value / 2) * 2)
+            onResetRequested: root.page.reset("spacing")
+        }
     }
 }

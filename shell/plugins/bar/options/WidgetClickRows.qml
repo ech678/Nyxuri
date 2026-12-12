@@ -6,11 +6,9 @@ import qs.ui
 import qs.commons.i18n
 
 // Shared click-action section for per-widget options pages (D4b). The
-// page facade (BarWidgetPage) supplies value()/set() and the preset
-// vocabulary — pages stay storage-blind (dux `page.*` precedent). The
-// command field stores an argv array split on whitespace; quoting is not
-// supported (the gateway runs argument arrays, never shell strings).
-ColumnLayout {
+// page facade (BarWidgetPage) supplies value()/set()/isModified()/reset()
+// and the preset vocabulary — pages stay storage-blind.
+PreferenceGroup {
     id: root
 
     required property var page
@@ -20,49 +18,50 @@ ColumnLayout {
 
     readonly property bool commandVisible: root.page.value("clickAction") === "command" || root.page.value("middleClickAction") === "command" || root.page.value("rightClickAction") === "command"
     readonly property var actions: root.includeDefault ? root.page.clickActionOptions : root.page.clickActionOptions.filter(option => option.value !== "default")
-
-    spacing: 0
-
-    function setAction(key, value) {
-        root.page.set(key, value === (root.includeDefault ? "default" : "none") ? undefined : value);
-    }
+    readonly property string fallbackAction: root.includeDefault ? "default" : "none"
 
     PreferenceSelect {
         label: I18n.tr("Left click")
         model: root.actions
-        currentValue: root.page.value("clickAction") ?? "none"
+        currentValue: root.page.value("clickAction") ?? root.fallbackAction
         inputRegionService: PopupInputRegionService
-        onSelected: value => root.setAction("clickAction", String(value))
+        modified: root.page.isModified("clickAction")
+        onSelected: value => root.page.set("clickAction", String(value))
+        onResetRequested: root.page.reset("clickAction")
     }
 
     PreferenceSelect {
         label: I18n.tr("Middle click")
         model: root.actions
-        currentValue: root.page.value("middleClickAction") ?? "none"
+        currentValue: root.page.value("middleClickAction") ?? root.fallbackAction
         inputRegionService: PopupInputRegionService
-        onSelected: value => root.setAction("middleClickAction", String(value))
+        modified: root.page.isModified("middleClickAction")
+        onSelected: value => root.page.set("middleClickAction", String(value))
+        onResetRequested: root.page.reset("middleClickAction")
     }
 
     PreferenceSelect {
-        last: !root.commandVisible
         label: I18n.tr("Right click")
         model: root.actions
-        currentValue: root.page.value("rightClickAction") ?? "none"
+        currentValue: root.page.value("rightClickAction") ?? root.fallbackAction
         inputRegionService: PopupInputRegionService
-        onSelected: value => root.setAction("rightClickAction", String(value))
+        modified: root.page.isModified("rightClickAction")
+        onSelected: value => root.page.set("rightClickAction", String(value))
+        onResetRequested: root.page.reset("rightClickAction")
     }
 
     PreferenceInput {
-        last: true
         visible: root.commandVisible
         label: I18n.tr("Command")
         subtext: I18n.tr("Run as a command, arguments split by spaces")
         placeholderText: "gnome-clocks"
         value: (root.page.value("clickCommand") ?? []).join(" ")
         emptyIsValid: true
+        modified: root.page.isModified("clickCommand")
         onEditingFinished: value => {
             const argv = String(value || "").split(/\s+/).filter(part => part.length > 0);
             root.page.set("clickCommand", argv.length > 0 ? argv : undefined);
         }
+        onResetRequested: root.page.reset("clickCommand")
     }
 }

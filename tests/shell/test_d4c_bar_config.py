@@ -257,7 +257,7 @@ class ConsumptionTest(unittest.TestCase):
     )
     SETTINGS_SURFACE_FILES = (
         "BarManagerCard.qml", "BarSectionGrid.qml", "BarWidgetPickerPopup.qml",
-        "QuickSettingsListCard.qml", "BarModulesSection.qml",
+        "BarModulesSection.qml",
         "BarAppearanceSection.qml", "BarBehaviorSection.qml",
         "GeneralBarPage.qml", "BarWidgetPage.qml",
     )

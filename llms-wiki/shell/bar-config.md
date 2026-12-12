@@ -13,7 +13,7 @@
 审美。用户调整是宪法之上的表达自由，高自定义与统一性不冲突。
 
 - **当前默认视觉基线**（2026-11-29 升级）：`backplate = false`、`lanePill = true`、`tint = true`、`edgeMargin = 12`、`sideMargin = 16`、`barOpacity = 0.97`、`blurEnabled = false`；顶栏默认三轨 `left = ["workspaces", "media"]`、`middle = [{ id = "island", hideDate = true, showAvatar = false }]`、`right = ["tray", "systemIcons", "powerButton"]`、`bar.showNames = true`、`bar.tray.invertPinnedItems = true`（旧版 `backplate = true, edgeMargin = 5` 外观仍保留于 `BarStylePresets` 配方）。
-- **岛媒体面开关**（2026-11-29）：`DEFAULTS.island` 增第六轴 `showMediaFace`（默认 `true` = end4 原样，MPRIS 在册且有曲名/播放即切媒体面）；设 `false` 时媒体在册岛保持 idle 面。`showMediaControls` 只管媒体面内三按钮，不构成面开关；入口在岛条目编辑页 `IslandOptions.qml`。
+- **岛媒体与歌词面调度**（2026-11-29 / 2026-12-12 秩序化）：`DEFAULTS.island` 含 `showMediaFace`（默认 `true`）、`mediaAutoSwitch`（默认 `true`；设 `false` 时媒体面仅作为可点击徽章停留在旁而不自动抢占空闲时钟）、`mediaShowWhenPaused`（默认 `true`；设 `false` 时暂停即自动退回空闲）、`lyricsAutoSwitch`（默认 `true`）与 `preferredMediaFace`（`"media"` / `"lyrics"`，决定媒体面与独立歌词面同时自动切换时的优先级）；`showMediaControls` 只管媒体面内三按钮；设置入口统一收口于 `options/IslandCoreSection.qml`（供 `IslandOptions.qml` 与 `IslandPage.qml` 共享）。
 - **Bar/Island 媒体屏蔽**（`[bar.media]`，2026-12-12）：与 `[bar.tray]` 同属 bar 域共享状态（`blockBrowsers = false`、`blockedPlayers = []`），由 `commons/MediaPlayerFilter.js` 执行匹配，过滤 `MediaService.barList`/`barActive`（供 bar `Media.qml`、`BarMediaPopup.qml`、`Visualizer.qml` 与灵动岛 `DynamicIsland.qml`/`LyricsService.qml` 消费）；侧边栏与锁屏仍读取未过滤的 `MediaService.active`。
 
 ## barConfigs schema（D4a）

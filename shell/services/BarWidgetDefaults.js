@@ -149,6 +149,7 @@ var DEFAULTS = {
         alwaysVisible: false,
         compactMode: false,
         showControls: true,
+        popupMode: "dock",
         scrollAction: "none"
     },
     activeWindow: {
@@ -218,8 +219,12 @@ var DEFAULTS = {
         satellite: "clock",
         showAvatar: false,
         showMediaFace: true,
+        mediaAutoSwitch: true,
+        mediaShowWhenPaused: true,
         showMediaControls: false,
         visualizerStyle: "dots",
+        lyricsAutoSwitch: true,
+        preferredMediaFace: "media",
         hideDate: true
     },
     visualizer: {

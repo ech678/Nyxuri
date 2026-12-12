@@ -29,7 +29,9 @@ ColumnLayout {
             model: root.drawerModes
             currentValue: String(root.page.value("drawerMode") || "auto")
             inputRegionService: PopupInputRegionService
+            modified: root.page.isModified("drawerMode")
             onSelected: value => root.page.set("drawerMode", String(value))
+            onResetRequested: root.page.reset("drawerMode")
         }
 
         PreferenceToggle {
@@ -37,7 +39,9 @@ ColumnLayout {
 
             text: I18n.tr("Tint icons")
             checked: root.page.value("tintIcons") !== false
+            modified: root.page.isModified("tintIcons")
             onToggled: checked => root.page.set("tintIcons", checked)
+            onResetRequested: root.page.reset("tintIcons")
 
             SettingsSearchAnchor {
                 target: trayTintToggle
@@ -48,13 +52,17 @@ ColumnLayout {
         PreferenceToggle {
             text: I18n.tr("Hide passive items")
             checked: root.page.value("hidePassive") !== false
+            modified: root.page.isModified("hidePassive")
             onToggled: checked => root.page.set("hidePassive", checked)
+            onResetRequested: root.page.reset("hidePassive")
         }
 
         PreferenceToggle {
             text: I18n.tr("Show item id in tooltip")
             checked: root.page.value("showItemId") === true
+            modified: root.page.isModified("showItemId")
             onToggled: checked => root.page.set("showItemId", checked)
+            onResetRequested: root.page.reset("showItemId")
         }
 
         PreferenceSlider {
@@ -64,7 +72,9 @@ ColumnLayout {
             from: 0.6
             to: 1.4
             stepSize: 0.05
-            onCommitted: value => root.page.set("iconSizeScale", Math.round(value * 20) / 20)
+            modified: root.page.isModified("iconSizeScale")
+            onMoved: value => root.page.set("iconSizeScale", Math.round(value * 20) / 20)
+            onResetRequested: root.page.reset("iconSizeScale")
         }
 
         PreferenceInput {
@@ -72,7 +82,9 @@ ColumnLayout {
             placeholderText: I18n.tr("Automatic")
             value: String(root.page.value("iconName") ?? "")
             emptyIsValid: true
+            modified: root.page.isModified("iconName")
             onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+            onResetRequested: root.page.reset("iconName")
         }
     }
 

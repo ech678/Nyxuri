@@ -148,11 +148,6 @@ Item {
                     Layout.bottomMargin: NexusStyle.padding.small
                 }
 
-                BarLivePreview {
-                    Layout.fillWidth: true
-                    Layout.bottomMargin: NexusStyle.padding.small
-                }
-
                 StyledButtonGroup {
                     Layout.alignment: Qt.AlignLeft
                     Layout.bottomMargin: NexusStyle.padding.small

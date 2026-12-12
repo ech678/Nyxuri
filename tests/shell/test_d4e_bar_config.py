@@ -243,8 +243,9 @@ class SettingsSurfaceE4Test(unittest.TestCase):
 
     def test_e4_surfaces_wired_to_per_bar_store(self):
         for name in ("BarManagerCard.qml", "BarSectionGrid.qml",
-                     "BarWidgetPickerPopup.qml", "QuickSettingsListCard.qml"):
+                     "BarWidgetPickerPopup.qml"):
             self.assertTrue(os.path.isfile(os.path.join(self.bar_dir, name)), f"missing {name}")
+        self.assertFalse(os.path.exists(os.path.join(self.bar_dir, "QuickSettingsListCard.qml")))
         with open(os.path.join(self.bar_dir, "BarManagerCard.qml"), encoding="utf-8") as f:
             mgr = f.read()
         for token in ("PersonalizationConfig.selectBar", "PersonalizationConfig.addBarConfig",
@@ -253,7 +254,7 @@ class SettingsSurfaceE4Test(unittest.TestCase):
             self.assertIn(token, mgr)
         with open(os.path.join(self.bar_dir, "BarModulesSection.qml"), encoding="utf-8") as f:
             mods = f.read()
-        for token in ("BarSectionGrid", "BarWidgetPickerPopup", "QuickSettingsListCard",
+        for token in ("BarSectionGrid", "BarWidgetPickerPopup",
                       "PersonalizationConfig.resetBarLanes", "PersonalizationConfig.moveBarEntry"):
             self.assertIn(token, mods)
         with open(os.path.join(self.bar_dir, "BarAppearanceSection.qml"), encoding="utf-8") as f:
@@ -311,14 +312,42 @@ class IslandFoldingE5Test(unittest.TestCase):
 
     def test_island_options_registered(self):
         opts = os.path.join(self.bar_dir, "options", "IslandOptions.qml")
+        core = os.path.join(self.bar_dir, "options", "IslandCoreSection.qml")
         self.assertTrue(os.path.isfile(opts))
+        self.assertTrue(os.path.isfile(core))
         cat = read(os.path.join(SHELL, "ui", "BarWidgetCatalog.qml"))
         self.assertIn('island: "IslandOptions.qml"', cat)
-        # The face switch is reachable from the entry editor, with the
-        # sparse write pattern of a default-true key.
         page = read(opts)
-        self.assertIn('root.page.value("showMediaFace")', page)
-        self.assertIn('root.page.set("showMediaFace", checked)', page)
+        self.assertIn("IslandCoreSection {", page)
+        core_src = read(core)
+        self.assertIn('root.optValue("showMediaFace")', core_src)
+        self.assertIn('root.optSet("mediaAutoSwitch"', core_src)
+        self.assertIn('root.optValue("mediaShowWhenPaused")', core_src)
+        self.assertIn('root.optValue("lyricsAutoSwitch")', core_src)
+        self.assertIn('root.optValue("preferredMediaFace")', core_src)
+
+    def test_island_face_arbitration_and_options_hygiene(self):
+        di = read(os.path.join(self.bar_dir, "DynamicIsland.qml"))
+        for token in (
+            "isAlwaysWinActive",
+            "autoOthers",
+            "mediaAutoSwitch",
+            "mediaShowWhenPaused",
+            "lyricsAutoSwitch",
+            "preferredMediaFace",
+            "const currentId = root.displayedProvider?.id ?? \"\"",
+            "cycleFace(",
+        ):
+            self.assertIn(token, di, f"DynamicIsland missing {token}")
+
+        opts_dir = os.path.join(self.bar_dir, "options")
+        for fname in os.listdir(opts_dir):
+            if not fname.endswith(".qml"):
+                continue
+            src = read(os.path.join(opts_dir, fname))
+            self.assertNotIn("genericClickActions", src, f"{fname} still binds non-existent genericClickActions")
+            if fname != "BarMediaFilterSection.qml":
+                self.assertIn("PreferenceGroup", src, f"{fname} must wrap rows in PreferenceGroup")
 
 
 class DensityAndPerBarLeafE6Test(unittest.TestCase):

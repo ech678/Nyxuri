@@ -43,7 +43,7 @@ Item {
 
     readonly property MprisPlayer activePlayer: MprisController.barActivePlayer
 
-    readonly property string popupMode: Config.options?.media?.popupMode ?? "dock"
+    readonly property string popupMode: String(BarWidgetDefaults.option("media", root.widgetEntry, "popupMode") || "dock")
     property bool barMediaPopupVisible: false
 
     readonly property string artUrl: MprisController.artUrlOf(root.activePlayer) ?? ""

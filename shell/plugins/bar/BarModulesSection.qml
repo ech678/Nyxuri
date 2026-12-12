@@ -157,19 +157,15 @@ Item {
             onGroupEditorRequested: groupUid => root.groupEditorRequested(groupUid)
         }
 
-        QuickSettingsListCard {
-            Layout.topMargin: NexusStyle.padding.small
-        }
-
         PreferenceHeader {
-            text: I18n.tr("Island")
+            text: I18n.tr("Island & indicators")
         }
 
         PreferenceGroup {
             PreferenceAction {
                 icon: "toggle_off"
                 text: I18n.tr("Island settings")
-                subtext: I18n.tr("Visibility, satellite, indicators, and clock")
+                subtext: I18n.tr("Idle face, media, lyrics, clock, keyboard indicators, and recording")
                 onClicked: root.islandRequested()
             }
         }

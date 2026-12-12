@@ -7,6 +7,7 @@ import qs.commons.i18n
 import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../../services/BarDefaults.js" as BarDefaults
 import "BarStyle.js" as BarStyle
+import "BarColorHelper.js" as BarColorHelper
 
 // Per-instance widget editor (D4b, dux BarWidgetTab pattern): resolves one
 // lane entry by uid, exposes the value()/set() facade every options page
@@ -38,6 +39,13 @@ Item {
     // without a catalog rail face get the capability note.
     readonly property bool editingOnRail: root.entryAlive && (PersonalizationConfig.barAxes.position === "left" || PersonalizationConfig.barAxes.position === "right")
     readonly property bool hasOverrides: !!(root.entry && root.entry.overrides && Object.keys(root.entry.overrides).length > 0)
+    readonly property bool hasStyleOverrides: {
+        const o = root.entry && root.entry.overrides ? root.entry.overrides : null;
+        if (!o)
+            return false;
+        const keys = ["color", "textColor", "iconColor", "opacity", "radius", "fontScale", "iconScale", "padding", "verticalInset", "borderWidth", "borderColor"];
+        return keys.some(k => o[k] !== undefined);
+    }
     // dux OverflowLayout.pinned: spacer/separator/island never leave the
     // bar, so their editor pages carry no overflow group.
     readonly property bool showOverflowGroup: root.entryAlive && ["spacer", "separator", "island"].indexOf(root.widgetId) === -1
@@ -47,13 +55,31 @@ Item {
     }
 
     // The facade the options pages consume (dux `page` precedent): pages
-    // never touch storage — they read and write through these two.
+    // never touch storage — they read and write through these helpers.
     function value(key) {
         return BarWidgetDefaults.option(root.widgetId, root.entry, key);
     }
 
+    function defaultValue(key) {
+        return BarWidgetDefaults.option(root.widgetId, null, key);
+    }
+
+    function isModified(key): bool {
+        const cur = root.value(key);
+        const def = root.defaultValue(key);
+        if (Array.isArray(cur) || Array.isArray(def))
+            return JSON.stringify(cur || []) !== JSON.stringify(def || []);
+        if (typeof cur === "number" && typeof def === "number")
+            return Math.abs(cur - def) > 0.001;
+        return cur !== def;
+    }
+
     function set(key, value) {
         PersonalizationConfig.setBarEntryOverride(root.widgetUid, key, value);
+    }
+
+    function reset(key): void {
+        root.set(key, undefined);
     }
 
     readonly property var clickActionOptions: BarWidgetActions.ids.map(id => ({
@@ -117,36 +143,7 @@ Item {
                 x: root.embeddedHeader ? Math.round((content.width - width) / 2) : 0
                 y: 0
                 width: root.embeddedHeader ? pageBase.cappedWidth : embeddedColumn.width
-                spacing: NexusStyle.padding.extraSmall / 2
-
-                PreferenceGroup {
-                    visible: root.entryAlive && root.widgetId !== "island"
-                    Layout.bottomMargin: NexusStyle.padding.small
-
-                    PreferenceAction {
-                        visible: root.parentGroupUid !== ""
-                        icon: "workspaces"
-                        text: I18n.tr("Edit parent capsule group")
-                        subtext: I18n.tr("Adjust shared capsule colors, spacing, accordion, or ungroup")
-                        onClicked: root.groupEditRequested(root.parentGroupUid)
-                    }
-
-                    PreferenceAction {
-                        visible: root.parentGroupUid !== ""
-                        icon: "open_in_full"
-                        text: I18n.tr("Move out of capsule group")
-                        subtext: I18n.tr("Place back as a standalone capsule keeping your overrides")
-                        onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(root.widgetUid)
-                    }
-
-                    PreferenceAction {
-                        visible: root.parentGroupUid === ""
-                        icon: "merge_type"
-                        text: I18n.tr("Group with adjacent widget")
-                        subtext: I18n.tr("Share one capsule container with a neighboring widget")
-                        onClicked: PersonalizationConfig.groupEntryWithAdjacent(root.widgetUid)
-                    }
-                }
+                spacing: NexusStyle.padding.large
 
                 PreferenceHeader {
                     first: true
@@ -176,6 +173,42 @@ Item {
                         label: I18n.tr("Vertical bar")
                         value: I18n.tr("This widget has no vertical face yet")
                         icon: "info"
+                    }
+
+                    PreferenceAction {
+                        visible: root.entryAlive && root.widgetId !== "island" && root.parentGroupUid !== ""
+                        icon: "workspaces"
+                        text: I18n.tr("Edit parent capsule group")
+                        subtext: I18n.tr("Adjust shared capsule colors, spacing, accordion, or ungroup")
+                        onClicked: root.groupEditRequested(root.parentGroupUid)
+                    }
+
+                    PreferenceAction {
+                        visible: root.entryAlive && root.widgetId !== "island" && root.parentGroupUid !== ""
+                        icon: "open_in_full"
+                        text: I18n.tr("Move out of capsule group")
+                        subtext: I18n.tr("Place back as a standalone capsule keeping your overrides")
+                        onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(root.widgetUid)
+                    }
+
+                    PreferenceAction {
+                        visible: root.entryAlive && root.widgetId !== "island" && root.parentGroupUid === ""
+                        icon: "merge_type"
+                        text: I18n.tr("Group with adjacent widget")
+                        subtext: I18n.tr("Share one capsule container with a neighboring widget")
+                        onClicked: PersonalizationConfig.groupEntryWithAdjacent(root.widgetUid)
+                    }
+                }
+
+                Loader {
+                    id: optionsLoader
+
+                    Layout.fillWidth: true
+                    active: root.entryAlive && widgetCatalog.hasOptions(root.widgetId)
+                    source: active ? Qt.resolvedUrl("options/") + widgetCatalog.optionsFile(root.widgetId) : ""
+                    onLoaded: {
+                        if (item)
+                            item.page = root;
                     }
                 }
 
@@ -231,14 +264,14 @@ Item {
                     }
                 }
 
-                // Per-widget capsule style overrides (shared with BarGroupStylePopup).
+                // Per-widget capsule style overrides (shared with BarLiveEditorWindow).
                 PreferenceCollapsibleGroup {
                     id: appearanceGroup
                     visible: root.entryAlive && root.widgetId !== "island" && root.widgetId !== "spacer" && root.widgetId !== "separator"
                     title: I18n.tr("Style & Appearance")
-                    subtitle: I18n.tr("Corner radius, font & icon scale, colors, opacity, padding, border")
+                    subtitle: root.hasStyleOverrides ? I18n.tr("Custom style overrides active") : I18n.tr("Using bar defaults")
                     icon: "palette"
-                    expanded: true
+                    expanded: false
 
                     readonly property var styleColors: [
                         {
@@ -544,29 +577,6 @@ Item {
                         errorText: I18n.tr("Hex color, e.g. #6750A4")
                         onEditingFinished: value => root.set("borderColor", String(value || "").trim() || undefined)
                     }
-                }
-
-                Loader {
-                    id: optionsLoader
-
-                    Layout.fillWidth: true
-                    Layout.topMargin: NexusStyle.padding.small
-                    active: root.entryAlive && widgetCatalog.hasOptions(root.widgetId)
-                    source: active ? Qt.resolvedUrl("options/") + widgetCatalog.optionsFile(root.widgetId) : ""
-                    onLoaded: {
-                        if (item)
-                            item.page = root;
-                    }
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: NexusStyle.padding.extraSmall
-                    visible: root.entryAlive && !widgetCatalog.hasOptions(root.widgetId)
-                    text: I18n.tr("This widget has no per-instance options yet")
-                    color: Appearance.m3colors.m3onSurfaceVariant
-                    font.pixelSize: NexusStyle.font.bodySmall
-                    wrapMode: Text.Wrap
                 }
             }
         }

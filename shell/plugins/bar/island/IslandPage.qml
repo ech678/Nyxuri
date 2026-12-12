@@ -6,6 +6,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "../options"
 
 // Island page shell (T3 M4 + B8.4): overview renders as a NexusPageBase over
 // the M1 atom suite; the horizontal-clock subpage loads through the routed
@@ -98,151 +99,14 @@ Item {
             ColumnLayout {
                 id: overviewColumn
 
-                readonly property bool lyricsAnyEnabled: PersonalizationConfig.islandShowLyrics || (PersonalizationConfig.islandShowMediaFace && PersonalizationConfig.lyricMediaFaceEnabled)
-
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 width: overviewPage.cappedWidth
-                spacing: NexusStyle.padding.extraSmall / 2
+                spacing: NexusStyle.padding.large
 
-                // Island visibility & idle satellite
-                PreferenceHeader {
-                    first: true
-                    text: I18n.tr("Island")
-                }
-
-                PreferenceToggle {
-                    id: enabledToggle
-
-                    first: true
-                    text: I18n.tr("Show Island")
-                    checked: PersonalizationConfig.islandInLayout
-                    onToggled: PersonalizationConfig.setIslandInLayout(checked)
-
-                    SettingsSearchAnchor {
-                        id: searchAnchor0
-                        target: enabledToggle
-                        anchorId: "bar.island.section.island-style"
-                    }
-                }
-
-                PreferenceToggle {
-                    text: I18n.tr("Show avatar")
-                    checked: PersonalizationConfig.islandShowAvatar
-                    onToggled: PersonalizationConfig.setIslandShowAvatar(checked)
-                }
-
-                PreferenceSelect {
-                    last: true
-                    label: I18n.tr("Satellite")
-                    model: PersonalizationConfig.islandSatelliteOptions
-                    currentValue: PersonalizationConfig.islandSatellite
-                    inputRegionService: PopupInputRegionService
-                    onSelected: value => PersonalizationConfig.setIslandSatellite(String(value))
-                }
-
-                // B-10: the island media face's end4 control set.
-                PreferenceHeader {
-                    text: I18n.tr("Media")
-                }
-
-                PreferenceToggle {
-                    first: true
-                    last: !PersonalizationConfig.islandShowMediaFace
-                    text: I18n.tr("Show media face")
-                    checked: PersonalizationConfig.islandShowMediaFace
-                    onToggled: PersonalizationConfig.setIslandShowMediaFace(checked)
-                }
-
-                PreferenceToggle {
-                    visible: PersonalizationConfig.islandShowMediaFace
-                    text: I18n.tr("Show media controls")
-                    checked: PersonalizationConfig.islandShowMediaControls
-                    onToggled: PersonalizationConfig.setIslandShowMediaControls(checked)
-                }
-
-                PreferenceSelect {
-                    visible: PersonalizationConfig.islandShowMediaFace
-                    last: true
-                    label: I18n.tr("Visualizer")
-                    model: PersonalizationConfig.islandVisualizerStyleOptions
-                    currentValue: PersonalizationConfig.islandVisualizerStyle
-                    inputRegionService: PopupInputRegionService
-                    onSelected: value => PersonalizationConfig.setIslandVisualizerStyle(String(value))
-                }
-
-                // Shared bar/island MPRIS player filter ([bar.media]).
-                Loader {
+                IslandCoreSection {
                     Layout.fillWidth: true
-                    visible: PersonalizationConfig.islandShowMediaFace
-                    source: Qt.resolvedUrl("../options/BarMediaFilterSection.qml")
-                }
-
-                PreferenceHeader {
-                    text: I18n.tr("Lyrics")
-                }
-
-                PreferenceToggle {
-                    first: true
-                    last: !PersonalizationConfig.islandShowMediaFace && !overviewColumn.lyricsAnyEnabled
-                    text: I18n.tr("Show lyrics in island")
-                    checked: PersonalizationConfig.islandShowLyrics
-                    onToggled: PersonalizationConfig.setIslandShowLyrics(checked)
-                }
-
-                PreferenceToggle {
-                    visible: PersonalizationConfig.islandShowMediaFace
-                    last: !overviewColumn.lyricsAnyEnabled
-                    text: I18n.tr("Show lyric line in media face")
-                    checked: PersonalizationConfig.lyricMediaFaceEnabled
-                    onToggled: PersonalizationConfig.setLyricMediaFaceEnabled(checked)
-                }
-
-                PreferenceSelect {
-                    visible: overviewColumn.lyricsAnyEnabled
-                    label: I18n.tr("Lyrics source")
-                    model: PersonalizationConfig.lyricSources
-                    currentValue: PersonalizationConfig.lyricSource
-                    inputRegionService: PopupInputRegionService
-                    onSelected: value => PersonalizationConfig.setLyricSource(String(value))
-                }
-
-                PreferenceToggle {
-                    visible: overviewColumn.lyricsAnyEnabled
-                    text: I18n.tr("Show translation")
-                    checked: PersonalizationConfig.lyricShowTranslation
-                    onToggled: PersonalizationConfig.setLyricShowTranslation(checked)
-                }
-
-                PreferenceToggle {
-                    visible: overviewColumn.lyricsAnyEnabled
-                    text: I18n.tr("Tint lyrics with album art")
-                    checked: PersonalizationConfig.lyricAlbumArtTint
-                    onToggled: PersonalizationConfig.setLyricAlbumArtTint(checked)
-                }
-
-                PreferenceSlider {
-                    visible: overviewColumn.lyricsAnyEnabled
-                    label: I18n.tr("Lyrics offset")
-                    value: PersonalizationConfig.lyricOffsetMs
-                    valueLabel: Math.round(PersonalizationConfig.lyricOffsetMs) + " ms"
-                    from: PersonalizationConfig.lyricOffsetMinMs
-                    to: PersonalizationConfig.lyricOffsetMaxMs
-                    stepSize: 100
-                    modified: PersonalizationConfig.lyricOffsetMs !== 0
-                    onMoved: value => PersonalizationConfig.setLyricOffsetMs(Math.round(value))
-                }
-
-                PreferenceSlider {
-                    visible: overviewColumn.lyricsAnyEnabled
-                    label: I18n.tr("Lyrics font size")
-                    value: PersonalizationConfig.lyricFontSize
-                    valueLabel: Math.round(PersonalizationConfig.lyricFontSize) + " px"
-                    from: PersonalizationConfig.lyricFontSizeMin
-                    to: PersonalizationConfig.lyricFontSizeMax
-                    stepSize: 1
-                    modified: PersonalizationConfig.lyricFontSize !== 26
-                    onMoved: value => PersonalizationConfig.setLyricFontSize(Math.round(value))
+                    standaloneMode: true
                 }
 
                 // Keyboard indicators (iNiR panel/popup split)
@@ -251,173 +115,167 @@ Item {
                     text: I18n.tr("Keyboard indicators")
                 }
 
-                PreferenceToggle {
-                    id: panelMasterToggle
-
+                PreferenceGroup {
                     visible: KeyboardIndicators.ready
-                    first: true
-                    text: I18n.tr("Show panel indicators")
-                    checked: PersonalizationConfig.keyboardShowPanel
-                    onToggled: PersonalizationConfig.setKeyboardShowPanel(checked)
 
-                    SettingsSearchAnchor {
-                        id: searchAnchor1
-                        target: panelMasterToggle
-                        anchorId: "bar.island.section.keyboard-indicators"
+                    PreferenceToggle {
+                        id: panelMasterToggle
+
+                        text: I18n.tr("Show panel indicators")
+                        checked: PersonalizationConfig.keyboardShowPanel
+                        onToggled: PersonalizationConfig.setKeyboardShowPanel(checked)
+
+                        SettingsSearchAnchor {
+                            id: searchAnchor1
+                            target: panelMasterToggle
+                            anchorId: "bar.island.section.keyboard-indicators"
+                        }
+                    }
+
+                    PreferenceToggle {
+                        enabled: PersonalizationConfig.keyboardShowPanel
+                        text: I18n.tr("Show layout")
+                        checked: PersonalizationConfig.keyboardPanelLayout
+                        onToggled: PersonalizationConfig.setKeyboardPanelLayout(checked)
+                    }
+
+                    PreferenceToggle {
+                        enabled: PersonalizationConfig.keyboardShowPanel
+                        text: I18n.tr("Show Caps Lock")
+                        checked: PersonalizationConfig.keyboardPanelCaps
+                        onToggled: PersonalizationConfig.setKeyboardPanelCaps(checked)
+                    }
+
+                    PreferenceToggle {
+                        enabled: PersonalizationConfig.keyboardShowPanel
+                        text: I18n.tr("Show Num Lock")
+                        checked: PersonalizationConfig.keyboardPanelNum
+                        onToggled: PersonalizationConfig.setKeyboardPanelNum(checked)
+                    }
+
+                    PreferenceToggle {
+                        text: I18n.tr("Show popup notifications")
+                        checked: PersonalizationConfig.keyboardShowPopup
+                        onToggled: PersonalizationConfig.setKeyboardShowPopup(checked)
+                    }
+
+                    PreferenceToggle {
+                        enabled: PersonalizationConfig.keyboardShowPopup
+                        text: I18n.tr("Layout changes")
+                        checked: PersonalizationConfig.keyboardPopupLayout
+                        onToggled: PersonalizationConfig.setKeyboardPopupLayout(checked)
+                    }
+
+                    PreferenceToggle {
+                        enabled: PersonalizationConfig.keyboardShowPopup
+                        text: I18n.tr("Caps Lock changes")
+                        checked: PersonalizationConfig.keyboardPopupCaps
+                        onToggled: PersonalizationConfig.setKeyboardPopupCaps(checked)
+                    }
+
+                    PreferenceToggle {
+                        enabled: PersonalizationConfig.keyboardShowPopup
+                        text: I18n.tr("Num Lock changes")
+                        checked: PersonalizationConfig.keyboardPopupNum
+                        onToggled: PersonalizationConfig.setKeyboardPopupNum(checked)
                     }
                 }
 
-                PreferenceToggle {
-                    visible: KeyboardIndicators.ready
-                    enabled: PersonalizationConfig.keyboardShowPanel
-                    text: I18n.tr("Show layout")
-                    checked: PersonalizationConfig.keyboardPanelLayout
-                    onToggled: PersonalizationConfig.setKeyboardPanelLayout(checked)
-                }
-
-                PreferenceToggle {
-                    visible: KeyboardIndicators.ready
-                    enabled: PersonalizationConfig.keyboardShowPanel
-                    text: I18n.tr("Show Caps Lock")
-                    checked: PersonalizationConfig.keyboardPanelCaps
-                    onToggled: PersonalizationConfig.setKeyboardPanelCaps(checked)
-                }
-
-                PreferenceToggle {
-                    visible: KeyboardIndicators.ready
-                    enabled: PersonalizationConfig.keyboardShowPanel
-                    text: I18n.tr("Show Num Lock")
-                    checked: PersonalizationConfig.keyboardPanelNum
-                    onToggled: PersonalizationConfig.setKeyboardPanelNum(checked)
-                }
-
-                PreferenceToggle {
-                    visible: KeyboardIndicators.ready
-                    text: I18n.tr("Show popup notifications")
-                    checked: PersonalizationConfig.keyboardShowPopup
-                    onToggled: PersonalizationConfig.setKeyboardShowPopup(checked)
-                }
-
-                PreferenceToggle {
-                    visible: KeyboardIndicators.ready
-                    enabled: PersonalizationConfig.keyboardShowPopup
-                    text: I18n.tr("Layout changes")
-                    checked: PersonalizationConfig.keyboardPopupLayout
-                    onToggled: PersonalizationConfig.setKeyboardPopupLayout(checked)
-                }
-
-                PreferenceToggle {
-                    visible: KeyboardIndicators.ready
-                    enabled: PersonalizationConfig.keyboardShowPopup
-                    text: I18n.tr("Caps Lock changes")
-                    checked: PersonalizationConfig.keyboardPopupCaps
-                    onToggled: PersonalizationConfig.setKeyboardPopupCaps(checked)
-                }
-
-                PreferenceToggle {
-                    visible: KeyboardIndicators.ready
-                    enabled: PersonalizationConfig.keyboardShowPopup
-                    last: true
-                    text: I18n.tr("Num Lock changes")
-                    checked: PersonalizationConfig.keyboardPopupNum
-                    onToggled: PersonalizationConfig.setKeyboardPopupNum(checked)
-                }
-
-                // Horizontal clock
+                // Horizontal clock (preview preserved per user request)
                 PreferenceHeader {
                     text: I18n.tr("Horizontal clock")
                 }
 
-                ConnectedRect {
-                    id: clockPreviewCard
+                PreferenceGroup {
+                    ConnectedRect {
+                        id: clockPreviewCard
 
-                    first: true
-                    Layout.fillWidth: true
-                    implicitHeight: clockPreview.implicitHeight + NexusStyle.padding.medium * 2
+                        Layout.fillWidth: true
+                        implicitHeight: clockPreview.implicitHeight + NexusStyle.padding.medium * 2
 
-                    HorizontalClockPreview {
-                        id: clockPreview
+                        HorizontalClockPreview {
+                            id: clockPreview
 
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: NexusStyle.padding.small
-                        anchors.rightMargin: NexusStyle.padding.small
-                        implicitHeight: Math.max(42, width * 42 / 220)
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: NexusStyle.padding.small
+                            anchors.rightMargin: NexusStyle.padding.small
+                            implicitHeight: Math.max(42, width * 42 / 220)
+                        }
+
+                        SettingsSearchAnchor {
+                            id: searchAnchor2
+                            target: clockPreviewCard
+                            anchorId: "bar.island.section.horizontal-clock"
+                        }
                     }
 
-                    SettingsSearchAnchor {
-                        id: searchAnchor2
-                        target: clockPreviewCard
-                        anchorId: "bar.island.section.horizontal-clock"
+                    PreferenceToggle {
+                        text: I18n.tr("Hide date")
+                        checked: PersonalizationConfig.islandHideDate
+                        onToggled: PersonalizationConfig.setIslandHideDate(checked)
                     }
-                }
 
-                PreferenceToggle {
-                    text: I18n.tr("Hide date")
-                    checked: PersonalizationConfig.islandHideDate
-                    onToggled: PersonalizationConfig.setIslandHideDate(checked)
-                }
-
-                PreferenceAction {
-                    last: true
-                    icon: "tune"
-                    text: I18n.tr("Horizontal clock style")
-                    subtext: I18n.tr("Font, digit positions, and colors")
-                    onClicked: root.openSection("island-clock")
+                    PreferenceAction {
+                        icon: "tune"
+                        text: I18n.tr("Horizontal clock style")
+                        subtext: I18n.tr("Font, digit positions, and colors")
+                        onClicked: root.openSection("island-clock")
+                    }
                 }
 
                 PreferenceHeader {
                     text: I18n.tr("Recording")
                 }
 
-                ConnectedRect {
-                    id: recordingCard
+                PreferenceGroup {
+                    ConnectedRect {
+                        id: recordingCard
 
-                    first: true
-                    last: true
-                    Layout.fillWidth: true
-                    implicitHeight: recordingColumn.implicitHeight + NexusStyle.padding.medium * 2
+                        Layout.fillWidth: true
+                        implicitHeight: recordingColumn.implicitHeight + NexusStyle.padding.medium * 2
 
-                    ColumnLayout {
-                        id: recordingColumn
+                        ColumnLayout {
+                            id: recordingColumn
 
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: NexusStyle.padding.largeIncreased
-                        anchors.rightMargin: NexusStyle.padding.largeIncreased
-                        spacing: NexusStyle.padding.medium
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: NexusStyle.padding.largeIncreased
+                            anchors.rightMargin: NexusStyle.padding.largeIncreased
+                            spacing: NexusStyle.padding.medium
 
-                        RecordingDirectoryField {
-                            settingTitle: I18n.tr("Video recording")
-                            settingKey: "recordingVideoDirectory"
-                            value: UiPreferences.recordingVideoDirectory
+                            RecordingDirectoryField {
+                                settingTitle: I18n.tr("Video recording")
+                                settingKey: "recordingVideoDirectory"
+                                value: UiPreferences.recordingVideoDirectory
+                            }
+
+                            RecordingDirectoryField {
+                                settingTitle: I18n.tr("GIF recording")
+                                settingKey: "recordingGifDirectory"
+                                value: UiPreferences.recordingGifDirectory
+                            }
+
+                            RecordingDirectoryField {
+                                settingTitle: I18n.tr("Microphone recording")
+                                settingKey: "recordingMicrophoneDirectory"
+                                value: UiPreferences.recordingMicrophoneDirectory
+                            }
+
+                            RecordingDirectoryField {
+                                settingTitle: I18n.tr("System audio recording")
+                                settingKey: "recordingSystemAudioDirectory"
+                                value: UiPreferences.recordingSystemAudioDirectory
+                            }
                         }
 
-                        RecordingDirectoryField {
-                            settingTitle: I18n.tr("GIF recording")
-                            settingKey: "recordingGifDirectory"
-                            value: UiPreferences.recordingGifDirectory
+                        SettingsSearchAnchor {
+                            id: recordingSearchAnchor
+                            target: recordingCard
+                            anchorId: "bar.island.section.recording"
                         }
-
-                        RecordingDirectoryField {
-                            settingTitle: I18n.tr("Microphone recording")
-                            settingKey: "recordingMicrophoneDirectory"
-                            value: UiPreferences.recordingMicrophoneDirectory
-                        }
-
-                        RecordingDirectoryField {
-                            settingTitle: I18n.tr("System audio recording")
-                            settingKey: "recordingSystemAudioDirectory"
-                            value: UiPreferences.recordingSystemAudioDirectory
-                        }
-                    }
-
-                    SettingsSearchAnchor {
-                        id: recordingSearchAnchor
-                        target: recordingCard
-                        anchorId: "bar.island.section.recording"
                     }
                 }
             }

@@ -91,11 +91,17 @@ class LyricsServiceContracts(unittest.TestCase):
 
     def test_island_settings_lyrics_section(self):
         page = read("plugins/bar/island/IslandPage.qml")
+        opts = read("plugins/bar/options/IslandOptions.qml")
+        core = read("plugins/bar/options/IslandCoreSection.qml")
+        self.assertIn("IslandCoreSection {", page)
+        self.assertIn("IslandCoreSection {", opts)
         for token in (
-            "Show media face",
-            "islandShowMediaFace",
-            "Show lyrics in island",
-            "Show lyric line in media face",
+            "Media face mode",
+            "showMediaFace",
+            "mediaAutoSwitch",
+            "lyricsAutoSwitch",
+            "preferredMediaFace",
+            "Lyrics display",
             "islandShowLyrics",
             "lyricMediaFaceEnabled",
             "lyricSources",
@@ -104,7 +110,7 @@ class LyricsServiceContracts(unittest.TestCase):
             "lyricOffsetMs",
             "lyricFontSize",
         ):
-            self.assertIn(token, page, "island lyrics settings missing " + token)
+            self.assertIn(token, core, "island lyrics settings missing " + token)
 
 
 if __name__ == "__main__":

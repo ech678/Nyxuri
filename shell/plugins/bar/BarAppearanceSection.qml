@@ -7,6 +7,7 @@ import qs.ui
 import qs.commons.i18n
 import "../../services/BarDefaults.js" as BarDefaults
 import "../../services/DensityPresets.js" as DensityPresets
+import "BarColorHelper.js" as BarColorHelper
 
 // Appearance tab for Bar settings: orthogonally organized into four clean
 // sections without preset walls, behavior toggles, or hot-corner leakage.
@@ -245,7 +246,7 @@ ColumnLayout {
     ]
 
     function selectColorValue(raw): string {
-        return BarDefaults.isCustomColor(String(raw || "")) ? "custom" : String(raw || "default");
+        return BarColorHelper.selectValue(raw, "default");
     }
 
     function sentinelLabel(value): string {
@@ -459,6 +460,37 @@ ColumnLayout {
         }
 
         PreferenceSlider {
+            label: I18n.tr("Capsule vertical inset")
+            from: 0
+            to: 10
+            stepSize: 1
+            value: root.axes.capsuleVerticalInset
+            valueLabel: root.axes.capsuleVerticalInset + " px"
+            modified: root.axes.capsuleVerticalInset !== BarDefaults.DEFAULTS.capsuleVerticalInset
+            onMoved: value => PersonalizationConfig.setBarCapsuleVerticalInset(Math.round(value))
+            onResetRequested: PersonalizationConfig.setBarCapsuleVerticalInset(BarDefaults.DEFAULTS.capsuleVerticalInset)
+        }
+
+        PreferenceSlider {
+            label: I18n.tr("Capsule inner padding")
+            from: -1
+            to: 24
+            stepSize: 1
+            value: root.axes.widgetPadding
+            valueLabel: root.sentinelLabel(root.axes.widgetPadding)
+            modified: root.axes.widgetPadding !== BarDefaults.DEFAULTS.widgetPadding
+            onMoved: value => PersonalizationConfig.setBarWidgetPadding(Math.round(value))
+            onResetRequested: PersonalizationConfig.setBarWidgetPadding(BarDefaults.DEFAULTS.widgetPadding)
+        }
+    }
+
+    // ---- 3. Typography & Scale ----
+    PreferenceHeader {
+        text: I18n.tr("Typography & scale")
+    }
+
+    PreferenceGroup {
+        PreferenceSlider {
             label: I18n.tr("Font scale")
             from: 0.7
             to: 1.5
@@ -504,7 +536,7 @@ ColumnLayout {
         }
     }
 
-    // ---- 3. Bar Canvas ----
+    // ---- 4. Bar Canvas ----
     PreferenceHeader {
         text: I18n.tr("Bar canvas")
     }
@@ -544,16 +576,20 @@ ColumnLayout {
             currentValue: root.selectColorValue(root.axes.surfaceColor)
             inputRegionService: PopupInputRegionService
             modified: root.axes.surfaceColor !== BarDefaults.DEFAULTS.surfaceColor
-            onSelected: value => PersonalizationConfig.setBarSurfaceColor(String(value) === "custom" ? (BarDefaults.isCustomColor(root.axes.surfaceColor) ? root.axes.surfaceColor : "#1b1f22") : String(value))
+            onSelected: value => PersonalizationConfig.setBarSurfaceColor(BarColorHelper.resolvePick(value, root.axes.surfaceColor, "#1b1f22"))
             onResetRequested: PersonalizationConfig.setBarSurfaceColor(BarDefaults.DEFAULTS.surfaceColor)
         }
 
         PreferenceInput {
-            visible: root.hasBarCanvas && BarDefaults.isCustomColor(root.axes.surfaceColor)
+            visible: root.hasBarCanvas && BarColorHelper.isCustomColor(root.axes.surfaceColor)
             label: I18n.tr("Custom surface hex")
             placeholderText: "#1b1f22"
             value: root.axes.surfaceColor
+            validate: BarColorHelper.HEX_REGEX
+            errorText: I18n.tr("Hex color, e.g. #1b1f22")
+            modified: BarColorHelper.isCustomColor(root.axes.surfaceColor)
             onEditingFinished: value => PersonalizationConfig.setBarSurfaceColor(String(value || "").trim())
+            onResetRequested: PersonalizationConfig.setBarSurfaceColor(BarDefaults.DEFAULTS.surfaceColor)
         }
 
         PreferenceSlider {
@@ -607,7 +643,9 @@ ColumnLayout {
             stepSize: 0.05
             value: root.axes.shadowOpacity
             valueLabel: Math.round(root.axes.shadowOpacity * 100) + "%"
+            modified: Math.abs(root.axes.shadowOpacity - BarDefaults.DEFAULTS.shadowOpacity) > 0.01
             onMoved: value => PersonalizationConfig.setBarShadowOpacity(Math.round(value * 100) / 100)
+            onResetRequested: PersonalizationConfig.setBarShadowOpacity(BarDefaults.DEFAULTS.shadowOpacity)
         }
 
         PreferenceToggle {
@@ -627,11 +665,13 @@ ColumnLayout {
             stepSize: 1
             value: root.axes.borderThickness
             valueLabel: root.axes.borderThickness + " px"
+            modified: root.axes.borderThickness !== BarDefaults.DEFAULTS.borderThickness
             onMoved: value => PersonalizationConfig.setBarBorderThickness(Math.round(value))
+            onResetRequested: PersonalizationConfig.setBarBorderThickness(BarDefaults.DEFAULTS.borderThickness)
         }
     }
 
-    // ---- 4. Widget Capsules (First-class always-visible group) ----
+    // ---- 5. Widget Capsules (First-class always-visible group) ----
     PreferenceHeader {
         text: I18n.tr("Widget capsules")
     }
@@ -681,16 +721,20 @@ ColumnLayout {
             currentValue: root.selectColorValue(root.axes.groupColor)
             inputRegionService: PopupInputRegionService
             modified: root.axes.groupColor !== BarDefaults.DEFAULTS.groupColor
-            onSelected: value => PersonalizationConfig.setBarGroupColor(String(value) === "custom" ? (BarDefaults.isCustomColor(root.axes.groupColor) ? root.axes.groupColor : "#252b2d") : String(value))
+            onSelected: value => PersonalizationConfig.setBarGroupColor(BarColorHelper.resolvePick(value, root.axes.groupColor, "#252b2d"))
             onResetRequested: PersonalizationConfig.setBarGroupColor(BarDefaults.DEFAULTS.groupColor)
         }
 
         PreferenceInput {
-            visible: !root.axes.tint && root.axes.widgetStyle !== "flat" && BarDefaults.isCustomColor(root.axes.groupColor)
+            visible: !root.axes.tint && root.axes.widgetStyle !== "flat" && BarColorHelper.isCustomColor(root.axes.groupColor)
             label: I18n.tr("Custom capsule hex")
             placeholderText: "#252b2d"
             value: root.axes.groupColor
+            validate: BarColorHelper.HEX_REGEX
+            errorText: I18n.tr("Hex color, e.g. #252b2d")
+            modified: BarColorHelper.isCustomColor(root.axes.groupColor)
             onEditingFinished: value => PersonalizationConfig.setBarGroupColor(String(value || "").trim())
+            onResetRequested: PersonalizationConfig.setBarGroupColor(BarDefaults.DEFAULTS.groupColor)
         }
 
         PreferenceSlider {
@@ -725,31 +769,9 @@ ColumnLayout {
             stepSize: 1
             value: root.axes.widgetRadius < 0 ? 10 : root.axes.widgetRadius
             valueLabel: (root.axes.widgetRadius < 0 ? 10 : root.axes.widgetRadius) + " px"
+            modified: root.axes.widgetRadius !== BarDefaults.DEFAULTS.widgetRadius
             onMoved: value => PersonalizationConfig.setBarWidgetRadius(Math.round(value))
-        }
-
-        PreferenceSlider {
-            label: I18n.tr("Capsule vertical inset")
-            from: 0
-            to: 10
-            stepSize: 1
-            value: root.axes.capsuleVerticalInset
-            valueLabel: root.axes.capsuleVerticalInset + " px"
-            modified: root.axes.capsuleVerticalInset !== BarDefaults.DEFAULTS.capsuleVerticalInset
-            onMoved: value => PersonalizationConfig.setBarCapsuleVerticalInset(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarCapsuleVerticalInset(BarDefaults.DEFAULTS.capsuleVerticalInset)
-        }
-
-        PreferenceSlider {
-            label: I18n.tr("Capsule inner padding")
-            from: -1
-            to: 24
-            stepSize: 1
-            value: root.axes.widgetPadding
-            valueLabel: root.sentinelLabel(root.axes.widgetPadding)
-            modified: root.axes.widgetPadding !== BarDefaults.DEFAULTS.widgetPadding
-            onMoved: value => PersonalizationConfig.setBarWidgetPadding(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarWidgetPadding(BarDefaults.DEFAULTS.widgetPadding)
+            onResetRequested: PersonalizationConfig.setBarWidgetRadius(BarDefaults.DEFAULTS.widgetRadius)
         }
 
         PreferenceSelect {
@@ -758,16 +780,20 @@ ColumnLayout {
             currentValue: root.selectColorValue(root.axes.widgetTextColor)
             inputRegionService: PopupInputRegionService
             modified: root.axes.widgetTextColor !== BarDefaults.DEFAULTS.widgetTextColor
-            onSelected: value => PersonalizationConfig.setBarWidgetTextColor(String(value) === "custom" ? (BarDefaults.isCustomColor(root.axes.widgetTextColor) ? root.axes.widgetTextColor : "#ffffff") : String(value))
+            onSelected: value => PersonalizationConfig.setBarWidgetTextColor(BarColorHelper.resolvePick(value, root.axes.widgetTextColor, "#ffffff"))
             onResetRequested: PersonalizationConfig.setBarWidgetTextColor(BarDefaults.DEFAULTS.widgetTextColor)
         }
 
         PreferenceInput {
-            visible: BarDefaults.isCustomColor(root.axes.widgetTextColor)
+            visible: BarColorHelper.isCustomColor(root.axes.widgetTextColor)
             label: I18n.tr("Custom text hex")
             placeholderText: "#ffffff"
             value: root.axes.widgetTextColor
+            validate: BarColorHelper.HEX_REGEX
+            errorText: I18n.tr("Hex color, e.g. #ffffff")
+            modified: BarColorHelper.isCustomColor(root.axes.widgetTextColor)
             onEditingFinished: value => PersonalizationConfig.setBarWidgetTextColor(String(value || "").trim())
+            onResetRequested: PersonalizationConfig.setBarWidgetTextColor(BarDefaults.DEFAULTS.widgetTextColor)
         }
 
         PreferenceToggle {
@@ -787,7 +813,9 @@ ColumnLayout {
             stepSize: 1
             value: root.axes.widgetOutlineThickness
             valueLabel: root.axes.widgetOutlineThickness + " px"
+            modified: root.axes.widgetOutlineThickness !== BarDefaults.DEFAULTS.widgetOutlineThickness
             onMoved: value => PersonalizationConfig.setBarWidgetOutlineThickness(Math.round(value))
+            onResetRequested: PersonalizationConfig.setBarWidgetOutlineThickness(BarDefaults.DEFAULTS.widgetOutlineThickness)
         }
 
         PreferenceSelect {
@@ -797,16 +825,20 @@ ColumnLayout {
             currentValue: root.selectColorValue(root.axes.widgetOutlineColor)
             inputRegionService: PopupInputRegionService
             modified: root.axes.widgetOutlineColor !== BarDefaults.DEFAULTS.widgetOutlineColor
-            onSelected: value => PersonalizationConfig.setBarWidgetOutlineColor(String(value) === "custom" ? (BarDefaults.isCustomColor(root.axes.widgetOutlineColor) ? root.axes.widgetOutlineColor : "#40484c") : String(value))
+            onSelected: value => PersonalizationConfig.setBarWidgetOutlineColor(BarColorHelper.resolvePick(value, root.axes.widgetOutlineColor, "#40484c"))
             onResetRequested: PersonalizationConfig.setBarWidgetOutlineColor(BarDefaults.DEFAULTS.widgetOutlineColor)
         }
 
         PreferenceInput {
-            visible: root.axes.widgetStyle !== "flat" && root.axes.widgetOutlineEnabled && BarDefaults.isCustomColor(root.axes.widgetOutlineColor)
+            visible: root.axes.widgetStyle !== "flat" && root.axes.widgetOutlineEnabled && BarColorHelper.isCustomColor(root.axes.widgetOutlineColor)
             label: I18n.tr("Custom outline hex")
             placeholderText: "#40484c"
             value: root.axes.widgetOutlineColor
+            validate: BarColorHelper.HEX_REGEX
+            errorText: I18n.tr("Hex color, e.g. #40484c")
+            modified: BarColorHelper.isCustomColor(root.axes.widgetOutlineColor)
             onEditingFinished: value => PersonalizationConfig.setBarWidgetOutlineColor(String(value || "").trim())
+            onResetRequested: PersonalizationConfig.setBarWidgetOutlineColor(BarDefaults.DEFAULTS.widgetOutlineColor)
         }
 
         PreferenceSlider {

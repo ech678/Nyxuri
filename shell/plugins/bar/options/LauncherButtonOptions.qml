@@ -23,13 +23,17 @@ ColumnLayout {
             placeholderText: "search"
             value: root.page.value("iconName") ?? ""
             emptyIsValid: true
+            modified: root.page.isModified("iconName")
             onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+            onResetRequested: root.page.reset("iconName")
         }
 
         PreferenceToggle {
             text: I18n.tr("Use primary accent color")
             checked: root.page.value("usePrimaryColor") === true
+            modified: root.page.isModified("usePrimaryColor")
             onToggled: checked => root.page.set("usePrimaryColor", checked)
+            onResetRequested: root.page.reset("usePrimaryColor")
         }
     }
 

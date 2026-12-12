@@ -121,7 +121,6 @@ class SingleTreeAndFrameOverlayTest(unittest.TestCase):
         cls.live_editor = read(os.path.join(BAR_DIR, "BarLiveEditorWindow.qml"))
         cls.widget_page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
         cls.general = read(os.path.join(BAR_DIR, "GeneralBarPage.qml"))
-        cls.preview = read(os.path.join(BAR_DIR, "BarLivePreview.qml"))
 
     def test_bar_content_uses_three_repeaters_only(self):
         count = len(re.findall(r"\bRepeater\s*\{", self.content))
@@ -160,9 +159,9 @@ class SingleTreeAndFrameOverlayTest(unittest.TestCase):
         self.assertIn("Text color", self.widget_page)
         self.assertIn("Icon color", self.widget_page)
 
-    def test_live_preview_embedded_in_general_bar_page(self):
-        self.assertIn("BarLivePreview", self.general)
-        self.assertIn("previewBar", self.preview)
+    def test_live_preview_removed_from_general_bar_page(self):
+        self.assertNotIn("BarLivePreview", self.general)
+        self.assertFalse(os.path.exists(os.path.join(BAR_DIR, "BarLivePreview.qml")))
 
 
 class HoverPillAndWidgetOptionsTest(unittest.TestCase):
@@ -251,13 +250,17 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
     def test_bar_section_grid_integrated_into_modules_section(self):
         grid = read(os.path.join(BAR_DIR, "BarSectionGrid.qml"))
         modules = read(os.path.join(BAR_DIR, "BarModulesSection.qml"))
+        widget_page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
         self.assertIn("capsuleGroups", grid)
         self.assertIn("columns: 3", grid)
         self.assertIn("ungroupBarCapsuleGroup", grid)
         self.assertIn("ejectFromBarCapsuleGroup", grid)
-        self.assertIn("groupEntryWithAdjacent", grid)
+        self.assertIn("groupEntryWithAdjacent", widget_page)
         self.assertIn("BarSectionGrid", modules)
         self.assertIn("dropTargetAt", modules)
+        # BarWidgetPage presents widget options before collapsed Style & Appearance.
+        self.assertLess(widget_page.index("id: optionsLoader"), widget_page.index("id: appearanceGroup"))
+        self.assertIn("expanded: false", widget_page)
 
     def test_per_widget_visual_freedom_and_capsule_decoupling(self):
         scale = read(os.path.join(BAR_DIR, "BarScale.qml"))

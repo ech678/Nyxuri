@@ -341,8 +341,22 @@ Singleton {
     // buttons plus a visualizer style. end4 defaults: controls off, dots;
     // cava runs only while the media face is visible and playing.
     readonly property bool islandShowMediaFace: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaFace") !== false
+    readonly property bool islandMediaAutoSwitch: BarWidgetDefaults.option("island", root.islandEntry(), "mediaAutoSwitch") !== false
+    readonly property bool islandMediaShowWhenPaused: BarWidgetDefaults.option("island", root.islandEntry(), "mediaShowWhenPaused") !== false
     readonly property bool islandShowMediaControls: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaControls") === true
     readonly property string islandVisualizerStyle: BarWidgetDefaults.option("island", root.islandEntry(), "visualizerStyle")
+    readonly property bool islandLyricsAutoSwitch: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsAutoSwitch") !== false
+    readonly property string islandPreferredMediaFace: String(BarWidgetDefaults.option("island", root.islandEntry(), "preferredMediaFace") || "media")
+    readonly property var islandPreferredMediaFaceOptions: [
+        {
+            "value": "media",
+            "label": I18n.tr("Media face first")
+        },
+        {
+            "value": "lyrics",
+            "label": I18n.tr("Lyrics face first")
+        }
+    ]
     readonly property var islandVisualizerStyleOptions: [
         {
             "value": "dots",
@@ -1595,12 +1609,28 @@ Singleton {
         setIslandEntryOverride("showMediaFace", value === true);
     }
 
+    function setIslandMediaAutoSwitch(value) {
+        setIslandEntryOverride("mediaAutoSwitch", value === true);
+    }
+
+    function setIslandMediaShowWhenPaused(value) {
+        setIslandEntryOverride("mediaShowWhenPaused", value === true);
+    }
+
     function setIslandShowMediaControls(value) {
         setIslandEntryOverride("showMediaControls", value === true);
     }
 
     function setIslandVisualizerStyle(value) {
         setIslandEntryOverride("visualizerStyle", normalizedOption(root.islandVisualizerStyleOptions, value, "dots"));
+    }
+
+    function setIslandLyricsAutoSwitch(value) {
+        setIslandEntryOverride("lyricsAutoSwitch", value === true);
+    }
+
+    function setIslandPreferredMediaFace(value) {
+        setIslandEntryOverride("preferredMediaFace", normalizedOption(root.islandPreferredMediaFaceOptions, value, "media"));
     }
 
     function setIslandShowAvatar(value) {

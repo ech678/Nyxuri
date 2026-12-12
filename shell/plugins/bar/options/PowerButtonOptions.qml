@@ -27,7 +27,10 @@ ColumnLayout {
             label: I18n.tr("Appearance style")
             model: root.styles
             currentValue: String(root.page.value("style") || "icon")
+            inputRegionService: PopupInputRegionService
+            modified: root.page.isModified("style")
             onSelected: value => root.page.set("style", String(value))
+            onResetRequested: root.page.reset("style")
         }
 
         PreferenceInput {
@@ -35,7 +38,9 @@ ColumnLayout {
             placeholderText: "power_settings_new"
             value: root.page.value("iconName") ?? ""
             emptyIsValid: true
+            modified: root.page.isModified("iconName")
             onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+            onResetRequested: root.page.reset("iconName")
         }
     }
 

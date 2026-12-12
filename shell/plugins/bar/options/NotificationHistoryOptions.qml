@@ -28,13 +28,18 @@ ColumnLayout {
             label: I18n.tr("Unread indicator")
             model: root.badgeStyles
             currentValue: String(root.page.value("badgeStyle") || "dot")
+            inputRegionService: PopupInputRegionService
+            modified: root.page.isModified("badgeStyle")
             onSelected: value => root.page.set("badgeStyle", String(value))
+            onResetRequested: root.page.reset("badgeStyle")
         }
 
         PreferenceToggle {
             text: I18n.tr("Hide when empty")
             checked: root.page.value("hideWhenEmpty") === true
+            modified: root.page.isModified("hideWhenEmpty")
             onToggled: checked => root.page.set("hideWhenEmpty", checked)
+            onResetRequested: root.page.reset("hideWhenEmpty")
         }
 
         PreferenceInput {
@@ -42,12 +47,19 @@ ColumnLayout {
             placeholderText: I18n.tr("Automatic")
             value: root.page.value("iconName") ?? ""
             emptyIsValid: true
+            modified: root.page.isModified("iconName")
             onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+            onResetRequested: root.page.reset("iconName")
         }
     }
 
+    PreferenceHeader {
+        text: I18n.tr("Actions")
+    }
+
     WidgetClickRows {
+        Layout.fillWidth: true
         page: root.page
-        actionOptions: root.page.genericClickActions
+        includeDefault: true
     }
 }

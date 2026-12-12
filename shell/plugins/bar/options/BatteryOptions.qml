@@ -5,14 +5,13 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 
-// Battery entry options (D4b, dux BatteryOptions trimmed to the axes this
-// widget paints): the percent readout, the wattage line and click actions.
+// Battery entry options (D4b): display mode, percent/wattage readout, thresholds, and click actions.
 ColumnLayout {
     id: root
 
     property var page: null
 
-    spacing: 0
+    spacing: NexusStyle.padding.large
 
     readonly property var displayModes: [
         {
@@ -34,49 +33,61 @@ ColumnLayout {
         text: I18n.tr("Battery")
     }
 
-    PreferenceSelect {
-        first: true
-        label: I18n.tr("Display mode")
-        model: root.displayModes
-        currentValue: root.page.value("displayMode")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("displayMode", String(value))
-    }
+    PreferenceGroup {
+        PreferenceSelect {
+            label: I18n.tr("Display mode")
+            model: root.displayModes
+            currentValue: root.page.value("displayMode")
+            inputRegionService: PopupInputRegionService
+            modified: root.page.isModified("displayMode")
+            onSelected: value => root.page.set("displayMode", String(value))
+            onResetRequested: root.page.reset("displayMode")
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Show percentage")
-        checked: root.page.value("showPercent")
-        onToggled: checked => root.page.set("showPercent", checked)
-    }
+        PreferenceToggle {
+            text: I18n.tr("Show percentage")
+            checked: root.page.value("showPercent")
+            modified: root.page.isModified("showPercent")
+            onToggled: checked => root.page.set("showPercent", checked)
+            onResetRequested: root.page.reset("showPercent")
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Show power draw")
-        subtext: I18n.tr("Wattage while plugged in")
-        checked: root.page.value("showPower")
-        onToggled: checked => root.page.set("showPower", checked)
-    }
+        PreferenceToggle {
+            text: I18n.tr("Show power draw")
+            subtext: I18n.tr("Wattage while plugged in")
+            checked: root.page.value("showPower")
+            modified: root.page.isModified("showPower")
+            onToggled: checked => root.page.set("showPower", checked)
+            onResetRequested: root.page.reset("showPower")
+        }
 
-    PreferenceSlider {
-        label: I18n.tr("Low battery threshold")
-        value: root.page.value("warningThreshold")
-        valueLabel: Math.round(root.page.value("warningThreshold")) + "%"
-        from: 5
-        to: 50
-        stepSize: 5
-        onMoved: value => root.page.set("warningThreshold", Math.round(value))
-    }
+        PreferenceSlider {
+            label: I18n.tr("Low battery threshold")
+            value: root.page.value("warningThreshold")
+            valueLabel: Math.round(root.page.value("warningThreshold")) + "%"
+            from: 5
+            to: 50
+            stepSize: 5
+            modified: root.page.isModified("warningThreshold")
+            onMoved: value => root.page.set("warningThreshold", Math.round(value))
+            onResetRequested: root.page.reset("warningThreshold")
+        }
 
-    PreferenceToggle {
-        text: I18n.tr("Hide when no battery")
-        checked: root.page.value("hideIfNotDetected")
-        onToggled: checked => root.page.set("hideIfNotDetected", checked)
-    }
+        PreferenceToggle {
+            text: I18n.tr("Hide when no battery")
+            checked: root.page.value("hideIfNotDetected")
+            modified: root.page.isModified("hideIfNotDetected")
+            onToggled: checked => root.page.set("hideIfNotDetected", checked)
+            onResetRequested: root.page.reset("hideIfNotDetected")
+        }
 
-    PreferenceToggle {
-        last: true
-        text: I18n.tr("Hide when full / idle")
-        checked: root.page.value("hideIfIdle")
-        onToggled: checked => root.page.set("hideIfIdle", checked)
+        PreferenceToggle {
+            text: I18n.tr("Hide when full / idle")
+            checked: root.page.value("hideIfIdle")
+            modified: root.page.isModified("hideIfIdle")
+            onToggled: checked => root.page.set("hideIfIdle", checked)
+            onResetRequested: root.page.reset("hideIfIdle")
+        }
     }
 
     PreferenceHeader {

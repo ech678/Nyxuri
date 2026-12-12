@@ -57,7 +57,7 @@ ColumnLayout {
 
     PreferenceHeader {
         first: true
-        text: I18n.tr("Display & autohide")
+        text: I18n.tr("Autohide")
     }
 
     PreferenceGroup {
@@ -154,7 +154,13 @@ ColumnLayout {
             onToggled: checked => PersonalizationConfig.setBarPeekOnWorkspaceSwitch(checked)
             onResetRequested: PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.DEFAULTS.peekOnWorkspaceSwitch)
         }
+    }
 
+    PreferenceHeader {
+        text: I18n.tr("Window & visibility")
+    }
+
+    PreferenceGroup {
         PreferenceToggle {
             visible: !root.axes.autoHide
             text: I18n.tr("Overlap windows (non-exclusive)")
@@ -288,7 +294,9 @@ ColumnLayout {
             placeholderText: "alacritty"
             value: (root.axes.middleClickCommand || []).join(" ")
             emptyIsValid: true
+            modified: (root.axes.middleClickCommand || []).length > 0
             onEditingFinished: value => PersonalizationConfig.setBarMiddleClickCommand(String(value || "").trim().split(/\s+/).filter(Boolean))
+            onResetRequested: PersonalizationConfig.setBarMiddleClickCommand([])
         }
 
         PreferenceSelect {
@@ -307,7 +315,9 @@ ColumnLayout {
             placeholderText: "alacritty"
             value: (root.axes.rightClickCommand || []).join(" ")
             emptyIsValid: true
+            modified: (root.axes.rightClickCommand || []).length > 0
             onEditingFinished: value => PersonalizationConfig.setBarRightClickCommand(String(value || "").trim().split(/\s+/).filter(Boolean))
+            onResetRequested: PersonalizationConfig.setBarRightClickCommand([])
         }
     }
 

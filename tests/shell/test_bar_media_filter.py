@@ -88,8 +88,9 @@ class TestBarMediaFilterContracts(unittest.TestCase):
         self.assertIn("MediaService.list", section)
 
         self.assertIn("BarMediaFilterSection {", _read("plugins/bar/options/MediaOptions.qml"))
-        self.assertIn("BarMediaFilterSection {", _read("plugins/bar/options/IslandOptions.qml"))
-        self.assertIn("BarMediaFilterSection.qml", _read("plugins/bar/island/IslandPage.qml"))
+        self.assertIn("BarMediaFilterSection {", _read("plugins/bar/options/IslandCoreSection.qml"))
+        self.assertIn("IslandCoreSection {", _read("plugins/bar/options/IslandOptions.qml"))
+        self.assertIn("IslandCoreSection {", _read("plugins/bar/island/IslandPage.qml"))
 
 
 class TestMediaPlayerFilterRuntime(unittest.TestCase):

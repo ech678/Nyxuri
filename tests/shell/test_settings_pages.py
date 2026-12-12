@@ -92,7 +92,6 @@ ANCHOR_IDS = {
         "sidebar.section.system-cards",
     ),
     "IslandPage.qml": (
-        "bar.island.section.island-style",
         "bar.island.section.keyboard-indicators",
         "bar.island.section.horizontal-clock",
     ),
@@ -680,7 +679,6 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
         appearance = _read("BarAppearanceSection.qml")
         grid = _read("BarSectionGrid.qml")
         modules = _read("BarModulesSection.qml")
-        qs = _read("QuickSettingsListCard.qml")
         for owner in ("PersonalizationConfig.setBarPosition(", "edgeChoices"):
             self.assertIn(owner, appearance, f"business owner dropped: {owner}")
         for owner in (
@@ -688,13 +686,6 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
             "PersonalizationConfig.toggleBarEntryEnabled(",
         ):
             self.assertIn(owner, grid, f"business owner dropped: {owner}")
-        for owner in (
-            "PersonalizationConfig.toggleQuickSettingsComponent(",
-            "PersonalizationConfig.removeQuickSettingsComponent(",
-            "PersonalizationConfig.moveQuickSettingsComponent(",
-            "PersonalizationConfig.quickSettingsComponents",
-        ):
-            self.assertIn(owner, qs, f"business owner dropped: {owner}")
         self.assertIn("PersonalizationConfig.moveBarEntry(", modules,
                       "business owner dropped: moveBarEntry")
         self.assertIn("PersonalizationConfig.addBarEntry(", modules,
@@ -900,12 +891,14 @@ class TestIslandPageRebuild(unittest.TestCase):
 
     def test_atom_groups_present(self):
         source = _read("IslandPage.qml")
-        for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSelect",
+        core = _read("options/IslandCoreSection.qml")
+        for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceGroup",
                      "PreferenceAction", "ConnectedRect"):
             self.assertIn(atom, source, f"IslandPage must use the atom: {atom}")
-        # B-10 adds the visualizer-style select next to the satellite select.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3,
-                         "the satellite, visualizer, and lyrics-source selects are the island page's select rows")
+        for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSelect", "PreferenceGroup"):
+            self.assertIn(atom, core, f"IslandCoreSection must use the atom: {atom}")
+        self.assertEqual(core.count("inputRegionService: PopupInputRegionService"), 6,
+                         "IslandCoreSection selects must register the popup input region")
 
     def test_recording_surface_is_wired(self):
         """The recording face consumes RecordingService directories; the page
@@ -926,10 +919,13 @@ class TestIslandPageRebuild(unittest.TestCase):
 
     def test_business_owners_unchanged(self):
         source = _read("IslandPage.qml")
+        core = _read("options/IslandCoreSection.qml")
         for owner in (
             "PersonalizationConfig.setIslandInLayout(",
-            "PersonalizationConfig.setIslandSatellite(",
-            "PersonalizationConfig.setIslandShowAvatar(",
+            "PersonalizationConfig.setIslandEntryOverride(",
+        ):
+            self.assertIn(owner, core, f"business owner dropped from IslandCoreSection: {owner}")
+        for owner in (
             "PersonalizationConfig.setKeyboardShowPanel(",
             "PersonalizationConfig.setKeyboardPanelLayout(",
             "PersonalizationConfig.setKeyboardPanelCaps(",
@@ -938,10 +934,11 @@ class TestIslandPageRebuild(unittest.TestCase):
             "PersonalizationConfig.setKeyboardPopupLayout(",
             "PersonalizationConfig.setKeyboardPopupCaps(",
             "PersonalizationConfig.setKeyboardPopupNum(",
-            "PersonalizationConfig.setIslandHideDate(",
             "KeyboardIndicators.ready",
         ):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
+        self.assertIn("IslandCoreSection {", source)
+        self.assertIn("bar.island.section.island-style", core)
 
     def test_legacy_chrome_stays_out(self):
         source = _read("IslandPage.qml")

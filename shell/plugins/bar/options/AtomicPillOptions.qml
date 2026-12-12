@@ -5,13 +5,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
-
-// Shared per-instance options for standalone atomic pill widgets (volume,
-// brightness, microphone, network, bluetooth, keyboardLayout,
-// notificationHistory, darkMode, keepAwake, nightLight, powerProfile,
-// settingsButton, cpuUsage, memoryUsage, cpuTemp, diskUsage, swapUsage,
-// screenSnip, colorPicker).
+// Shared per-instance options for standalone atomic pill widgets.
 ColumnLayout {
     id: root
 
@@ -32,36 +26,42 @@ ColumnLayout {
         }
     ]
 
-    spacing: 0
+    spacing: NexusStyle.padding.large
 
     PreferenceHeader {
         first: true
         text: I18n.tr("Widget display")
     }
 
-    PreferenceSelect {
-        first: true
-        label: I18n.tr("Display mode")
-        model: root.displayModes
-        currentValue: root.page.value("displayMode")
-        inputRegionService: PopupInputRegionService
-        onSelected: value => root.page.set("displayMode", String(value))
-    }
+    PreferenceGroup {
+        PreferenceSelect {
+            label: I18n.tr("Display mode")
+            model: root.displayModes
+            currentValue: root.page.value("displayMode")
+            inputRegionService: PopupInputRegionService
+            modified: root.page.isModified("displayMode")
+            onSelected: value => root.page.set("displayMode", String(value))
+            onResetRequested: root.page.reset("displayMode")
+        }
 
-    PreferenceToggle {
-        visible: root.page && root.page.widgetId === "networkSpeed"
-        text: I18n.tr("Show direction icons")
-        checked: root.page.value("showIcon") !== false
-        onToggled: checked => root.page.set("showIcon", checked)
-    }
+        PreferenceToggle {
+            visible: root.page && root.page.widgetId === "networkSpeed"
+            text: I18n.tr("Show direction icons")
+            checked: root.page.value("showIcon") !== false
+            modified: root.page.isModified("showIcon")
+            onToggled: checked => root.page.set("showIcon", checked)
+            onResetRequested: root.page.reset("showIcon")
+        }
 
-    PreferenceInput {
-        last: true
-        label: I18n.tr("Icon override")
-        placeholderText: I18n.tr("Automatic")
-        value: root.page.value("iconName") ?? ""
-        emptyIsValid: true
-        onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+        PreferenceInput {
+            label: I18n.tr("Icon override")
+            placeholderText: I18n.tr("Automatic")
+            value: root.page.value("iconName") ?? ""
+            emptyIsValid: true
+            modified: root.page.isModified("iconName")
+            onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+            onResetRequested: root.page.reset("iconName")
+        }
     }
 
     PreferenceHeader {

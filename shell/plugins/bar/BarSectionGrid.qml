@@ -128,11 +128,15 @@ Item {
                         IconButton {
                             iconName: zoneBox.overflowMode === "bar" ? "push_pin" : "more_horiz"
                             selected: zoneBox.overflowMode === "bar"
+                            accessibleName: zoneBox.overflowMode === "bar" ? I18n.tr("Keep widgets pinned in bar") : I18n.tr("Allow overflow menu")
+                            tooltipText: accessibleName
                             onClicked: PersonalizationConfig.setBarLaneOverflowMode(zoneBox.zoneName, zoneBox.overflowMode === "bar" ? "auto" : "bar")
                         }
 
                         IconButton {
                             iconName: "workspaces"
+                            accessibleName: I18n.tr("New capsule group")
+                            tooltipText: accessibleName
                             onClicked: {
                                 const grpUid = PersonalizationConfig.createBarCapsuleGroup(zoneBox.zoneName, zoneBox.zoneEntries.length, []);
                                 if (grpUid)
@@ -142,6 +146,8 @@ Item {
 
                         IconButton {
                             iconName: "add"
+                            accessibleName: I18n.tr("Add widget")
+                            tooltipText: accessibleName
                             onClicked: root.addRequested(zoneBox.zoneName, "")
                         }
                     }
@@ -245,21 +251,29 @@ Item {
 
                                             IconButton {
                                                 iconName: "add"
+                                                accessibleName: I18n.tr("Add widget to group")
+                                                tooltipText: accessibleName
                                                 onClicked: root.addRequested(zoneBox.zoneName, slotWrapper.entryUid)
                                             }
 
                                             IconButton {
                                                 iconName: "call_split"
+                                                accessibleName: I18n.tr("Ungroup capsule")
+                                                tooltipText: accessibleName
                                                 onClicked: PersonalizationConfig.ungroupBarCapsuleGroup(slotWrapper.entryUid)
                                             }
 
                                             IconButton {
                                                 iconName: "tune"
+                                                accessibleName: I18n.tr("Edit capsule group")
+                                                tooltipText: accessibleName
                                                 onClicked: root.groupEditorRequested(slotWrapper.entryUid)
                                             }
 
                                             IconButton {
                                                 iconName: "close"
+                                                accessibleName: I18n.tr("Remove capsule group")
+                                                tooltipText: accessibleName
                                                 onClicked: PersonalizationConfig.removeBarEntry(slotWrapper.entryUid)
                                             }
                                         }
@@ -337,16 +351,15 @@ Item {
 
                                                         IconButton {
                                                             iconName: "open_in_full"
+                                                            accessibleName: I18n.tr("Move out of capsule group")
+                                                            tooltipText: accessibleName
                                                             onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(memberChip.modelData.uid)
                                                         }
 
                                                         IconButton {
-                                                            iconName: "tune"
-                                                            onClicked: root.configureRequested(memberChip.modelData.uid)
-                                                        }
-
-                                                        IconButton {
                                                             iconName: "close"
+                                                            accessibleName: I18n.tr("Remove widget")
+                                                            tooltipText: accessibleName
                                                             onClicked: PersonalizationConfig.removeBarEntry(memberChip.modelData.uid)
                                                         }
                                                     }
@@ -432,23 +445,16 @@ Item {
                                         }
 
                                         IconButton {
-                                            visible: slotWrapper.modelData.widgetId !== "island"
-                                            iconName: "merge_type"
-                                            onClicked: PersonalizationConfig.groupEntryWithAdjacent(slotWrapper.entryUid)
-                                        }
-
-                                        IconButton {
                                             iconName: slotWrapper.enabledEntry ? "visibility" : "visibility_off"
+                                            accessibleName: slotWrapper.enabledEntry ? I18n.tr("Hide in bar") : I18n.tr("Show in bar")
+                                            tooltipText: accessibleName
                                             onClicked: PersonalizationConfig.toggleBarEntryEnabled(slotWrapper.entryUid)
                                         }
 
                                         IconButton {
-                                            iconName: "tune"
-                                            onClicked: root.configureRequested(slotWrapper.entryUid)
-                                        }
-
-                                        IconButton {
                                             iconName: "close"
+                                            accessibleName: I18n.tr("Remove widget")
+                                            tooltipText: accessibleName
                                             onClicked: PersonalizationConfig.removeBarEntry(slotWrapper.entryUid)
                                         }
                                     }

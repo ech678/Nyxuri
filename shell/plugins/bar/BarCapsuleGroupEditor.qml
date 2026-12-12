@@ -7,6 +7,7 @@ import qs.services
 import qs.ui
 import "../../services/BarDefaults.js" as BarDefaults
 import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "BarColorHelper.js" as BarColorHelper
 
 // Shared editor for capsuleGroup containers, hosted both in the settings
 // BarCapsuleGroupDialog and in the desktop right-click BarLiveEditorWindow.
@@ -67,8 +68,7 @@ ColumnLayout {
     ]
 
     function selectColorValue(key): string {
-        const raw = String(root.val(key) || "");
-        return BarDefaults.isCustomColor(raw) ? "custom" : raw;
+        return BarColorHelper.selectValue(root.val(key), "");
     }
 
     spacing: NexusStyle.padding.large
@@ -243,7 +243,9 @@ ColumnLayout {
                 { value: "end", label: I18n.tr("Trailing widget") },
                 { value: "start", label: I18n.tr("Leading widget") }
             ]
+            modified: String(root.val("accordionDirection") || "end") !== "end"
             onSelected: value => root.set("accordionDirection", String(value))
+            onResetRequested: root.set("accordionDirection", "end")
         }
     }
 
@@ -258,22 +260,16 @@ ColumnLayout {
             currentValue: root.selectColorValue("color")
             inputRegionService: PopupInputRegionService
             modified: String(root.val("color") || "") !== ""
-            onSelected: value => {
-                const v = String(value);
-                if (v === "custom")
-                    root.set("color", BarDefaults.isCustomColor(String(root.val("color") || "")) ? root.val("color") : "#252b2d");
-                else
-                    root.set("color", v);
-            }
+            onSelected: value => root.set("color", BarColorHelper.resolvePick(value, root.val("color"), "#252b2d"))
             onResetRequested: root.set("color", "")
         }
 
         PreferenceInput {
-            visible: BarDefaults.isCustomColor(String(root.val("color") || ""))
+            visible: BarColorHelper.isCustomColor(String(root.val("color") || ""))
             label: I18n.tr("Custom background color")
             placeholderText: "#252b2d"
             value: String(root.val("color") || "")
-            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            validate: BarColorHelper.HEX_REGEX
             errorText: I18n.tr("Hex color, e.g. #252b2d")
             onEditingFinished: value => root.set("color", String(value || "").trim())
         }
@@ -296,22 +292,16 @@ ColumnLayout {
             currentValue: root.selectColorValue("textColor")
             inputRegionService: PopupInputRegionService
             modified: String(root.val("textColor") || "") !== ""
-            onSelected: value => {
-                const v = String(value);
-                if (v === "custom")
-                    root.set("textColor", BarDefaults.isCustomColor(String(root.val("textColor") || "")) ? root.val("textColor") : "#ffffff");
-                else
-                    root.set("textColor", v);
-            }
+            onSelected: value => root.set("textColor", BarColorHelper.resolvePick(value, root.val("textColor"), "#ffffff"))
             onResetRequested: root.set("textColor", "")
         }
 
         PreferenceInput {
-            visible: BarDefaults.isCustomColor(String(root.val("textColor") || ""))
+            visible: BarColorHelper.isCustomColor(String(root.val("textColor") || ""))
             label: I18n.tr("Custom text color")
             placeholderText: "#ffffff"
             value: String(root.val("textColor") || "")
-            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            validate: BarColorHelper.HEX_REGEX
             errorText: I18n.tr("Hex color, e.g. #ffffff")
             onEditingFinished: value => root.set("textColor", String(value || "").trim())
         }
@@ -322,22 +312,16 @@ ColumnLayout {
             currentValue: root.selectColorValue("iconColor")
             inputRegionService: PopupInputRegionService
             modified: String(root.val("iconColor") || "") !== ""
-            onSelected: value => {
-                const v = String(value);
-                if (v === "custom")
-                    root.set("iconColor", BarDefaults.isCustomColor(String(root.val("iconColor") || "")) ? root.val("iconColor") : "#ffffff");
-                else
-                    root.set("iconColor", v);
-            }
+            onSelected: value => root.set("iconColor", BarColorHelper.resolvePick(value, root.val("iconColor"), "#ffffff"))
             onResetRequested: root.set("iconColor", "")
         }
 
         PreferenceInput {
-            visible: BarDefaults.isCustomColor(String(root.val("iconColor") || ""))
+            visible: BarColorHelper.isCustomColor(String(root.val("iconColor") || ""))
             label: I18n.tr("Custom icon color")
             placeholderText: "#ffffff"
             value: String(root.val("iconColor") || "")
-            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            validate: BarColorHelper.HEX_REGEX
             errorText: I18n.tr("Hex color, e.g. #ffffff")
             onEditingFinished: value => root.set("iconColor", String(value || "").trim())
         }
@@ -361,22 +345,16 @@ ColumnLayout {
             currentValue: root.selectColorValue("borderColor")
             inputRegionService: PopupInputRegionService
             modified: String(root.val("borderColor") || "") !== ""
-            onSelected: value => {
-                const v = String(value);
-                if (v === "custom")
-                    root.set("borderColor", BarDefaults.isCustomColor(String(root.val("borderColor") || "")) ? root.val("borderColor") : "#40484c");
-                else
-                    root.set("borderColor", v);
-            }
+            onSelected: value => root.set("borderColor", BarColorHelper.resolvePick(value, root.val("borderColor"), "#40484c"))
             onResetRequested: root.set("borderColor", "")
         }
 
         PreferenceInput {
-            visible: (Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)) && BarDefaults.isCustomColor(String(root.val("borderColor") || ""))
+            visible: (Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)) && BarColorHelper.isCustomColor(String(root.val("borderColor") || ""))
             label: I18n.tr("Custom border color")
             placeholderText: "#40484c"
             value: String(root.val("borderColor") || "")
-            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            validate: BarColorHelper.HEX_REGEX
             errorText: I18n.tr("Hex color, e.g. #40484c")
             onEditingFinished: value => root.set("borderColor", String(value || "").trim())
         }
