@@ -202,10 +202,12 @@ ColumnLayout {
         }
     ]
 
-    readonly property var barFontOptions: [{
-        "value": "",
-        "label": I18n.tr("Shell UI font")
-    }].concat(FontService.fontOptions || [])
+    readonly property var barFontOptions: [
+        {
+            "value": "",
+            "label": I18n.tr("Shell UI font")
+        }
+    ].concat(FontService.fontOptions || [])
 
     readonly property var barFontWeightOptions: [
         {

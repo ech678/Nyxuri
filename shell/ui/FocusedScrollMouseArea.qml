@@ -7,7 +7,7 @@ MouseArea {
 
     signal scrollUp(int delta)
     signal scrollDown(int delta)
-    signal movedAway()
+    signal movedAway
     signal rightClicked(point point)
     signal middleClicked(point point)
 

@@ -50,8 +50,7 @@ Singleton {
         if (root.pendingUnitId === "")
             return;
         if (code !== 0) {
-            root.lastError = "nyxuri " + (root._pendingEnable ? "on" : "off") + " " + root.pendingUnitId
-                    + " failed (exit " + code + ")";
+            root.lastError = "nyxuri " + (root._pendingEnable ? "on" : "off") + " " + root.pendingUnitId + " failed (exit " + code + ")";
             LogService.error("units", root.lastError);
         } else {
             LogService.info("units", "unit switch done: " + root.pendingUnitId);

@@ -152,9 +152,18 @@ Item {
                     Layout.alignment: Qt.AlignLeft
                     Layout.bottomMargin: NexusStyle.padding.small
                     model: [
-                        { "label": I18n.tr("Appearance"), "value": "appearance" },
-                        { "label": I18n.tr("Modules"), "value": "modules" },
-                        { "label": I18n.tr("Behavior"), "value": "behavior" }
+                        {
+                            "label": I18n.tr("Appearance"),
+                            "value": "appearance"
+                        },
+                        {
+                            "label": I18n.tr("Modules"),
+                            "value": "modules"
+                        },
+                        {
+                            "label": I18n.tr("Behavior"),
+                            "value": "behavior"
+                        }
                     ]
                     currentValue: root.barTab
                     buttonHeight: 36

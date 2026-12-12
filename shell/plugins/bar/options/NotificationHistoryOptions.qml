@@ -11,9 +11,18 @@ ColumnLayout {
     property var page: null
 
     readonly property var badgeStyles: [
-        { value: "dot", label: I18n.tr("Unread dot badge") },
-        { value: "count", label: I18n.tr("Unread count pill") },
-        { value: "none", label: I18n.tr("None (icon only)") }
+        {
+            value: "dot",
+            label: I18n.tr("Unread dot badge")
+        },
+        {
+            value: "count",
+            label: I18n.tr("Unread count pill")
+        },
+        {
+            value: "none",
+            label: I18n.tr("None (icon only)")
+        }
     ]
 
     spacing: NexusStyle.padding.large

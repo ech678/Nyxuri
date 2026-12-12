@@ -78,33 +78,50 @@ Rectangle {
         if (max !== min) {
             const d = max - min;
             s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-            if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
-            else if (max === g) h = (b - r) / d + 2;
-            else h = (r - g) / d + 4;
+            if (max === r)
+                h = (g - b) / d + (g < b ? 6 : 0);
+            else if (max === g)
+                h = (b - r) / d + 2;
+            else
+                h = (r - g) / d + 4;
             h /= 6;
         }
         return "hsl(" + Math.round(h * 360) + ", " + Math.round(s * 100) + "%, " + Math.round(l * 100) + "%)";
     }
 
     readonly property string typeLabel: {
-        if (isColor) return I18n.tr("Color");
-        if (isImage) return I18n.tr("Image");
-        if (isLink) return I18n.tr("Link");
-        if (isCode) return I18n.tr("Code");
-        if (kind === "file" || kind === "file-list") return I18n.tr("Files");
-        if (subtype === "html") return "HTML";
-        if (kind === "binary") return I18n.tr("Binary");
+        if (isColor)
+            return I18n.tr("Color");
+        if (isImage)
+            return I18n.tr("Image");
+        if (isLink)
+            return I18n.tr("Link");
+        if (isCode)
+            return I18n.tr("Code");
+        if (kind === "file" || kind === "file-list")
+            return I18n.tr("Files");
+        if (subtype === "html")
+            return "HTML";
+        if (kind === "binary")
+            return I18n.tr("Binary");
         return I18n.tr("Text");
     }
 
     readonly property string typeIcon: {
-        if (isColor) return "palette";
-        if (isImage) return "image";
-        if (isLink) return "link";
-        if (isCode) return "code";
-        if (kind === "file" || kind === "file-list") return "description";
-        if (subtype === "html") return "html";
-        if (kind === "binary") return "data_object";
+        if (isColor)
+            return "palette";
+        if (isImage)
+            return "image";
+        if (isLink)
+            return "link";
+        if (isCode)
+            return "code";
+        if (kind === "file" || kind === "file-list")
+            return "description";
+        if (subtype === "html")
+            return "html";
+        if (kind === "binary")
+            return "data_object";
         return "notes";
     }
 
@@ -299,7 +316,9 @@ Rectangle {
                 }
             }
 
-            Item { Layout.fillWidth: true }
+            Item {
+                Layout.fillWidth: true
+            }
 
             IconButton {
                 visible: root.isLink && root.fullText.trim() !== ""
@@ -340,10 +359,7 @@ Rectangle {
             Column {
                 anchors.centerIn: parent
                 spacing: NexusStyle.spacing.small
-                visible: root.entryId === "" || root.waiting || root.failure !== "" || !root.detail
-                         || root.kind === "binary"
-                         || (root.isImage && root.imageUrl === "")
-                         || (root.files.length > 0 && root.imageUrl === "")
+                visible: root.entryId === "" || root.waiting || root.failure !== "" || !root.detail || root.kind === "binary" || (root.isImage && root.imageUrl === "") || (root.files.length > 0 && root.imageUrl === "")
 
                 MaterialLoadingIndicator {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -393,9 +409,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(340, root.width - NexusStyle.padding.extraLarge)
                     visible: !root.waiting && root.files.length === 0
-                    text: root.entryId === "" ? I18n.tr("Select an entry")
-                        : root.failure !== "" ? root.failure
-                        : I18n.tr("Preview unavailable")
+                    text: root.entryId === "" ? I18n.tr("Select an entry") : root.failure !== "" ? root.failure : I18n.tr("Preview unavailable")
                     textFormat: Text.PlainText
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.bodyMedium
@@ -425,9 +439,18 @@ Rectangle {
 
                     Repeater {
                         model: [
-                            { label: "HEX", value: root.colorHex.toUpperCase() },
-                            { label: "RGB", value: root.colorRgbText },
-                            { label: "HSL", value: root.colorHslText }
+                            {
+                                label: "HEX",
+                                value: root.colorHex.toUpperCase()
+                            },
+                            {
+                                label: "RGB",
+                                value: root.colorRgbText
+                            },
+                            {
+                                label: "HSL",
+                                value: root.colorHslText
+                            }
                         ]
 
                         delegate: Rectangle {

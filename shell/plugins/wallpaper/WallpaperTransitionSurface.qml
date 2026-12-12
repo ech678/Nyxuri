@@ -154,8 +154,7 @@ Item {
         }
         root.activeTransitionDurationMs = root.transitionDurationMs;
         root.activeTransitionEasingType = root.easingType(root.transitionEasingMode);
-        root.activeTransitionBezierCurve = root.transitionEasingMode === "customBezier"
-                ? root.transitionBezierCurve : [0, 0, 1, 1, 1, 1];
+        root.activeTransitionBezierCurve = root.transitionEasingMode === "customBezier" ? root.transitionBezierCurve : [0, 0, 1, 1, 1, 1];
         root.effectActive = true;
         transitionDelayTimer.restart();
     }
@@ -206,9 +205,7 @@ Item {
             return;
         }
 
-        root.nextIsImmediate = root.currentSource === "" || root.isColorSource(root.currentSource) || immediate
-                || !root.transitionsEnabled || root.transitionType === "none" || root.transitionDurationMs
-                <= 0;
+        root.nextIsImmediate = root.currentSource === "" || root.isColorSource(root.currentSource) || immediate || !root.transitionsEnabled || root.transitionType === "none" || root.transitionDurationMs <= 0;
         root.activeTransition = root.nextIsImmediate ? "none" : root.chooseTransition();
         if (root.activeTransition === "none")
             root.nextIsImmediate = true;
@@ -221,9 +218,7 @@ Item {
     }
 
     function handleViewportReady(viewport) {
-        if (viewport !== root.nextViewport || root.nextSource === "" || transitionAnimation.running
-                || root.effectActive)
-
+        if (viewport !== root.nextViewport || root.nextSource === "" || transitionAnimation.running || root.effectActive)
             return;
         root.acceptPreparedImage();
     }
@@ -241,9 +236,7 @@ Item {
     onSourcePathChanged: requestWallpaper(sourcePath, false)
     onTransitionsEnabledChanged: {
         if (!root.transitionsEnabled && root.effectActive) {
-            const target = root.nextSource !== "" ? root.nextSource : (root.pendingSource !== ""
-                                                                       ? root.pendingSource :
-                                                                         root.currentSource);
+            const target = root.nextSource !== "" ? root.nextSource : (root.pendingSource !== "" ? root.pendingSource : root.currentSource);
             root.setImmediate(target);
         }
     }

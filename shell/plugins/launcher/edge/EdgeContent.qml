@@ -63,13 +63,8 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: root.padding
-        modeBadge: root.mode === "wallpapers" ? I18n.tr("Wallpapers")
-            : root.mode === "files" ? I18n.tr("Files")
-            : root.mode === "commands" ? I18n.tr("Commands") : ""
-        placeholderText: root.mode === "wallpapers" ? I18n.tr("Search wallpapers")
-            : root.mode === "files" ? I18n.tr("Search files and folders")
-            : root.mode === "commands" ? I18n.tr("Run a command")
-            : I18n.tr("Search apps, or type \"/\" for commands")
+        modeBadge: root.mode === "wallpapers" ? I18n.tr("Wallpapers") : root.mode === "files" ? I18n.tr("Files") : root.mode === "commands" ? I18n.tr("Commands") : ""
+        placeholderText: root.mode === "wallpapers" ? I18n.tr("Search wallpapers") : root.mode === "files" ? I18n.tr("Search files and folders") : root.mode === "commands" ? I18n.tr("Run a command") : I18n.tr("Search apps, or type \"/\" for commands")
 
         onEdited: text => {
             if (text !== root.query)

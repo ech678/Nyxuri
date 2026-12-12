@@ -78,14 +78,12 @@ Singleton {
             }
 
             function onSummaryChanged() {
-                wrapper.summary = wrapper.notification.summary || wrapper.notification.appName
-                        || I18n.tr("Notification");
+                wrapper.summary = wrapper.notification.summary || wrapper.notification.appName || I18n.tr("Notification");
                 root.saveNotifications();
             }
 
             function onAppNameChanged() {
-                wrapper.appName = wrapper.notification.appName || wrapper.notification.desktopEntry
-                        || I18n.tr("System");
+                wrapper.appName = wrapper.notification.appName || wrapper.notification.desktopEntry || I18n.tr("System");
                 root.saveNotifications();
             }
 

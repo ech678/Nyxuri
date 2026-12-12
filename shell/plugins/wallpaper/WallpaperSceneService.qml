@@ -35,8 +35,7 @@ Singleton {
     }
 
     function rememberFocusedWindow() {
-        const next = WallpaperMath.rememberFocusedHorizontalColumn(root.lastFocusedHorizontalColumnByWorkspace,
-                                                                   CompositorDriver.focusedWindow);
+        const next = WallpaperMath.rememberFocusedHorizontalColumn(root.lastFocusedHorizontalColumnByWorkspace, CompositorDriver.focusedWindow);
         if (next !== root.lastFocusedHorizontalColumnByWorkspace)
             root.lastFocusedHorizontalColumnByWorkspace = next;
     }
@@ -100,8 +99,8 @@ Singleton {
         if (root.scenes[key])
             return root.scenes[key];
         const scene = sceneComponent.createObject(root, {
-                                                      "screenName": key
-                                                  });
+            "screenName": key
+        });
         if (!scene)
             return null;
         const next = {};
@@ -140,10 +139,8 @@ Singleton {
             property int serviceRevision: WallpaperService.revision
             property int settingsRevision: WallpaperService.settingsRevision
 
-            readonly property string sourcePath: serviceRevision >= 0 ? WallpaperService.wallpaperForScreen(
-                                                                            screenName) : ""
-            readonly property string fillModeName: settingsRevision >= 0 ? WallpaperService.fillModeForScreen(
-                                                                               screenName) : "Fill"
+            readonly property string sourcePath: serviceRevision >= 0 ? WallpaperService.wallpaperForScreen(screenName) : ""
+            readonly property string fillModeName: settingsRevision >= 0 ? WallpaperService.fillModeForScreen(screenName) : "Fill"
             readonly property int fillMode: WallpaperService.qtFillMode(fillModeName)
             readonly property bool sourceIsColor: !WallpaperService.isImagePath(sourcePath)
             readonly property bool panoramaSelected: fillModeName === "panorama"
@@ -151,112 +148,54 @@ Singleton {
             // scene. Restored property: without it the analysis key binding
             // below throws ReferenceError on every re-evaluation.
             readonly property bool externalBackend: PersonalizationConfig.desktopWallpaperBackend === "awww"
-            readonly property bool hasHorizontalDriver: PersonalizationConfig.parallaxFollowTiledColumns
-                                                        || PersonalizationConfig.parallaxFollowSidebars
-            readonly property bool hasVerticalDriver: PersonalizationConfig.parallaxVerticalEnabled
-                                                      && PersonalizationConfig.parallaxFollowWorkspaces
+            readonly property bool hasHorizontalDriver: PersonalizationConfig.parallaxFollowTiledColumns || PersonalizationConfig.parallaxFollowSidebars
+            readonly property bool hasVerticalDriver: PersonalizationConfig.parallaxVerticalEnabled && PersonalizationConfig.parallaxFollowWorkspaces
             readonly property bool parallaxRequested: hasHorizontalDriver || hasVerticalDriver
-            readonly property bool parallaxSupported: WallpaperMath.supportsParallaxCanvas(!panoramaSelected
-                                                                                           && fillMode
-                                                                                           === Image.PreserveAspectCrop,
-                                                                                           sourcePath,
-                                                                                           sourceIsColor)
+            readonly property bool parallaxSupported: WallpaperMath.supportsParallaxCanvas(!panoramaSelected && fillMode === Image.PreserveAspectCrop, sourcePath, sourceIsColor)
             readonly property bool manualParallaxActive: parallaxRequested && parallaxSupported
-            readonly property real preferredScale: panoramaSelected ? 1 : manualParallaxActive
-                                                                      ? PersonalizationConfig.parallaxPreferredScale :
-                                                                        1
-            readonly property var panoramaGeometry: WallpaperMath.panoramaGeometry(screenWidth, screenHeight,
-                                                                                   imagePixelWidth,
-                                                                                   imagePixelHeight,
-                                                                                   panoramaSelected &&
-                                                                                   !sourceIsColor)
-            readonly property var parallaxCanvas: WallpaperMath.parallaxCanvasGeometry(screenWidth,
-                                                                                       screenHeight,
-                                                                                       preferredScale,
-                                                                                       manualParallaxActive)
+            readonly property real preferredScale: panoramaSelected ? 1 : manualParallaxActive ? PersonalizationConfig.parallaxPreferredScale : 1
+            readonly property var panoramaGeometry: WallpaperMath.panoramaGeometry(screenWidth, screenHeight, imagePixelWidth, imagePixelHeight, panoramaSelected && !sourceIsColor)
+            readonly property var parallaxCanvas: WallpaperMath.parallaxCanvasGeometry(screenWidth, screenHeight, preferredScale, manualParallaxActive)
             readonly property var canvasGeometry: panoramaGeometry.active ? panoramaGeometry : ({
-                                                                                                    scale: parallaxCanvas.scale,
-                                                                                                    canvasWidth:
-                                                                                                    parallaxCanvas.scaledWidth,
-                                                                                                    canvasHeight:
-                                                                                                    parallaxCanvas.scaledHeight,
-                                                                                                    overflowX:
-                                                                                                    parallaxCanvas.overflowX,
-                                                                                                    overflowY:
-                                                                                                    parallaxCanvas.overflowY
-                                                                                                })
-            readonly property real canvasWidth: Math.max(1, canvasGeometry.canvasWidth
-                                                         || parallaxCanvas.scaledWidth)
-            readonly property real canvasHeight: Math.max(1, canvasGeometry.canvasHeight
-                                                          || parallaxCanvas.scaledHeight)
-            readonly property bool analysisGeometryReady: sourceIsColor || (imagePixelWidth > 1
-                                                                            && imagePixelHeight > 1
-                                                                            && isFinite(canvasWidth)
-                                                                            && isFinite(canvasHeight)
-                                                                            && canvasWidth >= 1
-                                                                            && canvasHeight >= 1)
+                    scale: parallaxCanvas.scale,
+                    canvasWidth: parallaxCanvas.scaledWidth,
+                    canvasHeight: parallaxCanvas.scaledHeight,
+                    overflowX: parallaxCanvas.overflowX,
+                    overflowY: parallaxCanvas.overflowY
+                })
+            readonly property real canvasWidth: Math.max(1, canvasGeometry.canvasWidth || parallaxCanvas.scaledWidth)
+            readonly property real canvasHeight: Math.max(1, canvasGeometry.canvasHeight || parallaxCanvas.scaledHeight)
+            readonly property bool analysisGeometryReady: sourceIsColor || (imagePixelWidth > 1 && imagePixelHeight > 1 && isFinite(canvasWidth) && isFinite(canvasHeight) && canvasWidth >= 1 && canvasHeight >= 1)
             readonly property real overflowX: Math.max(0, canvasWidth - Math.max(1, screenWidth))
             readonly property real overflowY: Math.max(0, canvasHeight - Math.max(1, screenHeight))
             readonly property real tiledProgress: {
                 if (!PersonalizationConfig.parallaxFollowTiledColumns)
                     return 0.5;
-                return WallpaperMath.focusedColumnProgress(horizontalColumns, focusedHorizontalColumn,
-                                                           PersonalizationConfig.parallaxTiledColumnSpan);
+                return WallpaperMath.focusedColumnProgress(horizontalColumns, focusedHorizontalColumn, PersonalizationConfig.parallaxTiledColumnSpan);
             }
-            readonly property bool dashboardSidebarOnThisScreen: WidgetState.dashboardSidebarOpen
-                                                                 && WidgetState.sidebarScreenName
-                                                                 === screenName
-            readonly property bool quickSettingsSidebarOnThisScreen: WidgetState.quickSettingsOpen
-                                                                     && WidgetState.sidebarScreenName
-                                                                     === screenName
-            readonly property bool leftEdgeOpen: SidebarPolicy.edgeOpen("left", dashboardSidebarOnThisScreen,
-                                                                        quickSettingsSidebarOnThisScreen,
-                                                                        PersonalizationConfig.dashboardSidebarSide,
-                                                                        PersonalizationConfig.quickSettingsSidebarSide)
-            readonly property bool rightEdgeOpen: SidebarPolicy.edgeOpen("right", dashboardSidebarOnThisScreen,
-                                                                         quickSettingsSidebarOnThisScreen,
-                                                                         PersonalizationConfig.dashboardSidebarSide,
-                                                                         PersonalizationConfig.quickSettingsSidebarSide)
-            readonly property real sidebarStep: PersonalizationConfig.parallaxPreferredScale / Math.max(2,
-                                                                                                        PersonalizationConfig.parallaxTiledColumnSpan)
-                                                / 2
-            readonly property real horizontalProgress: WallpaperMath.horizontalProgress(tiledProgress,
-                                                                                        PersonalizationConfig.parallaxFollowSidebars
-                                                                                        && leftEdgeOpen,
-                                                                                        PersonalizationConfig.parallaxFollowSidebars
-                                                                                        && rightEdgeOpen,
-                                                                                        sidebarStep)
-            readonly property real floatingOffsetX: screenWidth > 1 && screenHeight > 1 && (
-                                                        manualParallaxActive || panoramaGeometry.active)
-                                                    ? WallpaperMath.floatingParallaxOffset(tiledProgress,
-                                                                                           leftEdgeOpen,
-                                                                                           rightEdgeOpen,
-                                                                                           PersonalizationConfig.parallaxFollowTiledColumns,
-                                                                                           PersonalizationConfig.parallaxFollowSidebars,
-                                                                                           96) : 0
+            readonly property bool dashboardSidebarOnThisScreen: WidgetState.dashboardSidebarOpen && WidgetState.sidebarScreenName === screenName
+            readonly property bool quickSettingsSidebarOnThisScreen: WidgetState.quickSettingsOpen && WidgetState.sidebarScreenName === screenName
+            readonly property bool leftEdgeOpen: SidebarPolicy.edgeOpen("left", dashboardSidebarOnThisScreen, quickSettingsSidebarOnThisScreen, PersonalizationConfig.dashboardSidebarSide, PersonalizationConfig.quickSettingsSidebarSide)
+            readonly property bool rightEdgeOpen: SidebarPolicy.edgeOpen("right", dashboardSidebarOnThisScreen, quickSettingsSidebarOnThisScreen, PersonalizationConfig.dashboardSidebarSide, PersonalizationConfig.quickSettingsSidebarSide)
+            readonly property real sidebarStep: PersonalizationConfig.parallaxPreferredScale / Math.max(2, PersonalizationConfig.parallaxTiledColumnSpan) / 2
+            readonly property real horizontalProgress: WallpaperMath.horizontalProgress(tiledProgress, PersonalizationConfig.parallaxFollowSidebars && leftEdgeOpen, PersonalizationConfig.parallaxFollowSidebars && rightEdgeOpen, sidebarStep)
+            readonly property real floatingOffsetX: screenWidth > 1 && screenHeight > 1 && (manualParallaxActive || panoramaGeometry.active) ? WallpaperMath.floatingParallaxOffset(tiledProgress, leftEdgeOpen, rightEdgeOpen, PersonalizationConfig.parallaxFollowTiledColumns, PersonalizationConfig.parallaxFollowSidebars, 96) : 0
             onFloatingOffsetXChanged: root.scheduleFloatingParallax()
             onActiveWorkspaceChanged: root.scheduleFloatingParallax()
             property real panoramaHorizontalProgress: horizontalProgress
             readonly property real verticalProgress: {
-                if (!PersonalizationConfig.parallaxVerticalEnabled ||
-                        !PersonalizationConfig.parallaxFollowWorkspaces)
+                if (!PersonalizationConfig.parallaxVerticalEnabled || !PersonalizationConfig.parallaxFollowWorkspaces)
                     return 0.5;
                 return WallpaperMath.workspaceProgress(outputWorkspaces);
             }
-            readonly property real offsetX: WallpaperMath.wallpaperPosition(overflowX, panoramaSelected
-                                                                            ? panoramaHorizontalProgress :
-                                                                              horizontalProgress)
+            readonly property real offsetX: WallpaperMath.wallpaperPosition(overflowX, panoramaSelected ? panoramaHorizontalProgress : horizontalProgress)
             readonly property real offsetY: WallpaperMath.wallpaperPosition(overflowY, verticalProgress)
             // These are the only animated screen transforms.  Wallpaper and
             // DesktopCardCanvas both consume them, so parallax never gives
             // the two surfaces separate easing timelines.
             property real animatedOffsetX: offsetX
             property real animatedOffsetY: offsetY
-            readonly property string analysisKey: sourcePath + "|revision=" + serviceRevision + "|"
-                                                  + fillModeName + "|" + Math.round(canvasWidth) + "x"
-                                                  + Math.round(canvasHeight) + "|" + Math.round(
-                                                      imagePixelWidth) + "x" + Math.round(imagePixelHeight)
-                                                  + "|" + (externalBackend ? "external" : "nyxuri")
+            readonly property string analysisKey: sourcePath + "|revision=" + serviceRevision + "|" + fillModeName + "|" + Math.round(canvasWidth) + "x" + Math.round(canvasHeight) + "|" + Math.round(imagePixelWidth) + "x" + Math.round(imagePixelHeight) + "|" + (externalBackend ? "external" : "nyxuri")
 
             Behavior on animatedOffsetX {
                 NumberAnimation {
@@ -291,8 +230,7 @@ Singleton {
                 const normalizedY = Number(yNorm);
                 return {
                     x: Math.max(0, Math.min(1, isFinite(normalizedX) ? normalizedX : 0.5)) * scene.canvasWidth,
-                    y: Math.max(0, Math.min(1, isFinite(normalizedY) ? normalizedY : 0.5))
-                       * scene.canvasHeight
+                    y: Math.max(0, Math.min(1, isFinite(normalizedY) ? normalizedY : 0.5)) * scene.canvasHeight
                 };
             }
 
@@ -306,12 +244,10 @@ Singleton {
             function refreshNiriState() {
                 scene.outputWorkspaces = CompositorDriver.workspacesForOutput(scene.screenName);
                 scene.activeWorkspace = CompositorDriver.activeWorkspaceForOutput(scene.screenName);
-                const workspaceId = scene.activeWorkspace && scene.activeWorkspace.id
-                      ? scene.activeWorkspace.id : 0;
+                const workspaceId = scene.activeWorkspace && scene.activeWorkspace.id ? scene.activeWorkspace.id : 0;
                 const windows = workspaceId ? CompositorDriver.windowsForWorkspace(workspaceId) : [];
                 scene.horizontalColumns = WallpaperMath.horizontalColumns(windows);
-                scene.focusedHorizontalColumn = root.resolveHorizontalColumn(scene.activeWorkspace,
-                                                                             scene.horizontalColumns);
+                scene.focusedHorizontalColumn = root.resolveHorizontalColumn(scene.activeWorkspace, scene.horizontalColumns);
             }
 
             Component.onCompleted: scene.refreshNiriState()

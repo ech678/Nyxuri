@@ -15,7 +15,7 @@ Rectangle {
     property Component leading
     property alias trailing: trailingSlot.data
 
-    signal clicked()
+    signal clicked
 
     implicitHeight: Math.max(Metrics.controlHeightXL, rowLayout.implicitHeight + Metrics.spacingS * 2)
     radius: Metrics.cornerM
@@ -72,7 +72,6 @@ Rectangle {
                 fill: root.iconFill
                 color: root.highlighted ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer2
             }
-
         }
 
         ColumnLayout {
@@ -101,7 +100,6 @@ Rectangle {
                 elide: Text.ElideRight
                 maximumLineCount: 2
             }
-
         }
 
         RowLayout {
@@ -110,7 +108,6 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             spacing: Metrics.spacingXS
         }
-
     }
 
     MouseArea {
@@ -129,7 +126,5 @@ Rectangle {
             easing.type: Appearance.animation.expressiveFastEffects.type
             easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
         }
-
     }
-
 }

@@ -28,27 +28,14 @@ Item {
     }
 
     function isBarBlocked(player) {
-        return MediaPlayerFilter.isBlocked(
-            player,
-            PersonalizationConfig.barMediaBlockBrowsers,
-            PersonalizationConfig.barMediaBlockedPlayers
-        );
+        return MediaPlayerFilter.isBlocked(player, PersonalizationConfig.barMediaBlockBrowsers, PersonalizationConfig.barMediaBlockedPlayers);
     }
 
     // Filtered MPRIS views for the bar media widget and Dynamic Island media face.
     // Sidebar and lock screen continue reading `list` and `active` unfiltered.
-    readonly property var barList: MediaPlayerFilter.filterPlayers(
-        root.list,
-        PersonalizationConfig.barMediaBlockBrowsers,
-        PersonalizationConfig.barMediaBlockedPlayers
-    )
+    readonly property var barList: MediaPlayerFilter.filterPlayers(root.list, PersonalizationConfig.barMediaBlockBrowsers, PersonalizationConfig.barMediaBlockedPlayers)
 
-    readonly property MprisPlayer barActive: MediaPlayerFilter.selectActivePlayer(
-        root.list,
-        root.manualActive,
-        PersonalizationConfig.barMediaBlockBrowsers,
-        PersonalizationConfig.barMediaBlockedPlayers
-    )
+    readonly property MprisPlayer barActive: MediaPlayerFilter.selectActivePlayer(root.list, root.manualActive, PersonalizationConfig.barMediaBlockBrowsers, PersonalizationConfig.barMediaBlockedPlayers)
 
     // One shared, low-frequency position tick feeds all media surfaces. MPRIS
     // implementations do not need a separate QML polling loop per consumer.
@@ -94,8 +81,7 @@ Item {
         interval: 500
         repeat: true
         triggeredOnStart: false
-        running: root.positionSubscribers > 0 && root.active !== null && root.active.isPlaying
-                 && root.active.positionSupported
+        running: root.positionSubscribers > 0 && root.active !== null && root.active.isPlaying && root.active.positionSupported
         onTriggered: root.refreshPosition()
     }
 

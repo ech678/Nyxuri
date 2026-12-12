@@ -67,9 +67,7 @@ DockButton {
     background.implicitHeight: implicitHeight
     background.visible: !isSeparator && !pillStyle && !floatStyle
 
-    colBackground: panelStyle && appIsActive
-        ? Appearance.applyAlpha(Appearance.colors.colPrimary, 0.14)
-        : "transparent"
+    colBackground: panelStyle && appIsActive ? Appearance.applyAlpha(Appearance.colors.colPrimary, 0.14) : "transparent"
     colBackgroundHover: floatStyle ? "transparent" : Appearance.colors.colLayer1Hover
     colRipple: floatStyle ? "transparent" : Appearance.colors.colLayer1Active
 
@@ -186,7 +184,9 @@ DockButton {
         // Open windows listed right inside context menu (Noctalia style)
         if (root.hasWindows) {
             if (model.length > 0)
-                model.push({ type: "separator" });
+                model.push({
+                    type: "separator"
+                });
             for (const win of root.toplevels) {
                 const winId = win.id;
                 const isFocused = Number(winId) === DockService.focusedWindowId;
@@ -203,7 +203,9 @@ DockButton {
 
         if (actions.length > 0) {
             if (model.length > 0)
-                model.push({ type: "separator" });
+                model.push({
+                    type: "separator"
+                });
             for (const act of actions) {
                 model.push({
                     iconName: act.icon ? String(act.icon) : "play_arrow",
@@ -216,7 +218,9 @@ DockButton {
 
         if (desktopId.length > 0) {
             if (model.length > 0)
-                model.push({ type: "separator" });
+                model.push({
+                    type: "separator"
+                });
             model.push({
                 iconName: root.appToplevel?.icon || desktopId,
                 text: String(root.appToplevel?.name || desktopId),
@@ -226,7 +230,9 @@ DockButton {
         }
 
         if (root.hasWindows) {
-            model.push({ type: "separator" });
+            model.push({
+                type: "separator"
+            });
             model.push({
                 iconName: "close",
                 text: root.toplevels.length > 1 ? I18n.tr("Close all windows") : I18n.tr("Close window"),
@@ -320,11 +326,7 @@ DockButton {
 
     PopupToolTip {
         text: String(root.appToplevel?.name ?? "")
-        alternativeVisibleCondition: root.buttonHovered
-            && !root.isSeparator
-            && text.length > 0
-            && !(root.appListRoot?.dragActive ?? false)
-            && !(root.appListRoot?.contextMenuOpen ?? false)
+        alternativeVisibleCondition: root.buttonHovered && !root.isSeparator && text.length > 0 && !(root.appListRoot?.dragActive ?? false) && !(root.appListRoot?.contextMenuOpen ?? false)
         extraVisibleCondition: false
     }
 
@@ -354,10 +356,7 @@ DockButton {
                 width: root.iconSize
                 height: root.iconSize
                 visible: iconSource.toString().length > 0
-                iconSource: DockService.iconSourceFor(
-                    root.appToplevel?.icon ?? "",
-                    root.appToplevel?.desktopId ?? ""
-                )
+                iconSource: DockService.iconSourceFor(root.appToplevel?.icon ?? "", root.appToplevel?.desktopId ?? "")
                 sourceSize: Qt.size(Math.round(root.iconSize * 1.5), Math.round(root.iconSize * 1.5))
             }
 
@@ -395,9 +394,7 @@ DockButton {
                             radius: Math.min(width, height) / 2
                             implicitWidth: isFocusedWindow ? (root.panelStyle ? 14 : root.countDotWidth) : (root.panelStyle ? 5 : root.countDotHeight)
                             implicitHeight: root.countDotHeight
-                            color: isFocusedWindow
-                                ? Appearance.colors.colPrimary
-                                : Appearance.applyAlpha(Appearance.colors.colOnLayer0, 0.55)
+                            color: isFocusedWindow ? Appearance.colors.colPrimary : Appearance.applyAlpha(Appearance.colors.colOnLayer0, 0.55)
 
                             Behavior on implicitWidth {
                                 enabled: Appearance.animationsEnabled

@@ -97,8 +97,7 @@ Item {
                     Item {
                         id: editorFrame
                         Layout.fillWidth: !paletteBody.expanded
-                        Layout.preferredWidth: paletteBody.expanded ? Math.min(560, paletteBody.width * 0.4) :
-                                                                      434
+                        Layout.preferredWidth: paletteBody.expanded ? Math.min(560, paletteBody.width * 0.4) : 434
                         Layout.fillHeight: true
 
                         // Keep the compact editor's proportions, including its

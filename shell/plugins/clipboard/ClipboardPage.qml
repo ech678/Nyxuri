@@ -134,10 +134,7 @@ NexusPageBase {
                 const deps = ClipboardService.dependencies || {};
                 const ok = "✓";
                 const no = "✗";
-                return "cliphist " + (deps.cliphist ? ok : no)
-                    + " · wl-copy " + (deps.wlCopy ? ok : no)
-                    + " · wl-paste " + (deps.wlPaste ? ok : no)
-                    + " · " + I18n.tr("paste") + " " + (ClipboardService.canPaste ? ok : no);
+                return "cliphist " + (deps.cliphist ? ok : no) + " · wl-copy " + (deps.wlCopy ? ok : no) + " · wl-paste " + (deps.wlPaste ? ok : no) + " · " + I18n.tr("paste") + " " + (ClipboardService.canPaste ? ok : no);
             }
             value: ClipboardService.watcherRunning ? I18n.tr("Active") : I18n.tr("Inactive")
         }
@@ -146,9 +143,7 @@ NexusPageBase {
             Layout.fillWidth: true
             visible: ClipboardService.historyConfigError !== null || !ClipboardService.available
             tone: "error"
-            message: ClipboardService.historyConfigError
-                ? ClipboardService.historyConfigError.message
-                : (ClipboardService.error ? ClipboardService.error.message : I18n.tr("Clipboard history is unavailable"))
+            message: ClipboardService.historyConfigError ? ClipboardService.historyConfigError.message : (ClipboardService.error ? ClipboardService.error.message : I18n.tr("Clipboard history is unavailable"))
         }
 
         PreferenceCollapsibleGroup {

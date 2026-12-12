@@ -11,9 +11,18 @@ ColumnLayout {
     property var page: null
 
     readonly property var drawerModes: [
-        { value: "auto", label: I18n.tr("Pinned inline + overflow drawer") },
-        { value: "drawer", label: I18n.tr("Single drawer button (all in popup)") },
-        { value: "inline", label: I18n.tr("All icons inline") }
+        {
+            value: "auto",
+            label: I18n.tr("Pinned inline + overflow drawer")
+        },
+        {
+            value: "drawer",
+            label: I18n.tr("Single drawer button (all in popup)")
+        },
+        {
+            value: "inline",
+            label: I18n.tr("All icons inline")
+        }
     ]
 
     spacing: NexusStyle.padding.large

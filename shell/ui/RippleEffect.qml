@@ -29,7 +29,6 @@ Item {
     function finish() {
         if (!rippleAnimation.running)
             root.clear();
-
     }
 
     onColorChanged: rippleCanvas.requestPaint()
@@ -63,14 +62,13 @@ Item {
         onVisibleChanged: {
             if (visible)
                 requestPaint();
-
         }
         onPaint: {
             const context = getContext("2d");
             context.reset();
             context.clearRect(0, 0, width, height);
             if (!root.active || width <= 0 || height <= 0)
-                return ;
+                return;
 
             const cornerRadius = Math.min(root.shapeRadius, width / 2, height / 2);
             context.beginPath();
@@ -104,5 +102,4 @@ Item {
         duration: root.duration
         easing.type: root.easingType
     }
-
 }

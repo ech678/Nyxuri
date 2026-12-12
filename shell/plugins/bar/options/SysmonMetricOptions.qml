@@ -11,15 +11,33 @@ ColumnLayout {
     property var page: null
 
     readonly property var visualizationModes: [
-        { value: "value", label: I18n.tr("Value readout") },
-        { value: "ring", label: I18n.tr("Circular gauge ring") },
-        { value: "iconOnly", label: I18n.tr("Icon only") }
+        {
+            value: "value",
+            label: I18n.tr("Value readout")
+        },
+        {
+            value: "ring",
+            label: I18n.tr("Circular gauge ring")
+        },
+        {
+            value: "iconOnly",
+            label: I18n.tr("Icon only")
+        }
     ]
 
     readonly property var memoryFormats: [
-        { value: "percent", label: I18n.tr("Percentage (0%)") },
-        { value: "used", label: I18n.tr("Used GiB (7.5 GiB)") },
-        { value: "usedAndTotal", label: I18n.tr("Used / Total (7.5 / 32 GiB)") }
+        {
+            value: "percent",
+            label: I18n.tr("Percentage (0%)")
+        },
+        {
+            value: "used",
+            label: I18n.tr("Used GiB (7.5 GiB)")
+        },
+        {
+            value: "usedAndTotal",
+            label: I18n.tr("Used / Total (7.5 / 32 GiB)")
+        }
     ]
 
     spacing: NexusStyle.padding.large

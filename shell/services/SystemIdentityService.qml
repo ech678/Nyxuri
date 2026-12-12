@@ -83,8 +83,7 @@ Singleton {
     function _consumeIdentity() {
         try {
             const payload = JSON.parse(identityOutput.text.trim());
-            if (payload.schemaVersion !== root.supportedSchemaVersion || !payload.system
-                    || typeof payload.system !== "object")
+            if (payload.schemaVersion !== root.supportedSchemaVersion || !payload.system || typeof payload.system !== "object")
                 throw new Error("schemaVersion or system field is invalid");
 
             root.system = payload.system;
@@ -204,7 +203,7 @@ Singleton {
 
         onStarted: identityProcess.started = true
         onRunningChanged: if (!running && !started && !root.ready)
-                              root.errorMessage = I18n.tr("Unable to read system identity")
+            root.errorMessage = I18n.tr("Unable to read system identity")
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0)

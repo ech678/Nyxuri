@@ -142,8 +142,7 @@ FloatingWindow {
                 WizardHeader {
                     Layout.fillWidth: true
                     title: I18n.tr("Connection profile")
-                    subtitle: root.selectedProfile ? String(root.selectedProfile.ssid
-                                                            || root.selectedProfile.name || "") : ""
+                    subtitle: root.selectedProfile ? String(root.selectedProfile.ssid || root.selectedProfile.name || "") : ""
                     showBack: root.profileParentPage === "saved"
                     onBackRequested: root.leaveProfile()
                     onCloseRequested: root.dismiss()

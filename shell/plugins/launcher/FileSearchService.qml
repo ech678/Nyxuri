@@ -61,10 +61,7 @@ Singleton {
     function parse(text, command) {
         try {
             const value = JSON.parse(text);
-            return value && !Array.isArray(value) && value.schemaVersion === 1 && value.command === command
-                    && typeof value.ok === "boolean" && (value.ok ? value.error === null : value.error
-                                                                    && typeof value.error.code === "string")
-                    ? value : null;
+            return value && !Array.isArray(value) && value.schemaVersion === 1 && value.command === command && typeof value.ok === "boolean" && (value.ok ? value.error === null : value.error && typeof value.error.code === "string") ? value : null;
         } catch (e) {
             return null;
         }
@@ -108,8 +105,7 @@ Singleton {
             return;
         const value = parse(statusOutput, "file.status");
         capabilityKnown = true;
-        available = !!(value && statusExitCode === 0 && value.ok && value.capabilities
-                       && value.capabilities.search === true && value.canSearch === true);
+        available = !!(value && statusExitCode === 0 && value.ok && value.capabilities && value.capabilities.search === true && value.canSearch === true);
         if (!active)
             return;
         if (!value || !value.capabilities || value.capabilities.search !== true) {
@@ -123,32 +119,18 @@ Singleton {
     }
 
     function startSearch() {
-        if (!active || !available || query.trim() === "" || searchProcess.running || (!searchExited ||
-                                                                                      !searchFinished)
-                && searchGeneration >= 0)
+        if (!active || !available || query.trim() === "" || searchProcess.running || (!searchExited || !searchFinished) && searchGeneration >= 0)
             return;
         searchGeneration = generation;
         searchFinished = false;
         searchExited = false;
         searchOutput = "";
-        searchProcess.command = [Paths.stableKey, "file", "search", "--format", "json", "--limit", "50", "--",
-                                 query];
+        searchProcess.command = [Paths.stableKey, "file", "search", "--format", "json", "--limit", "50", "--", query];
         searchProcess.running = true;
     }
 
     function validEntry(e) {
-        return e && typeof e.name === "string" && typeof e.path === "string" && e.path.startsWith("/") && typeof e.parentPath
-                === "string" && e.parentPath.startsWith("/") && typeof e.parentName === "string" && ["file", "directory",
-                                                                                                     "symlink"].indexOf(
-                    e.kind) >= 0 && typeof e.mimeType === "string" && typeof e.extension === "string" && (
-                    e.size === null || typeof e.size === "number" && isFinite(e.size) && e.size >= 0) && (e.modifiedTime === null
-                                                                                                          || typeof e.modifiedTime
-                                                                                                          === "number"
-                                                                                                          && isFinite(
-                                                                                                              e.modifiedTime))
-                && typeof e.isDirectory === "boolean" && typeof e.isSymlink === "boolean"
-                && typeof e.isExecutable === "boolean" && typeof e.icon === "string" && !
-                /[\u0000\uD800-\uDFFF]/u.test(e.path);
+        return e && typeof e.name === "string" && typeof e.path === "string" && e.path.startsWith("/") && typeof e.parentPath === "string" && e.parentPath.startsWith("/") && typeof e.parentName === "string" && ["file", "directory", "symlink"].indexOf(e.kind) >= 0 && typeof e.mimeType === "string" && typeof e.extension === "string" && (e.size === null || typeof e.size === "number" && isFinite(e.size) && e.size >= 0) && (e.modifiedTime === null || typeof e.modifiedTime === "number" && isFinite(e.modifiedTime)) && typeof e.isDirectory === "boolean" && typeof e.isSymlink === "boolean" && typeof e.isExecutable === "boolean" && typeof e.icon === "string" && !/[\u0000\uD800-\uDFFF]/u.test(e.path);
     }
 
     function finishSearch() {
@@ -160,10 +142,7 @@ Singleton {
             return;
         }
         const value = parse(searchOutput, "file.search");
-        if (!value || searchExitCode !== 0 || !value.ok || value.query !== query || !Array.isArray(
-                    value.entries) || value.entries.length > 50 || !value.entries.every(root.validEntry)
-                || typeof value.complete !== "boolean" || typeof value.limited !== "boolean"
-                || value.complete === value.limited) {
+        if (!value || searchExitCode !== 0 || !value.ok || value.query !== query || !Array.isArray(value.entries) || value.entries.length > 50 || !value.entries.every(root.validEntry) || typeof value.complete !== "boolean" || typeof value.limited !== "boolean" || value.complete === value.limited) {
             state = "error";
             error = failure(value && value.error ? value.error.code : "invalid_file_response");
             return;
@@ -174,8 +153,7 @@ Singleton {
     }
 
     function execute(path, reveal) {
-        if (!active || actionRunning || searchGeneration !== generation || state === "loading" || !entries.some(
-                    e => e.path === path))
+        if (!active || actionRunning || searchGeneration !== generation || state === "loading" || !entries.some(e => e.path === path))
             return false;
         actionRunning = true;
         actionGeneration = generation;
@@ -197,10 +175,7 @@ Singleton {
         if (!active || actionGeneration !== generation)
             return;
         const value = parse(actionOutput, "file." + actionName);
-        if (value && value.ok && actionExitCode === 0 && value.path === actionPath && typeof value.fileExists
-                === "boolean" && (actionName === "open" ? value.mode === "open" : ["reveal",
-                                                                                   "directory"].indexOf(
-                                                              value.mode) >= 0))
+        if (value && value.ok && actionExitCode === 0 && value.path === actionPath && typeof value.fileExists === "boolean" && (actionName === "open" ? value.mode === "open" : ["reveal", "directory"].indexOf(value.mode) >= 0))
             activated();
         else
             error = failure(value && value.error ? value.error.code : "file_action_failed");

@@ -20,12 +20,10 @@ ColumnLayout {
         title: I18n.tr("First-time setup")
         iconName: "warning"
         color: Appearance.applyAlpha(Appearance.colors.colPrimary, 0.1)
-        supportingText: root.integrationState === "unsupported" ? I18n.tr("Available in a niri session") :
-                                                                  root.description || root.title
+        supportingText: root.integrationState === "unsupported" ? I18n.tr("Available in a niri session") : root.description || root.title
         trailing: ActionButton {
             text: I18n.tr("Set up")
-            enabled: !root.busy && !root.blocked && root.integrationState !== "unsupported"
-                     && root.integrationState !== "loading"
+            enabled: !root.busy && !root.blocked && root.integrationState !== "unsupported" && root.integrationState !== "loading"
 
             onClicked: root.setupRequested()
         }

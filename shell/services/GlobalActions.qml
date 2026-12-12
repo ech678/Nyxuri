@@ -44,7 +44,7 @@ Singleton {
 
         onStarted: oskProbe.started = true
         onRunningChanged: if (!running && !started)
-                              Qt.callLater(() => oskProbe.advance(-1))
+            Qt.callLater(() => oskProbe.advance(-1))
 
         stdout: StdioCollector {}
         onExited: exitCode => oskProbe.advance(exitCode)
@@ -63,8 +63,7 @@ Singleton {
             if (next >= root.oskCandidates.length) {
                 root.oskProbeIndex = -1;
                 console.warn("[GlobalActions] On-screen keyboard: no supported backend found");
-                NotificationService.addLocal(I18n.tr("On-screen keyboard unavailable"),
-                                             I18n.tr("No supported on-screen keyboard is installed."));
+                NotificationService.addLocal(I18n.tr("On-screen keyboard unavailable"), I18n.tr("No supported on-screen keyboard is installed."));
                 return;
             }
             root.startOskProbe(next);
@@ -80,12 +79,11 @@ Singleton {
         command: root.oskBinary === "" ? [] : [root.oskBinary]
         onStarted: oskProcess.started = true
         onRunningChanged: if (!running && !started && root.oskRunning) {
-                              const attempted = oskProcess.command.join(" ");
-                              root.oskRunning = false;
-                              root.oskBinary = "";
-                              console.warn("[GlobalActions] On-screen keyboard could not be started: "
-                                           + attempted);
-                          }
+            const attempted = oskProcess.command.join(" ");
+            root.oskRunning = false;
+            root.oskBinary = "";
+            console.warn("[GlobalActions] On-screen keyboard could not be started: " + attempted);
+        }
         onExited: {
             oskProcess.started = false;
             root.oskRunning = false;
@@ -121,7 +119,7 @@ Singleton {
 
         onStarted: toolProbe.started = true
         onRunningChanged: if (!running && !started)
-                              Qt.callLater(() => toolProbe.advance(-1))
+            Qt.callLater(() => toolProbe.advance(-1))
 
         stdout: StdioCollector {}
         onExited: exitCode => toolProbe.advance(exitCode)
@@ -144,21 +142,16 @@ Singleton {
             }
             root.pendingTool = null;
             root.toolProbing = false;
-            console.warn("[GlobalActions] " + pending.owner + ": none of " + pending.candidates.join(", ")
-                         + " is available");
+            console.warn("[GlobalActions] " + pending.owner + ": none of " + pending.candidates.join(", ") + " is available");
             NotificationService.addLocal(pending.missingTitle, pending.missingBody);
         }
     }
 
     function runById(actionId, param) {
         if (actionId === "screenshot") {
-            root.dispatchTool(root.screenshotCandidates, [], "bar.screenshot",
-                              I18n.tr("Screenshot unavailable"),
-                              I18n.tr("No screenshot tool is installed; nothing was captured."));
+            root.dispatchTool(root.screenshotCandidates, [], "bar.screenshot", I18n.tr("Screenshot unavailable"), I18n.tr("No screenshot tool is installed; nothing was captured."));
         } else if (actionId === "color-picker") {
-            root.dispatchTool(root.colorPickerCandidates, ["-a"], "bar.colorpicker",
-                              I18n.tr("Color picker unavailable"),
-                              I18n.tr("Install hyprpicker to pick a color from the screen."));
+            root.dispatchTool(root.colorPickerCandidates, ["-a"], "bar.colorpicker", I18n.tr("Color picker unavailable"), I18n.tr("Install hyprpicker to pick a color from the screen."));
         } else if (actionId === "toggle-mic-mute") {
             if (Pipewire.defaultAudioSource) {
                 Pipewire.defaultAudioSource.muted = !Pipewire.defaultAudioSource.muted;

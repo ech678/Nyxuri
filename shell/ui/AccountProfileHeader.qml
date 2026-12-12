@@ -333,9 +333,7 @@ Rectangle {
             focusStateLayerOpacity: 0.5
             pressedStateLayerOpacity: 0.7
             rippleColor: Appearance.colors.colPrimary
-            Accessible.name: root.networkStatusDetail.length > 0 ? root.networkStatusText + ", "
-                                                                   + root.networkStatusDetail :
-                                                                   root.networkStatusText
+            Accessible.name: root.networkStatusDetail.length > 0 ? root.networkStatusText + ", " + root.networkStatusDetail : root.networkStatusText
             onClicked: root.networkActivated()
 
             contentItem: ButtonLabel {

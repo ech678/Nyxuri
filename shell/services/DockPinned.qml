@@ -61,8 +61,8 @@ Singleton {
         const normalized = root.normalizePinned(ids);
         const section = ConfigService.getSection(root.sectionPath, null);
         const next = section && typeof section === "object" ? Object.assign({}, section) : ({
-            "schemaVersion": 1
-        });
+                "schemaVersion": 1
+            });
         next.schemaVersion = 1;
         next.pinned = normalized.map(root.idToEntry);
         if (!next.options || typeof next.options !== "object")

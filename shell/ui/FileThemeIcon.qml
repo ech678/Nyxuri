@@ -21,8 +21,7 @@ Item {
         if (directory)
             return themeIcon && themeIcon !== "folder" ? [themeIcon, "folder"] : ["folder"];
         const mime = mimeType.split(";", 1)[0];
-        const family = mime.indexOf("/") > 0 ? mime.split("/", 1)[0] : ["video", "audio", "image"].indexOf(
-                                                   category) >= 0 ? category : "text";
+        const family = mime.indexOf("/") > 0 ? mime.split("/", 1)[0] : ["video", "audio", "image"].indexOf(category) >= 0 ? category : "text";
         const names = [themeIcon || mime.replace("/", "-"), family + "-x-generic", "text-x-generic"];
         return names.filter((name, index) => name !== "" && names.indexOf(name) === index);
     }
@@ -89,9 +88,7 @@ Item {
         asynchronous: true
         retainWhileLoading: false
         fillMode: Image.PreserveAspectFit
-        sourceSize: Qt.size(Math.ceil((root.rasterSize || width) * Screen.devicePixelRatio), Math.ceil((root.rasterSize
-                                                                                                        || height)
-                                                                                                       * Screen.devicePixelRatio))
+        sourceSize: Qt.size(Math.ceil((root.rasterSize || width) * Screen.devicePixelRatio), Math.ceil((root.rasterSize || height) * Screen.devicePixelRatio))
         visible: status === Image.Ready
         onStatusChanged: {
             if (status !== Image.Error)

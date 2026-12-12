@@ -338,7 +338,6 @@ QtObject {
             orientations: ["horizontal", "vertical"],
             verticalMode: "stack"
         },
-
         {
             id: "dockToPanel",
             label: "Dock to panel",
@@ -346,7 +345,6 @@ QtObject {
             orientations: ["horizontal", "vertical"],
             verticalMode: "stack"
         },
-
     ]
 
     function displayName(entry) {

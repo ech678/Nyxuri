@@ -26,12 +26,9 @@ NexusPageBase {
     property string deviceAdapterId: ""
     property bool pageReady: false
     readonly property var device: BluetoothService.devices.find(candidate => {
-        return candidate.address === root.deviceAddress && (root.deviceAdapterId.length === 0
-                                                            || candidate.adapterId === root.deviceAdapterId);
+        return candidate.address === root.deviceAddress && (root.deviceAdapterId.length === 0 || candidate.adapterId === root.deviceAdapterId);
     }) || null
-    readonly property bool deviceChanging: root.device && (root.device.connecting
-                                                           || root.device.disconnecting
-                                                           || root.device.pairing)
+    readonly property bool deviceChanging: root.device && (root.device.connecting || root.device.disconnecting || root.device.pairing)
 
     signal returnRequested
 
@@ -51,8 +48,7 @@ NexusPageBase {
             return I18n.tr("Disconnecting…");
 
         if (root.device.connected)
-            return root.device.batteryAvailable ? I18n.tr("Connected · %1%").arg(root.device.batteryLevel) :
-                                                  I18n.tr("Connected");
+            return root.device.batteryAvailable ? I18n.tr("Connected · %1%").arg(root.device.batteryLevel) : I18n.tr("Connected");
 
         return I18n.tr("Saved");
     }
@@ -128,8 +124,7 @@ NexusPageBase {
 
                 ActionButton {
                     visible: root.device !== null
-                    enabled: root.device && BluetoothService.enabled && !BluetoothService.busy &&
-                             !root.deviceChanging && (!root.device.blocked || root.device.connected)
+                    enabled: root.device && BluetoothService.enabled && !BluetoothService.busy && !root.deviceChanging && (!root.device.blocked || root.device.connected)
                     filled: root.device ? !root.device.connected : false
                     iconName: root.device && root.device.connected ? "link_off" : "link"
                     text: root.device && root.device.connected ? I18n.tr("Disconnect") : I18n.tr("Connect")
@@ -236,9 +231,7 @@ NexusPageBase {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: root.device && root.device.batteryAvailable ? I18n.tr("%1%").arg(
-                                                                                root.device.batteryLevel) :
-                                                                            I18n.tr("Unavailable")
+                        text: root.device && root.device.batteryAvailable ? I18n.tr("%1%").arg(root.device.batteryLevel) : I18n.tr("Unavailable")
                         color: Appearance.m3colors.m3outline
                         font.pixelSize: NexusStyle.font.labelSmall
                         elide: Text.ElideRight
@@ -249,10 +242,7 @@ NexusPageBase {
                     visible: root.device && root.device.batteryAvailable
                     Layout.preferredWidth: visible ? Math.min(180, Math.max(80, root.width * 0.28)) : 0
                     value: root.device && root.device.batteryAvailable ? root.device.battery : 0
-                    Accessible.name: root.device && root.device.batteryAvailable ? I18n.tr(
-                                                                                       "Device battery %1%").arg(
-                                                                                       root.device.batteryLevel) :
-                                                                                   I18n.tr("Device battery unavailable")
+                    Accessible.name: root.device && root.device.batteryAvailable ? I18n.tr("Device battery %1%").arg(root.device.batteryLevel) : I18n.tr("Device battery unavailable")
                 }
             }
         }
@@ -277,8 +267,7 @@ NexusPageBase {
 
             anchors.centerIn: Overlay.overlay
             width: Math.min(420, root.width - NexusStyle.padding.large * 2)
-            dialogTitle: root.device ? I18n.tr("Forget “%1”?").arg(root.device.name) : I18n.tr(
-                                           "Forget device?")
+            dialogTitle: root.device ? I18n.tr("Forget “%1”?").arg(root.device.name) : I18n.tr("Forget device?")
             messageText: I18n.tr("This removes the saved Bluetooth pairing information for this device.")
 
             actionsComponent: Component {

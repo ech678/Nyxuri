@@ -34,14 +34,17 @@ Singleton {
     }
 
     function previousForPlayer(player) {
-        if (player && player.canGoPrevious) player.previous();
+        if (player && player.canGoPrevious)
+            player.previous();
     }
 
     function nextForPlayer(player) {
-        if (player && player.canGoNext) player.next();
+        if (player && player.canGoNext)
+            player.next();
     }
 
     function playPauseForPlayer(player) {
-        if (player && player.canControl) player.playPause();
+        if (player && player.canControl)
+            player.playPause();
     }
 }

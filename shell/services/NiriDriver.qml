@@ -1080,9 +1080,30 @@ Singleton {
     }
     Component.onDestruction: {
         ShellStartupService.unregisterQmlResources("NiriDriver", [
-            {"object": reconnectTimer}, {"object": fetchOutputsDebounce}, {"object": fetchOutputsWatchdog}, {"object": windowsUpdateTimer},
-            {"object": fetchOutputsProcess}, {"object": monitorsPowerProcess}, {"object": versionProcess},
-            {"object": versionWatchdog}
+            {
+                "object": reconnectTimer
+            },
+            {
+                "object": fetchOutputsDebounce
+            },
+            {
+                "object": fetchOutputsWatchdog
+            },
+            {
+                "object": windowsUpdateTimer
+            },
+            {
+                "object": fetchOutputsProcess
+            },
+            {
+                "object": monitorsPowerProcess
+            },
+            {
+                "object": versionProcess
+            },
+            {
+                "object": versionWatchdog
+            }
         ]);
         windowsUpdateTimer.stop();
         fetchOutputsDebounce.stop();

@@ -26,9 +26,9 @@ NexusPageBase {
     }
 
     readonly property var languageOptions: I18nService.supportedLanguages.map(lang => ({
-        "label": lang.label,
-        "value": lang.code
-    }))
+                "label": lang.label,
+                "value": lang.code
+            }))
     readonly property var temperatureOptions: [
         {
             "label": "°C",

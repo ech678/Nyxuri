@@ -136,8 +136,7 @@ Scope {
                 activeRequestId = captureRequestId;
                 published = false;
                 startedAt = Date.now();
-                captureProcess.command = ["bash", Paths.shellDir + "/plugins/lock/lock-snapshot.sh",
-                                          screenName];
+                captureProcess.command = ["bash", Paths.shellDir + "/plugins/lock/lock-snapshot.sh", screenName];
                 captureProcess.running = true;
             }
 
@@ -158,11 +157,10 @@ Scope {
                 }
                 published = true;
                 if (preload.status === Image.Ready) {
-                    console.debug("Lock snapshot ready for " + screenName + " in " + (Date.now() - startedAt)
-                                  + " ms");
+                    console.debug("Lock snapshot ready for " + screenName + " in " + (Date.now() - startedAt) + " ms");
                     root.finishScreen(screenName, activeRequestId, {
-                                          url: snapshotUrl
-                                      });
+                        url: snapshotUrl
+                    });
                 } else {
                     release();
                     root.finishScreen(screenName, activeRequestId, null);
@@ -209,8 +207,7 @@ Scope {
                 }
                 stdout: SplitParser {
                     onRead: data => {
-                        if (worker.published || worker.activeRequestId !== root.requestId || !root.isPending(
-                                    worker.screenName)) {
+                        if (worker.published || worker.activeRequestId !== root.requestId || !root.isPending(worker.screenName)) {
                             worker.release(true);
                             return;
                         }

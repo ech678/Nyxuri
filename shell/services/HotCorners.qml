@@ -21,15 +21,13 @@ Item {
             required property var modelData
 
             Variants {
-                model: PersonalizationConfig.hotCornerIds.filter(id => (
-                PersonalizationConfig.hotCornerActions[id] || "disabled") !== "disabled")
+                model: PersonalizationConfig.hotCornerIds.filter(id => (PersonalizationConfig.hotCornerActions[id] || "disabled") !== "disabled")
 
                 PanelWindow {
                     id: corner
 
                     required property string modelData
-                    readonly property string action: PersonalizationConfig.hotCornerActions[modelData]
-                                                     || "disabled"
+                    readonly property string action: PersonalizationConfig.hotCornerActions[modelData] || "disabled"
                     readonly property bool blocked: !CompositorDriver.connected || root.locked
 
                     screen: output.modelData

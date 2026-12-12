@@ -78,5 +78,4 @@ TextField {
         sourceComponent: root.trailingContent
         z: 1
     }
-
 }

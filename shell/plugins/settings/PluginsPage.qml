@@ -97,8 +97,7 @@ NexusPageBase {
                 Layout.fillWidth: true
                 spacing: 0
 
-                readonly property bool isPending: UnitControlService.pendingUnitId === builtinItem.modelData.unitId
-                                                  || (PluginManagerService.busy && PluginManagerService.targetPluginId === builtinItem.modelData.unitId)
+                readonly property bool isPending: UnitControlService.pendingUnitId === builtinItem.modelData.unitId || (PluginManagerService.busy && PluginManagerService.targetPluginId === builtinItem.modelData.unitId)
                 readonly property bool isEnabled: StateProjection.isEnabledUnit(builtinItem.modelData.unitId)
                 readonly property bool isTripped: !!ShellStartupService.trippedUnits[builtinItem.modelData.unitId]
                 readonly property bool isResetConfirm: root.confirmingResetId === builtinItem.modelData.unitId
@@ -107,9 +106,7 @@ NexusPageBase {
                     first: false
                     last: false
                     text: I18n.tr(builtinItem.modelData.label)
-                    subtext: builtinItem.isPending ? I18n.tr("Applying…") :
-                             builtinItem.isTripped ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)") :
-                             builtinItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")
+                    subtext: builtinItem.isPending ? I18n.tr("Applying…") : builtinItem.isTripped ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)") : builtinItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")
                     checked: builtinItem.isEnabled
                     enabled: !builtinItem.isPending && UnitControlService.canToggle(builtinItem.modelData.unitId)
                     onToggled: UnitControlService.setUnit(builtinItem.modelData.unitId, checked)
@@ -119,8 +116,7 @@ NexusPageBase {
                     last: builtinItem.index === root.builtinPlugins.length - 1
                     icon: "restart_alt"
                     text: builtinItem.isResetConfirm ? I18n.tr("Confirm reset to default configuration?") : I18n.tr("Reset to default configuration")
-                    subtext: builtinItem.isResetConfirm ? I18n.tr("Click again to clear custom options and revert to upstream defaults") :
-                             I18n.tr("Built-in system plugin · Cannot be uninstalled")
+                    subtext: builtinItem.isResetConfirm ? I18n.tr("Click again to clear custom options and revert to upstream defaults") : I18n.tr("Built-in system plugin · Cannot be uninstalled")
                     trailingIcon: builtinItem.isResetConfirm ? "check" : "chevron_right"
                     enabled: !builtinItem.isPending
                     onClicked: {
@@ -148,8 +144,7 @@ NexusPageBase {
             last: !root.installExpanded && root.thirdPartyPlugins.length === 0
             icon: "add"
             text: I18n.tr("Install plugin from Git URL", "PluginsPage")
-            subtext: root.installExpanded ? I18n.tr("Enter repository Git URL or local directory below") :
-                     I18n.tr("Clone and register a community plugin")
+            subtext: root.installExpanded ? I18n.tr("Enter repository Git URL or local directory below") : I18n.tr("Clone and register a community plugin")
             trailingIcon: root.installExpanded ? "expand_less" : "expand_more"
             onClicked: root.installExpanded = !root.installExpanded
 
@@ -223,8 +218,7 @@ NexusPageBase {
                     ActionButton {
                         filled: true
                         iconName: "download"
-                        text: PluginManagerService.busy && PluginManagerService.activeOp === "install" ?
-                              I18n.tr("Installing…") : I18n.tr("Install")
+                        text: PluginManagerService.busy && PluginManagerService.activeOp === "install" ? I18n.tr("Installing…") : I18n.tr("Install")
                         enabled: !PluginManagerService.busy && (urlInputField.field.text.trim().length > 0 || root.installSourceUrl.trim().length > 0)
                         onClicked: {
                             const src = (urlInputField.field.text || root.installSourceUrl).trim();
@@ -269,8 +263,7 @@ NexusPageBase {
                 Layout.fillWidth: true
                 spacing: 0
 
-                readonly property bool isPending: UnitControlService.pendingUnitId === thirdPartyItem.modelData.unitId
-                                                  || (PluginManagerService.busy && PluginManagerService.targetPluginId === thirdPartyItem.modelData.unitId)
+                readonly property bool isPending: UnitControlService.pendingUnitId === thirdPartyItem.modelData.unitId || (PluginManagerService.busy && PluginManagerService.targetPluginId === thirdPartyItem.modelData.unitId)
                 readonly property bool isEnabled: StateProjection.isEnabledUnit(thirdPartyItem.modelData.unitId)
                 readonly property bool isTripped: !!ShellStartupService.trippedUnits[thirdPartyItem.modelData.unitId]
                 readonly property bool isUninstallConfirm: root.confirmingUninstallId === thirdPartyItem.modelData.unitId
@@ -279,9 +272,7 @@ NexusPageBase {
                     first: !root.installExpanded && thirdPartyItem.index === 0
                     last: false
                     text: I18n.tr(thirdPartyItem.modelData.label)
-                    subtext: thirdPartyItem.isPending ? I18n.tr("Applying…") :
-                             thirdPartyItem.isTripped ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)") :
-                             thirdPartyItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")
+                    subtext: thirdPartyItem.isPending ? I18n.tr("Applying…") : thirdPartyItem.isTripped ? I18n.tr("Failed (circuit breaker tripped — toggle to retry)") : thirdPartyItem.isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")
                     checked: thirdPartyItem.isEnabled
                     enabled: !thirdPartyItem.isPending && UnitControlService.canToggle(thirdPartyItem.modelData.unitId)
                     onToggled: UnitControlService.setUnit(thirdPartyItem.modelData.unitId, checked)
@@ -308,8 +299,7 @@ NexusPageBase {
                     last: thirdPartyItem.index === root.thirdPartyPlugins.length - 1
                     icon: "delete"
                     text: thirdPartyItem.isUninstallConfirm ? I18n.tr("Confirm permanent uninstallation?") : I18n.tr("Uninstall plugin")
-                    subtext: thirdPartyItem.isUninstallConfirm ? I18n.tr("Click again to remove plugin files from disk and erase from ledger") :
-                             I18n.tr("Safely disable and remove this third-party plugin")
+                    subtext: thirdPartyItem.isUninstallConfirm ? I18n.tr("Click again to remove plugin files from disk and erase from ledger") : I18n.tr("Safely disable and remove this third-party plugin")
                     trailingIcon: thirdPartyItem.isUninstallConfirm ? "warning" : "chevron_right"
                     enabled: !thirdPartyItem.isPending
                     onClicked: {
@@ -362,9 +352,7 @@ NexusPageBase {
             Layout.topMargin: NexusStyle.spacing.small
             visible: ShellStartupService.trippedUnitList().length > 0
             tone: "error"
-            message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(
-                ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", ")
-            )
+            message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", "))
         }
 
         InlineStatusBanner {
@@ -372,9 +360,7 @@ NexusPageBase {
             Layout.topMargin: NexusStyle.spacing.small
             visible: (PluginRegistry.failedPlugins || []).length > 0
             tone: "warning"
-            message: I18n.tr("Plugin manifest rejected: %1").arg(
-                (PluginRegistry.failedPlugins || []).map(entry => entry.id + ": " + entry.error).join("; ")
-            )
+            message: I18n.tr("Plugin manifest rejected: %1").arg((PluginRegistry.failedPlugins || []).map(entry => entry.id + ": " + entry.error).join("; "))
         }
     }
 }

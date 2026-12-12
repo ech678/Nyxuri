@@ -105,9 +105,7 @@ Singleton {
 
     function _buildItem(key, application, windows, pinned) {
         const first = windows.length > 0 ? windows[0] : null;
-        const id = application ? DockModel.desktopId(application.id)
-            : key.startsWith("app:") ? key.slice(4)
-            : (first ? String(first.appId || "") : "");
+        const id = application ? DockModel.desktopId(application.id) : key.startsWith("app:") ? key.slice(4) : (first ? String(first.appId || "") : "");
         return {
             key: key,
             desktopId: id,
@@ -322,10 +320,11 @@ Singleton {
         if (root._pinned.some(entry => DockModel.pinnedKey(entry) === key))
             return true;
         const next = root._pinned.slice();
-        const insertAt = typeof index === "number" && isFinite(index) && index >= 0
-            ? Math.min(next.length, Math.floor(index))
-            : next.length;
-        next.splice(insertAt, 0, { kind: "app", desktopId: id });
+        const insertAt = typeof index === "number" && isFinite(index) && index >= 0 ? Math.min(next.length, Math.floor(index)) : next.length;
+        next.splice(insertAt, 0, {
+            kind: "app",
+            desktopId: id
+        });
         return root.commitPinned(next);
     }
 

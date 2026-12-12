@@ -34,8 +34,7 @@ ConnectedRect {
         id: stateLayer
 
         anchors.fill: parent
-        layerRadius: (root.first || root.last) ? NexusStyle.rounding.extraLarge :
-                                                 NexusStyle.rounding.extraSmall
+        layerRadius: (root.first || root.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
 
         color: Appearance.m3colors.m3onSurface
         hovered: rowPress.containsMouse || toggleItem.hovered

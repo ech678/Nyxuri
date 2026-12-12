@@ -24,5 +24,4 @@ QtObject {
 
         return "bluetooth";
     }
-
 }

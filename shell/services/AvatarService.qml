@@ -38,7 +38,7 @@ Singleton {
         property bool finished: false
 
         onRunningChanged: if (!running && !finished)
-                              Qt.callLater(copyProcess.finish)
+            Qt.callLater(copyProcess.finish)
 
         function finish(exitCode) {
             if (copyProcess.finished)
@@ -48,13 +48,10 @@ Singleton {
             if (exitCode === 0) {
                 root.revision += 1;
                 root.updateFinished(true, I18n.tr("Avatar updated"));
-                ActionGateway.execute(["notify-send", "-a", "quickshell", "-u", "low", I18n.tr(
-                                           "Avatar updated"), root.pendingSource], "avatar:update-success");
+                ActionGateway.execute(["notify-send", "-a", "quickshell", "-u", "low", I18n.tr("Avatar updated"), root.pendingSource], "avatar:update-success");
             } else {
                 root.updateFinished(false, I18n.tr("Could not update avatar"));
-                ActionGateway.execute(["notify-send", "-a", "quickshell", "-u", "critical", I18n.tr(
-                                           "Avatar update failed"), root.pendingSource],
-                                      "avatar:update-failed");
+                ActionGateway.execute(["notify-send", "-a", "quickshell", "-u", "critical", I18n.tr("Avatar update failed"), root.pendingSource], "avatar:update-failed");
             }
             root.pendingSource = "";
         }

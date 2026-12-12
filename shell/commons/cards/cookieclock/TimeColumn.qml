@@ -10,13 +10,7 @@ Column {
     property bool hourMarksEnabled: false
     property color color: "transparent"
     readonly property int hour12: ((root.hour24 + 11) % 12) + 1
-    readonly property var values: root.useTwelveHourClock ? [String(root.hour12).padStart(2, "0"), String(
-                                                                 root.minute).padStart(2, "0"), root.hour24
-                                                             >= 12 ? "PM" : "AM"] : [String(
-                                                                                         root.hour24).padStart(
-                                                                                         2, "0"), String(
-                                                                                         root.minute).padStart(
-                                                                                         2, "0")]
+    readonly property var values: root.useTwelveHourClock ? [String(root.hour12).padStart(2, "0"), String(root.minute).padStart(2, "0"), root.hour24 >= 12 ? "PM" : "AM"] : [String(root.hour24).padStart(2, "0"), String(root.minute).padStart(2, "0")]
 
     spacing: -16
 

@@ -41,30 +41,93 @@ ColumnLayout {
     }
 
     readonly property var fillColors: [
-        { value: "", label: I18n.tr("Bar default") },
-        { value: "transparent", label: I18n.tr("Transparent") },
-        { value: "layer0", label: I18n.tr("Background") },
-        { value: "layer1", label: I18n.tr("Surface layer") },
-        { value: "surfaceContainer", label: I18n.tr("Surface container") },
-        { value: "surfaceContainerHigh", label: I18n.tr("Surface container high") },
-        { value: "primaryContainer", label: I18n.tr("Primary container") },
-        { value: "secondaryContainer", label: I18n.tr("Secondary container") },
-        { value: "tertiaryContainer", label: I18n.tr("Tertiary container") },
-        { value: "outlineVariant", label: I18n.tr("Outline variant") },
-        { value: "outline", label: I18n.tr("Outline") },
-        { value: "custom", label: I18n.tr("Custom") }
+        {
+            value: "",
+            label: I18n.tr("Bar default")
+        },
+        {
+            value: "transparent",
+            label: I18n.tr("Transparent")
+        },
+        {
+            value: "layer0",
+            label: I18n.tr("Background")
+        },
+        {
+            value: "layer1",
+            label: I18n.tr("Surface layer")
+        },
+        {
+            value: "surfaceContainer",
+            label: I18n.tr("Surface container")
+        },
+        {
+            value: "surfaceContainerHigh",
+            label: I18n.tr("Surface container high")
+        },
+        {
+            value: "primaryContainer",
+            label: I18n.tr("Primary container")
+        },
+        {
+            value: "secondaryContainer",
+            label: I18n.tr("Secondary container")
+        },
+        {
+            value: "tertiaryContainer",
+            label: I18n.tr("Tertiary container")
+        },
+        {
+            value: "outlineVariant",
+            label: I18n.tr("Outline variant")
+        },
+        {
+            value: "outline",
+            label: I18n.tr("Outline")
+        },
+        {
+            value: "custom",
+            label: I18n.tr("Custom")
+        }
     ]
 
     readonly property var inkColors: [
-        { value: "", label: I18n.tr("Bar default") },
-        { value: "onSurface", label: I18n.tr("On surface") },
-        { value: "onSurfaceVariant", label: I18n.tr("Muted foreground") },
-        { value: "primary", label: I18n.tr("Primary") },
-        { value: "secondary", label: I18n.tr("Secondary") },
-        { value: "tertiary", label: I18n.tr("Tertiary") },
-        { value: "error", label: I18n.tr("Error") },
-        { value: "onPrimaryContainer", label: I18n.tr("On primary container") },
-        { value: "custom", label: I18n.tr("Custom") }
+        {
+            value: "",
+            label: I18n.tr("Bar default")
+        },
+        {
+            value: "onSurface",
+            label: I18n.tr("On surface")
+        },
+        {
+            value: "onSurfaceVariant",
+            label: I18n.tr("Muted foreground")
+        },
+        {
+            value: "primary",
+            label: I18n.tr("Primary")
+        },
+        {
+            value: "secondary",
+            label: I18n.tr("Secondary")
+        },
+        {
+            value: "tertiary",
+            label: I18n.tr("Tertiary")
+        },
+        {
+            value: "error",
+            label: I18n.tr("Error")
+        },
+        {
+            value: "onPrimaryContainer",
+            label: I18n.tr("On primary container")
+        },
+        {
+            value: "custom",
+            label: I18n.tr("Custom")
+        }
     ]
 
     function selectColorValue(key): string {
@@ -240,8 +303,14 @@ ColumnLayout {
             label: I18n.tr("Anchor edge")
             currentValue: String(root.val("accordionDirection") || "end")
             model: [
-                { value: "end", label: I18n.tr("Trailing widget") },
-                { value: "start", label: I18n.tr("Leading widget") }
+                {
+                    value: "end",
+                    label: I18n.tr("Trailing widget")
+                },
+                {
+                    value: "start",
+                    label: I18n.tr("Leading widget")
+                }
             ]
             modified: String(root.val("accordionDirection") || "end") !== "end"
             onSelected: value => root.set("accordionDirection", String(value))

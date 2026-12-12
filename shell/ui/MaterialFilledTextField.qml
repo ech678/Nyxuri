@@ -92,7 +92,5 @@ TextField {
             opacity: root.enabled ? 1 : 0.38
             color: root.error ? Appearance.colors.colError : root.activeFocus ? root.effectiveAccent : root.hovered ? Appearance.colors.colOutline : Appearance.colors.colOutlineVariant
         }
-
     }
-
 }

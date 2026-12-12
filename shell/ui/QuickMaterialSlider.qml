@@ -89,8 +89,7 @@ MaterialSplitSlider {
         id: secondaryIcon
 
         visible: quickSlider.secondaryMaterialSymbol.length > 0
-        property bool nearIcon: quickSlider.secondaryIconLocation - quickSlider.value <= 0.1
-            && quickSlider.secondaryIconLocation - quickSlider.value > (quickSlider.handleWidth + 8 - 14) / quickSlider.effectiveDraggingWidth
+        property bool nearIcon: quickSlider.secondaryIconLocation - quickSlider.value <= 0.1 && quickSlider.secondaryIconLocation - quickSlider.value > (quickSlider.handleWidth + 8 - 14) / quickSlider.effectiveDraggingWidth
 
         anchors {
             verticalCenter: quickSlider.verticalCenter

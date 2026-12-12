@@ -130,9 +130,7 @@ Item {
         const list = [];
         let highest = 0;
         let validCount = 0;
-        const modelCount = root.sourceModel ? (typeof root.sourceModel.count === "function"
-                                               ? root.sourceModel.count() : Number(root.sourceModel.count
-                                                                                   || 0)) : 0;
+        const modelCount = root.sourceModel ? (typeof root.sourceModel.count === "function" ? root.sourceModel.count() : Number(root.sourceModel.count || 0)) : 0;
         const count = Math.min(root.maxHours, modelCount);
         for (let i = 0; i < count; ++i) {
             const item = root.sourceModel.get(i) || ({});
@@ -143,14 +141,14 @@ Item {
                 validCount += 1;
             }
             list.push({
-                          "time": item.time || 0,
-                          "hourText": root.hourLabel(item.time || 0),
-                          "speed": speed,
-                          "speedText": root.formatSpeedValue(speed),
-                          "direction": direction,
-                          "color": root.windColor(speed),
-                          "emphasized": i !== 0
-                      });
+                "time": item.time || 0,
+                "hourText": root.hourLabel(item.time || 0),
+                "speed": speed,
+                "speedText": root.formatSpeedValue(speed),
+                "direction": direction,
+                "color": root.windColor(speed),
+                "emphasized": i !== 0
+            });
         }
         items = list;
         chartMax = root.chartUpperBound(highest);
@@ -180,8 +178,7 @@ Item {
             root.rebuild();
         }
 
-        target: (root.sourceModel && typeof root.sourceModel === "object" && !Array.isArray(
-                     root.sourceModel)) ? root.sourceModel : null
+        target: (root.sourceModel && typeof root.sourceModel === "object" && !Array.isArray(root.sourceModel)) ? root.sourceModel : null
         ignoreUnknownSignals: true
     }
 
@@ -217,11 +214,7 @@ Item {
                 Item {
                     required property var modelData
                     required property int index
-                    readonly property color hourColor: modelData.emphasized
-                                                       ? Appearance.colors.colOnSurfaceVariant : Qt.rgba(
-                                                             Appearance.colors.colOnSurfaceVariant.r,
-                                                             Appearance.colors.colOnSurfaceVariant.g,
-                                                             Appearance.colors.colOnSurfaceVariant.b, 0.64)
+                    readonly property color hourColor: modelData.emphasized ? Appearance.colors.colOnSurfaceVariant : Qt.rgba(Appearance.colors.colOnSurfaceVariant.r, Appearance.colors.colOnSurfaceVariant.g, Appearance.colors.colOnSurfaceVariant.b, 0.64)
                     readonly property real barTop: root.yForValue(modelData.speed)
                     readonly property real barWidth: Math.max(8, Math.min(12, width * 0.36))
 
@@ -258,8 +251,7 @@ Item {
                         x: (parent.width - width) / 2
                         y: parent.barTop
                         radius: width / 2
-                        color: Qt.rgba(Qt.color(modelData.color).r, Qt.color(modelData.color).g, Qt.color(
-                                           modelData.color).b, 0.96)
+                        color: Qt.rgba(Qt.color(modelData.color).r, Qt.color(modelData.color).g, Qt.color(modelData.color).b, 0.96)
                     }
 
                     Text {

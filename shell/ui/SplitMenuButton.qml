@@ -68,9 +68,7 @@ Item {
         });
     }
     readonly property real searchHeaderHeight: root.searchable ? 46 : 0
-    readonly property real menuPreferredWidth: Math.min(root.searchable ? Math.max(menuMaximumWidth, 300) : menuMaximumWidth,
-                                                        Math.max(root.searchable ? 260 : menuMinimumWidth,
-                                                                 menuLabelMetrics.advanceWidth + 64))
+    readonly property real menuPreferredWidth: Math.min(root.searchable ? Math.max(menuMaximumWidth, 300) : menuMaximumWidth, Math.max(root.searchable ? 260 : menuMinimumWidth, menuLabelMetrics.advanceWidth + 64))
     readonly property real menuPreferredHeight: {
         const rowsHeight = Math.max(root.searchable ? 48 : 0, root.filteredModel.length * 48);
         return Math.max(menuPadding * 2 + searchHeaderHeight, rowsHeight + searchHeaderHeight + menuPadding * 2);
@@ -127,8 +125,7 @@ Item {
         const aboveTop = root.mapToItem(parentItem, 0, -root.menuVerticalGap).y;
         const availableAbove = aboveTop - root.menuMargin;
         const maxAvailable = Math.max(availableBelow, availableAbove, 96);
-        const targetCap = root.searchable && availableBelow < 220 && availableAbove > availableBelow
-                          ? maxAvailable : Math.max(96, availableBelow);
+        const targetCap = root.searchable && availableBelow < 220 && availableAbove > availableBelow ? maxAvailable : Math.max(96, availableBelow);
         const nextHeight = Math.min(root.menuPreferredHeight, targetCap);
         const maxY = Math.max(minY, parentItem.height - root.menuMargin - nextHeight);
         root.popupX = root.clamp(origin.x, minX, maxX);
@@ -183,11 +180,7 @@ Item {
         }
     }
 
-    implicitWidth: Math.min(maximumWidth, Math.max(minimumWidth, labelMetrics.advanceWidth
-                                                   + leadingLeftPadding + leadingRightPadding + (leadingIcon
-                                                                                                 !== "" ? 24 :
-                                                                                                          0) + gap
-                                                   + trailingWidth))
+    implicitWidth: Math.min(maximumWidth, Math.max(minimumWidth, labelMetrics.advanceWidth + leadingLeftPadding + leadingRightPadding + (leadingIcon !== "" ? 24 : 0) + gap + trailingWidth))
     implicitHeight: buttonHeight
     Component.onDestruction: root.updateWindowInputRegion(false)
     onModelChanged: {
@@ -261,10 +254,8 @@ Item {
 
             property bool pressed: leadingMouse.pressed
             property bool hovered: leadingMouse.containsMouse
-            property real innerRadius: (pressed || hovered || root.menuVisible)
-                                       ? Appearance.rounding.small : Appearance.rounding.extraSmall
-            property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor :
-                                                                                    root.buttonColor
+            property real innerRadius: (pressed || hovered || root.menuVisible) ? Appearance.rounding.small : Appearance.rounding.extraSmall
+            property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor : root.buttonColor
 
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -346,11 +337,8 @@ Item {
 
             property bool pressed: trailingMouse.pressed
             property bool hovered: trailingMouse.containsMouse
-            property real innerRadius: root.menuVisible ? (root.buttonHeight / 2) : (pressed || hovered
-                                                                                         ? Appearance.rounding.small :
-                                                                                           Appearance.rounding.extraSmall)
-            property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor :
-                                                                                    root.buttonColor
+            property real innerRadius: root.menuVisible ? (root.buttonHeight / 2) : (pressed || hovered ? Appearance.rounding.small : Appearance.rounding.extraSmall)
+            property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor : root.buttonColor
 
             Layout.preferredWidth: root.trailingWidth
             Layout.fillHeight: true
@@ -449,7 +437,9 @@ Item {
                 onClosed: {
                     root._searchQuery = "";
                     root.updateWindowInputRegion(false);
-                    Qt.callLater(() => { root._menuActive = false; });
+                    Qt.callLater(() => {
+                        root._menuActive = false;
+                    });
                 }
 
                 background: Rectangle {
@@ -558,12 +548,7 @@ Item {
                                 property bool selected: String(root.currentValue) === String(modelData.value)
                                 property bool pressed: optionMouse.pressed
                                 property bool hovered: optionMouse.containsMouse
-                                property color itemColor: selected ? Appearance.m3colors.m3secondaryContainer : pressed
-                                                                     ? Appearance.mix(root.menuSurfaceColor,
-                                                                                      Appearance.m3colors.m3onSurface, 0.82) :
-                                                                       hovered ? Appearance.mix(root.menuSurfaceColor,
-                                                                                                Appearance.m3colors.m3onSurface,
-                                                                                                0.92) : root.menuSurfaceColor
+                                property color itemColor: selected ? Appearance.m3colors.m3secondaryContainer : pressed ? Appearance.mix(root.menuSurfaceColor, Appearance.m3colors.m3onSurface, 0.82) : hovered ? Appearance.mix(root.menuSurfaceColor, Appearance.m3colors.m3onSurface, 0.92) : root.menuSurfaceColor
 
                                 width: ListView.view.width
                                 height: 48
@@ -590,8 +575,7 @@ Item {
                                         StyledText {
                                             Layout.fillWidth: true
                                             text: option.modelData.label
-                                            color: option.selected ? Appearance.m3colors.m3onSecondaryContainer :
-                                                                     Appearance.m3colors.m3onSurface
+                                            color: option.selected ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurface
                                             font.family: Fonts.ui
                                             font.pixelSize: NexusStyle.font.bodyMedium
                                             font.weight: option.selected ? Font.Medium : Font.Normal

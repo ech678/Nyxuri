@@ -41,28 +41,15 @@ PanelWindow {
     // Noctalia smart_auto_hide: pin visible while this output's active workspace
     // has no windows; auto-hide as soon as a window is present on this output.
     readonly property string outputName: dockRoot.screen?.name ?? ""
-    readonly property var activeWorkspace: CompositorDriver.available && outputName.length > 0
-        ? CompositorDriver.activeWorkspaceForOutput(outputName)
-        : null
-    readonly property bool workspaceHasWindows: dockRoot.isSmartMode
-        && CompositorDriver.available
-        && dockRoot.activeWorkspace !== null
-        && dockRoot.activeWorkspace !== undefined
-        && (CompositorDriver.windowsForWorkspace(dockRoot.activeWorkspace.id ?? -1).length > 0)
+    readonly property var activeWorkspace: CompositorDriver.available && outputName.length > 0 ? CompositorDriver.activeWorkspaceForOutput(outputName) : null
+    readonly property bool workspaceHasWindows: dockRoot.isSmartMode && CompositorDriver.available && dockRoot.activeWorkspace !== null && dockRoot.activeWorkspace !== undefined && (CompositorDriver.windowsForWorkspace(dockRoot.activeWorkspace.id ?? -1).length > 0)
     readonly property bool autoHideActive: dockRoot.isHoverMode || (dockRoot.isSmartMode && dockRoot.workspaceHasWindows)
 
-    readonly property bool activeChildPopup: dockRoot.isVertical
-        ? dockAppsVertical.requestDockShow
-        : dockApps.requestDockShow
+    readonly property bool activeChildPopup: dockRoot.isVertical ? dockAppsVertical.requestDockShow : dockApps.requestDockShow
     readonly property bool fullscreenOnScreen: CompositorDriver.fullscreenToplevelOnScreen(dockRoot.outputName)
     readonly property bool hiddenForOverview: CompositorDriver.inOverview && !DockService.showOnOverview
 
-    readonly property bool rawPointerHover: edgeMouseArea.containsMouse
-        || windowHoverArea.containsMouse
-        || bodyHover.hovered
-        || containerHover.hovered
-        || (dockRoot.isVertical ? dockAppsVertical.buttonHovered : dockApps.buttonHovered)
-        || dockRoot.activeChildPopup
+    readonly property bool rawPointerHover: edgeMouseArea.containsMouse || windowHoverArea.containsMouse || bodyHover.hovered || containerHover.hovered || (dockRoot.isVertical ? dockAppsVertical.buttonHovered : dockApps.buttonHovered) || dockRoot.activeChildPopup
 
     property bool pointerRevealReady: false
     property bool hideHoldActive: false
@@ -82,13 +69,7 @@ PanelWindow {
 
     readonly property bool pointerShow: dockRoot.pointerRevealReady && dockRoot.rawPointerHover
 
-    readonly property bool wantsReveal: !DockService.screenLocked && !dockRoot.hiddenForOverview && (
-        (dockRoot.isPinnedMode && !dockRoot.fullscreenOnScreen)
-        || (dockRoot.isSmartMode && !dockRoot.fullscreenOnScreen && (!dockRoot.workspaceHasWindows || dockRoot.pointerShow))
-        || (dockRoot.isHoverMode && dockRoot.pointerShow)
-        || (DockService.showOnOverview && CompositorDriver.inOverview)
-        || dockRoot.activeChildPopup
-    )
+    readonly property bool wantsReveal: !DockService.screenLocked && !dockRoot.hiddenForOverview && ((dockRoot.isPinnedMode && !dockRoot.fullscreenOnScreen) || (dockRoot.isSmartMode && !dockRoot.fullscreenOnScreen && (!dockRoot.workspaceHasWindows || dockRoot.pointerShow)) || (dockRoot.isHoverMode && dockRoot.pointerShow) || (DockService.showOnOverview && CompositorDriver.inOverview) || dockRoot.activeChildPopup)
 
     onWantsRevealChanged: {
         if (dockRoot.wantsReveal) {
@@ -159,9 +140,7 @@ PanelWindow {
         onTriggered: dockRoot.slideAnimating = false
     }
 
-    readonly property bool reveal: !DockService.screenLocked && !dockRoot.hiddenForOverview && (
-        dockRoot.wantsReveal || dockRoot.hideHoldActive
-    )
+    readonly property bool reveal: !DockService.screenLocked && !dockRoot.hiddenForOverview && (dockRoot.wantsReveal || dockRoot.hideHoldActive)
 
     onRevealChanged: {
         if (dockRoot.reveal) {
@@ -185,9 +164,7 @@ PanelWindow {
         right: dockRoot.isRight || !dockRoot.isVertical
     }
 
-    exclusiveZone: dockRoot.isPinnedMode && !dockRoot.fullscreenOnScreen && !dockRoot.hiddenForOverview
-        ? (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin)
-        : 0
+    exclusiveZone: dockRoot.isPinnedMode && !dockRoot.fullscreenOnScreen && !dockRoot.hiddenForOverview ? (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin) : 0
 
     implicitWidth: dockRoot.isVertical ? dockRoot.windowCrossThickness : 0
     implicitHeight: dockRoot.isVertical ? 0 : dockRoot.windowCrossThickness
@@ -208,11 +185,7 @@ PanelWindow {
     CompositorBlurRegion {
         targetWindow: dockRoot
         backgroundItem: dockRoot.blurTargetItem
-        blurEnabled: DockService.blurEnabled
-                     && DockService.showBackground
-                     && !dockRoot.isPillStyle
-                     && dockRoot.reveal
-                     && !dockRoot.slideAnimating
+        blurEnabled: DockService.blurEnabled && DockService.showBackground && !dockRoot.isPillStyle && dockRoot.reveal && !dockRoot.slideAnimating
         radius: dockRoot.blurTargetItem?.radius ?? 0
     }
 
@@ -231,12 +204,8 @@ PanelWindow {
 
         width: dockRoot.isVertical ? 6 : Math.max(180, dockRoot.shelfSpan)
         height: dockRoot.isVertical ? Math.max(180, dockRoot.shelfSpan) : 6
-        x: dockRoot.isVertical
-            ? (dockRoot.isLeft ? 0 : dockRoot.width - width)
-            : Math.round((dockRoot.width - width) / 2)
-        y: dockRoot.isVertical
-            ? Math.round((dockRoot.height - height) / 2)
-            : (dockRoot.isTop ? 0 : dockRoot.height - height)
+        x: dockRoot.isVertical ? (dockRoot.isLeft ? 0 : dockRoot.width - width) : Math.round((dockRoot.width - width) / 2)
+        y: dockRoot.isVertical ? Math.round((dockRoot.height - height) / 2) : (dockRoot.isTop ? 0 : dockRoot.height - height)
 
         MouseArea {
             id: edgeMouseArea
@@ -252,12 +221,8 @@ PanelWindow {
 
         width: dockRoot.isVertical ? (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + dockRoot.magnifyHeadroom) : dockRoot.shelfSpan
         height: dockRoot.isVertical ? dockRoot.shelfSpan : (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + dockRoot.magnifyHeadroom)
-        x: dockRoot.isVertical
-            ? (dockRoot.isLeft ? 0 : (dockRoot.inwardPad - dockRoot.magnifyHeadroom))
-            : Math.round((dockRoot.width - width) / 2)
-        y: dockRoot.isVertical
-            ? Math.round((dockRoot.height - height) / 2)
-            : (dockRoot.isTop ? 0 : (dockRoot.inwardPad - dockRoot.magnifyHeadroom))
+        x: dockRoot.isVertical ? (dockRoot.isLeft ? 0 : (dockRoot.inwardPad - dockRoot.magnifyHeadroom)) : Math.round((dockRoot.width - width) / 2)
+        y: dockRoot.isVertical ? Math.round((dockRoot.height - height) / 2) : (dockRoot.isTop ? 0 : (dockRoot.inwardPad - dockRoot.magnifyHeadroom))
 
         HoverHandler {
             id: bodyHover
@@ -289,20 +254,8 @@ PanelWindow {
 
         transform: Translate {
             id: hideTranslate
-            x: dockRoot.reveal
-                ? 0
-                : (dockRoot.isLeft
-                    ? -(dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10)
-                    : (dockRoot.isRight
-                        ? (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10)
-                        : 0))
-            y: dockRoot.reveal
-                ? 0
-                : (dockRoot.isTop
-                    ? -(dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10)
-                    : (dockRoot.isBottom
-                        ? (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10)
-                        : 0))
+            x: dockRoot.reveal ? 0 : (dockRoot.isLeft ? -(dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10) : (dockRoot.isRight ? (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10) : 0))
+            y: dockRoot.reveal ? 0 : (dockRoot.isTop ? -(dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10) : (dockRoot.isBottom ? (dockRoot.dockHeight + dockRoot.effectiveEdgeMargin + 10) : 0))
 
             Behavior on x {
                 enabled: Appearance.animationsEnabled
@@ -324,12 +277,8 @@ PanelWindow {
             id: dockShelfBox
             width: dockRoot.isVertical ? dockRoot.dockHeight : dockRoot.shelfSpan
             height: dockRoot.isVertical ? dockRoot.shelfSpan : dockRoot.dockHeight
-            x: dockRoot.isVertical
-                ? (dockRoot.isLeft ? dockRoot.effectiveEdgeMargin : dockRoot.inwardPad)
-                : dockRoot.shadowMargin
-            y: dockRoot.isVertical
-                ? dockRoot.shadowMargin
-                : (dockRoot.isTop ? dockRoot.effectiveEdgeMargin : dockRoot.inwardPad)
+            x: dockRoot.isVertical ? (dockRoot.isLeft ? dockRoot.effectiveEdgeMargin : dockRoot.inwardPad) : dockRoot.shadowMargin
+            y: dockRoot.isVertical ? dockRoot.shadowMargin : (dockRoot.isTop ? dockRoot.effectiveEdgeMargin : dockRoot.inwardPad)
 
             // Panel style: edge-hugging solid taskbar shelf (square edge corners, no drop shadow)
             Rectangle {

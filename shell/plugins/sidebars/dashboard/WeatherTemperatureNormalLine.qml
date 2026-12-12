@@ -16,9 +16,7 @@ Item {
     property string normalText: I18n.tr("Normal")
     property color lineColor
     property color labelColor
-    readonly property real lineY: chartBottom - (temperatureC - domainMinimumC) / (domainMaximumC
-                                                                                   - domainMinimumC) * (
-                                      chartBottom - chartTop)
+    readonly property real lineY: chartBottom - (temperatureC - domainMinimumC) / (domainMaximumC - domainMinimumC) * (chartBottom - chartTop)
 
     y: lineY
     height: 1

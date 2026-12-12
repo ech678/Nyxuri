@@ -10,15 +10,13 @@ import qs.commons.i18n
 Singleton {
     id: root
 
-    readonly property string sessionDesktop: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env(
-                                                  "XDG_SESSION_DESKTOP") || "").toLowerCase()
-    readonly property bool supported: sessionDesktop.indexOf("niri") !== -1 || (Quickshell.env("NIRI_SOCKET")
-                                                                                || "") !== ""
+    readonly property string sessionDesktop: (Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "").toLowerCase()
+    readonly property bool supported: sessionDesktop.indexOf("niri") !== -1 || (Quickshell.env("NIRI_SOCKET") || "") !== ""
     property var snapshot: ({
-                                fragments: {},
-                                files: [],
-                                bindings: []
-                            })
+            fragments: {},
+            files: [],
+            bindings: []
+        })
     property var actionCatalog: []
     property bool catalogChecked: false
     property var pendingUpdates: ({})
@@ -27,15 +25,7 @@ Singleton {
     property string errorFeature: ""
     readonly property string operationMessage: error === "" ? "" : I18n.tr("Unable to save changes")
     readonly property var diagnostics: snapshot.diagnostics || ({})
-    readonly property string configurationMessage: readError !== "" ? I18n.tr(
-                                                                          "Unable to check configuration") :
-                                                                      diagnostics.invalid ? I18n.tr(
-                                                                                                "Configuration is invalid") :
-                                                                                            diagnostics.writable
-                                                                                            === false
-                                                                                            ? I18n.tr(
-                                                                                                  "Configuration is not writable") :
-                                                                                              ""
+    readonly property string configurationMessage: readError !== "" ? I18n.tr("Unable to check configuration") : diagnostics.invalid ? I18n.tr("Configuration is invalid") : diagnostics.writable === false ? I18n.tr("Configuration is not writable") : ""
 
     function clearEditError() {
         if (errorFeature === "binds" || errorFeature === "") {
@@ -57,8 +47,7 @@ Singleton {
     function state(feature) {
         if (!supported)
             return "unsupported";
-        return snapshot.fragments && snapshot.fragments[feature] ? snapshot.fragments[feature].state :
-                                                                   "loading";
+        return snapshot.fragments && snapshot.fragments[feature] ? snapshot.fragments[feature].state : "loading";
     }
 
     function ready(feature) {
@@ -66,16 +55,15 @@ Singleton {
     }
 
     function refresh(force) {
-        if (!force && root.snapshot && root.snapshot.revision && Array.isArray(root.snapshot.files)
-                && root.snapshot.files.length > 0)
+        if (!force && root.snapshot && root.snapshot.revision && Array.isArray(root.snapshot.files) && root.snapshot.files.length > 0)
             return;
         if (operation.running) {
             refreshPending = true;
             return;
         }
         invoke({
-                   operation: "status"
-               });
+            operation: "status"
+        });
     }
 
     function options(feature) {
@@ -104,9 +92,9 @@ Singleton {
 
     function setup(feature) {
         invoke(Object.assign(options(feature), {
-                                 operation: "setup",
-                                 feature: feature
-                             }));
+            operation: "setup",
+            feature: feature
+        }));
     }
 
     function update(feature) {
@@ -114,31 +102,31 @@ Singleton {
             return;
         if (busy) {
             pendingUpdates = Object.assign({}, pendingUpdates, {
-                                               [feature]: true
-                                           });
+                [feature]: true
+            });
             return;
         }
         invoke(Object.assign(options(feature), {
-                                 operation: "update",
-                                 feature: feature
-                             }));
+            operation: "update",
+            feature: feature
+        }));
     }
 
     function save(request) {
         invoke(Object.assign({}, request, {
-                                 feature: "binds"
-                             }));
+            feature: "binds"
+        }));
     }
 
     function setMinimizeEffect(effect) {
         if (!ready("minimize-animation") || busy || ["scale", "genie"].indexOf(effect) < 0)
             return;
         invoke({
-                   operation: "update",
-                   feature: "minimize-animation",
-                   effect: effect,
-                   revision: revision
-               });
+            operation: "update",
+            feature: "minimize-animation",
+            effect: effect,
+            revision: revision
+        });
     }
 
     function invoke(request) {
@@ -186,9 +174,9 @@ Singleton {
                 if (response.fragments) {
                     if (response.error) {
                         root.snapshot = Object.assign({}, root.snapshot, {
-                                                          files: response.files,
-                                                          fragments: response.fragments
-                                                      });
+                            files: response.files,
+                            fragments: response.fragments
+                        });
                     } else {
                         root.snapshot = response;
                     }
@@ -213,8 +201,8 @@ Singleton {
             } else if (!root.catalogChecked && code === 0 && !response.catalog) {
                 Qt.callLater(function () {
                     root.invoke({
-                                    operation: "catalog"
-                                });
+                        operation: "catalog"
+                    });
                 });
             } else if (root.refreshPending) {
                 root.refreshPending = false;
@@ -233,12 +221,8 @@ Singleton {
                 const previous = {};
                 root.actionCatalog.forEach(entry => previous[entry.id] = entry);
                 root.actionCatalog = JSON.parse(text()).map(entry => Object.assign({}, entry, {
-                                                                                       supported:
-                                                                                       entry.category
-                                                                                       === "nyxuri" || !!(
-                                                                                           previous[entry.id]
-                                                                                           && previous[entry.id].supported)
-                                                                                   }));
+                        supported: entry.category === "nyxuri" || !!(previous[entry.id] && previous[entry.id].supported)
+                    }));
                 root.catalogChecked = false;
                 Qt.callLater(() => root.refresh(true));
             } catch (e) {

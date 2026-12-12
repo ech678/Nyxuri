@@ -173,11 +173,7 @@ ConnectedRect {
                             root.moved(root.snapValue(slider.from + slider.pos * (slider.to - slider.from)));
                         }
                         onReleased: event => {
-                            const raw = dragArea.dragMovement === 0 ? slider.from + Math.max(0, Math.min(1,
-                                                                                                      event.x / width))
-                                                                       * (slider.to - slider.from) :
-                                                                       slider.from + slider.pos * (slider.to
-                                                                                                   - slider.from);
+                            const raw = dragArea.dragMovement === 0 ? slider.from + Math.max(0, Math.min(1, event.x / width)) * (slider.to - slider.from) : slider.from + slider.pos * (slider.to - slider.from);
                             const next = root.snapValue(raw);
                             root.moved(next);
                             root.committed(next);
@@ -201,9 +197,7 @@ ConnectedRect {
                             radius: NexusStyle.rounding.extraSmall / 2
                             topLeftRadius: NexusStyle.rounding.extraSmall / 2
                             bottomLeftRadius: NexusStyle.rounding.extraSmall / 2
-                            color: slider.enabled ? Appearance.m3colors.m3secondaryContainer :
-                                                    Appearance.applyAlpha(Appearance.m3colors.m3onSurface,
-                                                                          0.1)
+                            color: slider.enabled ? Appearance.m3colors.m3secondaryContainer : Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.1)
                         }
 
                         Rectangle {
@@ -226,8 +220,7 @@ ConnectedRect {
                             radius: NexusStyle.rounding.extraSmall / 2
                             topRightRadius: NexusStyle.rounding.extraSmall / 2
                             bottomRightRadius: NexusStyle.rounding.extraSmall / 2
-                            color: slider.enabled ? Appearance.m3colors.m3primary : Appearance.applyAlpha(
-                                                        Appearance.m3colors.m3onSurface, 0.38)
+                            color: slider.enabled ? Appearance.m3colors.m3primary : Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.38)
 
                             Behavior on width {
                                 enabled: !dragArea.pressed

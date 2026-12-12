@@ -17,7 +17,7 @@ StyledPopup {
     }
 
     function formatBytes(bytes) {
-        return (Number(bytes || 0) / (1024 * 1024 * 1024)).toFixed(1) + " GB"
+        return (Number(bytes || 0) / (1024 * 1024 * 1024)).toFixed(1) + " GB";
     }
 
     Row {
@@ -41,13 +41,8 @@ StyledPopup {
                 iconShape: MaterialShapeCanvas.Shape.Gem
                 value: Number(root.cpuSnapshot.usagePercent || 0) / 100
                 available: root.cpuSnapshot.usagePercent !== undefined
-                sublabel: `${Math.round(Number(root.cpuSnapshot.packageTemperatureCelsius
-                                            ?? root.cpuSnapshot.temperatureCelsius ?? 0))}°C`
-                sublabelColor: Number(root.cpuSnapshot.packageTemperatureCelsius
-                                      ?? root.cpuSnapshot.temperatureCelsius ?? 0) > 80 ? Appearance.colors.colError
-                    : Number(root.cpuSnapshot.packageTemperatureCelsius
-                             ?? root.cpuSnapshot.temperatureCelsius ?? 0) > 60 ? Appearance.m3colors.m3tertiary
-                    : Appearance.colors.colOnLayer1
+                sublabel: `${Math.round(Number(root.cpuSnapshot.packageTemperatureCelsius ?? root.cpuSnapshot.temperatureCelsius ?? 0))}°C`
+                sublabelColor: Number(root.cpuSnapshot.packageTemperatureCelsius ?? root.cpuSnapshot.temperatureCelsius ?? 0) > 80 ? Appearance.colors.colError : Number(root.cpuSnapshot.packageTemperatureCelsius ?? root.cpuSnapshot.temperatureCelsius ?? 0) > 60 ? Appearance.m3colors.m3tertiary : Appearance.colors.colOnLayer1
             }
         }
 
@@ -58,11 +53,9 @@ StyledPopup {
                 label: "Swap"
                 iconText: "swap_horiz"
                 iconShape: MaterialShapeCanvas.Shape.Bun
-                value: SystemMonitorService.swapTotalBytes > 0
-                       ? SystemMonitorService.swapUsedBytes / SystemMonitorService.swapTotalBytes : 0
+                value: SystemMonitorService.swapTotalBytes > 0 ? SystemMonitorService.swapUsedBytes / SystemMonitorService.swapTotalBytes : 0
                 available: root.memorySnapshot.totalBytes !== undefined
-                sublabel: root.formatBytes(SystemMonitorService.swapUsedBytes) + " / "
-                          + root.formatBytes(SystemMonitorService.swapTotalBytes)
+                sublabel: root.formatBytes(SystemMonitorService.swapUsedBytes) + " / " + root.formatBytes(SystemMonitorService.swapTotalBytes)
             }
 
             ResourceCard {

@@ -38,8 +38,7 @@ Singleton {
     property bool _scanStarted: false
     property string lastOverviewError: ""
     readonly property bool overviewBackdropRuleDetected: NiriConfigService.snapshot.overviewBackdrop === true
-    readonly property bool niriTransparentBackgroundDetected: NiriConfigService.snapshot.overviewTransparent
-                                                              === true
+    readonly property bool niriTransparentBackgroundDetected: NiriConfigService.snapshot.overviewTransparent === true
     readonly property bool overviewBackdropRuleProbeComplete: NiriConfigService.revision !== ""
 
     readonly property bool busy: scanning || switching || ThemeService.generating
@@ -96,14 +95,11 @@ Singleton {
     }
 
     function fillModeForScreen(screenName) {
-        return PersonalizationConfig.perMonitorWallpaper ? PersonalizationConfig.monitorFillMode(screenName) :
-                                                           PersonalizationConfig.wallpaperFillMode;
+        return PersonalizationConfig.perMonitorWallpaper ? PersonalizationConfig.monitorFillMode(screenName) : PersonalizationConfig.wallpaperFillMode;
     }
 
     function overviewFillModeForScreen(screenName) {
-        return PersonalizationConfig.overviewPerMonitorWallpaper
-                ? PersonalizationConfig.overviewMonitorFillMode(screenName) :
-                  PersonalizationConfig.overviewWallpaperFillMode;
+        return PersonalizationConfig.overviewPerMonitorWallpaper ? PersonalizationConfig.overviewMonitorFillMode(screenName) : PersonalizationConfig.overviewWallpaperFillMode;
     }
 
     function qtFillMode(modeName) {
@@ -193,8 +189,7 @@ Singleton {
         root.wallpaperError = I18n.tr("Wallpaper file is missing: %1").arg(path);
         LogService.warn("wallpaper", "missing image file, reverting: " + path);
         root.wallpapers = root.wallpapers.filter(item => item !== path);
-        const fallback = root.previousWallpaperPath !== "" && root.previousWallpaperPath !== path
-                       ? root.previousWallpaperPath : "";
+        const fallback = root.previousWallpaperPath !== "" && root.previousWallpaperPath !== path ? root.previousWallpaperPath : "";
         if (scope === "mode:light" || scope === "mode:dark") {
             PersonalizationConfig.setWallpaperPathForMode(scope === "mode:light" ? "light" : "dark", fallback);
         } else if (scope !== "") {
@@ -229,8 +224,7 @@ Singleton {
             path = PersonalizationConfig.monitorWallpaper(screenName);
 
         if (!path && PersonalizationConfig.perModeWallpaper)
-            path = UiPreferences.darkMode ? PersonalizationConfig.wallpaperPathDark :
-                                            PersonalizationConfig.wallpaperPathLight;
+            path = UiPreferences.darkMode ? PersonalizationConfig.wallpaperPathDark : PersonalizationConfig.wallpaperPathLight;
 
         if (!path)
             path = PersonalizationConfig.wallpaperPath;
@@ -278,10 +272,7 @@ Singleton {
         LogService.warn("wallpaper", "restoring previous wallpaper after load failure: " + fallback);
         root.previousWallpaperPath = "";
         root.currentWallpaper = fallback;
-        const verifyScope = PersonalizationConfig.perMonitorWallpaper && screenName
-                          ? String(screenName)
-                          : (PersonalizationConfig.perModeWallpaper
-                             ? (UiPreferences.darkMode ? "mode:dark" : "mode:light") : "");
+        const verifyScope = PersonalizationConfig.perMonitorWallpaper && screenName ? String(screenName) : (PersonalizationConfig.perModeWallpaper ? (UiPreferences.darkMode ? "mode:dark" : "mode:light") : "");
         if (PersonalizationConfig.perMonitorWallpaper && screenName)
             PersonalizationConfig.setMonitorWallpaper(screenName, fallback);
         else if (PersonalizationConfig.perModeWallpaper)
@@ -329,11 +320,9 @@ Singleton {
         root.overviewReadyScreens = pruned(root.overviewReadyScreens, false);
 
         const desktopKeys = Object.keys(root.desktopErrors);
-        root.lastDesktopError = desktopKeys.length > 0 ? root.desktopErrors[desktopKeys[desktopKeys.length
-                                                                                        - 1]] : "";
+        root.lastDesktopError = desktopKeys.length > 0 ? root.desktopErrors[desktopKeys[desktopKeys.length - 1]] : "";
         const overviewKeys = Object.keys(root.overviewErrors);
-        root.lastOverviewError = overviewKeys.length > 0
-                ? root.overviewErrors[overviewKeys[overviewKeys.length - 1]] : "";
+        root.lastOverviewError = overviewKeys.length > 0 ? root.overviewErrors[overviewKeys[overviewKeys.length - 1]] : "";
     }
 
     function scan() {
@@ -348,9 +337,7 @@ Singleton {
         root._scanStarted = false;
         const folder = PersonalizationConfig.wallpaperFolder;
         const scanRoot = folder.charAt(0) === "-" ? "./" + folder : folder;
-        scanProcess.command = ["find", scanRoot, "-type", "f", "(", "-iname", "*.jpg",
-                               "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp",
-                               "-o", "-iname", "*.bmp", "-o", "-iname", "*.gif", ")", "-print0"];
+        scanProcess.command = ["find", scanRoot, "-type", "f", "(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", "-o", "-iname", "*.bmp", "-o", "-iname", "*.gif", ")", "-print0"];
         scanProcess.running = false;
         scanProcess.running = true;
         scanSpawnWatch.restart();
@@ -391,9 +378,7 @@ Singleton {
         root._verifyWallpaper(path, target);
         Appearance.currentWallpaperPreview = root.isImagePath(path) ? Paths.fileUrl(path) : path;
         root.switching = true;
-        LogService.info("wallpaper", "set: " + path + (screenName ? " (screen " + screenName + ")" : "")
-                        + " perMonitor=" + PersonalizationConfig.perMonitorWallpaper + " perMode="
-                        + PersonalizationConfig.perModeWallpaper);
+        LogService.info("wallpaper", "set: " + path + (screenName ? " (screen " + screenName + ")" : "") + " perMonitor=" + PersonalizationConfig.perMonitorWallpaper + " perMode=" + PersonalizationConfig.perModeWallpaper);
 
         if (root.isImagePath(path)) {
             ThemeService.generateFromWallpaper(path);
@@ -544,8 +529,7 @@ Singleton {
         let nextIndex = 0;
 
         if (action === "previous") {
-            nextIndex = index >= 0 ? (index - 1 + root.wallpapers.length) % root.wallpapers.length :
-                                     root.wallpapers.length - 1;
+            nextIndex = index >= 0 ? (index - 1 + root.wallpapers.length) % root.wallpapers.length : root.wallpapers.length - 1;
         } else if (action === "random") {
             if (root.wallpapers.length === 1) {
                 nextIndex = 0;
@@ -782,8 +766,7 @@ Singleton {
         id: cycleTimer
         interval: Math.max(5, PersonalizationConfig.autoCycleInterval) * 1000
         repeat: true
-        running: !WallpaperPaletteSession.desktopActive && PersonalizationConfig.autoCycleEnabled
-                 && PersonalizationConfig.autoCycleMode === "interval"
+        running: !WallpaperPaletteSession.desktopActive && PersonalizationConfig.autoCycleEnabled && PersonalizationConfig.autoCycleMode === "interval"
         onTriggered: root.cycle("next", true)
     }
 
@@ -791,8 +774,7 @@ Singleton {
         id: dailyTimer
         interval: 30000
         repeat: true
-        running: !WallpaperPaletteSession.desktopActive && PersonalizationConfig.autoCycleEnabled
-                 && PersonalizationConfig.autoCycleMode === "time"
+        running: !WallpaperPaletteSession.desktopActive && PersonalizationConfig.autoCycleEnabled && PersonalizationConfig.autoCycleMode === "time"
         property string lastTriggered: ""
         onTriggered: {
             const now = new Date();
@@ -813,7 +795,7 @@ Singleton {
         onTriggered: {
             if (root._scanStarted)
                 return;
-            LogService.warn("wallpaper", "wallpaper scan could not start")
+            LogService.warn("wallpaper", "wallpaper scan could not start");
             root._scanStarted = false;
             root.scanning = false;
             scanProcess.running = false;
@@ -829,7 +811,7 @@ Singleton {
         onTriggered: {
             if (root._verifyStarted)
                 return;
-            LogService.warn("wallpaper", "wallpaper file check could not start")
+            LogService.warn("wallpaper", "wallpaper file check could not start");
             root._verifyStarted = false;
             verifyProcess.running = false;
             root._pumpVerify();
@@ -860,7 +842,7 @@ Singleton {
             scanSpawnWatch.stop();
         }
         onRunningChanged: if (running)
-                              root.scanning = true
+            root.scanning = true
         stdout: SplitParser {
             splitMarker: "\u0000"
             onRead: file => {
@@ -876,8 +858,7 @@ Singleton {
             root.scanning = false;
             if (exitCode !== 0) {
                 const detail = String(scanErrorOutput.text || "").trim().split("\n").pop();
-                root.scanError = detail.length > 0 ? detail : I18n.tr(
-                            "Unable to read the wallpaper folder: %1").arg(String(root._scanFolder || ""));
+                root.scanError = detail.length > 0 ? detail : I18n.tr("Unable to read the wallpaper folder: %1").arg(String(root._scanFolder || ""));
                 root.pendingWallpaperPath = "";
                 root.pendingWallpaperScreen = "";
                 root.pendingCycleAction = "";

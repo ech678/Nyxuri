@@ -11,8 +11,7 @@ Item {
     required property var context
     property var snapshotProvider: null
     property var screen: null
-    readonly property var snapshotResult: snapshotProvider && screen ? snapshotProvider.snapshot(screen) :
-                                                                       null
+    readonly property var snapshotResult: snapshotProvider && screen ? snapshotProvider.snapshot(screen) : null
     readonly property bool snapshotReady: snapshotResult !== null && snapshot.status === Image.Ready
     property bool useSnapshot: true
     property bool started: false
@@ -134,8 +133,12 @@ Item {
             }
             Connections {
                 target: wallpaper.item
-                function onReadyChanged() { Qt.callLater(root.startReveal); }
-                function onImageStatusChanged() { Qt.callLater(root.startReveal); }
+                function onReadyChanged() {
+                    Qt.callLater(root.startReveal);
+                }
+                function onImageStatusChanged() {
+                    Qt.callLater(root.startReveal);
+                }
             }
             layer.enabled: true
             layer.effect: MultiEffect {

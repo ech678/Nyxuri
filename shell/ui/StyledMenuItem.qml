@@ -10,9 +10,7 @@ MenuItem {
     property string iconName: ""
     property string shortcutText: ""
     property bool destructive: false
-    readonly property color foreground: !enabled ? Appearance.applyAlpha(Appearance.colors.colOnSurface, 0.38) :
-                                                   destructive ? Appearance.m3colors.m3error :
-                                                                 Appearance.colors.colOnSurface
+    readonly property color foreground: !enabled ? Appearance.applyAlpha(Appearance.colors.colOnSurface, 0.38) : destructive ? Appearance.m3colors.m3error : Appearance.colors.colOnSurface
 
     implicitHeight: visible ? 48 : 0
     leftPadding: 12
@@ -30,10 +28,7 @@ MenuItem {
             anchors.fill: parent
             radius: parent.radius
             color: root.foreground
-            opacity: root.down ? Appearance.interaction.pressedStateLayerOpacity : root.highlighted
-                                 || root.activeFocus ? Appearance.interaction.focusStateLayerOpacity :
-                                                       root.hovered
-                                                       ? Appearance.interaction.hoverStateLayerOpacity : 0
+            opacity: root.down ? Appearance.interaction.pressedStateLayerOpacity : root.highlighted || root.activeFocus ? Appearance.interaction.focusStateLayerOpacity : root.hovered ? Appearance.interaction.hoverStateLayerOpacity : 0
         }
     }
 

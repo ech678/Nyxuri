@@ -9,8 +9,7 @@ RippleButton {
 
     property string iconName: ""
     property string urgency: NotificationUrgency.Normal.toString()
-    readonly property bool critical: urgency === NotificationUrgency.Critical || urgency
-                                     === NotificationUrgency.Critical.toString()
+    readonly property bool critical: urgency === NotificationUrgency.Critical || urgency === NotificationUrgency.Critical.toString()
     readonly property bool iconOnly: iconName !== "" && buttonText === ""
 
     implicitHeight: 34
@@ -18,10 +17,8 @@ RippleButton {
     buttonRadius: Appearance.rounding.small
     buttonRadiusPressed: Appearance.rounding.small
     containerColor: critical ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer4
-    stateLayerColor: critical ? Appearance.colors.colSecondaryContainerHover :
-                                Appearance.colors.colLayer4Hover
-    pressedStateLayerColor: critical ? Appearance.colors.colSecondaryContainerActive :
-                                       Appearance.colors.colLayer4Active
+    stateLayerColor: critical ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer4Hover
+    pressedStateLayerColor: critical ? Appearance.colors.colSecondaryContainerActive : Appearance.colors.colLayer4Active
     rippleColor: critical ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer4
 
     contentItem: Item {
@@ -41,8 +38,7 @@ RippleButton {
                 font.hintingPreference: Font.PreferNoHinting
                 font.family: Fonts.materialSymbolsRounded
                 font.pixelSize: NexusStyle.icon.small
-                color: root.critical ? Appearance.colors.colOnSecondaryContainer :
-                                       Appearance.colors.colOnLayer4
+                color: root.critical ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer4
             }
 
             StyledText {
@@ -51,8 +47,7 @@ RippleButton {
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodySmall
                 font.weight: Font.Medium
-                color: root.critical ? Appearance.colors.colOnSecondaryContainer :
-                                       Appearance.colors.colOnLayer4
+                color: root.critical ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer4
             }
         }
     }

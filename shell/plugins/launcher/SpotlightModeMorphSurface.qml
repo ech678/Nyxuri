@@ -22,13 +22,11 @@ Item {
     property color shadowColor: Appearance.colors.colShadow
     property real shadowBlur: 0.72
     property real shadowVerticalOffset: 7
-    readonly property var blurRegionItems: [mainBlurRegion, button0BlurRegion, button1BlurRegion,
-        button2BlurRegion, neck0BlurRegion, neck1BlurRegion, neck2BlurRegion]
+    readonly property var blurRegionItems: [mainBlurRegion, button0BlurRegion, button1BlurRegion, button2BlurRegion, neck0BlurRegion, neck1BlurRegion, neck2BlurRegion]
 
     // The pill leads the motion; the trailing buttons follow with progressively
     // slower responses. Continuous damping avoids stops between authored poses.
-    readonly property real mainWidth: interpolate(collapsedMainWidth, expandedMainWidth, response(0, 6.2, 7.5,
-                                                                                                  0.4))
+    readonly property real mainWidth: interpolate(collapsedMainWidth, expandedMainWidth, response(0, 6.2, 7.5, 0.4))
     readonly property real mainCenterX: mainLeft + mainWidth / 2
     readonly property real mainRight: mainLeft + mainWidth
     readonly property real expandedMainRight: mainLeft + expandedMainWidth
@@ -57,10 +55,8 @@ Item {
     function response(delay, decay, frequency, phase) {
         const time = Math.max(0, Math.min(1, root.railProgress) - delay);
         const end = 1 - delay;
-        const value = 1 - Math.exp(-decay * time) * (Math.cos(frequency * time) + phase * Math.sin(frequency
-                                                                                                   * time));
-        const terminal = 1 - Math.exp(-decay * end) * (Math.cos(frequency * end) + phase * Math.sin(frequency
-                                                                                                    * end));
+        const value = 1 - Math.exp(-decay * time) * (Math.cos(frequency * time) + phase * Math.sin(frequency * time));
+        const terminal = 1 - Math.exp(-decay * end) * (Math.cos(frequency * end) + phase * Math.sin(frequency * end));
         return value / terminal;
     }
 
@@ -116,8 +112,7 @@ Item {
         const radius = Math.min(shape.z, shape.w, previous.z, previous.w) / 2;
         const distance = Math.abs(shape.x - previousX);
         const reach = radius + buttonBlend(index) / 4;
-        const halfHeight = Math.max(0, Math.min(radius, Math.sqrt(Math.max(0, reach * reach - distance * distance
-                                                                           / 4))) - root.blurEdgeInset);
+        const halfHeight = Math.max(0, Math.min(radius, Math.sqrt(Math.max(0, reach * reach - distance * distance / 4))) - root.blurEdgeInset);
         return Qt.vector4d((previousX + shape.x) / 2, root.shapeCenterY, distance, halfHeight * 2);
     }
 

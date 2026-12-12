@@ -13,8 +13,7 @@ Singleton {
     readonly property int breakTime: 5 * 60
     readonly property int longBreakTime: 15 * 60
     readonly property int cyclesBeforeLongBreak: 4
-    readonly property int pomodoroSequenceDuration: focusTime * cyclesBeforeLongBreak + breakTime * (
-                                                        cyclesBeforeLongBreak - 1) + longBreakTime
+    readonly property int pomodoroSequenceDuration: focusTime * cyclesBeforeLongBreak + breakTime * (cyclesBeforeLongBreak - 1) + longBreakTime
 
     property bool pomodoroRunning: false
     property bool pomodoroBreak: false
@@ -107,22 +106,22 @@ Singleton {
             return;
 
         timerFile.setText(JSON.stringify({
-                                             "schemaVersion": 1,
-                                             "pomodoro": {
-                                                 "running": root.pomodoroRunning,
-                                                 "isBreak": root.pomodoroBreak,
-                                                 "cycle": root.pomodoroCycle,
-                                                 "start": root.pomodoroStart,
-                                                 "secondsLeft": root.pomodoroSecondsLeft
-                                             },
-                                             "stopwatch": {
-                                                 "running": root.stopwatchRunning,
-                                                 "start": root.stopwatchStart,
-                                                 "elapsed": root.stopwatchTime,
-                                                 "laps": root.stopwatchLaps
-                                             },
-                                             "activeKind": root.activeKind
-                                         }, null, 2));
+            "schemaVersion": 1,
+            "pomodoro": {
+                "running": root.pomodoroRunning,
+                "isBreak": root.pomodoroBreak,
+                "cycle": root.pomodoroCycle,
+                "start": root.pomodoroStart,
+                "secondsLeft": root.pomodoroSecondsLeft
+            },
+            "stopwatch": {
+                "running": root.stopwatchRunning,
+                "start": root.stopwatchStart,
+                "elapsed": root.stopwatchTime,
+                "laps": root.stopwatchLaps
+            },
+            "activeKind": root.activeKind
+        }, null, 2));
         root.pendingSave = false;
     }
 
@@ -152,10 +151,10 @@ Singleton {
     function loadLegacy(text) {
         const parsed = JSON.parse(text && text.trim().length > 0 ? text : "{}");
         root.loadState(JSON.stringify({
-                                          "pomodoro": parsed.pomodoro,
-                                          "stopwatch": parsed.stopwatch,
-                                          "activeKind": parsed.pomodoro && parsed.pomodoro.running ? "pomodoro" : parsed.stopwatch && parsed.stopwatch.running ? "stopwatch" : ""
-                                      }));
+            "pomodoro": parsed.pomodoro,
+            "stopwatch": parsed.stopwatch,
+            "activeKind": parsed.pomodoro && parsed.pomodoro.running ? "pomodoro" : parsed.stopwatch && parsed.stopwatch.running ? "stopwatch" : ""
+        }));
     }
 
     function persistPomodoro() {
@@ -383,7 +382,7 @@ Singleton {
             }
         }
 
-        onExited: (exitCode) => {
+        onExited: exitCode => {
             legacyReader.exited = true;
             root.maybeAdoptLegacy();
         }

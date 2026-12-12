@@ -72,12 +72,10 @@ NexusPageBase {
             Layout.topMargin: 6
             visible: PluginSettings.saveError !== "" || PluginSettings.degraded
             tone: "error"
-            message: PluginSettings.saveError !== "" ? I18n.tr("Plugin settings could not be saved") : I18n.tr(
-                                                           "The plugin settings file is unreadable; changes are not being saved")
+            message: PluginSettings.saveError !== "" ? I18n.tr("Plugin settings could not be saved") : I18n.tr("The plugin settings file is unreadable; changes are not being saved")
             PopupToolTip {
                 extraVisibleCondition: schemaSettingsErrorHover.hovered
-                text: PluginSettings.saveError !== "" ? PluginSettings.saveError : I18n.tr(
-                                                            "The plugin settings file is unreadable; changes are not being saved")
+                text: PluginSettings.saveError !== "" ? PluginSettings.saveError : I18n.tr("The plugin settings file is unreadable; changes are not being saved")
             }
             HoverHandler {
                 id: schemaSettingsErrorHover
@@ -95,9 +93,7 @@ NexusPageBase {
                 text: root.controlTitle(controlLoader.modelData)
                 subtext: root.controlSubtext(controlLoader.modelData)
                 icon: controlLoader.modelData.icon || ""
-                checked: PluginSettings.value(root.pluginId, controlLoader.modelData.key,
-                                              controlLoader.modelData.default === undefined ? false :
-                                                                                              controlLoader.modelData.default)
+                checked: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? false : controlLoader.modelData.default)
                 onToggled: PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, checked)
             }
         }
@@ -112,9 +108,7 @@ NexusPageBase {
                 subtext: root.controlSubtext(controlLoader.modelData)
                 icon: controlLoader.modelData.icon || ""
                 model: controlLoader.modelData.options
-                currentValue: PluginSettings.value(root.pluginId, controlLoader.modelData.key,
-                                                   controlLoader.modelData.default === undefined ? "" :
-                                                                                                   controlLoader.modelData.default)
+                currentValue: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? "" : controlLoader.modelData.default)
                 onSelected: next => PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, next)
             }
         }
@@ -130,9 +124,7 @@ NexusPageBase {
                 from: controlLoader.modelData.min
                 to: controlLoader.modelData.max
                 stepSize: controlLoader.modelData.step
-                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key,
-                                            controlLoader.modelData.default === undefined
-                                            ? controlLoader.modelData.min : controlLoader.modelData.default)
+                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? controlLoader.modelData.min : controlLoader.modelData.default)
                 valueLabel: Number(value).toLocaleString(Qt.locale(), "f", 0)
                 onCommitted: next => PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, next)
             }
@@ -149,9 +141,7 @@ NexusPageBase {
                 from: controlLoader.modelData.min
                 to: controlLoader.modelData.max
                 stepSize: controlLoader.modelData.step
-                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key,
-                                            controlLoader.modelData.default === undefined
-                                            ? controlLoader.modelData.min : controlLoader.modelData.default)
+                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? controlLoader.modelData.min : controlLoader.modelData.default)
                 onValueChanged: PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, value)
             }
         }
@@ -164,11 +154,8 @@ NexusPageBase {
                 last: controlLoader.index === root.controls.length - 1
                 label: root.controlTitle(controlLoader.modelData)
                 subtext: root.controlSubtext(controlLoader.modelData)
-                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key,
-                                            controlLoader.modelData.default === undefined ? "" :
-                                                                                            controlLoader.modelData.default)
-                onEditingFinished: next => PluginSettings.setValue(root.pluginId, controlLoader.modelData.key,
-                                                                   next)
+                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? "" : controlLoader.modelData.default)
+                onEditingFinished: next => PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, next)
             }
         }
     }

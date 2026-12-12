@@ -52,8 +52,7 @@ Rectangle {
                     text: root.iconName
                     iconSize: Metrics.iconM
                     fill: root.hasIconContainer ? 1 : 0
-                    color: root.hasIconContainer ? Appearance.colors.colOnSecondaryContainer :
-                                                   Appearance.colors.colOnSurfaceVariant
+                    color: root.hasIconContainer ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
                 }
             }
 

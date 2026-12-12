@@ -34,20 +34,20 @@ Singleton {
     readonly property bool watcherRunning: externalWatcherDetected || textWatcherProcess.running || imageWatcherProcess.running
 
     property var dependencies: ({
-        cliphist: false,
-        wlCopy: false,
-        wlPaste: false,
-        virtualKeyboard: false,
-        wtype: false,
-        ydotool: false
-    })
+            cliphist: false,
+            wlCopy: false,
+            wlPaste: false,
+            virtualKeyboard: false,
+            wtype: false,
+            ydotool: false
+        })
     property var capabilities: ({
-        inspect: false,
-        preview: false,
-        mimeRestore: false,
-        mimeAwareStore: false,
-        autoPaste: false
-    })
+            inspect: false,
+            preview: false,
+            mimeRestore: false,
+            mimeAwareStore: false,
+            autoPaste: false
+        })
 
     property var entries: []
     property var pins: []
@@ -167,11 +167,16 @@ Singleton {
             return 0;
         const val = parseFloat(m[1]);
         const unit = m[2].toUpperCase();
-        if (unit === "KIB") return Math.round(val * 1024);
-        if (unit === "KB") return Math.round(val * 1000);
-        if (unit === "MIB") return Math.round(val * 1024 * 1024);
-        if (unit === "MB") return Math.round(val * 1000 * 1000);
-        if (unit === "GIB") return Math.round(val * 1024 * 1024 * 1024);
+        if (unit === "KIB")
+            return Math.round(val * 1024);
+        if (unit === "KB")
+            return Math.round(val * 1000);
+        if (unit === "MIB")
+            return Math.round(val * 1024 * 1024);
+        if (unit === "MB")
+            return Math.round(val * 1000 * 1000);
+        if (unit === "GIB")
+            return Math.round(val * 1024 * 1024 * 1024);
         return Math.round(val);
     }
 
@@ -179,18 +184,7 @@ Singleton {
         const str = String(text || "");
         if (!str.startsWith('<meta http-equiv="content-type" content="text/html') && str.indexOf("<!--StartFragment-->") < 0)
             return str;
-        return str
-            .replace(/<!--[\s\S]*?-->/g, "")
-            .replace(/<br\s*\/?>/gi, "\n")
-            .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n")
-            .replace(/<[^>]*>/g, "")
-            .replace(/&nbsp;/g, " ")
-            .replace(/&amp;/g, "&")
-            .replace(/&lt;/g, "<")
-            .replace(/&gt;/g, ">")
-            .replace(/&quot;/g, '"')
-            .replace(/&#39;/g, "'")
-            .trim();
+        return str.replace(/<!--[\s\S]*?-->/g, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
     }
 
     function _classifyText(rawText) {
@@ -225,7 +219,12 @@ Singleton {
                     p = p.slice(7);
                 if (p.startsWith("/")) {
                     const name = p.split("/").filter(Boolean).pop() || p;
-                    files.push({ name: name, path: p, directory: false, mimeType: "application/octet-stream" });
+                    files.push({
+                        name: name,
+                        path: p,
+                        directory: false,
+                        mimeType: "application/octet-stream"
+                    });
                 }
             }
             if (files.length > 0) {
@@ -241,12 +240,7 @@ Singleton {
                 };
             }
         }
-        const looksLikeCode = (
-            (/^\s*(import |export |const |let |var |function |def |class |struct |fn |pub |SELECT |INSERT |UPDATE |WITH |#include|#!\/)/m.test(cleaned))
-            || (cleaned.indexOf("=>") >= 0 && cleaned.indexOf("{") >= 0)
-            || (/^\s*[\{\[]/.test(trimmed) && /[\}\]]\s*$/.test(trimmed) && cleaned.indexOf(":") >= 0)
-            || (lines.length >= 2 && /[;{}()]/.test(cleaned) && /^\s{2,}/m.test(cleaned))
-        );
+        const looksLikeCode = ((/^\s*(import |export |const |let |var |function |def |class |struct |fn |pub |SELECT |INSERT |UPDATE |WITH |#include|#!\/)/m.test(cleaned)) || (cleaned.indexOf("=>") >= 0 && cleaned.indexOf("{") >= 0) || (/^\s*[\{\[]/.test(trimmed) && /[\}\]]\s*$/.test(trimmed) && cleaned.indexOf(":") >= 0) || (lines.length >= 2 && /[;{}()]/.test(cleaned) && /^\s{2,}/m.test(cleaned)));
         if (looksLikeCode) {
             return {
                 textSubtype: "code",
@@ -505,23 +499,25 @@ Singleton {
     function _applyListOutput(stdoutText, stderrText, exitCode) {
         root.loading = false;
         const stderrLow = String(stderrText || "").toLowerCase();
-        const isEmptyDbFallback = exitCode !== 0 && root.dependencies.cliphist
-            && (stderrLow.indexOf("store something") >= 0 || stderrLow.indexOf("no entries") >= 0 || (exitCode === 1 && String(stdoutText || "").trim() === ""));
+        const isEmptyDbFallback = exitCode !== 0 && root.dependencies.cliphist && (stderrLow.indexOf("store something") >= 0 || stderrLow.indexOf("no entries") >= 0 || (exitCode === 1 && String(stdoutText || "").trim() === ""));
 
         if (exitCode !== 0 && !isEmptyDbFallback) {
             root.available = root.dependencies.cliphist;
             root.canList = false;
             root.canRestore = root.dependencies.wlCopy;
             root.entries = [];
-            root.error = root.normalizedError({ code: "cliphist_list_failed", message: stderrText }, "cliphist_list_failed", I18n.tr("Unable to read clipboard history"));
+            root.error = root.normalizedError({
+                code: "cliphist_list_failed",
+                message: stderrText
+            }, "cliphist_list_failed", I18n.tr("Unable to read clipboard history"));
             root.revision += 1;
             return;
         }
 
         const pinKeys = (root.pins || []).map(p => ({
-            id: String(p.id),
-            key: root._previewKey(p.text)
-        }));
+                    id: String(p.id),
+                    key: root._previewKey(p.text)
+                }));
         const rawLines = String(stdoutText || "").split("\n");
         const parsed = [];
         const maxRows = Math.max(50, Math.min(500, root.historyLimit));
@@ -690,15 +686,7 @@ Singleton {
             return mode;
         const win = CompositorDriver.focusedWindow;
         const appId = String(win && (win.appId || win.app_id) || "").toLowerCase();
-        const terminals = [
-            "kitty", "alacritty", "foot", "footclient", "wezterm",
-            "org.wezfurlong.wezterm", "ghostty", "com.mitchellh.ghostty",
-            "konsole", "org.kde.konsole", "gnome-terminal", "org.gnome.terminal",
-            "org.gnome.console", "kgx", "tilix", "terminator", "urxvt",
-            "st", "st-256color", "rio", "tabby", "warp", "dev.warp.warp",
-            "hyper", "zutty", "sakura", "lxterminal", "xfce4-terminal",
-            "mate-terminal", "com.raggesilver.blackbox", "termite"
-        ];
+        const terminals = ["kitty", "alacritty", "foot", "footclient", "wezterm", "org.wezfurlong.wezterm", "ghostty", "com.mitchellh.ghostty", "konsole", "org.kde.konsole", "gnome-terminal", "org.gnome.terminal", "org.gnome.console", "kgx", "tilix", "terminator", "urxvt", "st", "st-256color", "rio", "tabby", "warp", "dev.warp.warp", "hyper", "zutty", "sakura", "lxterminal", "xfce4-terminal", "mate-terminal", "com.raggesilver.blackbox", "termite"];
         for (let i = 0; i < terminals.length; i++) {
             if (appId === terminals[i] || appId.endsWith("." + terminals[i]))
                 return "ctrl_shift_v";
@@ -768,9 +756,9 @@ Singleton {
 
     function _recomputeEntryPinFlags() {
         const pinKeys = (root.pins || []).map(p => ({
-            id: String(p.id),
-            key: root._previewKey(p.text)
-        }));
+                    id: String(p.id),
+                    key: root._previewKey(p.text)
+                }));
         const nextEntries = (root.entries || []).map(entry => {
             if (entry.payloadKind === "image" || entry.payloadKind === "binary")
                 return entry;
@@ -786,7 +774,10 @@ Singleton {
             }
             if (entry.pinned === (matchedPinId !== "") && entry.pinId === matchedPinId)
                 return entry;
-            return Object.assign({}, entry, { pinned: matchedPinId !== "", pinId: matchedPinId });
+            return Object.assign({}, entry, {
+                pinned: matchedPinId !== "",
+                pinId: matchedPinId
+            });
         });
         root.entries = nextEntries;
     }
@@ -809,11 +800,7 @@ Singleton {
         root._pendingDeleteRawLine = entry.rawLine;
         root._pendingDeleteLabel = String(entry.preview || "").replace(/\s+/g, " ").trim().slice(0, 32);
         const undoPath = root.undoDir + "/last.bin";
-        deletePrepProcess.command = [
-            "sh", "-c",
-            'mkdir -p "$1" && cliphist decode "$2" > "$3"',
-            "_", root.undoDir, target, undoPath
-        ];
+        deletePrepProcess.command = ["sh", "-c", 'mkdir -p "$1" && cliphist decode "$2" > "$3"', "_", root.undoDir, target, undoPath];
         deletePrepProcess.running = true;
         return true;
     }
@@ -838,11 +825,7 @@ Singleton {
         root.lastUndoToken = "";
         root.lastUndoLabel = "";
         root._undoFilePath = "";
-        undoRestoreProcess.command = [
-            "sh", "-c",
-            '[ -s "$2" ] && cliphist -max-items "$1" store < "$2"; rm -f -- "$2"',
-            "_", String(root.historyLimit), filePath
-        ];
+        undoRestoreProcess.command = ["sh", "-c", '[ -s "$2" ] && cliphist -max-items "$1" store < "$2"; rm -f -- "$2"', "_", String(root.historyLimit), filePath];
         undoRestoreProcess.running = true;
         return true;
     }
@@ -867,11 +850,7 @@ Singleton {
         root._actionId = "";
         root._actionStdinPayload = "";
         actionProcess.stdinEnabled = false;
-        actionProcess.command = [
-            "sh", "-c",
-            'cliphist wipe && rm -rf "$1"/*',
-            "_", root.imageCacheDir
-        ];
+        actionProcess.command = ["sh", "-c", 'cliphist wipe && rm -rf "$1"/*', "_", root.imageCacheDir];
         actionProcess.running = true;
         return true;
     }
@@ -931,11 +910,7 @@ Singleton {
             const ext = entry.imageExt || "png";
             const cachePath = root.imageCacheDir + "/" + entry.id + "." + ext;
             root._inspectCachePath = cachePath;
-            inspectProcess.command = [
-                "sh", "-c",
-                'mkdir -p "$1" && if [ ! -s "$2" ]; then tmp="$2.$$"; cliphist decode "$3" > "$tmp" && [ -s "$tmp" ] && mv -f "$tmp" "$2" || { rm -f "$tmp"; exit 1; }; fi',
-                "_", root.imageCacheDir, cachePath, entry.id
-            ];
+            inspectProcess.command = ["sh", "-c", 'mkdir -p "$1" && if [ ! -s "$2" ]; then tmp="$2.$$"; cliphist decode "$3" > "$tmp" && [ -s "$tmp" ] && mv -f "$tmp" "$2" || { rm -f "$tmp"; exit 1; }; fi', "_", root.imageCacheDir, cachePath, entry.id];
         } else {
             root._inspectCachePath = "";
             inspectProcess.command = ["cliphist", "decode", entry.id];
@@ -1028,12 +1003,7 @@ Singleton {
                 return;
             if (pasteProcess.running)
                 pasteProcess.running = false;
-            pasteProcess.command = [
-                "python3",
-                Paths.systemScriptsDir + "/clipboard-paste.py",
-                "--shortcut",
-                root._pendingPasteShortcut
-            ];
+            pasteProcess.command = ["python3", Paths.systemScriptsDir + "/clipboard-paste.py", "--shortcut", root._pendingPasteShortcut];
             pasteProcess.running = true;
         }
     }
@@ -1055,7 +1025,9 @@ Singleton {
             if (exitCode === 0) {
                 root.pasteSucceeded(id);
             } else {
-                const fail = root.normalizedError({ message: _err }, "clipboard_paste_failed", I18n.tr("Unable to inject paste keystroke into target window"));
+                const fail = root.normalizedError({
+                    message: _err
+                }, "clipboard_paste_failed", I18n.tr("Unable to inject paste keystroke into target window"));
                 root.lastActionError = fail;
                 root.pasteFailed(id, fail.code, fail.message);
             }
@@ -1064,19 +1036,10 @@ Singleton {
 
     Process {
         id: probeProcess
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
-        command: [
-            "sh", "-c",
-            'mkdir -p "$1" "$2"; '
-            + 'find "$2" -maxdepth 1 -type f -mtime +3 -delete 2>/dev/null || true; '
-            + 'command -v cliphist >/dev/null 2>&1 && echo cliphist=1 || echo cliphist=0; '
-            + 'command -v wl-copy >/dev/null 2>&1 && echo wlCopy=1 || echo wlCopy=0; '
-            + 'command -v wl-paste >/dev/null 2>&1 && echo wlPaste=1 || echo wlPaste=0; '
-            + 'command -v setpriv >/dev/null 2>&1 && echo setpriv=1 || echo setpriv=0; '
-            + 'ps -u "$(id -u)" -o args= | grep -Eq "^(setpriv[[:space:]]+.*)?([^[:space:]]*/)?wl-paste[[:space:]].*--watch" && echo extWatcher=1 || echo extWatcher=0; '
-            + 'paste_json="$(python3 "$3" --probe 2>/dev/null || true)"; echo "pasteJson=$paste_json"',
-            "_", Paths.stateHome, root.imageCacheDir, Paths.systemScriptsDir + "/clipboard-paste.py"
-        ]
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
+        command: ["sh", "-c", 'mkdir -p "$1" "$2"; ' + 'find "$2" -maxdepth 1 -type f -mtime +3 -delete 2>/dev/null || true; ' + 'command -v cliphist >/dev/null 2>&1 && echo cliphist=1 || echo cliphist=0; ' + 'command -v wl-copy >/dev/null 2>&1 && echo wlCopy=1 || echo wlCopy=0; ' + 'command -v wl-paste >/dev/null 2>&1 && echo wlPaste=1 || echo wlPaste=0; ' + 'command -v setpriv >/dev/null 2>&1 && echo setpriv=1 || echo setpriv=0; ' + 'ps -u "$(id -u)" -o args= | grep -Eq "^(setpriv[[:space:]]+.*)?([^[:space:]]*/)?wl-paste[[:space:]].*--watch" && echo extWatcher=1 || echo extWatcher=0; ' + 'paste_json="$(python3 "$3" --probe 2>/dev/null || true)"; echo "pasteJson=$paste_json"', "_", Paths.stateHome, root.imageCacheDir, Paths.systemScriptsDir + "/clipboard-paste.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = String(this.text || "").split("\n");
@@ -1131,7 +1094,9 @@ Singleton {
 
     Process {
         id: textWatcherProcess
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
         onExited: exitCode => {
             if (!root._destroying && !root.externalWatcherDetected && root._watcherRestartCount < root._maxWatcherRestarts) {
                 root._watcherRestartCount += 1;
@@ -1142,7 +1107,9 @@ Singleton {
 
     Process {
         id: imageWatcherProcess
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
         onExited: exitCode => {
             if (!root._destroying && !root.externalWatcherDetected && root._watcherRestartCount < root._maxWatcherRestarts) {
                 root._watcherRestartCount += 1;
@@ -1159,7 +1126,9 @@ Singleton {
         property bool _exited: false
         property int _code: -1
 
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
 
         function _tryFinish() {
             if (!_outDone || !_exited)
@@ -1203,7 +1172,9 @@ Singleton {
         property bool _exited: false
         property int _code: -1
 
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
 
         function _tryFinish() {
             if (!_outDone || !_exited)
@@ -1215,14 +1186,18 @@ Singleton {
                 if (entry.payloadKind === "image" && cachePath !== "") {
                     const url = Paths.fileUrl(cachePath);
                     const nextDetails = Object.assign({}, root.detailsById);
-                    nextDetails[id] = Object.assign({}, entry, { previewUrl: url });
+                    nextDetails[id] = Object.assign({}, entry, {
+                        previewUrl: url
+                    });
                     root.detailsById = nextDetails;
                     root.detailsRevision += 1;
                     // Update matching entry's previewUrl in place for instant thumbnail binding
                     const nextEntries = root.entries.slice();
                     for (let i = 0; i < nextEntries.length; i++) {
                         if (String(nextEntries[i].id) === id) {
-                            nextEntries[i] = Object.assign({}, nextEntries[i], { previewUrl: url });
+                            nextEntries[i] = Object.assign({}, nextEntries[i], {
+                                previewUrl: url
+                            });
                             break;
                         }
                     }
@@ -1247,7 +1222,9 @@ Singleton {
                     root.inspected(id);
                 }
             } else if (id !== "" && !root._discardInspect) {
-                const fail = root.normalizedError({ message: _err }, "clipboard_inspect_failed", I18n.tr("Unable to inspect clipboard entry"));
+                const fail = root.normalizedError({
+                    message: _err
+                }, "clipboard_inspect_failed", I18n.tr("Unable to inspect clipboard entry"));
                 root.inspectFailed(id, fail.code, fail.message);
             }
             root._inspectId = "";
@@ -1279,7 +1256,9 @@ Singleton {
 
     Process {
         id: deletePrepProcess
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
         onExited: exitCode => {
             root._executeDeleteAfterBackup(exitCode === 0, root.undoDir + "/last.bin");
         }
@@ -1287,7 +1266,9 @@ Singleton {
 
     Process {
         id: undoRestoreProcess
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
         onExited: exitCode => {
             if (exitCode === 0) {
                 root.undone();
@@ -1298,7 +1279,9 @@ Singleton {
 
     Process {
         id: pinDecodeProcess
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
         stdout: StdioCollector {
             onStreamFinished: {
                 const decoded = root._stripBrowserMarkup(String(this.text || "")).slice(0, root.maxPinLength);
@@ -1308,7 +1291,13 @@ Singleton {
                 const exists = (root.pins || []).some(p => String(p.id) === pinId || p.text === decoded);
                 if (exists)
                     return;
-                root.pins = [{ id: pinId, text: decoded, pinnedAt: Date.now() }].concat(root.pins || []);
+                root.pins = [
+                    {
+                        id: pinId,
+                        text: decoded,
+                        pinnedAt: Date.now()
+                    }
+                ].concat(root.pins || []);
                 root._saveState();
                 root._recomputeEntryPinFlags();
                 root.pinnedChanged();
@@ -1321,7 +1310,9 @@ Singleton {
         id: actionProcess
         property string _err: ""
 
-        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        environment: ({
+                "XDG_CACHE_HOME": Paths.xdgCacheHome
+            })
 
         onRunningChanged: {
             if (running) {
@@ -1343,7 +1334,9 @@ Singleton {
             const id = root._actionId;
             if (exitCode !== 0) {
                 const code = act === "restore" ? "wl_copy_failed" : (act === "delete" ? "cliphist_delete_failed" : "cliphist_clear_failed");
-                const fail = root.normalizedError({ message: _err }, code, I18n.tr("Clipboard operation failed"));
+                const fail = root.normalizedError({
+                    message: _err
+                }, code, I18n.tr("Clipboard operation failed"));
                 root.lastActionError = fail;
                 root.actionFailed(act, id, fail.code, fail.message);
                 return;

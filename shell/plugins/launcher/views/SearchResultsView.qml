@@ -17,9 +17,9 @@ Item {
     property real layoutWidth: width
 
     readonly property var capacities: ({
-        apps: 5,
-        wallpapers: 2
-    })
+            apps: 5,
+            wallpapers: 2
+        })
     readonly property bool horizontalSelection: false
     readonly property int maxVisibleRows: 8
     readonly property real rowsHeight: {

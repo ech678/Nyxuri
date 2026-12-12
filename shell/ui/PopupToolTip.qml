@@ -50,17 +50,12 @@ Item {
     }
 
     readonly property var anchorWindow: root.QsWindow.window
-    readonly property bool anchorWindowReady: root.anchorWindow !== null && root.anchorWindow !== undefined
-                                              && root.anchorWindow.backingWindowVisible
+    readonly property bool anchorWindowReady: root.anchorWindow !== null && root.anchorWindow !== undefined && root.anchorWindow.backingWindowVisible
     readonly property bool usingFallback: fallbackLoader.item ? fallbackLoader.item.visible : false
     // Visibility is intentionally based on the direct anchor only. Walking
     // the QML parent hierarchy from a binding makes the tooltip's Loader and
     // its Controls/layout ancestors depend on one another.
-    readonly property bool internalVisibleCondition: (extraVisibleCondition && (root.parent === null
-                                                                                || root.parent.hovered
-                                                                                === undefined
-                                                                                || root.parent.hovered))
-                                                     || alternativeVisibleCondition
+    readonly property bool internalVisibleCondition: (extraVisibleCondition && (root.parent === null || root.parent.hovered === undefined || root.parent.hovered)) || alternativeVisibleCondition
     readonly property var popupWindow: tooltipLoader.item
 
     function updateAnchor() {
@@ -121,8 +116,7 @@ Item {
     Loader {
         id: fallbackLoader
 
-        active: root.internalVisibleCondition && (root.anchorWindow === null || root.anchorWindow
-                                                  === undefined)
+        active: root.internalVisibleCondition && (root.anchorWindow === null || root.anchorWindow === undefined)
         sourceComponent: Component {
             ToolTip {
                 id: fallbackTooltip

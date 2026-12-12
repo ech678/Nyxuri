@@ -23,14 +23,8 @@ MouseArea {
     scrollGestureEnabled: true
 
     readonly property bool horizontal: orientation === Qt.Horizontal
-    readonly property real minimum: horizontal ? flickable.originX - flickable.leftMargin : flickable.originY
-                                                 - flickable.topMargin
-    readonly property real maximum: Math.max(minimum, horizontal ? flickable.originX + flickable.contentWidth
-                                                                   - flickable.width + flickable.rightMargin :
-                                                                   flickable.originY
-                                                                   + flickable.contentHeight
-                                                                   - flickable.height
-                                                                   + flickable.bottomMargin)
+    readonly property real minimum: horizontal ? flickable.originX - flickable.leftMargin : flickable.originY - flickable.topMargin
+    readonly property real maximum: Math.max(minimum, horizontal ? flickable.originX + flickable.contentWidth - flickable.width + flickable.rightMargin : flickable.originY + flickable.contentHeight - flickable.height + flickable.bottomMargin)
     property real destination: 0
     property real position: 0
     property bool writingPosition: false
@@ -99,7 +93,7 @@ MouseArea {
 
     onWheel: event => handleWheel(event)
     onEnabledChanged: if (!enabled)
-                          stop()
+        stop()
     onOrientationChanged: stop()
     onMinimumChanged: constrainAnimation()
     onMaximumChanged: constrainAnimation()

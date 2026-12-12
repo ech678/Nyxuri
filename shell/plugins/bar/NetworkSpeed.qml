@@ -101,7 +101,9 @@ MouseArea {
             text: speedLine.rateText
             font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
             font.family: Appearance.font.monospace
-            font.features: ({ tnum: 1 })
+            font.features: ({
+                    tnum: 1
+                })
             color: root.contentColor
             Layout.alignment: Qt.AlignVCenter
         }

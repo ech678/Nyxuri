@@ -8,8 +8,7 @@ Singleton {
     id: root
 
     readonly property bool runtimeBusy: runtimeProcess.running || frequencyProcess.running
-    readonly property bool mutationBusy: addProcess.running || activateProcess.running
-                                         || cleanupProcess.running
+    readonly property bool mutationBusy: addProcess.running || activateProcess.running || cleanupProcess.running
     readonly property bool busy: runtimeBusy || mutationBusy
     property string lastError: ""
     property string _runtimeInterface: ""
@@ -48,9 +47,7 @@ Singleton {
         root._runtimeCallback = callback;
         root._runtimeDetails = null;
         root._runtimeStarted = false;
-        runtimeProcess.command = ["nmcli", "-t", "-e", "yes", "-f",
-                                  "GENERAL.CONNECTION,GENERAL.CON-UUID,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS",
-                                  "device", "show", root._runtimeInterface];
+        runtimeProcess.command = ["nmcli", "-t", "-e", "yes", "-f", "GENERAL.CONNECTION,GENERAL.CON-UUID,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS", "device", "show", root._runtimeInterface];
         runtimeProcess.running = true;
         return true;
     }
@@ -69,8 +66,7 @@ Singleton {
     function createHiddenWifi(ssid, hidden, secure, password, callback) {
         if (root.busy) {
             if (callback)
-                callback(false, null, I18n.tr(
-                             "Another supplementary network operation is already in progress"));
+                callback(false, null, I18n.tr("Another supplementary network operation is already in progress"));
 
             return false;
         }
@@ -81,9 +77,7 @@ Singleton {
         root._password = root._secure ? String(password || "") : "";
         root._addCallback = callback;
         root._addStarted = false;
-        const args = ["nmcli", "--wait", "30", "connection", "add", "type", "wifi", "con-name", root._connectionName,
-                      "ifname", "*", "ssid", root._ssid, "--", "802-11-wireless.hidden", hidden ? "yes" :
-                                                                                                  "no"];
+        const args = ["nmcli", "--wait", "30", "connection", "add", "type", "wifi", "con-name", root._connectionName, "ifname", "*", "ssid", root._ssid, "--", "802-11-wireless.hidden", hidden ? "yes" : "no"];
         if (root._secure)
             args.push("802-11-wireless-security.key-mgmt", "wpa-psk");
 
@@ -95,9 +89,9 @@ Singleton {
     function _finishAdd(success, errorMessage) {
         const callback = root._addCallback;
         const result = success ? ({
-                                      "id": root._connectionName,
-                                      "ssid": root._ssid
-                                  }) : null;
+                "id": root._connectionName,
+                "ssid": root._ssid
+            }) : null;
         root.lastError = success ? "" : String(errorMessage || I18n.tr("Unable to create Wi-Fi profile"));
         root._addCallback = null;
         root._password = "";
@@ -109,8 +103,7 @@ Singleton {
     }
 
     function _cleanupAdd(errorMessage) {
-        cleanupProcess.command = ["nmcli", "--wait", "15", "connection", "delete", "id",
-                                  root._connectionName];
+        cleanupProcess.command = ["nmcli", "--wait", "15", "connection", "delete", "id", root._connectionName];
         cleanupProcess.running = true;
         root._finishAdd(false, errorMessage);
     }
@@ -134,19 +127,18 @@ Singleton {
 
             if (exitCode !== 0) {
                 root._runtimeCallback = null;
-                root.lastError = root._error(runtimeError.text, I18n.tr(
-                                                 "Unable to read active IPv4 information"));
+                root.lastError = root._error(runtimeError.text, I18n.tr("Unable to read active IPv4 information"));
                 callback(false, {}, root.lastError);
                 return;
             }
             const details = ({
-                                 "interfaceName": root._runtimeInterface,
-                                 "connectionName": "",
-                                 "connectionUuid": "",
-                                 "addresses": [],
-                                 "gateway": "",
-                                 "dns": []
-                             });
+                    "interfaceName": root._runtimeInterface,
+                    "connectionName": "",
+                    "connectionUuid": "",
+                    "addresses": [],
+                    "gateway": "",
+                    "dns": []
+                });
             for (const rawLine of String(runtimeOutput.text || "").trim().split("\n")) {
                 const separator = rawLine.indexOf(":");
                 if (separator < 0)
@@ -168,8 +160,7 @@ Singleton {
             if (root._runtimeIsWifi) {
                 root._runtimeDetails = details;
                 root._frequencyStarted = false;
-                frequencyProcess.command = ["nmcli", "-t", "-e", "yes", "-f", "IN-USE,FREQ", "device", "wifi",
-                                            "list", "ifname", root._runtimeInterface];
+                frequencyProcess.command = ["nmcli", "-t", "-e", "yes", "-f", "IN-USE,FREQ", "device", "wifi", "list", "ifname", root._runtimeInterface];
                 frequencyProcess.running = true;
             } else {
                 root._runtimeCallback = null;
@@ -231,8 +222,7 @@ Singleton {
         onStarted: root._addStarted = true
         onRunningChanged: {
             if (!running && !root._addStarted && root._addCallback)
-                root._finishAdd(false, I18n.tr(
-                                    "nmcli is unavailable; a hidden network profile cannot be created"));
+                root._finishAdd(false, I18n.tr("nmcli is unavailable; a hidden network profile cannot be created"));
         }
         onExited: exitCode => {
             if (exitCode !== 0) {
@@ -240,10 +230,7 @@ Singleton {
                 return;
             }
             root._activateStarted = false;
-            activateProcess.command = root._secure ? ["nmcli", "--ask", "--wait", "60", "connection", "up", "id",
-                                                      root._connectionName] : ["nmcli", "--wait", "60",
-                                                                               "connection", "up", "id",
-                                                                               root._connectionName];
+            activateProcess.command = root._secure ? ["nmcli", "--ask", "--wait", "60", "connection", "up", "id", root._connectionName] : ["nmcli", "--wait", "60", "connection", "up", "id", root._connectionName];
             activateProcess.running = true;
         }
 
@@ -266,16 +253,14 @@ Singleton {
         }
         onRunningChanged: {
             if (!running && !root._activateStarted && root._addCallback)
-                root._cleanupAdd(I18n.tr(
-                                     "nmcli is unavailable; the hidden network profile cannot be activated"));
+                root._cleanupAdd(I18n.tr("nmcli is unavailable; the hidden network profile cannot be activated"));
         }
         onExited: exitCode => {
             root._password = "";
             if (exitCode === 0)
                 root._finishAdd(true, "");
             else
-                root._cleanupAdd(root._error(activateError.text, I18n.tr(
-                                                 "The Wi-Fi profile was created but could not be activated")));
+                root._cleanupAdd(root._error(activateError.text, I18n.tr("The Wi-Fi profile was created but could not be activated")));
         }
 
         stdout: StdioCollector {}

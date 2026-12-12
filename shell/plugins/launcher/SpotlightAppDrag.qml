@@ -5,9 +5,7 @@ Item {
     id: root
 
     required property string desktopId
-    readonly property string dockKind: desktopId === ApplicationService.smallSpaceApplication.id
-                                       ? "small-spacer" : desktopId
-                                         === ApplicationService.spaceApplication.id ? "spacer" : "app"
+    readonly property string dockKind: desktopId === ApplicationService.smallSpaceApplication.id ? "small-spacer" : desktopId === ApplicationService.spaceApplication.id ? "spacer" : "app"
     required property Item iconItem
     property bool dragged: false
     property bool preparing: false
@@ -53,12 +51,12 @@ Item {
     Drag.supportedActions: Qt.CopyAction
     Drag.proposedAction: Qt.CopyAction
     Drag.mimeData: ({
-                        "application/x-nyxuri-dock": JSON.stringify({
-                                                                        schemaVersion: 1,
-                                                                        kind: root.dockKind,
-                                                                        desktopId: root.desktopId
-                                                                    })
-                    })
+            "application/x-nyxuri-dock": JSON.stringify({
+                schemaVersion: 1,
+                kind: root.dockKind,
+                desktopId: root.desktopId
+            })
+        })
     Drag.hotSpot.x: root.iconItem.width / 2
     Drag.hotSpot.y: root.iconItem.height / 2
     Drag.onDragStarted: root.nativeDragActive = true

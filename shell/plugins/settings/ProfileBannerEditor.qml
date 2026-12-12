@@ -62,12 +62,18 @@ Item {
             onAccepted: (path, isDirectory) => {
                 if (!isDirectory)
                     PersonalizationConfig.setBannerSource(path);
-                Qt.callLater(() => { root._filePickerRequested = false; });
+                Qt.callLater(() => {
+                    root._filePickerRequested = false;
+                });
             }
-            onRejected: Qt.callLater(() => { root._filePickerRequested = false; })
+            onRejected: Qt.callLater(() => {
+                root._filePickerRequested = false;
+            })
             onVisibleChanged: {
                 if (!visible)
-                    Qt.callLater(() => { root._filePickerRequested = false; });
+                    Qt.callLater(() => {
+                        root._filePickerRequested = false;
+                    });
             }
         }
     }

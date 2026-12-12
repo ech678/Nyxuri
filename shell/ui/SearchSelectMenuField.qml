@@ -37,8 +37,7 @@ FocusScope {
     readonly property color menuHoverColor: Appearance.m3colors.m3surfaceContainerHighest
     readonly property real menuGap: 6
     readonly property real menuPadding: 6
-    readonly property real listTargetHeight: Math.min(Math.max(1, maxVisibleItems) * itemHeight, Math.max(
-                                                          itemHeight, options.length * itemHeight))
+    readonly property real listTargetHeight: Math.min(Math.max(1, maxVisibleItems) * itemHeight, Math.max(itemHeight, options.length * itemHeight))
     readonly property Item popupParentItem: root.Window.window ? root.Window.window.contentItem : null
 
     property bool hasPendingAccepted: false
@@ -196,9 +195,7 @@ FocusScope {
             return;
         }
 
-        let nextIndex = highlightedIndex < 0 ? (delta >= 0 ? 0 : options.length - 1) : (highlightedIndex
-                                                                                        + delta + options.length)
-                                               % options.length;
+        let nextIndex = highlightedIndex < 0 ? (delta >= 0 ? 0 : options.length - 1) : (highlightedIndex + delta + options.length) % options.length;
 
         for (let attempts = 0; attempts < options.length; attempts += 1) {
             if (optionEnabled(options[nextIndex])) {
@@ -305,8 +302,7 @@ FocusScope {
     Keys.onPressed: event => {
         if (root.expanded) {
             root.handleMenuKey(event);
-        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space
-                   || event.key === Qt.Key_Down) {
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space || event.key === Qt.Key_Down) {
             root.openMenu();
             event.accepted = true;
         }
@@ -317,9 +313,7 @@ FocusScope {
 
         anchors.fill: parent
         radius: 0
-        color: root.expanded ? Appearance.colors.colLayer2Active : fieldMouse.pressed
-                               ? Appearance.colors.colLayer2Active : fieldMouse.containsMouse
-                                 ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2
+        color: root.expanded ? Appearance.colors.colLayer2Active : fieldMouse.pressed ? Appearance.colors.colLayer2Active : fieldMouse.containsMouse ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2
         clip: true
 
         Behavior on color {
@@ -480,293 +474,278 @@ FocusScope {
                     });
                 }
 
-        enter: Transition {
-            NumberAnimation {
-                property: "opacity"
-                from: 0
-                to: 1
-                duration: Appearance.animation.standardDecel.duration
-                easing.type: Appearance.animation.standardDecel.type
-                easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
-            }
-            NumberAnimation {
-                property: "y"
-                from: optionsPopup.y - 4
-                duration: Appearance.animation.standardDecel.duration
-                easing.type: Appearance.animation.standardDecel.type
-                easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
-            }
-        }
-
-        exit: Transition {
-            NumberAnimation {
-                property: "opacity"
-                to: 0
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
-            }
-            NumberAnimation {
-                property: "y"
-                to: optionsPopup.y - 4
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
-            }
-        }
-
-        Behavior on revealProgress {
-            NumberAnimation {
-                duration: Appearance.animation.standardDecel.duration
-                easing.type: Appearance.animation.standardDecel.type
-                easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
-            }
-        }
-
-        background: Item {}
-
-        contentItem: FocusScope {
-            id: popupContent
-
-            focus: optionsPopup.visible
-            implicitWidth: optionsPopup.width
-            implicitHeight: optionsPopup.height
-
-            Keys.onPressed: event => {
-                root.handleMenuKey(event);
-            }
-
-            Item {
-                id: maskedSurface
-
-                width: parent.width
-                height: root.menuPadding * 2 + optionsPopup.effectiveListHeight * optionsPopup.revealProgress
-                visible: height > 0
-                layer.enabled: optionsPopup.visible && optionsPopup.revealProgress < 1
-                layer.effect: OpacityMask {
-                    maskSource: Rectangle {
-                        width: maskedSurface.width
-                        height: maskedSurface.height
-                        radius: Appearance.rounding.normal
+                enter: Transition {
+                    NumberAnimation {
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Appearance.animation.standardDecel.duration
+                        easing.type: Appearance.animation.standardDecel.type
+                        easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
+                    }
+                    NumberAnimation {
+                        property: "y"
+                        from: optionsPopup.y - 4
+                        duration: Appearance.animation.standardDecel.duration
+                        easing.type: Appearance.animation.standardDecel.type
+                        easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
                     }
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Appearance.rounding.normal
-                    color: root.menuSurfaceColor
+                exit: Transition {
+                    NumberAnimation {
+                        property: "opacity"
+                        to: 0
+                        duration: Appearance.animation.expressiveFastEffects.duration
+                        easing.type: Appearance.animation.expressiveFastEffects.type
+                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                    }
+                    NumberAnimation {
+                        property: "y"
+                        to: optionsPopup.y - 4
+                        duration: Appearance.animation.expressiveFastEffects.duration
+                        easing.type: Appearance.animation.expressiveFastEffects.type
+                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                    }
                 }
 
-                Item {
-                    id: revealClip
+                Behavior on revealProgress {
+                    NumberAnimation {
+                        duration: Appearance.animation.standardDecel.duration
+                        easing.type: Appearance.animation.standardDecel.type
+                        easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
+                    }
+                }
 
-                    x: root.menuPadding
-                    y: root.menuPadding
-                    width: parent.width - root.menuPadding * 2
-                    height: optionsPopup.effectiveListHeight * optionsPopup.revealProgress
-                    clip: true
+                background: Item {}
 
-                    StyledListView {
-                        id: menuList
+                contentItem: FocusScope {
+                    id: popupContent
+
+                    focus: optionsPopup.visible
+                    implicitWidth: optionsPopup.width
+                    implicitHeight: optionsPopup.height
+
+                    Keys.onPressed: event => {
+                        root.handleMenuKey(event);
+                    }
+
+                    Item {
+                        id: maskedSurface
 
                         width: parent.width
-                        height: optionsPopup.effectiveListHeight
-                        clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        model: root.options
-                        interactive: contentHeight > height
-                        currentIndex: root.highlightedIndex
-                        animateAppearance: false
-                        animateMovement: false
-
-                        delegate: Item {
-                            id: optionItem
-
-                            required property var modelData
-                            required property int index
-
-                            readonly property string itemText: root.optionText(modelData)
-                            readonly property string itemValue: root.optionValue(modelData)
-                            readonly property bool itemEnabled: root.optionEnabled(modelData)
-                            readonly property bool selected: itemValue === root.visualSelectedValue
-                            readonly property bool highlighted: index === root.highlightedIndex
-                            readonly property string tooltipText: root.optionTooltip(modelData)
-
-                            width: ListView.view.width
-                            height: root.itemHeight
-
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: Appearance.rounding.small
-                                color: optionItem.selected && optionItem.itemEnabled
-                                       ? Appearance.colors.colPrimaryContainer : optionItem.highlighted
-                                         ? root.menuHoverColor : root.menuSurfaceColor
-                                opacity: optionItem.itemEnabled ? 1 : 0.5
-
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: Appearance.animation.expressiveFastEffects.duration
-                                        easing.type: Appearance.animation.expressiveFastEffects.type
-                                        easing.bezierCurve:
-                                            Appearance.animation.expressiveFastEffects.bezierCurve
-                                    }
-                                }
+                        height: root.menuPadding * 2 + optionsPopup.effectiveListHeight * optionsPopup.revealProgress
+                        visible: height > 0
+                        layer.enabled: optionsPopup.visible && optionsPopup.revealProgress < 1
+                        layer.effect: OpacityMask {
+                            maskSource: Rectangle {
+                                width: maskedSurface.width
+                                height: maskedSurface.height
+                                radius: Appearance.rounding.normal
                             }
+                        }
 
-                            Item {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12 + Appearance.scrollBar.width
-                                                     + Appearance.scrollBar.margin
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Appearance.rounding.normal
+                            color: root.menuSurfaceColor
+                        }
 
-                                Item {
-                                    id: checkSlot
+                        Item {
+                            id: revealClip
 
-                                    width: 22
-                                    height: parent.height
-                                    scale: optionItem.selected && optionItem.itemEnabled
-                                           && root.showCheckmark ? 1 : 0
-                                    transformOrigin: Item.Left
+                            x: root.menuPadding
+                            y: root.menuPadding
+                            width: parent.width - root.menuPadding * 2
+                            height: optionsPopup.effectiveListHeight * optionsPopup.revealProgress
+                            clip: true
 
-                                    Behavior on scale {
-                                        NumberAnimation {
-                                            duration: Appearance.animation.clickBounce.duration
-                                            easing.type: Appearance.animation.clickBounce.type
-                                            easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
-                                        }
-                                    }
+                            StyledListView {
+                                id: menuList
 
-                                    MaterialSymbol {
-                                        anchors.centerIn: parent
-                                        text: "check"
-                                        iconSize: 19
-                                        fill: 1
-                                        color: Appearance.colors.colOnPrimaryContainer
-                                        visible: root.showCheckmark
-                                        opacity: optionItem.selected && optionItem.itemEnabled ? 1 : 0
-                                        scale: optionItem.selected && optionItem.itemEnabled ? 1 : 0.6
+                                width: parent.width
+                                height: optionsPopup.effectiveListHeight
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
+                                model: root.options
+                                interactive: contentHeight > height
+                                currentIndex: root.highlightedIndex
+                                animateAppearance: false
+                                animateMovement: false
 
-                                        Behavior on opacity {
-                                            NumberAnimation {
+                                delegate: Item {
+                                    id: optionItem
+
+                                    required property var modelData
+                                    required property int index
+
+                                    readonly property string itemText: root.optionText(modelData)
+                                    readonly property string itemValue: root.optionValue(modelData)
+                                    readonly property bool itemEnabled: root.optionEnabled(modelData)
+                                    readonly property bool selected: itemValue === root.visualSelectedValue
+                                    readonly property bool highlighted: index === root.highlightedIndex
+                                    readonly property string tooltipText: root.optionTooltip(modelData)
+
+                                    width: ListView.view.width
+                                    height: root.itemHeight
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: Appearance.rounding.small
+                                        color: optionItem.selected && optionItem.itemEnabled ? Appearance.colors.colPrimaryContainer : optionItem.highlighted ? root.menuHoverColor : root.menuSurfaceColor
+                                        opacity: optionItem.itemEnabled ? 1 : 0.5
+
+                                        Behavior on color {
+                                            ColorAnimation {
                                                 duration: Appearance.animation.expressiveFastEffects.duration
                                                 easing.type: Appearance.animation.expressiveFastEffects.type
-                                                easing.bezierCurve:
-                                                    Appearance.animation.expressiveFastEffects.bezierCurve
-                                            }
-                                        }
-
-                                        Behavior on scale {
-                                            NumberAnimation {
-                                                duration: Appearance.animation.clickBounce.duration
-                                                easing.type: Appearance.animation.clickBounce.type
-                                                easing.bezierCurve:
-                                                    Appearance.animation.clickBounce.bezierCurve
+                                                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
                                             }
                                         }
                                     }
-                                }
 
-                                Loader {
-                                    id: optionLeadingLoader
+                                    Item {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12 + Appearance.scrollBar.width + Appearance.scrollBar.margin
 
-                                    x: optionItem.selected && root.showCheckmark ? 30 : 0
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: active ? root.leadingWidth : 0
-                                    height: active ? root.leadingWidth : 0
-                                    active: root.leadingDelegate !== null
-                                    sourceComponent: root.leadingDelegate
-                                    Behavior on x {
-                                        NumberAnimation {
-                                            duration: Appearance.animation.expressiveFastSpatial.duration
-                                            easing.type: Appearance.animation.expressiveFastSpatial.type
-                                            easing.bezierCurve:
-                                                Appearance.animation.expressiveFastSpatial.bezierCurve
+                                        Item {
+                                            id: checkSlot
+
+                                            width: 22
+                                            height: parent.height
+                                            scale: optionItem.selected && optionItem.itemEnabled && root.showCheckmark ? 1 : 0
+                                            transformOrigin: Item.Left
+
+                                            Behavior on scale {
+                                                NumberAnimation {
+                                                    duration: Appearance.animation.clickBounce.duration
+                                                    easing.type: Appearance.animation.clickBounce.type
+                                                    easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
+                                                }
+                                            }
+
+                                            MaterialSymbol {
+                                                anchors.centerIn: parent
+                                                text: "check"
+                                                iconSize: 19
+                                                fill: 1
+                                                color: Appearance.colors.colOnPrimaryContainer
+                                                visible: root.showCheckmark
+                                                opacity: optionItem.selected && optionItem.itemEnabled ? 1 : 0
+                                                scale: optionItem.selected && optionItem.itemEnabled ? 1 : 0.6
+
+                                                Behavior on opacity {
+                                                    NumberAnimation {
+                                                        duration: Appearance.animation.expressiveFastEffects.duration
+                                                        easing.type: Appearance.animation.expressiveFastEffects.type
+                                                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                                                    }
+                                                }
+
+                                                Behavior on scale {
+                                                    NumberAnimation {
+                                                        duration: Appearance.animation.clickBounce.duration
+                                                        easing.type: Appearance.animation.clickBounce.type
+                                                        easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Loader {
+                                            id: optionLeadingLoader
+
+                                            x: optionItem.selected && root.showCheckmark ? 30 : 0
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: active ? root.leadingWidth : 0
+                                            height: active ? root.leadingWidth : 0
+                                            active: root.leadingDelegate !== null
+                                            sourceComponent: root.leadingDelegate
+                                            Behavior on x {
+                                                NumberAnimation {
+                                                    duration: Appearance.animation.expressiveFastSpatial.duration
+                                                    easing.type: Appearance.animation.expressiveFastSpatial.type
+                                                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                                                }
+                                            }
+                                            onLoaded: {
+                                                if (item && "optionData" in item)
+                                                    item.optionData = optionItem.modelData;
+                                            }
+                                        }
+
+                                        StyledText {
+                                            x: (optionItem.selected && root.showCheckmark ? 32 : 0) + (optionLeadingLoader.active ? root.leadingWidth + 10 : 0)
+                                            width: parent.width - x
+                                            height: parent.height
+                                            text: optionItem.itemText
+                                            color: optionItem.selected && optionItem.itemEnabled ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer3
+                                            font.family: Fonts.ui
+                                            font.pixelSize: NexusStyle.font.bodyMedium
+                                            font.weight: optionItem.selected ? Font.Medium : Font.Normal
+                                            elide: Text.ElideRight
+                                            verticalAlignment: Text.AlignVCenter
+
+                                            Behavior on x {
+                                                NumberAnimation {
+                                                    duration: Appearance.animation.expressiveFastSpatial.duration
+                                                    easing.type: Appearance.animation.expressiveFastSpatial.type
+                                                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                                                }
+                                            }
+
+                                            Behavior on color {
+                                                ColorAnimation {
+                                                    duration: Appearance.animation.expressiveFastEffects.duration
+                                                    easing.type: Appearance.animation.expressiveFastEffects.type
+                                                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                                                }
+                                            }
                                         }
                                     }
-                                    onLoaded: {
-                                        if (item && "optionData" in item)
-                                            item.optionData = optionItem.modelData;
-                                    }
-                                }
 
-                                StyledText {
-                                    x: (optionItem.selected && root.showCheckmark ? 32 : 0) + (
-                                           optionLeadingLoader.active ? root.leadingWidth + 10 : 0)
-                                    width: parent.width - x
-                                    height: parent.height
-                                    text: optionItem.itemText
-                                    color: optionItem.selected && optionItem.itemEnabled
-                                           ? Appearance.colors.colOnPrimaryContainer :
-                                             Appearance.colors.colOnLayer3
-                                    font.family: Fonts.ui
-                                    font.pixelSize: NexusStyle.font.bodyMedium
-                                    font.weight: optionItem.selected ? Font.Medium : Font.Normal
-                                    elide: Text.ElideRight
-                                    verticalAlignment: Text.AlignVCenter
-
-                                    Behavior on x {
-                                        NumberAnimation {
-                                            duration: Appearance.animation.expressiveFastSpatial.duration
-                                            easing.type: Appearance.animation.expressiveFastSpatial.type
-                                            easing.bezierCurve:
-                                                Appearance.animation.expressiveFastSpatial.bezierCurve
-                                        }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        enabled: optionItem.itemEnabled
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onEntered: root.highlightedIndex = optionItem.index
+                                        onClicked: root.acceptOption(optionItem.modelData)
                                     }
 
-                                    Behavior on color {
-                                        ColorAnimation {
-                                            duration: Appearance.animation.expressiveFastEffects.duration
-                                            easing.type: Appearance.animation.expressiveFastEffects.type
-                                            easing.bezierCurve:
-                                                Appearance.animation.expressiveFastEffects.bezierCurve
-                                        }
+                                    HoverHandler {
+                                        id: optionHover
+                                        cursorShape: root.forbiddenDisabledCursor && !optionItem.itemEnabled ? Qt.ForbiddenCursor : (optionItem.itemEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor)
+                                        enabled: optionItem.tooltipText !== ""
+                                    }
+
+                                    PopupToolTip {
+                                        extraVisibleCondition: optionHover.hovered && optionItem.tooltipText !== ""
+                                        text: optionItem.tooltipText
                                     }
                                 }
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                enabled: optionItem.itemEnabled
-                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onEntered: root.highlightedIndex = optionItem.index
-                                onClicked: root.acceptOption(optionItem.modelData)
-                            }
-
-                            HoverHandler {
-                                id: optionHover
-                                cursorShape: root.forbiddenDisabledCursor && !optionItem.itemEnabled
-                                             ? Qt.ForbiddenCursor : (optionItem.itemEnabled
-                                                                     ? Qt.PointingHandCursor : Qt.ArrowCursor)
-                                enabled: optionItem.tooltipText !== ""
-                            }
-
-                            PopupToolTip {
-                                extraVisibleCondition: optionHover.hovered && optionItem.tooltipText !== ""
-                                text: optionItem.tooltipText
+                            StyledText {
+                                width: parent.width
+                                height: root.itemHeight
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                visible: root.options.length === 0
+                                text: I18n.tr("No options available")
+                                color: Appearance.colors.colSubtext
+                                font.family: Fonts.ui
+                                font.pixelSize: NexusStyle.font.bodyMedium
+                                verticalAlignment: Text.AlignVCenter
+                                horizontalAlignment: Text.AlignLeft
+                                elide: Text.ElideRight
                             }
                         }
                     }
-
-                    StyledText {
-                        width: parent.width
-                        height: root.itemHeight
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        visible: root.options.length === 0
-                        text: I18n.tr("No options available")
-                        color: Appearance.colors.colSubtext
-                        font.family: Fonts.ui
-                        font.pixelSize: NexusStyle.font.bodyMedium
-                        verticalAlignment: Text.AlignVCenter
-                        horizontalAlignment: Text.AlignLeft
-                        elide: Text.ElideRight
-                    }
                 }
-            }
-        }
             }
         }
     }

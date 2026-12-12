@@ -221,9 +221,12 @@ Item {
                     required property var modelData
                     required property int index
 
-                    readonly property var pos: index < root._layoutPositions.length
-                        ? root._layoutPositions[index]
-                        : ({ x: 0, y: 0, w: 220, h: 120 })
+                    readonly property var pos: index < root._layoutPositions.length ? root._layoutPositions[index] : ({
+                            x: 0,
+                            y: 0,
+                            w: 220,
+                            h: 120
+                        })
 
                     x: pos.x
                     y: pos.y

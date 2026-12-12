@@ -19,38 +19,34 @@ Singleton {
         return "";
     }
     readonly property var settingsApplication: ({
-                                                    id: "org.nyxuri.Settings",
-                                                    name: I18n.tr("Settings", "ControlCenterWindow"),
-                                                    genericName: "Nyxuri",
-                                                    keywords: ["Nyxuri", "settings", "preferences",
-                                                        "control center"],
-                                                    symbol: root.settingsIconName ? "" : "settings",
-                                                    icon: root.settingsIconName
-                                                })
+            id: "org.nyxuri.Settings",
+            name: I18n.tr("Settings", "ControlCenterWindow"),
+            genericName: "Nyxuri",
+            keywords: ["Nyxuri", "settings", "preferences", "control center"],
+            symbol: root.settingsIconName ? "" : "settings",
+            icon: root.settingsIconName
+        })
     readonly property var spaceApplication: ({
-                                                 id: "org.nyxuri.Space",
-                                                 name: I18n.tr("Space"),
-                                                 genericName: I18n.tr("Drag to Dock to add a blank space"),
-                                                 keywords: ["space", "spacer", "blank", "dock"],
-                                                 symbol: "check_box_outline_blank",
-                                                 icon: "",
-                                                 dragOnly: true
-                                             })
+            id: "org.nyxuri.Space",
+            name: I18n.tr("Space"),
+            genericName: I18n.tr("Drag to Dock to add a blank space"),
+            keywords: ["space", "spacer", "blank", "dock"],
+            symbol: "check_box_outline_blank",
+            icon: "",
+            dragOnly: true
+        })
     readonly property var smallSpaceApplication: ({
-                                                      id: "org.nyxuri.SmallSpace",
-                                                      name: I18n.tr("Small Space"),
-                                                      genericName: I18n.tr(
-                                                                       "Drag to Dock to add a blank space"),
-                                                      keywords: ["space", "spacer", "blank", "dock", "small",
-                                                          "narrow"],
-                                                      symbol: "check_box_outline_blank",
-                                                      icon: "",
-                                                      dragOnly: true
-                                                  })
+            id: "org.nyxuri.SmallSpace",
+            name: I18n.tr("Small Space"),
+            genericName: I18n.tr("Drag to Dock to add a blank space"),
+            keywords: ["space", "spacer", "blank", "dock", "small", "narrow"],
+            symbol: "check_box_outline_blank",
+            icon: "",
+            dragOnly: true
+        })
     // Internal shell entries belong in the launcher, not in default-app or
     // autostart pickers that require an installed desktop application.
-    readonly property var launcherApplications: applications.concat([settingsApplication, spaceApplication,
-                                                                     smallSpaceApplication])
+    readonly property var launcherApplications: applications.concat([settingsApplication, spaceApplication, smallSpaceApplication])
 
     function launchCommand(command, workingDirectory) {
         const argv = Array.from(command || []);
@@ -60,8 +56,7 @@ Singleton {
         // Enter the scope before executing the app, so even its earliest
         // children cannot inherit the shell service's control group.
         // Scope mode preserves the caller's environment and working directory.
-        const scopedCommand = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice",
-                               "--expand-environment=no"];
+        const scopedCommand = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice", "--expand-environment=no"];
         if (workingDirectory)
             scopedCommand.push("--working-directory=" + String(workingDirectory));
         ActionGateway.execute(scopedCommand.concat(["--"], argv), "app-service:launch");
@@ -126,8 +121,7 @@ Singleton {
             return false;
         if (application.noDisplay === true || application.hidden === true)
             return false;
-        return String(application.id || "").trim() !== "" && String(application.execString || application.exec
-                                                                    || "").trim() !== "";
+        return String(application.id || "").trim() !== "" && String(application.execString || application.exec || "").trim() !== "";
     }
 
     function refresh() {
@@ -162,8 +156,7 @@ Singleton {
             return root.spaceApplication;
         if (value === root.settingsApplication.id)
             return root.settingsApplication;
-        const withoutSuffix = value.endsWith(".desktop") ? value.substring(0, value.length
-                                                                           - ".desktop".length) : value;
+        const withoutSuffix = value.endsWith(".desktop") ? value.substring(0, value.length - ".desktop".length) : value;
         for (const application of root.applications) {
             const id = String(application.id || "");
             if (id === value || id === withoutSuffix || id === withoutSuffix + ".desktop") {
@@ -197,8 +190,7 @@ Singleton {
         const commandName = command.substring(command.lastIndexOf("/") + 1);
         if (commandName) {
             for (const candidate of root.applications) {
-                const candidateCommand = String(candidate.execString || candidate.exec || "").trim().split(
-                          /\s+/)[0];
+                const candidateCommand = String(candidate.execString || candidate.exec || "").trim().split(/\s+/)[0];
                 if (candidateCommand.substring(candidateCommand.lastIndexOf("/") + 1) === commandName) {
                     return root.iconSource(candidate.icon);
                 }

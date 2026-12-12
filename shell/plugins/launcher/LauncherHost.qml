@@ -74,8 +74,7 @@ Scope {
 
     function normalizedMode(mode: string): string {
         const requested = String(mode || "").toLowerCase();
-        return requested === "search" || requested === "apps" || requested === "wallpapers"
-                || requested === "files" || requested === "commands" ? requested : "";
+        return requested === "search" || requested === "apps" || requested === "wallpapers" || requested === "files" || requested === "commands" ? requested : "";
     }
 
     function openMode(mode: string): string {

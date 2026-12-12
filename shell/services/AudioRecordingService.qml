@@ -58,8 +58,7 @@ Singleton {
 
     function stampNow() {
         const date = new Date();
-        return date.getFullYear() + "-" + root.pad(date.getMonth() + 1) + "-" + root.pad(date.getDate()) + "_" + root.pad(
-                    date.getHours()) + "-" + root.pad(date.getMinutes()) + "-" + root.pad(date.getSeconds());
+        return date.getFullYear() + "-" + root.pad(date.getMonth() + 1) + "-" + root.pad(date.getDate()) + "_" + root.pad(date.getHours()) + "-" + root.pad(date.getMinutes()) + "-" + root.pad(date.getSeconds());
     }
 
     function sinkMonitorName() {
@@ -243,5 +242,4 @@ Singleton {
             root.settleAfterExit();
         }
     }
-
 }

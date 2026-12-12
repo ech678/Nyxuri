@@ -15,13 +15,10 @@ Item {
     property bool imageLoaded: false
     property bool imageLoadFailed: false
     property bool appIconLoadFailed: false
-    readonly property bool isUrgent: urgency === NotificationUrgency.Critical || String(urgency).endsWith(
-                                         "Critical")
+    readonly property bool isUrgent: urgency === NotificationUrgency.Critical || String(urgency).endsWith("Critical")
     readonly property bool appIconIsFile: appIcon.startsWith("file://") || appIcon.startsWith("/")
     readonly property string imageSource: normalizeSource(image)
-    readonly property string appIconSource: appIcon === "" ? "" : appIconIsFile ? normalizeSource(appIcon) :
-                                                                                  root.resolvedAppIcon.toString(
-                                                                                      )
+    readonly property string appIconSource: appIcon === "" ? "" : appIconIsFile ? normalizeSource(appIcon) : root.resolvedAppIcon.toString()
     readonly property bool hasImage: imageSource !== "" && !image.startsWith("icon:")
     readonly property bool hasAppIcon: appIconSource !== ""
     readonly property bool showImage: hasImage && imageLoaded && !imageLoadFailed
@@ -60,8 +57,7 @@ Item {
         font.hintingPreference: Font.PreferNoHinting
         font.family: Fonts.materialSymbolsRounded
         font.pixelSize: root.width * 0.55
-        color: root.isUrgent ? Appearance.colors.colOnPrimaryContainer :
-                               Appearance.colors.colOnSecondaryContainer
+        color: root.isUrgent ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSecondaryContainer
     }
 
     ThemeIcon {

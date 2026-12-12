@@ -55,9 +55,7 @@ Item {
         to: 1
         duration: Math.max(16, Math.round(1000 * Math.max(0.01, root.waveLength) / Math.max(0.01, Math.abs(root.waveSpeed))))
         loops: Animation.Infinite
-        running: root.visible && root.animationsEnabled && root.animate
-                 && root.waveSpeed !== 0 && root.waveAmplitude > 0
-                 && root.strokeWidth > 0 && root.width > 0 && root.height > 0
+        running: root.visible && root.animationsEnabled && root.animate && root.waveSpeed !== 0 && root.waveAmplitude > 0 && root.strokeWidth > 0 && root.width > 0 && root.height > 0
     }
 
     NumberAnimation {
@@ -69,8 +67,7 @@ Item {
         to: 1
         duration: 1800
         loops: Animation.Infinite
-        running: root.visible && root.animationsEnabled && root.animate
-                 && root.indeterminate && root.width > 0 && root.height > 0
+        running: root.visible && root.animationsEnabled && root.animate && root.indeterminate && root.width > 0 && root.height > 0
     }
 
     function _clamp(v, lo, hi) {
@@ -97,8 +94,26 @@ Item {
         const midX = u * p012x + t * p123x;
         const midY = u * p012y + t * p123y;
         return {
-            first: { a0x: c.a0x, a0y: c.a0y, c0x: p01x, c0y: p01y, c1x: p012x, c1y: p012y, a1x: midX, a1y: midY },
-            second: { a0x: midX, a0y: midY, c0x: p123x, c0y: p123y, c1x: p23x, c1y: p23y, a1x: c.a1x, a1y: c.a1y }
+            first: {
+                a0x: c.a0x,
+                a0y: c.a0y,
+                c0x: p01x,
+                c0y: p01y,
+                c1x: p012x,
+                c1y: p012y,
+                a1x: midX,
+                a1y: midY
+            },
+            second: {
+                a0x: midX,
+                a0y: midY,
+                c0x: p123x,
+                c0y: p123y,
+                c1x: p23x,
+                c1y: p23y,
+                a1x: c.a1x,
+                a1y: c.a1y
+            }
         };
     }
 
@@ -156,7 +171,13 @@ Item {
             subpaths.push({
                 startX: left,
                 startY: center,
-                segments: [{ type: "L", x: right, y: center }]
+                segments: [
+                    {
+                        type: "L",
+                        x: right,
+                        y: center
+                    }
+                ]
             });
             return false;
         }
@@ -170,10 +191,14 @@ Item {
             const y1 = sign * amp;
             if (x + half > left) {
                 const curve = {
-                    a0x: x, a0y: center + y0,
-                    c0x: x + k * half, c0y: center + y0,
-                    c1x: x + (1 - k) * half, c1y: center + y1,
-                    a1x: x + half, a1y: center + y1
+                    a0x: x,
+                    a0y: center + y0,
+                    c0x: x + k * half,
+                    c0y: center + y0,
+                    c1x: x + (1 - k) * half,
+                    c1y: center + y1,
+                    a1x: x + half,
+                    a1y: center + y1
                 };
                 const a = _parameterAtX(curve, left);
                 const b = _parameterAtX(curve, right);
@@ -190,9 +215,12 @@ Item {
                     }
                     subpath.segments.push({
                         type: "C",
-                        c0x: part.c0x, c0y: part.c0y,
-                        c1x: part.c1x, c1y: part.c1y,
-                        a1x: part.a1x, a1y: part.a1y
+                        c0x: part.c0x,
+                        c0y: part.c0y,
+                        c1x: part.c1x,
+                        c1y: part.c1y,
+                        a1x: part.a1x,
+                        a1y: part.a1y
                     });
                 }
             }
@@ -208,7 +236,12 @@ Item {
     function _appendLineRange(lines, left, right, center) {
         if (right <= left + 0.05)
             return;
-        lines.push({ x0: left, y0: center, x1: right, y1: center });
+        lines.push({
+            x0: left,
+            y0: center,
+            x1: right,
+            y1: center
+        });
     }
 
     function _indeterminateFraction(elapsedMs, delay, dur, p1x, p1y, p2x, p2y) {
@@ -219,9 +252,7 @@ Item {
     function _computeGeometry(wOpt, hOpt) {
         const w = wOpt !== undefined ? wOpt : (waveCanvas.width > 0 ? waveCanvas.width : root.width);
         const h = hOpt !== undefined ? hOpt : (waveCanvas.height > 0 ? waveCanvas.height : root.height);
-        if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0
-                || !Number.isFinite(root.waveLength) || root.waveLength <= 0
-                || !Number.isFinite(root.waveAmplitude) || root.waveAmplitude < 0) {
+        if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || !Number.isFinite(root.waveLength) || root.waveLength <= 0 || !Number.isFinite(root.waveAmplitude) || root.waveAmplitude < 0) {
             return {
                 valid: false,
                 minX: 0,
@@ -260,10 +291,7 @@ Item {
         const start = (normOffset - 1) * wavelength;
 
         const p = _clamp(Number(root.progress) || 0, 0, 1);
-        const amp = root.waveAmplitude
-                * _clamp(root.amplitudeMultiplier, 0, 1)
-                * _clamp(root.amplitudeFraction, 0, 1)
-                * _indicatorAmplitude(p);
+        const amp = root.waveAmplitude * _clamp(root.amplitudeMultiplier, 0, 1) * _clamp(root.amplitudeFraction, 0, 1) * _indicatorAmplitude(p);
 
         const activeSubpaths = [];
         const inactiveLines = [];
@@ -398,9 +426,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        height: root.height > 0
-                ? Math.min(root.height, Math.max(20, Math.ceil(root.waveAmplitude * 2 + Math.max(root.strokeWidth, root.trackStrokeWidth) + 6)))
-                : 20
+        height: root.height > 0 ? Math.min(root.height, Math.max(20, Math.ceil(root.waveAmplitude * 2 + Math.max(root.strokeWidth, root.trackStrokeWidth) + 6))) : 20
         renderTarget: Canvas.Image
         antialiasing: true
         smooth: true

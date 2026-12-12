@@ -33,9 +33,7 @@ Rectangle {
 
     implicitWidth: implicitSize > 0 ? implicitSize : 0
     implicitHeight: implicitSize > 0 ? implicitSize : 0
-    radius: shape === MaterialShape.Shape.Pill || shape === MaterialShape.Shape.Circle ? Math.min(width,
-                                                                                                  height) / 2 :
-                                                                                         12
+    radius: shape === MaterialShape.Shape.Pill || shape === MaterialShape.Shape.Circle ? Math.min(width, height) / 2 : 12
 
     function star(points, innerRatio, cornerRadius, rotation) {
         return null;

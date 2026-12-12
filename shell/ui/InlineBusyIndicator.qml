@@ -21,5 +21,4 @@ Item {
             dotColor: root.spinnerColor
         }
     }
-
 }

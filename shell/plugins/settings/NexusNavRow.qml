@@ -24,8 +24,7 @@ ConnectedRect {
     implicitHeight: rowContent.implicitHeight + NexusStyle.padding.large * 2
 
     color: root.active ? Appearance.m3colors.m3secondaryContainer : Appearance.colors.colSurfaceContainerHigh
-    uniformRadius: rowPress.pressed ? NexusStyle.rounding.medium : root.active
-                                      ? NexusStyle.rounding.extraLargeIncreased : -1
+    uniformRadius: rowPress.pressed ? NexusStyle.rounding.medium : root.active ? NexusStyle.rounding.extraLargeIncreased : -1
 
     Behavior on color {
         ColorAnimation {
@@ -37,9 +36,7 @@ ConnectedRect {
 
     StateLayer {
         anchors.fill: parent
-        layerRadius: root.uniformRadius >= 0 ? root.uniformRadius : (root.first || root.last)
-                                               ? NexusStyle.rounding.extraLarge :
-                                                 NexusStyle.rounding.extraSmall
+        layerRadius: root.uniformRadius >= 0 ? root.uniformRadius : (root.first || root.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
         color: Appearance.m3colors.m3onSurface
         hovered: rowPress.containsMouse
         pressed: rowPress.pressed
@@ -89,8 +86,7 @@ ConnectedRect {
                 fill: 1
                 grade: 25
                 text: root.icon
-                color: root.active ? Appearance.m3colors.m3onPrimary :
-                                     Appearance.m3colors.m3onSecondaryContainer
+                color: root.active ? Appearance.m3colors.m3onPrimary : Appearance.m3colors.m3onSecondaryContainer
 
                 Behavior on color {
                     ColorAnimation {

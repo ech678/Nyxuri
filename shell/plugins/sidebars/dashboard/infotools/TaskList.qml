@@ -82,8 +82,7 @@ Item {
 
                         ActionButton {
                             iconName: taskItem.modelData.done ? "remove_done" : "check"
-                            accessibleName: taskItem.modelData.done ? I18n.tr("Mark unfinished") : I18n.tr(
-                                                                          "Mark complete")
+                            accessibleName: taskItem.modelData.done ? I18n.tr("Mark unfinished") : I18n.tr("Mark complete")
                             onClicked: {
                                 if (taskItem.modelData.done)
                                     TodoService.markUnfinished(taskItem.modelData.originalIndex);

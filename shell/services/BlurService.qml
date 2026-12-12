@@ -15,8 +15,7 @@ Singleton {
     readonly property bool available: root.runningOnNiri && root.compositorSupported
     readonly property bool enabled: root.available && PersonalizationConfig.shellBlurEnabled
     readonly property bool xray: PersonalizationConfig.shellBlurXray
-    readonly property bool integrationBusy: NiriConfigService.busy && NiriConfigService.activeFeature
-                                            === "effects"
+    readonly property bool integrationBusy: NiriConfigService.busy && NiriConfigService.activeFeature === "effects"
 
     readonly property bool niriIntegrationReady: NiriConfigService.ready("effects")
     property string versionErrorText: ""
@@ -78,10 +77,7 @@ Singleton {
         const version = CompositorDriver.compositorVersion;
         root.compositorSupported = version.length > 0 && root.supportsVersion(version);
         if (!root.compositorSupported) {
-            root.versionErrorText = version.length > 0 ? I18n.tr(
-                                                             "The current Niri version does not support background blur") :
-                                                         (CompositorDriver.compositorVersionError || I18n.tr(
-                                                              "Unable to detect the Niri version"));
+            root.versionErrorText = version.length > 0 ? I18n.tr("The current Niri version does not support background blur") : (CompositorDriver.compositorVersionError || I18n.tr("Unable to detect the Niri version"));
             return;
         }
 

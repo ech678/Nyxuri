@@ -19,9 +19,7 @@ StyledFlickable {
     property string errorMessage: ""
     readonly property bool secure: securitySelect.currentValue === "personal"
     readonly property int ssidBytes: utf8Length(ssidField.text)
-    readonly property bool validPassword: !secure || (passwordField.text.length >= 8
-                                                      && passwordField.text.length <= 63) ||
-                                          /^[0-9A-Fa-f]{64}$/.test(passwordField.text)
+    readonly property bool validPassword: !secure || (passwordField.text.length >= 8 && passwordField.text.length <= 63) || /^[0-9A-Fa-f]{64}$/.test(passwordField.text)
     readonly property bool valid: ssidBytes > 0 && ssidBytes <= 32 && validPassword
 
     signal completed
@@ -154,9 +152,7 @@ StyledFlickable {
                 anchors.verticalCenter: parent.verticalCenter
                 labelText: I18n.tr("Password")
                 passwordToggle: true
-                errorText: text.length > 0 && !root.validPassword ? I18n.tr(
-                                                                        "Password must be 8–63 characters or a 64-digit hexadecimal PSK") :
-                                                                    ""
+                errorText: text.length > 0 && !root.validPassword ? I18n.tr("Password must be 8–63 characters or a 64-digit hexadecimal PSK") : ""
             }
         }
 
@@ -189,8 +185,7 @@ StyledFlickable {
                 onClicked: {
                     root.errorMessage = "";
                     root.submitting = true;
-                    NetworkService.addWifiNetwork(ssidField.text, hiddenSwitch.checked, root.secure,
-                                                  passwordField.text);
+                    NetworkService.addWifiNetwork(ssidField.text, hiddenSwitch.checked, root.secure, passwordField.text);
                 }
             }
         }

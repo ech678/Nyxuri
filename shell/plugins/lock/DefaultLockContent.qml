@@ -125,9 +125,7 @@ Item {
             spacing: 18
 
             Text {
-                text: (UiPreferences.useTwelveHourClock ? String((root.now.getHours() + 11) % 12 + 1) : String(
-                                                              root.now.getHours()).padStart(2, "0")) + ":"
-                      + Qt.formatTime(root.now, "mm")
+                text: (UiPreferences.useTwelveHourClock ? String((root.now.getHours() + 11) % 12 + 1) : String(root.now.getHours()).padStart(2, "0")) + ":" + Qt.formatTime(root.now, "mm")
                 color: "white"
                 font.family: Fonts.numeric
                 font.pixelSize: Math.min(root.width * 0.19, root.height * 0.24, 240)
@@ -140,8 +138,7 @@ Item {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: parent.height * 0.18
                 visible: UiPreferences.useTwelveHourClock
-                text: root.now.getHours() < 12 ? Qt.locale(Qt.uiLanguage).amText : Qt.locale(
-                                                     Qt.uiLanguage).pmText
+                text: root.now.getHours() < 12 ? Qt.locale(Qt.uiLanguage).amText : Qt.locale(Qt.uiLanguage).pmText
                 color: "white"
                 renderType: Fonts.renderType
                 font.hintingPreference: Fonts.hintingPreference
@@ -271,8 +268,7 @@ Item {
                 ListView {
                     id: dotsView
                     readonly property real availableWidth: field.width - 48 * root.uiScale
-                    readonly property real naturalWidth: count > 0 ? count * (26 * root.uiScale) - spacing + 8
-                                                                     * root.uiScale : 0
+                    readonly property real naturalWidth: count > 0 ? count * (26 * root.uiScale) - spacing + 8 * root.uiScale : 0
                     anchors.centerIn: parent
                     width: Math.min(availableWidth, naturalWidth)
                     leftMargin: 4 * root.uiScale
@@ -306,13 +302,7 @@ Item {
                     delegate: Item {
                         id: dot
                         readonly property real viewportCenter: x + width / 2 - dotsView.contentX
-                        readonly property real edgeFade: dotsView.naturalWidth > dotsView.availableWidth
-                                                         ? Math.min(1, Math.max(0, viewportCenter / (14
-                                                                                                     * root.uiScale)),
-                                                                    Math.max(0, (dotsView.width
-                                                                                 - viewportCenter) / (14
-                                                                                                      * root.uiScale))) :
-                                                           1
+                        readonly property real edgeFade: dotsView.naturalWidth > dotsView.availableWidth ? Math.min(1, Math.max(0, viewportCenter / (14 * root.uiScale)), Math.max(0, (dotsView.width - viewportCenter) / (14 * root.uiScale))) : 1
                         opacity: edgeFade
                         width: 16 * root.uiScale
                         height: 28 * root.uiScale

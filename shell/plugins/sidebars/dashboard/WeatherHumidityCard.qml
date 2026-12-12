@@ -39,15 +39,11 @@ WeatherInsightCard {
     }
 
     function animatedHumidityText() {
-        return isNaN(humidityAnimation.currentValue) ? "--" : Math.round(humidityAnimation.currentValue)
-                                                       + "%";
-
+        return isNaN(humidityAnimation.currentValue) ? "--" : Math.round(humidityAnimation.currentValue) + "%";
     }
 
     function animatedDewPointText() {
-        return isNaN(dewPointAnimation.currentValue) ? "--" : Math.round(dewPointAnimation.currentValue)
-                                                       + "°";
-
+        return isNaN(dewPointAnimation.currentValue) ? "--" : Math.round(dewPointAnimation.currentValue) + "°";
     }
 
     WeatherAnimatedValue {

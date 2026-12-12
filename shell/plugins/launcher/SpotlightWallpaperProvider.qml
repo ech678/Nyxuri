@@ -73,8 +73,8 @@ Item {
         root.results = next;
         for (let index = 0; index < appendedPaths.length; index += 1) {
             wallpaperResultModel.append({
-                                            "wallpaperPath": appendedPaths[index]
-                                        });
+                "wallpaperPath": appendedPaths[index]
+            });
         }
         return true;
     }

@@ -136,7 +136,6 @@ RowLayout {
                         easing.type: Appearance.animation.elementResize.type
                         easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
                     }
-
                 }
 
                 Behavior on color {
@@ -145,7 +144,6 @@ RowLayout {
                         easing.type: Appearance.animation.expressiveEffects.type
                         easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                     }
-
                 }
 
                 Behavior on topRightRadius {
@@ -154,7 +152,6 @@ RowLayout {
                         easing.type: Appearance.animation.elementResize.type
                         easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
                     }
-
                 }
 
                 Behavior on bottomLeftRadius {
@@ -163,7 +160,6 @@ RowLayout {
                         easing.type: Appearance.animation.elementResize.type
                         easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
                     }
-
                 }
 
                 Behavior on bottomRightRadius {
@@ -172,9 +168,7 @@ RowLayout {
                         easing.type: Appearance.animation.elementResize.type
                         easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
                     }
-
                 }
-
             }
 
             Row {
@@ -195,9 +189,7 @@ RowLayout {
                             easing.type: Appearance.animation.expressiveEffects.type
                             easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                         }
-
                     }
-
                 }
 
                 StyledText {
@@ -217,11 +209,8 @@ RowLayout {
                             easing.type: Appearance.animation.expressiveEffects.type
                             easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                         }
-
                     }
-
                 }
-
             }
 
             MouseArea {
@@ -246,7 +235,6 @@ RowLayout {
                     easing.type: Appearance.animation.elementResize.type
                     easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
                 }
-
             }
 
             Behavior on scale {
@@ -255,11 +243,7 @@ RowLayout {
                     easing.type: Appearance.animation.clickBounce.type
                     easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
                 }
-
             }
-
         }
-
     }
-
 }

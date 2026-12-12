@@ -16,18 +16,20 @@ Rectangle {
     property bool available: true
     required property string sublabel
     property color sublabelColor: Appearance.colors.colOnSurfaceVariant
-    property int cardWidth: 150 
+    property int cardWidth: 150
 
     width: cardWidth
-    height: 96 
-    radius: 16 
-    
+    height: 96
+    radius: 16
+
     color: Appearance.colors.colSurfaceContainerLow
 
     function usageColor(v) {
-        if (v > 0.9) return Appearance.colors.colError
-        if (v > 0.6) return Appearance.colors.colTertiary || Appearance.m3colors.m3tertiary
-        return Appearance.colors.colPrimary
+        if (v > 0.9)
+            return Appearance.colors.colError;
+        if (v > 0.6)
+            return Appearance.colors.colTertiary || Appearance.m3colors.m3tertiary;
+        return Appearance.colors.colPrimary;
     }
 
     ColumnLayout {
@@ -50,13 +52,17 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
             }
 
-            Item { Layout.fillWidth: true }
+            Item {
+                Layout.fillWidth: true
+            }
 
             StyledText {
                 text: root.available ? `${Math.round(root.value * 100)}%` : "—"
                 font.pixelSize: NexusStyle.font.bodyLarge || 18
                 font.weight: Font.Bold
-                font.features: { "tnum": 1 }
+                font.features: {
+                    "tnum": 1
+                }
                 color: Appearance.colors.colOnSurface
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -79,7 +85,9 @@ Rectangle {
                 text: root.available ? root.sublabel : qsTr("Unavailable")
                 font.pixelSize: NexusStyle.font.labelSmall || 10
                 color: root.sublabelColor
-                font.features: { "tnum": 1 }
+                font.features: {
+                    "tnum": 1
+                }
                 Layout.fillWidth: true
                 elide: Text.ElideRight
             }
@@ -89,8 +97,7 @@ Rectangle {
             Layout.fillWidth: true
             value: root.available ? root.value : 0
             highlightColor: root.usageColor(root.value)
-            valueBarHeight: 6 
-
+            valueBarHeight: 6
         }
     }
 

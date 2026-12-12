@@ -20,57 +20,54 @@ StyledPopup {
     property string gatewayAddress: activeNet?.gateway || ""
     property string macAddress: activeNet?.deviceAddress || ""
 
-    readonly property bool hasInterfaceDetails: interfaceName.length > 0
-        || localAddress.length > 0 || gatewayAddress.length > 0 || macAddress.length > 0
+    readonly property bool hasInterfaceDetails: interfaceName.length > 0 || localAddress.length > 0 || gatewayAddress.length > 0 || macAddress.length > 0
 
     readonly property bool wifiConnected: NetworkService.wifiConnected
     readonly property bool wiredConnected: activeNet !== null && activeNet !== undefined && activeNet.type === "wired"
     readonly property string connectionName: {
         if (wiredConnected)
-            return NetworkService.activeConnection
+            return NetworkService.activeConnection;
         if (wifiConnected)
-            return NetworkService.activeSsid || NetworkService.activeConnection
-        return I18n.tr("Not connected")
+            return NetworkService.activeSsid || NetworkService.activeConnection;
+        return I18n.tr("Not connected");
     }
     readonly property string connectionDetails: {
         if (wiredConnected)
-            return I18n.tr("Ethernet · Connected")
+            return I18n.tr("Ethernet · Connected");
         if (wifiConnected) {
-            const strength = NetworkService.signalStrength > 0
-                ? ` · ${NetworkService.signalStrength}%`
-                : ""
-            return `${I18n.tr("Wi-Fi")}${strength}`
+            const strength = NetworkService.signalStrength > 0 ? ` · ${NetworkService.signalStrength}%` : "";
+            return `${I18n.tr("Wi-Fi")}${strength}`;
         }
         if (NetworkService.busy || NetworkService.wifiConnecting)
-            return I18n.tr("Connecting")
+            return I18n.tr("Connecting");
         if (!NetworkService.wifiEnabled)
-            return I18n.tr("Wi-Fi disabled")
+            return I18n.tr("Wi-Fi disabled");
         if (NetworkService.limitedConnectivity)
-            return I18n.tr("Limited connection")
-        return I18n.tr("Disconnected")
+            return I18n.tr("Limited connection");
+        return I18n.tr("Disconnected");
     }
     readonly property string materialSymbol: NetworkService.wifiMaterialSymbol
 
     function formatRate(rate) {
-        return formatBytes(rate, "/s")
+        return formatBytes(rate, "/s");
     }
 
     function formatTotal(bytes) {
-        return formatBytes(bytes, "")
+        return formatBytes(bytes, "");
     }
 
     function formatBytes(bytes, suffix) {
-        const units = ["B", "KB", "MB", "GB", "TB"]
-        let value = Math.max(0, Number(bytes) || 0)
-        let unitIndex = 0
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        let value = Math.max(0, Number(bytes) || 0);
+        let unitIndex = 0;
 
         while (value >= 1024 && unitIndex < units.length - 1) {
-            value /= 1024
-            unitIndex++
+            value /= 1024;
+            unitIndex++;
         }
 
-        const precision = unitIndex > 0 && value < 100 ? 1 : 0
-        return `${value.toFixed(precision)} ${units[unitIndex]}${suffix}`
+        const precision = unitIndex > 0 && value < 100 ? 1 : 0;
+        return `${value.toFixed(precision)} ${units[unitIndex]}${suffix}`;
     }
 
     component SpeedCard: Rectangle {
@@ -113,7 +110,9 @@ StyledPopup {
                     font.weight: Font.Medium
                 }
 
-                Item { Layout.fillWidth: true }
+                Item {
+                    Layout.fillWidth: true
+                }
             }
 
             StyledText {
@@ -121,7 +120,9 @@ StyledPopup {
                 color: Appearance.colors.colOnSurfaceVariant
                 font.pixelSize: NexusStyle.font.bodyLarge * BarScale.font
                 font.weight: Font.DemiBold
-                font.features: { "tnum": 1 }
+                font.features: {
+                    "tnum": 1
+                }
             }
 
             StyledText {

@@ -50,8 +50,7 @@ Dialog {
             anchors.fill: parent
             visible: root.visible
             radius: Appearance.rounding.extraLarge
-            color: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainerHigh,
-                                         Appearance.backgroundOpacity)
+            color: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainerHigh, Appearance.backgroundOpacity)
             antialiasing: true
         }
     }

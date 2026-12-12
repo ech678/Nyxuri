@@ -49,34 +49,20 @@ QtObject {
         return Qt.hsla(accent.hslHue, accent.hslSaturation, base.hslLightness, base.a);
     }
 
-    readonly property color colLayer0: Appearance.mix(Appearance.colors.colLayer0, root.color,
-                                                      root.darkSurface ? 0.6 : 0.5)
+    readonly property color colLayer0: Appearance.mix(Appearance.colors.colLayer0, root.color, root.darkSurface ? 0.6 : 0.5)
     readonly property color colLayer1: Appearance.mix(Appearance.colors.colLayer1, root.color, 0.5)
     readonly property color colOnLayer0: Appearance.mix(Appearance.colors.colOnLayer0, root.color, 0.5)
     readonly property color colOnLayer1: Appearance.mix(Appearance.colors.colOnLayer1, root.color, 0.5)
     readonly property color colSubtext: Appearance.mix(Appearance.colors.colOnLayer1, root.color, 0.5)
 
-    readonly property color colPrimary: Appearance.mix(root.adaptToAccent(Appearance.colors.colPrimary,
-                                                                          root.color), root.color, 0.5)
-    readonly property color colPrimaryHover: Appearance.mix(root.adaptToAccent(
-                                                                Appearance.colors.colPrimaryHover, root.color),
-                                                            root.color, 0.3)
-    readonly property color colPrimaryActive: Appearance.mix(root.adaptToAccent(
-                                                                 Appearance.colors.colPrimaryActive,
-                                                                 root.color), root.color, 0.3)
-    readonly property color colOnPrimary: Appearance.mix(root.adaptToAccent(Appearance.m3colors.m3onPrimary,
-                                                                            root.color), root.color, 0.5)
+    readonly property color colPrimary: Appearance.mix(root.adaptToAccent(Appearance.colors.colPrimary, root.color), root.color, 0.5)
+    readonly property color colPrimaryHover: Appearance.mix(root.adaptToAccent(Appearance.colors.colPrimaryHover, root.color), root.color, 0.3)
+    readonly property color colPrimaryActive: Appearance.mix(root.adaptToAccent(Appearance.colors.colPrimaryActive, root.color), root.color, 0.3)
+    readonly property color colOnPrimary: Appearance.mix(root.adaptToAccent(Appearance.m3colors.m3onPrimary, root.color), root.color, 0.5)
 
-    readonly property color colSecondary: Appearance.mix(root.adaptToAccent(Appearance.colors.colSecondary,
-                                                                            root.color), root.color, 0.5)
-    readonly property color colSecondaryContainer: Appearance.mix(Appearance.m3colors.m3secondaryContainer,
-                                                                  root.color, 0.15)
-    readonly property color colSecondaryContainerHover: Appearance.mix(
-                                                            Appearance.colors.colSecondaryContainerHover,
-                                                            root.color, 0.3)
-    readonly property color colSecondaryContainerActive: Appearance.mix(
-                                                             Appearance.colors.colSecondaryContainerActive,
-                                                             root.color, 0.5)
-    readonly property color colOnSecondaryContainer: Appearance.mix(Appearance.m3colors.m3onSecondaryContainer,
-                                                                    root.color, 0.5)
+    readonly property color colSecondary: Appearance.mix(root.adaptToAccent(Appearance.colors.colSecondary, root.color), root.color, 0.5)
+    readonly property color colSecondaryContainer: Appearance.mix(Appearance.m3colors.m3secondaryContainer, root.color, 0.15)
+    readonly property color colSecondaryContainerHover: Appearance.mix(Appearance.colors.colSecondaryContainerHover, root.color, 0.3)
+    readonly property color colSecondaryContainerActive: Appearance.mix(Appearance.colors.colSecondaryContainerActive, root.color, 0.5)
+    readonly property color colOnSecondaryContainer: Appearance.mix(Appearance.m3colors.m3onSecondaryContainer, root.color, 0.5)
 }

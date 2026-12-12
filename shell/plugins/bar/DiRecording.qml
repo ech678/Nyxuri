@@ -36,11 +36,15 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             text: diRecordingRoot.di.recordingElapsedText()
             font.pixelSize: diRecordingRoot.textSize * BarScale.fontFor(diRecordingRoot.di.widgetBar)
-            font.features: { "tnum": 1 }
+            font.features: {
+                "tnum": 1
+            }
             color: Appearance.colors.colOnLayer0
         }
 
-        Item { Layout.fillWidth: true }
+        Item {
+            Layout.fillWidth: true
+        }
 
         Item {
             Layout.alignment: Qt.AlignVCenter
@@ -81,7 +85,9 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             text: diRecordingRoot.di.recordingElapsedText()
             font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(diRecordingRoot.di.widgetBar)
-            font.features: { "tnum": 1 }
+            font.features: {
+                "tnum": 1
+            }
             color: Appearance.colors.colOnLayer0
         }
 
@@ -105,6 +111,8 @@ Item {
             }
         }
 
-        Item { Layout.fillHeight: true }
+        Item {
+            Layout.fillHeight: true
+        }
     }
 }

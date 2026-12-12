@@ -23,11 +23,7 @@ Item {
     property var parentModal: null
     readonly property bool subpageLoaded: subpageLoader.ready
 
-    readonly property var searchLeaf: currentView === "overview" ? overviewPage.flickable :
-                                                                   subpageLoader.item ? (
-                                                                                            subpageLoader.item.searchLeaf
-                                                                                            || subpageLoader.item) :
-                                                                                        root
+    readonly property var searchLeaf: currentView === "overview" ? overviewPage.flickable : subpageLoader.item ? (subpageLoader.item.searchLeaf || subpageLoader.item) : root
 
     function openSearchPath(path, serial) {
         const section = path.length ? path[0] : "overview";
@@ -47,8 +43,7 @@ Item {
             return "ready";
         if (!subpageLoader.ready || !subpageLoader.item)
             return "loading";
-        return typeof subpageLoader.item.openSearchPath === "function" ? subpageLoader.item.openSearchPath(
-                                                                             path.slice(1), serial) : "ready";
+        return typeof subpageLoader.item.openSearchPath === "function" ? subpageLoader.item.openSearchPath(path.slice(1), serial) : "ready";
     }
 
     function openSection(section) {
@@ -62,8 +57,7 @@ Item {
     }
 
     onCurrentViewChanged: {
-        if (SettingsSearch.searchTarget && !SettingsSearch.applyingSearch && searchRequestSerial
-                === SettingsSearch.searchSerial)
+        if (SettingsSearch.searchTarget && !SettingsSearch.applyingSearch && searchRequestSerial === SettingsSearch.searchSerial)
             SettingsSearch.cancelSearch();
         SettingsSearch.retrySearch();
     }
@@ -75,8 +69,7 @@ Item {
     }
 
     readonly property var selectedDevice: BluetoothService.devices.find(device => {
-        return device.address === root.selectedAddress && (root.selectedAdapterId.length === 0
-                                                           || device.adapterId === root.selectedAdapterId);
+        return device.address === root.selectedAddress && (root.selectedAdapterId.length === 0 || device.adapterId === root.selectedAdapterId);
     }) || null
 
     readonly property var savedDevices: BluetoothService.devices.filter(device => {
@@ -97,8 +90,7 @@ Item {
         if (device.blocked)
             return I18n.tr("Blocked");
         if (device.connected)
-            return device.batteryAvailable ? I18n.tr("Connected · %1%").arg(device.batteryLevel) : I18n.tr(
-                                                 "Connected");
+            return device.batteryAvailable ? I18n.tr("Connected · %1%").arg(device.batteryLevel) : I18n.tr("Connected");
         return "";
     }
 
@@ -152,8 +144,7 @@ Item {
             InlineStatusBanner {
                 Layout.fillWidth: true
                 visible: root.statusMessage.length > 0
-                tone: BluetoothService.lastError.length > 0 || !BluetoothService.available ? "error" :
-                                                                                             "warning"
+                tone: BluetoothService.lastError.length > 0 || !BluetoothService.available ? "error" : "warning"
 
                 message: root.statusMessage
             }
@@ -215,8 +206,7 @@ Item {
 
             PreferenceAction {
                 last: true
-                enabled: BluetoothService.available && BluetoothService.enabled && !BluetoothService.blocked
-                         && !BluetoothService.busy
+                enabled: BluetoothService.available && BluetoothService.enabled && !BluetoothService.blocked && !BluetoothService.busy
                 icon: "add"
                 text: I18n.tr("Pair new device")
                 onClicked: root.currentView = "pairing"
@@ -251,9 +241,7 @@ Item {
                     last: adapterRow.index === adapterList.count - 1
                     icon: adapterRow.modelData.blocked ? "bluetooth_disabled" : "settings_bluetooth"
                     text: adapterRow.modelData.name || adapterRow.modelData.id || I18n.tr("Bluetooth adapter")
-                    subtext: adapterRow.modelData.blocked ? I18n.tr("%1 · Blocked by rfkill").arg(
-                                                                adapterRow.modelData.id) :
-                                                            adapterRow.modelData.id
+                    subtext: adapterRow.modelData.blocked ? I18n.tr("%1 · Blocked by rfkill").arg(adapterRow.modelData.id) : adapterRow.modelData.id
                     checked: adapterRow.modelData.enabled
                     enabled: !adapterRow.modelData.blocked && !BluetoothService.busy
                     onToggled: BluetoothService.setAdapterEnabled(adapterRow.modelData, checked)

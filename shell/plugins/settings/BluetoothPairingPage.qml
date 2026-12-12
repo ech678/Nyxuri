@@ -42,8 +42,7 @@ NexusPageBase {
     onBackRequested: root.returnRequested()
 
     function updateDiscoveryLease() {
-        const requested = root.pageReady && root.presentationActive && BluetoothService.available
-              && BluetoothService.enabled;
+        const requested = root.pageReady && root.presentationActive && BluetoothService.available && BluetoothService.enabled;
         if (requested && !root.discoveryLeaseAcquired) {
             BluetoothService.acquireDiscovery("control-center-bluetooth-pairing");
             root.discoveryLeaseAcquired = true;
@@ -71,38 +70,37 @@ NexusPageBase {
         anchors.fill: parent
 
         Connections {
-        function onAvailableChanged() {
-            root.updateDiscoveryLease();
-            if (!BluetoothService.available)
-                root.returnRequested();
-        }
-
-        function onEnabledChanged() {
-            root.updateDiscoveryLease();
-            if (!BluetoothService.enabled)
-                root.returnRequested();
-        }
-
-        function onOperationStarted(operation) {
-            if (operation === "pair")
-                BluetoothPairingAgent.start();
-        }
-
-        function onOperationSucceeded(operation) {
-            if (operation === "pair" && root.pendingAddress.length > 0) {
-                root.pendingAddress = "";
-                root.returnRequested();
+            function onAvailableChanged() {
+                root.updateDiscoveryLease();
+                if (!BluetoothService.available)
+                    root.returnRequested();
             }
+
+            function onEnabledChanged() {
+                root.updateDiscoveryLease();
+                if (!BluetoothService.enabled)
+                    root.returnRequested();
+            }
+
+            function onOperationStarted(operation) {
+                if (operation === "pair")
+                    BluetoothPairingAgent.start();
+            }
+
+            function onOperationSucceeded(operation) {
+                if (operation === "pair" && root.pendingAddress.length > 0) {
+                    root.pendingAddress = "";
+                    root.returnRequested();
+                }
+            }
+
+            function onOperationFailed(operation, message) {
+                if (operation === "pair")
+                    root.pendingAddress = "";
+            }
+
+            target: BluetoothService
         }
-
-        function onOperationFailed(operation, message) {
-            if (operation === "pair")
-                root.pendingAddress = "";
-        }
-
-        target: BluetoothService
-    }
-
     }
 
     component NearbyDeviceRow: ConnectedRect {
@@ -118,8 +116,7 @@ NexusPageBase {
 
         StateLayer {
             anchors.fill: parent
-            layerRadius: (nearbyRow.first || nearbyRow.last) ? NexusStyle.rounding.extraLarge :
-                                                               NexusStyle.rounding.extraSmall
+            layerRadius: (nearbyRow.first || nearbyRow.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
             enabled: rowPress.enabled
             color: Appearance.m3colors.m3onSurface
             hovered: rowPress.containsMouse
@@ -316,8 +313,7 @@ NexusPageBase {
         PreferenceInfo {
             first: true
             icon: BluetoothService.discovering ? "radar" : "search_off"
-            label: BluetoothService.discovering ? I18n.tr("Searching for nearby devices") : I18n.tr(
-                                                      "Waiting for Bluetooth scan")
+            label: BluetoothService.discovering ? I18n.tr("Searching for nearby devices") : I18n.tr("Waiting for Bluetooth scan")
 
             MaterialLoadingIndicator {
                 anchors.right: parent.right

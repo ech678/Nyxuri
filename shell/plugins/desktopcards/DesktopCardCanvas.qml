@@ -41,12 +41,9 @@ Item {
     property var externalSourceCards: []
     readonly property var externalCollisionResult: {
         const rect = root.activeDragRect;
-        return root.externalCardDragging && rect ? root.resolveExternalDrop(SystemCardDragSession.tileId,
-                                                                            rect.x, rect.y, rect.width,
-                                                                            rect.height) : [];
+        return root.externalCardDragging && rect ? root.resolveExternalDrop(SystemCardDragSession.tileId, rect.x, rect.y, rect.width, rect.height) : [];
     }
-    readonly property bool validDrop: root.externalCardDragging ? root.externalCollisionResult.length > 0 :
-                                                                  root.collisionResult.length > 0
+    readonly property bool validDrop: root.externalCardDragging ? root.externalCollisionResult.length > 0 : root.collisionResult.length > 0
     onExternalCardDraggingChanged: {
         if (root.externalCardDragging)
             root.externalSourceCards = root.currentCollisionCards();
@@ -94,9 +91,7 @@ Item {
         }
         return false;
     }
-    readonly property bool externalCardDragging: SystemCardDragSession.presentationActive
-                                                 && SystemCardDragSession.screenName === root.screenName
-                                                 && SystemCardDragSession.presentationGhostRect.valid
+    readonly property bool externalCardDragging: SystemCardDragSession.presentationActive && SystemCardDragSession.screenName === root.screenName && SystemCardDragSession.presentationGhostRect.valid
     readonly property var activeDragRect: {
         if (root.collisionDraggedId !== "") {
             for (let index = 0; index < cardRepeater.count; index += 1) {
@@ -107,13 +102,10 @@ Item {
         }
         if (root.externalCardDragging) {
             const ghost = SystemCardDragSession.presentationGhostRect;
-            const point = PersonalizationConfig.desktopCardGridSnapEnabled ? DesktopCardLayout.snapPoint(
-                                                                                 ghost.x, ghost.y, ghost.width,
-                                                                                 ghost.height, root.width,
-                                                                                 root.height) : {
-                                                                                 "x": ghost.x,
-                                                                                 "y": ghost.y
-                                                                             };
+            const point = PersonalizationConfig.desktopCardGridSnapEnabled ? DesktopCardLayout.snapPoint(ghost.x, ghost.y, ghost.width, ghost.height, root.width, root.height) : {
+                "x": ghost.x,
+                "y": ghost.y
+            };
             return {
                 "x": point.x,
                 "y": point.y,
@@ -155,12 +147,12 @@ Item {
 
             const rect = item.visualRect();
             cards.push({
-                           "id": item.tileId,
-                           "x": rect.x,
-                           "y": rect.y,
-                           "width": rect.width,
-                           "height": rect.height
-                       });
+                "id": item.tileId,
+                "x": rect.x,
+                "y": rect.y,
+                "width": rect.width,
+                "height": rect.height
+            });
         }
         return cards;
     }
@@ -184,12 +176,11 @@ Item {
             return;
 
         const resolved = DesktopCardLayout.resolveDraggedCollision(source, tileId, {
-                                                                       "x": Number(x),
-                                                                       "y": Number(y),
-                                                                       "width": dragged.width,
-                                                                       "height": dragged.height
-                                                                   }, root.width, root.height,
-                                                                   PersonalizationConfig.desktopCardGridSnapEnabled);
+            "x": Number(x),
+            "y": Number(y),
+            "width": dragged.width,
+            "height": dragged.height
+        }, root.width, root.height, PersonalizationConfig.desktopCardGridSnapEnabled);
         root.collisionResult = resolved;
         root.showCollisionPreview(resolved, tileId);
     }
@@ -230,26 +221,22 @@ Item {
             return card.id !== String(tileId);
         });
         source.push({
-                        "id": String(tileId),
-                        "x": Number(x),
-                        "y": Number(y),
-                        "width": Number(width),
-                        "height": Number(height)
-                    });
+            "id": String(tileId),
+            "x": Number(x),
+            "y": Number(y),
+            "width": Number(width),
+            "height": Number(height)
+        });
         return DesktopCardLayout.resolveDraggedCollision(source, String(tileId), {
-                                                             "x": Number(x),
-                                                             "y": Number(y),
-                                                             "width": Number(width),
-                                                             "height": Number(height)
-                                                         }, root.width, root.height,
-                                                         PersonalizationConfig.desktopCardGridSnapEnabled);
+            "x": Number(x),
+            "y": Number(y),
+            "width": Number(width),
+            "height": Number(height)
+        }, root.width, root.height, PersonalizationConfig.desktopCardGridSnapEnabled);
     }
 
     function resolveCurrentCollisionLayout(preferredId) {
-        return DesktopCardLayout.resolveAllCollisions(root.currentCollisionCards(), String(preferredId || ""),
-                                                      root.width, root.height,
-                                                      DesktopCardLayout.desktopCardGap,
-                                                      PersonalizationConfig.desktopCardGridSnapEnabled);
+        return DesktopCardLayout.resolveAllCollisions(root.currentCollisionCards(), String(preferredId || ""), root.width, root.height, DesktopCardLayout.desktopCardGap, PersonalizationConfig.desktopCardGridSnapEnabled);
     }
 
     function completeCollisionPreview() {
@@ -276,8 +263,7 @@ Item {
             if (!item || !item.active)
                 return;
 
-            const target = Placement.screenPoint(placement.xNorm, placement.yNorm, root.width, root.height,
-                                                 item.size.width, item.size.height);
+            const target = Placement.screenPoint(placement.xNorm, placement.yNorm, root.width, root.height, item.size.width, item.size.height);
             prepared = item.prepareScreenTransition(target.x, target.y) || prepared;
         });
         return prepared;
@@ -296,8 +282,7 @@ Item {
     }
 
     function screenPositionFor(state, size) {
-        return Placement.screenPoint(state.desktop.screen.xNorm, state.desktop.screen.yNorm, root.width, root.height,
-                                     size.width, size.height);
+        return Placement.screenPoint(state.desktop.screen.xNorm, state.desktop.screen.yNorm, root.width, root.height, size.width, size.height);
     }
 
     function wallpaperPositionFor(state, size) {
@@ -307,9 +292,7 @@ Item {
                 "y": 0
             };
 
-        return Placement.wallpaperPoint(state.desktop.wallpaper.xNorm, state.desktop.wallpaper.yNorm,
-                                        root.scene.canvasWidth, root.scene.canvasHeight, size.width,
-                                        size.height);
+        return Placement.wallpaperPoint(state.desktop.wallpaper.xNorm, state.desktop.wallpaper.yNorm, root.scene.canvasWidth, root.scene.canvasHeight, size.width, size.height);
     }
 
     // Convert the currently displayed screen rect to the normalized screen
@@ -330,12 +313,10 @@ Item {
 
             const point = item.captureVisualScreenPosition();
             positions.push({
-                               "id": item.tileId,
-                               "xNorm": Placement.normalizedPosition(point.x, point.y, root.width,
-                                                                     root.height).xNorm,
-                               "yNorm": Placement.normalizedPosition(point.x, point.y, root.width,
-                                                                     root.height).yNorm
-                           });
+                "id": item.tileId,
+                "xNorm": Placement.normalizedPosition(point.x, point.y, root.width, root.height).xNorm,
+                "yNorm": Placement.normalizedPosition(point.x, point.y, root.width, root.height).yNorm
+            });
         }
         SystemCardService.setDesktopScreenPositions(positions);
         for (let index = 0; index < cardRepeater.count; ++index) {
@@ -388,23 +369,19 @@ Item {
             required property string modelData
             readonly property string tileId: modelData
             readonly property var cardState: SystemCardService.cards[slot.tileId] || null
-            readonly property bool active: root.isActive(slot.tileId) && cardState !== null
-                                           && cardState.enabled
+            readonly property bool active: root.isActive(slot.tileId) && cardState !== null && cardState.enabled
 
             readonly property bool excludeHostBlur: SystemCardService.cardExcludesHostBlur(slot.tileId)
             readonly property var size: SystemCardService.cardSize(slot.tileId)
-            readonly property string placementSpace: active && cardState.desktop ? String(
-                                                                                       cardState.desktop.placementSpace
-                                                                                       || "screen") :
-                                                                                   Placement.screen
+            readonly property string placementSpace: active && cardState.desktop ? String(cardState.desktop.placementSpace || "screen") : Placement.screen
             readonly property var screenTarget: active ? root.screenPositionFor(cardState, size) : ({
-                                                                                                        "x": 0,
-                                                                                                        "y": 0
-                                                                                                    })
+                    "x": 0,
+                    "y": 0
+                })
             readonly property var wallpaperTarget: active ? root.wallpaperPositionFor(cardState, size) : ({
-                                                                                                              "x": 0,
-                                                                                                              "y": 0
-                                                                                                          })
+                    "x": 0,
+                    "y": 0
+                })
             property real layoutWallpaperX: wallpaperTarget.x
             property real layoutWallpaperY: wallpaperTarget.y
             property bool positionInitialized: false
@@ -420,53 +397,13 @@ Item {
             property real screenTransitionTargetX: 0
             property real screenTransitionTargetY: 0
             readonly property bool dragging: cardLoader.item && cardLoader.item.dragging
-            readonly property var collisionPreviewPosition: root.collisionPreviewPositions[slot.tileId]
-                                                            || null
-            readonly property real projectedWallpaperX: slot.layoutWallpaperX + Number(root.scene
-                                                                                       ? root.scene.animatedOffsetX :
-                                                                                         0)
-            readonly property real projectedWallpaperY: slot.layoutWallpaperY + Number(root.scene
-                                                                                       ? root.scene.animatedOffsetY :
-                                                                                         0)
-            readonly property bool positionReady: slot.active && root.width > 1 && root.height > 1
-                                                  && cardLoader.item !== null
-            readonly property bool waitingForVisualHandoff: slot.active
-                                                            && SystemCardDragSession.visualHandoffPending
-                                                            && SystemCardDragSession.tileId === slot.tileId
-            readonly property real visualScreenX: slot.dragging ? cardLoader.item.dragX :
-                                                                  slot.collisionPreviewPosition !== null
-                                                                  ? slot.collisionPreviewPosition.x :
-                                                                    slot.screenTransitionActive
-                                                                    ? Placement.interpolate(
-                                                                          slot.screenTransitionStartX,
-                                                                          slot.screenTransitionTargetX,
-                                                                          slot.screenTransitionProgress) :
-                                                                      slot.wallpaperTransitionActive
-                                                                      ? Placement.interpolate(
-                                                                            slot.transitionStartX,
-                                                                            slot.projectedWallpaperX,
-                                                                            slot.wallpaperTransitionProgress) :
-                                                                        slot.placementSpace
-                                                                        === Placement.screen
-                                                                        ? slot.screenTarget.x :
-                                                                          slot.projectedWallpaperX
-            readonly property real visualScreenY: slot.dragging ? cardLoader.item.dragY :
-                                                                  slot.collisionPreviewPosition !== null
-                                                                  ? slot.collisionPreviewPosition.y :
-                                                                    slot.screenTransitionActive
-                                                                    ? Placement.interpolate(
-                                                                          slot.screenTransitionStartY,
-                                                                          slot.screenTransitionTargetY,
-                                                                          slot.screenTransitionProgress) :
-                                                                      slot.wallpaperTransitionActive
-                                                                      ? Placement.interpolate(
-                                                                            slot.transitionStartY,
-                                                                            slot.projectedWallpaperY,
-                                                                            slot.wallpaperTransitionProgress) :
-                                                                        slot.placementSpace
-                                                                        === Placement.screen
-                                                                        ? slot.screenTarget.y :
-                                                                          slot.projectedWallpaperY
+            readonly property var collisionPreviewPosition: root.collisionPreviewPositions[slot.tileId] || null
+            readonly property real projectedWallpaperX: slot.layoutWallpaperX + Number(root.scene ? root.scene.animatedOffsetX : 0)
+            readonly property real projectedWallpaperY: slot.layoutWallpaperY + Number(root.scene ? root.scene.animatedOffsetY : 0)
+            readonly property bool positionReady: slot.active && root.width > 1 && root.height > 1 && cardLoader.item !== null
+            readonly property bool waitingForVisualHandoff: slot.active && SystemCardDragSession.visualHandoffPending && SystemCardDragSession.tileId === slot.tileId
+            readonly property real visualScreenX: slot.dragging ? cardLoader.item.dragX : slot.collisionPreviewPosition !== null ? slot.collisionPreviewPosition.x : slot.screenTransitionActive ? Placement.interpolate(slot.screenTransitionStartX, slot.screenTransitionTargetX, slot.screenTransitionProgress) : slot.wallpaperTransitionActive ? Placement.interpolate(slot.transitionStartX, slot.projectedWallpaperX, slot.wallpaperTransitionProgress) : slot.placementSpace === Placement.screen ? slot.screenTarget.x : slot.projectedWallpaperX
+            readonly property real visualScreenY: slot.dragging ? cardLoader.item.dragY : slot.collisionPreviewPosition !== null ? slot.collisionPreviewPosition.y : slot.screenTransitionActive ? Placement.interpolate(slot.screenTransitionStartY, slot.screenTransitionTargetY, slot.screenTransitionProgress) : slot.wallpaperTransitionActive ? Placement.interpolate(slot.transitionStartY, slot.projectedWallpaperY, slot.wallpaperTransitionProgress) : slot.placementSpace === Placement.screen ? slot.screenTarget.y : slot.projectedWallpaperY
 
             function visualRect() {
                 return {
@@ -525,8 +462,7 @@ Item {
             function prepareScreenTransition(targetX, targetY) {
                 const currentX = slot.visualScreenX;
                 const currentY = slot.visualScreenY;
-                if (Math.abs(currentX - Number(targetX)) <= 0.5 && Math.abs(currentY - Number(targetY))
-                        <= 0.5) {
+                if (Math.abs(currentX - Number(targetX)) <= 0.5 && Math.abs(currentY - Number(targetY)) <= 0.5) {
                     slot.screenTransitionActive = false;
                     return false;
                 }
@@ -556,8 +492,7 @@ Item {
             }
 
             function beginWallpaperTransition() {
-                if (!slot.active || slot.placementSpace !== Placement.screen || slot.waitingForVisualHandoff
-                        || slot.wallpaperTransitionActive)
+                if (!slot.active || slot.placementSpace !== Placement.screen || slot.waitingForVisualHandoff || slot.wallpaperTransitionActive)
                     return false;
 
                 slot.transitionStartX = slot.visualScreenX;
@@ -586,12 +521,9 @@ Item {
                     return false;
 
                 const actual = slot.visualRect();
-                const matches = Math.abs(actual.x - ghost.x) <= 1 && Math.abs(actual.y - ghost.y) <= 1
-                      && Math.abs(actual.width - ghost.width) <= 1 && Math.abs(actual.height - ghost.height)
-                      <= 1;
+                const matches = Math.abs(actual.x - ghost.x) <= 1 && Math.abs(actual.y - ghost.y) <= 1 && Math.abs(actual.width - ghost.width) <= 1 && Math.abs(actual.height - ghost.height) <= 1;
                 if (!matches) {
-                    console.warn("[DesktopCards] screen handoff geometry mismatch", slot.tileId, "ghost="
-                                 + ghost.x + "," + ghost.y, "desktop=" + actual.x + "," + actual.y);
+                    console.warn("[DesktopCards] screen handoff geometry mismatch", slot.tileId, "ghost=" + ghost.x + "," + ghost.y, "desktop=" + actual.x + "," + actual.y);
                     return false;
                 }
                 slot.handoffReadySent = true;
@@ -606,8 +538,7 @@ Item {
                     slot.positionInitialized = true;
                     root.delegateReady(slot.tileId);
                 }
-                if (slot.waitingForVisualHandoff && SystemCardDragSession.transferCommitted &&
-                        !slot.handoffReadySent && slot.prepareHandoff())
+                if (slot.waitingForVisualHandoff && SystemCardDragSession.transferCommitted && !slot.handoffReadySent && slot.prepareHandoff())
                     root.handoffReady(slot.tileId);
             }
 
@@ -685,8 +616,7 @@ Item {
             }
 
             Behavior on x {
-                enabled: slot.positionInitialized && slot.active && !slot.dragging
-                         && slot.collisionPreviewPosition !== null
+                enabled: slot.positionInitialized && slot.active && !slot.dragging && slot.collisionPreviewPosition !== null
 
                 NumberAnimation {
                     duration: Appearance.animation.desktopCardReflow.duration
@@ -696,8 +626,7 @@ Item {
             }
 
             Behavior on y {
-                enabled: slot.positionInitialized && slot.active && !slot.dragging
-                         && slot.collisionPreviewPosition !== null
+                enabled: slot.positionInitialized && slot.active && !slot.dragging && slot.collisionPreviewPosition !== null
 
                 NumberAnimation {
                     duration: Appearance.animation.desktopCardReflow.duration
@@ -707,8 +636,7 @@ Item {
             }
 
             Behavior on layoutWallpaperX {
-                enabled: slot.positionInitialized && slot.active && slot.placementSpace
-                         === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
+                enabled: slot.positionInitialized && slot.active && slot.placementSpace === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
 
                 NumberAnimation {
                     duration: Appearance.animation.desktopCardReflow.duration
@@ -718,8 +646,7 @@ Item {
             }
 
             Behavior on layoutWallpaperY {
-                enabled: slot.positionInitialized && slot.active && slot.placementSpace
-                         === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
+                enabled: slot.positionInitialized && slot.active && slot.placementSpace === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
 
                 NumberAnimation {
                     duration: Appearance.animation.desktopCardReflow.duration

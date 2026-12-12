@@ -378,13 +378,13 @@ Item {
     }
 
     readonly property var lyricsProviderEntry: ({
-        id: "lyrics",
-        active: root.hasLyricsFace,
-        autoSwitch: root.lyricsAutoSwitch,
-        component: lyricsComponent,
-        width: root.lyricsWidth,
-        railLength: 76
-    })
+            id: "lyrics",
+            active: root.hasLyricsFace,
+            autoSwitch: root.lyricsAutoSwitch,
+            component: lyricsComponent,
+            width: root.lyricsWidth,
+            railLength: 76
+        })
 
     readonly property var contentProviders: [
         {

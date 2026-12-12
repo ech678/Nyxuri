@@ -245,9 +245,7 @@ Item {
                     anchors.centerIn: parent
                     implicitSize: 40
                     shape: root.selected ? MaterialShapeCanvas.Shape.Cookie4Sided : MaterialShapeCanvas.Shape.Square
-                    color: root.isPin
-                        ? Appearance.colors.colTertiaryContainer
-                        : (root.selected ? Appearance.colors.colPrimaryContainer : Appearance.m3colors.m3surfaceContainerHigh)
+                    color: root.isPin ? Appearance.colors.colTertiaryContainer : (root.selected ? Appearance.colors.colPrimaryContainer : Appearance.m3colors.m3surfaceContainerHigh)
                 }
 
                 MaterialSymbol {
@@ -255,9 +253,7 @@ Item {
                     text: root.iconSymbol
                     iconSize: NexusStyle.icon.small
                     fill: root.selected || root.isPin ? 1 : 0
-                    color: root.isPin
-                        ? Appearance.colors.colOnTertiaryContainer
-                        : (root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSurfaceVariant)
+                    color: root.isPin ? Appearance.colors.colOnTertiaryContainer : (root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSurfaceVariant)
                 }
             }
 

@@ -27,46 +27,39 @@ NexusPageBase {
     property string selectedOverviewOutput: ""
     property real fillModeGroupRestingWidth: 0
 
-    readonly property bool sharedTransitionParametersEnabled: PersonalizationConfig.wallpaperTransitionType
-                                                              !== "none"
+    readonly property bool sharedTransitionParametersEnabled: PersonalizationConfig.wallpaperTransitionType !== "none"
     readonly property var outputOptions: {
         const result = [({
-                             "value": "",
-                             "label": I18n.tr("Global")
-                         })];
+                    "value": "",
+                    "label": I18n.tr("Global")
+                })];
         for (let index = 0; index < Quickshell.screens.length; index += 1) {
             const name = String(Quickshell.screens[index].name);
             result.push({
-                            "value": name,
-                            "label": name
-                        });
+                "value": name,
+                "label": name
+            });
         }
         return result;
     }
     readonly property string currentWallpaperPath: WallpaperService.wallpaperForScreen(selectedDesktopOutput)
-    readonly property string currentOverviewPath: WallpaperService.overviewWallpaperForScreen(
-                                                      selectedOverviewOutput)
+    readonly property string currentOverviewPath: WallpaperService.overviewWallpaperForScreen(selectedOverviewOutput)
     readonly property bool currentWallpaperIsColor: WallpaperService.isColorSource(currentWallpaperPath)
     readonly property bool currentWallpaperIsImage: WallpaperService.isImagePath(currentWallpaperPath)
-    readonly property string currentDesktopFillMode: selectedDesktopOutput !== ""
-                                                     ? PersonalizationConfig.monitorFillMode(
-                                                           selectedDesktopOutput) :
-                                                       PersonalizationConfig.wallpaperFillMode
+    readonly property string currentDesktopFillMode: selectedDesktopOutput !== "" ? PersonalizationConfig.monitorFillMode(selectedDesktopOutput) : PersonalizationConfig.wallpaperFillMode
     readonly property bool panoramaSelected: currentDesktopFillMode === "panorama"
-    readonly property real effectivePreferredScale: panoramaSelected ? 1 :
-                                                                       PersonalizationConfig.parallaxPreferredScale
+    readonly property real effectivePreferredScale: panoramaSelected ? 1 : PersonalizationConfig.parallaxPreferredScale
     readonly property bool preferredScaleControlEnabled: !panoramaSelected
     readonly property var desktopFillModeOptions: PersonalizationConfig.desktopFillModes.map(option => ({
-        "value": option.value,
-        "label": option.label,
-        "enabled": true
-    }))
+                "value": option.value,
+                "label": option.label,
+                "enabled": true
+            }))
 
     Component.onCompleted: WallpaperService.refreshOverviewBackdropRule()
 
     function chooseWallpaperFile() {
-        const base = root.currentWallpaperIsImage ? WallpaperService.parentFolder(root.currentWallpaperPath) :
-                                                    PersonalizationConfig.wallpaperFolder;
+        const base = root.currentWallpaperIsImage ? WallpaperService.parentFolder(root.currentWallpaperPath) : PersonalizationConfig.wallpaperFolder;
         wallpaperFileBrowser.openAt(base || PersonalizationConfig.wallpaperFolder);
     }
 
@@ -84,8 +77,7 @@ NexusPageBase {
 
     function chooseOverviewFile() {
         const source = root.currentOverviewPath;
-        const base = WallpaperService.isImagePath(source) ? WallpaperService.parentFolder(source) :
-                                                            PersonalizationConfig.wallpaperFolder;
+        const base = WallpaperService.isImagePath(source) ? WallpaperService.parentFolder(source) : PersonalizationConfig.wallpaperFolder;
         overviewFileBrowser.openAt(base || PersonalizationConfig.wallpaperFolder);
     }
 
@@ -138,16 +130,24 @@ NexusPageBase {
                 startPath: browserProxy.startPath
                 onFolderSelected: path => {
                     browserProxy.folderSelected(path);
-                    Qt.callLater(() => { browserProxy._requested = false; });
+                    Qt.callLater(() => {
+                        browserProxy._requested = false;
+                    });
                 }
                 onFileSelected: path => {
                     browserProxy.fileSelected(path);
-                    Qt.callLater(() => { browserProxy._requested = false; });
+                    Qt.callLater(() => {
+                        browserProxy._requested = false;
+                    });
                 }
-                onRejected: Qt.callLater(() => { browserProxy._requested = false; })
+                onRejected: Qt.callLater(() => {
+                    browserProxy._requested = false;
+                })
                 onVisibleChanged: {
                     if (!visible)
-                        Qt.callLater(() => { browserProxy._requested = false; });
+                        Qt.callLater(() => {
+                            browserProxy._requested = false;
+                        });
                 }
             }
         }
@@ -172,7 +172,9 @@ NexusPageBase {
                 _pendingOutput = "";
                 colorLoader.item.showFor(targetArg, outputArg);
                 if (!colorLoader.item.shouldBeVisible)
-                    Qt.callLater(() => { colorProxy._requested = false; });
+                    Qt.callLater(() => {
+                        colorProxy._requested = false;
+                    });
             }
         }
 
@@ -196,7 +198,9 @@ NexusPageBase {
                     colorProxy._pendingOutput = "";
                     item.showFor(targetArg, outputArg);
                     if (!item.shouldBeVisible)
-                        Qt.callLater(() => { colorProxy._requested = false; });
+                        Qt.callLater(() => {
+                            colorProxy._requested = false;
+                        });
                 }
             }
 
@@ -204,7 +208,9 @@ NexusPageBase {
                 parentModal: colorProxy.parentModal
                 onShouldBeVisibleChanged: {
                     if (!shouldBeVisible)
-                        Qt.callLater(() => { colorProxy._requested = false; });
+                        Qt.callLater(() => {
+                            colorProxy._requested = false;
+                        });
                 }
             }
         }
@@ -291,19 +297,19 @@ NexusPageBase {
         horizontalPadding: 23
         currentValue: group.playing ? "play" : ""
         model: [({
-                     "value": "play",
-                     "icon": group.playing ? "pause" : "play_arrow",
-                     "tooltip": group.playing ? I18n.tr("Pause") : I18n.tr("Play")
-                 }), ({
-                          "value": "replay",
-                          "icon": "keyboard_double_arrow_left",
-                          "tooltip": I18n.tr("Reverse")
-                      }), ({
-                               "value": "flip",
-                               "icon": "swap_vert",
-                               "tooltip": I18n.tr("Flip"),
-                               "enabled": group.flipEnabled
-                           })]
+                    "value": "play",
+                    "icon": group.playing ? "pause" : "play_arrow",
+                    "tooltip": group.playing ? I18n.tr("Pause") : I18n.tr("Play")
+                }), ({
+                    "value": "replay",
+                    "icon": "keyboard_double_arrow_left",
+                    "tooltip": I18n.tr("Reverse")
+                }), ({
+                    "value": "flip",
+                    "icon": "swap_vert",
+                    "tooltip": I18n.tr("Flip"),
+                    "enabled": group.flipEnabled
+                })]
         onValueSelected: value => {
             if (value === "play")
                 group.playClicked();
@@ -323,8 +329,7 @@ NexusPageBase {
         NiriSetupPrompt {
             Layout.fillWidth: true
             title: I18n.tr("Overview integration")
-            description: I18n.tr(
-                             "Create or connect backdrop rules and make the global workspace background transparent.")
+            description: I18n.tr("Create or connect backdrop rules and make the global workspace background transparent.")
             integrationState: NiriConfigService.state("layer-rules")
             busy: NiriConfigService.busy && NiriConfigService.activeFeature === "layer-rules"
             blocked: NiriConfigService.busy
@@ -334,8 +339,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            visible: NiriConfigService.snapshot.overviewSatisfied === true && !NiriConfigService.ready(
-                         "layer-rules")
+            visible: NiriConfigService.snapshot.overviewSatisfied === true && !NiriConfigService.ready("layer-rules")
             message: I18n.tr("Overview is already configured outside Nyxuri")
         }
 
@@ -397,8 +401,7 @@ NexusPageBase {
                         Layout.preferredHeight: 200
                         sourcePath: root.currentWallpaperPath
                         paletteEnabled: true
-                        previewSource: WallpaperPaletteSession.previewForScreen("desktop",
-                                                                                root.selectedDesktopOutput)
+                        previewSource: WallpaperPaletteSession.previewForScreen("desktop", root.selectedDesktopOutput)
                         onChooseFile: root.chooseWallpaperFile()
                         onChooseColor: root.chooseWallpaperColor()
                         onClearWallpaper: WallpaperService.clearWallpaper(root.selectedDesktopOutput)
@@ -411,9 +414,7 @@ NexusPageBase {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: root.currentWallpaperPath !== "" ? WallpaperService.basename(
-                                                                         root.currentWallpaperPath) : I18n.tr(
-                                                                         "No wallpaper selected")
+                            text: root.currentWallpaperPath !== "" ? WallpaperService.basename(root.currentWallpaperPath) : I18n.tr("No wallpaper selected")
                             color: Appearance.m3colors.m3onSurface
                             font.pixelSize: NexusStyle.font.titleLarge
                             font.weight: NexusStyle.font.titleWeight
@@ -423,9 +424,7 @@ NexusPageBase {
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: WallpaperService.sourceKind(root.currentWallpaperPath) === "palette"
-                                  ? WallpaperService.primaryColor(root.currentWallpaperPath) :
-                                    root.currentWallpaperPath
+                            text: WallpaperService.sourceKind(root.currentWallpaperPath) === "palette" ? WallpaperService.primaryColor(root.currentWallpaperPath) : root.currentWallpaperPath
                             color: Appearance.m3colors.m3outline
                             font.family: Fonts.mono
                             font.pixelSize: NexusStyle.font.bodyMedium
@@ -437,15 +436,15 @@ NexusPageBase {
                         StyledButtonGroup {
                             Layout.alignment: Qt.AlignLeft
                             model: [({
-                                         "value": "previous",
-                                         "label": I18n.tr("Previous")
-                                     }), ({
-                                              "value": "random",
-                                              "label": I18n.tr("Random")
-                                          }), ({
-                                                   "value": "next",
-                                                   "label": I18n.tr("Next")
-                                               })]
+                                        "value": "previous",
+                                        "label": I18n.tr("Previous")
+                                    }), ({
+                                        "value": "random",
+                                        "label": I18n.tr("Random")
+                                    }), ({
+                                        "value": "next",
+                                        "label": I18n.tr("Next")
+                                    })]
                             currentValue: ""
                             onValueSelected: value => {
                                 if (value === "previous")
@@ -466,8 +465,7 @@ NexusPageBase {
                     model: root.desktopFillModeOptions
                     currentValue: root.currentDesktopFillMode
                     Component.onCompleted: root.fillModeGroupRestingWidth = implicitWidth
-                    onValueSelected: value => WallpaperService.setWallpaperFillModeForScreen(
-                                                  root.selectedDesktopOutput, value)
+                    onValueSelected: value => WallpaperService.setWallpaperFillModeForScreen(root.selectedDesktopOutput, value)
                 }
             }
         }
@@ -523,8 +521,7 @@ NexusPageBase {
 
                 Item {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: root.fillModeGroupRestingWidth > 0
-                                           ? root.fillModeGroupRestingWidth : implicitWidth
+                    Layout.preferredWidth: root.fillModeGroupRestingWidth > 0 ? root.fillModeGroupRestingWidth : implicitWidth
                     Layout.preferredHeight: transitionButtonColumn.implicitHeight
 
                     ColumnLayout {
@@ -596,9 +593,7 @@ NexusPageBase {
                     enabled: root.sharedTransitionParametersEnabled
 
                     readonly property real controlsWidth: 172
-                    readonly property real chartSide: Math.min(420, Math.max(240, root.cappedWidth
-                                                                             - NexusStyle.padding.largeIncreased
-                                                                             * 2 - controlsWidth - spacing))
+                    readonly property real chartSide: Math.min(420, Math.max(240, root.cappedWidth - NexusStyle.padding.largeIncreased * 2 - controlsWidth - spacing))
 
                     BezierCurveEditor {
                         id: easingCurveEditor
@@ -610,8 +605,7 @@ NexusPageBase {
                         easingMode: PersonalizationConfig.transitionEasingMode
                         playDurationMs: Math.max(200, PersonalizationConfig.transitionDurationMs)
                         onControlsEdited: nextCurve => WallpaperService.setTransitionBezierCurve(nextCurve)
-                        onEditRequested: bezierCurveLayerEditor.openWithCurve(
-                                             PersonalizationConfig.transitionBezierCurve)
+                        onEditRequested: bezierCurveLayerEditor.openWithCurve(PersonalizationConfig.transitionBezierCurve)
                     }
 
                     ColumnLayout {
@@ -762,8 +756,7 @@ NexusPageBase {
                     Layout.preferredWidth: 300
                     Layout.preferredHeight: 176
                     sourcePath: root.currentOverviewPath
-                    previewSource: WallpaperPaletteSession.previewForScreen("overview",
-                                                                            root.selectedOverviewOutput)
+                    previewSource: WallpaperPaletteSession.previewForScreen("overview", root.selectedOverviewOutput)
                     actionsEnabled: !PersonalizationConfig.overviewUseDesktopWallpaper
                     onChooseFile: root.chooseOverviewFile()
                     onChooseColor: root.chooseOverviewColor()
@@ -773,12 +766,8 @@ NexusPageBase {
                 StyledButtonGroup {
                     Layout.alignment: Qt.AlignHCenter
                     model: PersonalizationConfig.fillModes
-                    currentValue: root.selectedOverviewOutput !== ""
-                                  ? PersonalizationConfig.overviewMonitorFillMode(
-                                        root.selectedOverviewOutput) :
-                                    PersonalizationConfig.overviewWallpaperFillMode
-                    onValueSelected: value => WallpaperService.setOverviewFillModeForScreen(
-                                                  root.selectedOverviewOutput, value)
+                    currentValue: root.selectedOverviewOutput !== "" ? PersonalizationConfig.overviewMonitorFillMode(root.selectedOverviewOutput) : PersonalizationConfig.overviewWallpaperFillMode
+                    onValueSelected: value => WallpaperService.setOverviewFillModeForScreen(root.selectedOverviewOutput, value)
                 }
             }
         }
@@ -979,7 +968,9 @@ NexusPageBase {
                     onCurveEdited: nextCurve => WallpaperService.setTransitionBezierCurve(nextCurve)
                     onVisibleChanged: {
                         if (!visible)
-                            Qt.callLater(() => { bezierCurveLayerEditor._requested = false; });
+                            Qt.callLater(() => {
+                                bezierCurveLayerEditor._requested = false;
+                            });
                     }
                 }
             }

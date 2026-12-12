@@ -11,8 +11,14 @@ ColumnLayout {
     property var page: null
 
     readonly property var clockStyles: [
-        { value: "plain", label: I18n.tr("Plain (single or multiline)") },
-        { value: "accentPill", label: I18n.tr("Accent time pill (end4)") }
+        {
+            value: "plain",
+            label: I18n.tr("Plain (single or multiline)")
+        },
+        {
+            value: "accentPill",
+            label: I18n.tr("Accent time pill (end4)")
+        }
     ]
 
     spacing: NexusStyle.padding.large

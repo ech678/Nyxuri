@@ -9,9 +9,9 @@ Singleton {
 
     function registerPopup(window, item) {
         if (!window || !item)
-            return ;
+            return;
 
-        const next = root.entries.filter((entry) => {
+        const next = root.entries.filter(entry => {
             return entry.window !== window;
         });
         next.push({
@@ -22,7 +22,7 @@ Singleton {
     }
 
     function unregisterPopup(window, item) {
-        root.entries = root.entries.filter((entry) => {
+        root.entries = root.entries.filter(entry => {
             return entry.window !== window || entry.item !== item;
         });
     }
@@ -31,9 +31,7 @@ Singleton {
         for (let index = 0; index < root.entries.length; index += 1) {
             if (root.entries[index].window === window)
                 return root.entries[index].item;
-
         }
         return null;
     }
-
 }

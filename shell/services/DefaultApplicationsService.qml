@@ -11,123 +11,91 @@ import qs.commons.i18n
 Singleton {
     id: root
 
-    readonly property string configHome: root.localPath(StandardPaths.writableLocation(
-                                                            StandardPaths.ConfigLocation))
+    readonly property string configHome: root.localPath(StandardPaths.writableLocation(StandardPaths.ConfigLocation))
     readonly property string terminalFilePath: root.configHome + "/xdg-terminals.list"
 
     readonly property var roleDefinitions: [({
-                                                 "id": "browser",
-                                                 "title": I18n.tr("Web browser"),
-                                                 "description": I18n.tr("Opens web pages and HTTP links"),
-                                                 "icon": "language",
-                                                 "group": "internet",
-                                                 "category": "WebBrowser",
-                                                 "primaryMime": "x-scheme-handler/https",
-                                                 "mimes": ["x-scheme-handler/https", "x-scheme-handler/http",
-                                                     "text/html", "application/xhtml+xml"]
-                                             }), ({
-                                                      "id": "mail",
-                                                      "title": I18n.tr("Email"),
-                                                      "description": I18n.tr("Handles email links"),
-                                                      "icon": "mail",
-                                                      "group": "internet",
-                                                      "category": "",
-                                                      "primaryMime": "x-scheme-handler/mailto",
-                                                      "mimes": ["x-scheme-handler/mailto"]
-                                                  }), ({
-                                                           "id": "file-manager",
-                                                           "title": I18n.tr("File manager"),
-                                                           "description": I18n.tr(
-                                                                              "Opens folders and directories"),
-                                                           "icon": "folder",
-                                                           "group": "utilities",
-                                                           "category": "FileManager",
-                                                           "primaryMime": "inode/directory",
-                                                           "mimes": ["inode/directory",
-                                                               "x-scheme-handler/file"]
-                                                       }), ({
-                                                                "id": "terminal",
-                                                                "title": I18n.tr("Terminal"),
-                                                                "description": I18n.tr(
-                                                                                   "System default terminal emulator"),
-                                                                "icon": "terminal",
-                                                                "group": "utilities",
-                                                                "category": "TerminalEmulator",
-                                                                "primaryMime": "",
-                                                                "mimes": []
-                                                            }), ({
-                                                                     "id": "text-editor",
-                                                                     "title": I18n.tr("Text editor"),
-                                                                     "description": I18n.tr(
-                                                                                        "Opens plain-text files"),
-                                                                     "icon": "edit_note",
-                                                                     "group": "documents",
-                                                                     "category": "",
-                                                                     "primaryMime": "text/plain",
-                                                                     "mimes": ["text/plain", "text/markdown",
-                                                                         "application/json"]
-                                                                 }), ({
-                                                                          "id": "pdf-reader",
-                                                                          "title": I18n.tr("PDF reader"),
-                                                                          "description": I18n.tr(
-                                                                                             "Opens PDF documents"),
-                                                                          "icon": "picture_as_pdf",
-                                                                          "group": "documents",
-                                                                          "category": "",
-                                                                          "primaryMime": "application/pdf",
-                                                                          "mimes": ["application/pdf"]
-                                                                      }), ({
-                                                                               "id": "image-viewer",
-                                                                               "title": I18n.tr(
-                                                                                            "Image viewer"),
-                                                                               "description": I18n.tr(
-                                                                                                  "Opens common image files"),
-                                                                               "icon": "image",
-                                                                               "group": "multimedia",
-                                                                               "category": "",
-                                                                               "primaryMime": "image/png",
-                                                                               "mimes": ["image/png",
-                                                                                   "image/jpeg", "image/webp",
-                                                                                   "image/gif", "image/avif",
-                                                                                   "image/bmp", "image/tiff",
-                                                                                   "image/svg+xml"]
-                                                                           }), ({
-                                                                                    "id": "video-player",
-                                                                                    "title": I18n.tr(
-                                                                                                 "Video player"),
-                                                                                    "description": I18n.tr(
-                                                                                                       "Plays video files"),
-                                                                                    "icon": "smart_display",
-                                                                                    "group": "multimedia",
-                                                                                    "category": "",
-                                                                                    "primaryMime": "video/mp4",
-                                                                                    "mimes": ["video/mp4",
-                                                                                        "video/x-matroska",
-                                                                                        "video/webm",
-                                                                                        "video/mpeg",
-                                                                                        "video/quicktime",
-                                                                                        "video/x-msvideo"]
-                                                                                }), ({
-                                                                                         "id": "music-player",
-                                                                                         "title": I18n.tr(
-                                                                                                      "Music player"),
-                                                                                         "description":
-                                                                                         I18n.tr("Plays audio files"),
-                                                                                         "icon": "music_note",
-                                                                                         "group": "multimedia",
-                                                                                         "category": "",
-                                                                                         "primaryMime":
-                                                                                         "audio/mpeg",
-                                                                                         "mimes": ["audio/mpeg",
-                                                                                             "audio/flac",
-                                                                                             "audio/x-flac",
-                                                                                             "audio/ogg",
-                                                                                             "audio/wav",
-                                                                                             "audio/x-wav",
-                                                                                             "audio/aac",
-                                                                                             "audio/mp4",
-                                                                                             "audio/webm"]
-                                                                                     })]
+                "id": "browser",
+                "title": I18n.tr("Web browser"),
+                "description": I18n.tr("Opens web pages and HTTP links"),
+                "icon": "language",
+                "group": "internet",
+                "category": "WebBrowser",
+                "primaryMime": "x-scheme-handler/https",
+                "mimes": ["x-scheme-handler/https", "x-scheme-handler/http", "text/html", "application/xhtml+xml"]
+            }), ({
+                "id": "mail",
+                "title": I18n.tr("Email"),
+                "description": I18n.tr("Handles email links"),
+                "icon": "mail",
+                "group": "internet",
+                "category": "",
+                "primaryMime": "x-scheme-handler/mailto",
+                "mimes": ["x-scheme-handler/mailto"]
+            }), ({
+                "id": "file-manager",
+                "title": I18n.tr("File manager"),
+                "description": I18n.tr("Opens folders and directories"),
+                "icon": "folder",
+                "group": "utilities",
+                "category": "FileManager",
+                "primaryMime": "inode/directory",
+                "mimes": ["inode/directory", "x-scheme-handler/file"]
+            }), ({
+                "id": "terminal",
+                "title": I18n.tr("Terminal"),
+                "description": I18n.tr("System default terminal emulator"),
+                "icon": "terminal",
+                "group": "utilities",
+                "category": "TerminalEmulator",
+                "primaryMime": "",
+                "mimes": []
+            }), ({
+                "id": "text-editor",
+                "title": I18n.tr("Text editor"),
+                "description": I18n.tr("Opens plain-text files"),
+                "icon": "edit_note",
+                "group": "documents",
+                "category": "",
+                "primaryMime": "text/plain",
+                "mimes": ["text/plain", "text/markdown", "application/json"]
+            }), ({
+                "id": "pdf-reader",
+                "title": I18n.tr("PDF reader"),
+                "description": I18n.tr("Opens PDF documents"),
+                "icon": "picture_as_pdf",
+                "group": "documents",
+                "category": "",
+                "primaryMime": "application/pdf",
+                "mimes": ["application/pdf"]
+            }), ({
+                "id": "image-viewer",
+                "title": I18n.tr("Image viewer"),
+                "description": I18n.tr("Opens common image files"),
+                "icon": "image",
+                "group": "multimedia",
+                "category": "",
+                "primaryMime": "image/png",
+                "mimes": ["image/png", "image/jpeg", "image/webp", "image/gif", "image/avif", "image/bmp", "image/tiff", "image/svg+xml"]
+            }), ({
+                "id": "video-player",
+                "title": I18n.tr("Video player"),
+                "description": I18n.tr("Plays video files"),
+                "icon": "smart_display",
+                "group": "multimedia",
+                "category": "",
+                "primaryMime": "video/mp4",
+                "mimes": ["video/mp4", "video/x-matroska", "video/webm", "video/mpeg", "video/quicktime", "video/x-msvideo"]
+            }), ({
+                "id": "music-player",
+                "title": I18n.tr("Music player"),
+                "description": I18n.tr("Plays audio files"),
+                "icon": "music_note",
+                "group": "multimedia",
+                "category": "",
+                "primaryMime": "audio/mpeg",
+                "mimes": ["audio/mpeg", "audio/flac", "audio/x-flac", "audio/ogg", "audio/wav", "audio/x-wav", "audio/aac", "audio/mp4", "audio/webm"]
+            })]
 
     property bool loading: false
     property bool operationBusy: false
@@ -202,8 +170,7 @@ Singleton {
 
     function normalizeDesktopId(identifier) {
         let value = String(identifier || "").trim();
-        if (value === "" || value.indexOf("/") >= 0 || value.indexOf("\\") >= 0 || value.indexOf("..") >= 0 ||
-                /[\u0000-\u001f\u007f\s]/.test(value))
+        if (value === "" || value.indexOf("/") >= 0 || value.indexOf("\\") >= 0 || value.indexOf("..") >= 0 || /[\u0000-\u001f\u007f\s]/.test(value))
             return "";
 
         while (value.toLowerCase().endsWith(".desktop"))
@@ -229,8 +196,7 @@ Singleton {
     function applicationId(application) {
         if (!application)
             return "";
-        return root.normalizeDesktopId(application.id || application.desktopId || application.desktopFileId
-                                       || "");
+        return root.normalizeDesktopId(application.id || application.desktopId || application.desktopFileId || "");
     }
 
     function applicationOption(desktopId) {
@@ -239,8 +205,7 @@ Singleton {
             return null;
 
         const application = root.applicationForId(normalized);
-        const label = application && String(application.name || "").trim() !== "" ? String(application.name) :
-                                                                                    normalized;
+        const label = application && String(application.name || "").trim() !== "" ? String(application.name) : normalized;
         const icon = application && application.icon ? application.icon : "";
         const description = application ? String(application.comment || application.genericName || "") : "";
         return {
@@ -265,8 +230,8 @@ Singleton {
                 result.push(option);
         }
         result.sort((left, right) => String(left.label).localeCompare(String(right.label), undefined, {
-                                                                          sensitivity: "base"
-                                                                      }));
+                sensitivity: "base"
+            }));
         return result;
     }
 
@@ -284,9 +249,7 @@ Singleton {
         const result = [];
         const seen = new Set();
         for (const application of ApplicationService.getVisibleApplications() || []) {
-            const categories = String(application && application.categories || "").split(/[;,]/).map(value
-                                                                                                     => value.trim(
-                                                                                                            ));
+            const categories = String(application && application.categories || "").split(/[;,]/).map(value => value.trim());
             if (!categories.includes(category))
                 continue;
             const id = root.applicationId(application);
@@ -326,10 +289,10 @@ Singleton {
         let options = root.applicationsForCategory("TerminalEmulator");
         options = root.withCurrentOption(options, currentId);
         root.setRoleState("terminal", {
-                              "currentId": currentId,
-                              "candidates": options,
-                              "loading": false
-                          });
+            "currentId": currentId,
+            "candidates": options,
+            "loading": false
+        });
     }
 
     function syncCategoryCandidates() {
@@ -341,8 +304,8 @@ Singleton {
             if (options.length === 0)
                 continue;
             root.setRoleState(definition.id, {
-                                  "candidates": root.withCurrentOption(options, state.currentId)
-                              });
+                "candidates": root.withCurrentOption(options, state.currentId)
+            });
         }
     }
 
@@ -401,8 +364,8 @@ Singleton {
         root._refreshRoleTasks = counts;
         if (counts[roleId] === 0)
             root.setRoleState(roleId, {
-                                  "loading": false
-                              });
+                "loading": false
+            });
         root.startNextRefreshTask();
         if (root._refreshPending === 0 && root._refreshQueue.length === 0 && !root._activeCommand) {
             root.loading = false;
@@ -449,19 +412,19 @@ Singleton {
                 continue;
 
             root.addRefreshTask({
-                                    "kind": "refresh-query",
-                                    "roleId": definition.id,
-                                    "generation": root._refreshGeneration,
-                                    "argv": ["xdg-mime", "query", "default", definition.primaryMime]
-                                });
+                "kind": "refresh-query",
+                "roleId": definition.id,
+                "generation": root._refreshGeneration,
+                "argv": ["xdg-mime", "query", "default", definition.primaryMime]
+            });
 
             if (definition.category === "" || root.stateFor(definition.id).candidates.length === 0) {
                 root.addRefreshTask({
-                                        "kind": "refresh-gio",
-                                        "roleId": definition.id,
-                                        "generation": root._refreshGeneration,
-                                        "argv": ["env", "LC_ALL=C", "gio", "mime", definition.primaryMime]
-                                    });
+                    "kind": "refresh-gio",
+                    "roleId": definition.id,
+                    "generation": root._refreshGeneration,
+                    "argv": ["env", "LC_ALL=C", "gio", "mime", definition.primaryMime]
+                });
             }
         }
 
@@ -478,8 +441,8 @@ Singleton {
             return false;
         root._activeCommand = request;
         const process = commandProcessComponent.createObject(root, {
-                                                                 "request": request
-                                                             });
+            "request": request
+        });
         if (!process) {
             root._activeCommand = null;
             root.handleProcessExit(request, 1, "", I18n.tr("Could not start the system command"));
@@ -496,12 +459,11 @@ Singleton {
             const currentId = root.normalizeDesktopId(String(stdout || "").trim());
             const state = root.stateFor(request.roleId);
             root.setRoleState(request.roleId, {
-                                  "currentId": currentId,
-                                  "candidates": root.withCurrentOption(state.candidates, currentId)
-                              });
+                "currentId": currentId,
+                "candidates": root.withCurrentOption(state.candidates, currentId)
+            });
         } else {
-            const message = String(stderr || "").trim() || I18n.tr(
-                      "Could not query system default applications");
+            const message = String(stderr || "").trim() || I18n.tr("Could not query system default applications");
             if (exitCode === 127) {
                 root.xdgMimeAvailable = false;
                 root.reportError(I18n.tr("xdg-utils is missing; default applications cannot be managed"));
@@ -509,8 +471,8 @@ Singleton {
                 root.reportError(message);
             }
             root.setRoleState(request.roleId, {
-                                  "error": message
-                              });
+                "error": message
+            });
         }
         root.finishRefreshTask(request.roleId);
     }
@@ -522,9 +484,9 @@ Singleton {
             const categoryOptions = root.applicationsForCategory(definition.category);
             if (categoryOptions.length > 0) {
                 root.setRoleState(request.roleId, {
-                                      "candidates": root.withCurrentOption(categoryOptions, state.currentId),
-                                      "error": ""
-                                  });
+                    "candidates": root.withCurrentOption(categoryOptions, state.currentId),
+                    "error": ""
+                });
                 root.finishRefreshTask(request.roleId);
                 return;
             }
@@ -533,17 +495,17 @@ Singleton {
             let options = root.uniqueOptions(root.parseGioApplications(stdout));
             options = root.withCurrentOption(options, state.currentId);
             root.setRoleState(request.roleId, {
-                                  "candidates": options,
-                                  "error": ""
-                              });
+                "candidates": options,
+                "error": ""
+            });
         } else {
             root.gioAvailable = false;
             const message = I18n.tr("Could not read the application candidate list");
             root.reportError(message);
             root.setRoleState(request.roleId, {
-                                  "candidates": root.withCurrentOption([], state.currentId),
-                                  "error": String(stderr || "").trim() || message
-                              });
+                "candidates": root.withCurrentOption([], state.currentId),
+                "error": String(stderr || "").trim() || message
+            });
         }
         root.finishRefreshTask(request.roleId);
     }
@@ -553,33 +515,31 @@ Singleton {
         if (!definition)
             return;
         if (exitCode !== 0)
-            root._operationFailures = root._operationFailures.concat(
-                        [definition.mimes[root._operationMimeIndex]]);
+            root._operationFailures = root._operationFailures.concat([definition.mimes[root._operationMimeIndex]]);
         root._operationMimeIndex += 1;
         if (root._operationMimeIndex < definition.mimes.length) {
             root.runCommand({
-                                "kind": "set-mime",
-                                "roleId": definition.id,
-                                "mime": definition.mimes[root._operationMimeIndex],
-                                "argv": ["xdg-mime", "default", root._operationDesktopId,
-                                    definition.mimes[root._operationMimeIndex]]
-                            });
+                "kind": "set-mime",
+                "roleId": definition.id,
+                "mime": definition.mimes[root._operationMimeIndex],
+                "argv": ["xdg-mime", "default", root._operationDesktopId, definition.mimes[root._operationMimeIndex]]
+            });
             return;
         }
 
         root.runCommand({
-                            "kind": "verify-mime",
-                            "roleId": definition.id,
-                            "argv": ["xdg-mime", "query", "default", definition.primaryMime]
-                        });
+            "kind": "verify-mime",
+            "roleId": definition.id,
+            "argv": ["xdg-mime", "query", "default", definition.primaryMime]
+        });
     }
 
     function finishMimeOperation(success, message) {
         const roleId = root._operationRoleId;
         root.operationBusy = false;
         root.setRoleState(roleId, {
-                              "busy": false
-                          });
+            "busy": false
+        });
         root.lastError = success ? "" : String(message || I18n.tr("Failed to set default applications"));
         root.lastMessage = success ? I18n.tr("Default applications updated") : "";
         root._operationRoleId = "";
@@ -608,8 +568,8 @@ Singleton {
         root.lastMessage = "";
         root.operationBusy = true;
         root.setRoleState(roleId, {
-                              "busy": true
-                          });
+            "busy": true
+        });
 
         if (definition.id === "terminal") {
             root._operationRoleId = definition.id;
@@ -623,20 +583,20 @@ Singleton {
         root._operationMimeIndex = 0;
         root._operationFailures = [];
         root.runCommand({
-                            "kind": "set-mime",
-                            "roleId": definition.id,
-                            "mime": definition.mimes[0],
-                            "argv": ["xdg-mime", "default", normalized, definition.mimes[0]]
-                        });
+            "kind": "set-mime",
+            "roleId": definition.id,
+            "mime": definition.mimes[0],
+            "argv": ["xdg-mime", "default", normalized, definition.mimes[0]]
+        });
         return true;
     }
 
     function ensureTerminalConfigDirectory() {
         root.runCommand({
-                            "kind": "mkdir-terminal",
-                            "roleId": "terminal",
-                            "argv": ["mkdir", "-p", root.configHome]
-                        });
+            "kind": "mkdir-terminal",
+            "roleId": "terminal",
+            "argv": ["mkdir", "-p", root.configHome]
+        });
     }
 
     function beginTerminalWrite() {
@@ -656,8 +616,8 @@ Singleton {
         const roleId = "terminal";
         root.operationBusy = false;
         root.setRoleState(roleId, {
-                              "busy": false
-                          });
+            "busy": false
+        });
         root.lastError = success ? "" : String(message || I18n.tr("Failed to set the default terminal"));
         root.lastMessage = success ? I18n.tr("Default terminal updated") : "";
         root._operationRoleId = "";
@@ -686,11 +646,9 @@ Singleton {
                 failures.push(root.definitionFor(request.roleId).primaryMime);
             root._operationFailures = failures;
             root.setRoleState(request.roleId, {
-                                  "currentId": actualId,
-                                  "candidates": root.withCurrentOption(root.stateFor(
-                                                                           request.roleId).candidates,
-                                                                       actualId)
-                              });
+                "currentId": actualId,
+                "candidates": root.withCurrentOption(root.stateFor(request.roleId).candidates, actualId)
+            });
             if (failures.length > 0) {
                 const uniqueFailures = [];
                 for (const failure of failures) {
@@ -703,8 +661,7 @@ Singleton {
             }
         } else if (request.kind === "mkdir-terminal") {
             if (exitCode !== 0) {
-                root.finishTerminalOperation(false, String(stderr || "").trim() || I18n.tr(
-                                                 "Could not create the XDG configuration directory"));
+                root.finishTerminalOperation(false, String(stderr || "").trim() || I18n.tr("Could not create the XDG configuration directory"));
             } else if (root._terminalFileReady) {
                 root.beginTerminalWrite();
             } else {
@@ -732,8 +689,7 @@ Singleton {
             if (actualId === root._operationDesktopId)
                 root.finishTerminalOperation(true, "");
             else
-                root.finishTerminalOperation(false, I18n.tr(
-                                                 "The system did not accept the new default terminal"));
+                root.finishTerminalOperation(false, I18n.tr("The system did not accept the new default terminal"));
         }
     }
 

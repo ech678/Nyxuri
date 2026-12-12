@@ -39,16 +39,15 @@ Singleton {
     function mix(color1, color2, percentage = 0.5) {
         var c1 = Qt.color(color1);
         var c2 = Qt.color(color2);
-        return Qt.rgba(percentage * c1.r + (1 - percentage) * c2.r,
-                       percentage * c1.g + (1 - percentage) * c2.g,
-                       percentage * c1.b + (1 - percentage) * c2.b,
-                       percentage * c1.a + (1 - percentage) * c2.a);
+        return Qt.rgba(percentage * c1.r + (1 - percentage) * c2.r, percentage * c1.g + (1 - percentage) * c2.g, percentage * c1.b + (1 - percentage) * c2.b, percentage * c1.a + (1 - percentage) * c2.a);
     }
 
     function transparentize(color, percentage = 1) {
-        if (!color || color === "") return Qt.rgba(0, 0, 0, 0);
+        if (!color || color === "")
+            return Qt.rgba(0, 0, 0, 0);
         var c = Qt.color(color);
-        if (!c.valid) return Qt.rgba(0, 0, 0, 0);
+        if (!c.valid)
+            return Qt.rgba(0, 0, 0, 0);
         return Qt.rgba(c.r, c.g, c.b, c.a * (1 - percentage));
     }
 
@@ -140,7 +139,8 @@ Singleton {
         var fg = Qt.color(textColor);
         var bg = Qt.color(bgColor);
         var ratio = contrastRatio(fg, bg);
-        if (ratio >= minRatio) return fg;
+        if (ratio >= minRatio)
+            return fg;
 
         var white = Qt.rgba(1, 1, 1, fg.a);
         var black = Qt.rgba(0, 0, 0, fg.a);

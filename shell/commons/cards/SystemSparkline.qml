@@ -135,9 +135,9 @@ Item {
                     const normalized = Math.max(0, Math.min(1, value / Math.max(1, root.scaleMaximum)));
                     const y = bottom - normalized * (bottom - top);
                     linePoints.push({
-                                        "x": x,
-                                        "y": y
-                                    });
+                        "x": x,
+                        "y": y
+                    });
                 }
                 if (linePoints.length === 0)
                     return;

@@ -218,13 +218,48 @@ PanelWindow {
         }
 
         const catDefs = [
-            { value: "all", label: I18n.tr("All"), icon: "apps", tooltip: "" },
-            { value: "pinned", label: I18n.tr("Pinned"), icon: "keep", tooltip: "" },
-            { value: "image", label: I18n.tr("Images"), icon: "image", tooltip: "" },
-            { value: "link", label: I18n.tr("Links"), icon: "link", tooltip: "" },
-            { value: "code", label: I18n.tr("Code"), icon: "code", tooltip: "" },
-            { value: "color", label: I18n.tr("Colors"), icon: "palette", tooltip: "" },
-            { value: "file", label: I18n.tr("Files"), icon: "description", tooltip: "" }
+            {
+                value: "all",
+                label: I18n.tr("All"),
+                icon: "apps",
+                tooltip: ""
+            },
+            {
+                value: "pinned",
+                label: I18n.tr("Pinned"),
+                icon: "keep",
+                tooltip: ""
+            },
+            {
+                value: "image",
+                label: I18n.tr("Images"),
+                icon: "image",
+                tooltip: ""
+            },
+            {
+                value: "link",
+                label: I18n.tr("Links"),
+                icon: "link",
+                tooltip: ""
+            },
+            {
+                value: "code",
+                label: I18n.tr("Code"),
+                icon: "code",
+                tooltip: ""
+            },
+            {
+                value: "color",
+                label: I18n.tr("Colors"),
+                icon: "palette",
+                tooltip: ""
+            },
+            {
+                value: "file",
+                label: I18n.tr("Files"),
+                icon: "description",
+                tooltip: ""
+            }
         ];
         const visibleCats = [];
         for (let i = 0; i < catDefs.length; i++) {
@@ -249,12 +284,7 @@ PanelWindow {
                 next.push(item);
             } else {
                 const fileNames = Array.isArray(item.files) ? item.files.map(f => String(f.name || "")).join(" ") : "";
-                const searchable = [
-                    String(item.preview || ""),
-                    String(item.searchText || ""),
-                    fileNames,
-                    String(item.mimeType || "")
-                ].join("\n").toLocaleLowerCase();
+                const searchable = [String(item.preview || ""), String(item.searchText || ""), fileNames, String(item.mimeType || "")].join("\n").toLocaleLowerCase();
                 if (searchable.indexOf(needle) >= 0)
                     next.push(item);
             }
@@ -549,15 +579,9 @@ PanelWindow {
         id: revealAnim
         target: root
         property: "revealProgress"
-        duration: root._animTarget >= 1
-            ? Appearance.animation.expressiveDefaultSpatial.duration
-            : Animations.durations.small
-        easing.type: root._animTarget >= 1
-            ? Appearance.animation.expressiveDefaultSpatial.type
-            : Appearance.animation.emphasizedAccel.type
-        easing.bezierCurve: root._animTarget >= 1
-            ? Appearance.animation.expressiveDefaultSpatial.bezierCurve
-            : Appearance.animation.emphasizedAccel.bezierCurve
+        duration: root._animTarget >= 1 ? Appearance.animation.expressiveDefaultSpatial.duration : Animations.durations.small
+        easing.type: root._animTarget >= 1 ? Appearance.animation.expressiveDefaultSpatial.type : Appearance.animation.emphasizedAccel.type
+        easing.bezierCurve: root._animTarget >= 1 ? Appearance.animation.expressiveDefaultSpatial.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
         onFinished: {
             if (root._animTarget >= 1) {
                 root.revealProgress = 1;
@@ -656,12 +680,7 @@ PanelWindow {
             anchors.fill: parent
             radius: NexusStyle.rounding.extraLarge
             antialiasing: true
-            color: Appearance.applyAlpha(
-                Appearance.colors.colLayer0Base,
-                PersonalizationConfig.spotlightOpacity >= 0
-                    ? PersonalizationConfig.spotlightOpacity
-                    : PersonalizationConfig.shellBackgroundOpacity
-            )
+            color: Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity)
             border.width: 1
             border.color: Appearance.colors.colLayer0Border
             clip: true
@@ -773,9 +792,7 @@ PanelWindow {
                     IconButton {
                         iconName: root.notesMode ? "dashboard" : (root.detailsMode ? "view_sidebar" : "view_agenda")
                         selected: root.notesMode || root.detailsMode
-                        tooltipText: root.notesMode
-                            ? I18n.tr("Staggered notes (Ctrl+\\)")
-                            : (root.detailsMode ? I18n.tr("Split details (Ctrl+\\)") : I18n.tr("Compact list (Ctrl+\\)"))
+                        tooltipText: root.notesMode ? I18n.tr("Staggered notes (Ctrl+\\)") : (root.detailsMode ? I18n.tr("Split details (Ctrl+\\)") : I18n.tr("Compact list (Ctrl+\\)"))
                         onClicked: root.cycleLayout()
                     }
 
@@ -1021,13 +1038,7 @@ PanelWindow {
                         StyledText {
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: Math.min(360, root.width - NexusStyle.padding.extraLarge)
-                            text: ClipboardService.loading && root.filteredEntries.length === 0
-                                ? I18n.tr("Reading…")
-                                : !root.available
-                                  ? (ClipboardService.error ? ClipboardService.error.message : I18n.tr("Clipboard history is unavailable"))
-                                  : (root.searchText.trim() !== "" || root.activeCategory !== "all"
-                                     ? I18n.tr("No matching results")
-                                     : I18n.tr("Clipboard history is empty"))
+                            text: ClipboardService.loading && root.filteredEntries.length === 0 ? I18n.tr("Reading…") : !root.available ? (ClipboardService.error ? ClipboardService.error.message : I18n.tr("Clipboard history is unavailable")) : (root.searchText.trim() !== "" || root.activeCategory !== "all" ? I18n.tr("No matching results") : I18n.tr("Clipboard history is empty"))
                             textFormat: Text.PlainText
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.bodyMedium
@@ -1081,9 +1092,7 @@ PanelWindow {
                 width: 268
                 onClosed: root.focusInput()
 
-                readonly property var menuEntry: (root._menuEntryIndex >= 0 && root._menuEntryIndex < root.filteredEntries.length)
-                    ? root.filteredEntries[root._menuEntryIndex]
-                    : null
+                readonly property var menuEntry: (root._menuEntryIndex >= 0 && root._menuEntryIndex < root.filteredEntries.length) ? root.filteredEntries[root._menuEntryIndex] : null
                 readonly property bool isImageOrBinary: menuEntry ? (menuEntry.payloadKind === "image" || menuEntry.payloadKind === "binary") : false
                 readonly property bool isPinned: menuEntry ? (!!menuEntry.isPin || !!menuEntry.pinned) : false
 

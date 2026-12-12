@@ -8,7 +8,7 @@ import qs.commons.i18n
 Rectangle {
     id: root
 
-    signal closeRequested()
+    signal closeRequested
     property bool presented: false
 
     width: 320
@@ -79,7 +79,8 @@ Rectangle {
                 RippleButton {
                     implicitWidth: 28
                     implicitHeight: 28
-                    onClicked: if (root.player?.canGoPrevious) root.player.previous()
+                    onClicked: if (root.player?.canGoPrevious)
+                        root.player.previous()
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: "skip_previous"
@@ -91,7 +92,8 @@ Rectangle {
                 RippleButton {
                     implicitWidth: 28
                     implicitHeight: 28
-                    onClicked: if (root.player?.canControl) root.player.playPause()
+                    onClicked: if (root.player?.canControl)
+                        root.player.playPause()
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: root.isPlaying ? "pause" : "play_arrow"
@@ -103,7 +105,8 @@ Rectangle {
                 RippleButton {
                     implicitWidth: 28
                     implicitHeight: 28
-                    onClicked: if (root.player?.canGoNext) root.player.next()
+                    onClicked: if (root.player?.canGoNext)
+                        root.player.next()
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: "skip_next"

@@ -15,20 +15,14 @@ QtObject {
     readonly property string viewMode: tool || baseMode
     readonly property bool literalQuery: state.literal
     readonly property var route: Session.route({
-                                                   tool: tool,
-                                                   mode: baseMode,
-                                                   literal: literalQuery
-                                               }, query)
+        tool: tool,
+        mode: baseMode,
+        literal: literalQuery
+    }, query)
     readonly property bool slashDraft: route.kind === "slash"
-    readonly property string appsLayout: Session.effective(state, "appsLayout",
-                                                           UiPreferences.spotlightAppStyle)
+    readonly property string appsLayout: Session.effective(state, "appsLayout", UiPreferences.spotlightAppStyle)
     readonly property string appsOrder: Session.effective(state, "appsOrder", UiPreferences.spotlightAppOrder)
-    readonly property var visiblePills: tool ? [Commands.byId("tool." + tool)] : state.overrides.map(override
-                                                                                                     => Commands.entries.find(
-                                                                                                            entry => entry.key
-                                                                                                                     === override.key
-                                                                                                                     && entry.value
-                                                                                                                     === override.value))
+    readonly property var visiblePills: tool ? [Commands.byId("tool." + tool)] : state.overrides.map(override => Commands.entries.find(entry => entry.key === override.key && entry.value === override.value))
     signal actionRequested(string id)
     signal baseNavigationRequested(string mode)
     signal commandRejected
@@ -55,8 +49,8 @@ QtObject {
     function rememberSelection(id) {
         if (state.selectionId !== id)
             state = Object.assign({}, state, {
-                                      selectionId: id
-                                  });
+                selectionId: id
+            });
     }
     function enterTool(tool, query, consumeCommand) {
         apply(Session.enterTool(state, tool, query, consumeCommand));
@@ -78,8 +72,7 @@ QtObject {
             return false;
         const resolved = Commands.resolve(entry.slashName, args || "", state);
         if (resolved.error) {
-            error = resolved.error === "scope" ? I18n.tr("Available in Apps only") :
-                                                 I18n.tr("This command does not accept arguments");
+            error = resolved.error === "scope" ? I18n.tr("Available in Apps only") : I18n.tr("This command does not accept arguments");
             commandRejected();
             return false;
         }

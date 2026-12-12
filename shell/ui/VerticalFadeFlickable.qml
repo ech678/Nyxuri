@@ -17,10 +17,7 @@ StyledFlickable {
 
     function fadeShouldBeActive(isStart: bool): bool {
         // When content is smaller than flickable size, hide fade when rebound starts
-        if (contentHeight + topMargin + bottomMargin < height && rebound.running && ((isStart
-                                                                                      ? verticalOvershoot > 0 :
-                                                                                        verticalOvershoot
-                                                                                        < 0)))
+        if (contentHeight + topMargin + bottomMargin < height && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
             return false;
 
         if (isStart)

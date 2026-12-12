@@ -57,9 +57,7 @@ Item {
             return Math.min(availableHeight, style.appGridMaxHeight, Math.ceil(results.length / appGrid.columns) * style.appGridCellHeight + style.resultPadding * 2);
         if (mode === "wallpapers")
             return Math.min(style.wallpaperGridHeight, Math.max(0, availableHeight));
-        return Math.min(availableHeight, style.resultMaxHeight,
-                        results.length * (style.resultRowHeight + style.resultRowSpacing)
-                        - style.resultRowSpacing + style.resultPadding * 2 + fileHeaderHeight);
+        return Math.min(availableHeight, style.resultMaxHeight, results.length * (style.resultRowHeight + style.resultRowSpacing) - style.resultRowSpacing + style.resultPadding * 2 + fileHeaderHeight);
     }
 
     signal searchActivationRequested(string id)
@@ -114,8 +112,7 @@ Item {
     function navigationStep(direction) {
         if (mode === "search")
             return searchResults.navigationIndex(direction < 0 ? "up" : "down") - selectedIndex;
-        return mode === "wallpapers" ? direction * gridColumns()
-            : (root.appGridActive ? direction * appGrid.columns : direction);
+        return mode === "wallpapers" ? direction * gridColumns() : (root.appGridActive ? direction * appGrid.columns : direction);
     }
 
     function searchNavigationIndex(direction) {
@@ -251,9 +248,7 @@ Item {
         x: NexusStyle.padding.large
         y: NexusStyle.padding.small
         width: parent.width - NexusStyle.padding.large * 2
-        text: root.fileError ? root.fileError.message : (root.fileState === "limited"
-            ? I18n.tr("Limited results — refine your search")
-            : I18n.tr("Enter — Open · Ctrl+Enter — Show in file manager"))
+        text: root.fileError ? root.fileError.message : (root.fileState === "limited" ? I18n.tr("Limited results — refine your search") : I18n.tr("Enter — Open · Ctrl+Enter — Show in file manager"))
         textFormat: Text.PlainText
         elide: Text.ElideRight
         font.family: Fonts.ui
@@ -289,15 +284,7 @@ Item {
             StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(520, root.width - NexusStyle.padding.extraLarge)
-                text: root.fileMode
-                    ? (root.fileError ? root.fileError.message
-                        : root.loading ? I18n.tr("Searching…")
-                        : root.fileState === "idle" ? I18n.tr("Search files and folders")
-                        : root.fileState === "limited" ? I18n.tr("Search stopped before completion — refine your search")
-                        : I18n.tr("No matching results"))
-                    : (root.loading ? I18n.tr("Reading…")
-                        : (!root.providerAvailable ? (root.providerError ? root.providerError.message : I18n.tr("Current provider is unavailable"))
-                        : I18n.tr("No matching results")))
+                text: root.fileMode ? (root.fileError ? root.fileError.message : root.loading ? I18n.tr("Searching…") : root.fileState === "idle" ? I18n.tr("Search files and folders") : root.fileState === "limited" ? I18n.tr("Search stopped before completion — refine your search") : I18n.tr("No matching results")) : (root.loading ? I18n.tr("Reading…") : (!root.providerAvailable ? (root.providerError ? root.providerError.message : I18n.tr("Current provider is unavailable")) : I18n.tr("No matching results")))
                 color: Appearance.colors.colOnSurfaceVariant
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodyMedium

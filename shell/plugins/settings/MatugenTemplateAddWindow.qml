@@ -118,8 +118,7 @@ FloatingWindow {
                     StyledText {
                         Layout.fillWidth: true
                         visible: root.advanced
-                        text: I18n.tr(
-                                  "This command runs every time Matugen regenerates the theme. Only enable trusted templates.")
+                        text: I18n.tr("This command runs every time Matugen regenerates the theme. Only enable trusted templates.")
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.ui
                         font.pixelSize: NexusStyle.font.bodySmall
@@ -160,10 +159,8 @@ FloatingWindow {
                     ActionButton {
                         text: I18n.tr("Add")
                         filled: true
-                        enabled: !TemplateService.busy && root.sourcePath !== "" && idField.text !== "" &&
-                                 !idField.error && outputField.text.trim() !== ""
-                        onClicked: TemplateService.add(idField.text, root.sourcePath, outputField.text,
-                                                       hookField.text)
+                        enabled: !TemplateService.busy && root.sourcePath !== "" && idField.text !== "" && !idField.error && outputField.text.trim() !== ""
+                        onClicked: TemplateService.add(idField.text, root.sourcePath, outputField.text, hookField.text)
                     }
                 }
             }

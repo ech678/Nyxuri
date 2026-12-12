@@ -1058,7 +1058,9 @@ NexusPageBase {
                     parentModal: root.parentModal
                     onVisibleChanged: {
                         if (!visible)
-                            Qt.callLater(() => { templateAddWindow.requested = false; });
+                            Qt.callLater(() => {
+                                templateAddWindow.requested = false;
+                            });
                     }
                 }
             }

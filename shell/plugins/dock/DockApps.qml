@@ -111,9 +111,7 @@ Item {
             return 0;
 
         const draggedItem = listView.itemAtIndex(dragIndex);
-        const step = draggedItem
-            ? (vertical ? draggedItem.height : draggedItem.width) + listView.spacing
-            : 52 + listView.spacing;
+        const step = draggedItem ? (vertical ? draggedItem.height : draggedItem.width) + listView.spacing : 52 + listView.spacing;
 
         if (dragIndex < dropTargetIndex) {
             if (itemIndex > dragIndex && itemIndex <= dropTargetIndex)
@@ -328,16 +326,8 @@ Item {
             property real _dragOffsetY: isBeingDragged ? (root.dragCurrentY - root.dragStartY) : 0
 
             transform: Translate {
-                x: dockDelegate.isBeingDragged
-                    ? (root.vertical ? 0 : dockDelegate._dragOffsetX)
-                    : dockDelegate.isDropSettling
-                        ? (root.vertical ? 0 : root.dropSettleOffsetX)
-                        : (root.vertical ? 0 : dockDelegate.dragDisplacement)
-                y: dockDelegate.isBeingDragged
-                    ? (root.vertical ? dockDelegate._dragOffsetY : 0)
-                    : dockDelegate.isDropSettling
-                        ? (root.vertical ? root.dropSettleOffsetY : 0)
-                        : (root.vertical ? dockDelegate.dragDisplacement : 0)
+                x: dockDelegate.isBeingDragged ? (root.vertical ? 0 : dockDelegate._dragOffsetX) : dockDelegate.isDropSettling ? (root.vertical ? 0 : root.dropSettleOffsetX) : (root.vertical ? 0 : dockDelegate.dragDisplacement)
+                y: dockDelegate.isBeingDragged ? (root.vertical ? dockDelegate._dragOffsetY : 0) : dockDelegate.isDropSettling ? (root.vertical ? root.dropSettleOffsetY : 0) : (root.vertical ? dockDelegate.dragDisplacement : 0)
 
                 Behavior on x {
                     enabled: Appearance.animationsEnabled && !root.dropSettlingActive && !dockDelegate.isBeingDragged && !dockDelegate.isDropSettling
@@ -385,12 +375,8 @@ Item {
                 width: root.vertical ? (parent.width * 0.55) : 3
                 height: root.vertical ? 3 : (parent.height * 0.55)
                 radius: 1.5
-                x: root.vertical
-                    ? (parent.width - width) / 2
-                    : (forward ? parent.width + (listView.spacing - width) / 2 : -(listView.spacing + width) / 2)
-                y: root.vertical
-                    ? (forward ? parent.height + (listView.spacing - height) / 2 : -(listView.spacing + height) / 2)
-                    : (parent.height - height) / 2
+                x: root.vertical ? (parent.width - width) / 2 : (forward ? parent.width + (listView.spacing - width) / 2 : -(listView.spacing + width) / 2)
+                y: root.vertical ? (forward ? parent.height + (listView.spacing - height) / 2 : -(listView.spacing + height) / 2) : (parent.height - height) / 2
                 color: Appearance.colors.colPrimary
                 opacity: dockDelegate.isDropTarget ? 0.9 : 0
             }

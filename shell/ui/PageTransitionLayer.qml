@@ -30,7 +30,6 @@ Item {
             easing.type: root.active ? Appearance.animation.elementResize.type : Appearance.animation.emphasizedAccel.type
             easing.bezierCurve: root.active ? Appearance.animation.elementResize.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
         }
-
     }
 
     Behavior on x {
@@ -41,7 +40,6 @@ Item {
             easing.type: root.active ? Appearance.animation.elementResize.type : Appearance.animation.emphasizedAccel.type
             easing.bezierCurve: root.active ? Appearance.animation.elementResize.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
         }
-
     }
 
     Behavior on scale {
@@ -52,7 +50,5 @@ Item {
             easing.type: root.active ? Appearance.animation.elementResize.type : Appearance.animation.emphasizedAccel.type
             easing.bezierCurve: root.active ? Appearance.animation.elementResize.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
         }
-
     }
-
 }

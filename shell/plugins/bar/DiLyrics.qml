@@ -171,9 +171,7 @@ Item {
             height: 20
             width: clockChipText.implicitWidth + 10
             radius: height / 2
-            color: clockChipMouse.containsMouse
-                ? Appearance.colors.colLayer2Hover
-                : ColorUtils.transparentize(Appearance.colors.colLayer2, 0.45)
+            color: clockChipMouse.containsMouse ? Appearance.colors.colLayer2Hover : ColorUtils.transparentize(Appearance.colors.colLayer2, 0.45)
 
             StyledText {
                 id: clockChipText

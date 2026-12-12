@@ -134,7 +134,9 @@ Item {
             font.pixelSize: root.railBaseSize * railFace.fitScale * root.railLineScale(root.railHour, hourMetrics.width, railFace.widestMetric)
             font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
-            font.features: ({ tnum: 1 })
+            font.features: ({
+                    tnum: 1
+                })
             color: root.effectiveContentColor
             text: root.railHour
         }
@@ -145,7 +147,9 @@ Item {
             font.pixelSize: root.railBaseSize * railFace.fitScale * root.railLineScale(root.railMinute, minMetrics.width, railFace.widestMetric)
             font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
-            font.features: ({ tnum: 1 })
+            font.features: ({
+                    tnum: 1
+                })
             color: root.effectiveContentColor
             text: root.railMinute
         }
@@ -183,7 +187,9 @@ Item {
             font.pixelSize: horizRow.fontPx
             font.family: horizRow.family
             font.weight: horizRow.weight
-            font.features: ({ tnum: 1 })
+            font.features: ({
+                    tnum: 1
+                })
             color: root.effectiveContentColor
             text: root.formattedCustom
         }
@@ -195,7 +201,9 @@ Item {
             font.pixelSize: horizRow.fontPx
             font.family: horizRow.family
             font.weight: horizRow.weight
-            font.features: ({ tnum: 1 })
+            font.features: ({
+                    tnum: 1
+                })
             color: root.effectiveContentColor
             text: {
                 const d = root.showDate ? root.longDate : "";
@@ -231,7 +239,9 @@ Item {
                 font.pixelSize: horizRow.fontPx
                 font.family: horizRow.family
                 font.weight: horizRow.weight
-                font.features: ({ tnum: 1 })
+                font.features: ({
+                        tnum: 1
+                    })
                 color: Appearance.colors.colOnPrimary
                 text: horizRow.bareTime
             }

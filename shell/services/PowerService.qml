@@ -42,5 +42,4 @@ Singleton {
         }
         return count > 0 ? total / count : NaN;
     }
-
 }

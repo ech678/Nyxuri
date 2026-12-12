@@ -12,8 +12,7 @@ Item {
     readonly property real radius: 90
 
     anchors.fill: parent
-    rotation: root.active ? 6 * root.second + 180 - root.angleStep * 180 / Math.PI * root.dateText.length / 2 :
-                            0
+    rotation: root.active ? 6 * root.second + 180 - root.angleStep * 180 / Math.PI * root.dateText.length / 2 : 0
 
     Repeater {
         model: root.dateText.length

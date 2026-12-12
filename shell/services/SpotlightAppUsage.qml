@@ -64,9 +64,9 @@ Singleton {
             return;
         }
         usageFile.setText(JSON.stringify({
-                                             schemaVersion: 1,
-                                             applications: records
-                                         }, null, 2));
+            schemaVersion: 1,
+            applications: records
+        }, null, 2));
     }
 
     Process {

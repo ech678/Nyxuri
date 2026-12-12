@@ -60,10 +60,8 @@ Singleton {
 
     function _append(level, domain, message) {
         const now = new Date();
-        const stamp = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0")
-              + ":" + String(now.getSeconds()).padStart(2, "0");
-        const line = stamp + " [" + level + "] " + domain + ": " + String(message === undefined ? "" :
-                                                                                                  message);
+        const stamp = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
+        const line = stamp + " [" + level + "] " + domain + ": " + String(message === undefined ? "" : message);
         root._ring.push(line);
         if (root._ring.length > root.ringCapacity)
             root._ring.splice(0, root._ring.length - root.ringCapacity);

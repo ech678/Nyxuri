@@ -28,16 +28,12 @@ Singleton {
     readonly property bool updateAdvised: root.hasUpdates
     readonly property bool updateStronglyAdvised: root.officialPackages.concat(root.aurPackages).some(name => root.criticalPackages.indexOf(String(name)) !== -1)
 
-    readonly property var criticalPackages: [
-        "linux", "linux-lts", "linux-zen", "linux-hardened", "linux-firmware",
-        "glibc", "systemd", "pacman", "openssl", "sudo", "nss", "polkit",
-        "nvidia", "nvidia-dkms", "nvidia-utils", "mesa", "wayland", "quickshell"
-    ]
+    readonly property var criticalPackages: ["linux", "linux-lts", "linux-zen", "linux-hardened", "linux-firmware", "glibc", "systemd", "pacman", "openssl", "sudo", "nss", "polkit", "nvidia", "nvidia-dkms", "nvidia-utils", "mesa", "wayland", "quickshell"]
 
     readonly property var aurCandidates: ["yay", "paru"]
     readonly property int refreshIntervalMs: 6 * 60 * 60 * 1000
 
-    signal refreshed()
+    signal refreshed
 
     function parsePackages(text) {
         const names = [];

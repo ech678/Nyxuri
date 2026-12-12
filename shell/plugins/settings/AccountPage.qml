@@ -29,8 +29,7 @@ NexusPageBase {
     property bool presentationActive: false
     signal navigateRequested(string pageId)
 
-    onPresentationActiveChanged: SystemIdentityService.setUptimeConsumer("account-page",
-                                                                         root.presentationActive)
+    onPresentationActiveChanged: SystemIdentityService.setUptimeConsumer("account-page", root.presentationActive)
     Component.onDestruction: SystemIdentityService.setUptimeConsumer("account-page", false)
 
     function closeChildWindows() {
@@ -39,29 +38,65 @@ NexusPageBase {
     }
 
     readonly property var languageOptions: I18nService.supportedLanguages.map(lang => ({
-        "label": lang.label,
-        "value": lang.code
-    }))
+                "label": lang.label,
+                "value": lang.code
+            }))
     readonly property var hotCornerIds: ["top-left", "top-right", "bottom-left", "bottom-right"]
     readonly property var hotCornerLabels: ({
-        "top-left": I18n.tr("Top left"),
-        "top-right": I18n.tr("Top right"),
-        "bottom-left": I18n.tr("Bottom left"),
-        "bottom-right": I18n.tr("Bottom right")
-    })
+            "top-left": I18n.tr("Top left"),
+            "top-right": I18n.tr("Top right"),
+            "bottom-left": I18n.tr("Bottom left"),
+            "bottom-right": I18n.tr("Bottom right")
+        })
     readonly property var hotCornerActionOptions: [
-        { "value": "disabled", "label": I18n.tr("Disabled") },
-        { "value": "overview", "label": I18n.tr("Overview") },
-        { "value": "dashboard:info", "label": I18n.tr("Dashboard · Info") },
-        { "value": "dashboard:drawer", "label": I18n.tr("Dashboard · Drawer") },
-        { "value": "dashboard:weather", "label": I18n.tr("Dashboard · Weather") },
-        { "value": "quicksettings:settings", "label": I18n.tr("Quick settings · Settings") },
-        { "value": "quicksettings:network", "label": I18n.tr("Quick settings · Network") },
-        { "value": "quicksettings:bluetooth", "label": I18n.tr("Quick settings · Bluetooth") },
-        { "value": "quicksettings:audio", "label": I18n.tr("Quick settings · Audio") },
-        { "value": "quicksettings:microphone", "label": I18n.tr("Quick settings · Microphone") },
-        { "value": "quicksettings:idle", "label": I18n.tr("Quick settings · Idle") },
-        { "value": "quicksettings:night", "label": I18n.tr("Quick settings · Night light") }
+        {
+            "value": "disabled",
+            "label": I18n.tr("Disabled")
+        },
+        {
+            "value": "overview",
+            "label": I18n.tr("Overview")
+        },
+        {
+            "value": "dashboard:info",
+            "label": I18n.tr("Dashboard · Info")
+        },
+        {
+            "value": "dashboard:drawer",
+            "label": I18n.tr("Dashboard · Drawer")
+        },
+        {
+            "value": "dashboard:weather",
+            "label": I18n.tr("Dashboard · Weather")
+        },
+        {
+            "value": "quicksettings:settings",
+            "label": I18n.tr("Quick settings · Settings")
+        },
+        {
+            "value": "quicksettings:network",
+            "label": I18n.tr("Quick settings · Network")
+        },
+        {
+            "value": "quicksettings:bluetooth",
+            "label": I18n.tr("Quick settings · Bluetooth")
+        },
+        {
+            "value": "quicksettings:audio",
+            "label": I18n.tr("Quick settings · Audio")
+        },
+        {
+            "value": "quicksettings:microphone",
+            "label": I18n.tr("Quick settings · Microphone")
+        },
+        {
+            "value": "quicksettings:idle",
+            "label": I18n.tr("Quick settings · Idle")
+        },
+        {
+            "value": "quicksettings:night",
+            "label": I18n.tr("Quick settings · Night light")
+        }
     ]
     readonly property var colorModeOptions: [
         {
@@ -79,15 +114,12 @@ NexusPageBase {
     // row, never capped — the old 152px cap was tuned for a ~450px card and
     // broke apart inside the 800px Nexus column.
     readonly property int wallpaperColumns: wallpaperGrid.width >= 640 ? 6 : 3
-    readonly property real wallpaperPreviewWidth: (wallpaperGrid.width - (wallpaperColumns - 1)
-                                                   * NexusStyle.padding.small) / wallpaperColumns
+    readonly property real wallpaperPreviewWidth: (wallpaperGrid.width - (wallpaperColumns - 1) * NexusStyle.padding.small) / wallpaperColumns
     readonly property real wallpaperPreviewHeight: Math.round(root.wallpaperPreviewWidth / 1.25)
     readonly property var pairedBluetoothDevices: {
         const result = [];
         const seen = {};
-        const groups = [BluetoothService.connectedDevices.filter(device => device.paired || device.bonded
-                                                                           || device.trusted),
-                        BluetoothService.pairedDevices];
+        const groups = [BluetoothService.connectedDevices.filter(device => device.paired || device.bonded || device.trusted), BluetoothService.pairedDevices];
         for (const group of groups) {
             for (const device of group) {
                 const key = String(device.address || device.id || device.name || "");
@@ -168,8 +200,7 @@ NexusPageBase {
             return "";
         if (NetworkService.activeNetwork && NetworkService.activeNetwork.type === "wired")
             return I18n.tr("Connected, wired");
-        return NetworkService.activeWifi && NetworkService.activeWifi.isSecure ? I18n.tr("Connected, secure") :
-                                                                                 I18n.tr("Connected, open");
+        return NetworkService.activeWifi && NetworkService.activeWifi.isSecure ? I18n.tr("Connected, secure") : I18n.tr("Connected, open");
     }
 
     // Connected group row for one paired device — the atom suite has no
@@ -238,8 +269,7 @@ NexusPageBase {
                     iconName: "more_horiz"
                     iconSize: NexusStyle.icon.medium
                     iconColor: Appearance.m3colors.m3onSurfaceVariant
-                    accessibleName: I18n.tr("More options for %1").arg(deviceRow.modelData.name || I18n.tr(
-                                                                           "Unnamed device"))
+                    accessibleName: I18n.tr("More options for %1").arg(deviceRow.modelData.name || I18n.tr("Unnamed device"))
                     onClicked: forgetMenu.open()
                 }
 
@@ -348,8 +378,7 @@ NexusPageBase {
             id: bluetoothToggle
 
             first: true
-            text: BluetoothService.enabled ? I18n.tr("Bluetooth") : I18n.tr(
-                                                 "Turn on Bluetooth to connect devices")
+            text: BluetoothService.enabled ? I18n.tr("Bluetooth") : I18n.tr("Turn on Bluetooth to connect devices")
             checked: BluetoothService.enabled
             enabled: BluetoothService.available && !BluetoothService.busy
             onToggled: BluetoothService.setBluetoothEnabled(checked)
@@ -493,17 +522,14 @@ NexusPageBase {
                         backgroundContent: Rectangle {
                             anchors.fill: parent
                             radius: NexusStyle.rounding.medium
-                            color: WallpaperSource.isSolid(wallpaperChoice.modelData)
-                                   ? wallpaperChoice.modelData : Appearance.m3colors.m3surfaceContainer
+                            color: WallpaperSource.isSolid(wallpaperChoice.modelData) ? wallpaperChoice.modelData : Appearance.m3colors.m3surfaceContainer
 
                             Image {
                                 id: wallpaperImage
 
                                 anchors.fill: parent
-                                source: WallpaperSource.isImage(wallpaperChoice.modelData)
-                                        ? Paths.fileUrl(wallpaperChoice.modelData) : ""
-                                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)),
-                                                    Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
+                                source: WallpaperSource.isImage(wallpaperChoice.modelData) ? Paths.fileUrl(wallpaperChoice.modelData) : ""
+                                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: true
@@ -635,12 +661,18 @@ NexusPageBase {
                     onAccepted: (path, isDirectory) => {
                         if (!isDirectory)
                             AvatarService.setAvatar(path);
-                        Qt.callLater(() => { avatarPicker.requested = false; });
+                        Qt.callLater(() => {
+                            avatarPicker.requested = false;
+                        });
                     }
-                    onRejected: Qt.callLater(() => { avatarPicker.requested = false; })
+                    onRejected: Qt.callLater(() => {
+                        avatarPicker.requested = false;
+                    })
                     onVisibleChanged: {
                         if (!visible)
-                            Qt.callLater(() => { avatarPicker.requested = false; });
+                            Qt.callLater(() => {
+                                avatarPicker.requested = false;
+                            });
                     }
                 }
             }

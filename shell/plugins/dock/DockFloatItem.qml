@@ -122,9 +122,7 @@ Item {
                 radius: Math.min(width, height) / 2
                 implicitWidth: isFocused ? 10 : 4
                 implicitHeight: 4
-                color: isFocused
-                    ? Appearance.colors.colPrimary
-                    : Appearance.applyAlpha(Appearance.colors.colOnLayer0, 0.5)
+                color: isFocused ? Appearance.colors.colPrimary : Appearance.applyAlpha(Appearance.colors.colOnLayer0, 0.5)
 
                 Behavior on implicitWidth {
                     enabled: Appearance.animationsEnabled

@@ -68,9 +68,7 @@ Loader {
         }
 
         anchor {
-            adjustment: isHorizontalPopup
-                ? (PopupAdjustment.ResizeX | PopupAdjustment.SlideY)
-                : (PopupAdjustment.ResizeY | PopupAdjustment.SlideX)
+            adjustment: isHorizontalPopup ? (PopupAdjustment.ResizeX | PopupAdjustment.SlideY) : (PopupAdjustment.ResizeY | PopupAdjustment.SlideX)
             item: root.anchorItem
             rect.x: 0
             rect.y: 0
@@ -146,11 +144,7 @@ Loader {
         Timer {
             id: closeTimer
             interval: root.closeOnHoverLostDelay
-            running: popupWindow.visible
-                     && !popupWindow.closing
-                     && !popupHoverHandler.hovered
-                     && !root.anchorHovered
-                     && popupWindow.popupWasHovered
+            running: popupWindow.visible && !popupWindow.closing && !popupHoverHandler.hovered && !root.anchorHovered && popupWindow.popupWasHovered
             onTriggered: popupWindow.close()
         }
 
@@ -220,15 +214,9 @@ Loader {
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
                 NumberAnimation {
-                    duration: popupWindow.closing
-                        ? Appearance.animation.emphasizedAccel.duration
-                        : Appearance.animation.elementMoveEnter.duration
-                    easing.type: popupWindow.closing
-                        ? Appearance.animation.emphasizedAccel.type
-                        : Appearance.animation.elementMoveEnter.type
-                    easing.bezierCurve: popupWindow.closing
-                        ? Appearance.animation.emphasizedAccel.bezierCurve
-                        : Appearance.animation.elementMoveEnter.bezierCurve
+                    duration: popupWindow.closing ? Appearance.animation.emphasizedAccel.duration : Appearance.animation.elementMoveEnter.duration
+                    easing.type: popupWindow.closing ? Appearance.animation.emphasizedAccel.type : Appearance.animation.elementMoveEnter.type
+                    easing.bezierCurve: popupWindow.closing ? Appearance.animation.emphasizedAccel.bezierCurve : Appearance.animation.elementMoveEnter.bezierCurve
                 }
             }
 
@@ -279,15 +267,9 @@ Loader {
                                 implicitWidth: Math.min(280, Math.max(168, menuRow.implicitWidth + 20))
                                 implicitHeight: 34
                                 buttonRadius: Appearance.rounding.small
-                                colBackground: entryDelegate.isActiveRow
-                                    ? Appearance.applyAlpha(Appearance.colors.colPrimary, 0.14)
-                                    : "transparent"
-                                colBackgroundHover: entryDelegate.modelData?.destructive
-                                    ? Appearance.colors.colError
-                                    : Appearance.colors.colPrimary
-                                colRipple: entryDelegate.modelData?.destructive
-                                    ? Appearance.colors.colError
-                                    : Appearance.colors.colPrimary
+                                colBackground: entryDelegate.isActiveRow ? Appearance.applyAlpha(Appearance.colors.colPrimary, 0.14) : "transparent"
+                                colBackgroundHover: entryDelegate.modelData?.destructive ? Appearance.colors.colError : Appearance.colors.colPrimary
+                                colRipple: entryDelegate.modelData?.destructive ? Appearance.colors.colError : Appearance.colors.colPrimary
 
                                 onClicked: {
                                     if (!enabled)
@@ -319,11 +301,7 @@ Loader {
                                             MaterialSymbol {
                                                 text: entryDelegate.modelData?.iconName ?? ""
                                                 iconSize: 18
-                                                color: entryDelegate.modelData?.destructive
-                                                    ? Appearance.colors.colError
-                                                    : (entryDelegate.isActiveRow
-                                                        ? Appearance.colors.colPrimary
-                                                        : Appearance.colors.colOnSurface)
+                                                color: entryDelegate.modelData?.destructive ? Appearance.colors.colError : (entryDelegate.isActiveRow ? Appearance.colors.colPrimary : Appearance.colors.colOnSurface)
                                             }
                                         }
 
@@ -340,11 +318,7 @@ Loader {
                                         text: entryDelegate.modelData?.text ?? ""
                                         font.pixelSize: NexusStyle.font.labelLarge
                                         font.weight: entryDelegate.isActiveRow ? Font.Medium : Font.Normal
-                                        color: entryDelegate.modelData?.destructive
-                                            ? Appearance.colors.colError
-                                            : (entryDelegate.isActiveRow
-                                                ? Appearance.colors.colPrimary
-                                                : Appearance.colors.colOnSurface)
+                                        color: entryDelegate.modelData?.destructive ? Appearance.colors.colError : (entryDelegate.isActiveRow ? Appearance.colors.colPrimary : Appearance.colors.colOnSurface)
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                         Layout.alignment: Qt.AlignVCenter

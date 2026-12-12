@@ -93,8 +93,7 @@ Scope {
 
         startupChecked = true;
         if (previousInstanceDiedLocked()) {
-            console.warn("[Lock] Previous shell instance died while the session was locked;"
-                         + " taking over the session lock");
+            console.warn("[Lock] Previous shell instance died while the session was locked;" + " taking over the session lock");
             sessionLock.locked = true;
             writeLockMarker();
         } else {

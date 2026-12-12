@@ -69,9 +69,7 @@ Item {
             Text {
                 id: titleText
                 anchors.verticalCenter: parent.verticalCenter
-                renderType: titleScroll.running
-                    ? (Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering)
-                    : Fonts.renderType
+                renderType: titleScroll.running ? (Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering) : Fonts.renderType
                 font.hintingPreference: Fonts.hintingPreference
                 text: root.title
                 font.family: Fonts.ui

@@ -11,8 +11,14 @@ ColumnLayout {
     property var page: null
 
     readonly property var styles: [
-        { value: "icon", label: I18n.tr("Circular icon (Noctalia)") },
-        { value: "cookie", label: I18n.tr("Cookie badge (end4)") }
+        {
+            value: "icon",
+            label: I18n.tr("Circular icon (Noctalia)")
+        },
+        {
+            value: "cookie",
+            label: I18n.tr("Cookie badge (end4)")
+        }
     ]
 
     spacing: NexusStyle.padding.large

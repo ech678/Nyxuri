@@ -18,12 +18,8 @@ Item {
     property int maxDots: 5
 
     readonly property real pillRadius: Appearance.rounding.small
-    readonly property color _pillBg: appIsActive
-        ? Appearance.applyAlpha(Appearance.colors.colLayer1, 0.65)
-        : "transparent"
-    readonly property color _pillBorder: appIsActive
-        ? Appearance.applyAlpha(Appearance.colors.colPrimary, 0.45)
-        : "transparent"
+    readonly property color _pillBg: appIsActive ? Appearance.applyAlpha(Appearance.colors.colLayer1, 0.65) : "transparent"
+    readonly property color _pillBorder: appIsActive ? Appearance.applyAlpha(Appearance.colors.colPrimary, 0.45) : "transparent"
 
     Rectangle {
         anchors.fill: parent
@@ -92,9 +88,7 @@ Item {
                 radius: Math.min(width, height) / 2
                 implicitWidth: isFocused ? root.countDotWidth : root.countDotHeight + 2
                 implicitHeight: isFocused ? root.countDotHeight : root.countDotHeight + 2
-                color: isFocused
-                    ? Appearance.colors.colPrimary
-                    : Appearance.applyAlpha(Appearance.colors.colOnLayer0, 0.5)
+                color: isFocused ? Appearance.colors.colPrimary : Appearance.applyAlpha(Appearance.colors.colOnLayer0, 0.5)
 
                 Behavior on implicitWidth {
                     enabled: Appearance.animationsEnabled

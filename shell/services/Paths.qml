@@ -20,10 +20,8 @@ Singleton {
     readonly property string systemScriptsDir: scriptsDir + "/system"
     readonly property string userMatugenDir: configHome + "/matugen"
     readonly property string homeDir: root.absoluteEnvironment("HOME")
-    readonly property string xdgConfigHome: root.absoluteEnvironment("XDG_CONFIG_HOME") || homeDir
-                                            + "/.config"
-    readonly property string xdgDataHome: root.absoluteEnvironment("XDG_DATA_HOME") || homeDir
-                                          + "/.local/share"
+    readonly property string xdgConfigHome: root.absoluteEnvironment("XDG_CONFIG_HOME") || homeDir + "/.config"
+    readonly property string xdgDataHome: root.absoluteEnvironment("XDG_DATA_HOME") || homeDir + "/.local/share"
     readonly property string xdgCacheHome: {
         const orig = root.absoluteEnvironment("NYXURI_ORIGINAL_CACHE_HOME");
         if (orig)
@@ -40,29 +38,16 @@ Singleton {
     readonly property string shellBackend: systemScriptsDir + "/nyxuri-shell-backend.py"
     readonly property string stableKey: root.absoluteEnvironment("NYXURI_KEY") || root.shellBackend
     readonly property string fallbackConfigHome: xdgConfigHome + "/nyxuri"
-    readonly property string configHome: root.absoluteEnvironment("NYXURI_SHELL_CONFIG_HOME")
-                                          || fallbackConfigHome
-    readonly property string dataHome: root.absoluteEnvironment("NYXURI_SHELL_DATA_HOME") || xdgDataHome
-                                        + "/nyxuri"
-    readonly property string stateHome: root.absoluteEnvironment("NYXURI_SHELL_STATE_HOME") || (
-                                            root.absoluteEnvironment("XDG_STATE_HOME") || homeDir
-                                            + "/.local/state") + "/nyxuri"
-    readonly property string cacheHome: root.absoluteEnvironment("NYXURI_SHELL_CACHE_HOME") || (
-                                            root.absoluteEnvironment("XDG_CACHE_HOME") || homeDir
-                                            + "/.cache") + "/nyxuri"
-    readonly property string runtimeHome: root.absoluteEnvironment("NYXURI_SHELL_RUNTIME_HOME")
-                                           || (
-                                               root.absoluteEnvironment("XDG_RUNTIME_DIR") || cacheHome
-                                               + "/runtime") + "/nyxuri"
+    readonly property string configHome: root.absoluteEnvironment("NYXURI_SHELL_CONFIG_HOME") || fallbackConfigHome
+    readonly property string dataHome: root.absoluteEnvironment("NYXURI_SHELL_DATA_HOME") || xdgDataHome + "/nyxuri"
+    readonly property string stateHome: root.absoluteEnvironment("NYXURI_SHELL_STATE_HOME") || (root.absoluteEnvironment("XDG_STATE_HOME") || homeDir + "/.local/state") + "/nyxuri"
+    readonly property string cacheHome: root.absoluteEnvironment("NYXURI_SHELL_CACHE_HOME") || (root.absoluteEnvironment("XDG_CACHE_HOME") || homeDir + "/.cache") + "/nyxuri"
+    readonly property string runtimeHome: root.absoluteEnvironment("NYXURI_SHELL_RUNTIME_HOME") || (root.absoluteEnvironment("XDG_RUNTIME_DIR") || cacheHome + "/runtime") + "/nyxuri"
     readonly property string requestedProfileName: Quickshell.env("NYXURI_SHELL_PROFILE") || "default"
-    readonly property string profileName: root.validProfileName(requestedProfileName)
-                                          ? requestedProfileName.trim() : "default"
-    readonly property string profileConfigHome: root.absoluteEnvironment("NYXURI_SHELL_PROFILE_CONFIG_HOME")
-                                                 || configHome + "/profiles/" + profileName
-    readonly property string profileHome: root.absoluteEnvironment("NYXURI_SHELL_PROFILE_HOME") || dataHome
-                                           + "/profiles/" + profileName
-    readonly property string generatedHome: root.absoluteEnvironment("NYXURI_SHELL_GENERATED_HOME")
-                                             || profileHome + "/generated"
+    readonly property string profileName: root.validProfileName(requestedProfileName) ? requestedProfileName.trim() : "default"
+    readonly property string profileConfigHome: root.absoluteEnvironment("NYXURI_SHELL_PROFILE_CONFIG_HOME") || configHome + "/profiles/" + profileName
+    readonly property string profileHome: root.absoluteEnvironment("NYXURI_SHELL_PROFILE_HOME") || dataHome + "/profiles/" + profileName
+    readonly property string generatedHome: root.absoluteEnvironment("NYXURI_SHELL_GENERATED_HOME") || profileHome + "/generated"
     readonly property string currentWallpaper: stateHome + "/wallpaper/current"
     readonly property string profileAvatar: homeDir + "/.face"
     readonly property string defaultAvatar: ""
@@ -74,9 +59,7 @@ Singleton {
 
     function validProfileName(value) {
         const name = String(value || "").trim();
-        return name !== "" && name !== "." && name !== ".." && name.indexOf("/") < 0 && name.indexOf("\\")
-                < 0;
-
+        return name !== "" && name !== "." && name !== ".." && name.indexOf("/") < 0 && name.indexOf("\\") < 0;
     }
 
     function fileUrl(path) {

@@ -22,9 +22,7 @@ Singleton {
     readonly property bool presentationActive: DragState.isPresentationActive(root.phase)
     readonly property bool frozen: DragState.isFrozen(root.phase)
     readonly property bool ending: root.phase === root.finishingPhase
-    readonly property bool visualHandoffPending: DragState.isVisualHandoffPending(root.phase,
-                                                                                  root.transferCommitted,
-                                                                                  root.transferPreparing)
+    readonly property bool visualHandoffPending: DragState.isVisualHandoffPending(root.phase, root.transferCommitted, root.transferPreparing)
     // Set before SystemCardService.setContainer() emits its state change.
     // This closes the small binding window in which a newly-created desktop
     // slot could otherwise become visible before the commit flag is written.
@@ -51,12 +49,12 @@ Singleton {
     readonly property real ghostX: root.presentationPointerX - root.presentationGrabOffsetX
     readonly property real ghostY: root.presentationPointerY - root.presentationGrabOffsetY
     readonly property var presentationGhostRect: ({
-                                                      x: root.ghostX,
-                                                      y: root.ghostY,
-                                                      width: root.ghostWidth,
-                                                      height: root.ghostHeight,
-                                                      valid: root.ghostWidth > 0 && root.ghostHeight > 0
-                                                  })
+            x: root.ghostX,
+            y: root.ghostY,
+            width: root.ghostWidth,
+            height: root.ghostHeight,
+            valid: root.ghostWidth > 0 && root.ghostHeight > 0
+        })
     property bool sourceWasBound: false
 
     signal canceled
@@ -115,8 +113,7 @@ Singleton {
 
     // Promote the existing gesture to the presentation host. This maps the
     // original grab point but never redefines it from the current pointer.
-    function promoteToPresentation(screenName, pointerX, pointerY, presentationGrabOffsetX,
-                                   presentationGrabOffsetY, width, height, hostWidth, hostHeight) {
+    function promoteToPresentation(screenName, pointerX, pointerY, presentationGrabOffsetX, presentationGrabOffsetY, width, height, hostWidth, hostHeight) {
         if (root.phase !== root.draggingSidebarPhase)
             return false;
         root.screenName = String(screenName || "");
@@ -187,8 +184,7 @@ Singleton {
     // emitted handoffReady.
     function prepareVisualHandoff(cardId) {
         const id = String(cardId || "");
-        if (!root.active || id !== root.tileId || root.transferCommitted || root.phase
-                !== root.frozenTransferPhase)
+        if (!root.active || id !== root.tileId || root.transferCommitted || root.phase !== root.frozenTransferPhase)
             return false;
         root.transferPreparing = true;
         return true;

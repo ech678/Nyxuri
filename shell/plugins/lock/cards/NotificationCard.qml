@@ -45,8 +45,7 @@ Rectangle {
 
         Text {
             Layout.fillWidth: true
-            text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr(
-                                                   "Notifications")
+            text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr("Notifications")
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
 
@@ -169,8 +168,7 @@ Rectangle {
 
                                 Text {
                                     Layout.alignment: Qt.AlignVCenter
-                                    text: delegateRoot.modelData ? root.formatTime(
-                                                                       delegateRoot.modelData.receivedAt) : ""
+                                    text: delegateRoot.modelData ? root.formatTime(delegateRoot.modelData.receivedAt) : ""
                                     renderType: Fonts.renderType
                                     font.hintingPreference: Fonts.hintingPreference
                                     color: Appearance.colors.colOnSurfaceVariant
@@ -193,8 +191,7 @@ Rectangle {
                             }
 
                             Text {
-                                text: delegateRoot.modelData ? root.sanitizedBody(
-                                                                   delegateRoot.modelData.body) : ""
+                                text: delegateRoot.modelData ? root.sanitizedBody(delegateRoot.modelData.body) : ""
                                 textFormat: Text.StyledText
                                 renderType: Fonts.renderType
                                 font.hintingPreference: Fonts.hintingPreference
@@ -270,8 +267,7 @@ Rectangle {
             visible: root.veryCompact
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
-            text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr(
-                                                   "No notifications")
+            text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr("No notifications")
 
             color: Appearance.colors.colOnSurfaceVariant
             font.family: Fonts.numeric

@@ -175,8 +175,7 @@ Singleton {
     }
     function openLocation(template) {
         const path = template && typeof template.inputPath === "string" ? template.inputPath : "";
-        if (!path.startsWith("/") || path.endsWith("/") || /[\u0000-\u001f\u007f]/.test(path) || path.endsWith(
-                    "/.") || path.endsWith("/..")) {
+        if (!path.startsWith("/") || path.endsWith("/") || /[\u0000-\u001f\u007f]/.test(path) || path.endsWith("/.") || path.endsWith("/..")) {
             console.warn("Cannot open template location: invalid absolute source path");
             return;
         }
@@ -191,8 +190,7 @@ Singleton {
     function enabledTemplateIds() {
         const ids = [];
         for (const template of root.templates) {
-            if (template.valid && PersonalizationConfig.isMatugenTemplateEnabled(template.id) && ids.indexOf(
-                        template.id) === -1)
+            if (template.valid && PersonalizationConfig.isMatugenTemplateEnabled(template.id) && ids.indexOf(template.id) === -1)
                 ids.push(template.id);
         }
         return ids;
@@ -204,8 +202,7 @@ Singleton {
         }
         root.activeMode = PersonalizationConfig.themeMode === "light" ? "light" : "dark";
         root.renderQueue = root.enabledTemplateIds();
-        LogService.info("template", "renderAll: " + root.renderQueue.length + " templates (mode="
-                        + root.activeMode + ")");
+        LogService.info("template", "renderAll: " + root.renderQueue.length + " templates (mode=" + root.activeMode + ")");
         root.renderNext();
     }
 
@@ -408,8 +405,7 @@ Singleton {
             root.hookProcess = null;
         }
         if (failed) {
-            LogService.error("template", message + " (while running: " + root.renderingHook.substring(0, 80)
-                             + ")");
+            LogService.error("template", message + " (while running: " + root.renderingHook.substring(0, 80) + ")");
             root.renderFailed(message);
         } else {
             root.renderDone();
@@ -429,8 +425,7 @@ Singleton {
                 if (this.finished)
                     return;
                 const errText = hookStderr.text.trim();
-                const msg = errText !== "" ? ("Hook failed (exit " + exitCode + "): " + errText)
-                                           : ("Hook failed with exit code " + exitCode);
+                const msg = errText !== "" ? ("Hook failed (exit " + exitCode + "): " + errText) : ("Hook failed with exit code " + exitCode);
                 root.finishHook(exitCode !== 0, msg);
             }
         }
@@ -515,8 +510,7 @@ Singleton {
                 if (exitCode !== 0)
                     throw new Error(listError.text.trim() || I18n.tr("Unable to read template"));
                 const result = JSON.parse(listOutput.text);
-                if (!result || typeof result !== "object" || result.schemaVersion !== 1 || !Array.isArray(
-                            result.templates))
+                if (!result || typeof result !== "object" || result.schemaVersion !== 1 || !Array.isArray(result.templates))
                     throw new Error(I18n.tr("Invalid template data"));
                 if (JSON.stringify(result.templates) !== JSON.stringify(root.templates))
                     root.templates = result.templates;

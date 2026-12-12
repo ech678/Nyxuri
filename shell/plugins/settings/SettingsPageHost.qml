@@ -15,8 +15,7 @@ Item {
     property bool holdPresentation: false
     property Component headerComponent: null
     readonly property var item: currentLayer ? currentLayer.page : null
-    readonly property bool ready: currentLayer !== null && currentLayer.pageSource === source && pendingLayer
-                                  === null
+    readonly property bool ready: currentLayer !== null && currentLayer.pageSource === source && pendingLayer === null
     property var currentLayer: null
     property var pendingLayer: null
 
@@ -30,10 +29,10 @@ Item {
         if (!source.toString().length || (currentLayer && currentLayer.pageSource === source))
             return;
         const next = pageComponent.createObject(root, {
-                                                    route: root.route,
-                                                    navigationDepth: root.navigationDepth,
-                                                    header: root.headerComponent
-                                                });
+            route: root.route,
+            navigationDepth: root.navigationDepth,
+            header: root.headerComponent
+        });
         if (!next)
             return;
         pendingLayer = next;
@@ -117,11 +116,9 @@ Item {
             Behavior on opacity {
                 enabled: root.presentationActive && pageLayer.animate
                 NumberAnimation {
-                    duration: pageLayer.active ? Appearance.animation.expressiveDefaultEffects.duration :
-                                                 Appearance.animation.expressiveFastEffects.duration
+                    duration: pageLayer.active ? Appearance.animation.expressiveDefaultEffects.duration : Appearance.animation.expressiveFastEffects.duration
                     easing.type: Easing.BezierSpline
-                    easing.bezierCurve: pageLayer.active ? Animations.curves.standardDecel :
-                                                           Animations.curves.standardAccel
+                    easing.bezierCurve: pageLayer.active ? Animations.curves.standardDecel : Animations.curves.standardAccel
                 }
             }
 

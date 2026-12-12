@@ -61,10 +61,7 @@ Rectangle {
         bottomLeftRadius: !button.increase ? root.radius : 0
         topRightRadius: button.increase ? root.radius : 0
         bottomRightRadius: button.increase ? root.radius : 0
-        color: !canChange ? "transparent" : pointer.pressed ? Appearance.colors.colLayer2Active :
-                                                              pointer.containsMouse
-                                                              ? Appearance.colors.colLayer2Hover :
-                                                                "transparent"
+        color: !canChange ? "transparent" : pointer.pressed ? Appearance.colors.colLayer2Active : pointer.containsMouse ? Appearance.colors.colLayer2Hover : "transparent"
         opacity: canChange ? 1 : 0.38
         Accessible.role: Accessible.Button
         Accessible.name: increase ? I18n.tr("Increase") : I18n.tr("Decrease")

@@ -64,13 +64,17 @@ Item {
             }
         }
 
-        Item { Layout.fillWidth: true }
+        Item {
+            Layout.fillWidth: true
+        }
 
         StyledText {
             Layout.alignment: Qt.AlignVCenter
             text: diTimersRoot.di.timerValueText()
             font.pixelSize: diTimersRoot.textSize * BarScale.fontFor(diTimersRoot.di.widgetBar)
-            font.features: { "tnum": 1 }
+            font.features: {
+                "tnum": 1
+            }
             color: Appearance.colors.colOnLayer0
         }
     }
@@ -105,7 +109,9 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             text: diTimersRoot.di.timerValueText()
             font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(diTimersRoot.di.widgetBar)
-            font.features: { "tnum": 1 }
+            font.features: {
+                "tnum": 1
+            }
             color: Appearance.colors.colOnLayer0
         }
 
@@ -129,6 +135,8 @@ Item {
             }
         }
 
-        Item { Layout.fillHeight: true }
+        Item {
+            Layout.fillHeight: true
+        }
     }
 }

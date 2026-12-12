@@ -29,7 +29,7 @@ Singleton {
     // (冷启动未启用域零实例化, shell AGENTS).
     property bool primed: false
 
-    signal unitsChanged()
+    signal unitsChanged
 
     property var _units: ({})
 

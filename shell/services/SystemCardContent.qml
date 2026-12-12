@@ -20,22 +20,14 @@ Item {
     // surface introduced by the sidebar background work.
     property bool useShellManagedSurface: false
     readonly property var catalogEntry: CardCatalog.definitionFor(root.tileId)
-    readonly property bool preserveDefaultSurface: root.catalogEntry !== null
-                                                   && root.catalogEntry.preserveDefaultSurface === true
+    readonly property bool preserveDefaultSurface: root.catalogEntry !== null && root.catalogEntry.preserveDefaultSurface === true
     readonly property bool shellManagedSurface: root.useShellManagedSurface && !root.preserveDefaultSurface
-    readonly property int chartUpdateInterval: Math.max(250, Number(SystemMonitorService.sourceIntervalMs)
-                                                        || SystemMonitorService.intervalMs)
+    readonly property int chartUpdateInterval: Math.max(250, Number(SystemMonitorService.sourceIntervalMs) || SystemMonitorService.intervalMs)
     readonly property var primaryGpu: SystemMonitorService.selectedGpu
-    readonly property var cpuTemperature: Format.isNumber(SystemMonitorService.cpu.packageTemperatureCelsius)
-                                          ? SystemMonitorService.cpu.packageTemperatureCelsius :
-                                            SystemMonitorService.cpu.temperatureCelsius
+    readonly property var cpuTemperature: Format.isNumber(SystemMonitorService.cpu.packageTemperatureCelsius) ? SystemMonitorService.cpu.packageTemperatureCelsius : SystemMonitorService.cpu.temperatureCelsius
     readonly property var ioDisk: root.diskForDevice(UiPreferences.systemMonitorDiskDevice, true)
-    readonly property var capacityDisk: UiPreferences.storageCapacityDiskDevice === "follow-io" ? root.ioDisk :
-                                                                                                  root.diskForDevice(
-                                                                                                      UiPreferences.storageCapacityDiskDevice,
-                                                                                                      false)
-    readonly property bool usesRectangularShadow: ["cpu", "gpu", "network", "storage", "calendar"].indexOf(
-        root.tileId) >= 0
+    readonly property var capacityDisk: UiPreferences.storageCapacityDiskDevice === "follow-io" ? root.ioDisk : root.diskForDevice(UiPreferences.storageCapacityDiskDevice, false)
+    readonly property bool usesRectangularShadow: ["cpu", "gpu", "network", "storage", "calendar"].indexOf(root.tileId) >= 0
     readonly property int shadowShape: {
         switch (root.tileId) {
         case "memoryUsed":
@@ -53,22 +45,18 @@ Item {
         case "battery":
         case "gpu":
         case "storageCapacity":
-            return root.surfaceColor(Appearance.m3colors.m3secondaryContainer,
-                                     Appearance.colors.colSecondaryContainer);
+            return root.surfaceColor(Appearance.m3colors.m3secondaryContainer, Appearance.colors.colSecondaryContainer);
         case "cpu":
         case "memoryUsed":
-            return root.surfaceColor(Appearance.m3colors.m3primaryContainer,
-                                     Appearance.colors.colPrimaryContainer);
+            return root.surfaceColor(Appearance.m3colors.m3primaryContainer, Appearance.colors.colPrimaryContainer);
         case "wifi":
-            return root.surfaceColor(Appearance.m3colors.m3tertiaryContainer,
-                                     Appearance.colors.colTertiaryContainer);
+            return root.surfaceColor(Appearance.m3colors.m3tertiaryContainer, Appearance.colors.colTertiaryContainer);
         case "network":
             return root.surfaceColor(Appearance.m3colors.m3primary, Appearance.colors.colPrimary);
         case "storage":
             return root.surfaceColor(Appearance.m3colors.m3tertiary, Appearance.colors.colTertiary);
         case "calendar":
-            return root.surfaceColor(Appearance.m3colors.m3surfaceContainerHigh,
-                                     Appearance.colors.colSurfaceContainerHigh);
+            return root.surfaceColor(Appearance.m3colors.m3surfaceContainerHigh, Appearance.colors.colSurfaceContainerHigh);
         default:
             return Appearance.m3colors.m3surface;
         }
@@ -85,8 +73,7 @@ Item {
             if (String(disk.device || "") === wanted)
                 return disk;
         }
-        return fallbackToFirst && SystemMonitorService.disks.length > 0 ? SystemMonitorService.disks[0] : (
-                                                                              {});
+        return fallbackToFirst && SystemMonitorService.disks.length > 0 ? SystemMonitorService.disks[0] : ({});
     }
 
     function surfaceColor(sidebarBaseColor, defaultColor) {
@@ -213,8 +200,7 @@ Item {
         id: batteryComponent
 
         SystemBatteryTank {
-            containerColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer,
-                                              Appearance.colors.colSecondaryContainer)
+            containerColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer, Appearance.colors.colSecondaryContainer)
             // The battery fill is data visualization, not the card surface;
             // keep it visible while the surrounding tank is transparent.
             levelColor: root.surfaceColor(Appearance.m3colors.m3secondary, Appearance.colors.colSecondary)
@@ -237,8 +223,7 @@ Item {
             updateInterval: root.chartUpdateInterval
             decorationSize: 50
             valueSize: NexusStyle.font.headlineMedium
-            containerColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer,
-                                              Appearance.colors.colPrimaryContainer)
+            containerColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer, Appearance.colors.colPrimaryContainer)
             foregroundColor: Appearance.colors.colOnPrimaryContainer
             accentColor: Appearance.colors.colPrimary
             accentForegroundColor: Appearance.colors.colOnPrimary
@@ -252,21 +237,17 @@ Item {
             label: I18n.tr("GPU")
             iconName: "developer_board"
             detailText: root.primaryGpu.name || I18n.tr("Graphics device")
-            valueText: SystemMonitorService.selectedGpuId !== "" ? Format.percent(
-                                                                       root.primaryGpu.utilizationPercent, 0) :
-                                                                   "—"
+            valueText: SystemMonitorService.selectedGpuId !== "" ? Format.percent(root.primaryGpu.utilizationPercent, 0) : "—"
             supportingText: root.gpuSupporting()
             temperatureText: root.temperatureBadge(root.primaryGpu.temperatureCelsius)
-            usage: SystemMonitorService.selectedGpuId !== "" ? root.normalizedPercent(
-                                                                   root.primaryGpu.utilizationPercent) : -1
+            usage: SystemMonitorService.selectedGpuId !== "" ? root.normalizedPercent(root.primaryGpu.utilizationPercent) : -1
             trendValues: SystemMonitorService.gpuHistory
             chartActive: root.active
             updateInterval: root.chartUpdateInterval
             shapeOverride: MaterialShape.Gem
             decorationSize: 50
             valueSize: NexusStyle.font.headlineMedium
-            containerColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer,
-                                              Appearance.colors.colSecondaryContainer)
+            containerColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer, Appearance.colors.colSecondaryContainer)
             foregroundColor: Appearance.colors.colOnSecondaryContainer
             accentColor: Appearance.colors.colSecondary
             accentForegroundColor: Appearance.colors.colOnSecondary
@@ -279,17 +260,12 @@ Item {
         SystemLiquidMetricCard {
             iconName: "memory_alt"
             valueText: Format.percent(SystemMonitorService.memory.usagePercent, 0)
-            supportingText: Format.bytes(SystemMonitorService.memory.usedBytes) + " / " + Format.bytes(
-                                SystemMonitorService.memory.totalBytes)
+            supportingText: Format.bytes(SystemMonitorService.memory.usedBytes) + " / " + Format.bytes(SystemMonitorService.memory.totalBytes)
             level: root.normalizedPercent(SystemMonitorService.memory.usagePercent)
             valueAvailable: Format.isNumber(SystemMonitorService.memory.usagePercent)
-            accessibilityName: I18n.tr("Memory used ") + Format.percent(
-                                   SystemMonitorService.memory.usagePercent, 0) + "，" + Format.bytes(
-                                   SystemMonitorService.memory.usedBytes) + " / " + Format.bytes(
-                                   SystemMonitorService.memory.totalBytes)
+            accessibilityName: I18n.tr("Memory used ") + Format.percent(SystemMonitorService.memory.usagePercent, 0) + "，" + Format.bytes(SystemMonitorService.memory.usedBytes) + " / " + Format.bytes(SystemMonitorService.memory.totalBytes)
             shapeId: MaterialShape.Slanted
-            shapeColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer,
-                                          Appearance.colors.colPrimaryContainer)
+            shapeColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer, Appearance.colors.colPrimaryContainer)
             liquidColor: Appearance.applyAlpha(Appearance.colors.colTertiary, 0.66)
             contentColor: Appearance.colors.colOnPrimaryContainer
         }
@@ -304,13 +280,9 @@ Item {
             supportingText: I18n.tr("Wi-Fi signal strength")
             level: root.normalizedPercent(NetworkService.signalStrength)
             valueAvailable: NetworkService.wifiConnected
-            accessibilityName: NetworkService.wifiConnected ? I18n.tr("Wi-Fi signal strength ")
-                                                              + Format.percent(NetworkService.signalStrength,
-                                                                               0) : I18n.tr(
-                                                                  "Wi-Fi is not connected")
+            accessibilityName: NetworkService.wifiConnected ? I18n.tr("Wi-Fi signal strength ") + Format.percent(NetworkService.signalStrength, 0) : I18n.tr("Wi-Fi is not connected")
             shapeId: MaterialShape.Pentagon
-            shapeColor: root.surfaceColor(Appearance.m3colors.m3tertiaryContainer,
-                                          Appearance.colors.colTertiaryContainer)
+            shapeColor: root.surfaceColor(Appearance.m3colors.m3tertiaryContainer, Appearance.colors.colTertiaryContainer)
             liquidColor: Appearance.applyAlpha(Appearance.colors.colTertiary, 0.64)
             contentColor: Appearance.colors.colOnTertiaryContainer
         }
@@ -329,8 +301,7 @@ Item {
             chartActive: root.active
             updateInterval: root.chartUpdateInterval
             surfaceColor: root.surfaceColor(Appearance.m3colors.m3primary, Appearance.colors.colPrimary)
-            panelColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer,
-                                          Appearance.colors.colPrimaryContainer)
+            panelColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer, Appearance.colors.colPrimaryContainer)
             onInterfaceSelected: networkInterface => {
                 return UiPreferences.setSystemMonitorNetworkInterface(networkInterface);
             }
@@ -348,8 +319,7 @@ Item {
             chartActive: root.active
             updateInterval: root.chartUpdateInterval
             surfaceColor: root.surfaceColor(Appearance.m3colors.m3tertiary, Appearance.colors.colTertiary)
-            panelColor: root.surfaceColor(Appearance.m3colors.m3tertiaryContainer,
-                                          Appearance.colors.colTertiaryContainer)
+            panelColor: root.surfaceColor(Appearance.m3colors.m3tertiaryContainer, Appearance.colors.colTertiaryContainer)
             onDiskSelected: device => {
                 return UiPreferences.setSystemMonitorDiskDevice(device);
             }
@@ -361,24 +331,16 @@ Item {
 
         SystemLiquidMetricCard {
             readonly property bool diskAvailable: String(root.capacityDisk.device || "") !== ""
-            readonly property bool capacityAvailable: diskAvailable && Format.isNumber(
-                                                          root.capacityDisk.usagePercent)
+            readonly property bool capacityAvailable: diskAvailable && Format.isNumber(root.capacityDisk.usagePercent)
 
             iconName: "data_usage"
             valueText: capacityAvailable ? Format.percent(root.capacityDisk.usagePercent, 0) : "—"
-            supportingText: diskAvailable ? Format.bytes(root.capacityDisk.usedBytes) + " / " + Format.bytes(
-                                                root.capacityDisk.totalBytes) : I18n.tr("No disk detected")
+            supportingText: diskAvailable ? Format.bytes(root.capacityDisk.usedBytes) + " / " + Format.bytes(root.capacityDisk.totalBytes) : I18n.tr("No disk detected")
             level: root.normalizedPercent(root.capacityDisk.usagePercent)
             valueAvailable: capacityAvailable
-            accessibilityName: diskAvailable ? I18n.tr("Disk %1, %2 of %3 used, %4 occupied").arg(String(
-                                                                                                      root.capacityDisk.device)).arg(
-                                                   Format.bytes(root.capacityDisk.usedBytes)).arg(Format.bytes(
-                                                                                                      root.capacityDisk.totalBytes)).arg(
-                                                   Format.percent(root.capacityDisk.usagePercent, 0)) :
-                                               I18n.tr("No disk detected")
+            accessibilityName: diskAvailable ? I18n.tr("Disk %1, %2 of %3 used, %4 occupied").arg(String(root.capacityDisk.device)).arg(Format.bytes(root.capacityDisk.usedBytes)).arg(Format.bytes(root.capacityDisk.totalBytes)).arg(Format.percent(root.capacityDisk.usagePercent, 0)) : I18n.tr("No disk detected")
             shapeId: MaterialShape.Cookie9Sided
-            shapeColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer,
-                                          Appearance.colors.colSecondaryContainer)
+            shapeColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer, Appearance.colors.colSecondaryContainer)
             liquidColor: Appearance.applyAlpha(Appearance.colors.colPrimary, 0.66)
             contentColor: Appearance.colors.colOnSecondaryContainer
         }
@@ -389,8 +351,7 @@ Item {
 
         SystemCalendarCard {
             active: root.active
-            surfaceColor: root.surfaceColor(Appearance.m3colors.m3surfaceContainerHigh,
-                                            Appearance.colors.colSurfaceContainerHigh)
+            surfaceColor: root.surfaceColor(Appearance.m3colors.m3surfaceContainerHigh, Appearance.colors.colSurfaceContainerHigh)
         }
     }
 

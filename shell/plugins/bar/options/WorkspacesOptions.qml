@@ -19,42 +19,105 @@ ColumnLayout {
     readonly property bool isPillsStyle: root.resolvedStyle === "pills"
 
     readonly property var styles: [
-        { value: "end4", label: I18n.tr("Connected (end4)") },
-        { value: "pills", label: I18n.tr("Pills (Noctalia)") },
-        { value: "gnome", label: I18n.tr("GNOME") },
-        { value: "dots", label: I18n.tr("Dots") },
-        { value: "ticks", label: I18n.tr("Ticks") }
+        {
+            value: "end4",
+            label: I18n.tr("Connected (end4)")
+        },
+        {
+            value: "pills",
+            label: I18n.tr("Pills (Noctalia)")
+        },
+        {
+            value: "gnome",
+            label: I18n.tr("GNOME")
+        },
+        {
+            value: "dots",
+            label: I18n.tr("Dots")
+        },
+        {
+            value: "ticks",
+            label: I18n.tr("Ticks")
+        }
     ]
 
     readonly property var labelModes: [
-        { value: "index", label: I18n.tr("Number") },
-        { value: "name", label: I18n.tr("Workspace name") },
-        { value: "index+name", label: I18n.tr("Number + name") },
-        { value: "none", label: I18n.tr("None") }
+        {
+            value: "index",
+            label: I18n.tr("Number")
+        },
+        {
+            value: "name",
+            label: I18n.tr("Workspace name")
+        },
+        {
+            value: "index+name",
+            label: I18n.tr("Number + name")
+        },
+        {
+            value: "none",
+            label: I18n.tr("None")
+        }
     ]
 
     readonly property var indicatorStyles: [
-        { value: "dot", label: I18n.tr("Dot") },
-        { value: "icon", label: I18n.tr("Star") }
+        {
+            value: "dot",
+            label: I18n.tr("Dot")
+        },
+        {
+            value: "icon",
+            label: I18n.tr("Star")
+        }
     ]
 
     readonly property var numberStyles: [
-        { value: "normal", label: I18n.tr("Digits") },
-        { value: "han", label: I18n.tr("Chinese numerals") },
-        { value: "roman", label: I18n.tr("Roman numerals") }
+        {
+            value: "normal",
+            label: I18n.tr("Digits")
+        },
+        {
+            value: "han",
+            label: I18n.tr("Chinese numerals")
+        },
+        {
+            value: "roman",
+            label: I18n.tr("Roman numerals")
+        }
     ]
 
     readonly property var colorModes: [
-        { value: "theme", label: I18n.tr("Theme") },
-        { value: "secondary", label: I18n.tr("Secondary (Noctalia)") },
-        { value: "secondaryContainer", label: I18n.tr("Secondary container") },
-        { value: "none", label: I18n.tr("None") },
-        { value: "custom", label: I18n.tr("Custom") }
+        {
+            value: "theme",
+            label: I18n.tr("Theme")
+        },
+        {
+            value: "secondary",
+            label: I18n.tr("Secondary (Noctalia)")
+        },
+        {
+            value: "secondaryContainer",
+            label: I18n.tr("Secondary container")
+        },
+        {
+            value: "none",
+            label: I18n.tr("None")
+        },
+        {
+            value: "custom",
+            label: I18n.tr("Custom")
+        }
     ]
 
     readonly property var activeColorModes: [
-        { value: "theme", label: I18n.tr("Theme") },
-        { value: "custom", label: I18n.tr("Custom") }
+        {
+            value: "theme",
+            label: I18n.tr("Theme")
+        },
+        {
+            value: "custom",
+            label: I18n.tr("Custom")
+        }
     ]
 
     spacing: NexusStyle.padding.large

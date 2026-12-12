@@ -25,8 +25,7 @@ Item {
         renderType: Fonts.renderType
         font.hintingPreference: Fonts.hintingPreference
         text: root.month ? String(root.monthNumber).padStart(2, "0") : root.day
-        color: root.month ? Appearance.colors.colOnSecondaryContainer :
-                            Appearance.colors.colOnTertiaryContainer
+        color: root.month ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnTertiaryContainer
         font.family: Fonts.expressive
         font.pixelSize: NexusStyle.font.headlineMedium
         font.weight: Font.Black

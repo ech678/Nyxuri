@@ -24,22 +24,12 @@ Item {
     readonly property var paletteState: WallpaperSource.decode(sourcePath)
     readonly property bool sourceIsImage: WallpaperSource.isImage(sourcePath)
     readonly property bool sourceIsColor: root.isColorSource(root.sourcePath)
-    readonly property bool ready: root.sourcePath === "" || !root.sourceIsImage || (image.status
-                                                                                    === Image.Ready
-                                                                                    && root.lastReadySourcePath
-                                                                                    === root.sourcePath)
+    readonly property bool ready: root.sourcePath === "" || !root.sourceIsImage || (image.status === Image.Ready && root.lastReadySourcePath === root.sourcePath)
     readonly property int imageStatus: image.status
     readonly property real imagePixelWidth: Math.max(1, root.lastReadyImageWidth)
     readonly property real imagePixelHeight: Math.max(1, root.lastReadyImageHeight)
-    readonly property var panoramaGeometry: WallpaperMath.panoramaGeometry(width, height, lastReadyImageWidth,
-                                                                           lastReadyImageHeight,
-                                                                           panoramaEnabled && sourceIsImage)
-    readonly property real wallpaperX: root.sharedTransform && root.sharedTransform.panoramaSelected
-                                       && panoramaGeometry.active ? root.sharedTransform.animatedOffsetX :
-                                                                    panoramaGeometry.active
-                                                                    ? WallpaperMath.wallpaperPosition(
-                                                                          panoramaGeometry.overflowX,
-                                                                          horizontalProgress) : 0
+    readonly property var panoramaGeometry: WallpaperMath.panoramaGeometry(width, height, lastReadyImageWidth, lastReadyImageHeight, panoramaEnabled && sourceIsImage)
+    readonly property real wallpaperX: root.sharedTransform && root.sharedTransform.panoramaSelected && panoramaGeometry.active ? root.sharedTransform.animatedOffsetX : panoramaGeometry.active ? WallpaperMath.wallpaperPosition(panoramaGeometry.overflowX, horizontalProgress) : 0
 
     signal loadFailed(string source)
 
@@ -100,8 +90,7 @@ Item {
             cache: true
             retainWhileLoading: true
             smooth: true
-            sourceSize: root.panoramaEnabled ? Qt.size(0, root.textureHeight) : Qt.size(root.textureWidth,
-                                                                                        root.textureHeight)
+            sourceSize: root.panoramaEnabled ? Qt.size(0, root.textureHeight) : Qt.size(root.textureWidth, root.textureHeight)
 
             onStatusChanged: {
                 if (status === Image.Ready) {

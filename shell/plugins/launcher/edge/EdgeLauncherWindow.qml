@@ -47,9 +47,7 @@ PanelWindow {
     readonly property var resultsPanel: null
     readonly property bool showing: root.windowPhase !== "hidden" && root.visible
     readonly property int skirtRadius: NexusStyle.rounding.extraLarge
-    readonly property real effectiveOpacity: PersonalizationConfig.spotlightOpacity >= 0
-        ? PersonalizationConfig.spotlightOpacity
-        : PersonalizationConfig.shellBackgroundOpacity
+    readonly property real effectiveOpacity: PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity
     readonly property color drawerFillColor: Appearance.applyAlpha(Appearance.m3colors.m3surface, effectiveOpacity)
 
     readonly property string effectiveMode: {
@@ -116,7 +114,10 @@ PanelWindow {
         id: commandProvider
         active: root.showing && root.windowPhase !== "closing" && root.effectiveMode === "commands"
         query: active ? root.providerQuery : ""
-        sessionState: ({ mode: root.mode, tool: "" })
+        sessionState: ({
+                mode: root.mode,
+                tool: ""
+            })
     }
 
     onActiveResultsChanged: {
@@ -258,15 +259,9 @@ PanelWindow {
         id: drawerAnim
         target: root
         property: "offsetScale"
-        duration: root._animTarget === 0
-            ? Appearance.animation.expressiveDefaultSpatial.duration
-            : Animations.durations.small
-        easing.type: root._animTarget === 0
-            ? Appearance.animation.expressiveDefaultSpatial.type
-            : Appearance.animation.emphasizedAccel.type
-        easing.bezierCurve: root._animTarget === 0
-            ? Appearance.animation.expressiveDefaultSpatial.bezierCurve
-            : Appearance.animation.emphasizedAccel.bezierCurve
+        duration: root._animTarget === 0 ? Appearance.animation.expressiveDefaultSpatial.duration : Animations.durations.small
+        easing.type: root._animTarget === 0 ? Appearance.animation.expressiveDefaultSpatial.type : Appearance.animation.emphasizedAccel.type
+        easing.bezierCurve: root._animTarget === 0 ? Appearance.animation.expressiveDefaultSpatial.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
         onFinished: {
             if (root._animTarget === 0) {
                 root.offsetScale = 0;

@@ -48,8 +48,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        if (event.modifiers === Qt.NoModifier && (event.key === Qt.Key_PageDown || event.key
-                                                  === Qt.Key_PageUp)) {
+        if (event.modifiers === Qt.NoModifier && (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp)) {
             if (event.key === Qt.Key_PageDown)
                 tabBar.incrementCurrentIndex();
             else
@@ -118,8 +117,8 @@ Item {
                 emptyPlaceholderIcon: "check_circle"
                 emptyPlaceholderText: I18n.tr("Nothing here yet")
                 taskList: TodoService.list.map((item, index) => Object.assign({}, item, {
-                                                                                  "originalIndex": index
-                                                                              })).filter(item => !item.done)
+                        "originalIndex": index
+                    })).filter(item => !item.done)
             }
 
             TaskList {
@@ -127,8 +126,8 @@ Item {
                 emptyPlaceholderIcon: "checklist"
                 emptyPlaceholderText: I18n.tr("Completed tasks will appear here")
                 taskList: TodoService.list.map((item, index) => Object.assign({}, item, {
-                                                                                  "originalIndex": index
-                                                                              })).filter(item => item.done)
+                        "originalIndex": index
+                    })).filter(item => item.done)
             }
         }
     }

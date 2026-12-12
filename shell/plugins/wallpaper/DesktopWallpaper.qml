@@ -71,18 +71,10 @@ Variants {
             WallpaperTransitionSurface {
                 id: renderer
 
-                x: previewSource !== "" ? 0 : root.scene && !root.scene.panoramaSelected
-                                          ? root.scene.animatedOffsetX : 0
+                x: previewSource !== "" ? 0 : root.scene && !root.scene.panoramaSelected ? root.scene.animatedOffsetX : 0
                 y: previewSource !== "" ? 0 : root.scene ? root.scene.animatedOffsetY : 0
-                width: previewSource !== "" ? root.width : root.scene && root.scene.panoramaSelected
-                                              ? Math.max(1, root.width) : root.scene ? Math.max(1,
-                                                                                                root.scene.canvasWidth) :
-                                                                                       Math.max(1, root.width)
-                height: previewSource !== "" ? root.height : root.scene && root.scene.panoramaSelected
-                                               ? Math.max(1, root.height) : root.scene ? Math.max(1,
-                                                                                                  root.scene.canvasHeight) :
-                                                                                         Math.max(1,
-                                                                                                  root.height)
+                width: previewSource !== "" ? root.width : root.scene && root.scene.panoramaSelected ? Math.max(1, root.width) : root.scene ? Math.max(1, root.scene.canvasWidth) : Math.max(1, root.width)
+                height: previewSource !== "" ? root.height : root.scene && root.scene.panoramaSelected ? Math.max(1, root.height) : root.scene ? Math.max(1, root.scene.canvasHeight) : Math.max(1, root.height)
                 previewSource: WallpaperPaletteSession.previewForScreen("desktop", root.screenKey)
                 sourcePath: root.scene ? root.scene.sourcePath : ""
                 imageFillMode: root.scene ? root.scene.fillMode : Image.PreserveAspectCrop

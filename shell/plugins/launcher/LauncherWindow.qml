@@ -64,11 +64,7 @@ PanelWindow {
 
     onWebProgressChanged: spotlightBlur.publish()
 
-    readonly property var activeResults: mode === "commands" ? commandProvider.results
-        : ["search", "settings", "actions"].includes(mode) ? searchProvider.results
-        : mode === "apps" ? appProvider.results
-        : mode === "wallpapers" ? wallpaperProvider.results
-        : mode === "files" ? fileProvider.results : []
+    readonly property var activeResults: mode === "commands" ? commandProvider.results : ["search", "settings", "actions"].includes(mode) ? searchProvider.results : mode === "apps" ? appProvider.results : mode === "wallpapers" ? wallpaperProvider.results : mode === "files" ? fileProvider.results : []
     readonly property bool spotlightModalActive: (resultsPanel ? resultsPanel.modalActive : false)
     readonly property bool wallpaperMode: mode === "wallpapers"
     readonly property bool appGridMode: mode === "apps" && session.appsLayout === "grid"
@@ -137,8 +133,7 @@ PanelWindow {
                 ThemeService.setThemeMode(id === "theme.dark" ? "dark" : "light");
             else {
                 const activation = {
-                    provider: id === "clipboard.open" ? "clipboard-open"
-                        : id === "location.open" ? "map" : "settings-open"
+                    provider: id === "clipboard.open" ? "clipboard-open" : id === "location.open" ? "map" : "settings-open"
                 };
                 if (root.windowPhase === "hidden")
                     root.executeSearchActivation(activation);
@@ -219,8 +214,7 @@ PanelWindow {
 
     function normalizedMode(value) {
         const requested = String(value || "").toLowerCase();
-        return requested === "search" || requested === "apps" || requested === "wallpapers"
-                || requested === "files" || requested === "commands" ? requested : "";
+        return requested === "search" || requested === "apps" || requested === "wallpapers" || requested === "files" || requested === "commands" ? requested : "";
     }
 
     function modeIndex(value) {

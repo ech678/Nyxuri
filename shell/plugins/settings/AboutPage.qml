@@ -62,7 +62,7 @@ NexusPageBase {
 
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
-                    text: SystemIdentityService.quickshellVersion ? `Quickshell 
+                    text: SystemIdentityService.quickshellVersion ? `Quickshell
 ${SystemIdentityService.quickshellVersion}` : "…"
                     color: Appearance.m3colors.m3onSurfaceVariant
                     font.pixelSize: NexusStyle.font.bodyMedium

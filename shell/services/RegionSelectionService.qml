@@ -35,15 +35,13 @@ Singleton {
         const localY = Math.round(y);
         const selectedWidth = Math.round(width);
         const selectedHeight = Math.round(height);
-        if (selectedWidth < root.minimumSelectionSize
-                || selectedHeight < root.minimumSelectionSize)
+        if (selectedWidth < root.minimumSelectionSize || selectedHeight < root.minimumSelectionSize)
             return false;
 
         const globalX = Math.round(targetScreen.x + localX);
         const globalY = Math.round(targetScreen.y + localY);
         root.pendingAction = root.currentAction;
-        root.pendingGeometry = selectedWidth + "x" + selectedHeight
-            + "+" + globalX + "+" + globalY;
+        root.pendingGeometry = selectedWidth + "x" + selectedHeight + "+" + globalX + "+" + globalY;
         root.pendingOptions = root.currentOptions;
         root.active = false;
         commitDelay.restart();

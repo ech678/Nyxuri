@@ -8,7 +8,12 @@ import qs.commons
 Item {
     id: root
 
-    enum CornerEnum { TopLeft, TopRight, BottomLeft, BottomRight }
+    enum CornerEnum {
+        TopLeft,
+        TopRight,
+        BottomLeft,
+        BottomRight
+    }
     property var corner: EdgeSkirtCorner.CornerEnum.TopLeft
     property int implicitSize: NexusStyle.rounding.extraLarge
     property color color: Appearance.m3colors.m3surface
@@ -35,16 +40,20 @@ Item {
             pathHints: ShapePath.PathSolid & ShapePath.PathNonIntersecting
 
             startX: switch (root.corner) {
-                case EdgeSkirtCorner.CornerEnum.TopLeft:
-                case EdgeSkirtCorner.CornerEnum.BottomLeft: return 0;
-                case EdgeSkirtCorner.CornerEnum.TopRight:
-                case EdgeSkirtCorner.CornerEnum.BottomRight: return root.implicitSize;
+            case EdgeSkirtCorner.CornerEnum.TopLeft:
+            case EdgeSkirtCorner.CornerEnum.BottomLeft:
+                return 0;
+            case EdgeSkirtCorner.CornerEnum.TopRight:
+            case EdgeSkirtCorner.CornerEnum.BottomRight:
+                return root.implicitSize;
             }
             startY: switch (root.corner) {
-                case EdgeSkirtCorner.CornerEnum.TopLeft:
-                case EdgeSkirtCorner.CornerEnum.TopRight: return 0;
-                case EdgeSkirtCorner.CornerEnum.BottomLeft:
-                case EdgeSkirtCorner.CornerEnum.BottomRight: return root.implicitSize;
+            case EdgeSkirtCorner.CornerEnum.TopLeft:
+            case EdgeSkirtCorner.CornerEnum.TopRight:
+                return 0;
+            case EdgeSkirtCorner.CornerEnum.BottomLeft:
+            case EdgeSkirtCorner.CornerEnum.BottomRight:
+                return root.implicitSize;
             }
             PathAngleArc {
                 moveToStart: false
@@ -53,10 +62,14 @@ Item {
                 radiusX: root.implicitSize
                 radiusY: root.implicitSize
                 startAngle: switch (root.corner) {
-                    case EdgeSkirtCorner.CornerEnum.TopLeft: return 180;
-                    case EdgeSkirtCorner.CornerEnum.TopRight: return -90;
-                    case EdgeSkirtCorner.CornerEnum.BottomLeft: return 90;
-                    case EdgeSkirtCorner.CornerEnum.BottomRight: return 0;
+                case EdgeSkirtCorner.CornerEnum.TopLeft:
+                    return 180;
+                case EdgeSkirtCorner.CornerEnum.TopRight:
+                    return -90;
+                case EdgeSkirtCorner.CornerEnum.BottomLeft:
+                    return 90;
+                case EdgeSkirtCorner.CornerEnum.BottomRight:
+                    return 0;
                 }
                 sweepAngle: 90
             }

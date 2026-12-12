@@ -42,8 +42,7 @@ Item {
 
         StateLayer {
             anchors.fill: parent
-            layerRadius: (savedRow.first || savedRow.last) ? NexusStyle.rounding.extraLarge :
-                                                             NexusStyle.rounding.extraSmall
+            layerRadius: (savedRow.first || savedRow.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
             color: Appearance.m3colors.m3onSurface
             hovered: rowPress.containsMouse
             pressed: rowPress.pressed

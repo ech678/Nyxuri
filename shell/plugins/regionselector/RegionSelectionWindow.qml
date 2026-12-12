@@ -52,8 +52,7 @@ PanelWindow {
     }
 
     function finishSelection() {
-        if (!RegionSelectionService.accept(root.targetScreen, root.selectionX, root.selectionY,
-                                           root.selectionWidth, root.selectionHeight)) {
+        if (!RegionSelectionService.accept(root.targetScreen, root.selectionX, root.selectionY, root.selectionWidth, root.selectionHeight)) {
             root.resetSelection();
         }
     }
@@ -157,9 +156,7 @@ PanelWindow {
     Rectangle {
         id: dimensionLabel
         readonly property real preferredX: root.selectionX + root.selectionWidth - width
-        readonly property real preferredY: root.selectionY > height + 20 ? root.selectionY - height - 8 :
-                                                                           root.selectionY
-                                                                           + root.selectionHeight + 8
+        readonly property real preferredY: root.selectionY > height + 20 ? root.selectionY - height - 8 : root.selectionY + root.selectionHeight + 8
 
         x: Math.max(12, Math.min(preferredX, root.width - width - 12))
         y: Math.max(12, Math.min(preferredY, root.height - height - 12))

@@ -60,8 +60,7 @@ ColumnLayout {
         if (root.coordinateError !== "")
             return;
 
-        WeatherService.setManualLocation(root.candidateLatitude, root.candidateLongitude, root.coordinateText(
-                                             root.candidateLatitude, root.candidateLongitude));
+        WeatherService.setManualLocation(root.candidateLatitude, root.candidateLongitude, root.coordinateText(root.candidateLatitude, root.candidateLongitude));
     }
 
     function useAutomaticLocation() {

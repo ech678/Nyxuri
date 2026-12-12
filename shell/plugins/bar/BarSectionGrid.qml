@@ -34,7 +34,11 @@ Item {
             }
             const pt = box.mapFromItem(overlay, overlayX, overlayY);
             if (pt.x >= 0 && pt.x <= box.width && pt.y >= 0 && pt.y <= box.height)
-                return { zone: box.zoneName, index: box.zoneEntries.length, groupUid: "" };
+                return {
+                    zone: box.zoneName,
+                    index: box.zoneEntries.length,
+                    groupUid: ""
+                };
         }
         return null;
     }
@@ -87,7 +91,11 @@ Item {
                             continue;
                         const pt = item.mapFromItem(overlay, overlayX, overlayY);
                         if (pt.x >= 0 && pt.x <= item.width && pt.y >= 0 && pt.y <= item.height)
-                            return { zone: zoneBox.zoneName, index: item.groupMembers.length, groupUid: item.entryUid };
+                            return {
+                                zone: zoneBox.zoneName,
+                                index: item.groupMembers.length,
+                                groupUid: item.entryUid
+                            };
                     }
                     return null;
                 }
@@ -223,8 +231,10 @@ Item {
                                                         if (root.dragCoordinator && root.dragCoordinator.active)
                                                             root.dragCoordinator.updateDrag(mapToItem(null, mouse.x, mouse.y));
                                                     }
-                                                    onReleased: if (root.dragCoordinator) root.dragCoordinator.finishDrag()
-                                                    onCanceled: if (root.dragCoordinator) root.dragCoordinator.cancelDrag()
+                                                    onReleased: if (root.dragCoordinator)
+                                                        root.dragCoordinator.finishDrag()
+                                                    onCanceled: if (root.dragCoordinator)
+                                                        root.dragCoordinator.cancelDrag()
                                                 }
                                             }
 
@@ -330,8 +340,10 @@ Item {
                                                                     if (root.dragCoordinator && root.dragCoordinator.active)
                                                                         root.dragCoordinator.updateDrag(mapToItem(null, mouse.x, mouse.y));
                                                                 }
-                                                                onReleased: if (root.dragCoordinator) root.dragCoordinator.finishDrag()
-                                                                onCanceled: if (root.dragCoordinator) root.dragCoordinator.cancelDrag()
+                                                                onReleased: if (root.dragCoordinator)
+                                                                    root.dragCoordinator.finishDrag()
+                                                                onCanceled: if (root.dragCoordinator)
+                                                                    root.dragCoordinator.cancelDrag()
                                                             }
                                                         }
 
@@ -425,8 +437,10 @@ Item {
                                                     if (root.dragCoordinator && root.dragCoordinator.active)
                                                         root.dragCoordinator.updateDrag(mapToItem(null, mouse.x, mouse.y));
                                                 }
-                                                onReleased: if (root.dragCoordinator) root.dragCoordinator.finishDrag()
-                                                onCanceled: if (root.dragCoordinator) root.dragCoordinator.cancelDrag()
+                                                onReleased: if (root.dragCoordinator)
+                                                    root.dragCoordinator.finishDrag()
+                                                onCanceled: if (root.dragCoordinator)
+                                                    root.dragCoordinator.cancelDrag()
                                             }
                                         }
 

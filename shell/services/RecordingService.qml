@@ -72,8 +72,7 @@ Singleton {
 
     function stampNow() {
         const date = new Date();
-        return date.getFullYear() + "-" + root.pad(date.getMonth() + 1) + "-" + root.pad(date.getDate()) + "_" + root.pad(
-                    date.getHours()) + "-" + root.pad(date.getMinutes()) + "-" + root.pad(date.getSeconds());
+        return date.getFullYear() + "-" + root.pad(date.getMonth() + 1) + "-" + root.pad(date.getDate()) + "_" + root.pad(date.getHours()) + "-" + root.pad(date.getMinutes()) + "-" + root.pad(date.getSeconds());
     }
 
     function reportError(message) {
@@ -143,18 +142,18 @@ Singleton {
 
     function startOutput(outputName) {
         return root.start({
-                              "type": "video",
-                              "outputName": String(outputName || "")
-                          });
+            "type": "video",
+            "outputName": String(outputName || "")
+        });
     }
 
     function startGif(options) {
         const opts = options && typeof options === "object" ? options : ({});
         return root.start({
-                              "type": "gif",
-                              "outputName": String(opts.outputName || ""),
-                              "geometry": String(opts.geometry || "")
-                          });
+            "type": "gif",
+            "outputName": String(opts.outputName || ""),
+            "geometry": String(opts.geometry || "")
+        });
     }
 
     function startRegion(outputName) {
@@ -240,9 +239,7 @@ Singleton {
         gifOutputPath = root.outputPath.replace(/\.mp4$/, ".gif");
         root.state = "finalizing";
         root._gifConvertStarted = true;
-        convertProcess.command = ["ffmpeg", "-y", "-i", root.outputPath, "-vf",
-                                  "fps=15,scale=800:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse",
-                                  gifOutputPath];
+        convertProcess.command = ["ffmpeg", "-y", "-i", root.outputPath, "-vf", "fps=15,scale=800:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse", gifOutputPath];
         convertProcess.running = true;
         convertWatchdog.running = true;
     }

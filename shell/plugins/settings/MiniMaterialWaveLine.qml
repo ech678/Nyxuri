@@ -29,8 +29,7 @@ Item {
         property real wavePhase: 0
         readonly property real centerY: height / 2
         readonly property real startX: root.lineWidth / 2
-        readonly property real endX: Math.max(startX, Math.min(width - root.lineWidth / 2, width
-                                                               * root.wavePortion))
+        readonly property real endX: Math.max(startX, Math.min(width - root.lineWidth / 2, width * root.wavePortion))
 
         readonly property real trackStartX: Math.min(width - root.lineWidth / 2, endX + root.gap)
         readonly property real span: Math.max(1, endX - startX)
@@ -66,8 +65,7 @@ Item {
                 const c2x = nextX - dx / 3;
                 const c2y = y1 - waveSlope(nextX) * dx / 3;
 
-                path += " C " + c1x.toFixed(2) + " " + c1y.toFixed(2) + " " + c2x.toFixed(2) + " "
-                        + c2y.toFixed(2) + " " + nextX.toFixed(2) + " " + y1.toFixed(2);
+                path += " C " + c1x.toFixed(2) + " " + c1y.toFixed(2) + " " + c2x.toFixed(2) + " " + c2y.toFixed(2) + " " + nextX.toFixed(2) + " " + y1.toFixed(2);
             }
 
             return path;

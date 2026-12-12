@@ -52,9 +52,7 @@ Singleton {
     function reportSearchError(message) {
         searchError = message;
         if (!searchWindow || !searchWindow.visible) {
-            ActionGateway.execute(["notify-send", "-a", "Nyxuri Shell", I18n.tr("Settings",
-                                                                                "ControlCenterWindow"),
-                                   message], "settings");
+            ActionGateway.execute(["notify-send", "-a", "Nyxuri Shell", I18n.tr("Settings", "ControlCenterWindow"), message], "settings");
         }
     }
 
@@ -97,11 +95,9 @@ Singleton {
         const anchor = searchTarget.anchor ? searchAnchors[searchTarget.id] : searchWindow.searchPageAnchor;
         if (anchor)
             anchor.polishTarget();
-        if (!anchor || !anchor.target || !anchor.target.visible || anchor.target.width <= 0
-                || anchor.target.height <= 0)
+        if (!anchor || !anchor.target || !anchor.target.visible || anchor.target.width <= 0 || anchor.target.height <= 0)
             return;
-        const geometry = [searchSerial, anchor.target.x, anchor.target.y, anchor.target.width,
-                          anchor.target.height].join(":");
+        const geometry = [searchSerial, anchor.target.x, anchor.target.y, anchor.target.width, anchor.target.height].join(":");
         if (settledGeometry !== geometry) {
             settledGeometry = geometry;
             retrySearch();

@@ -19,19 +19,10 @@ Slider {
         implicitHeight: 8
         width: root.availableWidth
         height: implicitHeight
-        readonly property real splitPosition:
-            root.visualPosition * width
+        readonly property real splitPosition: root.visualPosition * width
         readonly property real trackGap: 4
-        readonly property real activeEnd: splitPosition <= 0
-            ? 0
-            : splitPosition >= width
-              ? width
-              : Math.max(2, splitPosition - trackGap / 2)
-        readonly property real inactiveStart: splitPosition <= 0
-            ? 0
-            : splitPosition >= width
-              ? width
-              : Math.min(width - 2, splitPosition + trackGap / 2)
+        readonly property real activeEnd: splitPosition <= 0 ? 0 : splitPosition >= width ? width : Math.max(2, splitPosition - trackGap / 2)
+        readonly property real inactiveStart: splitPosition <= 0 ? 0 : splitPosition >= width ? width : Math.min(width - 2, splitPosition + trackGap / 2)
 
         Rectangle {
             x: parent.inactiveStart

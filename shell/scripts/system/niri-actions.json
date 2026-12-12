@@ -1519,5 +1519,14 @@
     "parameters": false,
     "target": "power-menu",
     "method": "toggle"
+  },
+  {
+    "id": "nyxuri:clipboard:toggle",
+    "category": "nyxuri",
+    "name": "Clipboard: toggle",
+    "expression": "spawn \"nyxuri-shell\" \"--ipc\" \"clipboard\" \"toggle\"",
+    "parameters": false,
+    "target": "clipboard",
+    "method": "toggle"
   }
 ]

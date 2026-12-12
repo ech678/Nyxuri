@@ -28,22 +28,25 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: (root.items[index]?.implicitHeight ?? 0) + root.itemVerticalPadding
                 color: root.bgcolor
-                topLeftRadius:     isFirst ? root.bigRadius : root.smallRadius
-                topRightRadius:    isFirst ? root.bigRadius : root.smallRadius
-                bottomLeftRadius:  isLast  ? root.bigRadius : root.smallRadius
-                bottomRightRadius: isLast  ? root.bigRadius : root.smallRadius
+                topLeftRadius: isFirst ? root.bigRadius : root.smallRadius
+                topRightRadius: isFirst ? root.bigRadius : root.smallRadius
+                bottomLeftRadius: isLast ? root.bigRadius : root.smallRadius
+                bottomRightRadius: isLast ? root.bigRadius : root.smallRadius
 
                 Component.onCompleted: {
-                    const child = root.items[index]
+                    const child = root.items[index];
                     if (child) {
-                        child.parent = contentArea
-                        child.Layout.fillWidth = true
+                        child.parent = contentArea;
+                        child.Layout.fillWidth = true;
                     }
                 }
 
                 ColumnLayout {
                     id: contentArea
-                    anchors { fill: parent; margins: 8 }
+                    anchors {
+                        fill: parent
+                        margins: 8
+                    }
                     spacing: 0
                 }
             }

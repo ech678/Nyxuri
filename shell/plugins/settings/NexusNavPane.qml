@@ -33,18 +33,16 @@ ColumnLayout {
             const route = root.routes[index];
             const groupStart = route.group !== previousGroup;
             rows.push({
-                          route: route,
-                          routeIndex: index,
-                          groupStart: groupStart
-                      });
+                route: route,
+                routeIndex: index,
+                groupStart: groupStart
+            });
             previousGroup = route.group;
         }
         for (let position = 0; position < rows.length; ++position) {
             const next = rows[position + 1];
             rows[position].first = position === 0 || rows[position].groupStart === true;
-            rows[position].last = position === rows.length - 1 || (next !== undefined && next.groupStart
-                                                                   === true);
-
+            rows[position].last = position === rows.length - 1 || (next !== undefined && next.groupStart === true);
         }
         return rows;
     }
@@ -98,8 +96,7 @@ ColumnLayout {
                     required property var modelData
 
                     Layout.fillWidth: true
-                    Layout.topMargin: navRow.index !== 0 && navRow.modelData.groupStart === true
-                                      ? NexusStyle.spacing.medium : 0
+                    Layout.topMargin: navRow.index !== 0 && navRow.modelData.groupStart === true ? NexusStyle.spacing.medium : 0
                     active: root.currentIndex === navRow.modelData.routeIndex
                     title: navRow.modelData.route.title
                     description: navRow.modelData.route.description
@@ -108,7 +105,7 @@ ColumnLayout {
                     last: navRow.modelData.last
                     onActivated: root.routeActivated(navRow.modelData.routeIndex)
                     onActiveChanged: if (active)
-                                         root.ensureRowVisible(navRow)
+                        root.ensureRowVisible(navRow)
                 }
             }
         }

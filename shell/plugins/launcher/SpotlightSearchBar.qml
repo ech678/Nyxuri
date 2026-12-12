@@ -28,9 +28,9 @@ Item {
         errorPulse.restart();
     }
     onPillErrorChanged: if (!pillError.length) {
-                            errorPulse.stop();
-                            errorStrength = 0;
-                        }
+        errorPulse.stop();
+        errorStrength = 0;
+    }
     SequentialAnimation {
         id: errorPulse
         NumberAnimation {
@@ -50,9 +50,7 @@ Item {
             duration: 240
         }
     }
-    readonly property real pillWidth: Math.min(220, Math.max(64, root.mainWidth - 180),
-                                               pillLabel.implicitWidth + pillLabel.anchors.leftMargin
-                                               + pillLabel.anchors.rightMargin)
+    readonly property real pillWidth: Math.min(220, Math.max(64, root.mainWidth - 180), pillLabel.implicitWidth + pillLabel.anchors.leftMargin + pillLabel.anchors.rightMargin)
     signal pillClosed
     property string pillSignature: ""
     signal pillTransitionRequested(real target)
@@ -75,11 +73,8 @@ Item {
             displayedPills = [];
     }
     property real requestedMainWidth: style.searchWidth
-    readonly property real buttonDiameter: Math.min(style.modeButtonDiameter, Math.max(24, (requestedMainWidth
-                                                                                            - 160) / style.modeButtonCount
-                                                                                       - style.modeButtonGap))
-    readonly property real expandedMainWidth: Math.max(0, requestedMainWidth - style.modeButtonCount * (
-                                                           buttonDiameter + style.modeButtonGap))
+    readonly property real buttonDiameter: Math.min(style.modeButtonDiameter, Math.max(24, (requestedMainWidth - 160) / style.modeButtonCount - style.modeButtonGap))
+    readonly property real expandedMainWidth: Math.max(0, requestedMainWidth - style.modeButtonCount * (buttonDiameter + style.modeButtonGap))
     readonly property real stableMainLeft: (width - requestedMainWidth) / 2
     readonly property real mainCenterX: morphSurface.mainCenterX
     readonly property real mainWidth: morphSurface.mainWidth
@@ -230,9 +225,7 @@ Item {
                 anchors.right: parent.right
                 anchors.rightMargin: 30
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.displayedPills.map(entry => entry && entry.value === "web"
-                                                       ? SpotlightSearchService.searchEngineName :
-                                                         SpotlightCatalog.commandTitle(entry)).join(" · ")
+                text: root.displayedPills.map(entry => entry && entry.value === "web" ? SpotlightSearchService.searchEngineName : SpotlightCatalog.commandTitle(entry)).join(" · ")
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Appearance.colors.colOnSecondaryContainer
@@ -302,10 +295,7 @@ Item {
 
             StyledText {
                 anchors.fill: parent
-                text: root.mode === "settings" ? I18n.tr("Search settings")
-                    : root.mode === "actions" ? I18n.tr("Search actions")
-                    : root.mode === "web" ? I18n.tr("Search the web")
-                    : I18n.tr("Search")
+                text: root.mode === "settings" ? I18n.tr("Search settings") : root.mode === "actions" ? I18n.tr("Search actions") : root.mode === "web" ? I18n.tr("Search the web") : I18n.tr("Search")
                 color: Appearance.applyAlpha(Appearance.colors.colOnSurfaceVariant, 0.72)
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.titleLarge
@@ -319,8 +309,7 @@ Item {
                 enabled: visible
 
                 anchors.fill: parent
-                color: Qt.tint(Appearance.colors.colOnSurface, Appearance.applyAlpha(
-                                   Appearance.colors.colError, root.errorStrength))
+                color: Qt.tint(Appearance.colors.colOnSurface, Appearance.applyAlpha(Appearance.colors.colError, root.errorStrength))
                 selectionColor: Appearance.colors.colPrimary
                 selectedTextColor: Appearance.colors.colOnPrimary
                 renderType: Fonts.renderType
@@ -385,11 +374,8 @@ Item {
             required property var modelData
             readonly property real reveal: root.iconProgress(index)
             readonly property bool logicalFocus: root.modeRailExpanded && root.modeFocusIndex === index
-            readonly property bool iconSelected: root.modeRailExpanded && root.modeFocusIndex >= 0
-                                                 ? logicalFocus : activeMode
-            readonly property bool activeMode: (index === 0 && root.mode === "apps")
-                                               || (index === 1 && root.mode === "wallpapers")
-                                               || (index === 2 && root.mode === "files")
+            readonly property bool iconSelected: root.modeRailExpanded && root.modeFocusIndex >= 0 ? logicalFocus : activeMode
+            readonly property bool activeMode: (index === 0 && root.mode === "apps") || (index === 1 && root.mode === "wallpapers") || (index === 2 && root.mode === "files")
 
             x: root.buttonCenterX(index) - root.buttonDiameter / 2
             y: root.height / 2 - root.buttonDiameter / 2

@@ -14,11 +14,9 @@ Rectangle {
     property real uniformRadius: -1
     readonly property bool isPreferenceRow: true
 
-    readonly property real groupTopRadius: root.first ? NexusStyle.rounding.extraLarge :
-                                                        NexusStyle.rounding.extraSmall
+    readonly property real groupTopRadius: root.first ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
 
-    readonly property real groupBottomRadius: root.last ? NexusStyle.rounding.extraLarge :
-                                                          NexusStyle.rounding.extraSmall
+    readonly property real groupBottomRadius: root.last ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
 
     color: Appearance.m3colors.m3surfaceContainer
     topLeftRadius: root.uniformRadius >= 0 ? root.uniformRadius : root.groupTopRadius

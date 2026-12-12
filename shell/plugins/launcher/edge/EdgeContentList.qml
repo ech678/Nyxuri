@@ -33,9 +33,7 @@ Item {
     readonly property int maxShown: 8
     readonly property int visibleCount: Math.min(maxShown, results.length)
     readonly property int listHeight: visibleCount > 0 ? (itemHeight + itemSpacing) * visibleCount - itemSpacing : 0
-    readonly property int desiredWidth: showWallpapers
-        ? Math.min(maxWidth, Math.max(itemWidth * 1.2, wallpaperList.implicitWidth))
-        : Math.min(maxWidth, itemWidth)
+    readonly property int desiredWidth: showWallpapers ? Math.min(maxWidth, Math.max(itemWidth * 1.2, wallpaperList.implicitWidth)) : Math.min(maxWidth, itemWidth)
     readonly property int desiredHeight: {
         if (showWallpapers)
             return Math.min(maxHeight, results.length > 0 ? wallpaperList.implicitHeight : emptyState.implicitHeight);
@@ -124,9 +122,7 @@ Item {
             }
 
             StyledText {
-                text: root.mode === "wallpapers"
-                    ? I18n.tr("No wallpapers match your query")
-                    : I18n.tr("Try typing something else, or press Tab to switch mode")
+                text: root.mode === "wallpapers" ? I18n.tr("No wallpapers match your query") : I18n.tr("Try typing something else, or press Tab to switch mode")
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodySmall
                 color: Appearance.m3colors.m3outline

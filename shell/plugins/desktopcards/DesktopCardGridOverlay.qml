@@ -26,11 +26,9 @@ Item {
         width: root.highlightRect ? Number(root.highlightRect.width) : 0
         height: root.highlightRect ? Number(root.highlightRect.height) : 0
         radius: Appearance.rounding.extraLarge
-        color: Appearance.applyAlpha((root.validDrop ? Appearance.colors.colPrimary :
-                                                       Appearance.colors.colError), 0.14)
+        color: Appearance.applyAlpha((root.validDrop ? Appearance.colors.colPrimary : Appearance.colors.colError), 0.14)
         border.width: 2
-        border.color: Appearance.applyAlpha((root.validDrop ? Appearance.colors.colPrimary :
-                                                              Appearance.colors.colError), 0.82)
+        border.color: Appearance.applyAlpha((root.validDrop ? Appearance.colors.colPrimary : Appearance.colors.colError), 0.82)
     }
 
     Behavior on opacity {

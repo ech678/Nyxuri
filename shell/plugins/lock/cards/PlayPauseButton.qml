@@ -43,29 +43,33 @@ Item {
     property var iconInCurve: [0, 0, 0, 1, 1, 1]
 
     // === 信号 ===
-    signal clicked()
+    signal clicked
 
     implicitWidth: morphEnabled ? (buttonSize + morphExpandWidth + morphPressWidth) : buttonSize
     implicitHeight: buttonSize
     scale: playMa.pressed ? pressedScale : (playMa.containsMouse ? hoverScale : 1.0)
 
-    Behavior on scale { NumberAnimation { duration: root.scaleAnimationDuration } }
+    Behavior on scale {
+        NumberAnimation {
+            duration: root.scaleAnimationDuration
+        }
+    }
 
     Rectangle {
         id: btnRect
         anchors.centerIn: parent
 
         width: {
-            if (!root.morphEnabled) return root.buttonSize;
-            return root.buttonSize + (playMa.pressed ? root.morphPressWidth
-                : (root.isPlaying ? root.morphExpandWidth : 0));
+            if (!root.morphEnabled)
+                return root.buttonSize;
+            return root.buttonSize + (playMa.pressed ? root.morphPressWidth : (root.isPlaying ? root.morphExpandWidth : 0));
         }
         height: root.buttonSize
 
         radius: {
-            if (!root.morphEnabled) return root.buttonSize / 2;
-            return playMa.pressed ? root.morphPressRadius
-                : (root.isPlaying ? root.morphPlayingRadius : root.buttonSize / 2);
+            if (!root.morphEnabled)
+                return root.buttonSize / 2;
+            return playMa.pressed ? root.morphPressRadius : (root.isPlaying ? root.morphPlayingRadius : root.buttonSize / 2);
         }
 
         color: root.isPlaying ? root.playingBg : root.pausedBg
@@ -99,7 +103,11 @@ Item {
             color: root.isPlaying ? root.stateLayerPlaying : root.stateLayerPaused
             opacity: playMa.pressed ? root.stateLayerPressedOpacity : (playMa.containsMouse ? root.stateLayerHoverOpacity : 0.0)
             visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: root.stateLayerAnimationDuration } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.stateLayerAnimationDuration
+                }
+            }
         }
 
         // 播放/暂停图标
@@ -125,15 +133,22 @@ Item {
             Behavior on text {
                 SequentialAnimation {
                     NumberAnimation {
-                        target: playIcon; property: "scale"
-                        to: 0.0; duration: root.iconSwapHalfDuration
+                        target: playIcon
+                        property: "scale"
+                        to: 0.0
+                        duration: root.iconSwapHalfDuration
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: root.iconOutCurve
                     }
-                    PropertyAction { target: playIcon; property: "text" }
+                    PropertyAction {
+                        target: playIcon
+                        property: "text"
+                    }
                     NumberAnimation {
-                        target: playIcon; property: "scale"
-                        to: 1.0; duration: root.iconSwapHalfDuration
+                        target: playIcon
+                        property: "scale"
+                        to: 1.0
+                        duration: root.iconSwapHalfDuration
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: root.iconInCurve
                     }

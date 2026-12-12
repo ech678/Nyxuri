@@ -10,8 +10,7 @@ Item {
 
     readonly property real referenceWidth: 220
     readonly property real referenceHeight: 42
-    readonly property real previewScale: Math.max(0.01, Math.min(width / referenceWidth, height
-                                                                 / referenceHeight))
+    readonly property real previewScale: Math.max(0.01, Math.min(width / referenceWidth, height / referenceHeight))
     property string edge: "top"
     readonly property int h0: clockContent.h0
     readonly property int h1: clockContent.h1

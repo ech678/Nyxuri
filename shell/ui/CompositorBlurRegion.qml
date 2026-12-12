@@ -54,9 +54,7 @@ Item {
         }
         return count;
     }
-    readonly property bool shouldSubmit: root.compositorEnabled && root.blurEnabled && root.surfaceReady
-                                         && root.targetWindow && root.targetWindow.visible
-                                         && root.visibleBackgroundCount > 0
+    readonly property bool shouldSubmit: root.compositorEnabled && root.blurEnabled && root.surfaceReady && root.targetWindow && root.targetWindow.visible && root.visibleBackgroundCount > 0
     readonly property var submittedRegion: root.shouldSubmit ? combinedRegion : null
     readonly property alias region: combinedRegion
     readonly property alias regionObjects: root._regionObjects
@@ -109,10 +107,7 @@ Item {
         const subtractedItems = root.allSubtractedBackgroundItems();
         const postSubtractionItems = root.allPostSubtractionBackgroundItems();
 
-        if (root._regionObjects.length > 0
-                && root._itemsMatch(items, root._appliedBackgroundItems)
-                && root._itemsMatch(subtractedItems, root._appliedSubtractedItems)
-                && root._itemsMatch(postSubtractionItems, root._appliedPostSubtractionItems)) {
+        if (root._regionObjects.length > 0 && root._itemsMatch(items, root._appliedBackgroundItems) && root._itemsMatch(subtractedItems, root._appliedSubtractedItems) && root._itemsMatch(postSubtractionItems, root._appliedPostSubtractionItems)) {
             return;
         }
 
@@ -268,8 +263,7 @@ Item {
 
     Region {
         id: clipRegion
-        item: root.clipItem && root.clipItem.visible && root.clipItem.width > 0 && root.clipItem.height > 0
-              ? root.clipItem : null
+        item: root.clipItem && root.clipItem.visible && root.clipItem.width > 0 && root.clipItem.height > 0 ? root.clipItem : null
         intersection: Intersection.Intersect
     }
 
@@ -283,8 +277,7 @@ Item {
                 onTransformChanged: root.publish()
             }
             onChanged: root.publish()
-            item: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0
-                  && sourceItem.height > 0 ? sourceItem : null
+            item: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0 && sourceItem.height > 0 ? sourceItem : null
             radius: sourceItem && sourceItem.radius !== undefined ? Math.max(0, Math.round(sourceItem.radius)) : Math.max(0, Math.round(root.radius))
             intersection: Intersection.Combine
         }
@@ -300,8 +293,7 @@ Item {
                 onTransformChanged: root.publish()
             }
             onChanged: root.publish()
-            item: sourceItem && sourceItem.visible && sourceItem.width > 0 && sourceItem.height > 0
-                  ? sourceItem : null
+            item: sourceItem && sourceItem.visible && sourceItem.width > 0 && sourceItem.height > 0 ? sourceItem : null
             radius: sourceItem && sourceItem.radius !== undefined ? Math.max(0, Math.round(sourceItem.radius)) : Math.max(0, Math.round(root.radius))
             intersection: Intersection.Subtract
         }
@@ -324,18 +316,14 @@ Item {
                 onTransformChanged: root.publish()
             }
             Region {
-                item: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0
-                      && sourceItem.height > 0 ? sourceItem : null
+                item: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0 && sourceItem.height > 0 ? sourceItem : null
                 radius: sourceItem && sourceItem.radius !== undefined ? sourceItem.radius : root.radius
                 intersection: Intersection.Combine
                 onChanged: root.publish()
             }
             Region {
-                item: root.postSubtractionClipItem && root.postSubtractionClipItem.visible
-                      && root.postSubtractionClipItem.width > 0 && root.postSubtractionClipItem.height > 0
-                      ? root.postSubtractionClipItem : null
-                radius: root.postSubtractionClipItem && root.postSubtractionClipItem.radius !== undefined
-                        ? root.postSubtractionClipItem.radius : root.radius
+                item: root.postSubtractionClipItem && root.postSubtractionClipItem.visible && root.postSubtractionClipItem.width > 0 && root.postSubtractionClipItem.height > 0 ? root.postSubtractionClipItem : null
+                radius: root.postSubtractionClipItem && root.postSubtractionClipItem.radius !== undefined ? root.postSubtractionClipItem.radius : root.radius
                 intersection: root.postSubtractionClipItem ? Intersection.Intersect : Intersection.Combine
                 onChanged: root.publish()
             }

@@ -26,10 +26,8 @@ Item {
 
             required property var modelData
             readonly property var normalActions: root.manager.normalActions(delegateRoot.modelData)
-            readonly property bool hasDefaultAction: root.manager.defaultAction(delegateRoot.modelData)
-                                                     !== null
-            readonly property bool hasExpiry: delegateRoot.modelData && delegateRoot.modelData.popupExpiresAt
-                                              > 0
+            readonly property bool hasDefaultAction: root.manager.defaultAction(delegateRoot.modelData) !== null
+            readonly property bool hasExpiry: delegateRoot.modelData && delegateRoot.modelData.popupExpiresAt > 0
             property real expiryProgress: 0
 
             function sanitizedBody() {
@@ -42,8 +40,7 @@ Item {
                     delegateRoot.expiryProgress = 0;
                     return;
                 }
-                const total = Math.max(1, delegateRoot.modelData.popupExpiresAt
-                                       - delegateRoot.modelData.popupStartedAt);
+                const total = Math.max(1, delegateRoot.modelData.popupExpiresAt - delegateRoot.modelData.popupStartedAt);
                 const remaining = Math.max(0, delegateRoot.modelData.popupExpiresAt - Date.now());
                 delegateRoot.expiryProgress = Math.min(1, remaining / total);
                 progressAnimation.duration = remaining;

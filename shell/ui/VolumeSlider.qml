@@ -40,8 +40,7 @@ Item {
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
                 radius: Appearance.rounding.full
-                color: root.muted ? Appearance.colors.colSecondaryContainer :
-                                    Appearance.colors.colPrimaryContainer
+                color: root.muted ? Appearance.colors.colSecondaryContainer : Appearance.colors.colPrimaryContainer
 
                 Behavior on color {
                     ColorAnimation {
@@ -70,8 +69,7 @@ Item {
                     text: root.muted ? root.mutedIconName : root.iconName
                     iconSize: 21
                     fill: root.muted ? 1 : 0
-                    color: root.muted ? Appearance.colors.colOnSecondaryContainer :
-                                        Appearance.colors.colOnPrimaryContainer
+                    color: root.muted ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnPrimaryContainer
                 }
             }
 
@@ -111,8 +109,7 @@ Item {
                 iconColor: Appearance.colors.colOnLayer2
                 selectedIconColor: Appearance.colors.colPrimary
                 selectedContainerColor: Appearance.colors.colLayer2Hover
-                accessibleName: root.muted ? I18n.tr("Unmute %1").arg(root.title) : I18n.tr("Mute %1").arg(
-                                                 root.title)
+                accessibleName: root.muted ? I18n.tr("Unmute %1").arg(root.title) : I18n.tr("Mute %1").arg(root.title)
                 tooltipText: root.muted ? I18n.tr("Unmute") : I18n.tr("Mute")
                 hoverStateLayerColor: Appearance.colors.colLayer2Hover
                 pressedStateLayerColor: Appearance.colors.colLayer2Active

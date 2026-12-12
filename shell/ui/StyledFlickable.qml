@@ -23,12 +23,6 @@ Flickable {
     WheelScrollController {
         flickable: root
         enabled: root.smoothWheelScrolling && root.interactive
-        orientation: root.flickableDirection === Flickable.HorizontalFlick || (root.flickableDirection
-                                                                               !== Flickable.VerticalFlick
-                                                                               && root.contentWidth
-                                                                               > root.width
-                                                                               && root.contentHeight
-                                                                               <= root.height)
-                     ? Qt.Horizontal : Qt.Vertical
+        orientation: root.flickableDirection === Flickable.HorizontalFlick || (root.flickableDirection !== Flickable.VerticalFlick && root.contentWidth > root.width && root.contentHeight <= root.height) ? Qt.Horizontal : Qt.Vertical
     }
 }

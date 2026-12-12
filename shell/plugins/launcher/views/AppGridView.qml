@@ -50,9 +50,7 @@ GridView {
             anchors.fill: parent
             anchors.margins: root.style.appGridGap / 2
             radius: NexusStyle.rounding.large
-            color: (root.searchActive && tile.selected)
-                ? Appearance.colors.colSecondaryContainer
-                : Appearance.m3colors.m3surfaceContainerLow
+            color: (root.searchActive && tile.selected) ? Appearance.colors.colSecondaryContainer : Appearance.m3colors.m3surfaceContainerLow
             scale: tileMouse.pressed ? root.style.appGridPressedScale : 1
 
             Behavior on color {
@@ -116,9 +114,7 @@ GridView {
                     anchors.centerIn: parent
                     text: tile.modelData.symbol || ""
                     iconSize: root.style.appGridIconSize
-                    color: root.searchActive && tile.selected
-                        ? Appearance.colors.colOnSecondaryContainer
-                        : (tile.modelData.appObject?.dragOnly ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colPrimary)
+                    color: root.searchActive && tile.selected ? Appearance.colors.colOnSecondaryContainer : (tile.modelData.appObject?.dragOnly ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colPrimary)
                     transform: Scale {
                         origin.x: appSymbol.width / 2
                         xScale: tile.modelData.appObject?.id === ApplicationService.smallSpaceApplication.id ? 0.5 : 1
@@ -140,9 +136,7 @@ GridView {
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodyMedium
                 font.weight: Font.Medium
-                color: root.searchActive && tile.selected
-                    ? Appearance.colors.colOnSecondaryContainer
-                    : Appearance.colors.colOnSurface
+                color: root.searchActive && tile.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignTop
                 maximumLineCount: 2

@@ -146,9 +146,7 @@ Item {
         radius: NexusStyle.rounding.largeIncreased
         color: root.cardSurfaceColor
         border.width: root.selected ? 2 : 1
-        border.color: root.selected
-            ? Appearance.colors.colPrimary
-            : (root.isPin ? Appearance.applyAlpha(Appearance.colors.colTertiary, 0.35) : Appearance.colors.colOutlineVariant)
+        border.color: root.selected ? Appearance.colors.colPrimary : (root.isPin ? Appearance.applyAlpha(Appearance.colors.colTertiary, 0.35) : Appearance.colors.colOutlineVariant)
         clip: true
         antialiasing: true
 
@@ -315,7 +313,9 @@ Item {
                 }
             }
 
-            Item { Layout.fillHeight: true }
+            Item {
+                Layout.fillHeight: true
+            }
 
             StyledText {
                 Layout.fillWidth: true
@@ -345,18 +345,14 @@ Item {
                     implicitWidth: 24
                     implicitHeight: 24
                     radius: NexusStyle.rounding.small
-                    color: root.isPin
-                        ? Appearance.applyAlpha(Appearance.colors.colOnTertiaryContainer, 0.14)
-                        : (root.selected ? Appearance.colors.colPrimaryContainer : Appearance.m3colors.m3surfaceContainerHighest)
+                    color: root.isPin ? Appearance.applyAlpha(Appearance.colors.colOnTertiaryContainer, 0.14) : (root.selected ? Appearance.colors.colPrimaryContainer : Appearance.m3colors.m3surfaceContainerHighest)
 
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: String(root.entry?.icon || "notes")
                         iconSize: NexusStyle.icon.small
                         fill: root.selected || root.isPin ? 1 : 0
-                        color: root.isPin
-                            ? Appearance.colors.colOnTertiaryContainer
-                            : (root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colPrimary)
+                        color: root.isPin ? Appearance.colors.colOnTertiaryContainer : (root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colPrimary)
                     }
                 }
 

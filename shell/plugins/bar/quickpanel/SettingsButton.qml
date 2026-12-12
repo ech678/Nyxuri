@@ -8,8 +8,7 @@ BarCircularButton {
     id: root
 
     property var screen: null
-    readonly property bool active: WidgetState.quickSettingsOpen && WidgetState.quickSettingsView
-                                   === "settings"
+    readonly property bool active: WidgetState.quickSettingsOpen && WidgetState.quickSettingsView === "settings"
 
     iconName: "settings"
     selected: root.active

@@ -11,24 +11,51 @@ ColumnLayout {
     property var page: null
 
     readonly property var layoutStyles: [
-        { value: "stacked", label: I18n.tr("Stacked (two lines)") },
-        { value: "inline", label: I18n.tr("Single line") }
+        {
+            value: "stacked",
+            label: I18n.tr("Stacked (two lines)")
+        },
+        {
+            value: "inline",
+            label: I18n.tr("Single line")
+        }
     ]
 
     readonly property var popupModes: [
-        { value: "dock", label: I18n.tr("Sidebar media controls") },
-        { value: "bar", label: I18n.tr("Anchored bar popup") }
+        {
+            value: "dock",
+            label: I18n.tr("Sidebar media controls")
+        },
+        {
+            value: "bar",
+            label: I18n.tr("Anchored bar popup")
+        }
     ]
 
     readonly property var scrollActions: [
-        { value: "none", label: I18n.tr("Scroll the bar lane") },
-        { value: "volume", label: I18n.tr("Step output volume") }
+        {
+            value: "none",
+            label: I18n.tr("Scroll the bar lane")
+        },
+        {
+            value: "volume",
+            label: I18n.tr("Step output volume")
+        }
     ]
 
     readonly property var idleModes: [
-        { value: "hide", label: I18n.tr("Hide when idle") },
-        { value: "placeholder", label: I18n.tr("Show No media") },
-        { value: "avatar", label: I18n.tr("Show user avatar") }
+        {
+            value: "hide",
+            label: I18n.tr("Hide when idle")
+        },
+        {
+            value: "placeholder",
+            label: I18n.tr("Show No media")
+        },
+        {
+            value: "avatar",
+            label: I18n.tr("Show user avatar")
+        }
     ]
 
     spacing: NexusStyle.padding.large

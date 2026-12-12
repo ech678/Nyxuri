@@ -29,17 +29,12 @@ NexusPageBase {
         return !network.active;
     })
     readonly property var activeNetwork: NetworkService.activeNetwork
-    readonly property string activeConnectionKey: activeNetwork ? [activeNetwork.type,
-                                                                   activeNetwork.deviceName,
-                                                                   activeNetwork.name].join(":") : ""
-    readonly property bool runtimeMatchesActive: activeNetwork !== null
-                                                 && NetworkService.runtimeDetails.interfaceName === String(
-                                                     activeNetwork.deviceName || "")
+    readonly property string activeConnectionKey: activeNetwork ? [activeNetwork.type, activeNetwork.deviceName, activeNetwork.name].join(":") : ""
+    readonly property bool runtimeMatchesActive: activeNetwork !== null && NetworkService.runtimeDetails.interfaceName === String(activeNetwork.deviceName || "")
     readonly property bool multipleWifiDevices: NetworkService.wifiDevices.length > 1
 
     function beginInitialLoad() {
-        if (root.initialLoadAttempted || !NetworkService.available || !NetworkService.wifiAvailable ||
-                !NetworkService.wifiEnabled)
+        if (root.initialLoadAttempted || !NetworkService.available || !NetworkService.wifiAvailable || !NetworkService.wifiEnabled)
             return;
 
         root.initialLoadAttempted = true;
@@ -68,8 +63,7 @@ NexusPageBase {
 
     function activeWifiDetails() {
         const details = [I18n.tr("Signal %1%").arg(NetworkService.signalStrength)];
-        const exception = root.activeNetwork && root.activeNetwork.type === "wifi"
-              ? root.connectivityException() : "";
+        const exception = root.activeNetwork && root.activeNetwork.type === "wifi" ? root.connectivityException() : "";
         if (exception.length > 0)
             details.push(exception);
 
@@ -90,8 +84,7 @@ NexusPageBase {
 
         let profiles = [];
         if (target.nativeSettings) {
-            profiles = target.type === "wired" ? NetworkService.wiredProfiles :
-                                                 NetworkService.savedWifiProfiles;
+            profiles = target.type === "wired" ? NetworkService.wiredProfiles : NetworkService.savedWifiProfiles;
             return profiles.find(profile => {
                 return profile.uuid === target.uuid;
             }) || null;
@@ -107,8 +100,7 @@ NexusPageBase {
         if (profiles.length === 0)
             return null;
 
-        const activeUuid = root.runtimeMatchesActive ? String(NetworkService.runtimeDetails.connectionUuid
-                                                              || "") : "";
+        const activeUuid = root.runtimeMatchesActive ? String(NetworkService.runtimeDetails.connectionUuid || "") : "";
         const activeProfile = profiles.find(profile => {
             return activeUuid.length > 0 && profile.uuid === activeUuid;
         }) || null;
@@ -177,8 +169,7 @@ NexusPageBase {
 
         StateLayer {
             anchors.fill: parent
-            layerRadius: (wifiListRow.first || wifiListRow.last) ? NexusStyle.rounding.extraLarge :
-                                                                   NexusStyle.rounding.extraSmall
+            layerRadius: (wifiListRow.first || wifiListRow.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
             color: Appearance.m3colors.m3onSurface
             hovered: rowPress.containsMouse
             pressed: rowPress.pressed
@@ -305,8 +296,7 @@ NexusPageBase {
                 Layout.fillWidth: true
                 visible: !NetworkService.available || NetworkService.lastError.length > 0
                 tone: "error"
-                message: NetworkService.lastError.length > 0 ? NetworkService.lastError : I18n.tr(
-                                                                   "Network service unavailable")
+                message: NetworkService.lastError.length > 0 ? NetworkService.lastError : I18n.tr("Network service unavailable")
             }
 
             // Wired connections
@@ -351,8 +341,7 @@ NexusPageBase {
                         if (wiredRow.device.connected && wiredRow.device.linkSpeed > 0)
                             details.push(I18n.tr("%1 Mbps").arg(wiredRow.device.linkSpeed));
 
-                        if (wiredRow.device.connected && root.activeNetwork && root.activeNetwork.type
-                                === "wired" && root.activeNetwork.deviceName === wiredRow.device.deviceName) {
+                        if (wiredRow.device.connected && root.activeNetwork && root.activeNetwork.type === "wired" && root.activeNetwork.deviceName === wiredRow.device.deviceName) {
                             const exception = root.connectivityException();
                             if (exception.length > 0)
                                 details.push(exception);
@@ -388,8 +377,7 @@ NexusPageBase {
                     last: unconfiguredWiredRow.index === unconfiguredWiredList.count - 1
                     icon: unconfiguredWiredRow.modelData.connected ? "link" : "link_off"
                     label: unconfiguredWiredRow.modelData.name || I18n.tr("Wired network")
-                    subtext: unconfiguredWiredRow.modelData.hasLink ? I18n.tr("No editable connection") :
-                                                                      I18n.tr("Network cable unplugged")
+                    subtext: unconfiguredWiredRow.modelData.hasLink ? I18n.tr("No editable connection") : I18n.tr("Network cable unplugged")
                 }
             }
 
@@ -412,15 +400,9 @@ NexusPageBase {
                 first: true
                 last: true
                 text: I18n.tr("Wi-Fi")
-                subtext: !NetworkService.available ? "" : !NetworkService.wifiAvailable ? I18n.tr(
-                                                                                              "No wireless adapter detected") :
-                                                                                          !NetworkService.wifiHardwareEnabled
-                                                                                          ? I18n.tr(
-                                                                                                "Disabled by a hardware switch or rfkill") :
-                                                                                            ""
+                subtext: !NetworkService.available ? "" : !NetworkService.wifiAvailable ? I18n.tr("No wireless adapter detected") : !NetworkService.wifiHardwareEnabled ? I18n.tr("Disabled by a hardware switch or rfkill") : ""
                 checked: NetworkService.wifiEnabled
-                enabled: NetworkService.available && NetworkService.wifiAvailable
-                         && NetworkService.wifiHardwareEnabled && !NetworkService.busy
+                enabled: NetworkService.available && NetworkService.wifiAvailable && NetworkService.wifiHardwareEnabled && !NetworkService.busy
                 onToggled: NetworkService.setWifiEnabled(checked)
             }
 
@@ -445,8 +427,7 @@ NexusPageBase {
                         text: NetworkService.activeWifi ? NetworkService.activeWifi.ssid : ""
                         subtext: root.activeWifiDetails()
                         enabled: root.profileForTarget(NetworkService.activeWifi) !== null
-                        trailingIcon: root.profileForTarget(NetworkService.activeWifi) !== null ? "settings" :
-                                                                                                  ""
+                        trailingIcon: root.profileForTarget(NetworkService.activeWifi) !== null ? "settings" : ""
                         onClicked: root.openProfile(NetworkService.activeWifi)
                     }
 
@@ -464,10 +445,7 @@ NexusPageBase {
                     Item {
                         id: nearbyViewport
 
-                        readonly property real rowHeight: NexusStyle.padding.medium * 2
-                                                          + NexusStyle.font.bodyMedium
-                                                          + NexusStyle.font.labelSmall
-                                                          + NexusStyle.padding.extraSmall
+                        readonly property real rowHeight: NexusStyle.padding.medium * 2 + NexusStyle.font.bodyMedium + NexusStyle.font.labelSmall + NexusStyle.padding.extraSmall
                         readonly property real rowSpacing: NexusStyle.padding.extraSmall / 2
                         readonly property real viewportHeight: rowHeight * 5 + rowSpacing * 4
 
@@ -550,13 +528,9 @@ NexusPageBase {
                             id: nearbyPassword
 
                             Layout.fillWidth: true
-                            labelText: root.passwordTarget ? I18n.tr("Password for %1").arg(
-                                                                 root.passwordTarget.ssid) : I18n.tr(
-                                                                 "Password")
+                            labelText: root.passwordTarget ? I18n.tr("Password for %1").arg(root.passwordTarget.ssid) : I18n.tr("Password")
                             passwordToggle: true
-                            errorText: text.length > 0 && text.length < 8 ? I18n.tr(
-                                                                                "Password must be at least 8 characters") :
-                                                                            ""
+                            errorText: text.length > 0 && text.length < 8 ? I18n.tr("Password must be at least 8 characters") : ""
                         }
 
                         RowLayout {
@@ -648,8 +622,7 @@ NexusPageBase {
 
             PreferenceInfo {
                 label: I18n.tr("IP address")
-                subtext: root.runtimeMatchesActive && NetworkService.runtimeDetails.addresses
-                         ? NetworkService.runtimeDetails.addresses.join(", ") : "—"
+                subtext: root.runtimeMatchesActive && NetworkService.runtimeDetails.addresses ? NetworkService.runtimeDetails.addresses.join(", ") : "—"
             }
 
             PreferenceInfo {
@@ -659,8 +632,7 @@ NexusPageBase {
 
             PreferenceInfo {
                 label: I18n.tr("DNS")
-                subtext: root.runtimeMatchesActive && NetworkService.runtimeDetails.dns
-                         ? NetworkService.runtimeDetails.dns.join(", ") : "—"
+                subtext: root.runtimeMatchesActive && NetworkService.runtimeDetails.dns ? NetworkService.runtimeDetails.dns.join(", ") : "—"
             }
 
             PreferenceInfo {
@@ -684,9 +656,7 @@ NexusPageBase {
                 last: true
                 visible: root.activeNetwork !== null && root.activeNetwork.type === "wired"
                 label: I18n.tr("Link speed")
-                subtext: root.activeNetwork && root.activeNetwork.linkSpeed > 0 ? I18n.tr("%1 Mbps").arg(
-                                                                                      root.activeNetwork.linkSpeed) :
-                                                                                  "—"
+                subtext: root.activeNetwork && root.activeNetwork.linkSpeed > 0 ? I18n.tr("%1 Mbps").arg(root.activeNetwork.linkSpeed) : "—"
             }
         }
 
@@ -756,7 +726,9 @@ NexusPageBase {
                     parentModal: root.parentModal
                     onVisibleChanged: {
                         if (!visible)
-                            Qt.callLater(() => { configWindow._requested = false; });
+                            Qt.callLater(() => {
+                                configWindow._requested = false;
+                            });
                     }
                 }
             }

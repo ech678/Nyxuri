@@ -176,7 +176,7 @@ MouseArea {
         color: root.contentColorOverridden ? root.contentColor : Appearance.colors.colOnLayer1
         font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
         font.features: ({
-            "tnum": 1
-        })
+                "tnum": 1
+            })
     }
 }

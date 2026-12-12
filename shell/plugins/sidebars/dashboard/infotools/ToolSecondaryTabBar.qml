@@ -47,8 +47,7 @@ TabBar {
             anchors.bottom: parent.bottom
             height: 3
             x: Math.min(root.leadingIndex, root.trailingIndex) * baseWidth + root.indicatorPadding
-            width: ((Math.max(root.leadingIndex, root.trailingIndex) + 1) * baseWidth
-                    - root.indicatorPadding) - x
+            width: ((Math.max(root.leadingIndex, root.trailingIndex) + 1) * baseWidth - root.indicatorPadding) - x
             topLeftRadius: height
             topRightRadius: height
             color: Appearance.colors.colPrimary

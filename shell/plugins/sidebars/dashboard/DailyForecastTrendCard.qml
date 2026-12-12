@@ -24,8 +24,7 @@ Rectangle {
         if (!sourceModel)
             return 0;
 
-        const count = typeof sourceModel.count === "function" ? sourceModel.count() : Number(sourceModel.count
-                                                                                             || 0);
+        const count = typeof sourceModel.count === "function" ? sourceModel.count() : Number(sourceModel.count || 0);
         return Math.min(maxItems, count);
     }
 
@@ -39,9 +38,7 @@ Rectangle {
     }
 
     function fmtTemp(value) {
-        return value !== undefined && value !== null && !isNaN(value) ? Math.round(
-                                                                            UiPreferences.weatherTemperature(
-                                                                                value)) + "°" : "--";
+        return value !== undefined && value !== null && !isNaN(value) ? Math.round(UiPreferences.weatherTemperature(value)) + "°" : "--";
     }
 
     function fmtPercent(value) {
@@ -53,11 +50,10 @@ Rectangle {
         if (!source || !source.normalsAvailable)
             return NaN;
 
-        const value = daytime ? source.normalDaytimeTemperatureC(root.normalMonth) :
-                                source.normalNighttimeTemperatureC(root.normalMonth);
+        const value = daytime ? source.normalDaytimeTemperatureC(root.normalMonth) : source.normalNighttimeTemperatureC(root.normalMonth);
         return root.valueAt({
-                                "value": value
-                            }, "value", NaN);
+            "value": value
+        }, "value", NaN);
     }
 
     function forecastTemperatures() {
@@ -79,15 +75,12 @@ Rectangle {
     }
 
     function updateTemperatureDomain() {
-        root.displayTemperatureDomain = WeatherChartMath.temperatureDomain(root.forecastTemperatures(),
-                                                                           root.normalDaytimeC,
-                                                                           root.normalNighttimeC);
+        root.displayTemperatureDomain = WeatherChartMath.temperatureDomain(root.forecastTemperatures(), root.normalDaytimeC, root.normalNighttimeC);
         trendCanvas.requestPaint();
     }
 
     function extraTabLabel() {
-        const labels = [I18n.tr("UV index"), I18n.tr("Precipitation"), I18n.tr("Sunshine"), I18n.tr(
-                            "Feels like")];
+        const labels = [I18n.tr("UV index"), I18n.tr("Precipitation"), I18n.tr("Sunshine"), I18n.tr("Feels like")];
         return currentTab >= 3 && currentTab < 7 ? labels[currentTab - 3] : "";
     }
 
@@ -124,8 +117,7 @@ Rectangle {
         if (!epoch)
             return "--";
 
-        const week = [I18n.tr("Sun"), I18n.tr("Mon"), I18n.tr("Tue"), I18n.tr("Wed"), I18n.tr("Thu"), I18n.tr(
-                          "Fri"), I18n.tr("Sat")];
+        const week = [I18n.tr("Sun"), I18n.tr("Mon"), I18n.tr("Tue"), I18n.tr("Wed"), I18n.tr("Thu"), I18n.tr("Fri"), I18n.tr("Sat")];
         return week[new Date(epoch * 1000).getDay()];
     }
 
@@ -136,8 +128,7 @@ Rectangle {
     radius: 26
     color: Appearance.colors.colWeatherCardSurface
     border.width: 1
-    border.color: Qt.rgba(Appearance.colors.colOutlineVariant.r, Appearance.colors.colOutlineVariant.g,
-                          Appearance.colors.colOutlineVariant.b, 0.42)
+    border.color: Qt.rgba(Appearance.colors.colOutlineVariant.r, Appearance.colors.colOutlineVariant.g, Appearance.colors.colOutlineVariant.b, 0.42)
     clip: true
     onSourceModelChanged: {
         trendFlick.initialPositionApplied = false;
@@ -223,15 +214,15 @@ Rectangle {
                 StyledButtonGroup {
                     currentValue: root.currentTab
                     model: [({
-                                 "value": 0,
-                                 "label": I18n.tr("Conditions")
-                             }), ({
-                                      "value": 1,
-                                      "label": I18n.tr("Air quality")
-                                  }), ({
-                                           "value": 2,
-                                           "label": I18n.tr("Wind")
-                                       })]
+                                "value": 0,
+                                "label": I18n.tr("Conditions")
+                            }), ({
+                                "value": 1,
+                                "label": I18n.tr("Air quality")
+                            }), ({
+                                "value": 2,
+                                "label": I18n.tr("Wind")
+                            })]
                     onValueSelected: value => {
                         return root.currentTab = value;
                     }
@@ -363,8 +354,7 @@ Rectangle {
                         }
 
                         function yAt(value, minValue, maxValue) {
-                            return chartBottom - (value - minValue) / (maxValue - minValue) * (chartBottom
-                                                                                               - chartTop);
+                            return chartBottom - (value - minValue) / (maxValue - minValue) * (chartBottom - chartTop);
                         }
 
                         function drawSeries(ctx, values, minValue, maxValue, color, lineWidth) {
@@ -424,14 +414,9 @@ Rectangle {
                                 const item = root.itemAt(i);
                                 const day = item.day || ({});
                                 const night = item.night || ({});
-                                const dayTemp = root.valueAt(day, "temperatureC", root.valueAt(item,
-                                                                                               "temperatureMaxC",
-                                                                                               NaN));
-                                const nightTemp = root.valueAt(night, "temperatureC", root.valueAt(item,
-                                                                                                   "temperatureMinC",
-                                                                                                   NaN));
-                                const pop = Math.max(root.valueAt(day, "precipitationProbability", 0),
-                                                     root.valueAt(night, "precipitationProbability", 0));
+                                const dayTemp = root.valueAt(day, "temperatureC", root.valueAt(item, "temperatureMaxC", NaN));
+                                const nightTemp = root.valueAt(night, "temperatureC", root.valueAt(item, "temperatureMinC", NaN));
+                                const pop = Math.max(root.valueAt(day, "precipitationProbability", 0), root.valueAt(night, "precipitationProbability", 0));
                                 dayValues.push(dayTemp);
                                 nightValues.push(nightTemp);
                                 precipitationValues.push(pop);
@@ -456,12 +441,8 @@ Rectangle {
                             }
                             ctx.closePath();
                             const fillGradient = ctx.createLinearGradient(0, chartTop, 0, chartBottom);
-                            fillGradient.addColorStop(0, "rgba(" + Math.round(primaryColor.r * 255) + "," + Math.round(
-                                                          primaryColor.g * 255) + "," + Math.round(
-                                                          primaryColor.b * 255) + ",0.12)");
-                            fillGradient.addColorStop(1, "rgba(" + Math.round(primaryColor.r * 255) + "," + Math.round(
-                                                          primaryColor.g * 255) + "," + Math.round(
-                                                          primaryColor.b * 255) + ",0.02)");
+                            fillGradient.addColorStop(0, "rgba(" + Math.round(primaryColor.r * 255) + "," + Math.round(primaryColor.g * 255) + "," + Math.round(primaryColor.b * 255) + ",0.12)");
+                            fillGradient.addColorStop(1, "rgba(" + Math.round(primaryColor.r * 255) + "," + Math.round(primaryColor.g * 255) + "," + Math.round(primaryColor.b * 255) + ",0.02)");
                             ctx.fillStyle = fillGradient;
                             ctx.fill();
                             for (let p = 0; p < count; ++p) {
@@ -471,18 +452,12 @@ Rectangle {
 
                                 const x = pointX(p);
                                 const fadedBar = p === 0;
-                                const barTop = chartBottom - (chartBottom - chartTop) * Math.min(100,
-                                                                                                 popValue)
-                                      / 100;
-                                ctx.fillStyle = fadedBar ? Qt.rgba(secondaryColor.r, secondaryColor.g,
-                                                                   secondaryColor.b, 0.1) : Qt.rgba(
-                                                               secondaryColor.r, secondaryColor.g,
-                                                               secondaryColor.b, 0.18);
+                                const barTop = chartBottom - (chartBottom - chartTop) * Math.min(100, popValue) / 100;
+                                ctx.fillStyle = fadedBar ? Qt.rgba(secondaryColor.r, secondaryColor.g, secondaryColor.b, 0.1) : Qt.rgba(secondaryColor.r, secondaryColor.g, secondaryColor.b, 0.18);
                                 ctx.beginPath();
                                 roundedRect(ctx, x - 5, barTop, 10, chartBottom - barTop, 5);
                                 ctx.fill();
-                                ctx.fillStyle = fadedBar ? Qt.rgba(primaryColor.r, primaryColor.g,
-                                                                   primaryColor.b, 0.42) : primaryColor;
+                                ctx.fillStyle = fadedBar ? Qt.rgba(primaryColor.r, primaryColor.g, primaryColor.b, 0.42) : primaryColor;
                                 ctx.font = "bold 11px " + Fonts.cssFamily(Fonts.numeric);
                                 ctx.textAlign = "center";
                                 ctx.fillText(root.fmtPercent(popValue), x, trendContent.rainLabelY);
@@ -560,9 +535,7 @@ Rectangle {
                                 y: trendContent.highTempTextY
                                 renderType: Fonts.renderType
                                 font.hintingPreference: Fonts.hintingPreference
-                                text: root.fmtTemp(root.valueAt(dayPart, "temperatureC", root.valueAt(dayItem,
-                                                                                                      "temperatureMaxC",
-                                                                                                      NaN)))
+                                text: root.fmtTemp(root.valueAt(dayPart, "temperatureC", root.valueAt(dayItem, "temperatureMaxC", NaN)))
                                 color: Appearance.colors.colOnSurface
                                 font.family: Fonts.numeric
                                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -575,8 +548,7 @@ Rectangle {
                                 y: trendContent.lowTempTextY
                                 renderType: Fonts.renderType
                                 font.hintingPreference: Fonts.hintingPreference
-                                text: root.fmtTemp(root.valueAt(nightPart, "temperatureC", root.valueAt(
-                                                                    dayItem, "temperatureMinC", NaN)))
+                                text: root.fmtTemp(root.valueAt(nightPart, "temperatureC", root.valueAt(dayItem, "temperatureMinC", NaN)))
                                 color: Appearance.colors.colOnSurfaceVariant
                                 font.family: Fonts.numeric
                                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -639,9 +611,7 @@ Rectangle {
                 temperatureText: root.fmtTemp(root.normalDaytimeC)
                 numericFontFamily: Fonts.numeric
                 uiFontFamily: Fonts.ui
-                lineColor: Qt.rgba(Appearance.colors.colOutlineVariant.r,
-                                   Appearance.colors.colOutlineVariant.g,
-                                   Appearance.colors.colOutlineVariant.b, 0.58)
+                lineColor: Qt.rgba(Appearance.colors.colOutlineVariant.r, Appearance.colors.colOutlineVariant.g, Appearance.colors.colOutlineVariant.b, 0.58)
                 labelColor: Appearance.colors.colOnSurfaceVariant
             }
 
@@ -657,9 +627,7 @@ Rectangle {
                 temperatureText: root.fmtTemp(root.normalNighttimeC)
                 numericFontFamily: Fonts.numeric
                 uiFontFamily: Fonts.ui
-                lineColor: Qt.rgba(Appearance.colors.colOutlineVariant.r,
-                                   Appearance.colors.colOutlineVariant.g,
-                                   Appearance.colors.colOutlineVariant.b, 0.58)
+                lineColor: Qt.rgba(Appearance.colors.colOutlineVariant.r, Appearance.colors.colOutlineVariant.g, Appearance.colors.colOutlineVariant.b, 0.58)
                 labelColor: Appearance.colors.colOnSurfaceVariant
             }
 
@@ -738,8 +706,7 @@ Rectangle {
             root.updateTemperatureDomain();
         }
 
-        target: (root.sourceModel && typeof root.sourceModel === "object" && !Array.isArray(
-                     root.sourceModel)) ? root.sourceModel : null
+        target: (root.sourceModel && typeof root.sourceModel === "object" && !Array.isArray(root.sourceModel)) ? root.sourceModel : null
         ignoreUnknownSignals: true
     }
 

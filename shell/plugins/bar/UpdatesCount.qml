@@ -72,7 +72,9 @@ MouseArea {
             visible: root.showText
             Layout.alignment: Qt.AlignCenter
             font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
-            font.features: ({ tnum: 1 })
+            font.features: ({
+                    tnum: 1
+                })
             color: root.contentColorOverridden ? root.contentColor : root.resolvedInk
             text: String(UpdatesService.count)
         }

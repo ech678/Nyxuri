@@ -36,8 +36,7 @@ Item {
 
     readonly property string providerKind: String(modelData?.provider || "")
     readonly property bool isWallpaper: providerKind === "wallpapers" || modelData?.iconKind === "wallpaper"
-    readonly property bool isApp: !fileMode && !commandList && !isWallpaper && !modelData?.symbol
-        && (providerKind === "" || providerKind === "apps")
+    readonly property bool isApp: !fileMode && !commandList && !isWallpaper && !modelData?.symbol && (providerKind === "" || providerKind === "apps")
     readonly property string titleText: String(modelData?.title || modelData?.name || "")
     readonly property string subtitleText: {
         if (fileMode && controlHeld && selected)
@@ -245,9 +244,7 @@ Item {
 
     SpotlightAppDrag {
         id: appDrag
-        desktopId: !root.fileMode && !root.commandList && root.modelData?.appObject
-            ? String(root.modelData.appObject.id)
-            : ""
+        desktopId: !root.fileMode && !root.commandList && root.modelData?.appObject ? String(root.modelData.appObject.id) : ""
         iconItem: root.modelData?.symbol ? symbolBadge : appIcon
     }
 

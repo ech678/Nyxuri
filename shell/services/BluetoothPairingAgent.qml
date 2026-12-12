@@ -29,17 +29,24 @@ Singleton {
     readonly property bool busy: root.state === "starting" || root.state === "responding"
     readonly property string requestLabel: {
         switch (root.requestKind) {
-        case "passkey-confirm": return I18n.tr("Confirm pairing passkey");
-        case "passkey": return I18n.tr("Enter pairing passkey");
-        case "pin": return I18n.tr("Enter pairing PIN");
-        case "confirm": return I18n.tr("Confirm pairing request");
-        case "authorize": return I18n.tr("Authorize pairing service");
-        case "display": return I18n.tr("Pairing passkey");
-        default: return I18n.tr("Bluetooth pairing");
+        case "passkey-confirm":
+            return I18n.tr("Confirm pairing passkey");
+        case "passkey":
+            return I18n.tr("Enter pairing passkey");
+        case "pin":
+            return I18n.tr("Enter pairing PIN");
+        case "confirm":
+            return I18n.tr("Confirm pairing request");
+        case "authorize":
+            return I18n.tr("Authorize pairing service");
+        case "display":
+            return I18n.tr("Pairing passkey");
+        default:
+            return I18n.tr("Bluetooth pairing");
         }
     }
 
-    signal promptOpened()
+    signal promptOpened
     signal promptResolved(bool accepted)
 
     function resetPrompt() {

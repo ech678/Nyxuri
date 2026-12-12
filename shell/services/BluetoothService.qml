@@ -22,11 +22,9 @@ Singleton {
     readonly property bool connected: connectedDevices.length > 0
     readonly property string connectedName: connected ? connectedDevices[0].name : ""
     readonly property bool busy: _pendingOperation.length > 0 || _nativeAdapters.some(candidate => {
-        return candidate && (candidate.state === BluetoothAdapterState.Enabling || candidate.state
-                             === BluetoothAdapterState.Disabling);
+        return candidate && (candidate.state === BluetoothAdapterState.Enabling || candidate.state === BluetoothAdapterState.Disabling);
     }) || _nativeDevices.some(device => {
-        return device && (device.pairing || device.state === BluetoothDeviceState.Connecting || device.state
-                          === BluetoothDeviceState.Disconnecting);
+        return device && (device.pairing || device.state === BluetoothDeviceState.Connecting || device.state === BluetoothDeviceState.Disconnecting);
     })
     readonly property var adapters: _nativeAdapters.map(candidate => {
         return root._describeAdapter(candidate);
@@ -113,11 +111,9 @@ Singleton {
                 continue;
 
             const descriptor = root._describeDevice(device);
-            const key = descriptor.address.length > 0 ? descriptor.address : descriptor.adapterId + "|"
-                                                        + descriptor.name;
+            const key = descriptor.address.length > 0 ? descriptor.address : descriptor.adapterId + "|" + descriptor.name;
             const current = byAddress[key];
-            if (!current || (descriptor.connected && !current.connected) || (descriptor.paired &&
-                                                                             !current.paired))
+            if (!current || (descriptor.connected && !current.connected) || (descriptor.paired && !current.paired))
                 byAddress[key] = descriptor;
         }
 
@@ -152,9 +148,7 @@ Singleton {
     }
 
     function _resolveAdapter(adapterLike) {
-        const adapterId = typeof adapterLike === "string" ? adapterLike : adapterLike ? String(adapterLike.id
-                                                                                               || adapterLike.adapterId
-                                                                                               || "") : "";
+        const adapterId = typeof adapterLike === "string" ? adapterLike : adapterLike ? String(adapterLike.id || adapterLike.adapterId || "") : "";
         if (adapterId.length === 0)
             return root.adapter;
 
@@ -170,9 +164,7 @@ Singleton {
         const address = typeof deviceLike === "string" ? deviceLike : String(deviceLike.address || "");
         const adapterId = typeof deviceLike === "string" ? "" : String(deviceLike.adapterId || "");
         return root._nativeDevices.find(device => {
-            return device && device.address === address && (adapterId.length === 0 || (device.adapter
-                                                                                       && device.adapter.adapterId
-                                                                                       === adapterId));
+            return device && device.address === address && (adapterId.length === 0 || (device.adapter && device.adapter.adapterId === adapterId));
         }) || null;
     }
 
@@ -259,8 +251,7 @@ Singleton {
         const nativeAdapter = root._resolveAdapter(adapterLike);
         const requested = !!value;
         if (!nativeAdapter || !nativeAdapter.enabled) {
-            root.lastError = nativeAdapter ? I18n.tr("The Bluetooth adapter is off") : I18n.tr(
-                                                 "No Bluetooth adapter detected");
+            root.lastError = nativeAdapter ? I18n.tr("The Bluetooth adapter is off") : I18n.tr("No Bluetooth adapter detected");
             root.operationFailed("set-discoverable", root.lastError);
             return;
         }
@@ -279,8 +270,7 @@ Singleton {
         const nativeAdapter = root._resolveAdapter(adapterLike);
         const requested = !!value;
         if (!nativeAdapter || !nativeAdapter.enabled) {
-            root.lastError = nativeAdapter ? I18n.tr("The Bluetooth adapter is off") : I18n.tr(
-                                                 "No Bluetooth adapter detected");
+            root.lastError = nativeAdapter ? I18n.tr("The Bluetooth adapter is off") : I18n.tr("No Bluetooth adapter detected");
             root.operationFailed("set-pairable", root.lastError);
             return;
         }
@@ -488,11 +478,10 @@ Singleton {
 
     Connections {
         function onValuesChanged() {
-            if (root._pendingOperation === "forget" && root._pendingAddress.length > 0 && !root._resolveDevice(
-                        {
-                            "address": root._pendingAddress,
-                            "adapterId": root._pendingAdapterId
-                        }))
+            if (root._pendingOperation === "forget" && root._pendingAddress.length > 0 && !root._resolveDevice({
+                "address": root._pendingAddress,
+                "adapterId": root._pendingAdapterId
+            }))
                 root._finishOperationSucceeded();
         }
 
@@ -502,20 +491,17 @@ Singleton {
     Connections {
         function onEnabledChanged() {
             root._applyDiscovery();
-            if (root._pendingOperation === "set-adapter-enabled" && root._pendingAdapter.enabled
-                    === root._pendingTargetState)
+            if (root._pendingOperation === "set-adapter-enabled" && root._pendingAdapter.enabled === root._pendingTargetState)
                 root._finishOperationSucceeded();
         }
 
         function onDiscoverableChanged() {
-            if (root._pendingOperation === "set-discoverable" && root._pendingAdapter.discoverable
-                    === root._pendingTargetState)
+            if (root._pendingOperation === "set-discoverable" && root._pendingAdapter.discoverable === root._pendingTargetState)
                 root._finishOperationSucceeded();
         }
 
         function onPairableChanged() {
-            if (root._pendingOperation === "set-pairable" && root._pendingAdapter.pairable
-                    === root._pendingTargetState)
+            if (root._pendingOperation === "set-pairable" && root._pendingAdapter.pairable === root._pendingTargetState)
                 root._finishOperationSucceeded();
         }
 
@@ -535,12 +521,10 @@ Singleton {
             if (!root._pendingDevice)
                 return;
 
-            if (root._pendingDevice.state === BluetoothDeviceState.Connecting || root._pendingDevice.state
-                    === BluetoothDeviceState.Disconnecting)
+            if (root._pendingDevice.state === BluetoothDeviceState.Connecting || root._pendingDevice.state === BluetoothDeviceState.Disconnecting)
                 root._pendingStateWasChanging = true;
 
-            if (root._pendingOperation === "connect" && root._pendingStateWasChanging
-                    && root._pendingDevice.state === BluetoothDeviceState.Disconnected)
+            if (root._pendingOperation === "connect" && root._pendingStateWasChanging && root._pendingDevice.state === BluetoothDeviceState.Disconnected)
                 root._finishOperationFailed(I18n.tr("Could not connect to the device"));
         }
 
@@ -552,41 +536,34 @@ Singleton {
                 root._pendingPairingStarted = true;
             else if (root._pendingOperation === "cancel-pair")
                 root._finishOperationSucceeded();
-            else if (root._pendingOperation === "pair" && root._pendingPairingStarted &&
-                     !root._pendingDevice.paired)
+            else if (root._pendingOperation === "pair" && root._pendingPairingStarted && !root._pendingDevice.paired)
                 root._finishOperationFailed(I18n.tr("Pairing failed"));
         }
 
         function onPairedChanged() {
             if (root._pendingOperation === "pair" && root._pendingDevice.paired)
                 root._finishOperationSucceeded();
-            else if (root._pendingOperation === "forget" && !root._pendingDevice.paired &&
-                     !root._pendingDevice.bonded)
+            else if (root._pendingOperation === "forget" && !root._pendingDevice.paired && !root._pendingDevice.bonded)
                 root._finishOperationSucceeded();
         }
 
         function onBondedChanged() {
-            if (root._pendingOperation === "forget" && !root._pendingDevice.paired &&
-                    !root._pendingDevice.bonded)
-
+            if (root._pendingOperation === "forget" && !root._pendingDevice.paired && !root._pendingDevice.bonded)
                 root._finishOperationSucceeded();
         }
 
         function onTrustedChanged() {
-            if (root._pendingOperation === "set-trusted" && root._pendingDevice.trusted
-                    === root._pendingTargetState)
+            if (root._pendingOperation === "set-trusted" && root._pendingDevice.trusted === root._pendingTargetState)
                 root._finishOperationSucceeded();
         }
 
         function onBlockedChanged() {
-            if ((root._pendingOperation === "block" || root._pendingOperation === "unblock")
-                    && root._pendingDevice.blocked === root._pendingTargetState)
+            if ((root._pendingOperation === "block" || root._pendingOperation === "unblock") && root._pendingDevice.blocked === root._pendingTargetState)
                 root._finishOperationSucceeded();
         }
 
         function onWakeAllowedChanged() {
-            if (root._pendingOperation === "set-wake-allowed" && root._pendingDevice.wakeAllowed
-                    === root._pendingTargetState)
+            if (root._pendingOperation === "set-wake-allowed" && root._pendingDevice.wakeAllowed === root._pendingTargetState)
                 root._finishOperationSucceeded();
         }
 
@@ -610,7 +587,6 @@ Singleton {
 
         interval: 60000
         repeat: false
-        onTriggered: root._finishOperationFailed(I18n.tr(
-                                                     "Bluetooth operation timed out; the current Quickshell API provides no more detailed BlueZ error"))
+        onTriggered: root._finishOperationFailed(I18n.tr("Bluetooth operation timed out; the current Quickshell API provides no more detailed BlueZ error"))
     }
 }

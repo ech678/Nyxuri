@@ -209,20 +209,15 @@ Item {
         toggled: todayState === 1
         buttonRadius: Appearance.rounding.small
         containerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimary : "transparent"
-        stateLayerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimaryHover :
-                                                      Appearance.colors.colLayer1Hover
-        pressedStateLayerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimaryActive :
-                                                             Appearance.colors.colLayer1Active
-        rippleColor: dayButton.todayState === 1 ? Appearance.colors.colOnPrimary :
-                                                  Appearance.colors.colOnLayer1
+        stateLayerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1Hover
+        pressedStateLayerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer1Active
+        rippleColor: dayButton.todayState === 1 ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
 
         contentItem: StyledText {
             text: dayButton.day
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: dayButton.todayState === 1 ? Appearance.colors.colOnPrimary : dayButton.todayState === 0
-                                                ? Appearance.colors.colOnLayer1 :
-                                                  Appearance.colors.colOutlineVariant
+            color: dayButton.todayState === 1 ? Appearance.colors.colOnPrimary : dayButton.todayState === 0 ? Appearance.colors.colOnLayer1 : Appearance.colors.colOutlineVariant
             font.family: Fonts.ui
             font.pixelSize: NexusStyle.font.bodyMedium
             font.weight: dayButton.bold ? Font.DemiBold : Font.Normal

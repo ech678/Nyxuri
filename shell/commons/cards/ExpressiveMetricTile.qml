@@ -52,10 +52,9 @@ Rectangle {
             radius: root.radius
         }
     }
-    Accessible.name: [root.label, root.valueText, root.detailText, root.supportingText,
-        root.temperatureText].filter(function (value) {
-            return String(value || "").length > 0;
-        }).join("，")
+    Accessible.name: [root.label, root.valueText, root.detailText, root.supportingText, root.temperatureText].filter(function (value) {
+        return String(value || "").length > 0;
+    }).join("，")
 
     Behavior on color {
         ColorAnimation {
@@ -74,9 +73,7 @@ Rectangle {
             rightMargin: -implicitSize * 0.18
             bottomMargin: -implicitSize * 0.2
         }
-        implicitSize: Math.min(root.width * 0.38, root.height * 0.42, root.decorationSize * (1.08
-                                                                                             + root.normalizedUsage
-                                                                                             * 0.14))
+        implicitSize: Math.min(root.width * 0.38, root.height * 0.42, root.decorationSize * (1.08 + root.normalizedUsage * 0.14))
         rotation: 18
         shape: root.resolvedShape
         color: root.accentColor
@@ -146,15 +143,13 @@ Rectangle {
         spacing: root.dense ? 2 : Appearance.spacing.xSmall
 
         Text {
-            Layout.maximumWidth: Math.max(48, root.width - temperatureBadge.width - Appearance.spacing.large
-                                          * 1.5)
+            Layout.maximumWidth: Math.max(48, root.width - temperatureBadge.width - Appearance.spacing.large * 1.5)
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
             text: root.label
             color: root.foregroundColor
             font.family: Fonts.ui
-            font.pixelSize: root.dense ? NexusStyle.font.titleMedium + 2 :
-                                         NexusStyle.font.titleLarge
+            font.pixelSize: root.dense ? NexusStyle.font.titleMedium + 2 : NexusStyle.font.titleLarge
             font.weight: Font.Bold
             elide: Text.ElideRight
         }

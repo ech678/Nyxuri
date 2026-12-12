@@ -89,10 +89,8 @@ Singleton {
     }
 
     function commit(nextState, changedId, requestLayout, savedLayout) {
-        const next = root.reconciledLayouts(nextState, savedLayout === undefined
-                                            ? UiPreferences.drawerGridLayout : savedLayout);
-        if (JSON.stringify(next.state) === JSON.stringify(root.internalState) && JSON.stringify(next.layout)
-                === JSON.stringify(UiPreferences.drawerGridLayout))
+        const next = root.reconciledLayouts(nextState, savedLayout === undefined ? UiPreferences.drawerGridLayout : savedLayout);
+        if (JSON.stringify(next.state) === JSON.stringify(root.internalState) && JSON.stringify(next.layout) === JSON.stringify(UiPreferences.drawerGridLayout))
             return false;
         root.internalState = next.state;
         root.desktopLayoutRevision += 1;
@@ -111,25 +109,21 @@ Singleton {
 
     function setContainer(cardId, container, screenName, xNorm, yNorm, placementSpace) {
         const id = String(cardId);
-        const next = CardState.setContainer(root.internalState, id, container, screenName, xNorm, yNorm,
-                                            placementSpace);
+        const next = CardState.setContainer(root.internalState, id, container, screenName, xNorm, yNorm, placementSpace);
         const committed = root.commit(next, id, container === "desktop");
         return committed;
     }
 
     function setDesktopScreenPosition(cardId, xNorm, yNorm, requestLayout) {
-        return root.commit(CardState.setDesktopScreenPosition(root.internalState, String(cardId), xNorm,
-                                                              yNorm), cardId, !!requestLayout);
+        return root.commit(CardState.setDesktopScreenPosition(root.internalState, String(cardId), xNorm, yNorm), cardId, !!requestLayout);
     }
 
     function setDesktopWallpaperPosition(cardId, xNorm, yNorm) {
-        return root.commit(CardState.setDesktopWallpaperPosition(root.internalState, String(cardId), xNorm,
-                                                                 yNorm), cardId, false);
+        return root.commit(CardState.setDesktopWallpaperPosition(root.internalState, String(cardId), xNorm, yNorm), cardId, false);
     }
 
     function setPlacementSpace(cardId, placementSpace) {
-        return root.commit(CardState.setPlacementSpace(root.internalState, String(cardId), placementSpace),
-                           cardId, false);
+        return root.commit(CardState.setPlacementSpace(root.internalState, String(cardId), placementSpace), cardId, false);
     }
 
     function setDesktopScreenPositions(positions, requestLayout) {
@@ -145,8 +139,7 @@ Singleton {
     // drop point; collision resolution only moves the other cards.
     function transferToDesktop(cardId, screenName, xNorm, yNorm, positions, requestLayout) {
         const id = String(cardId);
-        let next = CardState.setContainer(root.internalState, id, "desktop", String(screenName || ""), xNorm, yNorm,
-                                          "screen");
+        let next = CardState.setContainer(root.internalState, id, "desktop", String(screenName || ""), xNorm, yNorm, "screen");
         const batch = Array.isArray(positions) ? positions.slice() : [];
         let hasTransferredPosition = false;
         batch.forEach(function (position) {
@@ -155,10 +148,10 @@ Singleton {
         });
         if (!hasTransferredPosition)
             batch.push({
-                           "id": id,
-                           "xNorm": xNorm,
-                           "yNorm": yNorm
-                       });
+                "id": id,
+                "xNorm": xNorm,
+                "yNorm": yNorm
+            });
 
         next = CardState.setDesktopScreenPositions(next, batch);
         const committed = root.commit(next, id, !!requestLayout);
@@ -174,8 +167,7 @@ Singleton {
         const active = root.sidebarCardIds;
         if (!DrawerLayout.validateLayout(layout, active))
             return false;
-        return root.commit(CardState.setSidebarLayout(root.internalState, layout), "", false, DrawerLayout.serializeLayout(
-                               layout, active));
+        return root.commit(CardState.setSidebarLayout(root.internalState, layout), "", false, DrawerLayout.serializeLayout(layout, active));
     }
 
     function setGlobalDesktopLayoutMode(mode) {
@@ -206,8 +198,7 @@ Singleton {
             if (!isFinite(x) || !isFinite(y))
                 return;
 
-            if (Math.abs(current.desktop.wallpaper.xNorm - x) > 1e-05 || Math.abs(
-                        current.desktop.wallpaper.yNorm - y) > 1e-05) {
+            if (Math.abs(current.desktop.wallpaper.xNorm - x) > 1e-05 || Math.abs(current.desktop.wallpaper.yNorm - y) > 1e-05) {
                 next = CardState.setDesktopWallpaperPosition(next, placement.id, x, y);
                 changed = true;
             }
@@ -268,8 +259,7 @@ Singleton {
         const next = root.reconciledLayouts(UiPreferences.systemCards, UiPreferences.drawerGridLayout);
         root.internalState = next.state;
         root.preferencesLoaded = true;
-        if (JSON.stringify(next.state) !== JSON.stringify(UiPreferences.systemCards) || JSON.stringify(
-                    next.layout) !== JSON.stringify(UiPreferences.drawerGridLayout))
+        if (JSON.stringify(next.state) !== JSON.stringify(UiPreferences.systemCards) || JSON.stringify(next.layout) !== JSON.stringify(UiPreferences.drawerGridLayout))
             UiPreferences.setCardLayouts(CardState.serialize(next.state), next.layout);
 
         root.syncMonitorOwnership();

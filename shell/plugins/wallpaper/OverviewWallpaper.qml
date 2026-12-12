@@ -39,16 +39,11 @@ Variants {
             property int serviceRevision: WallpaperService.revision
             property int settingsRevision: WallpaperService.settingsRevision
             readonly property int blurOverflow: PersonalizationConfig.overviewBlurRadius > 0 ? 64 : 0
-            readonly property string targetSource: serviceRevision >= 0
-                                                   ? WallpaperService.overviewWallpaperForScreen(
-                                                         modelData.name) : ""
-            readonly property string targetFillModeName: settingsRevision >= 0
-                                                         ? WallpaperService.overviewFillModeForScreen(
-                                                               modelData.name) : "Fill"
+            readonly property string targetSource: serviceRevision >= 0 ? WallpaperService.overviewWallpaperForScreen(modelData.name) : ""
+            readonly property string targetFillModeName: settingsRevision >= 0 ? WallpaperService.overviewFillModeForScreen(modelData.name) : "Fill"
 
             function reportSurface() {
-                WallpaperService.reportOverviewSurface(modelData.name, !PersonalizationConfig.overviewEnabled
-                                                       || renderer.ready, renderer.lastError);
+                WallpaperService.reportOverviewSurface(modelData.name, !PersonalizationConfig.overviewEnabled || renderer.ready, renderer.lastError);
             }
 
             onTargetSourceChanged: Qt.callLater(root.reportSurface)
@@ -71,9 +66,7 @@ Variants {
                 textureWidth: Math.min(Math.max(1, Math.round(root.width)), 8192)
                 textureHeight: Math.min(Math.max(1, Math.round(root.height)), 8192)
 
-                layer.enabled: PersonalizationConfig.overviewBlurRadius > 0
-                               || PersonalizationConfig.overviewSaturation !== 1
-                               || PersonalizationConfig.overviewContrast !== 1
+                layer.enabled: PersonalizationConfig.overviewBlurRadius > 0 || PersonalizationConfig.overviewSaturation !== 1 || PersonalizationConfig.overviewContrast !== 1
                 layer.effect: MultiEffect {
                     blurEnabled: PersonalizationConfig.overviewBlurRadius > 0
                     blur: PersonalizationConfig.overviewBlurRadius / 100

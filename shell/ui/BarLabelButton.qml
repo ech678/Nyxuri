@@ -42,8 +42,7 @@ Item {
                     Layout.alignment: Qt.AlignCenter
                     text: root.iconName
                     iconSize: Sizes.barIconSize
-                    color: root.selected || pointer.visualFocus || pointer.pointerHovered
-                           ? Appearance.colors.colPrimary : Appearance.colors.colOnSurface
+                    color: root.selected || pointer.visualFocus || pointer.pointerHovered ? Appearance.colors.colPrimary : Appearance.colors.colOnSurface
                 }
                 Item {
                     visible: root.hasLabel
@@ -56,9 +55,7 @@ Item {
                         anchors.centerIn: parent
                         width: parent.extent
                         rotation: root.vertical ? (root.barEdge === "right" ? 90 : -90) : 0
-                        renderType: root.vertical
-                            ? (Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering)
-                            : Fonts.renderType
+                        renderType: root.vertical ? (Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering) : Fonts.renderType
                         text: root.label
                         textFormat: Text.PlainText
                         elide: Text.ElideRight

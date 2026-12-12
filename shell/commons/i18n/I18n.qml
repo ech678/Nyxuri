@@ -8,12 +8,12 @@ Singleton {
     id: root
 
     readonly property var supportedLanguages: [({
-                                                    code: "en_US",
-                                                    label: "English"
-                                                }), ({
-                                                         code: "zh_CN",
-                                                         label: "简体中文"
-                                                     })]
+                code: "en_US",
+                label: "English"
+            }), ({
+                code: "zh_CN",
+                label: "简体中文"
+            })]
     property string language: "en_US"
     property int revision: 0
     property bool ready: true

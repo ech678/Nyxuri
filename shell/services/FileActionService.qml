@@ -14,9 +14,9 @@ Singleton {
         if ((action !== "open" && action !== "reveal") || typeof path !== "string" || !path.startsWith("/"))
             return;
         operation.createObject(root, {
-                                   action,
-                                   filePath: path
-                               });
+            action,
+            filePath: path
+        });
     }
 
     Component {
@@ -50,16 +50,7 @@ Singleton {
                 let response = null;
                 try {
                     response = JSON.parse(output.text);
-                    if (!response || response.schemaVersion !== 1 || response.command !== "file." + action
-                            || typeof response.ok !== "boolean" || (exitCode !== 0 && response.ok) || (response.ok && (
-                                                                                                           response.error
-                                                                                                           !== null
-                                                                                                           || typeof response.fileExists
-                                                                                                           !== "boolean"
-                                                                                                           || ["open",
-                                                                                                               "reveal", "directory"].indexOf(
-                                                                                                               response.mode)
-                                                                                                           === -1)))
+                    if (!response || response.schemaVersion !== 1 || response.command !== "file." + action || typeof response.ok !== "boolean" || (exitCode !== 0 && response.ok) || (response.ok && (response.error !== null || typeof response.fileExists !== "boolean" || ["open", "reveal", "directory"].indexOf(response.mode) === -1)))
                         response = null;
                 } catch (error) {}
                 request.complete(response);

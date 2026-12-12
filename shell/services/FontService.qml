@@ -43,27 +43,16 @@ Singleton {
     // Candidate fallback families to ensure smooth rendering across varied environments
     // LXGW fonts register their Chinese family name first in fontconfig and
     // Qt6 only reads FC_FAMILY[0], so the English aliases alone never resolve.
-    readonly property var uiFallbackFamilies: ["MiSans", "Noto Sans", "Noto Sans CJK SC", "Noto Sans CJK",
-        "霞鹜文楷 GB 屏幕阅读版", "LXGW WenKai GB Screen", "霞鹜文楷等宽", "LXGW WenKai Mono", "sans-serif"]
+    readonly property var uiFallbackFamilies: ["MiSans", "Noto Sans", "Noto Sans CJK SC", "Noto Sans CJK", "霞鹜文楷 GB 屏幕阅读版", "LXGW WenKai GB Screen", "霞鹜文楷等宽", "LXGW WenKai Mono", "sans-serif"]
     readonly property var monoFallbackFamilies: ["JetBrainsMono Nerd Font", "JetBrains Mono", "monospace"]
-    readonly property var expressiveFallbackFamilies: ["Google Sans Flex", "Google Sans", "Inter", "Roboto",
-        "Noto Sans", "sans-serif"]
+    readonly property var expressiveFallbackFamilies: ["Google Sans Flex", "Google Sans", "Inter", "Roboto", "Noto Sans", "sans-serif"]
 
-    readonly property string ui: root.resolveFirstAvailable([root.configuredUi, root.defaultUi].concat(
-                                                                root.uiFallbackFamilies), "")
-    readonly property string mono: root.resolveFirstAvailable([root.configuredMono, root.defaultMono].concat(
-                                                                  root.monoFallbackFamilies), "monospace")
-    readonly property string numeric: root.resolveFirstAvailable([root.configuredNumeric, root.defaultNumeric,
-                                                                  root.mono].concat(root.monoFallbackFamilies),
-                                                                 "monospace")
-    readonly property string expressive: root.resolveFirstAvailable([root.configuredExpressive,
-                                                                     root.bundledFamilyName].concat(
-                                                                        root.expressiveFallbackFamilies),
-                                                                    root.ui)
+    readonly property string ui: root.resolveFirstAvailable([root.configuredUi, root.defaultUi].concat(root.uiFallbackFamilies), "")
+    readonly property string mono: root.resolveFirstAvailable([root.configuredMono, root.defaultMono].concat(root.monoFallbackFamilies), "monospace")
+    readonly property string numeric: root.resolveFirstAvailable([root.configuredNumeric, root.defaultNumeric, root.mono].concat(root.monoFallbackFamilies), "monospace")
+    readonly property string expressive: root.resolveFirstAvailable([root.configuredExpressive, root.bundledFamilyName].concat(root.expressiveFallbackFamilies), root.ui)
     // This role resolves cleanly from the expressive fallback stack to root.ui.
-    readonly property string systemClock: root.resolveFirstAvailable([root.bundledFamilyName].concat(
-                                                                         root.expressiveFallbackFamilies),
-                                                                     root.ui)
+    readonly property string systemClock: root.resolveFirstAvailable([root.bundledFamilyName].concat(root.expressiveFallbackFamilies), root.ui)
 
     function familyAvailable(family) {
         const value = String(family || "").trim();
@@ -216,9 +205,9 @@ Singleton {
     property var availableFamilies: []
     readonly property var fontOptions: root.availableFamilies.map(family => {
         return ({
-                    "value": family,
-                    "label": family
-                });
+                "value": family,
+                "label": family
+            });
     })
 
     function isTechnicalFamily(family) {
@@ -240,15 +229,13 @@ Singleton {
         const seenFamilies = new Set();
         for (let i = 0; i < source.length; i += 1) {
             const family = String(source[i] || "").trim();
-            if (family === "" || family.startsWith(".") || root.isTechnicalFamily(family)
-                    || seenFamilies.has(family))
+            if (family === "" || family.startsWith(".") || root.isTechnicalFamily(family) || seenFamilies.has(family))
                 continue;
 
             seenFamilies.add(family);
             result.push(family);
         }
-        if (root.familyAvailable(root.bundledExpressiveFamily)
-                && !seenFamilies.has(root.bundledExpressiveFamily))
+        if (root.familyAvailable(root.bundledExpressiveFamily) && !seenFamilies.has(root.bundledExpressiveFamily))
             result.push(root.bundledExpressiveFamily);
 
         result.sort();

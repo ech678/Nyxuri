@@ -26,9 +26,7 @@ ConnectedRect {
     property real fieldWidth: 250 * Metrics.scale
     property real smallFieldWidth: 100 * Metrics.scale
     readonly property alias field: input
-    readonly property bool valid: !validate || (!input.text && emptyIsValid) || (validate instanceof RegExp
-                                                                                 ? validate.test(input.text) :
-                                                                                   !!validate(input.text))
+    readonly property bool valid: !validate || (!input.text && emptyIsValid) || (validate instanceof RegExp ? validate.test(input.text) : !!validate(input.text))
 
     property bool isError: false
     property bool modified: false
@@ -77,8 +75,7 @@ ConnectedRect {
                 Layout.fillWidth: true
                 visible: root.subtext.length > 0 || (root.isError && root.errorText.length > 0)
                 text: root.isError && root.errorText.length > 0 ? root.errorText : root.subtext
-                color: root.isError && root.errorText.length > 0 ? Appearance.m3colors.m3error :
-                                                                   Appearance.m3colors.m3outline
+                color: root.isError && root.errorText.length > 0 ? Appearance.m3colors.m3error : Appearance.m3colors.m3outline
                 font.pixelSize: NexusStyle.font.labelSmall
                 elide: Text.ElideRight
             }
@@ -103,8 +100,7 @@ ConnectedRect {
             Layout.preferredWidth: root.smallField ? root.smallFieldWidth : root.fieldWidth
             Layout.maximumWidth: root.width / 2
             Layout.alignment: Qt.AlignVCenter
-            implicitHeight: NexusStyle.font.bodyMedium + NexusStyle.padding.small * 2
-                            + NexusStyle.padding.extraSmall
+            implicitHeight: NexusStyle.font.bodyMedium + NexusStyle.padding.small * 2 + NexusStyle.padding.extraSmall
 
             text: root.value
             color: Appearance.m3colors.m3onSurface
@@ -135,9 +131,7 @@ ConnectedRect {
                 radius: NexusStyle.rounding.small
                 color: Appearance.m3colors.m3surfaceContainerHigh
                 border.width: input.activeFocus ? 2 : 1
-                border.color: root.isError ? Appearance.m3colors.m3error : input.activeFocus
-                                             ? Appearance.m3colors.m3primary :
-                                               Appearance.m3colors.m3outlineVariant
+                border.color: root.isError ? Appearance.m3colors.m3error : input.activeFocus ? Appearance.m3colors.m3primary : Appearance.m3colors.m3outlineVariant
 
                 // The breathing focus border.
                 Behavior on border.color {

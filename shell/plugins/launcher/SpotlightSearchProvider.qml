@@ -12,9 +12,9 @@ Item {
     onFilterChanged: rebuild()
     property var results: []
     property var capacities: ({
-                                  apps: 6,
-                                  wallpapers: 4
-                              })
+            apps: 6,
+            wallpapers: 4
+        })
     property string retainedResultId: ""
     property string error: ""
     readonly property string language: Qt.uiLanguage
@@ -27,19 +27,17 @@ Item {
             return;
         if (filter === "settings" || filter === "actions") {
             const catalog = filter === "settings" ? SpotlightCatalog.settings : SpotlightCatalog.actions;
-            const matches = filter === "actions" && !query.trim() ? catalog : LocalSearch.matchCatalog(catalog,
-                                                                                                       query);
+            const matches = filter === "actions" && !query.trim() ? catalog : LocalSearch.matchCatalog(catalog, query);
             results = matches.map(entry => ({
-                id: filter + ":" + entry.id,
-                sourceId: entry.id,
-                provider: filter,
-                query: query,
-                title: entry.title,
-                icon: entry.icon,
-                symbol: entry.icon,
-                subtitle: SpotlightCatalog.available(entry) ? (entry.breadcrumb || entry.description || "") :
-                                                              I18n.tr("Currently unavailable")
-            }));
+                        id: filter + ":" + entry.id,
+                        sourceId: entry.id,
+                        provider: filter,
+                        query: query,
+                        title: entry.title,
+                        icon: entry.icon,
+                        symbol: entry.icon,
+                        subtitle: SpotlightCatalog.available(entry) ? (entry.breadcrumb || entry.description || "") : I18n.tr("Currently unavailable")
+                    }));
             return;
         }
         if (!query.trim()) {
@@ -48,57 +46,53 @@ Item {
         }
         const appCapacity = LocalSearch.groupCapacity("apps", capacities);
         const retainedAppId = retainedResultId.indexOf("apps:") === 0 ? retainedResultId.slice(5) : "";
-        const apps = LocalSearch.appResults(ApplicationService.launcherApplications, query,
-                                            {order: UiPreferences.spotlightAppOrder,
-                                             history: SpotlightAppUsage.records,
-                                             now: Date.now(), limit: appCapacity,
-                                             retainedId: retainedAppId}).map(entry => Object.assign({}, entry, {
-                                                                                       iconKind: entry.symbol
-                                                                                                 ? "symbol" :
-                                                                                                   "app",
-                                                                                       appIcon: entry.icon
-                                                                                   }));
-        const settings = LocalSearch.matchCatalog(SpotlightCatalog.settings.filter(SpotlightCatalog.available),
-                                                  query).map(entry => ({
-                                                      id: entry.id,
-                                                      title: entry.title,
-                                                      subtitle: I18n.tr("Settings · %1").arg(entry.breadcrumb),
-                                                      iconKind: "symbol",
-                                                      symbol: entry.icon
-                                                  }));
+        const apps = LocalSearch.appResults(ApplicationService.launcherApplications, query, {
+            order: UiPreferences.spotlightAppOrder,
+            history: SpotlightAppUsage.records,
+            now: Date.now(),
+            limit: appCapacity,
+            retainedId: retainedAppId
+        }).map(entry => Object.assign({}, entry, {
+                iconKind: entry.symbol ? "symbol" : "app",
+                appIcon: entry.icon
+            }));
+        const settings = LocalSearch.matchCatalog(SpotlightCatalog.settings.filter(SpotlightCatalog.available), query).map(entry => ({
+                    id: entry.id,
+                    title: entry.title,
+                    subtitle: I18n.tr("Settings · %1").arg(entry.breadcrumb),
+                    iconKind: "symbol",
+                    symbol: entry.icon
+                }));
         const actions = LocalSearch.matchCatalog(SpotlightCatalog.actions, query).map(entry => ({
-            id: entry.id,
-            title: entry.title,
-            subtitle: SpotlightCatalog.available(entry) ? I18n.tr("Action · %1").arg(entry.description) : I18n.tr("Action · Currently unavailable"),
-
-
-            iconKind: "symbol",
-            symbol: entry.icon,
-            available: SpotlightCatalog.available(entry)
-        }));
+                    id: entry.id,
+                    title: entry.title,
+                    subtitle: SpotlightCatalog.available(entry) ? I18n.tr("Action · %1").arg(entry.description) : I18n.tr("Action · Currently unavailable"),
+                    iconKind: "symbol",
+                    symbol: entry.icon,
+                    available: SpotlightCatalog.available(entry)
+                }));
         const wpHost = ActionGateway.wallpaperHost;
-        const wallpapers = (wpHost && StateProjection.isEnabled("wallpaper")) ? LocalSearch.wallpaperPaths(wpHost.wallpapers || [], query,
-                                                      wpHost.basename).map(path => ({
-                                                          id: path,
-                                                          title: wpHost.basename(path),
-                                                          subtitle: wpHost.parentFolder(path),
-                                                          iconKind: "wallpaper",
-                                                          previewUrl: Paths.fileUrl(path),
-                                                          symbol: "image"
-                                                      })) : [];
+        const wallpapers = (wpHost && StateProjection.isEnabled("wallpaper")) ? LocalSearch.wallpaperPaths(wpHost.wallpapers || [], query, wpHost.basename).map(path => ({
+                    id: path,
+                    title: wpHost.basename(path),
+                    subtitle: wpHost.parentFolder(path),
+                    iconKind: "wallpaper",
+                    previewUrl: Paths.fileUrl(path),
+                    symbol: "image"
+                })) : [];
         results = LocalSearch.groupedResults({
-                                                 apps: apps,
-                                                 settings: settings,
-                                                 actions: actions,
-                                                 wallpapers: wallpapers
-                                             }, query, {
-                                                 apps: I18n.tr("Apps"),
-                                                 settings: I18n.tr("Settings"),
-                                                 actions: I18n.tr("Actions"),
-                                                 wallpapers: I18n.tr("Wallpapers"),
-                                                 files: I18n.tr("Search files for “%1”").arg(query),
-                                                 web: I18n.tr("Search the web for “%1”").arg(query)
-                                             }, capacities, retainedResultId);
+            apps: apps,
+            settings: settings,
+            actions: actions,
+            wallpapers: wallpapers
+        }, query, {
+            apps: I18n.tr("Apps"),
+            settings: I18n.tr("Settings"),
+            actions: I18n.tr("Actions"),
+            wallpapers: I18n.tr("Wallpapers"),
+            files: I18n.tr("Search files for “%1”").arg(query),
+            web: I18n.tr("Search the web for “%1”").arg(query)
+        }, capacities, retainedResultId);
     }
     function activate(id) {
         if (!active)
@@ -124,8 +118,7 @@ Item {
             break;
         case "wallpapers":
             const wp = ActionGateway.wallpaperHost;
-            if (wp && !wp.busy && (wp.wallpapers || []).indexOf(request.sourceId) >= 0 && wp.setWallpaper(
-                        request.sourceId)) {
+            if (wp && !wp.busy && (wp.wallpapers || []).indexOf(request.sourceId) >= 0 && wp.setWallpaper(request.sourceId)) {
                 closeRequested();
                 return true;
             }
