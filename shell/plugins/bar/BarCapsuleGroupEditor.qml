@@ -19,7 +19,7 @@ ColumnLayout {
     signal addMemberRequested
 
     readonly property var entry: PersonalizationConfig.barEntryByUid(root.groupUid)
-    readonly property var members: root.entry && Array.isArray(root.entry.members) ? root.entry.members : []
+    readonly property var members: PersonalizationConfig.capsuleMembers(root.entry)
 
     function val(key) {
         return BarWidgetDefaults.option("capsuleGroup", root.entry, key);

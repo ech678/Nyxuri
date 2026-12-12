@@ -2430,6 +2430,9 @@
 "Work around sub-pixel compositor gap on edge-flush bars" = "修补贴边顶栏在合成器下可能出现的 1px 亚像素缝隙"
 "Workspace name" = "工作区名称"
 "Wrap Left, Center, and Right lanes in shared outer background containers" = "用共享外层胶囊把左、中、右各区组件包成一组"
+"Layout style" = "布局样式"
+"Single line" = "单行显示"
+"Stacked (two lines)" = "双行堆叠"
 "Wrap workspace scroll" = "循环切换工作区"
 
 [BluetoothDevicePage]

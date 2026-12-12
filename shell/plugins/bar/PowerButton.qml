@@ -25,9 +25,18 @@ Item {
     readonly property bool circularWhenCompact: !root.isCookie
     readonly property bool hasRightAction: String(BarWidgetDefaults.option("powerButton", root.widgetEntry, "rightClickAction") || "none") !== "none"
     readonly property bool consumesRightClick: root.hasRightAction
+    readonly property real barCross: root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : PersonalizationConfig.resolvedBarHeight(root.barAxes)
+    readonly property real verticalInset: (root.widgetEntry && root.widgetEntry.overrides && typeof root.widgetEntry.overrides.verticalInset === "number" && root.widgetEntry.overrides.verticalInset >= 0) ? root.widgetEntry.overrides.verticalInset : Number(root.barAxes ? root.barAxes.capsuleVerticalInset : 4)
+    readonly property real maxBadgeCross: Math.max(18, root.barCross - root.verticalInset * 2)
+    readonly property real cookieSize: Math.min(root.maxBadgeCross, Math.max(22, Math.round(Appearance.sizes.barPowerButtonSize * BarScale.iconFor(root.widgetBar, root.widgetEntry))))
 
-    implicitWidth: root.isCookie ? Math.max(24, Math.round(Appearance.sizes.barPowerButtonSize * BarScale.iconFor(root.widgetBar, root.widgetEntry))) : Math.ceil(plainSymbol.implicitWidth)
-    implicitHeight: root.isCookie ? implicitWidth : Math.ceil(plainSymbol.implicitHeight)
+    implicitWidth: root.isCookie ? root.cookieSize : Math.ceil(plainSymbol.implicitWidth)
+    implicitHeight: root.isCookie ? root.cookieSize : Math.ceil(plainSymbol.implicitHeight)
+
+    HoverHandler {
+        id: cookieHover
+        enabled: root.isCookie
+    }
 
     TapHandler {
         acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
@@ -54,14 +63,14 @@ Item {
         MaterialShapeCanvas {
             anchors.fill: parent
             shape: MaterialShapeCanvas.Shape.Cookie12Sided
-            color: Appearance.colors.colPrimary
+            color: cookieHover.hovered ? ColorUtils.mix(Appearance.colors.colPrimary, Appearance.colors.colLayer1Hover, 0.87) : Appearance.colors.colPrimary
         }
 
         MaterialSymbol {
             anchors.centerIn: parent
             text: root.configuredIcon
-            iconSize: 16 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
-            color: Appearance.colors.colOnPrimary
+            iconSize: Math.round(root.cookieSize * 0.56)
+            color: root.iconColorOverridden ? root.iconColor : Appearance.colors.colOnPrimary
         }
     }
 }

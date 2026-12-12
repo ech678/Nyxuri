@@ -239,8 +239,8 @@ function migrateBarConfigs(config, seed) {
         // Already v3-shaped (a stamped file that kept the key): only strip
         // any legacy layout keys that rode along.
         changed = stripLegacyLayoutKeys(bar);
-    } else {
-        const lanes = seed && seed.lanes ? seed.lanes : {};
+    } else if (seed && seed.lanes) {
+        const lanes = seed.lanes;
         bar.configs = [{
             id: "default",
             name: "Bar",
@@ -254,6 +254,8 @@ function migrateBarConfigs(config, seed) {
         // that rode along only adds to it.
         stripLegacyLayoutKeys(bar);
         changed = true;
+    } else {
+        changed = stripLegacyLayoutKeys(bar);
     }
     return changed;
 }

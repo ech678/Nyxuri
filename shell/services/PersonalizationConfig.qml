@@ -2781,6 +2781,18 @@ Singleton {
         return false;
     }
 
+    // QML Repeater marshals nested JS arrays in modelData into QVariantList
+    // sequences where Array.isArray() is false; copy by index into a JS array.
+    function capsuleMembers(entry) {
+        const raw = entry && typeof entry === "object" ? entry.members : null;
+        if (!raw || raw.length === undefined || typeof raw === "string")
+            return [];
+        const out = [];
+        for (let i = 0; i < raw.length; i += 1)
+            out.push(raw[i]);
+        return out;
+    }
+
     // D4b: entry lookup by uid across top-level entries and capsuleGroup members.
     function barEntryByUid(uid) {
         const zones = ["left", "middle", "right"];
@@ -2790,10 +2802,11 @@ Singleton {
                 const entry = lane[i];
                 if (entry.uid === uid)
                     return entry;
-                if (entry.widgetId === "capsuleGroup" && Array.isArray(entry.members)) {
-                    for (let m = 0; m < entry.members.length; m += 1) {
-                        if (entry.members[m].uid === uid)
-                            return entry.members[m];
+                if (entry.widgetId === "capsuleGroup") {
+                    const members = root.capsuleMembers(entry);
+                    for (let m = 0; m < members.length; m += 1) {
+                        if (members[m].uid === uid)
+                            return members[m];
                     }
                 }
             }

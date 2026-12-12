@@ -57,7 +57,7 @@ PopupWindow {
         border.width: 1
         border.color: Appearance.m3colors.m3outlineVariant
         focus: true
-        Keys.onEscapePressed: root.closed()
+        Keys.onEscapePressed: root.dismissed()
 
         ColumnLayout {
             anchors.fill: parent
@@ -120,7 +120,7 @@ PopupWindow {
                                 root.targetUid = uid;
                                 root.editGroup = false;
                             }
-                            onUngrouped: root.closed()
+                            onUngrouped: root.dismissed()
                             onAddMemberRequested: memberPicker.open()
                         }
                     }
@@ -132,7 +132,7 @@ PopupWindow {
                         sourceComponent: BarWidgetPage {
                             widgetUid: root.targetUid
                             embeddedHeader: false
-                            onBackRequested: root.closed()
+                            onBackRequested: root.dismissed()
                             onGroupEditRequested: gid => {
                                 root.targetUid = gid;
                                 root.editGroup = true;

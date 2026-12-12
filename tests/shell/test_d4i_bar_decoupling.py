@@ -278,6 +278,31 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
         self.assertIn("function createBarCapsuleGroup(", pc)
         self.assertIn("function ungroupBarCapsuleGroup(", pc)
 
+    def test_qvariantlist_members_and_tint_and_media_layout_regressions(self):
+        pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
+        self.assertIn("function capsuleMembers(entry)", pc)
+        for name in ("BarSectionGrid.qml", "BarContent.qml", "BarCapsule.qml", "BarCapsuleGroupEditor.qml", "BarWidgetPage.qml"):
+            content = read(os.path.join(BAR_DIR, name))
+            self.assertIn("PersonalizationConfig.capsuleMembers(", content, name)
+            self.assertNotIn("Array.isArray(modelData.members)", content, name)
+            self.assertNotIn("Array.isArray(entryOrName.members)", content, name)
+            self.assertNotIn("Array.isArray(entry.members)", content, name)
+
+        atomic = read(os.path.join(BAR_DIR, "AtomicBarPillWidget.qml"))
+        self.assertIn("!root.isMaterial && root.activeTint", atomic)
+
+        power = read(os.path.join(BAR_DIR, "PowerButton.qml"))
+        self.assertIn("maxBadgeCross", power)
+        self.assertIn("Math.min(root.maxBadgeCross", power)
+
+        media = read(os.path.join(BAR_DIR, "Media.qml"))
+        media_opts = read(os.path.join(BAR_DIR, "options", "MediaOptions.qml"))
+        defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        self.assertIn('layoutStyle: "stacked"', defaults)
+        self.assertIn("layoutStyles", media_opts)
+        self.assertIn("stackedTrackCol", media)
+        self.assertIn("Layout.maximumWidth: 120", media)
+
 
 if __name__ == "__main__":
     unittest.main()

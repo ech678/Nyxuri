@@ -164,7 +164,7 @@ Item {
 
                                 readonly property string entryUid: modelData.uid
                                 readonly property bool isCapsuleGroup: modelData.widgetId === "capsuleGroup"
-                                readonly property var groupMembers: isCapsuleGroup && Array.isArray(modelData.members) ? modelData.members : []
+                                readonly property var groupMembers: isCapsuleGroup ? PersonalizationConfig.capsuleMembers(modelData) : []
                                 readonly property var meta: !isCapsuleGroup ? root.widgetCatalog.byId(modelData.widgetId) : null
                                 readonly property bool enabledEntry: modelData.enabled !== false
 

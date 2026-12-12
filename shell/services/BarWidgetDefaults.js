@@ -135,6 +135,7 @@ var DEFAULTS = {
         clickCommand: []
     },
     media: {
+        layoutStyle: "stacked",
         minWidth: 160,
         maxWidth: 300,
         showTitle: true,

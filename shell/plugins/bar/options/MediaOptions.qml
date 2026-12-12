@@ -10,6 +10,11 @@ ColumnLayout {
 
     property var page: null
 
+    readonly property var layoutStyles: [
+        { value: "stacked", label: I18n.tr("Stacked (two lines)") },
+        { value: "inline", label: I18n.tr("Single line") }
+    ]
+
     readonly property var scrollActions: [
         { value: "none", label: I18n.tr("Scroll the bar lane") },
         { value: "volume", label: I18n.tr("Step output volume") }
@@ -29,6 +34,13 @@ ColumnLayout {
     }
 
     PreferenceGroup {
+        PreferenceSelect {
+            label: I18n.tr("Layout style")
+            model: root.layoutStyles
+            currentValue: String(root.page.value("layoutStyle") || "stacked")
+            onSelected: value => root.page.set("layoutStyle", String(value))
+        }
+
         PreferenceSelect {
             label: I18n.tr("When idle")
             model: root.idleModes

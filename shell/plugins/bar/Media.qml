@@ -24,13 +24,16 @@ Item {
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     property bool vertical: root.barAxes.position === "left" || root.barAxes.position === "right"
 
+    readonly property string layoutStyle: String(BarWidgetDefaults.option("media", root.widgetEntry, "layoutStyle") || "stacked")
+    readonly property bool isStacked: root.layoutStyle !== "inline"
     readonly property real mediaMinWidth: BarWidgetDefaults.option("media", root.widgetEntry, "minWidth")
     readonly property real mediaMaxWidth: BarWidgetDefaults.option("media", root.widgetEntry, "maxWidth")
     readonly property bool showTitle: BarWidgetDefaults.option("media", root.widgetEntry, "showTitle") !== false
     readonly property bool showArtist: BarWidgetDefaults.option("media", root.widgetEntry, "showArtist") !== false
     readonly property bool artistFirst: BarWidgetDefaults.option("media", root.widgetEntry, "artistFirst") === true
     readonly property bool showAlbumArt: BarWidgetDefaults.option("media", root.widgetEntry, "showAlbumArt") !== false
-    readonly property real artSize: Math.max(16, Number(BarWidgetDefaults.option("media", root.widgetEntry, "artSize")) || 22)
+    readonly property bool hasCustomArtSize: !!(root.widgetEntry && root.widgetEntry.overrides && root.widgetEntry.overrides.artSize !== undefined)
+    readonly property real artSize: Math.max(16, root.hasCustomArtSize ? Number(root.widgetEntry.overrides.artSize) : (root.isStacked ? 26 : (Number(BarWidgetDefaults.option("media", root.widgetEntry, "artSize")) || 22)))
     readonly property bool showProgressRing: BarWidgetDefaults.option("media", root.widgetEntry, "showProgressRing") === true
     readonly property string idleMode: String(BarWidgetDefaults.option("media", root.widgetEntry, "idleMode") || "hide")
     readonly property bool alwaysVisible: BarWidgetDefaults.option("media", root.widgetEntry, "alwaysVisible") === true
@@ -313,13 +316,32 @@ Item {
                 }
             }
 
-            StyledText {
+            ColumnLayout {
                 visible: !root.compactMode
+                readonly property bool hasSubLine: root.isStacked && SystemIdentityService.distroName !== ""
+                spacing: root.isStacked ? -3 : 0
+                Layout.topMargin: root.isStacked ? 2 : 0
+                Layout.alignment: Qt.AlignVCenter
                 Layout.fillWidth: true
-                text: SystemIdentityService.accountName || SystemIdentityService.distroName
-                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
-                color: root.mediaInk
-                elide: Text.ElideRight
+                Layout.maximumWidth: root.isStacked ? 120 : 10000
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: root.isStacked ? SystemIdentityService.accountName : (SystemIdentityService.accountName || SystemIdentityService.distroName)
+                    font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                    color: root.mediaInk
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    visible: parent.hasSubLine
+                    Layout.fillWidth: true
+                    text: SystemIdentityService.distroName
+                    font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                    color: root.mediaInk
+                    opacity: 0.7
+                    elide: Text.ElideRight
+                }
             }
         }
 
@@ -350,12 +372,14 @@ Item {
         RowLayout {
             visible: root.hasTrack
             Layout.fillWidth: true
+            Layout.fillHeight: true
             spacing: 6
 
             Item {
                 id: artSlot
                 visible: root.showAlbumArt || root.showProgressRing || root.compactMode
                 Layout.alignment: Qt.AlignVCenter
+                Layout.leftMargin: root.isStacked ? -1 : 0
                 implicitWidth: root.artSize
                 implicitHeight: root.artSize
 
@@ -408,29 +432,83 @@ Item {
                 }
             }
 
-            StyledText {
-                id: trackLabel
-                visible: !root.compactMode && (root.showTitle || root.showArtist)
+            Item {
+                id: trackLabelSlot
+                visible: !root.compactMode && !root.isStacked && (root.showTitle || root.showArtist)
                 Layout.fillWidth: true
+                Layout.fillHeight: true
+                implicitWidth: trackLabel.implicitWidth
+                implicitHeight: Math.max(artSlot.implicitHeight, trackLabel.implicitHeight)
+
+                StyledText {
+                    id: trackLabel
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    font.pixelSize: Math.round(NexusStyle.font.bodyMedium * 0.93 * BarScale.fontFor(root.widgetBar, root.widgetEntry))
+                    font.weight: Font.Medium
+                    color: root.mediaInk
+                    text: {
+                        const t = root.showTitle ? root.trackTitle : "";
+                        const a = (root.showArtist && root.trackArtist.length > 0) ? root.trackArtist : "";
+                        if (t && a)
+                            return root.artistFirst ? (a + " - " + t) : (t + " - " + a);
+                        return t || a || Translation.tr("No media");
+                    }
+                }
+            }
+
+            ColumnLayout {
+                id: stackedTrackCol
+                visible: !root.compactMode && root.isStacked && (root.showTitle || root.showArtist)
+                readonly property bool hasArtist: root.showArtist && root.trackArtist.length > 0
+                readonly property bool hasBoth: root.showTitle && stackedTrackCol.hasArtist
+                readonly property real stackedPx: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                readonly property real soloPx: Math.round(NexusStyle.font.bodyMedium * 0.93 * BarScale.fontFor(root.widgetBar, root.widgetEntry))
+                readonly property color subInk: root.contentColorOverridden ? Qt.alpha(root.contentColor, 0.7) : ColorUtils.readableSubtext(root.mediaInk, root.mediaContainer, 0.72)
+                spacing: -4
+                Layout.topMargin: stackedTrackCol.hasBoth ? 2 : 0
                 Layout.alignment: Qt.AlignVCenter
-                elide: Text.ElideRight
-                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
-                color: root.mediaInk
-                text: {
-                    const t = root.showTitle ? root.trackTitle : "";
-                    const a = (root.showArtist && root.trackArtist.length > 0) ? root.trackArtist : "";
-                    if (t && a)
-                        return root.artistFirst ? (a + " - " + t) : (t + " - " + a);
-                    return t || a || Translation.tr("No media");
+                Layout.fillWidth: true
+                Layout.maximumWidth: 120
+
+                StyledText {
+                    visible: stackedTrackCol.hasBoth
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: 120
+                    text: root.artistFirst ? root.trackArtist : root.trackTitle
+                    font.pixelSize: stackedTrackCol.stackedPx
+                    color: root.mediaInk
+                    elide: Text.ElideRight
+                    animateChange: true
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    Layout.maximumWidth: 120
+                    text: {
+                        if (stackedTrackCol.hasBoth)
+                            return root.artistFirst ? root.trackTitle : root.trackArtist;
+                        if (root.showTitle)
+                            return root.trackTitle.length > 0 ? root.trackTitle : Translation.tr("No media");
+                        return root.trackArtist || Translation.tr("No media");
+                    }
+                    font.pixelSize: stackedTrackCol.hasBoth ? stackedTrackCol.stackedPx : stackedTrackCol.soloPx
+                    font.weight: stackedTrackCol.hasBoth ? Font.Normal : Font.Medium
+                    color: stackedTrackCol.hasBoth ? stackedTrackCol.subInk : root.mediaInk
+                    elide: Text.ElideRight
+                    animateChange: true
                 }
             }
 
             RippleButton {
                 visible: root.showControls
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 22
-                implicitHeight: 22
-                buttonRadius: 11
+                implicitWidth: root.isStacked ? 40 : 22
+                implicitHeight: root.isStacked ? 23 : 22
+                buttonRadius: root.isStacked ? (root.isPlaying ? Appearance.rounding.normal : 13) : 11
                 colBackground: root.playContainer
                 colBackgroundHover: root.playHover
                 colRipple: root.playActive
@@ -438,7 +516,7 @@ Item {
                 contentItem: MaterialSymbol {
                     anchors.centerIn: parent
                     text: root.isPlaying ? "pause" : "play_arrow"
-                    iconSize: 14 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                    iconSize: (root.isStacked ? NexusStyle.font.bodyLarge : 14) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                     fill: 1
                     color: root.playInk
                 }
@@ -447,9 +525,11 @@ Item {
             RippleButton {
                 visible: root.showControls
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 22
-                implicitHeight: 22
-                buttonRadius: 11
+                implicitWidth: root.isStacked ? 26 : 22
+                implicitHeight: root.isStacked ? 26 : 22
+                Layout.leftMargin: root.isStacked ? -4 : 0
+                Layout.rightMargin: root.isStacked ? -2 : 0
+                buttonRadius: root.isStacked ? 13 : 11
                 colBackground: "transparent"
                 colBackgroundHover: root.transparentHover
                 colRipple: root.transparentActive
@@ -458,7 +538,7 @@ Item {
                 contentItem: MaterialSymbol {
                     anchors.centerIn: parent
                     text: "skip_next"
-                    iconSize: 14 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
+                    iconSize: (root.isStacked ? NexusStyle.font.bodyLarge : 14) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
                     fill: 1
                     color: root.mediaInk
                 }

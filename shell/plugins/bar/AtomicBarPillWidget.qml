@@ -51,8 +51,8 @@ Item {
 
     default property alias badgeOverlay: badgeSlot.data
 
-    readonly property color resolvedIconInk: root.activeTint && !root.iconColorOverridden ? M3Palette.primary : (root.iconColorOverridden ? root.iconColor : root.contentColor)
-    readonly property color resolvedTextInk: root.activeTint && !root.contentColorOverridden ? M3Palette.primary : root.contentColor
+    readonly property color resolvedIconInk: (!root.isMaterial && root.activeTint && !root.iconColorOverridden) ? M3Palette.primary : (root.iconColorOverridden ? root.iconColor : root.contentColor)
+    readonly property color resolvedTextInk: (!root.isMaterial && root.activeTint && !root.contentColorOverridden) ? M3Palette.primary : root.contentColor
 
     readonly property bool hasRightAction: {
         const action = String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "rightClickAction") || "none");

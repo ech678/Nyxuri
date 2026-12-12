@@ -504,8 +504,8 @@ ButtonMouseArea {
     component WorkspaceItem: Item {
         required property int index
         readonly property int wsId: root.getWorkspaceIdAt(index)
-        implicitWidth: root.vertical ? root.barThickness : root.workspaceButtonWidth
-        implicitHeight: root.vertical ? root.workspaceButtonWidth : root.barThickness
+        implicitWidth: root.vertical ? root.barCapsuleCross : root.workspaceButtonWidth
+        implicitHeight: root.vertical ? root.workspaceButtonWidth : root.barCapsuleCross
     }
 
     component NumberWorkspaceItem: WorkspaceItem {

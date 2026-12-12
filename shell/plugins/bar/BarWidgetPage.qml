@@ -63,7 +63,7 @@ Item {
 
     readonly property string zoneLabel: {
         const uid = root.widgetUid;
-        const matchZone = entries => entries.some(entry => entry.uid === uid || (entry.widgetId === "capsuleGroup" && Array.isArray(entry.members) && entry.members.some(m => m.uid === uid)));
+        const matchZone = entries => entries.some(entry => entry.uid === uid || (entry.widgetId === "capsuleGroup" && PersonalizationConfig.capsuleMembers(entry).some(m => m.uid === uid)));
         if (matchZone(PersonalizationConfig.barLayoutEntriesLeft))
             return I18n.tr("Left");
         if (matchZone(PersonalizationConfig.barLayoutEntriesMiddle))

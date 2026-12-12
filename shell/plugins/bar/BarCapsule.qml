@@ -41,17 +41,7 @@ Item {
     readonly property var overrides: root.widgetEntry && root.widgetEntry.overrides ? root.widgetEntry.overrides : ({})
     readonly property bool isGroup: root.widgetName === "capsuleGroup"
     readonly property bool hasManualContent: manualSlot.children.length > 0
-    readonly property var rawGroupMembers: {
-        if (!root.isGroup || !root.widgetEntry)
-            return [];
-        const raw = root.widgetEntry.members;
-        if (!raw || raw.length === undefined || typeof raw === "string")
-            return [];
-        const out = [];
-        for (let i = 0; i < raw.length; i += 1)
-            out.push(raw[i]);
-        return out;
-    }
+    readonly property var rawGroupMembers: root.isGroup ? PersonalizationConfig.capsuleMembers(root.widgetEntry) : []
     property int _groupLayoutRevision: 0
     readonly property var enabledGroupMembers: {
         if (!root.isGroup)
@@ -145,7 +135,7 @@ Item {
     readonly property color resolvedDefaultFill: root.paintMaterialPill ? root.bgColor : root.resolveTokenColor(root.styleContext.groupColor, Appearance.colors.colLayer1)
     readonly property color resolvedFillColor: !root.showsBackground ? "transparent" : (root.explicitColorOverride ? root.resolveTokenColor(root.overrides.color, root.resolvedDefaultFill) : root.resolvedDefaultFill)
     readonly property real resolvedBgOpacity: (typeof root.overrides.opacity === "number" && root.overrides.opacity >= 0) ? root.overrides.opacity : (root.barAxes ? root.barAxes.widgetTransparency : 1.0)
-    readonly property color effectiveFillColor: root.showsBackground ? ColorUtils.transparentize(root.resolvedFillColor, Math.max(0, Math.min(1, root.resolvedBgOpacity))) : "transparent"
+    readonly property color effectiveFillColor: root.showsBackground ? ColorUtils.transparentize(root.resolvedFillColor, 1 - Math.max(0, Math.min(1, root.resolvedBgOpacity))) : "transparent"
 
     readonly property int resolvedBorderWidth: (typeof root.overrides.borderWidth === "number" && root.overrides.borderWidth >= 0) ? Math.round(root.overrides.borderWidth) : (root.showsBackground ? PersonalizationConfig.barWidgetOutlineWidth(root.styleContext.capsuleOutlineBaseline, root.barAxes) : 0)
     readonly property color resolvedBorderColor: root.resolveColorOverridden(root.overrides.borderColor) ? root.resolveTokenColor(root.overrides.borderColor, Appearance.m3colors.m3outlineVariant) : PersonalizationConfig.barWidgetOutlineColor(Appearance.colors.colLayer0Border, root.barAxes)
@@ -360,7 +350,7 @@ Item {
         // Unified single-capsule StateLayer hover/press highlight (never double-nested).
         StateLayer {
             anchors.fill: parent
-            enabled: root.paintBackground && !root.isGroup && (root.barAxes ? root.barAxes.hoverHighlight !== false : true)
+            enabled: root.paintBackground && !root.explicitTransparentOverride && root.widgetName !== "workspaces" && !root.isGroup && (root.barAxes ? root.barAxes.hoverHighlight !== false : true)
             hovered: groupHover.hovered
             color: root.contentColor
             layerRadius: root.computedTL

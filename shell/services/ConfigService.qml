@@ -54,6 +54,7 @@ Singleton {
     property var _userParsed: ({})
     property var _dropInParsedByUrl: ({})
     property var _overridesParsed: ({})
+    property int _overridesSchemaVersion: 0
     property var _legacyAbsorbed: null
     property var _legacyPluginValues: null
     property bool _legacySessionChecked: false
@@ -146,18 +147,27 @@ Singleton {
         return files;
     }
 
-    function _runMemoryMigrations(obj) {
+    function _runMemoryMigrations(obj, isOverlay) {
         const copy = LayerEngine.cloneValue(obj || {});
+        let injectedVersion = false;
+        if (isOverlay && copy.configVersion === undefined && root._overridesSchemaVersion >= 2) {
+            copy.configVersion = root._overridesSchemaVersion;
+            injectedVersion = true;
+        }
+        const hasLegacyBar = copy.bar && typeof copy.bar === "object" && ConfigMigrations.LEGACY_LAYOUT_KEYS.some(k => copy.bar[k] !== undefined);
         const seed = {
-            lanes: {
+            lanes: (!isOverlay || hasLegacyBar) ? {
                 left: ["workspaces", "media"],
                 middle: ["island"],
                 right: ["tray", "systemIcons", "powerButton"]
-            },
+            } : null,
             defaults: BarWidgetDefaults.DEFAULTS,
             barDefaults: BarDefaults.DEFAULTS
         };
-        return ConfigMigrations.migrateConfig(copy, seed);
+        const result = ConfigMigrations.migrateConfig(copy, seed);
+        if (injectedVersion && result && result.config)
+            delete result.config.configVersion;
+        return result;
     }
 
     function _rebuildEffective() {
@@ -227,7 +237,7 @@ Singleton {
             root.savePending = true;
         }
 
-        const migOverrides = root._runMemoryMigrations(overridesClean);
+        const migOverrides = root._runMemoryMigrations(overridesClean, true);
         if (migOverrides.changed)
             root.savePending = true;
         overridesClean = migOverrides.config;
@@ -642,6 +652,8 @@ Singleton {
             root._writeInFlight = false;
             root.overridesExists = true;
             try {
+                const stampMatch = rawText.match(/^#\s*nyxuri-config-schema:\s*(\d+)/m);
+                root._overridesSchemaVersion = stampMatch ? Number(stampMatch[1]) : 0;
                 const text = rawText.trim();
                 root._overridesParsed = text === "" ? {} : Toml.parse(text);
                 root._overridesParseError = "";

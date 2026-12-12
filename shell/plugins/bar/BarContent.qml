@@ -343,7 +343,7 @@ Item {
 
     function getMaterialPillColor(entryOrName) {
         if (entryOrName && typeof entryOrName === "object" && entryOrName.widgetId === "capsuleGroup") {
-            const members = Array.isArray(entryOrName.members) ? entryOrName.members : [];
+            const members = PersonalizationConfig.capsuleMembers(entryOrName);
             for (let i = 0; i < members.length; i += 1) {
                 const mid = members[i].widgetId;
                 if (mid === "cpuUsage" || mid === "memoryUsage" || mid === "cpuTemp" || mid === "diskUsage" || mid === "swapUsage")
