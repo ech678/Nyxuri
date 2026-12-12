@@ -14,6 +14,9 @@ Scope {
             ActionGateway.clipboardHost = null;
     }
 
+    // Keep ClipboardService alive while shell.clipboard is enabled so background
+    // wl-paste watchers capture clipboard history before the first Mod+V open.
+    readonly property bool _watcherBound: ClipboardService.watcherRunning
     readonly property var windowItem: clipboardLoader.item
     readonly property string windowPhase: windowItem ? windowItem.windowPhase : "hidden"
 
@@ -62,7 +65,13 @@ Scope {
             return JSON.stringify({
                 phase: root.windowPhase,
                 window_loaded: root.windowItem !== null,
-                visible: root.windowItem ? root.windowItem.visible : false
+                visible: root.windowItem ? root.windowItem.visible : false,
+                watcher_running: ClipboardService.watcherRunning,
+                external_watcher: ClipboardService.externalWatcherDetected,
+                dependencies: ClipboardService.dependencies,
+                available: ClipboardService.available,
+                entries_count: (ClipboardService.entries || []).length,
+                error: ClipboardService.error
             });
         }
     }

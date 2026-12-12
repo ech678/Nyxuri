@@ -10,70 +10,75 @@ import qs.commons.i18n
 Singleton {
     id: root
 
+    // Retained compatibility constants & state properties
     readonly property string commandName: Paths.stableKey
-    property int historyLimit: 500
+    readonly property string stateFilePath: Paths.stateHome + "/clipboard.json"
+    readonly property string imageCacheDir: Paths.xdgCacheHome + "/nyxuri/clipboard"
+    readonly property string undoDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/nyxuri-clipboard-undo"
+    readonly property int maxPinLength: 8000
+
+    property int historyLimit: 50
     property bool historyConfigLoaded: false
     property bool historyConfigBusy: false
     property var historyConfigError: null
-    property string _configOutput: ""
-    property bool _configExited: false
-    property bool _configStdoutFinished: false
-    property int _configExitCode: -1
+
     property bool loading: false
     property bool actionRunning: false
     property bool inspecting: false
     property bool available: false
     property bool canList: false
     property bool canRestore: false
-    property bool watcherRunning: false
+    property bool externalWatcherDetected: false
+    readonly property bool watcherRunning: externalWatcherDetected || textWatcherProcess.running || imageWatcherProcess.running
+
     property var dependencies: ({
-                                    cliphist: false,
-                                    wlCopy: false,
-                                    wlPaste: false
-                                })
+        cliphist: false,
+        wlCopy: false,
+        wlPaste: false
+    })
     property var capabilities: ({
-                                    inspect: false,
-                                    preview: false,
-                                    mimeRestore: false,
-                                    mimeAwareStore: false
-                                })
+        inspect: false,
+        preview: false,
+        mimeRestore: false,
+        mimeAwareStore: false
+    })
+
     property var entries: []
+    property var pins: []
     property var detailsById: ({})
     property var error: null
     property var lastActionError: null
-    property var _watchdogKinds: []
     property int lastActionExitCode: -1
     property string lastActionStderr: ""
-    property int _historyGeneration: 0
-    property int _listGeneration: 0
-    property bool _discardInspect: false
     property int revision: 0
     property int detailsRevision: 0
-    property string _listOutput: ""
-    property string _listErrorOutput: ""
-    property bool _listExited: false
-    property bool _listStdoutFinished: false
-    property int _listExitCode: -1
 
-    property string _actionOutput: ""
-    property string _actionErrorOutput: ""
-    property string _actionName: ""
-    property string _actionId: ""
-    property bool _actionExited: false
-    property bool _actionStdoutFinished: false
-    property int _actionExitCode: -1
+    property string lastUndoToken: ""
+    property string lastUndoLabel: ""
+    property string _undoFilePath: ""
+
+    property bool _hasSetpriv: false
+    property bool _probed: false
+    property bool _stateLoaded: false
+    property bool _selfCopy: false
+    property bool _refreshQueued: false
+    property int _watcherRestartCount: 0
+    property int _maxWatcherRestarts: 5
+    property bool _destroying: false
 
     property var _inspectQueue: []
-    property bool _configStarted: false
-    property bool _listStarted: false
-    property bool _actionStarted: false
-    property bool _inspectStarted: false
     property string _priorityInspectId: ""
     property string _inspectId: ""
-    property string _inspectOutput: ""
-    property bool _inspectExited: false
-    property bool _inspectStdoutFinished: false
-    property int _inspectExitCode: -1
+    property bool _discardInspect: false
+    property string _inspectCachePath: ""
+
+    property string _actionName: ""
+    property string _actionId: ""
+    property string _actionStdinPayload: ""
+    property string _pendingPinId: ""
+    property string _pendingDeleteId: ""
+    property string _pendingDeleteRawLine: ""
+    property string _pendingDeleteLabel: ""
 
     signal restored(string id)
     signal deleted(string id)
@@ -81,20 +86,20 @@ Singleton {
     signal inspected(string id)
     signal inspectFailed(string id, string code, string message)
     signal actionFailed(string action, string id, string code, string message)
+    signal pinnedChanged
+    signal undone
 
     function normalizedError(value, fallbackCode, fallbackMessage) {
         const code = value && typeof value === "object" ? String(value.code || fallbackCode) : fallbackCode;
         const localized = {
-            cliphist_watcher_inactive: I18n.tr(
-                                           "The cliphist watcher is not running; enable the service and copy content again"),
+            cliphist_watcher_inactive: I18n.tr("The cliphist watcher is not running; enable the service and copy content again"),
             cliphist_unavailable: I18n.tr("cliphist is missing; clipboard history cannot be read"),
             cliphist_list_failed: I18n.tr("Unable to read clipboard history"),
             cliphist_store_failed: I18n.tr("Unable to store clipboard entry"),
             cliphist_delete_failed: I18n.tr("Unable to delete clipboard entry"),
             cliphist_clear_failed: I18n.tr("Unable to clear clipboard history"),
             wl_copy_unavailable: I18n.tr("wl-copy is missing; clipboard contents cannot be restored"),
-            clipboard_dependency_unavailable: I18n.tr(
-                                                  "cliphist or wl-copy is missing; clipboard history is unavailable"),
+            clipboard_dependency_unavailable: I18n.tr("cliphist or wl-copy is missing; clipboard history is unavailable"),
             cliphist_decode_failed: I18n.tr("Unable to decode this entry from cliphist"),
             clipboard_inspect_failed: I18n.tr("Unable to inspect this clipboard entry"),
             clipboard_preview_failed: I18n.tr("Unable to generate a clipboard preview"),
@@ -104,128 +109,438 @@ Singleton {
             clipboard_mime_unsupported: I18n.tr("This clipboard format cannot be restored reliably"),
             wl_copy_failed: I18n.tr("wl-copy failed to write the system clipboard"),
             invalid_clipboard_response: I18n.tr("The clipboard service returned invalid data"),
-            clipboard_capability_missing: I18n.tr(
-                                              "The current key does not provide the required clipboard capability"),
+            clipboard_capability_missing: I18n.tr("The current key does not provide the required clipboard capability"),
             clipboard_config_read_failed: I18n.tr("Unable to read clipboard settings"),
             clipboard_config_write_failed: I18n.tr("Unable to save clipboard settings"),
-            invalid_clipboard_limit: I18n.tr("History limit must be from 50 to 750 in steps of 50"),
+            invalid_clipboard_limit: I18n.tr("History limit must be from 50 to 500 in steps of 50"),
             clipboard_action_busy: I18n.tr("A clipboard operation is already running")
         };
         return {
             code: code,
-            message: localized[code] || (value && typeof value === "object" ? String(value.message
-                                                                                     || fallbackMessage) :
-                                                                              fallbackMessage)
+            message: localized[code] || (value && typeof value === "object" ? String(value.message || fallbackMessage) : fallbackMessage)
         };
     }
 
-    function parseResponse(text) {
-        try {
-            const raw = String(text || "");
-            if (raw.length > 1048576) {
-                console.warn("ClipboardService: response exceeded 1 MiB");
-                return null;
+    function _hashText(text) {
+        const str = String(text || "");
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = (h * 16777619) >>> 0;
+        }
+        return h.toString(16) + "_" + str.length;
+    }
+
+    function _previewKey(text) {
+        return String(text || "").replace(/\s+/g, " ").trim();
+    }
+
+    function _normalizeColorHex(raw) {
+        const s = String(raw || "").trim();
+        if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s))
+            return s;
+        const rgbMatch = s.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i);
+        if (rgbMatch) {
+            const r = Math.max(0, Math.min(255, parseInt(rgbMatch[1], 10))).toString(16).padStart(2, "0");
+            const g = Math.max(0, Math.min(255, parseInt(rgbMatch[2], 10))).toString(16).padStart(2, "0");
+            const b = Math.max(0, Math.min(255, parseInt(rgbMatch[3], 10))).toString(16).padStart(2, "0");
+            return "#" + r + g + b;
+        }
+        return "";
+    }
+
+    function _parseHumanBytes(str) {
+        const m = String(str || "").trim().match(/^([\d.]+)\s*([KMGT]?i?B)$/i);
+        if (!m)
+            return 0;
+        const val = parseFloat(m[1]);
+        const unit = m[2].toUpperCase();
+        if (unit === "KIB") return Math.round(val * 1024);
+        if (unit === "KB") return Math.round(val * 1000);
+        if (unit === "MIB") return Math.round(val * 1024 * 1024);
+        if (unit === "MB") return Math.round(val * 1000 * 1000);
+        if (unit === "GIB") return Math.round(val * 1024 * 1024 * 1024);
+        return Math.round(val);
+    }
+
+    function _stripBrowserMarkup(text) {
+        const str = String(text || "");
+        if (!str.startsWith('<meta http-equiv="content-type" content="text/html') && str.indexOf("<!--StartFragment-->") < 0)
+            return str;
+        return str
+            .replace(/<!--[\s\S]*?-->/g, "")
+            .replace(/<br\s*\/?>/gi, "\n")
+            .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n")
+            .replace(/<[^>]*>/g, "")
+            .replace(/&nbsp;/g, " ")
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .trim();
+    }
+
+    function _classifyText(rawText) {
+        const cleaned = _stripBrowserMarkup(rawText);
+        const trimmed = cleaned.trim();
+        const colorHex = _normalizeColorHex(trimmed);
+        if (colorHex !== "") {
+            return {
+                textSubtype: "color",
+                mimeType: "text/plain",
+                colorHex: colorHex,
+                preview: cleaned,
+                icon: "palette"
+            };
+        }
+        if (/^https?:\/\/\S+$/i.test(trimmed)) {
+            return {
+                textSubtype: "link",
+                mimeType: "text/uri-list",
+                colorHex: "",
+                preview: trimmed,
+                icon: "link"
+            };
+        }
+        const lines = cleaned.replace(/\r\n/g, "\n").split("\n");
+        const firstLine = (lines[0] || "").trim();
+        if (firstLine.startsWith("file:///") || (/^\/[^\s/][^\n]*$/.test(firstLine) && firstLine.indexOf(" ") < 0)) {
+            const files = [];
+            for (let i = 0; i < Math.min(lines.length, 16); i++) {
+                let p = lines[i].trim();
+                if (p.startsWith("file://"))
+                    p = p.slice(7);
+                if (p.startsWith("/")) {
+                    const name = p.split("/").filter(Boolean).pop() || p;
+                    files.push({ name: name, path: p, directory: false, mimeType: "application/octet-stream" });
+                }
             }
-            const parsed = JSON.parse(raw.trim() || "{}");
-            return parsed && typeof parsed === "object" ? parsed : null;
-        } catch (parseError) {
-            return null;
+            if (files.length > 0) {
+                return {
+                    payloadKind: files.length > 1 ? "file-list" : "file",
+                    textSubtype: "file",
+                    mimeType: "text/uri-list",
+                    colorHex: "",
+                    files: files,
+                    fileCount: files.length,
+                    preview: files.map(f => f.name).join(", "),
+                    icon: "description"
+                };
+            }
         }
-    }
-
-    function responseHasCurrentCapabilities(response) {
-        const capabilities = response && response.capabilities;
-        return capabilities && capabilities.inspect === true && capabilities.preview === true
-                && capabilities.mimeRestore === true && capabilities.mimeAwareStore === true;
-    }
-
-    function responseIsCurrent(response, command) {
-        return response && !Array.isArray(response) && response.schemaVersion === 1 && response.command === command
-                && root.responseHasCurrentCapabilities(response);
-    }
-
-    function applyListResponse(text) {
-        const response = root.parseResponse(text);
-        if (!response) {
-            root.available = false;
-            root.canList = false;
-            root.canRestore = false;
-            root.watcherRunning = false;
-            root.entries = [];
-            root.error = root.normalizedError(null, "invalid_clipboard_response", I18n.tr(
-                                                  "The clipboard service returned invalid data"));
-            root.revision += 1;
-            return;
-        }
-        if (!response || Array.isArray(response) || response.schemaVersion !== 1 || response.command
-                !== "clipboard.list") {
-
-            root.available = false;
-            root.canList = false;
-            root.canRestore = false;
-            root.watcherRunning = false;
-            root.entries = [];
-            root.error = root.normalizedError(null, "invalid_clipboard_response", I18n.tr(
-                                                  "The clipboard service returned invalid data"));
-            root.revision += 1;
-            return;
-        }
-        if (!root.responseIsCurrent(response, "clipboard.list")) {
-            root.available = false;
-            root.canList = false;
-            root.canRestore = false;
-            root.watcherRunning = response.watcherRunning === true;
-            root.dependencies = response.dependencies || {
-                cliphist: false,
-                wlCopy: false,
-                wlPaste: false
+        const looksLikeCode = (
+            (/^\s*(import |export |const |let |var |function |def |class |struct |fn |pub |SELECT |INSERT |UPDATE |WITH |#include|#!\/)/m.test(cleaned))
+            || (cleaned.indexOf("=>") >= 0 && cleaned.indexOf("{") >= 0)
+            || (/^\s*[\{\[]/.test(trimmed) && /[\}\]]\s*$/.test(trimmed) && cleaned.indexOf(":") >= 0)
+            || (lines.length >= 2 && /[;{}()]/.test(cleaned) && /^\s{2,}/m.test(cleaned))
+        );
+        if (looksLikeCode) {
+            return {
+                textSubtype: "code",
+                mimeType: "text/plain",
+                colorHex: "",
+                preview: cleaned,
+                icon: "code"
             };
-            root.capabilities = response.capabilities || {
-                inspect: false,
-                preview: false,
-                mimeRestore: false,
-                mimeAwareStore: false
-            };
-            root.entries = [];
-            root.error = root.normalizedError(null, "clipboard_capability_missing", I18n.tr(
-                                                  "The current key does not support the required clipboard capabilities"));
-            root.revision += 1;
-            return;
         }
-
-        const deps = response.dependencies || {
-            cliphist: false,
-            wlCopy: false,
-            wlPaste: false
+        const rawTrim = String(rawText || "").lstrip ? String(rawText || "").trimStart() : String(rawText || "").trim();
+        if (rawTrim.startsWith("<") && /^<[A-Za-z!/]/.test(rawTrim) && cleaned === rawText) {
+            return {
+                textSubtype: "html",
+                mimeType: "text/html",
+                colorHex: "",
+                preview: cleaned,
+                icon: "html"
+            };
+        }
+        return {
+            textSubtype: "plain",
+            mimeType: "text/plain",
+            colorHex: "",
+            preview: cleaned,
+            icon: "notes"
         };
-        const nextEntries = Array.isArray(response.entries) ? response.entries : [];
-        const isListError = response.ok !== true && response.error && response.error.code === "cliphist_list_failed";
-        const isEmptyDbFallback = isListError && deps.cliphist !== false && nextEntries.length === 0;
+    }
 
-        root.available = isEmptyDbFallback ? true : (response.available === true);
-        root.canList = isEmptyDbFallback ? true : (response.canList === true);
-        root.canRestore = isEmptyDbFallback ? (deps.wlCopy === true) : (response.canRestore === true);
-        root.watcherRunning = response.watcherRunning === true;
-        root.dependencies = deps;
-        root.capabilities = response.capabilities;
-        root.entries = nextEntries;
-        root.pruneDetails(nextEntries);
-        root.error = (response.ok === true || isEmptyDbFallback) ? null : root.normalizedError(response.error, "clipboard_unavailable",
-                                                                                                I18n.tr("Clipboard history is unavailable"));
+    function _parseCliphistLine(rawLine, limitPinnedKeys) {
+        const line = String(rawLine || "");
+        const tabIdx = line.indexOf("\t");
+        if (tabIdx <= 0)
+            return null;
+        const id = line.slice(0, tabIdx).trim();
+        const body = line.slice(tabIdx + 1);
+        if (!id)
+            return null;
+
+        const imgMatch = body.match(/^\[\[\s*binary data\s+([\d.]+\s*[KMGTP]?i?B)\s+(\w+)\s+(\d+)x(\d+)\s*\]\]$/i);
+        if (imgMatch) {
+            const sizeBytes = _parseHumanBytes(imgMatch[1]);
+            const rawFmt = imgMatch[2].toLowerCase();
+            const ext = rawFmt === "jpeg" ? "jpg" : rawFmt;
+            const mime = "image/" + (rawFmt === "jpg" ? "jpeg" : rawFmt);
+            const w = parseInt(imgMatch[3], 10) || 0;
+            const h = parseInt(imgMatch[4], 10) || 0;
+            const existingDetail = root.detailsById[id];
+            return {
+                id: id,
+                rawLine: line,
+                isPin: false,
+                pinned: false,
+                payloadKind: "image",
+                textSubtype: "image",
+                mimeType: mime,
+                imageExt: ext,
+                byteSize: sizeBytes,
+                width: w,
+                height: h,
+                fileCount: 0,
+                files: [],
+                multiline: false,
+                lineCount: 0,
+                colorHex: "",
+                preview: rawFmt.toUpperCase() + " " + w + "×" + h,
+                searchText: mime + " " + w + "x" + h,
+                previewUrl: existingDetail && existingDetail.previewUrl ? existingDetail.previewUrl : "",
+                restorable: true,
+                icon: "image"
+            };
+        }
+
+        const binaryMatch = body.match(/^\[\[\s*binary data\s+([\d.]+\s*[KMGTP]?i?B).*\]\]$/i);
+        if (binaryMatch) {
+            return {
+                id: id,
+                rawLine: line,
+                isPin: false,
+                pinned: false,
+                payloadKind: "binary",
+                textSubtype: "binary",
+                mimeType: "application/octet-stream",
+                imageExt: "",
+                byteSize: _parseHumanBytes(binaryMatch[1]),
+                width: 0,
+                height: 0,
+                fileCount: 0,
+                files: [],
+                multiline: false,
+                lineCount: 0,
+                colorHex: "",
+                preview: body,
+                searchText: body,
+                previewUrl: "",
+                restorable: true,
+                icon: "data_object"
+            };
+        }
+
+        const classified = _classifyText(body);
+        const previewStr = String(classified.preview || body);
+        const key = _previewKey(previewStr);
+        const truncated = body.length >= 98;
+        let matchedPinId = "";
+        for (let i = 0; i < limitPinnedKeys.length; i++) {
+            const pk = limitPinnedKeys[i];
+            if (truncated ? pk.key.startsWith(key) : pk.key === key) {
+                matchedPinId = pk.id;
+                break;
+            }
+        }
+        const lines = previewStr.replace(/\r\n/g, "\n").split("\n");
+        return {
+            id: id,
+            rawLine: line,
+            isPin: false,
+            pinned: matchedPinId !== "",
+            pinId: matchedPinId,
+            payloadKind: classified.payloadKind || "text",
+            textSubtype: classified.textSubtype || "plain",
+            mimeType: classified.mimeType || "text/plain",
+            imageExt: "",
+            byteSize: previewStr.length,
+            width: 0,
+            height: 0,
+            fileCount: classified.fileCount || 0,
+            files: classified.files || [],
+            multiline: lines.length > 1,
+            lineCount: lines.length,
+            colorHex: classified.colorHex || "",
+            preview: previewStr,
+            searchText: previewStr,
+            previewUrl: "",
+            restorable: true,
+            icon: classified.icon || "notes"
+        };
+    }
+
+    function _buildPinEntry(pinObj) {
+        const text = String(pinObj?.text || "");
+        const classified = _classifyText(text);
+        const lines = text.replace(/\r\n/g, "\n").split("\n");
+        return {
+            id: String(pinObj.id),
+            rawLine: "",
+            isPin: true,
+            pinned: true,
+            pinId: String(pinObj.id),
+            pinnedAt: Number(pinObj.pinnedAt || 0),
+            payloadKind: classified.payloadKind || "text",
+            textSubtype: classified.textSubtype || "plain",
+            mimeType: classified.mimeType || "text/plain",
+            imageExt: "",
+            byteSize: text.length,
+            width: 0,
+            height: 0,
+            fileCount: classified.fileCount || 0,
+            files: classified.files || [],
+            multiline: lines.length > 1,
+            lineCount: lines.length,
+            colorHex: classified.colorHex || "",
+            preview: text.slice(0, 400),
+            searchText: text,
+            characterCount: text.length,
+            textLineCount: lines.length,
+            previewUrl: "",
+            restorable: true,
+            icon: classified.icon || "keep"
+        };
+    }
+
+    function _saveState() {
+        const payload = JSON.stringify({
+            maxItems: root.historyLimit,
+            pins: root.pins
+        }, null, 2);
+        stateFile.setText(payload);
+    }
+
+    function _syncWatchers() {
+        if (root._destroying || !root._probed || !root._stateLoaded)
+            return;
+        const shouldRun = root.dependencies.cliphist && root.dependencies.wlPaste && !root.externalWatcherDetected;
+        if (!shouldRun) {
+            if (textWatcherProcess.running)
+                textWatcherProcess.running = false;
+            if (imageWatcherProcess.running)
+                imageWatcherProcess.running = false;
+            return;
+        }
+        const storeScript = Paths.systemScriptsDir + "/clipboard-store.sh";
+        const limitStr = String(root.historyLimit);
+        const prefix = root._hasSetpriv ? ["setpriv", "--pdeathsig", "TERM"] : [];
+        if (!textWatcherProcess.running) {
+            textWatcherProcess.command = prefix.concat(["wl-paste", "--type", "text", "--watch", storeScript, "--kind", "text", "--max-items", limitStr]);
+            textWatcherProcess.running = true;
+        }
+        if (!imageWatcherProcess.running) {
+            imageWatcherProcess.command = prefix.concat(["wl-paste", "--type", "image", "--watch", storeScript, "--kind", "image", "--max-items", limitStr]);
+            imageWatcherProcess.running = true;
+        }
+    }
+
+    function _restartWatchersForLimit() {
+        if (textWatcherProcess.running)
+            textWatcherProcess.running = false;
+        if (imageWatcherProcess.running)
+            imageWatcherProcess.running = false;
+        root._watcherRestartCount = 0;
+        watcherRestartTimer.restart();
+    }
+
+    function loadHistoryConfig() {
+        root.historyConfigError = null;
+        if (!root._stateLoaded)
+            stateFile.reload();
+        return true;
+    }
+
+    function setHistoryLimit(value) {
+        const num = Number(value);
+        if (!Number.isInteger(num) || num < 50 || num > 500 || num % 50 !== 0) {
+            root.historyConfigError = root.normalizedError(null, "invalid_clipboard_limit", I18n.tr("History limit must be from 50 to 500 in steps of 50"));
+            return false;
+        }
+        root.historyConfigError = null;
+        root.historyLimit = num;
+        root._saveState();
+        root._restartWatchersForLimit();
+        return true;
+    }
+
+    function refresh(limit) {
+        if (!root.dependencies.cliphist) {
+            if (root._probed) {
+                root.available = false;
+                root.canList = false;
+                root.canRestore = false;
+                root.entries = [];
+                root.error = root.normalizedError(null, "cliphist_unavailable", I18n.tr("cliphist is missing; clipboard history cannot be read"));
+                root.revision += 1;
+            }
+            return false;
+        }
+        if (listProcess.running) {
+            root._refreshQueued = true;
+            return false;
+        }
+        root._refreshQueued = false;
+        root.loading = true;
+        listProcess.command = ["cliphist", "list"];
+        listProcess.running = true;
+        return true;
+    }
+
+    function _applyListOutput(stdoutText, stderrText, exitCode) {
+        root.loading = false;
+        const stderrLow = String(stderrText || "").toLowerCase();
+        const isEmptyDbFallback = exitCode !== 0 && root.dependencies.cliphist
+            && (stderrLow.indexOf("store something") >= 0 || stderrLow.indexOf("no entries") >= 0 || (exitCode === 1 && String(stdoutText || "").trim() === ""));
+
+        if (exitCode !== 0 && !isEmptyDbFallback) {
+            root.available = root.dependencies.cliphist;
+            root.canList = false;
+            root.canRestore = root.dependencies.wlCopy;
+            root.entries = [];
+            root.error = root.normalizedError({ code: "cliphist_list_failed", message: stderrText }, "cliphist_list_failed", I18n.tr("Unable to read clipboard history"));
+            root.revision += 1;
+            return;
+        }
+
+        const pinKeys = (root.pins || []).map(p => ({
+            id: String(p.id),
+            key: root._previewKey(p.text)
+        }));
+        const rawLines = String(stdoutText || "").split("\n");
+        const parsed = [];
+        const maxRows = Math.max(50, Math.min(500, root.historyLimit));
+        for (let i = 0; i < rawLines.length && parsed.length < maxRows; i++) {
+            const line = rawLines[i];
+            if (!line || line.indexOf("\t") < 0)
+                continue;
+            const entry = root._parseCliphistLine(line, pinKeys);
+            if (entry)
+                parsed.push(entry);
+        }
+
+        root.available = true;
+        root.canList = true;
+        root.canRestore = root.dependencies.wlCopy;
+        root.entries = parsed;
+        root.pruneDetails(parsed);
+        root.error = null;
         root.revision += 1;
     }
 
-    function pruneDetails(entries) {
-        const activeIds = ({});
-        const source = Array.isArray(entries) ? entries : [];
-        for (let index = 0; index < source.length; index += 1) {
-            const id = String(source[index].id || "");
+    function pruneDetails(activeEntries) {
+        const activeIds = {};
+        const source = Array.isArray(activeEntries) ? activeEntries : [];
+        for (let i = 0; i < source.length; i++) {
+            const id = String(source[i].id || "");
             if (id !== "")
                 activeIds[id] = true;
         }
-
-        const current = root.detailsById || ({});
-        const next = ({});
+        const current = root.detailsById || {};
+        const next = {};
         let changed = false;
         for (const id in current) {
             if (activeIds[id])
@@ -239,239 +554,284 @@ Singleton {
         root.detailsRevision += 1;
     }
 
-    function loadHistoryConfig() {
-        return requestHistoryConfig(null);
-    }
-
-    function setHistoryLimit(value) {
-        if (!root.historyConfigLoaded)
-            return false;
-        return requestHistoryConfig(value);
-    }
-
-    function startProcessWatchdog(kind) {
-        const next = root._watchdogKinds.filter(entry => entry.kind !== kind);
-        const now = Date.now();
-        next.push({
-                      "kind": kind,
-                      "deadline": now + 10000,
-                      "spawnDeadline": now + 1500,
-                      "spawnChecked": false
-                  });
-        root._watchdogKinds = next;
-    }
-
-    function processStartedFor(kind) {
-        if (kind === "config")
-            return root._configStarted;
-        if (kind === "list")
-            return root._listStarted;
-        if (kind === "action")
-            return root._actionStarted;
-        if (kind === "inspect")
-            return root._inspectStarted;
-        return true;
-    }
-
-    function handleProcessSpawnFailure(kind) {
-        if (kind === "config") {
-            root._configExitCode = -1;
-            root._configExited = true;
-            root._configStdoutFinished = true;
-            root.finalizeConfigIfReady();
-        } else if (kind === "list") {
-            root._listExitCode = -1;
-            root._listExited = true;
-            root._listStdoutFinished = true;
-            root.finalizeListIfReady();
-        } else if (kind === "action") {
-            root._actionExitCode = -1;
-            root._actionExited = true;
-            root._actionStdoutFinished = true;
-            root.finalizeActionIfReady();
-        } else if (kind === "inspect") {
-            root._inspectExitCode = -1;
-            root._inspectExited = true;
-            root._inspectStdoutFinished = true;
-            root.finalizeInspectIfReady();
+    function findEntry(id) {
+        const target = String(id || "");
+        if (!target)
+            return null;
+        if (target.startsWith("pin:")) {
+            const pinObj = (root.pins || []).find(p => String(p.id) === target);
+            return pinObj ? root._buildPinEntry(pinObj) : null;
         }
-    }
-
-    function stopProcessWatchdog(kind) {
-        if (root._watchdogKinds.every(entry => entry.kind !== kind))
-            return;
-        root._watchdogKinds = root._watchdogKinds.filter(entry => entry.kind !== kind);
-    }
-
-    function requestHistoryConfig(value) {
-        if (root.historyConfigBusy)
-            return false;
-        root.historyConfigBusy = true;
-        root.historyConfigError = null;
-        root._configOutput = "";
-        root._configExited = false;
-        root._configStdoutFinished = false;
-        root._configExitCode = -1;
-        const command = [root.commandName, "clipboard", "config", "--format", "json"];
-        if (value !== null)
-            command.push("--max-items", String(value));
-        else
-            root.historyConfigLoaded = false;
-        configProcess.command = command;
-        root._configStarted = false;
-        configProcess.running = true;
-        root.startProcessWatchdog("config");
-        return true;
-    }
-
-    function finalizeConfigIfReady() {
-        if (!root._configExited || !root._configStdoutFinished)
-            return;
-        const response = root.parseResponse(root._configOutput);
-        const valid = response && response.schemaVersion === 1 && response.command === "clipboard.config";
-        const value = valid ? response.maxItems : null;
-        if (valid && root._configExitCode === 0 && response.ok === true && response.error === null
-                && typeof value === "number" && value >= 50 && value <= 750 && value % 50 === 0) {
-            root.historyLimit = value;
-            root.historyConfigLoaded = true;
-        } else {
-            root.historyConfigError = root.normalizedError(valid ? response.error : null,
-                                                           "invalid_clipboard_response", I18n.tr(
-                                                               "The clipboard service returned invalid data"));
-        }
-        root.historyConfigBusy = false;
-        root.stopProcessWatchdog("config");
-    }
-
-    function refresh(limit) {
-        if (listProcess.running)
-            return false;
-        const safeLimit = Math.max(1, Math.min(750, Number(limit) || 100));
-        root.loading = true;
-        root._listGeneration = root._historyGeneration;
-        root._listOutput = "";
-        root._listErrorOutput = "";
-        root._listExited = false;
-        root._listStdoutFinished = false;
-        root._listExitCode = -1;
-        listProcess.command = [root.commandName, "clipboard", "list", "--format", "json", "--limit", String(
-                                   safeLimit)];
-        listProcess.running = true;
-        root._listStarted = false;
-        root.startProcessWatchdog("list");
-        return true;
-    }
-
-    function finalizeListIfReady() {
-        if (!root._listExited || !root._listStdoutFinished)
-            return;
-        root.loading = false;
-        root.stopProcessWatchdog("list");
-        if (root._listGeneration !== root._historyGeneration) {
-            Qt.callLater(() => root.refresh(750));
-            return;
-        }
-        root.applyListResponse(root._listOutput);
-    }
-
-    function runAction(action, id) {
-        const normalizedId = id === undefined || id === null ? "" : String(id);
-        if (actionProcess.running || root.actionRunning) {
-            const failure = root.normalizedError(null, "clipboard_action_busy", I18n.tr(
-                                                     "A clipboard operation is already running"));
-            root.actionFailed(action, normalizedId, failure.code, failure.message);
-            return false;
-        }
-        const command = [root.commandName, "clipboard", action];
-        if (normalizedId !== "")
-            command.push(normalizedId);
-        command.push("--format", "json");
-        root.actionRunning = true;
-        root.lastActionError = null;
-        root.lastActionExitCode = -1;
-        root.lastActionStderr = "";
-        root._actionName = action;
-        root._actionId = normalizedId;
-        root._actionOutput = "";
-        root._actionErrorOutput = "";
-        root._actionExited = false;
-        root._actionStdoutFinished = false;
-        root._actionExitCode = -1;
-        actionProcess.command = command;
-        root._actionStarted = false;
-        actionProcess.running = true;
-        root.startProcessWatchdog("action");
-        return true;
-    }
-
-    function restore(id) {
-        return root.runAction("restore", id);
-    }
-
-    function deleteEntry(id) {
-        return root.runAction("delete", id);
-    }
-
-    function clear() {
-        return root.runAction("clear");
-    }
-
-    function finalizeActionIfReady() {
-        if (!root._actionExited || !root._actionStdoutFinished)
-            return;
-        root.actionRunning = false;
-        root.stopProcessWatchdog("action");
-        root.lastActionExitCode = root._actionExitCode;
-        root.lastActionStderr = String(root._actionErrorOutput || "").slice(0, 512);
-        const response = root.parseResponse(root._actionOutput);
-        if (root._actionExitCode !== 0 || !response || Array.isArray(response) || response.schemaVersion
-                !== 1 || response.command !== "clipboard." + root._actionName || response.ok !== true) {
-            const failure = root.normalizedError(response ? response.error : null, response ? "clipboard_action_failed" : "invalid_clipboard_response",
-                                                 I18n.tr("Clipboard operation failed"));
-            root.lastActionError = failure;
-            root.actionFailed(root._actionName, root._actionId, failure.code, failure.message);
-            return;
-        }
-        root.lastActionError = null;
-        const responseId = String(response.id || root._actionId);
-        if (root._actionName === "restore") {
-            root.restored(responseId);
-        } else if (root._actionName === "delete") {
-            root._historyGeneration += 1;
-            if (root._inspectId === responseId)
-                root._discardInspect = true;
-            root.cancelInspect(responseId);
-            root.releasePriorityInspect(responseId);
-            root.entries = (root.entries || []).filter(entry => String(entry.id || "") !== responseId);
-            const nextDetails = Object.assign({}, root.detailsById);
-            delete nextDetails[responseId];
-            root.detailsById = nextDetails;
-            root.detailsRevision += 1;
-            root.deleted(responseId);
-        } else if (root._actionName === "clear") {
-            root._historyGeneration += 1;
-            root._discardInspect = true;
-            root._inspectQueue = [];
-            root._priorityInspectId = "";
-            root.entries = [];
-            root.detailsById = {};
-            root.detailsRevision += 1;
-            root.cleared();
-        }
+        return (root.entries || []).find(e => String(e.id || "") === target) || null;
     }
 
     function detail(id) {
-        return root.detailsById[String(id)] || null;
+        const target = String(id || "");
+        if (!target)
+            return null;
+        if (target.startsWith("pin:"))
+            return root.findEntry(target);
+        return root.detailsById[target] || null;
     }
 
-    function inspect(id, priority, refresh) {
+    function isPinnedEntry(entry) {
+        if (!entry)
+            return false;
+        return !!entry.isPin || !!entry.pinned;
+    }
+
+    function restore(id, plainText) {
         const normalizedId = String(id || "");
-        if (normalizedId === "" || (!refresh && root.detailsById[normalizedId]))
-            return normalizedId !== "";
+        if (!normalizedId)
+            return false;
+        if (normalizedId.startsWith("pin:"))
+            return root.restorePin(normalizedId, plainText);
+        if (!root.dependencies.wlCopy) {
+            const fail = root.normalizedError(null, "wl_copy_unavailable", I18n.tr("wl-copy is missing; clipboard contents cannot be restored"));
+            root.lastActionError = fail;
+            root.actionFailed("restore", normalizedId, fail.code, fail.message);
+            return false;
+        }
+        if (actionProcess.running || root.actionRunning) {
+            const busy = root.normalizedError(null, "clipboard_action_busy", I18n.tr("A clipboard operation is already running"));
+            root.actionFailed("restore", normalizedId, busy.code, busy.message);
+            return false;
+        }
+        const copyScript = Paths.systemScriptsDir + "/clipboard-copy.sh";
+        const cmd = [copyScript, "--id", normalizedId];
+        if (plainText === true)
+            cmd.push("--plain");
+        root._selfCopy = true;
+        selfCopyResetTimer.restart();
+        root.actionRunning = true;
+        root.lastActionError = null;
+        root._actionName = "restore";
+        root._actionId = normalizedId;
+        root._actionStdinPayload = "";
+        actionProcess.stdinEnabled = false;
+        actionProcess.command = cmd;
+        actionProcess.running = true;
+        return true;
+    }
+
+    function restorePin(pinId, plainText) {
+        const target = String(pinId || "");
+        const pinObj = (root.pins || []).find(p => String(p.id) === target);
+        if (!pinObj)
+            return false;
+        if (!root.dependencies.wlCopy) {
+            const fail = root.normalizedError(null, "wl_copy_unavailable", I18n.tr("wl-copy is missing; clipboard contents cannot be restored"));
+            root.lastActionError = fail;
+            root.actionFailed("restore", target, fail.code, fail.message);
+            return false;
+        }
+        if (actionProcess.running || root.actionRunning) {
+            const busy = root.normalizedError(null, "clipboard_action_busy", I18n.tr("A clipboard operation is already running"));
+            root.actionFailed("restore", target, busy.code, busy.message);
+            return false;
+        }
+        const copyScript = Paths.systemScriptsDir + "/clipboard-copy.sh";
+        const cmd = [copyScript];
+        if (plainText !== false)
+            cmd.push("--plain");
+        root._selfCopy = true;
+        selfCopyResetTimer.restart();
+        root.actionRunning = true;
+        root.lastActionError = null;
+        root._actionName = "restore";
+        root._actionId = target;
+        root._actionStdinPayload = String(pinObj.text || "");
+        actionProcess.stdinEnabled = true;
+        actionProcess.command = cmd;
+        actionProcess.running = true;
+        return true;
+    }
+
+    function restoreText(rawText) {
+        const payload = String(rawText || "");
+        if (!payload || !root.dependencies.wlCopy)
+            return false;
+        if (actionProcess.running || root.actionRunning)
+            return false;
+        const copyScript = Paths.systemScriptsDir + "/clipboard-copy.sh";
+        root._selfCopy = true;
+        selfCopyResetTimer.restart();
+        root.actionRunning = true;
+        root.lastActionError = null;
+        root._actionName = "restore";
+        root._actionId = "text";
+        root._actionStdinPayload = payload;
+        actionProcess.stdinEnabled = true;
+        actionProcess.command = [copyScript, "--plain"];
+        actionProcess.running = true;
+        return true;
+    }
+
+    function togglePin(id) {
+        const target = String(id || "");
+        if (!target)
+            return false;
+        if (target.startsWith("pin:")) {
+            root.unpin(target);
+            return true;
+        }
+        const entry = root.findEntry(target);
+        if (!entry || entry.payloadKind === "image" || entry.payloadKind === "binary")
+            return false;
+        if (entry.pinned && entry.pinId) {
+            root.unpin(entry.pinId);
+            return true;
+        }
+        return root.pinEntry(target);
+    }
+
+    function pinEntry(id) {
+        const target = String(id || "");
+        if (!target || target.startsWith("pin:"))
+            return false;
+        const entry = root.findEntry(target);
+        if (!entry || entry.payloadKind === "image" || entry.payloadKind === "binary")
+            return false;
+        if (pinDecodeProcess.running)
+            return false;
+        root._pendingPinId = target;
+        pinDecodeProcess.command = ["cliphist", "decode", target];
+        pinDecodeProcess.running = true;
+        return true;
+    }
+
+    function unpin(pinId) {
+        const target = String(pinId || "");
+        const nextPins = (root.pins || []).filter(p => String(p.id) !== target);
+        if (nextPins.length === (root.pins || []).length)
+            return false;
+        root.pins = nextPins;
+        root._saveState();
+        root._recomputeEntryPinFlags();
+        root.pinnedChanged();
+        root.revision += 1;
+        return true;
+    }
+
+    function _recomputeEntryPinFlags() {
+        const pinKeys = (root.pins || []).map(p => ({
+            id: String(p.id),
+            key: root._previewKey(p.text)
+        }));
+        const nextEntries = (root.entries || []).map(entry => {
+            if (entry.payloadKind === "image" || entry.payloadKind === "binary")
+                return entry;
+            const key = root._previewKey(entry.preview);
+            const truncated = String(entry.rawLine || "").length >= 100;
+            let matchedPinId = "";
+            for (let i = 0; i < pinKeys.length; i++) {
+                const pk = pinKeys[i];
+                if (truncated ? pk.key.startsWith(key) : pk.key === key) {
+                    matchedPinId = pk.id;
+                    break;
+                }
+            }
+            if (entry.pinned === (matchedPinId !== "") && entry.pinId === matchedPinId)
+                return entry;
+            return Object.assign({}, entry, { pinned: matchedPinId !== "", pinId: matchedPinId });
+        });
+        root.entries = nextEntries;
+    }
+
+    function deleteEntry(id) {
+        const target = String(id || "");
+        if (!target)
+            return false;
+        if (target.startsWith("pin:"))
+            return root.unpin(target);
+        if (actionProcess.running || deletePrepProcess.running || root.actionRunning) {
+            const busy = root.normalizedError(null, "clipboard_action_busy", I18n.tr("A clipboard operation is already running"));
+            root.actionFailed("delete", target, busy.code, busy.message);
+            return false;
+        }
+        const entry = root.findEntry(target);
+        if (!entry || !entry.rawLine)
+            return false;
+        root._pendingDeleteId = target;
+        root._pendingDeleteRawLine = entry.rawLine;
+        root._pendingDeleteLabel = String(entry.preview || "").replace(/\s+/g, " ").trim().slice(0, 32);
+        const undoPath = root.undoDir + "/last.bin";
+        deletePrepProcess.command = [
+            "sh", "-c",
+            'mkdir -p "$1" && cliphist decode "$2" > "$3"',
+            "_", root.undoDir, target, undoPath
+        ];
+        deletePrepProcess.running = true;
+        return true;
+    }
+
+    function _executeDeleteAfterBackup(undoSaved, undoPath) {
+        root.actionRunning = true;
+        root.lastActionError = null;
+        root._actionName = "delete";
+        root._actionId = root._pendingDeleteId;
+        root._actionStdinPayload = root._pendingDeleteRawLine + "\n";
+        root._undoFilePath = undoSaved ? undoPath : "";
+        actionProcess.stdinEnabled = true;
+        actionProcess.command = ["cliphist", "delete"];
+        actionProcess.running = true;
+    }
+
+    function undoDelete() {
+        if (!root.lastUndoToken || !root._undoFilePath || undoRestoreProcess.running)
+            return false;
+        undoExpireTimer.stop();
+        const filePath = root._undoFilePath;
+        root.lastUndoToken = "";
+        root.lastUndoLabel = "";
+        root._undoFilePath = "";
+        undoRestoreProcess.command = [
+            "sh", "-c",
+            '[ -s "$2" ] && cliphist -max-items "$1" store < "$2"; rm -f -- "$2"',
+            "_", String(root.historyLimit), filePath
+        ];
+        undoRestoreProcess.running = true;
+        return true;
+    }
+
+    function clear(keepPinned) {
+        if (actionProcess.running || root.actionRunning) {
+            const busy = root.normalizedError(null, "clipboard_action_busy", I18n.tr("A clipboard operation is already running"));
+            root.actionFailed("clear", "", busy.code, busy.message);
+            return false;
+        }
+        if (keepPinned === false && (root.pins || []).length > 0) {
+            root.pins = [];
+            root._saveState();
+            root.pinnedChanged();
+        }
+        root.lastUndoToken = "";
+        root.lastUndoLabel = "";
+        undoExpireTimer.stop();
+        root.actionRunning = true;
+        root.lastActionError = null;
+        root._actionName = "clear";
+        root._actionId = "";
+        root._actionStdinPayload = "";
+        actionProcess.stdinEnabled = false;
+        actionProcess.command = [
+            "sh", "-c",
+            'cliphist wipe && rm -rf "$1"/*',
+            "_", root.imageCacheDir
+        ];
+        actionProcess.running = true;
+        return true;
+    }
+
+    function inspect(id, priority, refreshEntry) {
+        const normalizedId = String(id || "");
+        if (normalizedId === "" || normalizedId.startsWith("pin:"))
+            return false;
+        if (!refreshEntry && root.detailsById[normalizedId])
+            return true;
         if (root._inspectId === normalizedId)
             return true;
         if (priority) {
-            // Keep ordinary search demand independent of the selected preview.
             root._priorityInspectId = normalizedId;
         } else if (root._inspectQueue.indexOf(normalizedId) < 0) {
             const nextQueue = root._inspectQueue.slice();
@@ -486,259 +846,444 @@ Singleton {
         if (root._priorityInspectId !== String(id || ""))
             return;
         root._priorityInspectId = "";
-        root.inspecting = root._inspectId !== "" || root._priorityInspectId !== "" || root._inspectQueue.length
-                > 0;
+        root.inspecting = root._inspectId !== "" || root._priorityInspectId !== "" || root._inspectQueue.length > 0;
     }
 
     function cancelPendingInspections() {
-        // Allow the one in-flight read to finish; no more old demand is drained.
-        // The watcher and restore/delete processes are independent.
-        _inspectQueue = [];
-        _priorityInspectId = "";
-        inspecting = _inspectId !== "";
-    }
-
-    function cancelInspect(id) {
-        const normalizedId = String(id || "");
-        if (normalizedId === "" || normalizedId === root._inspectId)
-            return false;
-        const nextQueue = root._inspectQueue.filter(queuedId => String(queuedId) !== normalizedId);
-        if (nextQueue.length === root._inspectQueue.length)
-            return false;
-        root._inspectQueue = nextQueue;
-        root.inspecting = root._inspectId !== "" || root._priorityInspectId !== "" || root._inspectQueue.length
-                > 0;
-        return true;
+        root._inspectQueue = [];
+        root._priorityInspectId = "";
+        root.inspecting = root._inspectId !== "";
     }
 
     function startNextInspect() {
-        if (inspectProcess.running || root._inspectId !== "" || (root._inspectQueue.length === 0
-                                                                 && root._priorityInspectId === ""))
+        if (inspectProcess.running || root._inspectId !== "" || (root._inspectQueue.length === 0 && root._priorityInspectId === ""))
             return;
         const nextQueue = root._inspectQueue.slice();
         root._inspectId = root._priorityInspectId || String(nextQueue.shift());
         root._priorityInspectId = "";
         root._inspectQueue = nextQueue.filter(id => id !== root._inspectId);
-        if (!root.entries.some(entry => String(entry.id) === root._inspectId)) {
+
+        const entry = root.findEntry(root._inspectId);
+        if (!entry) {
             root._inspectId = "";
             root.inspecting = root._priorityInspectId !== "" || root._inspectQueue.length > 0;
             Qt.callLater(root.startNextInspect);
             return;
         }
+
         root._discardInspect = false;
-        root._inspectOutput = "";
-        root._inspectExited = false;
-        root._inspectStdoutFinished = false;
-        root._inspectExitCode = -1;
         root.inspecting = true;
-        inspectProcess.command = [root.commandName, "clipboard", "inspect", root._inspectId, "--format",
-                                  "json"];
-        root._inspectStarted = false;
+
+        if (entry.payloadKind === "image") {
+            const ext = entry.imageExt || "png";
+            const cachePath = root.imageCacheDir + "/" + entry.id + "." + ext;
+            root._inspectCachePath = cachePath;
+            inspectProcess.command = [
+                "sh", "-c",
+                'mkdir -p "$1" && if [ ! -s "$2" ]; then tmp="$2.$$"; cliphist decode "$3" > "$tmp" && [ -s "$tmp" ] && mv -f "$tmp" "$2" || { rm -f "$tmp"; exit 1; }; fi',
+                "_", root.imageCacheDir, cachePath, entry.id
+            ];
+        } else {
+            root._inspectCachePath = "";
+            inspectProcess.command = ["cliphist", "decode", entry.id];
+        }
+        inspectProcess._out = "";
+        inspectProcess._err = "";
+        inspectProcess._outDone = false;
+        inspectProcess._exited = false;
+        inspectProcess._code = -1;
         inspectProcess.running = true;
-        root.startProcessWatchdog("inspect");
     }
 
-    function finalizeInspectIfReady() {
-        if (!root._inspectExited || !root._inspectStdoutFinished)
-            return;
-        const id = root._inspectId;
-        const response = root.parseResponse(root._inspectOutput);
-        if (root._inspectExitCode === 0 && response && !Array.isArray(response) && response.schemaVersion
-                === 1 && response.command === "clipboard.inspect" && response.ok === true && String(
-                    response.id) === id && root.responseHasCurrentCapabilities(response)) {
-            const stillListed = (root.entries || []).some(entry => String(entry.id || "") === id);
-            if (stillListed && !root._discardInspect) {
-                const nextDetails = Object.assign({}, root.detailsById);
-                nextDetails[id] = response;
-                root.detailsById = nextDetails;
-                root.detailsRevision += 1;
-                root.inspected(id);
+    FileView {
+        id: stateFile
+        path: root.stateFilePath
+        atomicWrites: true
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(stateFile.text() || "{}");
+                const maxVal = Number(parsed.maxItems);
+                if (Number.isInteger(maxVal) && maxVal >= 50 && maxVal % 50 === 0)
+                    root.historyLimit = Math.min(500, maxVal);
+                const loadedPins = Array.isArray(parsed.pins) ? parsed.pins.filter(p => p && typeof p.text === "string" && p.text.length > 0) : [];
+                root.pins = loadedPins;
+            } catch (e) {
+                // Keep defaults on malformed state
             }
-        } else {
-            const failure = root.normalizedError(response ? response.error : null, response ? "clipboard_inspect_failed" : "invalid_clipboard_response",
-                                                 I18n.tr("Unable to inspect clipboard entry"));
-            root.inspectFailed(id, failure.code, failure.message);
+            root.historyConfigLoaded = true;
+            root._stateLoaded = true;
+            root._recomputeEntryPinFlags();
+            root._syncWatchers();
+            root.revision += 1;
         }
-        root._inspectId = "";
-        root.stopProcessWatchdog("inspect");
-        root.inspecting = root._priorityInspectId !== "" || root._inspectQueue.length > 0;
-        Qt.callLater(root.startNextInspect);
+        onLoadFailed: {
+            root.historyConfigLoaded = true;
+            root._stateLoaded = true;
+            root._syncWatchers();
+        }
+        onSaveFailed: error => console.warn("ClipboardService: failed to save state:", error)
+    }
+
+    Connections {
+        target: Quickshell
+        function onClipboardTextChanged() {
+            if (!root._selfCopy && root._probed)
+                clipboardDebounceTimer.restart();
+        }
+    }
+
+    Timer {
+        id: clipboardDebounceTimer
+        interval: 350
+        repeat: false
+        onTriggered: root.refresh(root.historyLimit)
+    }
+
+    Timer {
+        id: selfCopyResetTimer
+        interval: 1500
+        repeat: false
+        onTriggered: root._selfCopy = false
+    }
+
+    Timer {
+        id: undoExpireTimer
+        interval: 5500
+        repeat: false
+        onTriggered: {
+            root.lastUndoToken = "";
+            root.lastUndoLabel = "";
+            root._undoFilePath = "";
+        }
+    }
+
+    Timer {
+        id: watcherRestartTimer
+        interval: 2000
+        repeat: false
+        onTriggered: root._syncWatchers()
     }
 
     Process {
-        id: configProcess
-
-        environment: [
-            "XDG_CACHE_HOME=" + Paths.xdgCacheHome
+        id: probeProcess
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        command: [
+            "sh", "-c",
+            'mkdir -p "$1" "$2"; '
+            + 'find "$2" -maxdepth 1 -type f -mtime +3 -delete 2>/dev/null || true; '
+            + 'command -v cliphist >/dev/null 2>&1 && echo cliphist=1 || echo cliphist=0; '
+            + 'command -v wl-copy >/dev/null 2>&1 && echo wlCopy=1 || echo wlCopy=0; '
+            + 'command -v wl-paste >/dev/null 2>&1 && echo wlPaste=1 || echo wlPaste=0; '
+            + 'command -v setpriv >/dev/null 2>&1 && echo setpriv=1 || echo setpriv=0; '
+            + 'ps -u "$(id -u)" -o args= | grep -Eq "^(setpriv[[:space:]]+.*)?([^[:space:]]*/)?wl-paste[[:space:]].*--watch" && echo extWatcher=1 || echo extWatcher=0',
+            "_", Paths.stateHome, root.imageCacheDir
         ]
-
         stdout: StdioCollector {
             onStreamFinished: {
-                root._configOutput = this.text;
-                root._configStdoutFinished = true;
-                root.finalizeConfigIfReady();
+                const lines = String(this.text || "").split("\n");
+                const map = {};
+                for (let i = 0; i < lines.length; i++) {
+                    const idx = lines[i].indexOf("=");
+                    if (idx > 0)
+                        map[lines[i].slice(0, idx).trim()] = lines[i].slice(idx + 1).trim() === "1";
+                }
+                root.dependencies = {
+                    cliphist: !!map.cliphist,
+                    wlCopy: !!map.wlCopy,
+                    wlPaste: !!map.wlPaste
+                };
+                const ready = root.dependencies.cliphist && root.dependencies.wlCopy && root.dependencies.wlPaste;
+                root.capabilities = {
+                    inspect: ready,
+                    preview: ready,
+                    mimeRestore: ready,
+                    mimeAwareStore: ready
+                };
+                root._hasSetpriv = !!map.setpriv;
+                root.externalWatcherDetected = !!map.extWatcher;
+                root._probed = true;
+                root._syncWatchers();
+                root.refresh(root.historyLimit);
             }
         }
-        onStarted: root._configStarted = true
+    }
+
+    Process {
+        id: textWatcherProcess
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
         onExited: exitCode => {
-            root._configExitCode = exitCode;
-            root._configExited = true;
-            root.finalizeConfigIfReady();
+            if (!root._destroying && !root.externalWatcherDetected && root._watcherRestartCount < root._maxWatcherRestarts) {
+                root._watcherRestartCount += 1;
+                watcherRestartTimer.restart();
+            }
+        }
+    }
+
+    Process {
+        id: imageWatcherProcess
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        onExited: exitCode => {
+            if (!root._destroying && !root.externalWatcherDetected && root._watcherRestartCount < root._maxWatcherRestarts) {
+                root._watcherRestartCount += 1;
+                watcherRestartTimer.restart();
+            }
         }
     }
 
     Process {
         id: listProcess
+        property string _out: ""
+        property string _err: ""
+        property bool _outDone: false
+        property bool _exited: false
+        property int _code: -1
 
-        environment: [
-            "XDG_CACHE_HOME=" + Paths.xdgCacheHome
-        ]
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
 
+        function _tryFinish() {
+            if (!_outDone || !_exited)
+                return;
+            root._applyListOutput(_out, _err, _code);
+            if (root._refreshQueued)
+                Qt.callLater(() => root.refresh(root.historyLimit));
+        }
+
+        onRunningChanged: {
+            if (running) {
+                _out = "";
+                _err = "";
+                _outDone = false;
+                _exited = false;
+                _code = -1;
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
-                root._listOutput = this.text;
-                root._listStdoutFinished = true;
-                root.finalizeListIfReady();
+                listProcess._out = this.text;
+                listProcess._outDone = true;
+                listProcess._tryFinish();
             }
         }
         stderr: StdioCollector {
-            onStreamFinished: root._listErrorOutput = this.text
+            onStreamFinished: listProcess._err = this.text
         }
-        onStarted: root._listStarted = true
         onExited: exitCode => {
-            root._listExitCode = exitCode;
-            root._listExited = true;
-            root.finalizeListIfReady();
-        }
-    }
-
-    Process {
-        id: actionProcess
-
-        environment: [
-            "XDG_CACHE_HOME=" + Paths.xdgCacheHome
-        ]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root._actionOutput = this.text;
-                root._actionStdoutFinished = true;
-                root.finalizeActionIfReady();
-            }
-        }
-        stderr: StdioCollector {
-            onStreamFinished: root._actionErrorOutput = this.text
-        }
-        onStarted: root._actionStarted = true
-        onExited: exitCode => {
-            root._actionExitCode = exitCode;
-            root._actionExited = true;
-            root.finalizeActionIfReady();
+            listProcess._code = exitCode;
+            listProcess._exited = true;
+            listProcess._tryFinish();
         }
     }
 
     Process {
         id: inspectProcess
+        property string _out: ""
+        property string _err: ""
+        property bool _outDone: false
+        property bool _exited: false
+        property int _code: -1
 
-        environment: [
-            "XDG_CACHE_HOME=" + Paths.xdgCacheHome
-        ]
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
 
+        function _tryFinish() {
+            if (!_outDone || !_exited)
+                return;
+            const id = root._inspectId;
+            const cachePath = root._inspectCachePath;
+            const entry = root.findEntry(id);
+            if (_code === 0 && entry && !root._discardInspect) {
+                if (entry.payloadKind === "image" && cachePath !== "") {
+                    const url = Paths.fileUrl(cachePath);
+                    const nextDetails = Object.assign({}, root.detailsById);
+                    nextDetails[id] = Object.assign({}, entry, { previewUrl: url });
+                    root.detailsById = nextDetails;
+                    root.detailsRevision += 1;
+                    // Update matching entry's previewUrl in place for instant thumbnail binding
+                    const nextEntries = root.entries.slice();
+                    for (let i = 0; i < nextEntries.length; i++) {
+                        if (String(nextEntries[i].id) === id) {
+                            nextEntries[i] = Object.assign({}, nextEntries[i], { previewUrl: url });
+                            break;
+                        }
+                    }
+                    root.entries = nextEntries;
+                    root.inspected(id);
+                } else {
+                    const fullText = root._stripBrowserMarkup(String(_out || "")).slice(0, 65536);
+                    const classified = root._classifyText(fullText);
+                    const lines = fullText.replace(/\r\n/g, "\n").split("\n");
+                    const words = fullText.trim() === "" ? 0 : fullText.trim().split(/\s+/).length;
+                    const nextDetails = Object.assign({}, root.detailsById);
+                    nextDetails[id] = Object.assign({}, entry, classified, {
+                        preview: fullText.slice(0, 400),
+                        searchText: fullText,
+                        characterCount: fullText.length,
+                        wordCount: words,
+                        textLineCount: lines.length,
+                        byteSize: fullText.length
+                    });
+                    root.detailsById = nextDetails;
+                    root.detailsRevision += 1;
+                    root.inspected(id);
+                }
+            } else if (id !== "" && !root._discardInspect) {
+                const fail = root.normalizedError({ message: _err }, "clipboard_inspect_failed", I18n.tr("Unable to inspect clipboard entry"));
+                root.inspectFailed(id, fail.code, fail.message);
+            }
+            root._inspectId = "";
+            root._inspectCachePath = "";
+            root.inspecting = root._priorityInspectId !== "" || root._inspectQueue.length > 0;
+            Qt.callLater(root.startNextInspect);
+        }
+
+        onRunningChanged: {
+            if (!running && (root._priorityInspectId !== "" || root._inspectQueue.length > 0))
+                Qt.callLater(root.startNextInspect);
+        }
         stdout: StdioCollector {
             onStreamFinished: {
-                root._inspectOutput = this.text;
-                root._inspectStdoutFinished = true;
-                root.finalizeInspectIfReady();
+                inspectProcess._out = this.text;
+                inspectProcess._outDone = true;
+                inspectProcess._tryFinish();
             }
         }
-        onStarted: root._inspectStarted = true
+        stderr: StdioCollector {
+            onStreamFinished: inspectProcess._err = this.text
+        }
         onExited: exitCode => {
-            root._inspectExitCode = exitCode;
-            root._inspectExited = true;
-            root.finalizeInspectIfReady();
+            inspectProcess._code = exitCode;
+            inspectProcess._exited = true;
+            inspectProcess._tryFinish();
         }
     }
 
-    Timer {
-        id: processWatchdog
-        interval: 250
-        repeat: true
-        running: root._watchdogKinds.length > 0
-        onTriggered: {
-            const now = Date.now();
-            const expired = root._watchdogKinds.filter(entry => entry.deadline <= now);
-            const unconfirmed = root._watchdogKinds.filter(entry => !entry.spawnChecked
-                                                              && entry.spawnDeadline <= now);
-            let spawnFailed = null;
-            if (unconfirmed.length > 0) {
-                const next = [];
-                for (let i = 0; i < root._watchdogKinds.length; i += 1) {
-                    const entry = root._watchdogKinds[i];
-                    if (unconfirmed.indexOf(entry) === -1) {
-                        next.push(entry);
-                        continue;
-                    }
-                    entry.spawnChecked = true;
-                    if (!root.processStartedFor(entry.kind)) {
-                        spawnFailed = entry.kind;
-                        continue;
-                    }
-                    next.push(entry);
-                }
-                root._watchdogKinds = next;
-                if (spawnFailed !== null)
-                    root.handleProcessSpawnFailure(spawnFailed);
+    Process {
+        id: deletePrepProcess
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        onExited: exitCode => {
+            root._executeDeleteAfterBackup(exitCode === 0, root.undoDir + "/last.bin");
+        }
+    }
+
+    Process {
+        id: undoRestoreProcess
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        onExited: exitCode => {
+            if (exitCode === 0) {
+                root.undone();
+                root.refresh(root.historyLimit);
             }
-            if (expired.length === 0)
-                return;
-            root._watchdogKinds = root._watchdogKinds.filter(entry => entry.deadline > now);
-            for (let i = 0; i < expired.length; i += 1)
-                root.expireProcessWatchdog(expired[i].kind);
         }
     }
 
-    function expireProcessWatchdog(kind) {
-        if (kind === "config") {
-            configProcess.running = false;
-            root._configOutput = "";
-            root._configExitCode = -1;
-            root._configExited = true;
-            root._configStdoutFinished = true;
-            root.finalizeConfigIfReady();
-        } else if (kind === "list") {
-            listProcess.running = false;
-            root._listOutput = "";
-            root._listExitCode = -1;
-            root._listExited = true;
-            root._listStdoutFinished = true;
-            root.finalizeListIfReady();
-        } else if (kind === "action") {
-            actionProcess.running = false;
-            root._actionOutput = "";
-            root._actionExitCode = -1;
-            root._actionExited = true;
-            root._actionStdoutFinished = true;
-            root.finalizeActionIfReady();
-        } else if (kind === "inspect") {
-            inspectProcess.running = false;
-            root._inspectOutput = "";
-            root._inspectExitCode = -1;
-            root._inspectExited = true;
-            root._inspectStdoutFinished = true;
-            root.finalizeInspectIfReady();
+    Process {
+        id: pinDecodeProcess
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const decoded = root._stripBrowserMarkup(String(this.text || "")).slice(0, root.maxPinLength);
+                if (decoded.trim().length === 0)
+                    return;
+                const pinId = "pin:" + root._hashText(decoded);
+                const exists = (root.pins || []).some(p => String(p.id) === pinId || p.text === decoded);
+                if (exists)
+                    return;
+                root.pins = [{ id: pinId, text: decoded, pinnedAt: Date.now() }].concat(root.pins || []);
+                root._saveState();
+                root._recomputeEntryPinFlags();
+                root.pinnedChanged();
+                root.revision += 1;
+            }
         }
     }
+
+    Process {
+        id: actionProcess
+        property string _err: ""
+
+        environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
+
+        onRunningChanged: {
+            if (running) {
+                _err = "";
+                if (stdinEnabled && root._actionStdinPayload !== "") {
+                    write(root._actionStdinPayload);
+                    stdinEnabled = false;
+                }
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: actionProcess._err = this.text
+        }
+        onExited: exitCode => {
+            root.actionRunning = false;
+            root.lastActionExitCode = exitCode;
+            root.lastActionStderr = String(_err || "").slice(0, 512);
+            const act = root._actionName;
+            const id = root._actionId;
+            if (exitCode !== 0) {
+                const code = act === "restore" ? "wl_copy_failed" : (act === "delete" ? "cliphist_delete_failed" : "cliphist_clear_failed");
+                const fail = root.normalizedError({ message: _err }, code, I18n.tr("Clipboard operation failed"));
+                root.lastActionError = fail;
+                root.actionFailed(act, id, fail.code, fail.message);
+                return;
+            }
+            root.lastActionError = null;
+            if (act === "restore") {
+                root.restored(id);
+            } else if (act === "delete") {
+                if (root._inspectId === id)
+                    root._discardInspect = true;
+                root.releasePriorityInspect(id);
+                root.entries = (root.entries || []).filter(e => String(e.id || "") !== id);
+                const nextDetails = Object.assign({}, root.detailsById);
+                delete nextDetails[id];
+                root.detailsById = nextDetails;
+                root.detailsRevision += 1;
+                if (root._undoFilePath !== "") {
+                    root.lastUndoToken = String(Date.now());
+                    root.lastUndoLabel = root._pendingDeleteLabel;
+                    undoExpireTimer.restart();
+                }
+                root.deleted(id);
+            } else if (act === "clear") {
+                root._discardInspect = true;
+                root._inspectQueue = [];
+                root._priorityInspectId = "";
+                root.entries = [];
+                root.detailsById = {};
+                root.detailsRevision += 1;
+                root.cleared();
+            }
+        }
+    }
+
+    Component.onCompleted: probeProcess.running = true
 
     Component.onDestruction: {
-        root._watchdogKinds = [];
-        if (configProcess)
-            configProcess.running = false;
-        if (listProcess)
+        root._destroying = true;
+        clipboardDebounceTimer.stop();
+        selfCopyResetTimer.stop();
+        undoExpireTimer.stop();
+        watcherRestartTimer.stop();
+        if (probeProcess.running)
+            probeProcess.running = false;
+        if (textWatcherProcess.running)
+            textWatcherProcess.running = false;
+        if (imageWatcherProcess.running)
+            imageWatcherProcess.running = false;
+        if (listProcess.running)
             listProcess.running = false;
-        if (actionProcess)
-            actionProcess.running = false;
-        if (inspectProcess)
+        if (inspectProcess.running)
             inspectProcess.running = false;
-        root._inspectQueue = [];
+        if (actionProcess.running)
+            actionProcess.running = false;
+        if (deletePrepProcess.running)
+            deletePrepProcess.running = false;
+        if (undoRestoreProcess.running)
+            undoRestoreProcess.running = false;
+        if (pinDecodeProcess.running)
+            pinDecodeProcess.running = false;
     }
 }

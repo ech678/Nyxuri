@@ -8,6 +8,7 @@ MenuItem {
     id: root
 
     property string iconName: ""
+    property string shortcutText: ""
     property bool destructive: false
     readonly property color foreground: !enabled ? Appearance.applyAlpha(Appearance.colors.colOnSurface, 0.38) :
                                                    destructive ? Appearance.m3colors.m3error :
@@ -53,6 +54,14 @@ MenuItem {
             font.weight: NexusStyle.font.labelLargeWeight
             color: root.foreground
             elide: Text.ElideRight
+        }
+        StyledText {
+            visible: root.shortcutText !== ""
+            text: root.shortcutText
+            textFormat: Text.PlainText
+            font.family: Fonts.mono
+            font.pixelSize: NexusStyle.font.labelSmall
+            color: Appearance.colors.colOnSurfaceVariant
         }
         MaterialSymbol {
             visible: root.checkable

@@ -19,7 +19,7 @@ Singleton {
     readonly property var searchEngines: SpotlightSearch.engines
     property string spotlightAppOrder: "name"
     property string spotlightAppStyle: "list"
-    property string spotlightClipboardStyle: "default"
+    property string spotlightClipboardStyle: "notes"
     property bool dndEnabled: SessionState.dndEnabled
     property bool darkMode: PersonalizationConfig.themeMode === "dark"
 
@@ -139,7 +139,7 @@ Singleton {
     }
 
     function setSpotlightClipboardStyle(value) {
-        const normalized = root.allowedValue(value, ["default", "details"], "default");
+        const normalized = root.allowedValue(value, ["notes", "details", "default"], "notes");
         if (root.spotlightClipboardStyle === normalized)
             return;
         root.spotlightClipboardStyle = normalized;
@@ -546,7 +546,7 @@ Singleton {
         root.language = root.normalizedLanguage(parsed.language || root.systemLanguage);
         root.weatherTemperatureUnit = root.normalizedTemperatureUnit(parsed.weatherTemperatureUnit);
         root.systemTemperatureUnit = root.normalizedTemperatureUnit(parsed.systemTemperatureUnit);
-        root.spotlightClipboardStyle = root.allowedValue(parsed.spotlightClipboardStyle, ["default", "details"], "default");
+        root.spotlightClipboardStyle = root.allowedValue(parsed.spotlightClipboardStyle, ["notes", "details", "default"], "notes");
         root.launcherStyle = root.allowedValue(parsed.launcherStyle, ["spotlight", "edge"], "spotlight");
         root.spotlightSearchEngine = SpotlightSearch.normalizedEngine(parsed.spotlightSearchEngine);
         root.spotlightAppOrder = AppOrder.normalizedOrder(parsed.spotlightAppOrder);

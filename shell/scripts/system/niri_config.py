@@ -29,7 +29,7 @@ DEFAULT_BINDINGS = (
     ('Mod+Slash', 'shortcut-map', 'toggle'),
     ('Mod+BackSpace', 'power-menu', 'toggle'),
     ('Mod+Shift+Space', 'spotlight', 'web'),
-    ('Mod+Alt+V', 'spotlight', 'openMode', 'clipboard'),
+    ('Mod+Alt+V', 'clipboard', 'toggle'),
     ('Mod+Alt+W', 'spotlight', 'openMode', 'wallpapers'),
     ('Mod+N', 'sidebar', 'toggle', 'dashboard'),
     ('Mod+A', 'sidebar', 'toggle', 'quicksettings'),
