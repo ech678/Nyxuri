@@ -24,6 +24,16 @@ from nyxuri.state.store import active_shell, custom_shell_bin, set_shell
 READY_TIMEOUT_COLD = 60.0
 READY_TIMEOUT_WARM = 20.0
 
+SHELL_RUNTIME_PACKAGES = ("quickshell", "qt6-5compat")
+
+
+def missing_shell_runtime_packages() -> "list[str]":
+    """Repo packages the shipped Nyxuri Shell needs before it can start."""
+    from nyxuri.system.pkg import DependencyProbe
+
+    probe = DependencyProbe()
+    return [name for name in SHELL_RUNTIME_PACKAGES if not probe.installed(name)]
+
 
 def normalize_shell_name(name: str) -> str:
     """Normalize shell slot names, accepting aliases 'custom' and 'nyxuri'."""
@@ -115,6 +125,11 @@ def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, 
         return False, resolved, f"Nyxuri Shell binary does not exist: {resolved}"
     if not os.access(resolved, os.X_OK):
         return False, resolved, f"Nyxuri Shell binary is not executable: {resolved}"
+
+    missing = missing_shell_runtime_packages()
+    if missing:
+        return False, resolved, ("Missing Nyxuri Shell runtime dependencies: " + ", ".join(missing)
+                                 + " (install: nyxuri deps, or your package manager)")
 
     return True, resolved, ""
 

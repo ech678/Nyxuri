@@ -2599,6 +2599,10 @@ en = "Reinstall / repair"
 zh = "Noctalia 为主力桌面外壳；Nyxuri Shell 为自研实验预览，界面与功能仍在快速变动。"
 en = "Noctalia is the stable default shell; Nyxuri Shell is an early experimental prototype."
 
+[tui_shell_missing_runtime]
+zh = "缺少 Nyxuri Shell 运行依赖：%1（切换时会提示安装）"
+en = "Nyxuri Shell runtime dependencies missing: %1 (install prompt on switch)"
+
 [tui_update_system_title]
 zh = "系统包管理更新"
 en = "System package update"

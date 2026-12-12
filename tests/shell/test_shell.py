@@ -140,6 +140,47 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("Nyxuri Shell Binary: /bin/sh", output)
         self.assertIn("Nyxuri Shell Status: Ready", output)
 
+    def test_cmd_shell_switch_installs_missing_runtime_dependencies(self):
+        with patch("nyxuri.system.shell.missing_shell_runtime_packages", return_value=["quickshell"]), \
+             patch("nyxuri.cli.prompt_confirm", return_value=True), \
+             patch("nyxuri.system.pkg.install_selected_deps", return_value=True) as install, \
+             patch("nyxuri.system.shell.hot_switch_shell", return_value=(True, "ok")) as switch:
+            f = io.StringIO()
+            with redirect_stdout(f):
+                ret = _cmd_shell(["set", "nyxuri-shell", "/bin/sh"])
+            self.assertEqual(ret, 0)
+            install.assert_called_once_with(["quickshell"])
+            switch.assert_called_once_with("nyxuri-shell", "/bin/sh")
+            self.assertIn("Missing Nyxuri Shell runtime dependencies", f.getvalue())
+
+    def test_cmd_shell_switch_cancels_when_runtime_install_declined(self):
+        with patch("nyxuri.system.shell.missing_shell_runtime_packages", return_value=["quickshell"]), \
+             patch("nyxuri.cli.prompt_confirm", return_value=False), \
+             patch("nyxuri.system.pkg.install_selected_deps") as install, \
+             patch("nyxuri.system.shell.hot_switch_shell") as switch:
+            with redirect_stdout(io.StringIO()):
+                ret = _cmd_shell(["set", "nyxuri-shell", "/bin/sh"])
+            self.assertEqual(ret, 1)
+            install.assert_not_called()
+            switch.assert_not_called()
+
+    def test_cmd_shell_status_reports_missing_runtime(self):
+        set_shell("nyxuri-shell", "/bin/sh")
+        with patch("nyxuri.system.shell.missing_shell_runtime_packages", return_value=["quickshell"]):
+            f = io.StringIO()
+            with redirect_stdout(f):
+                ret = _cmd_shell(["status"])
+            self.assertEqual(ret, 0)
+            self.assertIn("runtime dependencies missing", f.getvalue())
+
+    def test_preflight_shell_reports_missing_runtime(self):
+        from nyxuri.system.shell import preflight_shell
+        with patch("nyxuri.system.shell.missing_shell_runtime_packages", return_value=["quickshell"]):
+            ok, resolved, err = preflight_shell("nyxuri-shell", "/bin/sh")
+        self.assertFalse(ok)
+        self.assertEqual(resolved, "/bin/sh")
+        self.assertIn("quickshell", err)
+
     def test_preflight_shell(self):
         from nyxuri.system.shell import preflight_shell
         ok, _, err = preflight_shell("invalid")

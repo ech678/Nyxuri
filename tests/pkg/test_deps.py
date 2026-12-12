@@ -288,6 +288,20 @@ def _quiet(fn, *args, **kwargs):
         return fn(*args, **kwargs)
 
 
+class TestShellRuntimeDependenciesVisible(unittest.TestCase):
+
+    def test_shell_runtime_packages_are_in_the_checklist(self):
+        import nyxuri.system.pkg as deps
+        with TempEnv(), \
+             patch.object(deps, "CheckboxList") as checklist, \
+             patch.object(deps.sys.stdin, "isatty", return_value=True):
+            checklist.return_value.run.return_value = []
+            self.assertTrue(_quiet(deps.run_dep_menu_loop))
+        keys = [entry.key for entry in checklist.call_args.args[1]]
+        self.assertIn("quickshell", keys)
+        self.assertIn("qt6-5compat", keys)
+
+
 class TestDepsMenuReportsFailure(unittest.TestCase):
 
     def test_failed_install_propagates(self):

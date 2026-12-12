@@ -512,6 +512,12 @@ def _cmd_shell(sub_args: List[str]) -> int:
         cbin = nyxuri_shell_bin()
         if current == "nyxuri-shell":
             print(exp_note)
+        from nyxuri.system.shell import missing_shell_runtime_packages
+        missing_runtime = missing_shell_runtime_packages()
+        if missing_runtime:
+            print(text(f"Nyxuri Shell 运行依赖缺失: {', '.join(missing_runtime)}（可用 nyxuri deps 或包管理器安装）",
+                       f"Nyxuri Shell runtime dependencies missing: {', '.join(missing_runtime)} "
+                       f"(install: nyxuri deps, or your package manager)"))
         effective_bin = resolve_custom_bin(cbin)
         running_name, running_pid = probe_running_shell()
         runtime = probe_nyxuri_shell_runtime(running_pid) if running_name == "nyxuri-shell" and running_pid else None
@@ -600,6 +606,21 @@ def _cmd_shell(sub_args: List[str]) -> int:
 
         if target == "nyxuri-shell":
             print(exp_note)
+            from nyxuri.system.shell import missing_shell_runtime_packages
+            missing_runtime = missing_shell_runtime_packages()
+            if missing_runtime:
+                lines = [text(f"缺少 Nyxuri Shell 运行依赖: {', '.join(missing_runtime)}",
+                              f"Missing Nyxuri Shell runtime dependencies: {', '.join(missing_runtime)}")]
+                print(lines[0])
+                if not prompt_confirm("cli_confirm_install", "y", context=lines):
+                    print(msg("cli_aborted"), file=sys.stderr)
+                    return 1
+                from nyxuri.system.pkg import install_selected_deps
+                if not install_selected_deps(missing_runtime):
+                    print(text("安装 Nyxuri Shell 运行依赖失败，已取消切换。",
+                               "Installing Nyxuri Shell runtime dependencies failed; switch cancelled."),
+                          file=sys.stderr)
+                    return 1
 
         success, message = hot_switch_shell(target, bin_path)
         if success:

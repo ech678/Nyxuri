@@ -1737,9 +1737,15 @@ def shell(s: Session) -> None:
         msg("tui_shell_bin"),
         msg("tui_shell_restart"),
     ]
+    from nyxuri.system.shell import missing_shell_runtime_packages
+
     focus = 0
     while True:
-        index = s.choose(msg("tui_shell_title"), labels, focus=focus, body=[msg("tui_shell_body")])
+        body = [msg("tui_shell_body")]
+        missing_runtime = missing_shell_runtime_packages()
+        if missing_runtime:
+            body.append(msg("tui_shell_missing_runtime", ", ".join(missing_runtime)))
+        index = s.choose(msg("tui_shell_title"), labels, focus=focus, body=body)
         if index is None:
             return
         focus = index

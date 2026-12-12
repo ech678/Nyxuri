@@ -137,6 +137,10 @@ class DependencyProbe:
     def installed(self, name: str) -> bool:
         if name in self.packages:
             return True
+        if name == "quickshell":
+            return shutil.which("qs") is not None or shutil.which("quickshell") is not None
+        if name == "qt6-5compat":
+            return Path("/usr/lib/qt6/qml/Qt5Compat/GraphicalEffects/qmldir").is_file()
         if name == "inotify-tools":
             return shutil.which("inotifywait") is not None
         if name in ("python-gobject", "gtk-layer-shell"):
@@ -349,10 +353,16 @@ def run_dep_menu_loop() -> bool:
         print(msg("interactive_terminal_required"), file=sys.stderr)
         return False
 
-    status_map = check_all_deps()
+    from nyxuri.system.shell import SHELL_RUNTIME_PACKAGES
+
+    probe = DependencyProbe()
+    deps = list(CORE_DEPS)
+    for package in SHELL_RUNTIME_PACKAGES:
+        if package not in deps:
+            deps.append(package)
     entries = []
-    for dep in CORE_DEPS:
-        is_inst = status_map[dep]
+    for dep in deps:
+        is_inst = probe.installed(dep)
         status_tag = msg("installed") if is_inst else msg("missing")
         label = f"{pad_display(dep, 24)} {status_tag}"
         entries.append(CheckboxEntry(key=dep, label=label, checked=not is_inst))

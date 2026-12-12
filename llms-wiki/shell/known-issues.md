@@ -119,6 +119,13 @@
 - [x] **key-cli 依赖彻底废弃与清理**（2026-11-07）：确认并执行纯减法，废弃外部
   AUR 包 key-cli；清理控制面探活诊断与面向用户的安装提示，宿主机卸载后 Shell 各单元
   100% 正常稳定运行，无额外残留。
+- [x] **QuickShell 未作为 Nyxuri Shell 运行依赖显式处理**（2026-12-12，issue #187）：
+  `quickshell`/`qt6-5compat` 原来只在 AUR optdepends 里，包管理器不会安装它们；
+  `nyxuri shell switch nyxuri-shell` 会进入 60s readiness 超时，错误信息只埋在
+  session log（`nyxuri-shell: line 283: exec: qs: not found`）。修复：壳切换前用
+  `missing_shell_runtime_packages()` 做依赖门禁，缺失时披露并走 repo 包安装确认；
+  `shell status`、TUI 桌面外壳页与 `nyxuri deps` 清单都显示缺失项；`DependencyProbe`
+  按 `qs` 二进制与 Qt5Compat qmldir 识别这两个包。回归见 `tests/shell/test_shell.py`。
 - [x] **settings 开关全部无反应**（2026-10-17，同日复核发现）：开关派发本身正常
   （状态落记录、`unit switch done`），但桌面纹丝不动——`nyxuri/system/
   shell.py` 的 `probe_running_shells()` 把 `os.getppid()` 一并排除，
