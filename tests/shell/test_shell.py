@@ -30,8 +30,12 @@ class TestShellManagement(unittest.TestCase):
     def setUp(self):
         self._ctx = TempEnv()
         self._ctx.__enter__()
+        self._runtime_patch = patch("nyxuri.system.shell.missing_shell_runtime_packages",
+                                    return_value=[])
+        self._runtime_patch.start()
 
     def tearDown(self):
+        self._runtime_patch.stop()
         self._ctx.__exit__()
 
     def test_default_shell_is_noctalia(self):
