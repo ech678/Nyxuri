@@ -34,7 +34,7 @@ AtomicBarPillWidget {
         radius: 3
         color: root.isMaterial ? root.resolvedIconInk : Appearance.colors.colPrimary
         border.width: 1
-        border.color: root.isMaterial ? M3Palette.pillContainer("systemIcons") : Appearance.colors.colLayer1
+        border.color: root.isMaterial ? M3Palette.pillContainer("systemIcons") : Appearance.m3colors.m3surfaceContainer
     }
 
     onActivated: {

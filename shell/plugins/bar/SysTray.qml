@@ -29,6 +29,7 @@ Item {
     readonly property bool hidePassive: BarWidgetDefaults.option("tray", root.widgetEntry, "hidePassive") !== false
     readonly property string drawerMode: String(BarWidgetDefaults.option("tray", root.widgetEntry, "drawerMode") || "auto")
     readonly property real iconSizeScale: Number(BarWidgetDefaults.option("tray", root.widgetEntry, "iconSizeScale") ?? 1.0)
+    readonly property string configuredIcon: String(BarWidgetDefaults.option("tray", root.widgetEntry, "iconName") || "")
 
     readonly property var visibleNotInList: root.hidePassive ? TrayService.itemsNotInUserList.filter(i => i.status !== Status.Passive) : TrayService.itemsNotInUserList
     readonly property var visiblePinnedList: root.hidePassive ? TrayService.itemsInUserList.filter(i => i.status !== Status.Passive) : TrayService.itemsInUserList
@@ -60,41 +61,26 @@ Item {
     readonly property bool circularWhenCompact: root.inlineItems.length === 0 && root.showDrawerButton
 
     function grabFocus() {
-        focusGrab.active = true;
     }
 
-    function setExtraWindowAndGrabFocus(window) {
-        focusGrab.windows = [window];
-        focusGrab.active = true;
+    function setExtraWindowAndGrabFocus(_window) {
     }
 
     function releaseFocus() {
-        focusGrab.active = false;
     }
 
     function closeOverflowMenu() {
         root.trayOverflowOpen = false;
-        focusGrab.active = false;
+        if (root.activeMenu) {
+            root.activeMenu.close();
+            root.activeMenu = null;
+        }
     }
 
     Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
     visible: root.hasContent
     implicitWidth: !root.hasContent ? 0 : (root.vertical ? Math.max(24, gridLayout.implicitWidth) : gridLayout.implicitWidth)
     implicitHeight: !root.hasContent ? 0 : (root.vertical ? gridLayout.implicitHeight : Math.max(20, gridLayout.implicitHeight))
-
-    Item {
-        id: focusGrab
-        property bool active: false
-        property var windows: []
-        signal cleared
-        onCleared: {
-            root.trayOverflowOpen = false;
-            if (root.activeMenu) {
-                root.activeMenu.close();
-                root.activeMenu = null;
-            }
-        }
-    }
 
     GridLayout {
         id: gridLayout
@@ -113,10 +99,10 @@ Item {
             MaterialSymbol {
                 anchors.centerIn: parent
                 iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
-                text: root.barAxes.position === "bottom" ? "keyboard_control_key" : "expand_more"
+                text: root.configuredIcon !== "" ? root.configuredIcon : (root.barAxes.position === "bottom" ? "keyboard_control_key" : "expand_more")
                 horizontalAlignment: Text.AlignHCenter
                 color: root.iconColorOverridden ? root.iconColor : root.contentColor
-                rotation: (root.trayOverflowOpen ? 180 : 0) - (90 * root.vertical) + (180 * root.invertSide)
+                rotation: root.configuredIcon !== "" ? 0 : ((root.trayOverflowOpen ? 180 : 0) - (90 * root.vertical) + (180 * root.invertSide))
                 Behavior on rotation {
                     NumberAnimation {
                         duration: Appearance.animation.elementMoveFast.duration
@@ -155,6 +141,7 @@ Item {
                             item: modelData
                             widgetBar: root.widgetBar
                             tintIcon: root.tintIcons
+                            iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("sysTray")
                             showItemId: root.showItemId
                             scale: root.iconSizeScale
                             Layout.fillHeight: !root.vertical
@@ -176,6 +163,7 @@ Item {
                 item: modelData
                 widgetBar: root.widgetBar
                 tintIcon: root.tintIcons
+                iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("sysTray")
                 showItemId: root.showItemId
                 scale: root.iconSizeScale
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter

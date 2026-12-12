@@ -70,18 +70,36 @@ Item {
         if (BarDefaults.isCustomColor(key))
             return key;
         switch (key) {
+        case "surface":
+            return Appearance.m3colors.m3surface;
+        case "onSurface":
+            return Appearance.m3colors.m3onSurface;
+        case "onSurfaceVariant":
+            return Appearance.m3colors.m3onSurfaceVariant;
         case "primary":
             return Appearance.m3colors.m3primary;
+        case "onPrimary":
+            return Appearance.m3colors.m3onPrimary;
         case "primaryContainer":
             return Appearance.m3colors.m3primaryContainer;
+        case "onPrimaryContainer":
+            return Appearance.m3colors.m3onPrimaryContainer;
         case "secondary":
             return Appearance.m3colors.m3secondary;
+        case "onSecondary":
+            return Appearance.m3colors.m3onSecondary;
         case "secondaryContainer":
             return Appearance.m3colors.m3secondaryContainer;
+        case "onSecondaryContainer":
+            return Appearance.m3colors.m3onSecondaryContainer;
         case "tertiary":
             return Appearance.m3colors.m3tertiary;
+        case "onTertiary":
+            return Appearance.m3colors.m3onTertiary;
         case "tertiaryContainer":
             return Appearance.m3colors.m3tertiaryContainer;
+        case "onTertiaryContainer":
+            return Appearance.m3colors.m3onTertiaryContainer;
         case "surfaceContainerLowest":
             return Appearance.m3colors.m3surfaceContainerLowest;
         case "surfaceContainerLow":
@@ -100,6 +118,8 @@ Item {
             return Appearance.colors.colLayer2;
         case "error":
             return Appearance.m3colors.m3error;
+        case "errorContainer":
+            return Appearance.m3colors.m3errorContainer;
         case "outline":
             return Appearance.m3colors.m3outline;
         case "outlineVariant":
@@ -217,7 +237,9 @@ Item {
     }
     readonly property bool hasContent: !root.inOverflow && !root.overflowHidden && root.rawHasContent
 
-    readonly property bool isCircular: !root.isGroup && !root.hasManualContent && root.singleItem !== null && root.singleItem.circularWhenCompact === true && !(typeof root.overrides.padding === "number" && root.overrides.padding > 12)
+    readonly property bool hasExplicitBarPadding: !!(root.barAxes && typeof root.barAxes.widgetPadding === "number" && root.barAxes.widgetPadding >= 0)
+    readonly property bool hasExplicitEntryPadding: typeof root.overrides.padding === "number" && root.overrides.padding >= 0
+    readonly property bool isCircular: !root.isGroup && !root.hasManualContent && root.singleItem !== null && root.singleItem.circularWhenCompact === true && !root.hasExplicitEntryPadding && !root.hasExplicitBarPadding
     readonly property real activeContentMainSize: {
         if (root.hasManualContent)
             return root.vertical ? manualSlot.implicitHeight : manualSlot.implicitWidth;
@@ -230,7 +252,7 @@ Item {
     readonly property real capsuleMainSize: {
         if (!root.rawHasContent)
             return 0;
-        if (root.isCircular && !(typeof root.overrides.padding === "number" && root.overrides.padding >= 0))
+        if (root.isCircular)
             return Math.max(root.capsuleCross, root.activeContentMainSize + 4);
         return Math.max(root.hasManualContent ? root.capsuleCross : 0, root.activeContentMainSize + root.basePadding * 2);
     }
@@ -341,6 +363,7 @@ Item {
         color: root.effectiveFillColor
         border.width: root.resolvedBorderWidth
         border.color: root.resolvedBorderColor
+        radius: root.separateCorners ? root.computedTL : 0
         topLeftRadius: root.computedTL
         bottomLeftRadius: root.computedBL
         topRightRadius: root.computedTR
@@ -392,7 +415,6 @@ Item {
 
                 GridLayout {
                     id: groupFlow
-                    anchors.fill: parent
                     columns: root.vertical ? 1 : root.enabledGroupMembers.length
                     rows: root.vertical ? root.enabledGroupMembers.length : 1
                     flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
@@ -422,9 +444,10 @@ Item {
                                 return true;
                             }
                             readonly property bool slotShown: accordionShown && memberHasContent
-                            readonly property real itemMain: memberHasContent ? (root.vertical ? memberLoader.implicitHeight : memberLoader.implicitWidth) : 0
-                            readonly property real slotPrefWidth: slotShown ? (root.vertical ? Math.max(16, root.capsuleCross - 4) : Math.max(0, memberLoader.implicitWidth + 6)) : 0
-                            readonly property real slotPrefHeight: slotShown ? (root.vertical ? Math.max(0, memberLoader.implicitHeight + 6) : Math.max(16, root.capsuleCross - 4)) : 0
+                            readonly property real itemMain: memberHasContent && memberItem ? (root.vertical ? memberItem.implicitHeight : memberItem.implicitWidth) : 0
+                            readonly property real memberHoverPad: root.memberSpacing >= 6 ? 0 : Math.max(0, 6 - root.memberSpacing)
+                            readonly property real slotPrefWidth: slotShown ? (root.vertical ? Math.max(16, root.capsuleCross - 4) : Math.max(0, (memberItem ? memberItem.implicitWidth : 0) + memberSlot.memberHoverPad)) : 0
+                            readonly property real slotPrefHeight: slotShown ? (root.vertical ? Math.max(0, (memberItem ? memberItem.implicitHeight : 0) + memberSlot.memberHoverPad) : Math.max(16, root.capsuleCross - 4)) : 0
 
                             visible: slotShown
                             Layout.alignment: Qt.AlignCenter

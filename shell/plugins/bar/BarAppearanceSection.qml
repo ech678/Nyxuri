@@ -149,6 +149,14 @@ ColumnLayout {
             "label": I18n.tr("Primary accent")
         },
         {
+            "value": "secondary",
+            "label": I18n.tr("Secondary")
+        },
+        {
+            "value": "tertiary",
+            "label": I18n.tr("Tertiary")
+        },
+        {
             "value": "onPrimaryContainer",
             "label": I18n.tr("Primary ink")
         },
@@ -163,6 +171,65 @@ ColumnLayout {
         {
             "value": "custom",
             "label": I18n.tr("Custom hex")
+        }
+    ]
+
+    readonly property var outlineColorOptions: [
+        {
+            "value": "outlineVariant",
+            "label": I18n.tr("Outline variant")
+        },
+        {
+            "value": "outline",
+            "label": I18n.tr("Outline")
+        },
+        {
+            "value": "primary",
+            "label": I18n.tr("Primary")
+        },
+        {
+            "value": "secondary",
+            "label": I18n.tr("Secondary")
+        },
+        {
+            "value": "tertiary",
+            "label": I18n.tr("Tertiary")
+        },
+        {
+            "value": "custom",
+            "label": I18n.tr("Custom hex")
+        }
+    ]
+
+    readonly property var barFontOptions: [{
+        "value": "",
+        "label": I18n.tr("Shell UI font")
+    }].concat(FontService.fontOptions || [])
+
+    readonly property var barFontWeightOptions: [
+        {
+            "value": -1,
+            "label": I18n.tr("Shell default")
+        },
+        {
+            "value": 300,
+            "label": I18n.tr("Light (300)")
+        },
+        {
+            "value": 400,
+            "label": I18n.tr("Regular (400)")
+        },
+        {
+            "value": 500,
+            "label": I18n.tr("Medium (500)")
+        },
+        {
+            "value": 600,
+            "label": I18n.tr("Semibold (600)")
+        },
+        {
+            "value": 700,
+            "label": I18n.tr("Bold (700)")
         }
     ]
 
@@ -414,6 +481,27 @@ ColumnLayout {
             onMoved: value => PersonalizationConfig.setBarIconScale(value)
             onResetRequested: PersonalizationConfig.setBarIconScale(BarDefaults.DEFAULTS.iconScale)
         }
+
+        PreferenceSelect {
+            label: I18n.tr("Bar font family")
+            model: root.barFontOptions
+            currentValue: String(root.axes.fontFamily || "")
+            searchable: true
+            inputRegionService: PopupInputRegionService
+            modified: String(root.axes.fontFamily || "") !== BarDefaults.DEFAULTS.fontFamily
+            onSelected: value => PersonalizationConfig.setBarFontFamily(String(value || ""))
+            onResetRequested: PersonalizationConfig.setBarFontFamily(BarDefaults.DEFAULTS.fontFamily)
+        }
+
+        PreferenceSelect {
+            label: I18n.tr("Bar font weight")
+            model: root.barFontWeightOptions
+            currentValue: Number(root.axes.fontWeight ?? -1)
+            inputRegionService: PopupInputRegionService
+            modified: Number(root.axes.fontWeight ?? -1) !== BarDefaults.DEFAULTS.fontWeight
+            onSelected: value => PersonalizationConfig.setBarFontWeight(Number(value))
+            onResetRequested: PersonalizationConfig.setBarFontWeight(BarDefaults.DEFAULTS.fontWeight)
+        }
     }
 
     // ---- 3. Bar Canvas ----
@@ -494,7 +582,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
-            visible: root.hasBarCanvas
+            visible: root.hasBarCanvas || root.axes.widgetStyle !== "flat"
             text: I18n.tr("Backdrop blur")
             checked: root.axes.blurEnabled
             modified: root.axes.blurEnabled !== BarDefaults.DEFAULTS.blurEnabled
@@ -610,7 +698,7 @@ ColumnLayout {
             label: I18n.tr("Capsule opacity")
             from: 0.0
             to: 1.0
-            stepSize: 0.05
+            stepSize: 0.01
             value: root.axes.widgetTransparency
             valueLabel: Math.round(root.axes.widgetTransparency * 100) + "%"
             modified: Math.abs(root.axes.widgetTransparency - BarDefaults.DEFAULTS.widgetTransparency) > 0.01
@@ -700,6 +788,38 @@ ColumnLayout {
             value: root.axes.widgetOutlineThickness
             valueLabel: root.axes.widgetOutlineThickness + " px"
             onMoved: value => PersonalizationConfig.setBarWidgetOutlineThickness(Math.round(value))
+        }
+
+        PreferenceSelect {
+            visible: root.axes.widgetStyle !== "flat" && root.axes.widgetOutlineEnabled
+            label: I18n.tr("Outline color")
+            model: root.outlineColorOptions
+            currentValue: root.selectColorValue(root.axes.widgetOutlineColor)
+            inputRegionService: PopupInputRegionService
+            modified: root.axes.widgetOutlineColor !== BarDefaults.DEFAULTS.widgetOutlineColor
+            onSelected: value => PersonalizationConfig.setBarWidgetOutlineColor(String(value) === "custom" ? (BarDefaults.isCustomColor(root.axes.widgetOutlineColor) ? root.axes.widgetOutlineColor : "#40484c") : String(value))
+            onResetRequested: PersonalizationConfig.setBarWidgetOutlineColor(BarDefaults.DEFAULTS.widgetOutlineColor)
+        }
+
+        PreferenceInput {
+            visible: root.axes.widgetStyle !== "flat" && root.axes.widgetOutlineEnabled && BarDefaults.isCustomColor(root.axes.widgetOutlineColor)
+            label: I18n.tr("Custom outline hex")
+            placeholderText: "#40484c"
+            value: root.axes.widgetOutlineColor
+            onEditingFinished: value => PersonalizationConfig.setBarWidgetOutlineColor(String(value || "").trim())
+        }
+
+        PreferenceSlider {
+            visible: root.axes.widgetStyle !== "flat" && root.axes.widgetOutlineEnabled
+            label: I18n.tr("Outline opacity")
+            from: 0.1
+            to: 1.0
+            stepSize: 0.05
+            value: root.axes.widgetOutlineOpacity
+            valueLabel: Math.round(root.axes.widgetOutlineOpacity * 100) + "%"
+            modified: Math.abs(root.axes.widgetOutlineOpacity - BarDefaults.DEFAULTS.widgetOutlineOpacity) > 0.01
+            onMoved: value => PersonalizationConfig.setBarWidgetOutlineOpacity(Math.round(value * 100) / 100)
+            onResetRequested: PersonalizationConfig.setBarWidgetOutlineOpacity(BarDefaults.DEFAULTS.widgetOutlineOpacity)
         }
 
         PreferenceToggle {

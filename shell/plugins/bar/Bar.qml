@@ -1201,7 +1201,7 @@ Scope {
                                         targetWindow: barRoot
                                         backgroundItem: barRoot.barContent?.blurPrimaryItem ?? null
                                         additionalBackgroundItems: barRoot.barContent?.blurAdditionalItems ?? []
-                                        blurEnabled: !barRoot.hideForOverview && (barRoot.axes.blurEnabled !== false) && (barRoot.barVisualOpacity > 0) && (barRoot.styleContext.showBackplateFill || barRoot.styleContext.showCenterPill || barRoot.styleContext.lanePill)
+                                        blurEnabled: !barRoot.hideForOverview && (barRoot.axes.blurEnabled !== false) && (barRoot.barVisualOpacity > 0) && (barRoot.styleContext.showBackplateFill || barRoot.styleContext.showCenterPill || barRoot.styleContext.lanePill || !barRoot.styleContext.isFlat)
                                         radius: barRoot.styleContext.isFloating ? PersonalizationConfig.resolvedBarShellRadius(Appearance.rounding.windowRounding, barRoot.axes) : 0
                                     }
                                 }

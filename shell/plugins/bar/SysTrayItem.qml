@@ -18,6 +18,7 @@ MouseArea {
     property bool targetMenuOpen: false
     // Injected by the SysTray delegates (D4b entry axes).
     property bool tintIcon: true
+    property color iconTintColor: M3Palette.pillInk("sysTray")
     property bool showItemId: false
 
     signal menuOpened(qsWindow: var)
@@ -94,7 +95,7 @@ MouseArea {
             ColorOverlay {
                 anchors.fill: desaturatedIcon
                 source: desaturatedIcon
-                color: ColorUtils.transparentize(M3Palette.pillInk("sysTray"), 0.9)
+                color: ColorUtils.transparentize(root.iconTintColor, 0.9)
             }
         }
     }

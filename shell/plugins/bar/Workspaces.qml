@@ -586,6 +586,8 @@ ButtonMouseArea {
             StyledText {
                 anchors.centerIn: parent
                 font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry) - ((text.length - 1) * (text !== "10") * 2)
+                font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+                font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                 color: wsNum.contentColor
                 text: {
                     const num = String(root.numberMap[wsNum.wsId - 1] || wsNum.wsId);

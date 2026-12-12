@@ -324,6 +324,8 @@ Item {
                     Layout.fillWidth: true
                     text: root.isStacked ? SystemIdentityService.accountName : (SystemIdentityService.accountName || SystemIdentityService.distroName)
                     font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                    font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+                    font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                     color: root.mediaInk
                     elide: Text.ElideRight
                 }
@@ -333,6 +335,8 @@ Item {
                     Layout.fillWidth: true
                     text: SystemIdentityService.distroName
                     font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                    font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+                    font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                     color: root.mediaInk
                     opacity: 0.7
                     elide: Text.ElideRight
@@ -358,6 +362,8 @@ Item {
                 Layout.fillWidth: true
                 text: Translation.tr("No media")
                 font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+                font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                 color: root.mediaInk
                 elide: Text.ElideRight
             }
@@ -443,7 +449,8 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     elide: Text.ElideRight
                     font.pixelSize: Math.round(NexusStyle.font.bodyMedium * 0.93 * BarScale.fontFor(root.widgetBar, root.widgetEntry))
-                    font.weight: Font.Medium
+                    font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+                    font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry, Font.Medium)
                     color: root.mediaInk
                     text: {
                         const t = root.showTitle ? root.trackTitle : "";
@@ -475,6 +482,8 @@ Item {
                     Layout.maximumWidth: 120
                     text: root.artistFirst ? root.trackArtist : root.trackTitle
                     font.pixelSize: stackedTrackCol.stackedPx
+                    font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+                    font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                     color: root.mediaInk
                     elide: Text.ElideRight
                     animateChange: true
@@ -491,7 +500,8 @@ Item {
                         return root.trackArtist || Translation.tr("No media");
                     }
                     font.pixelSize: stackedTrackCol.hasBoth ? stackedTrackCol.stackedPx : stackedTrackCol.soloPx
-                    font.weight: stackedTrackCol.hasBoth ? Font.Normal : Font.Medium
+                    font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+                    font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry, stackedTrackCol.hasBoth ? Font.Normal : Font.Medium)
                     color: stackedTrackCol.hasBoth ? stackedTrackCol.subInk : root.mediaInk
                     elide: Text.ElideRight
                     animateChange: true

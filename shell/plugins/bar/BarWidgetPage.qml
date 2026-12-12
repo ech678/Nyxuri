@@ -282,6 +282,14 @@ Item {
                             label: I18n.tr("Error container")
                         },
                         {
+                            value: "outlineVariant",
+                            label: I18n.tr("Outline variant")
+                        },
+                        {
+                            value: "outline",
+                            label: I18n.tr("Outline")
+                        },
+                        {
                             value: "custom",
                             label: I18n.tr("Custom")
                         }
@@ -421,7 +429,7 @@ Item {
                         valueLabel: root.entry?.overrides?.opacity === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.opacity * 100) + " %"
                         from: 0
                         to: 100
-                        stepSize: 5
+                        stepSize: 1
                         modified: root.entry?.overrides?.opacity !== undefined
                         onMoved: value => root.set("opacity", Math.round(value) / 100)
                         onResetRequested: root.set("opacity", undefined)
@@ -506,7 +514,7 @@ Item {
                     }
 
                     PreferenceSelect {
-                        visible: (root.entry?.overrides?.borderWidth ?? 0) > 0
+                        visible: (root.entry?.overrides?.borderWidth ?? -1) > 0 || ((root.entry?.overrides?.borderWidth ?? -1) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)
                         label: I18n.tr("Border color")
                         model: appearanceGroup.styleColors
                         currentValue: {
@@ -528,7 +536,7 @@ Item {
                     }
 
                     PreferenceInput {
-                        visible: (root.entry?.overrides?.borderWidth ?? 0) > 0 && BarDefaults.isCustomColor(String(root.entry?.overrides?.borderColor ?? ""))
+                        visible: ((root.entry?.overrides?.borderWidth ?? -1) > 0 || ((root.entry?.overrides?.borderWidth ?? -1) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)) && BarDefaults.isCustomColor(String(root.entry?.overrides?.borderColor ?? ""))
                         label: I18n.tr("Custom border color")
                         placeholderText: "#6750A4"
                         value: String(root.entry?.overrides?.borderColor ?? "")

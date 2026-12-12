@@ -66,6 +66,14 @@ ColumnLayout {
             stepSize: 0.05
             onCommitted: value => root.page.set("iconSizeScale", Math.round(value * 20) / 20)
         }
+
+        PreferenceInput {
+            label: I18n.tr("Drawer icon override")
+            placeholderText: I18n.tr("Automatic")
+            value: String(root.page.value("iconName") ?? "")
+            emptyIsValid: true
+            onEditingFinished: value => root.page.set("iconName", String(value || "").trim())
+        }
     }
 
     PreferenceHeader {

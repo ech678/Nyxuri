@@ -5,6 +5,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import "../../services/BarDefaults.js" as BarDefaults
 import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 
 // Shared editor for capsuleGroup containers, hosted both in the settings
@@ -36,6 +37,38 @@ ColumnLayout {
         if (meta && root.widgetCatalog)
             return root.widgetCatalog.displayName(meta);
         return String(widgetId || "");
+    }
+
+    readonly property var fillColors: [
+        { value: "", label: I18n.tr("Bar default") },
+        { value: "transparent", label: I18n.tr("Transparent") },
+        { value: "layer0", label: I18n.tr("Background") },
+        { value: "layer1", label: I18n.tr("Surface layer") },
+        { value: "surfaceContainer", label: I18n.tr("Surface container") },
+        { value: "surfaceContainerHigh", label: I18n.tr("Surface container high") },
+        { value: "primaryContainer", label: I18n.tr("Primary container") },
+        { value: "secondaryContainer", label: I18n.tr("Secondary container") },
+        { value: "tertiaryContainer", label: I18n.tr("Tertiary container") },
+        { value: "outlineVariant", label: I18n.tr("Outline variant") },
+        { value: "outline", label: I18n.tr("Outline") },
+        { value: "custom", label: I18n.tr("Custom") }
+    ]
+
+    readonly property var inkColors: [
+        { value: "", label: I18n.tr("Bar default") },
+        { value: "onSurface", label: I18n.tr("On surface") },
+        { value: "onSurfaceVariant", label: I18n.tr("Muted foreground") },
+        { value: "primary", label: I18n.tr("Primary") },
+        { value: "secondary", label: I18n.tr("Secondary") },
+        { value: "tertiary", label: I18n.tr("Tertiary") },
+        { value: "error", label: I18n.tr("Error") },
+        { value: "onPrimaryContainer", label: I18n.tr("On primary container") },
+        { value: "custom", label: I18n.tr("Custom") }
+    ]
+
+    function selectColorValue(key): string {
+        const raw = String(root.val(key) || "");
+        return BarDefaults.isCustomColor(raw) ? "custom" : raw;
     }
 
     spacing: NexusStyle.padding.large
@@ -219,19 +252,37 @@ ColumnLayout {
     }
 
     PreferenceGroup {
-        PreferenceInput {
+        PreferenceSelect {
             label: I18n.tr("Background color")
-            subtext: I18n.tr("Empty = bar default, 'transparent', M3 token, or #rrggbb")
+            model: root.fillColors
+            currentValue: root.selectColorValue("color")
+            inputRegionService: PopupInputRegionService
+            modified: String(root.val("color") || "") !== ""
+            onSelected: value => {
+                const v = String(value);
+                if (v === "custom")
+                    root.set("color", BarDefaults.isCustomColor(String(root.val("color") || "")) ? root.val("color") : "#252b2d");
+                else
+                    root.set("color", v);
+            }
+            onResetRequested: root.set("color", "")
+        }
+
+        PreferenceInput {
+            visible: BarDefaults.isCustomColor(String(root.val("color") || ""))
+            label: I18n.tr("Custom background color")
+            placeholderText: "#252b2d"
             value: String(root.val("color") || "")
-            placeholderText: "surfaceContainer / #rrggbb"
+            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            errorText: I18n.tr("Hex color, e.g. #252b2d")
             onEditingFinished: value => root.set("color", String(value || "").trim())
         }
 
         PreferenceSlider {
             label: I18n.tr("Background opacity")
-            from: -0.05
+            from: -0.01
             to: 1.0
-            stepSize: 0.05
+            stepSize: 0.01
             value: Number(root.val("opacity"))
             valueLabel: root.val("opacity") < 0 ? I18n.tr("Auto") : Math.round(Number(root.val("opacity")) * 100) + "%"
             modified: root.val("opacity") >= 0
@@ -239,19 +290,55 @@ ColumnLayout {
             onResetRequested: root.set("opacity", -1)
         }
 
-        PreferenceInput {
+        PreferenceSelect {
             label: I18n.tr("Text color")
-            subtext: I18n.tr("Empty = automatic contrast")
-            value: String(root.val("textColor") || "")
-            placeholderText: "#rrggbb"
-            onEditingFinished: value => root.set("textColor", String(value || "").trim())
+            model: root.inkColors
+            currentValue: root.selectColorValue("textColor")
+            inputRegionService: PopupInputRegionService
+            modified: String(root.val("textColor") || "") !== ""
+            onSelected: value => {
+                const v = String(value);
+                if (v === "custom")
+                    root.set("textColor", BarDefaults.isCustomColor(String(root.val("textColor") || "")) ? root.val("textColor") : "#ffffff");
+                else
+                    root.set("textColor", v);
+            }
+            onResetRequested: root.set("textColor", "")
         }
 
         PreferenceInput {
+            visible: BarDefaults.isCustomColor(String(root.val("textColor") || ""))
+            label: I18n.tr("Custom text color")
+            placeholderText: "#ffffff"
+            value: String(root.val("textColor") || "")
+            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            errorText: I18n.tr("Hex color, e.g. #ffffff")
+            onEditingFinished: value => root.set("textColor", String(value || "").trim())
+        }
+
+        PreferenceSelect {
             label: I18n.tr("Icon color")
-            subtext: I18n.tr("Empty = inherit text color")
+            model: root.inkColors
+            currentValue: root.selectColorValue("iconColor")
+            inputRegionService: PopupInputRegionService
+            modified: String(root.val("iconColor") || "") !== ""
+            onSelected: value => {
+                const v = String(value);
+                if (v === "custom")
+                    root.set("iconColor", BarDefaults.isCustomColor(String(root.val("iconColor") || "")) ? root.val("iconColor") : "#ffffff");
+                else
+                    root.set("iconColor", v);
+            }
+            onResetRequested: root.set("iconColor", "")
+        }
+
+        PreferenceInput {
+            visible: BarDefaults.isCustomColor(String(root.val("iconColor") || ""))
+            label: I18n.tr("Custom icon color")
+            placeholderText: "#ffffff"
             value: String(root.val("iconColor") || "")
-            placeholderText: "#rrggbb"
+            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            errorText: I18n.tr("Hex color, e.g. #ffffff")
             onEditingFinished: value => root.set("iconColor", String(value || "").trim())
         }
 
@@ -267,10 +354,30 @@ ColumnLayout {
             onResetRequested: root.set("borderWidth", -1)
         }
 
-        PreferenceInput {
+        PreferenceSelect {
+            visible: Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)
             label: I18n.tr("Outline color")
+            model: root.fillColors
+            currentValue: root.selectColorValue("borderColor")
+            inputRegionService: PopupInputRegionService
+            modified: String(root.val("borderColor") || "") !== ""
+            onSelected: value => {
+                const v = String(value);
+                if (v === "custom")
+                    root.set("borderColor", BarDefaults.isCustomColor(String(root.val("borderColor") || "")) ? root.val("borderColor") : "#40484c");
+                else
+                    root.set("borderColor", v);
+            }
+            onResetRequested: root.set("borderColor", "")
+        }
+
+        PreferenceInput {
+            visible: (Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)) && BarDefaults.isCustomColor(String(root.val("borderColor") || ""))
+            label: I18n.tr("Custom border color")
+            placeholderText: "#40484c"
             value: String(root.val("borderColor") || "")
-            placeholderText: "outlineVariant / #rrggbb"
+            validate: /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/
+            errorText: I18n.tr("Hex color, e.g. #40484c")
             onEditingFinished: value => root.set("borderColor", String(value || "").trim())
         }
     }

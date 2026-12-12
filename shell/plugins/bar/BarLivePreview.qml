@@ -22,19 +22,56 @@ Rectangle {
             return "transparent";
         if (root.style.tint)
             return Appearance.colors.colPrimaryContainer;
-        switch (root.style.groupColor) {
+        const g = String(root.style.groupColor || "");
+        if (BarDefaults.isCustomColor(g))
+            return g;
+        switch (g) {
+        case "surfaceContainerLowest":
+            return Appearance.m3colors.m3surfaceContainerLowest;
+        case "surfaceContainerLow":
+            return Appearance.m3colors.m3surfaceContainerLow;
         case "surfaceContainer":
             return Appearance.m3colors.m3surfaceContainer;
         case "surfaceContainerHigh":
             return Appearance.m3colors.m3surfaceContainerHigh;
+        case "surfaceContainerHighest":
+            return Appearance.m3colors.m3surfaceContainerHighest;
         case "primaryContainer":
             return Appearance.m3colors.m3primaryContainer;
         case "secondaryContainer":
             return Appearance.m3colors.m3secondaryContainer;
         case "tertiaryContainer":
             return Appearance.m3colors.m3tertiaryContainer;
+        case "layer0":
+            return Appearance.colors.colLayer0;
         default:
             return Appearance.colors.colLayer1;
+        }
+    }
+    readonly property color capsuleOutlineResolved: PersonalizationConfig.barWidgetOutlineColor(Appearance.colors.colOutline, root.axes)
+    readonly property color previewInkColor: {
+        const raw = String(root.axes.widgetTextColor || "");
+        if (BarDefaults.isCustomColor(raw))
+            return raw;
+        switch (raw) {
+        case "primary":
+            return Appearance.m3colors.m3primary;
+        case "secondary":
+            return Appearance.m3colors.m3secondary;
+        case "tertiary":
+            return Appearance.m3colors.m3tertiary;
+        case "onSurface":
+            return Appearance.m3colors.m3onSurface;
+        case "onSurfaceVariant":
+            return Appearance.m3colors.m3onSurfaceVariant;
+        case "onPrimaryContainer":
+            return Appearance.m3colors.m3onPrimaryContainer;
+        case "onSecondaryContainer":
+            return Appearance.m3colors.m3onSecondaryContainer;
+        case "onTertiaryContainer":
+            return Appearance.m3colors.m3onTertiaryContainer;
+        default:
+            return Appearance.colors.colOnLayer1;
         }
     }
     readonly property color capsuleFill: Qt.alpha(root.capsuleBaseFill, root.style.isFlat || root.style.isTransparent ? 0 : (root.axes.widgetTransparency ?? 1.0))
@@ -87,23 +124,23 @@ Rectangle {
                 property bool wide: false
                 property bool isGroup: false
                 property color accentFill: root.capsuleFill
-                readonly property real capSize: 14
+                readonly property real capSize: Math.max(10, Math.round(16 - (root.axes.capsuleVerticalInset ?? 4) * 0.5))
                 readonly property real capR: root.axes.squareCorners ? 0 : (root.axes.capsuleRadius === "px" ? Math.min(capSize / 2, Math.max(0, (root.axes.widgetRadius >= 0 ? root.axes.widgetRadius : 6) * 0.55)) : (root.axes.capsuleRadius === "rounded" ? 4 : capSize / 2))
 
                 implicitWidth: root.isVertical ? capSize : (isGroup ? 30 : (wide ? 26 : capSize))
                 implicitHeight: root.isVertical ? (isGroup ? 24 : (wide ? 20 : capSize)) : capSize
                 radius: root.style.isFused && !isGroup ? Math.min(capR, 4) : capR
                 color: accentFill
-                border.width: root.axes.widgetOutlineEnabled && !root.style.isFlat ? 1 : 0
-                border.color: Appearance.colors.colOutline
+                border.width: root.axes.widgetOutlineEnabled && !root.style.isFlat ? Math.max(1, Math.round((root.axes.widgetOutlineThickness ?? 1) * 0.6)) : 0
+                border.color: root.capsuleOutlineResolved
 
                 Row {
                     anchors.centerIn: parent
                     spacing: 2
                     visible: !root.isVertical && isGroup
-                    Rectangle { width: 5; height: 5; radius: 2.5; color: Appearance.colors.colOnLayer1 }
+                    Rectangle { width: 5; height: 5; radius: 2.5; color: root.previewInkColor }
                     Rectangle { width: 10; height: 5; radius: 2.5; color: Appearance.colors.colPrimary }
-                    Rectangle { width: 5; height: 5; radius: 2.5; color: Appearance.colors.colOnLayer1 }
+                    Rectangle { width: 5; height: 5; radius: 2.5; color: root.previewInkColor }
                 }
             }
 

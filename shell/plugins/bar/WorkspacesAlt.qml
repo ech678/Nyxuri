@@ -23,8 +23,28 @@ Item {
     readonly property int count: root.model.shownCount
     readonly property bool hovering: root.host.containsMouse
     readonly property color activeColor: root.host.activeIndicatorColor
-    readonly property color occupiedColor: root.host.occupiedColorMode === "none" ? "transparent" : (root.host.occupiedColorMode === "custom" ? BarWidgetDefaults.option("workspaces", root.host.widgetEntry, "occupiedCustomColor") : (root.isPills ? Appearance.colors.colLayer2 : (root.host.contentColorOverridden ? root.host.contentColor : Appearance.colors.colOnLayer1)))
-    readonly property color emptyColor: root.host.emptyColorMode === "none" ? "transparent" : (root.host.emptyColorMode === "custom" ? root.host.emptyCustomColor : (root.isPills ? ColorUtils.transparentize(Appearance.colors.colLayer2, 0.55) : (root.host.contentColorOverridden ? Qt.alpha(root.host.contentColor, 0.35) : Appearance.colors.colOnLayer1Inactive)))
+    readonly property color occupiedColor: {
+        if (root.host.occupiedColorMode === "none")
+            return "transparent";
+        if (root.host.occupiedColorMode === "custom")
+            return BarWidgetDefaults.option("workspaces", root.host.widgetEntry, "occupiedCustomColor");
+        if (root.host.occupiedColorMode === "secondary")
+            return Appearance.m3colors.m3secondary;
+        if (root.host.occupiedColorMode === "secondaryContainer")
+            return Appearance.m3colors.m3secondaryContainer;
+        return root.isPills ? Appearance.colors.colLayer2 : (root.host.contentColorOverridden ? root.host.contentColor : Appearance.colors.colOnLayer1);
+    }
+    readonly property color emptyColor: {
+        if (root.host.emptyColorMode === "none")
+            return "transparent";
+        if (root.host.emptyColorMode === "custom")
+            return root.host.emptyCustomColor;
+        if (root.host.emptyColorMode === "secondary")
+            return ColorUtils.transparentize(Appearance.m3colors.m3secondary, 0.45);
+        if (root.host.emptyColorMode === "secondaryContainer")
+            return ColorUtils.transparentize(Appearance.m3colors.m3secondaryContainer, 0.45);
+        return root.isPills ? ColorUtils.transparentize(Appearance.colors.colLayer2, 0.55) : (root.host.contentColorOverridden ? Qt.alpha(root.host.contentColor, 0.35) : Appearance.colors.colOnLayer1Inactive);
+    }
 
     readonly property real gnomeExtra: root.style === "gnome" ? 16 : 0
     readonly property real pillBaseSize: Math.max(12, Math.round(root.host.barCapsuleCross * root.host.pillSize))
@@ -150,10 +170,11 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: wsPill.displayText
                         font.pixelSize: Math.max(9, Math.round(root.pillBaseSize * 0.58 * BarScale.fontFor(root.host.widgetBar, root.host.widgetEntry)))
-                        font.weight: wsPill.isActive ? Font.DemiBold : Font.Medium
+                        font.family: BarScale.fontFamilyFor(root.host.widgetBar, root.host.widgetEntry)
+                        font.weight: BarScale.fontWeightFor(root.host.widgetBar, root.host.widgetEntry, wsPill.isActive ? Font.DemiBold : Font.Medium)
                         color: {
                             const refBg = wsPill.baseFill === "transparent" ? Appearance.colors.colLayer1 : wsPill.baseFill;
-                            const prefInk = wsPill.isActive ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer1;
+                            const prefInk = wsPill.isActive ? Appearance.m3colors.m3onPrimary : (root.host.occupiedColorMode === "secondary" && wsPill.isOccupied ? Appearance.m3colors.m3onSecondary : Appearance.colors.colOnLayer1);
                             return ColorUtils.ensureReadable(prefInk, refBg, 4.5);
                         }
                     }

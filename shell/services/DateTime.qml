@@ -27,6 +27,7 @@ Singleton {
         precision: GlobalStates.screenLocked ? SystemClock.Seconds : SystemClock.Minutes
     }
 
+    readonly property date currentDate: clock.date
     readonly property string time: UiPreferences.shortTime(clock.date)
     // Like time, but keeps :ss when the shell is locked — bar clocks stay
     // minute-precision in normal use.

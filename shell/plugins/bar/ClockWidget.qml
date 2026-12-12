@@ -26,7 +26,9 @@ Item {
     readonly property string customFont: String(BarWidgetDefaults.option("clock", root.widgetEntry, "customFont") || "")
     readonly property bool usePrimaryColor: BarWidgetDefaults.option("clock", root.widgetEntry, "usePrimaryColor") === true
 
-    property var today: new Date()
+    readonly property bool hasSecondsFormat: /s/.test(root.customFormat) || /s/.test(root.timeFormat)
+    property var secondDate: new Date()
+    readonly property var today: root.hasSecondsFormat ? root.secondDate : DateTime.currentDate
     readonly property string formattedCustom: root.customFormat !== "" ? Qt.formatDateTime(root.today, root.customFormat.replace(/\\n/g, "\n")) : ""
     readonly property string longDate: root.dateFormat !== "" ? Qt.formatDateTime(root.today, root.dateFormat) : Qt.formatDateTime(root.today, "dddd, dd/MM")
     readonly property string dateTimeString: root.timeFormat !== "" ? Qt.formatDateTime(root.today, root.timeFormat) : (DateTime.time ?? "")
@@ -37,10 +39,10 @@ Item {
 
     Timer {
         id: clockTicker
-        interval: 60000
-        running: true
+        interval: 1000
+        running: root.hasSecondsFormat
         repeat: true
-        onTriggered: root.today = new Date()
+        onTriggered: root.secondDate = new Date()
     }
 
     Component.onDestruction: clockTicker.stop()
@@ -76,10 +78,12 @@ Item {
         anchors.centerIn: parent
         spacing: 2
 
+        readonly property string railFontFamily: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+
         TextMetrics {
             id: hourMetrics
             font.pixelSize: root.railBaseSize
-            font.family: root.customFont.length > 0 ? root.customFont : Appearance.font.main
+            font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
             text: root.railHour
         }
@@ -87,7 +91,7 @@ Item {
         TextMetrics {
             id: minMetrics
             font.pixelSize: root.railBaseSize
-            font.family: root.customFont.length > 0 ? root.customFont : Appearance.font.main
+            font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
             text: root.railMinute
         }
@@ -99,7 +103,7 @@ Item {
             visible: root.showDate
             anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
-            font.family: root.customFont.length > 0 ? root.customFont : Appearance.font.main
+            font.family: railFace.railFontFamily
             color: root.effectiveContentColor
             opacity: 0.72
             text: Qt.formatDateTime(root.today, "ddd")
@@ -109,7 +113,7 @@ Item {
             visible: root.showDate
             anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
-            font.family: root.customFont.length > 0 ? root.customFont : Appearance.font.main
+            font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
             color: root.effectiveContentColor
             text: Qt.formatDateTime(root.today, "d")
@@ -128,7 +132,7 @@ Item {
             visible: root.showTime
             anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.railBaseSize * railFace.fitScale * root.railLineScale(root.railHour, hourMetrics.width, railFace.widestMetric)
-            font.family: root.customFont.length > 0 ? root.customFont : Appearance.font.main
+            font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
             font.features: ({ tnum: 1 })
             color: root.effectiveContentColor
@@ -139,7 +143,7 @@ Item {
             visible: root.showTime
             anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: root.railBaseSize * railFace.fitScale * root.railLineScale(root.railMinute, minMetrics.width, railFace.widestMetric)
-            font.family: root.customFont.length > 0 ? root.customFont : Appearance.font.main
+            font.family: railFace.railFontFamily
             font.weight: Font.DemiBold
             font.features: ({ tnum: 1 })
             color: root.effectiveContentColor
@@ -150,6 +154,7 @@ Item {
             visible: root.showTime && root.railAmPm !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+            font.family: railFace.railFontFamily
             color: root.effectiveContentColor
             opacity: 0.72
             text: root.railAmPm.toUpperCase()
@@ -166,7 +171,8 @@ Item {
         readonly property var timeParts: root.dateTimeString.split(/[: ]/)
         readonly property string ampm: timeParts.find(part => /^(am|pm)$/i.test(part)) ?? ""
         readonly property string bareTime: timeParts.filter(part => !/^(am|pm)$/i.test(part)).join(":")
-        readonly property string family: root.customFont.length > 0 ? root.customFont : Appearance.font.main
+        readonly property string family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+        readonly property int weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
         readonly property real fontPx: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
 
         // Custom Qt.formatDateTime template branch (supports \n multiline).
@@ -176,6 +182,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: horizRow.fontPx
             font.family: horizRow.family
+            font.weight: horizRow.weight
             font.features: ({ tnum: 1 })
             color: root.effectiveContentColor
             text: root.formattedCustom
@@ -187,6 +194,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             font.pixelSize: horizRow.fontPx
             font.family: horizRow.family
+            font.weight: horizRow.weight
             font.features: ({ tnum: 1 })
             color: root.effectiveContentColor
             text: {
@@ -204,6 +212,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             font.pixelSize: horizRow.fontPx
             font.family: horizRow.family
+            font.weight: horizRow.weight
             color: root.effectiveContentColor
             text: root.longDate
         }
@@ -221,6 +230,7 @@ Item {
                 anchors.centerIn: parent
                 font.pixelSize: horizRow.fontPx
                 font.family: horizRow.family
+                font.weight: horizRow.weight
                 font.features: ({ tnum: 1 })
                 color: Appearance.colors.colOnPrimary
                 text: horizRow.bareTime
@@ -240,6 +250,7 @@ Item {
                 anchors.centerIn: parent
                 font.pixelSize: horizRow.fontPx * 0.9
                 font.family: horizRow.family
+                font.weight: horizRow.weight
                 color: M3Palette.tertiaryContainerForeground
                 text: horizRow.ampm.toUpperCase()
             }

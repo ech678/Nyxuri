@@ -2041,6 +2041,17 @@ Singleton {
         setBarAxis("iconScale", isFinite(numeric) ? Math.max(0.5, Math.min(2.0, Math.round(numeric * 100) / 100)) : 1);
     }
 
+    function setBarFontFamily(value) {
+        const str = typeof value === "string" ? value.trim() : "";
+        setBarAxis("fontFamily", str.length <= 128 ? str : "");
+    }
+
+    function setBarFontWeight(value) {
+        const allowed = [-1, 300, 400, 500, 600, 700, 800];
+        const numeric = Math.round(Number(value));
+        setBarAxis("fontWeight", allowed.indexOf(numeric) !== -1 ? numeric : -1);
+    }
+
     function applyBarDensityPreset(level) {
         const preset = DensityPresets.values("bar", String(level || ""));
         const keys = Object.keys(preset);
@@ -2424,6 +2435,8 @@ Singleton {
             radius: root.clampedBarSentinelInt(raw.radius, -1, 0, 32),
             fontScale: scaled(raw.fontScale, 1),
             iconScale: scaled(raw.iconScale, 1),
+            fontFamily: typeof raw.fontFamily === "string" && raw.fontFamily.trim().length <= 128 ? raw.fontFamily.trim() : d.fontFamily,
+            fontWeight: [-1, 300, 400, 500, 600, 700, 800].indexOf(Math.round(Number(raw.fontWeight))) !== -1 ? Math.round(Number(raw.fontWeight)) : d.fontWeight,
             barOpacity: fraction(raw.barOpacity, d.barOpacity),
             blurEnabled: typeof raw.blurEnabled === "boolean" ? raw.blurEnabled : d.blurEnabled,
             surfaceColor: typeof raw.surfaceColor === "string" && raw.surfaceColor.length <= 32 ? raw.surfaceColor : "default",

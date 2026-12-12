@@ -38,7 +38,8 @@ Item {
     property real capsuleHeight: Math.max(18, PersonalizationConfig.resolvedBarHeight(root.barAxes) - ((root.widgetEntry?.overrides?.verticalInset ?? root.barAxes.capsuleVerticalInset ?? 4) * 2))
     property real iconSize: 18 * BarScale.iconFor(root.widgetBar, root.widgetEntry)
     property real fontPixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar, root.widgetEntry)
-    property string fontFamily: Appearance.font.main
+    property string fontFamily: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
+    property int fontWeight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
 
     readonly property bool forceOpen: root.displayMode === "always"
     readonly property bool forceClose: root.displayMode === "alwaysHide"
@@ -162,6 +163,7 @@ Item {
             text: root.text + root.suffix
             font.pixelSize: root.fontPixelSize
             font.family: root.fontFamily
+            font.weight: root.fontWeight
             color: root.textColor
         }
     }

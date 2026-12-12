@@ -641,7 +641,7 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
             self.assertIn(atom, behavior, f"BarBehaviorSection must use the atom: {atom}")
         for atom in ("PreferenceHeader", "PreferenceGroup", "ConnectedRect"):
             self.assertIn(atom, manager, f"BarManagerCard must use the atom: {atom}")
-        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 9,
+        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 12,
                          "appearance selects must register the popup input region")
         self.assertEqual(behavior.count("inputRegionService: PopupInputRegionService"), 5,
                          "behavior selects must register the popup input region")

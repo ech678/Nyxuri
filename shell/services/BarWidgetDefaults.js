@@ -120,7 +120,8 @@ var DEFAULTS = {
         hidePassive: true,
         showItemId: false,
         drawerMode: "auto",
-        iconSizeScale: 1.0
+        iconSizeScale: 1.0,
+        iconName: ""
     },
     battery: {
         showPercent: true,
@@ -580,7 +581,9 @@ var GLOBAL_DEFAULTS = {
     radius: -1,
     opacity: -1,
     fontScale: -1,
-    iconScale: -1
+    iconScale: -1,
+    fontFamily: "",
+    fontWeight: -1
 };
 
 // Widgets that may appear at most once per bar. The island owns the

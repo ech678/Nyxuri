@@ -81,8 +81,28 @@ Item {
 
     readonly property color materialPillBgColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, root.axes)
     readonly property Item barBackgroundItem: barBackground
+    property int _capsuleBlurRevision: 0
+    readonly property var capsuleBlurItems: {
+        void root._capsuleBlurRevision;
+        if (root.styleContext.showBackplateFill || root.styleContext.showCenterPill || root.styleContext.lanePill || root.styleContext.isFlat)
+            return [];
+        const items = [];
+        const collect = repeater => {
+            if (!repeater)
+                return;
+            for (let i = 0; i < repeater.count; i += 1) {
+                const cap = repeater.itemAt(i);
+                if (cap && cap.showsBackground && cap.bgItem)
+                    items.push(cap.bgItem);
+            }
+        };
+        collect(leftGroups);
+        collect(middleGroups);
+        collect(rightGroups);
+        return items;
+    }
     readonly property Item blurPrimaryItem: root.styleContext.showCenterPill ? centerPill : (root.styleContext.showBackplateFill ? barBackground : null)
-    readonly property var blurAdditionalItems: root.styleContext.lanePill ? [leftMaterialPill, centerMaterialPill, rightMaterialPill] : []
+    readonly property var blurAdditionalItems: root.styleContext.lanePill ? [leftMaterialPill, centerMaterialPill, rightMaterialPill] : root.capsuleBlurItems
     // D4c bar shell radius axis: -1 keeps the theme's screen rounding,
     // squareCorners flattens, an explicit value overrides — one alias per
     // host keeps every corner expression on a single source.
@@ -673,6 +693,8 @@ Item {
                     Repeater {
                         id: leftGroups
                         model: root.effectiveLeftLayout
+                        onItemAdded: root._capsuleBlurRevision += 1
+                        onItemRemoved: root._capsuleBlurRevision += 1
                         delegate: leftBarGroupDelegate
                     }
 
@@ -779,6 +801,8 @@ Item {
                     Repeater {
                         id: middleGroups
                         model: root.effectiveMiddleLayout
+                        onItemAdded: root._capsuleBlurRevision += 1
+                        onItemRemoved: root._capsuleBlurRevision += 1
                         delegate: middleBarGroupDelegate
                     }
 
@@ -896,6 +920,8 @@ Item {
                     Repeater {
                         id: rightGroups
                         model: root.effectiveRightLayout
+                        onItemAdded: root._capsuleBlurRevision += 1
+                        onItemRemoved: root._capsuleBlurRevision += 1
                         delegate: rightBarGroupDelegate
                     }
 

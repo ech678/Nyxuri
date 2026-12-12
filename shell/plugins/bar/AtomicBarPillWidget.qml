@@ -32,7 +32,7 @@ Item {
     property bool activeTint: false
     property bool widgetVisible: true
     property string defaultDisplayMode: "onhover"
-    property string fontFamily: Appearance.font.main
+    property string fontFamily: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
 
     // Pure atomic options consumed by sysmon / indicator widgets.
     property bool showIcon: true

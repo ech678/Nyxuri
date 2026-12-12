@@ -45,6 +45,8 @@ ColumnLayout {
 
     readonly property var colorModes: [
         { value: "theme", label: I18n.tr("Theme") },
+        { value: "secondary", label: I18n.tr("Secondary (Noctalia)") },
+        { value: "secondaryContainer", label: I18n.tr("Secondary container") },
         { value: "none", label: I18n.tr("None") },
         { value: "custom", label: I18n.tr("Custom") }
     ]

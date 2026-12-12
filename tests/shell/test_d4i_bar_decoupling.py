@@ -303,6 +303,46 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
         self.assertIn("stackedTrackCol", media)
         self.assertIn("Layout.maximumWidth: 120", media)
 
+    def test_noctalia_parity_fixes_tokens_typography_and_editors(self):
+        capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
+        for role in (
+            '"surface"',
+            '"onSurface"',
+            '"onSurfaceVariant"',
+            '"onPrimaryContainer"',
+            '"onSecondaryContainer"',
+            '"onTertiaryContainer"',
+            '"errorContainer"',
+        ):
+            self.assertIn(role, capsule)
+
+        bar_defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        self.assertIn('fontFamily: ""', bar_defaults)
+        self.assertIn("fontWeight: -1", bar_defaults)
+
+        scale = read(os.path.join(BAR_DIR, "BarScale.qml"))
+        self.assertIn("function fontFamilyFor(widgetBar, widgetEntry)", scale)
+        self.assertIn("function fontWeightFor(widgetBar, widgetEntry, fallbackWeight)", scale)
+
+        appearance = read(os.path.join(BAR_DIR, "BarAppearanceSection.qml"))
+        for token in (
+            "setBarWidgetOutlineColor",
+            "setBarWidgetOutlineOpacity",
+            "setBarFontFamily",
+            "setBarFontWeight",
+            '"secondary"',
+            '"tertiary"',
+        ):
+            self.assertIn(token, appearance)
+
+        group_editor = read(os.path.join(BAR_DIR, "BarCapsuleGroupEditor.qml"))
+        self.assertIn("PreferenceSelect", group_editor)
+        self.assertIn("fillColors", group_editor)
+        self.assertIn("inkColors", group_editor)
+
+        content = read(os.path.join(BAR_DIR, "BarContent.qml"))
+        self.assertIn("capsuleBlurItems", content)
+
 
 if __name__ == "__main__":
     unittest.main()
