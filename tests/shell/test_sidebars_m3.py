@@ -431,6 +431,14 @@ Item {
         flickable = (SHELL / "ui" / "StyledFlickable.qml").read_text(encoding="utf-8")
         self.assertIn("contentHeight > height + 0.5", flickable)
 
+    def test_quick_sliders_wheel_lives_in_mouse_area(self):
+        # QuickMaterialSlider inherits QtQuick.Controls.Slider, which has no
+        # wheel signal; direct onWheel bindings fail QML compilation and trip
+        # the shell.sidebars circuit breaker.
+        src = (QUICKSETTINGS / "QuickSliders.qml").read_text(encoding="utf-8")
+        self.assertNotIn("\n                onWheel: event =>", src)
+        self.assertEqual(src.count("\n                    onWheel: event =>"), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

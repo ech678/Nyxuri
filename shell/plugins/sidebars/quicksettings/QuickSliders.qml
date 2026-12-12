@@ -122,14 +122,6 @@ Rectangle {
                 percentText: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : `${Math.round(DisplayColor.dimming * 100)}%`
                 tooltipContent: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100))
                 onMoved: applyPosition(value)
-                onWheel: event => {
-                    if (event.angleDelta.y === 0)
-                        return;
-                    const next = Math.max(0, Math.min(1.0, currentPosition() + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
-                    applyPosition(next);
-                    brightnessSlider.value = next;
-                    event.accepted = true;
-                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -140,6 +132,14 @@ Rectangle {
                         if ((DisplayColor.dimming * 100) !== 100)
                             DisplayColor.setDimming(1);
                         brightnessSlider.value = 1.0;
+                    }
+                    onWheel: event => {
+                        if (event.angleDelta.y === 0)
+                            return;
+                        const next = Math.max(0, Math.min(1.0, brightnessSlider.currentPosition() + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
+                        brightnessSlider.applyPosition(next);
+                        brightnessSlider.value = next;
+                        event.accepted = true;
                     }
                 }
             }
@@ -236,14 +236,6 @@ Rectangle {
                 value: VolumeService.sinkVolume
                 percentText: VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(value * 100) + "%"
                 onMoved: VolumeService.setSinkVolume(value)
-                onWheel: event => {
-                    if (event.angleDelta.y === 0)
-                        return;
-                    const next = Math.max(0, Math.min(1.5, soundSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
-                    soundSlider.value = next;
-                    VolumeService.setSinkVolume(next);
-                    event.accepted = true;
-                }
 
                 Connections {
                     target: VolumeService
@@ -260,6 +252,14 @@ Rectangle {
                     onClicked: {
                         VolumeService.setSinkVolume(1.0);
                         soundSlider.value = 1.0;
+                    }
+                    onWheel: event => {
+                        if (event.angleDelta.y === 0)
+                            return;
+                        const next = Math.max(0, Math.min(1.5, soundSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
+                        soundSlider.value = next;
+                        VolumeService.setSinkVolume(next);
+                        event.accepted = true;
                     }
                 }
             }
@@ -344,14 +344,6 @@ Rectangle {
                 value: VolumeService.sourceVolume
                 percentText: VolumeService.sourceMuted ? I18n.tr("Muted") : Math.round(value * 100) + "%"
                 onMoved: VolumeService.setSourceVolume(value)
-                onWheel: event => {
-                    if (event.angleDelta.y === 0)
-                        return;
-                    const next = Math.max(0, Math.min(1.0, micSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
-                    micSlider.value = next;
-                    VolumeService.setSourceVolume(next);
-                    event.accepted = true;
-                }
 
                 Connections {
                     target: VolumeService
@@ -368,6 +360,14 @@ Rectangle {
                     onClicked: {
                         VolumeService.setSourceVolume(1.0);
                         micSlider.value = 1.0;
+                    }
+                    onWheel: event => {
+                        if (event.angleDelta.y === 0)
+                            return;
+                        const next = Math.max(0, Math.min(1.0, micSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
+                        micSlider.value = next;
+                        VolumeService.setSourceVolume(next);
+                        event.accepted = true;
                     }
                 }
             }
