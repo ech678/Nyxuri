@@ -20,7 +20,7 @@ Item {
         anchors.fill: parent
         spacing: 16
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             text: I18n.tr("Cursor theme")

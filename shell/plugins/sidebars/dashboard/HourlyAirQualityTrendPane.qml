@@ -225,6 +225,8 @@ Item {
                 anchors.bottom: parent.verticalCenter
                 anchors.leftMargin: 2
                 anchors.bottomMargin: 5
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 text: modelData.value
                 color: Qt.rgba(Appearance.colors.colOnSurfaceVariant.r,
                                Appearance.colors.colOnSurfaceVariant.g,
@@ -238,6 +240,8 @@ Item {
                 anchors.bottom: parent.verticalCenter
                 anchors.rightMargin: 2
                 anchors.bottomMargin: 5
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 text: modelData.label
                 color: Qt.rgba(Appearance.colors.colOnSurfaceVariant.r,
                                Appearance.colors.colOnSurfaceVariant.g,
@@ -290,6 +294,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.topPadding
                         text: modelData.hourText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: parent.hourColor
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.labelSmall
@@ -310,6 +316,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.chartBottom + 8
                         text: modelData.aqiText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.labelSmall
@@ -350,6 +358,8 @@ Item {
         anchors.centerIn: parent
         visible: !root.hasData
         text: I18n.tr("Air quality data is unavailable")
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         color: Appearance.colors.colOnSurfaceVariant
         font.family: Fonts.ui
         font.pixelSize: NexusStyle.font.bodyLarge

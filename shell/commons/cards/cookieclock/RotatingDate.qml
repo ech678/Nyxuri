@@ -25,6 +25,7 @@ Item {
             x: parent.width / 2 + root.radius * Math.cos(angle) - width / 2
             y: parent.height / 2 + root.radius * Math.sin(angle) - height / 2
             rotation: angle * 180 / Math.PI + 90
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering
             text: root.dateText.charAt(index)
             color: root.color
             font.family: Fonts.expressive

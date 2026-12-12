@@ -19,6 +19,24 @@ Singleton {
     property string configuredMono: ""
     property string configuredNumeric: ""
     property string configuredExpressive: ""
+    property string configuredRenderType: "native"
+    property string configuredHinting: "default"
+    property string configuredUiWeight: "regular"
+    readonly property int renderType: {
+        if (root.configuredRenderType === "curve")
+            return Text.CurveRendering;
+        if (root.configuredRenderType === "qt")
+            return Text.QtRendering;
+        return Text.NativeRendering;
+    }
+    readonly property int hintingPreference: {
+        if (root.configuredHinting === "none")
+            return Font.PreferNoHinting;
+        if (root.configuredHinting === "vertical")
+            return Font.PreferVerticalHinting;
+        return Font.PreferDefaultHinting;
+    }
+    readonly property int uiWeight: root.configuredUiWeight === "medium" ? Font.Medium : Font.Normal
     property var _initialFamilyList: Qt.fontFamilies()
     property var _familySet: new Set(root._initialFamilyList)
     property bool _initialRefreshPending: true
@@ -98,6 +116,50 @@ Singleton {
         root.configuredExpressive = String(expressive || "").trim();
     }
 
+    function normalizeRenderType(value) {
+        const normalized = String(value || "").trim().toLowerCase();
+        if (normalized === "curve" || normalized === "qt" || normalized === "native")
+            return normalized;
+        return "native";
+    }
+
+    function normalizeHinting(value) {
+        const normalized = String(value || "").trim().toLowerCase();
+        if (normalized === "none" || normalized === "vertical" || normalized === "default")
+            return normalized;
+        if (normalized === "full")
+            return "vertical";
+        return "default";
+    }
+
+    function normalizeUiWeight(value) {
+        const normalized = String(value || "").trim().toLowerCase();
+        if (normalized === "medium" || normalized === "regular")
+            return normalized;
+        return "regular";
+    }
+
+    function setConfiguredRenderType(value) {
+        root.configuredRenderType = root.normalizeRenderType(value);
+        return true;
+    }
+
+    function setConfiguredHinting(value) {
+        root.configuredHinting = root.normalizeHinting(value);
+        return true;
+    }
+
+    function setConfiguredUiWeight(value) {
+        root.configuredUiWeight = root.normalizeUiWeight(value);
+        return true;
+    }
+
+    function setConfiguredRenderOptions(renderType, hinting, uiWeight) {
+        root.configuredRenderType = root.normalizeRenderType(renderType);
+        root.configuredHinting = root.normalizeHinting(hinting);
+        root.configuredUiWeight = root.normalizeUiWeight(uiWeight);
+    }
+
     Binding {
         target: Fonts
         property: "ui"
@@ -132,6 +194,21 @@ Singleton {
         target: Fonts
         property: "bundledFamilyAvailable"
         value: root.familyAvailable(root.bundledFamilyName)
+    }
+    Binding {
+        target: Fonts
+        property: "renderType"
+        value: root.renderType
+    }
+    Binding {
+        target: Fonts
+        property: "hintingPreference"
+        value: root.hintingPreference
+    }
+    Binding {
+        target: Fonts
+        property: "uiWeight"
+        value: root.uiWeight
     }
 
     readonly property string bundledExpressiveFamily: root.bundledFamilyName

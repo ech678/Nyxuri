@@ -37,13 +37,15 @@ RippleButton {
             Text {
                 visible: root.iconName !== ""
                 text: root.iconName
+                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                font.hintingPreference: Font.PreferNoHinting
                 font.family: Fonts.materialSymbolsRounded
                 font.pixelSize: NexusStyle.icon.small
                 color: root.critical ? Appearance.colors.colOnSecondaryContainer :
                                        Appearance.colors.colOnLayer4
             }
 
-            Text {
+            StyledText {
                 visible: root.buttonText !== ""
                 text: root.buttonText
                 font.family: Fonts.ui

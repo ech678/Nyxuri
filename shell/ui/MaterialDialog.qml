@@ -69,7 +69,7 @@ Dialog {
             anchors.margins: root.contentPadding
             spacing: root.contentSpacing
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: root.dialogTitle.length > 0
                 text: root.dialogTitle
@@ -80,7 +80,7 @@ Dialog {
                 wrapMode: Text.Wrap
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: root.messageText.length > 0
                 text: root.messageText

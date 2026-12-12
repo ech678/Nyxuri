@@ -38,6 +38,8 @@ Item {
         anchors.bottom: parent.top
         anchors.bottomMargin: 3
         text: root.temperatureText
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         color: root.labelColor
         font.family: root.numericFontFamily
         font.pixelSize: NexusStyle.font.labelSmall
@@ -49,6 +51,8 @@ Item {
         anchors.bottom: parent.top
         anchors.bottomMargin: 3
         text: root.normalText
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         color: root.labelColor
         font.family: root.uiFontFamily
         font.pixelSize: NexusStyle.font.labelSmall

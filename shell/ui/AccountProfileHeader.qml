@@ -271,7 +271,7 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             spacing: Appearance.spacing.xSmall
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.accountIdentity
                 color: Appearance.colors.colOnSurface
@@ -285,14 +285,14 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: Appearance.spacing.small
 
-                Text {
+                StyledText {
                     text: root.distroLogo()
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.numeric
                     font.pixelSize: NexusStyle.font.bodyLarge
                 }
 
-                Text {
+                StyledText {
                     Layout.minimumWidth: 0
                     Layout.maximumWidth: Math.max(0, profileDetails.width * 0.32)
                     text: root.distroName
@@ -308,7 +308,7 @@ Rectangle {
                     color: Appearance.colors.colOnSurfaceVariant
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Up for %1").arg(root.uptimeText)
                     color: Appearance.colors.colOnSurfaceVariant

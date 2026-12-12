@@ -26,7 +26,7 @@ Rectangle {
     radius: style.resultRadius
     color: style.panelColor
     clip: true
-    Text {
+    StyledText {
         id: currencyNote
         x: 20
         y: 8
@@ -85,7 +85,7 @@ Rectangle {
                     height: root.candidateRowHeight
                     radius: Appearance.rounding.small
                     color: index === templateList.currentIndex ? root.style.selectedColor : "transparent"
-                    Text {
+                    StyledText {
                         anchors.fill: parent
                         anchors.margins: 14
                         verticalAlignment: Text.AlignVCenter
@@ -112,7 +112,7 @@ Rectangle {
                     }
                 }
             }
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.currencyMode ? (root.currencyController.amountError || root.service.error || (
                                                root.currencyController.choosing && !root.choices.length
@@ -139,7 +139,7 @@ Rectangle {
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodyLarge
             }
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: root.service.canCopy && !root.structuredMode
                 text: root.service.canCopy ? root.service.result.answer : ""
@@ -163,7 +163,7 @@ Rectangle {
                     }
                 }
             }
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: !root.structuredMode && text.length > 0
                 text: root.service.feedback || (root.service.canCopy ? I18n.tr("Enter to copy") : "")

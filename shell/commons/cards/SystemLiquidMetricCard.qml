@@ -133,7 +133,8 @@ Item {
                 Layout.fillWidth: true
                 text: root.valueText
                 color: root.contentColor
-                renderType: Text.NativeRendering
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 font {
                     family: root.metricFontFamily
                     pixelSize: NexusStyle.font.headlineMedium
@@ -147,6 +148,8 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: root.supportingText
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 color: root.contentColor
                 font.family: Fonts.expressive
                 font.pixelSize: NexusStyle.font.labelSmall

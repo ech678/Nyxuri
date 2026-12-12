@@ -519,6 +519,8 @@ Item {
                         width: parent.width
                         y: 4
                         text: metricColumn.modelData.timeText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: root.daily ? Fonts.ui : Fonts.numeric
                         font.pixelSize: NexusStyle.font.bodySmall
@@ -531,6 +533,8 @@ Item {
                         width: parent.width
                         y: 22
                         text: metricColumn.modelData.dateText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.labelSmall
@@ -580,6 +584,8 @@ Item {
                         visible: !root.pureBarChart && root.validNumber(metricColumn.modelData.primary)
                         width: parent.width
                         y: root.lineLabelY(metricColumn.modelData.primary, false)
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         text: metricColumn.modelData.primaryText
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.numeric
@@ -594,6 +600,8 @@ Item {
                         y: Math.min(root.chartBottom - 15, root.yFor(metricColumn.modelData.secondary,
                                                                      root.secondaryMin, root.secondaryMax)
                                     + 5)
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         text: metricColumn.modelData.secondaryText
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
@@ -606,6 +614,8 @@ Item {
                         visible: root.pureBarChart && !root.doublePrecipitation
                         width: parent.width
                         y: root.chartBottom + 7
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         text: metricColumn.modelData.primaryText
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.numeric
@@ -620,6 +630,8 @@ Item {
                                  && metricColumn.modelData.primary > 0
                         width: parent.width
                         y: root.chartTop + 2
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         text: metricColumn.modelData.primaryText
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
@@ -633,6 +645,8 @@ Item {
                                      metricColumn.modelData.secondary) && metricColumn.modelData.secondary > 0
                         width: parent.width
                         y: root.chartBottom - 18
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         text: metricColumn.modelData.secondaryText
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
@@ -646,6 +660,8 @@ Item {
                         width: parent.width
                         y: root.chartBottom + 7
                         text: metricColumn.modelData.histogramText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: "#64b5f6"
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.bodySmall
@@ -678,6 +694,8 @@ Item {
             anchors.bottom: parent.top
             anchors.bottomMargin: 4
             text: root.keyLineValueText
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: root.labelColor
             font.family: Fonts.numeric
             font.pixelSize: NexusStyle.font.labelSmall
@@ -689,6 +707,8 @@ Item {
             anchors.bottom: parent.top
             anchors.bottomMargin: 4
             text: root.keyLineLabel
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: root.labelColor
             font.family: Fonts.ui
             font.pixelSize: NexusStyle.font.labelSmall

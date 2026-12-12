@@ -236,7 +236,7 @@ WidgetPanel {
                         trailing: RowLayout {
                             spacing: Appearance.spacing.xSmall
 
-                            Text {
+                            StyledText {
                                 visible: NetworkService.wifiConnected
                                 text: NetworkService.signalStrength + "%"
                                 color: Appearance.colors.colOnLayer1
@@ -394,7 +394,7 @@ WidgetPanel {
                                 accessibleName: I18n.tr("Searching for available networks")
                             }
 
-                            Text {
+                            StyledText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: I18n.tr("Searching for available networks")
                                 color: Appearance.colors.colOnLayer1

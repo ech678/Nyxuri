@@ -81,6 +81,8 @@ Item {
 
             Text {
                 text: I18n.tr("Air quality")
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 color: root.mutedInk
                 font.family: Fonts.expressive
                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -92,6 +94,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -12
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: isNaN(aqiAnimation.currentValue) ? "--" : Math.round(aqiAnimation.currentValue)
             color: root.ink
             font.family: Fonts.expressive
@@ -106,6 +110,8 @@ Item {
             anchors.topMargin: 28
             width: parent.width * 0.42
             horizontalAlignment: Text.AlignHCenter
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.levelText
             color: root.ink
             font.family: Fonts.expressive

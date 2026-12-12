@@ -56,6 +56,8 @@ Item {
         anchors.centerIn: parent
         visible: root.showSymbol
         text: root.isUrgent ? "priority_high" : "notifications"
+        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+        font.hintingPreference: Font.PreferNoHinting
         font.family: Fonts.materialSymbolsRounded
         font.pixelSize: root.width * 0.55
         color: root.isUrgent ? Appearance.colors.colOnPrimaryContainer :

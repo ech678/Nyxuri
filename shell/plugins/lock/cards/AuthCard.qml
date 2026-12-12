@@ -97,6 +97,8 @@ FocusScope {
 
                         anchors.centerIn: parent
                         text: "lock"
+                        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                        font.hintingPreference: Font.PreferNoHinting
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.materialSymbolsRounded
                         font.pixelSize: NexusStyle.icon.medium
@@ -155,6 +157,8 @@ FocusScope {
 
                     anchors.centerIn: parent
                     text: root.busy ? I18n.tr("Loading…") : I18n.tr("Enter password")
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: root.busy ? Appearance.colors.colSecondary : Appearance.colors.colOutline
                     font.family: Fonts.numeric
                     font.pixelSize: NexusStyle.font.bodyLarge
@@ -411,6 +415,8 @@ FocusScope {
 
                     anchors.centerIn: parent
                     text: "arrow_forward"
+                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                    font.hintingPreference: Font.PreferNoHinting
                     color: root.hasText ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurface
                     font.family: Fonts.materialSymbolsRounded
                     font.pixelSize: NexusStyle.icon.medium

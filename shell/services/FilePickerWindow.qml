@@ -11,6 +11,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.ui
+import qs.ui
 import qs.services
 import qs.commons.i18n
 
@@ -476,7 +477,7 @@ FloatingWindow {
                         Layout.fillWidth: true
                         spacing: 1
 
-                        Text {
+                        StyledText {
                             Layout.fillWidth: true
                             text: root.dialogTitle
                             color: Appearance.colors.colOnSurface
@@ -486,7 +487,7 @@ FloatingWindow {
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        StyledText {
                             Layout.fillWidth: true
                             text: root.description
                             color: Appearance.colors.colSubtext
@@ -529,7 +530,7 @@ FloatingWindow {
                         anchors.margins: 12
                         spacing: 5
 
-                        Text {
+                        StyledText {
                             Layout.leftMargin: 12
                             Layout.topMargin: 4
                             Layout.bottomMargin: 6
@@ -592,7 +593,7 @@ FloatingWindow {
                             radius: Appearance.rounding.normal
                             color: Appearance.colors.colSurfaceContainerHigh
 
-                            Text {
+                            StyledText {
                                 id: formatLabel
 
                                 anchors.fill: parent
@@ -690,7 +691,7 @@ FloatingWindow {
                                                     height: breadcrumbRow.height
                                                     spacing: 2
 
-                                                    Text {
+                                                    StyledText {
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         visible: breadcrumbEntry.index > 0
                                                         text: "/"
@@ -738,8 +739,10 @@ FloatingWindow {
                                     selectionColor: Appearance.colors.colSecondaryContainer
                                     color: Appearance.colors.colOnSurface
                                     verticalAlignment: TextInput.AlignVCenter
+                                    renderType: Fonts.renderType
                                     font.family: Fonts.mono
                                     font.pixelSize: NexusStyle.font.monoSmall
+                                    font.hintingPreference: Fonts.hintingPreference
 
                                     background: Rectangle {
                                         radius: Appearance.rounding.full
@@ -789,7 +792,7 @@ FloatingWindow {
                                 color: Appearance.colors.colOutline
                             }
 
-                            Text {
+                            StyledText {
                                 text: root.emptyStateText
                                 color: Appearance.colors.colSubtext
                                 font.family: Fonts.ui
@@ -972,7 +975,7 @@ FloatingWindow {
                                         }
                                     }
 
-                                    Text {
+                                    StyledText {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         anchors.bottom: parent.bottom
@@ -1026,7 +1029,7 @@ FloatingWindow {
                                                                      Appearance.colors.colOnSurfaceVariant
                                     }
 
-                                    Text {
+                                    StyledText {
                                         Layout.fillWidth: true
                                         text: root.selectedPath === "" ? root.currentFolderIsSelection
                                                                          ? I18n.tr("Current folder: %1").arg(
@@ -1105,7 +1108,7 @@ FloatingWindow {
                     color: Appearance.colors.colOnSurfaceVariant
                 }
 
-                Text {
+                StyledText {
                     Layout.alignment: Qt.AlignVCenter
                     text: breadcrumbButton.label
                     color: Appearance.colors.colOnSurface
@@ -1187,7 +1190,7 @@ FloatingWindow {
                                                Appearance.colors.colOnSurfaceVariant
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: locationButton.label
                 color: locationButton.active ? Appearance.colors.colOnSecondaryContainer :
@@ -1237,7 +1240,7 @@ FloatingWindow {
                                                   Appearance.colors.colOnSurface
                 }
 
-                Text {
+                StyledText {
                     Layout.alignment: Qt.AlignVCenter
                     text: actionButton.label
                     color: actionButton.primary ? Appearance.colors.colOnPrimary :

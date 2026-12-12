@@ -209,7 +209,7 @@ Item {
                 anchors.fill: parent
                 spacing: 16
 
-                Text {
+                StyledText {
                     Layout.topMargin: 16
                     Layout.leftMargin: 16
                     Layout.rightMargin: 16

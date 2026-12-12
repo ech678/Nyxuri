@@ -49,6 +49,8 @@ Rectangle {
         Text {
             visible: root.icon.length > 0
             text: root.icon
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            font.hintingPreference: Font.PreferNoHinting
             color: root.iconColor
             font.family: Fonts.materialSymbolsOutlined
             font.pixelSize: NexusStyle.icon.small
@@ -58,6 +60,8 @@ Rectangle {
         Text {
             visible: root.title.length > 0
             text: root.title
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: root.titleColor
             font.family: Fonts.expressive
             font.pixelSize: NexusStyle.font.bodySmall

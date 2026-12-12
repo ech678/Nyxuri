@@ -56,14 +56,14 @@ Item {
                 }
             }
 
-            Text {
+            StyledText {
                 text: root.mainTime(TimerService.stopwatchTime)
                 color: Appearance.colors.colOnSurface
                 font.family: Fonts.numeric
                 font.pixelSize: NexusStyle.font.displaySmall
             }
 
-            Text {
+            StyledText {
                 Layout.alignment: Qt.AlignBottom
                 Layout.bottomMargin: 7
                 text: `:${root.centiseconds(TimerService.stopwatchTime)}`
@@ -126,14 +126,14 @@ Item {
                     anchors.topMargin: lapItem.verticalPadding
                     anchors.bottomMargin: lapItem.verticalPadding
 
-                    Text {
+                    StyledText {
                         text: `${TimerService.stopwatchLaps.length - lapItem.index}.`
                         color: Appearance.colors.colSubtext
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.bodySmall
                     }
 
-                    Text {
+                    StyledText {
                         text: `${root.mainTime(lapItem.modelData)}.${root.centiseconds(lapItem.modelData)}`
                         color: Appearance.colors.colOnLayer2
                         font.family: Fonts.numeric
@@ -144,7 +144,7 @@ Item {
                         Layout.fillWidth: true
                     }
 
-                    Text {
+                    StyledText {
                         text: {
                             const delta = lapItem.modelData - lapItem.previousLap;
                             const main = root.mainTime(delta);
@@ -184,7 +184,7 @@ Item {
                                                                      "Start stopwatch")
                 onClicked: TimerService.toggleStopwatch()
 
-                contentItem: Text {
+                contentItem: StyledText {
                     text: TimerService.stopwatchRunning ? I18n.tr("Pause") : TimerService.stopwatchTime === 0
                                                           ? I18n.tr("Start") : I18n.tr("Resume")
                     color: TimerService.stopwatchRunning ? Appearance.colors.colOnSecondaryContainer :
@@ -219,7 +219,7 @@ Item {
                         TimerService.stopwatchReset();
                 }
 
-                contentItem: Text {
+                contentItem: StyledText {
                     text: TimerService.stopwatchRunning ? I18n.tr("Lap") : I18n.tr("Reset")
                     color: TimerService.stopwatchRunning ? Appearance.colors.colOnLayer2 :
                                                            Appearance.colors.colOnErrorContainer

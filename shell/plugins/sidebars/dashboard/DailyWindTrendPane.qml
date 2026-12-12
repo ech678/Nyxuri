@@ -229,6 +229,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.topPadding
                         text: modelData.dayText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: parent.weekColor
                         font.family: Fonts.ui
                         font.pixelSize: NexusStyle.font.bodyMedium
@@ -239,6 +241,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.topPadding + 22
                         text: modelData.dateText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: parent.dateColor
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.labelSmall
@@ -259,6 +263,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.topBarBaseY - parent.dayBarHeight - 28
                         text: modelData.dayTextValue
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.bodySmall
@@ -291,6 +297,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.bottomBarBaseY + parent.nightBarHeight + 8
                         text: modelData.nightTextValue
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.bodySmall
@@ -341,6 +349,8 @@ Item {
         anchors.centerIn: parent
         visible: !root.hasData
         text: I18n.tr("Wind data is unavailable")
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         color: Appearance.colors.colOnSurfaceVariant
         font.family: Fonts.ui
         font.pixelSize: NexusStyle.font.bodyLarge

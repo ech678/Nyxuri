@@ -989,6 +989,9 @@ Singleton {
     readonly property string monoFontFamily: FontService.configuredMono || FontService.defaultMono
     readonly property string numericFontFamily: FontService.configuredNumeric || FontService.defaultNumeric
     readonly property string expressiveFontFamily: FontService.configuredExpressive || Fonts.bundledFamilyName
+    readonly property string fontRenderType: FontService.configuredRenderType
+    readonly property string fontHinting: FontService.configuredHinting
+    readonly property string fontUiWeight: FontService.configuredUiWeight
     property real shellBackgroundOpacity: 1
     property real shellContentTransparency: 0.9
     property real shellCornerRadiusScale: 1.0
@@ -1619,6 +1622,24 @@ Singleton {
         if (!FontService.setConfiguredFamily(role, value))
             return false;
 
+        root.save();
+        return true;
+    }
+
+    function setFontRenderType(value) {
+        FontService.setConfiguredRenderType(value);
+        root.save();
+        return true;
+    }
+
+    function setFontHinting(value) {
+        FontService.setConfiguredHinting(value);
+        root.save();
+        return true;
+    }
+
+    function setFontUiWeight(value) {
+        FontService.setConfiguredUiWeight(value);
         root.save();
         return true;
     }
@@ -3894,7 +3915,10 @@ Singleton {
                     "ui": root.uiFontFamily,
                     "mono": root.monoFontFamily,
                     "numeric": root.numericFontFamily,
-                    "expressive": root.expressiveFontFamily
+                    "expressive": root.expressiveFontFamily,
+                    "renderType": root.fontRenderType,
+                    "hinting": root.fontHinting,
+                    "uiWeight": root.fontUiWeight
                 }
             },
             "effects": {
@@ -4215,6 +4239,7 @@ Singleton {
         root.cursorHideAfterInactiveMs = root.normalizedBoundedInt(theme.cursorHideAfterInactiveMs, 0, 0, 5000);
         root.iconTheme = typeof theme.iconTheme === "string" ? theme.iconTheme : "";
         FontService.setConfiguredFamilies(fonts.ui, fonts.mono, fonts.numeric, fonts.expressive);
+        FontService.setConfiguredRenderOptions(fonts.renderType, fonts.hinting, fonts.uiWeight);
         root.shellBackgroundOpacity = normalizedBoundedReal(effects.shellBackgroundOpacity, 1, 0, 1);
         root.shellContentTransparency = normalizedBoundedReal(effects.shellContentTransparency, 0.9, 0, 0.95);
         root.shellCornerRadiusScale = normalizedBoundedReal(effects.shellCornerRadiusScale, 1.0, 0.0, 2.0);

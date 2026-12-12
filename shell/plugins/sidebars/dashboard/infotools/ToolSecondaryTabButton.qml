@@ -61,7 +61,7 @@ TabButton {
             }
         }
 
-        Text {
+        StyledText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.buttonText
             color: root.checked ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1

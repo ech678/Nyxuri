@@ -247,7 +247,7 @@ class TestThemePageRebuild(unittest.TestCase):
         for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSlider", "PreferenceSelect"):
             self.assertIn(atom, source, f"ThemePage must use the atom: {atom}")
         # Every select row registers the compositor input region.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 6)
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 9)
 
     def test_business_owners_unchanged(self):
         source = _read("ThemePage.qml")

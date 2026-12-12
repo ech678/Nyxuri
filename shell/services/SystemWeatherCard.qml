@@ -48,7 +48,8 @@ Item {
         Text {
             text: root.temperature
             color: Appearance.colors.colPrimary
-            renderType: Text.NativeRendering
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
 
             anchors {
                 top: parent.top

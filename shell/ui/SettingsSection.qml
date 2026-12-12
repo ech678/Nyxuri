@@ -57,7 +57,7 @@ Rectangle {
                 }
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: root.title.length > 0
                 text: root.title
@@ -69,7 +69,7 @@ Rectangle {
             }
         }
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             visible: root.supportingText.length > 0
             text: root.supportingText

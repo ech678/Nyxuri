@@ -69,6 +69,8 @@ Item {
                 Text {
                     Layout.alignment: Qt.AlignVCenter
                     text: String(root.clockHour).padStart(2, "0")
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colSecondary
                     font.family: Fonts.numeric
                     font.pixelSize: Math.floor(Metrics.lockTimeFontSize * root.centerScale)
@@ -78,6 +80,8 @@ Item {
                 Text {
                     Layout.alignment: Qt.AlignVCenter
                     text: ":"
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.numeric
                     font.pixelSize: Math.floor(Metrics.lockTimeFontSize * root.centerScale)
@@ -87,6 +91,8 @@ Item {
                 Text {
                     Layout.alignment: Qt.AlignVCenter
                     text: Qt.formatTime(clockTimer.now, "mm")
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colSecondary
                     font.family: Fonts.numeric
                     font.pixelSize: Math.floor(Metrics.lockTimeFontSize * root.centerScale)
@@ -98,6 +104,8 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     visible: UiPreferences.useTwelveHourClock
                     text: Qt.formatTime(clockTimer.now, "AP")
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.numeric
                     font.pixelSize: Math.floor(Metrics.lockTimeSuffixFontSize * root.centerScale)
@@ -109,6 +117,8 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.topMargin: -Metrics.lockOuterPadding * 2
                 text: Qt.formatDate(clockTimer.now, "dddd, d MMMM yyyy")
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 color: Appearance.colors.colTertiary
                 font.family: Fonts.numeric
                 font.pixelSize: Math.floor(Metrics.lockDateFontSize * root.centerScale)
@@ -167,6 +177,8 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "person"
+                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                    font.hintingPreference: Font.PreferNoHinting
                     visible: avatarImg.status !== Image.Ready && fallbackAvatarImg.status !== Image.Ready
                     color: Appearance.colors.colOnSurfaceVariant
                     font.family: Fonts.materialSymbolsRounded
@@ -195,6 +207,8 @@ Item {
                 Text {
                     id: errorMessage
 
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     property string msg: root.context && root.context.showFailure ? I18n.tr("Incorrect password. Try again.") : ""
                     property string pendingText: ""
 
@@ -372,6 +386,8 @@ Item {
 
                 Text {
                     id: stateMessage
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     // Hide immediately on loss of trust, including any fading old text.
                     visible: KeyboardIndicators.available
 

@@ -107,6 +107,8 @@ Item {
             id: playIcon
             anchors.centerIn: parent
             text: root.isPlaying ? root.pauseIconName : root.playIconName
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            font.hintingPreference: Font.PreferNoHinting
             color: root.isPlaying ? root.playingFg : root.pausedFg
             font.family: root.iconFontFamily
             font.pixelSize: root.iconSize

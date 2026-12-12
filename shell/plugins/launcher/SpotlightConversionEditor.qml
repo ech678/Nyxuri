@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
 import qs.commons.i18n
+import qs.ui
 
 FocusScope {
     id: root
@@ -95,7 +96,7 @@ FocusScope {
                                  && input.text.length > 0
                         color: Appearance.colors.colPrimary
                     }
-                    Text {
+                    StyledText {
                         x: slot.textWidth + 8
                         anchors.verticalCenter: parent.verticalCenter
                         visible: slot.index === 1
@@ -115,8 +116,10 @@ FocusScope {
                                                                    Appearance.colors.colOnSurface
                         selectionColor: Appearance.colors.colPrimary
                         selectedTextColor: Appearance.colors.colOnPrimary
+                        renderType: Fonts.renderType
                         font.family: Fonts.ui
                         font.pixelSize: NexusStyle.font.titleLarge
+                        font.hintingPreference: Fonts.hintingPreference
                         verticalAlignment: TextInput.AlignVCenter
                         horizontalAlignment: TextInput.AlignLeft
                         clip: true
@@ -219,7 +222,7 @@ FocusScope {
                         }
                         Keys.onReleased: event => root.releasedKey(event)
                     }
-                    Text {
+                    StyledText {
                         anchors.centerIn: parent
                         visible: !slot.unit && !input.text.length && slot.index !== root.controller.driverSide
                         text: "…"

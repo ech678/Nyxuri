@@ -69,6 +69,10 @@ Item {
             Text {
                 id: titleText
                 anchors.verticalCenter: parent.verticalCenter
+                renderType: titleScroll.running
+                    ? (Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering)
+                    : Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 text: root.title
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -118,6 +122,8 @@ Item {
             Text {
                 height: 40
                 verticalAlignment: Text.AlignVCenter
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 text: WeatherService.hasValidData ? Math.round(UiPreferences.weatherTemperature(WeatherService.currentTemperatureC)) + UiPreferences.weatherTemperatureSymbol() : "—"
                 font.family: Fonts.numeric
                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -152,6 +158,8 @@ Item {
             Text {
                 height: 40
                 verticalAlignment: Text.AlignVCenter
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 text: isFinite(root.batteryPercent) ? Math.round(root.batteryPercent) + "%" : "—"
                 font.family: Fonts.numeric
                 font.pixelSize: NexusStyle.font.bodyLarge

@@ -155,7 +155,7 @@ NexusPageBase {
             bottomRightRadius: 13
             color: "transparent"
 
-            Text {
+            StyledText {
                 anchors.centerIn: parent
                 text: themeCard.title
                 color: themeCard.labelText
@@ -747,7 +747,6 @@ NexusPageBase {
         }
 
         PreferenceSelect {
-            last: true
             label: I18n.tr("Expressive font")
             subtext: I18n.tr("Expressive visual components such as weather")
             model: FontService.fontOptions
@@ -755,6 +754,72 @@ NexusPageBase {
             searchable: true
             inputRegionService: PopupInputRegionService
             onSelected: value => PersonalizationConfig.setFontFamily("expressive", value)
+        }
+
+        PreferenceSelect {
+            label: I18n.tr("Text renderer")
+            subtext: I18n.tr("Rasterizer for UI text (changes apply immediately)")
+            model: [
+                {
+                    "value": "native",
+                    "label": I18n.tr("Native (FreeType)")
+                },
+                {
+                    "value": "curve",
+                    "label": I18n.tr("Curve (GPU Vector)")
+                },
+                {
+                    "value": "qt",
+                    "label": I18n.tr("Qt (Distance Field)")
+                }
+            ]
+            currentValue: PersonalizationConfig.fontRenderType
+            searchable: false
+            inputRegionService: PopupInputRegionService
+            onSelected: value => PersonalizationConfig.setFontRenderType(value)
+        }
+
+        PreferenceSelect {
+            label: I18n.tr("Font hinting")
+            subtext: I18n.tr("Grid fitting for native text rendering")
+            model: [
+                {
+                    "value": "default",
+                    "label": I18n.tr("Default (Fontconfig)")
+                },
+                {
+                    "value": "vertical",
+                    "label": I18n.tr("Slight (Vertical)")
+                },
+                {
+                    "value": "none",
+                    "label": I18n.tr("None (Smooth)")
+                }
+            ]
+            currentValue: PersonalizationConfig.fontHinting
+            searchable: false
+            inputRegionService: PopupInputRegionService
+            onSelected: value => PersonalizationConfig.setFontHinting(value)
+        }
+
+        PreferenceSelect {
+            last: true
+            label: I18n.tr("UI font weight")
+            subtext: I18n.tr("Adjust stroke thickness for regular interface text")
+            model: [
+                {
+                    "value": "regular",
+                    "label": I18n.tr("Regular (Default)")
+                },
+                {
+                    "value": "medium",
+                    "label": I18n.tr("Medium (Thicker)")
+                }
+            ]
+            currentValue: PersonalizationConfig.fontUiWeight
+            searchable: false
+            inputRegionService: PopupInputRegionService
+            onSelected: value => PersonalizationConfig.setFontUiWeight(value)
         }
 
         // Matugen template generation

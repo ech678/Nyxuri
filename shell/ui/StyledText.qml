@@ -29,22 +29,21 @@ Text {
     property bool animateChange: false
     property real animationDistanceX: 0
     property real animationDistanceY: 6
+    property bool useNumericFont: true
 
-    renderType: Text.NativeRendering
+    renderType: Fonts.renderType !== undefined ? Fonts.renderType : Text.NativeRendering
     verticalAlignment: Text.AlignVCenter
 
     // Numeric strings get the numeric family so digits stay tabular; everything
     // else uses the UI family. Same rule as upstream.
-    readonly property bool shouldUseNumberFont: /^\d+$/.test(root.text)
+    readonly property bool shouldUseNumberFont: root.useNumericFont && /^\d+$/.test(root.text)
     readonly property string defaultFont: root.shouldUseNumberFont ? Fonts.numeric : Fonts.ui
 
     font {
-        hintingPreference: Font.PreferDefaultHinting
+        hintingPreference: Fonts.hintingPreference !== undefined ? Fonts.hintingPreference : Font.PreferDefaultHinting
         family: root.defaultFont
         pixelSize: NexusStyle.font.bodyLarge
-        variableAxes: root.shouldUseNumberFont ? ({}) : ({
-                "wght": 450
-            })
+        weight: Fonts.uiWeight !== undefined ? Fonts.uiWeight : Font.Normal
     }
     color: Appearance.m3colors.m3onBackground
     linkColor: Appearance.m3colors.m3primary

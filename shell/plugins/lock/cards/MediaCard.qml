@@ -87,6 +87,8 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             text: "music_note"
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            font.hintingPreference: Font.PreferNoHinting
             color: Appearance.colors.colOnSurfaceVariant
             font.family: Fonts.materialSymbolsRounded
             font.pixelSize: NexusStyle.icon.extraLarge
@@ -107,6 +109,8 @@ Rectangle {
             Layout.topMargin: root.compact ? 0 : Metrics.spacingM
             Layout.bottomMargin: root.compact ? Metrics.spacingS : Metrics.spacingM
             visible: !root.compact
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: I18n.tr("Now playing")
             color: Appearance.colors.colOnSurfaceVariant
             font.family: Fonts.numeric
@@ -118,6 +122,8 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             text: root.artist
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colPrimary
             font.family: Fonts.numeric
             font.pixelSize: NexusStyle.font.headlineSmall
@@ -129,6 +135,8 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             text: root.title
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnSurface
             font.family: Fonts.numeric
             font.pixelSize: NexusStyle.font.titleLarge
@@ -247,6 +255,8 @@ Rectangle {
         Text {
             id: controlIcon
 
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            font.hintingPreference: Font.PreferNoHinting
             width: control.iconBoxSize
             height: control.iconBoxSize
             anchors.centerIn: parent

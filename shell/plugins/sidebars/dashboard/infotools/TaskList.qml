@@ -57,7 +57,7 @@ Item {
                     anchors.right: parent.right
                     spacing: 4
 
-                    Text {
+                    StyledText {
                         Layout.fillWidth: true
                         Layout.leftMargin: 10
                         Layout.rightMargin: 10
@@ -127,7 +127,7 @@ Item {
                 color: Appearance.colors.colOutline
             }
 
-            Text {
+            StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 text: root.emptyPlaceholderText
                 color: Appearance.colors.colOutline

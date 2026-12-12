@@ -46,7 +46,7 @@ Item {
                     icon: "brightness_medium"
                 }
 
-                Text {
+                StyledText {
                     id: valueText
                     visible: root.showValue
                     text: Math.round(root.brightnessValue * 100) + "%"

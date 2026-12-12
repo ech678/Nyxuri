@@ -83,6 +83,8 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: ">"
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colOnPrimary
                     font.family: Fonts.numeric
                     font.pixelSize: root.headerFontSize
@@ -93,6 +95,8 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "fastfetch"
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 color: Appearance.colors.colOnSurface
                 font.family: Fonts.numeric
                 font.pixelSize: root.headerFontSize
@@ -118,6 +122,8 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: root.distroLogo()
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.numeric
                     font.pixelSize: Math.floor(Math.min(parent.width, parent.height) * 0.94)
@@ -136,6 +142,8 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     text: root.systemUser + "@" + root.hostName
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.numeric
                     font.pixelSize: root.fetchFontSize
@@ -236,6 +244,8 @@ Rectangle {
         Text {
             Layout.preferredWidth: 22
             text: line.icon
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            font.hintingPreference: Font.PreferNoHinting
             color: line.accent
             font.family: Fonts.materialSymbolsOutlined
             font.pixelSize: NexusStyle.icon.medium
@@ -246,6 +256,8 @@ Rectangle {
         Text {
             Layout.preferredWidth: root.lineLabelWidth
             text: line.label + ":"
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: line.accent
             font.family: Fonts.numeric
             font.pixelSize: root.fetchFontSize
@@ -256,6 +268,8 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             text: line.value || "--"
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnSurface
             font.family: Fonts.numeric
             font.pixelSize: root.fetchFontSize

@@ -367,7 +367,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 6
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: heading.title
                 color: Appearance.m3colors.m3onSurface
@@ -402,7 +402,7 @@ Rectangle {
                 onClicked: heading.menuRequested()
             }
         }
-        Text {
+        StyledText {
             Layout.fillWidth: true
             text: heading.detail
             visible: text.length > 0

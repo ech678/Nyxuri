@@ -200,7 +200,7 @@ RowLayout {
 
                 }
 
-                Text {
+                StyledText {
                     id: label
 
                     text: segment.labelText

@@ -64,6 +64,44 @@ prepare_qml_cache() {
     fi
 }
 
+prepare_qt_font_env() {
+    # Match iNiR's Wayland buffer policy: let the compositor report native DPI
+    # and round fractional scales cleanly instead of resampling the buffer.
+    export QT_SCALE_FACTOR=1
+    export QT_SCALE_FACTOR_ROUNDING_POLICY=RoundPreferFloor
+    unset QT_WAYLAND_FORCE_DPI QT_FONT_DPI QT_AUTO_SCREEN_SCALE_FACTOR QT_SCREEN_SCALE_FACTORS 2>/dev/null || true
+
+    # By default, inherit the user's native fontconfig (e.g. rgba=rgb, lcddefault,
+    # hintslight) so text matches native desktop apps on 1x LCD displays.
+    # Opt in via NYXURI_FONT_GRAYSCALE=1 if you use heavy surface transparency
+    # and want grayscale AA (rgba=none) scoped to quickshell only.
+    if [ "${NYXURI_FONT_GRAYSCALE:-0}" = "1" ] && [ -z "${FONTCONFIG_FILE:-}" ] && [ -r /etc/fonts/fonts.conf ]; then
+        local fc_dir fc_file fc_tmp
+        fc_dir="${XDG_RUNTIME_DIR:-/tmp}/nyxuri-shell"
+        fc_file="${fc_dir}/fonts.conf"
+        if mkdir -p -- "${fc_dir}" 2>/dev/null; then
+            fc_tmp="${fc_file}.tmp.$$"
+            cat > "${fc_tmp}" <<'EOF'
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+  <match target="font">
+    <test target="pattern" name="prgname"><string>quickshell</string></test>
+    <edit name="rgba" mode="assign"><const>none</const></edit>
+  </match>
+  <match target="font">
+    <test target="pattern" name="prgname"><string>.quickshell-wrapped</string></test>
+    <edit name="rgba" mode="assign"><const>none</const></edit>
+  </match>
+</fontconfig>
+EOF
+            mv -f -- "${fc_tmp}" "${fc_file}"
+            export FONTCONFIG_FILE="${fc_file}"
+        fi
+    fi
+}
+
 # The generated palette has to be written where the shell reads it. The two sides
 # defaulted to different places: scripts/lib/nyxuri-paths.sh resolves to
 # $XDG_STATE_HOME/quickshell/user/generated, while Paths.qml computed
@@ -202,6 +240,7 @@ if [ -n "$ACTION" ]; then
         lock)
             if ! qs -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
                 prepare_qml_cache
+                prepare_qt_font_env
                 qs -p "${SHELL_DIR}" --no-duplicate >/dev/null 2>&1 &
                 for _ in $(seq 1 30); do
                     sleep 0.1
@@ -280,4 +319,5 @@ fi
 
 # Default: start Nyxuri Shell via quickshell
 prepare_qml_cache
+prepare_qt_font_env
 exec qs -p "${SHELL_DIR}" --no-duplicate "$@"

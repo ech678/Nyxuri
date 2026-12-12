@@ -141,7 +141,7 @@ ColumnLayout {
         Layout.minimumHeight: 0
         clip: true
 
-        Text {
+        StyledText {
             anchors.centerIn: parent
             width: Math.max(0, parent.width - 20)
             visible: root.entryId === "" || root.waiting || root.failure !== "" || !root.detail || (root.kind
@@ -187,8 +187,10 @@ ColumnLayout {
                     color: Appearance.colors.colOnSurface
                     selectedTextColor: Appearance.m3colors.m3onPrimary
                     selectionColor: Appearance.m3colors.m3primary
+                    renderType: Fonts.renderType
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.bodyMedium
+                    font.hintingPreference: Fonts.hintingPreference
                     // Text selection/copy stays local. Navigation and mode keys
                     // propagate to the existing Spotlight focus router.
                     Keys.priority: Keys.BeforeItem
@@ -249,7 +251,7 @@ ColumnLayout {
                     }
                     sourceSize: Qt.size(settledSize, settledSize)
                 }
-                Text {
+                StyledText {
                     anchors.centerIn: parent
                     visible: picture.status === Image.Error
                     text: I18n.tr("Preview unavailable")
@@ -281,7 +283,7 @@ ColumnLayout {
                 directory: root.singleFile ? root.singleFile.directory === true : false
                 fallbackSymbol: root.singleFile ? String(root.singleFile.icon || "draft") : "draft"
             }
-            Text {
+            StyledText {
                 id: fileNameLabel
                 width: parent.width
                 text: root.singleFile ? String(root.singleFile.name || root.singleFile.uri) : ""
@@ -299,7 +301,7 @@ ColumnLayout {
                     id: fileNameHover
                 }
             }
-            Text {
+            StyledText {
                 id: imageErrorLabel
                 width: parent.width
                 visible: root.imageFailed
@@ -317,7 +319,7 @@ ColumnLayout {
             model: visible ? root.files : []
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: StyledScrollBar {}
-            header: Text {
+            header: StyledText {
                 width: ListView.view.width
                 visible: root.files.length > 1
                 height: visible ? implicitHeight + 12 : 0
@@ -329,7 +331,7 @@ ColumnLayout {
                 required property var modelData
                 width: ListView.view.width - 16
                 spacing: 4
-                Text {
+                StyledText {
                     width: parent.width
                     text: parent.modelData.name || parent.modelData.uri
                     textFormat: Text.PlainText
@@ -337,7 +339,7 @@ ColumnLayout {
                     color: Appearance.colors.colOnSurface
                     font.family: Fonts.ui
                 }
-                Text {
+                StyledText {
                     width: parent.width
                     visible: root.files.length > 1
                     text: root.fileDescription(parent.modelData)
@@ -353,7 +355,7 @@ ColumnLayout {
             }
         }
     }
-    Text {
+    StyledText {
         Layout.fillWidth: true
         visible: root.kind === "text" && !root.waiting && root.failure === "" && (!root.detail || root.detail.textTruncated
                                                                                   !== false)
@@ -368,7 +370,7 @@ ColumnLayout {
         font.family: Fonts.ui
         font.pixelSize: NexusStyle.font.bodySmall
     }
-    Text {
+    StyledText {
         Layout.fillWidth: true
         text: root.metadata()
         visible: text !== ""
@@ -384,7 +386,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             text: root.actionError

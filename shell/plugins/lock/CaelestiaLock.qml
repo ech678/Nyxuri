@@ -261,6 +261,7 @@ Item {
             anchors.centerIn: parent
             text: "lock"
             rotation: 180
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering
             color: Appearance.colors.colOnSurface
             font.family: Fonts.materialSymbolsRounded
             font.pixelSize: root.compactSize * 0.56

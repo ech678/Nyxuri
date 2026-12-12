@@ -105,7 +105,7 @@ Item {
             fill: 1
             color: root.foregroundColor
         }
-        Text {
+        StyledText {
             Layout.alignment: Qt.AlignCenter
             visible: root.showValue
             text: root.valueAvailable ? root.displayText + "%" : root.displayText

@@ -304,6 +304,8 @@ Rectangle {
 
         Text {
             id: headerLabel
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             width: Math.max(0, cardHeader.width - 32)
             height: cardHeader.height
             verticalAlignment: Text.AlignVCenter
@@ -428,6 +430,8 @@ Rectangle {
         anchors.leftMargin: 18
         anchors.bottomMargin: root.moon ? 42 : 40
         text: root.riseText
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         color: root.cardInk
         font.family: Fonts.expressive
         font.pixelSize: Math.round(root.width * 0.095)
@@ -441,6 +445,8 @@ Rectangle {
         anchors.rightMargin: 18
         anchors.bottomMargin: root.moon ? 42 : 40
         text: root.setText
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         color: root.cardInk
         font.family: Fonts.expressive
         font.pixelSize: Math.round(root.width * 0.095)
@@ -546,6 +552,8 @@ Rectangle {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.phaseText(root.phaseAngle)
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnWeatherCardSurfaceVariant
             font.family: Fonts.expressive
             font.pixelSize: NexusStyle.font.labelSmall

@@ -38,7 +38,7 @@ ColumnLayout {
         onEditingFinished: root.editingFinished()
     }
 
-    Text {
+    StyledText {
         Layout.fillWidth: true
         Layout.leftMargin: Metrics.spacingL
         Layout.rightMargin: Metrics.spacingL

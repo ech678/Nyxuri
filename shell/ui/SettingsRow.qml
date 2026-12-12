@@ -80,7 +80,7 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             spacing: Metrics.dividerWidth
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.title
                 color: Appearance.colors.colOnSurface
@@ -90,7 +90,7 @@ Rectangle {
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: root.supportingText.length > 0
                 text: root.supportingText

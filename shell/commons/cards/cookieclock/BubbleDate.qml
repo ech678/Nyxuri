@@ -22,6 +22,8 @@ Item {
 
     Text {
         anchors.centerIn: parent
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         text: root.month ? String(root.monthNumber).padStart(2, "0") : root.day
         color: root.month ? Appearance.colors.colOnSecondaryContainer :
                             Appearance.colors.colOnTertiaryContainer

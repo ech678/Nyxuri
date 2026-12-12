@@ -109,6 +109,8 @@ Item {
     Text {
         anchors.centerIn: parent
         text: root.icon
+        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+        font.hintingPreference: Font.PreferNoHinting
         font.family: root.iconFont
         font.pixelSize: root.iconSize
         color: root.iconColor

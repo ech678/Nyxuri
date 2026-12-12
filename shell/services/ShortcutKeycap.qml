@@ -33,6 +33,8 @@ Rectangle {
             anchors.centerIn: parent
             visible: root.symbol.length === 0
             text: root.superKey ? (root.superStyle === "command" ? "⌘" : "Super") : root.keyText
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.mono
             font.pixelSize: NexusStyle.font.monoLarge
             color: Appearance.colors.colOnSurface

@@ -163,7 +163,7 @@ MouseArea {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 5
 
-                        Text {
+                        StyledText {
                             Layout.fillWidth: true
                             text: (topRow.showAppName ? (root.notificationGroup ? root.notificationGroup.appName : "") : (root.notificationCount > 0 ? root.notifications[0].summary : "")) || ""
                             font.family: Fonts.ui
@@ -173,7 +173,7 @@ MouseArea {
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        StyledText {
                             Layout.rightMargin: 10
                             horizontalAlignment: Text.AlignLeft
                             text: notifUtils.getFriendlyNotifTimeString(root.notificationGroup ? root.notificationGroup.receivedAt : 0, TimeService.now)

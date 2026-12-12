@@ -232,7 +232,7 @@ Item {
             scale: 0.92 + 0.08 * root.webEngineProgress
             clip: true
 
-            Text {
+            StyledText {
                 id: pillLabel
                 anchors.left: parent.left
                 anchors.leftMargin: 12
@@ -302,7 +302,7 @@ Item {
                 onExitRequested: root.currencyExitRequested()
             }
 
-            Text {
+            StyledText {
                 anchors.fill: parent
                 text: {
                     if (root.mode === "commands")
@@ -325,7 +325,7 @@ Item {
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 anchors.fill: parent
                 text: root.mode === "calculator" ? I18n.tr("Enter an expression") : root.mode === "currency"
                                                    ? I18n.tr("Amount and currency") : root.mode === "time"
@@ -355,8 +355,10 @@ Item {
                                    Appearance.colors.colError, root.errorStrength))
                 selectionColor: Appearance.colors.colPrimary
                 selectedTextColor: Appearance.colors.colOnPrimary
+                renderType: Fonts.renderType
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.titleLarge
+                font.hintingPreference: Fonts.hintingPreference
                 verticalAlignment: TextInput.AlignVCenter
                 selectByMouse: true
                 clip: true

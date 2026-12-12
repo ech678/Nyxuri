@@ -240,7 +240,7 @@ WidgetPanel {
                                 accessibleName: I18n.tr("Searching for available Bluetooth devices")
                             }
 
-                            Text {
+                            StyledText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: I18n.tr("Searching for nearby devices")
                                 color: Appearance.colors.colOnLayer1

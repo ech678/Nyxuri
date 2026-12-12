@@ -26,7 +26,7 @@ RowLayout {
         enabled: root.currentPage > 0
         onClicked: root.page = root.currentPage - 1
     }
-    Text {
+    StyledText {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
         text: I18n.tr("%1–%2 of %3").arg(root.currentPage * root.pageSize + 1).arg(Math.min(root.count, (

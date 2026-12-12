@@ -10,6 +10,9 @@ Singleton {
     property string systemClock: "Google Sans Flex"
     property string bundledFamilyName: "Google Sans Flex"
     property bool bundledFamilyAvailable: false
+    property int renderType: Text.NativeRendering
+    property int hintingPreference: Font.PreferDefaultHinting
+    property int uiWeight: Font.Normal
     readonly property string materialSymbolsRounded: "Material Symbols Rounded"
     readonly property string materialSymbolsOutlined: "Material Symbols Outlined"
 

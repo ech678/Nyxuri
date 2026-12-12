@@ -99,6 +99,8 @@ Item {
 
             Text {
                 text: I18n.tr("Pressure")
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 color: root.mutedInk
                 font.family: Fonts.expressive
                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -110,6 +112,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -4
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.formattedPressureText()
             color: root.ink
             font.family: Fonts.expressive
@@ -122,6 +126,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.verticalCenter
             anchors.topMargin: 20
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.unitText
             color: root.ink
             font.family: Fonts.expressive

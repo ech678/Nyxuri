@@ -251,6 +251,8 @@ ColumnLayout {
                         font.family: Fonts.ui
                         font.pixelSize: NexusStyle.font.bodyMedium
                         placeholderText: I18n.tr("Bar name")
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         selectByMouse: true
                         onTextEdited: root.renameDraft = text
                         onAccepted: root.commitRename()

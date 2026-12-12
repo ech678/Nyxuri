@@ -80,7 +80,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 1
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: root.title
                     color: Appearance.colors.colOnLayer2
@@ -90,7 +90,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     visible: root.supportingText.length > 0
                     text: root.supportingText

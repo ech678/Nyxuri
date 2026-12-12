@@ -47,6 +47,8 @@ Rectangle {
             Layout.fillWidth: true
             text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr(
                                                    "Notifications")
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
 
             color: Appearance.colors.colOutline
             font.family: Fonts.numeric
@@ -81,6 +83,8 @@ Rectangle {
                 Text {
                     Layout.alignment: Qt.AlignHCenter
                     text: I18n.tr("No notifications")
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colOutlineVariant
                     font.family: Fonts.numeric
                     font.pixelSize: NexusStyle.font.headlineSmall
@@ -153,6 +157,8 @@ Rectangle {
 
                                 Text {
                                     text: delegateRoot.modelData ? delegateRoot.modelData.appName : ""
+                                    renderType: Fonts.renderType
+                                    font.hintingPreference: Fonts.hintingPreference
                                     color: Appearance.colors.colPrimary
                                     font.family: Fonts.numeric
                                     font.pixelSize: NexusStyle.font.bodySmall
@@ -165,6 +171,8 @@ Rectangle {
                                     Layout.alignment: Qt.AlignVCenter
                                     text: delegateRoot.modelData ? root.formatTime(
                                                                        delegateRoot.modelData.receivedAt) : ""
+                                    renderType: Fonts.renderType
+                                    font.hintingPreference: Fonts.hintingPreference
                                     color: Appearance.colors.colOnSurfaceVariant
                                     font.family: Fonts.numeric
                                     font.pixelSize: NexusStyle.font.bodySmall
@@ -174,6 +182,8 @@ Rectangle {
 
                             Text {
                                 text: delegateRoot.modelData ? delegateRoot.modelData.summary : ""
+                                renderType: Fonts.renderType
+                                font.hintingPreference: Fonts.hintingPreference
                                 color: Appearance.colors.colOnSurface
                                 font.family: Fonts.ui
                                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -186,6 +196,8 @@ Rectangle {
                                 text: delegateRoot.modelData ? root.sanitizedBody(
                                                                    delegateRoot.modelData.body) : ""
                                 textFormat: Text.StyledText
+                                renderType: Fonts.renderType
+                                font.hintingPreference: Fonts.hintingPreference
                                 color: Appearance.colors.colOnSurfaceVariant
                                 font.family: Fonts.ui
                                 font.pixelSize: NexusStyle.font.bodyLarge
@@ -256,6 +268,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.veryCompact
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr(
                                                    "No notifications")
 

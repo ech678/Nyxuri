@@ -330,7 +330,7 @@ FocusScope {
             }
         }
 
-        Text {
+        StyledText {
             id: displayLabel
 
             anchors.left: currentLeadingLoader.active ? currentLeadingLoader.right : parent.left
@@ -689,7 +689,7 @@ FocusScope {
                                     }
                                 }
 
-                                Text {
+                                StyledText {
                                     x: (optionItem.selected && root.showCheckmark ? 32 : 0) + (
                                            optionLeadingLoader.active ? root.leadingWidth + 10 : 0)
                                     width: parent.width - x
@@ -748,7 +748,7 @@ FocusScope {
                         }
                     }
 
-                    Text {
+                    StyledText {
                         width: parent.width
                         height: root.itemHeight
                         anchors.left: parent.left

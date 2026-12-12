@@ -46,7 +46,7 @@ Item {
                     icon: (VolumeService.sourceMuted || VolumeService.sourceVolume <= 0) ? "mic_off" : "mic"
                 }
 
-                Text {
+                StyledText {
                     id: valueText
                     visible: root.showValue
                     text: Math.round(VolumeService.sourceVolume * 100) + "%"

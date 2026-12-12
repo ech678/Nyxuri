@@ -97,7 +97,7 @@ Item {
                     Layout.fillHeight: true
                     spacing: 2
 
-                    Text {
+                    StyledText {
                         text: delegateRoot.modelData ? delegateRoot.modelData.summary : ""
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.ui
@@ -107,7 +107,7 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    StyledText {
                         text: delegateRoot.sanitizedBody()
                         textFormat: Text.StyledText
                         color: Appearance.colors.colOnSurfaceVariant
@@ -157,7 +157,7 @@ Item {
                                     Accessible.name: actionButton.modelData.text
                                     onClicked: root.manager.invokeAction(actionButton.modelData)
 
-                                    contentItem: Text {
+                                    contentItem: StyledText {
                                         id: actionLabel
 
                                         text: actionButton.modelData.text
@@ -190,6 +190,8 @@ Item {
 
                     contentItem: Text {
                         text: "close"
+                        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                        font.hintingPreference: Font.PreferNoHinting
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.materialSymbolsRounded
                         font.pixelSize: NexusStyle.icon.small

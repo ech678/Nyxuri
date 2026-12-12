@@ -128,10 +128,11 @@ Item {
                     width: UiPreferences.useTwelveHourClock ? implicitWidth : glyphGroup.equalColumnWidth
                     text: root.hourText
                     color: Appearance.colors.colPrimary
-                    renderType: Text.NativeRendering
+                    renderType: Fonts.renderType
                     horizontalAlignment: Text.AlignHCenter
 
                     font {
+                        hintingPreference: Fonts.hintingPreference
                         family: root.clockFamily
                         pixelSize: clockFace.hourSize
                         weight: Font.Medium
@@ -169,10 +170,11 @@ Item {
                         width: parent.width
                         text: root.minuteText
                         color: Appearance.colors.colSecondary
-                        renderType: Text.NativeRendering
+                        renderType: Fonts.renderType
                         horizontalAlignment: Text.AlignHCenter
 
                         font {
+                            hintingPreference: Fonts.hintingPreference
                             family: root.clockFamily
                             pixelSize: clockFace.minuteSize
                             weight: Font.Medium
@@ -207,9 +209,10 @@ Item {
                             anchors.centerIn: parent
                             text: root.periodText
                             color: Appearance.colors.colOnSecondaryContainer
-                            renderType: Text.NativeRendering
+                            renderType: Fonts.renderType
 
                             font {
+                                hintingPreference: Fonts.hintingPreference
                                 family: root.clockFamily
                                 pixelSize: clockFace.periodSize
                                 weight: Font.DemiBold
@@ -226,7 +229,7 @@ Item {
                 width: parent.width
                 text: root.dateText
                 color: Appearance.colors.colOnSurface
-                renderType: Text.NativeRendering
+                renderType: Fonts.renderType
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
 
@@ -237,6 +240,7 @@ Item {
                 }
 
                 font {
+                    hintingPreference: Fonts.hintingPreference
                     family: root.clockFamily
                     pixelSize: clockFace.dateSize
                     weight: Font.DemiBold

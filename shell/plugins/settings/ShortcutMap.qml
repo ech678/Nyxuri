@@ -142,7 +142,7 @@ PanelWindow {
         Item {
         Layout.fillWidth: true
         Layout.preferredHeight: 56
-        Text {
+        StyledText {
         anchors.centerIn: parent
         width: Math.max(0, parent.width - 96)
         horizontalAlignment: Text.AlignHCenter
@@ -167,7 +167,7 @@ PanelWindow {
         message: NiriConfigService.error
         tone: "error"
     }
-        Text {
+        StyledText {
         visible: root.entries.length === 0
         text: I18n.tr("No shortcuts assigned")
         color: Appearance.colors.colOnSurfaceVariant
@@ -242,7 +242,7 @@ PanelWindow {
         width: pages.columnWidth
         height: modelData.height
         y: modelData.y
-        Text {
+        StyledText {
         width: parent.width
         visible: sectionBlock.modelData.headerHeight > 0
         text: sectionBlock.modelData.title
@@ -281,7 +281,7 @@ PanelWindow {
         required property string modelData
         required property int index
         spacing: 4
-        Text {
+        StyledText {
         visible: parent.index > 0
         text: "+"
         height: 32
@@ -297,7 +297,7 @@ PanelWindow {
     }
     }
     }
-        Text {
+        StyledText {
         Layout.fillWidth: true
         text: entryCell.modelData.name
         color: Appearance.colors.colOnSurface

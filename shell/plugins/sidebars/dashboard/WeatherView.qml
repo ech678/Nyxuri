@@ -448,6 +448,8 @@ Item {
 
                         Text {
                             text: "location_on"
+                            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                            font.hintingPreference: Font.PreferNoHinting
                             color: root.headerInkMuted
                             font.family: Fonts.materialSymbolsOutlined
                             font.pixelSize: NexusStyle.icon.small
@@ -458,6 +460,8 @@ Item {
 
                         Text {
                             text: root.weatherSource.locationName || I18n.tr("Weather")
+                            renderType: Fonts.renderType
+                            font.hintingPreference: Fonts.hintingPreference
                             color: root.headerInk
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.bodyLarge
@@ -499,6 +503,8 @@ Item {
 
                     Text {
                         text: "schedule"
+                        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                        font.hintingPreference: Font.PreferNoHinting
                         color: root.weatherSource.status === "stale" || root.weatherSource.status === "error" ? root.headerErrorInk : root.headerInkMuted
                         font.family: Fonts.materialSymbolsOutlined
                         font.pixelSize: NexusStyle.icon.small
@@ -509,6 +515,8 @@ Item {
 
                     Text {
                         text: updatedText()
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: root.weatherSource.status === "stale" || root.weatherSource.status === "error" ? root.headerErrorInk : root.headerInk
                         font.family: Fonts.mono
                         font.pixelSize: NexusStyle.font.monoSmall
@@ -562,6 +570,8 @@ Item {
                         Text {
                             width: parent.width
                             text: root.weatherSource.currentWeatherText || I18n.tr("Unknown")
+                            renderType: Fonts.renderType
+                            font.hintingPreference: Fonts.hintingPreference
                             color: Appearance.colors.colOnImage
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.headlineSmall
@@ -580,6 +590,8 @@ Item {
                             Text {
                                 id: tempText
 
+                                renderType: Fonts.renderType
+                                font.hintingPreference: Fonts.hintingPreference
                                 anchors.left: parent.left
                                 anchors.bottom: parent.bottom
                                 text: fmtTempPlain(root.weatherSource.currentTemperatureC)
@@ -608,6 +620,8 @@ Item {
                         Text {
                             width: parent.width
                             text: I18n.tr("Feels like: ") + fmtTemp(root.weatherSource.currentFeelsLikeC)
+                            renderType: Fonts.renderType
+                            font.hintingPreference: Fonts.hintingPreference
                             color: Appearance.colors.colOnImage
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.bodyLarge
@@ -618,6 +632,8 @@ Item {
                         Text {
                             width: parent.width
                             text: I18n.tr("High ") + fmtTemp(today().temperatureMaxC) + I18n.tr(" · Low ") + fmtTemp(today().temperatureMinC)
+                            renderType: Fonts.renderType
+                            font.hintingPreference: Fonts.hintingPreference
                             color: Appearance.colors.colOnImage
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.bodyLarge
@@ -918,6 +934,8 @@ Item {
 
             Text {
                 text: card.icon
+                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                font.hintingPreference: Font.PreferNoHinting
                 color: Appearance.colors.colOnSurface
                 font.family: Fonts.materialSymbolsOutlined
                 font.pixelSize: NexusStyle.icon.small
@@ -926,6 +944,8 @@ Item {
 
             Text {
                 text: card.title
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 color: Appearance.colors.colOnSurface
                 font.family: Fonts.ui
                 font.bold: true

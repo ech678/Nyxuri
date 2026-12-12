@@ -161,6 +161,8 @@ WeatherInsightCard {
 
         Text {
             text: I18n.tr("Wind")
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: root.mutedInk
             font.family: Fonts.expressive
             font.pixelSize: NexusStyle.font.bodyLarge
@@ -216,6 +218,8 @@ WeatherInsightCard {
 
             Text {
                 id: speedNumber
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 text: root.animatedSpeedText()
@@ -227,6 +231,8 @@ WeatherInsightCard {
 
             Text {
                 id: speedUnit
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 anchors.left: speedNumber.right
                 anchors.leftMargin: 6
                 anchors.bottom: speedNumber.bottom
@@ -245,6 +251,8 @@ WeatherInsightCard {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 36
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         width: parent.width * 0.74
         horizontalAlignment: Text.AlignHCenter
         text: root.animatedDetailText()

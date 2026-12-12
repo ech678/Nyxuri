@@ -43,7 +43,7 @@ Item {
             Layout.maximumWidth: root.maximumTextWidth
             spacing: 0
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.primaryText
                 color: root.primaryColor
@@ -53,7 +53,7 @@ Item {
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 visible: root.supportingText.length > 0
                 text: root.supportingText

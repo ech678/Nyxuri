@@ -357,7 +357,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 1
 
-                            Text {
+                            StyledText {
                                 Layout.fillWidth: true
                                 text: appDelegate.modelData.title
                                 textFormat: Text.PlainText
@@ -371,7 +371,7 @@ Item {
                                 elide: Text.ElideRight
                             }
 
-                            Text {
+                            StyledText {
                                 Layout.fillWidth: true
                                 text: root.fileMode && root.controlHeld && appDelegate.index
                                       === root.selectedIndex ? appDelegate.modelData.location :
@@ -624,7 +624,7 @@ Item {
                         }
                     }
 
-                    Text {
+                    StyledText {
                         id: wallpaperLabel
 
                         anchors.top: previewFrame.bottom
@@ -671,7 +671,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 46
 
-                Text {
+                StyledText {
                     anchors.left: parent.left
                     anchors.leftMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
@@ -864,7 +864,7 @@ Item {
                                 clip: true
                                 spacing: 1
 
-                                Text {
+                                StyledText {
                                     id: clipboardTitle
 
                                     Layout.fillWidth: true
@@ -881,7 +881,7 @@ Item {
                                     clip: true
                                 }
 
-                                Text {
+                                StyledText {
                                     id: clipboardSubtitle
                                     visible: !root.clipboardDetails
 
@@ -954,7 +954,7 @@ Item {
                                                ? Appearance.colors.colPrimary : Appearance.colors.colError
                                     }
 
-                                    Text {
+                                    StyledText {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.clipboardActionState === "copied" ? I18n.tr("Copied") :
                                                                                        I18n.tr("Copy failed")
@@ -1012,7 +1012,7 @@ Item {
         }
     }
 
-    Text {
+    StyledText {
         visible: root.fileHeaderHeight > 0
         x: 20
         y: 8
@@ -1054,7 +1054,7 @@ Item {
                 color: Appearance.colors.colOnSurfaceVariant
             }
 
-            Text {
+            StyledText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(520, root.width - 48)
                 text: root.fileMode ? (root.fileError ? root.fileError.message : root.loading ? I18n.tr(

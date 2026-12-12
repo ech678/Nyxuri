@@ -30,6 +30,7 @@ Column {
             readonly property real targetSize: root.hourMarksEnabled ? (period ? 20 : 40) : (period ? 26 : 68)
 
             anchors.horizontalCenter: parent.horizontalCenter
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering
             text: modelData
             color: root.color
             font.family: Fonts.expressive

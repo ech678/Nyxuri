@@ -318,7 +318,7 @@ Item {
                     visible: root.leadingIcon !== ""
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: root.currentLabelText
                     color: root.buttonTextColor
@@ -504,8 +504,10 @@ Item {
                                     selectedTextColor: color
                                     verticalAlignment: TextInput.AlignVCenter
                                     selectByMouse: true
+                                    renderType: Fonts.renderType
                                     font.family: Fonts.ui
                                     font.pixelSize: NexusStyle.font.bodyMedium
+                                    font.hintingPreference: Fonts.hintingPreference
                                     background: null
                                     onTextChanged: {
                                         if (root._searchQuery !== text) {
@@ -585,7 +587,7 @@ Item {
                                             color: Appearance.m3colors.m3onSecondaryContainer
                                         }
 
-                                        Text {
+                                        StyledText {
                                             Layout.fillWidth: true
                                             text: option.modelData.label
                                             color: option.selected ? Appearance.m3colors.m3onSecondaryContainer :
@@ -621,7 +623,7 @@ Item {
                             }
                         }
 
-                        Text {
+                        StyledText {
                             anchors.centerIn: parent
                             width: parent.width - 24
                             visible: root.searchable && root.filteredModel.length === 0

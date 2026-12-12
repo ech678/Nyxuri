@@ -35,7 +35,7 @@ Rectangle {
         increase: false
     }
 
-    Text {
+    StyledText {
         anchors.centerIn: parent
         text: root.value
         color: Appearance.colors.colOnLayer2

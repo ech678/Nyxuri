@@ -147,6 +147,8 @@ Rectangle {
 
                 Text {
                     text: "schedule"
+                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                    font.hintingPreference: Font.PreferNoHinting
                     color: Appearance.colors.colOnSurfaceVariant
                     font.family: Fonts.materialSymbolsOutlined
                     font.pixelSize: NexusStyle.icon.small
@@ -155,6 +157,8 @@ Rectangle {
 
                 Text {
                     text: I18n.tr("Hourly forecast")
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colOnSurface
                     font.family: Fonts.ui
                     font.bold: true
@@ -195,6 +199,8 @@ Rectangle {
                 Text {
                     visible: root.currentTab >= 3
                     text: root.extraTabLabel()
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.bodySmall
@@ -434,6 +440,8 @@ Rectangle {
                                 width: parent.width
                                 y: trendContent.topTextY
                                 text: root.hourLabel(hourItem.time)
+                                renderType: Fonts.renderType
+                                font.hintingPreference: Fonts.hintingPreference
                                 color: Appearance.colors.colOnSurfaceVariant
                                 font.family: Fonts.numeric
                                 font.pixelSize: NexusStyle.font.bodySmall

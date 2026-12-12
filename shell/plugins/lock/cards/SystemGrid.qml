@@ -114,6 +114,8 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             text: tile.icon
+            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            font.hintingPreference: Font.PreferNoHinting
             color: tile.accent
             font.family: Fonts.materialSymbolsOutlined
             font.pixelSize: Math.max(Metrics.iconL, tile.arcRadius * Metrics.lockResourceIconScale)

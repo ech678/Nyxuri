@@ -113,8 +113,10 @@ ConnectedRect {
             placeholderTextColor: Appearance.m3colors.m3onSurfaceVariant
             verticalAlignment: TextInput.AlignVCenter
             selectByMouse: true
+            renderType: Fonts.renderType
             font.family: Fonts.ui
             font.pixelSize: NexusStyle.font.bodyMedium
+            font.hintingPreference: Fonts.hintingPreference
             leftPadding: NexusStyle.padding.small
             rightPadding: NexusStyle.padding.small + (clearButton.visible ? clearButton.width : 0)
 

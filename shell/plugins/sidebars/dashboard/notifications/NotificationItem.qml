@@ -186,7 +186,7 @@ Item {
                 implicitHeight: Math.max(summaryText.implicitHeight, summaryBodyText.implicitHeight)
                 clip: true
 
-                Text {
+                StyledText {
                     id: summaryText
 
                     Layout.fillWidth: summaryTextMetrics.width >= summaryRow.implicitWidth
@@ -200,7 +200,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                Text {
+                StyledText {
                     id: summaryBodyText
 
                     opacity: !root.expanded ? 1 : 0
@@ -232,7 +232,7 @@ Item {
                 opacity: root.onlyNotification || root.expanded ? 1 : 0
                 visible: root.onlyNotification || opacity > 0
 
-                Text {
+                StyledText {
                     id: notificationBodyText
 
                     Layout.fillWidth: true

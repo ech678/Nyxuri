@@ -744,7 +744,7 @@ FloatingWindow {
                 anchors.fill: parent
                 spacing: 2
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: "P1 " + root.formatNumber(root.renderX1) + ", " + root.formatNumber(root.renderY1)
                     color: Appearance.colors.colSubtext
@@ -756,7 +756,7 @@ FloatingWindow {
                     wrapMode: Text.NoWrap
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: "P2 " + root.formatNumber(root.renderX2) + ", " + root.formatNumber(root.renderY2)
                     color: Appearance.colors.colSubtext
@@ -1098,7 +1098,7 @@ FloatingWindow {
                     color: Appearance.m3colors.m3surfaceContainerHigh
                 }
 
-                Text {
+                StyledText {
                     id: outlinedInputLabel
 
                     x: 14
@@ -1116,6 +1116,8 @@ FloatingWindow {
 
                     anchors.fill: outlinedInputFrame
                     text: root.manualInputText
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colOnSurface
                     selectedTextColor: Appearance.colors.colOnPrimary
                     selectionColor: Appearance.colors.colPrimary

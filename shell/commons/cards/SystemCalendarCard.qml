@@ -56,7 +56,8 @@ Rectangle {
             text: root.monthNames[root.currentDate.getMonth()] + "  "
                   + root.weekdayNames[root.currentDate.getDay()]
             color: Appearance.colors.colOnSecondaryContainer
-            renderType: Text.NativeRendering
+            renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
             font {
                 family: root.calendarFamily
                 pixelSize: Math.min(NexusStyle.font.titleMedium, headingBand.height * 0.36)
@@ -76,7 +77,8 @@ Rectangle {
         }
         text: String(root.currentDate.getDate())
         color: Appearance.colors.colOnSurface
-        renderType: Text.NativeRendering
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         font {

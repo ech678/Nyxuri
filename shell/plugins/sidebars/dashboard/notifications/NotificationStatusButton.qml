@@ -54,7 +54,7 @@ RippleButton {
                 color: root.fgColor
             }
 
-            Text {
+            StyledText {
                 Layout.preferredHeight: 24
                 visible: root.buttonText !== ""
                 text: root.buttonText

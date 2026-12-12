@@ -33,6 +33,7 @@ Item {
                     anchors.centerIn: parent
                     text: 3 * (numberItem.index + 1)
                     rotation: -numberItem.rotation
+                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering
                     color: root.color
                     font.family: Fonts.expressive
                     font.pixelSize: NexusStyle.font.displayLarge

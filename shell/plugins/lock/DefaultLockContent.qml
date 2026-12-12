@@ -132,7 +132,8 @@ Item {
                 font.family: Fonts.numeric
                 font.pixelSize: Math.min(root.width * 0.19, root.height * 0.24, 240)
                 font.weight: Font.DemiBold
-                renderType: Text.NativeRendering
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
             }
 
             Text {
@@ -142,6 +143,8 @@ Item {
                 text: root.now.getHours() < 12 ? Qt.locale(Qt.uiLanguage).amText : Qt.locale(
                                                      Qt.uiLanguage).pmText
                 color: "white"
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 font.family: Fonts.numeric
                 font.pixelSize: Math.min(root.width * 0.045, 48)
                 font.weight: Font.Medium
@@ -152,6 +155,8 @@ Item {
             width: parent.width
             text: root.now.toLocaleDateString(Qt.locale(Qt.uiLanguage), I18n.tr("yyyy MMMM d, dddd"))
             color: "white"
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.ui
             font.pixelSize: Math.min(26, root.width * 0.035)
             horizontalAlignment: Text.AlignHCenter
@@ -178,6 +183,8 @@ Item {
             Text {
                 anchors.centerIn: parent
                 text: SystemIdentityService.accountName.slice(0, 1).toUpperCase()
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 font.family: Fonts.ui
                 font.pixelSize: parent.width * 0.4
                 color: "#F5F7FA"
@@ -215,6 +222,8 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: SystemIdentityService.accountName
                 color: "white"
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.displaySmall * root.uiScale
                 font.weight: Font.Medium
@@ -248,6 +257,8 @@ Item {
                     anchors.centerIn: parent
                     visible: root.context.currentText.length === 0 && !root.busy
                     text: I18n.tr("Password")
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.titleLarge * root.uiScale
                     color: "#4D5861"

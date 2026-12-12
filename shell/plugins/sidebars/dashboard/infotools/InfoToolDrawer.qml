@@ -179,7 +179,7 @@ Rectangle {
             }
         }
 
-        Text {
+        StyledText {
             id: collapsedText
 
             readonly property int remainingTasks: TodoService.list.filter(task => !task.done).length
@@ -306,7 +306,7 @@ Rectangle {
                                     }
                                 }
 
-                                Text {
+                                StyledText {
                                     anchors.top: tabIcon.bottom
                                     anchors.topMargin: 1
                                     anchors.horizontalCenter: parent.horizontalCenter

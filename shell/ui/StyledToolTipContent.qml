@@ -68,6 +68,7 @@ Item {
             anchors.centerIn: parent
             text: root.text
             textFormat: root.textFormat
+            renderType: Fonts.renderType !== undefined ? Fonts.renderType : Text.NativeRendering
             color: Appearance.colors.colOnTooltip
             wrapMode: Text.Wrap
             font.family: Fonts.ui

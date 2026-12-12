@@ -115,7 +115,7 @@ FloatingWindow {
                         visible: root.advanced
                         labelText: I18n.tr("Run command after generation")
                     }
-                    Text {
+                    StyledText {
                         Layout.fillWidth: true
                         visible: root.advanced
                         text: I18n.tr(

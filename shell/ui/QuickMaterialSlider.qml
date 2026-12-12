@@ -30,7 +30,8 @@ MaterialSplitSlider {
         font.family: Fonts.numeric
         font.pixelSize: NexusStyle.font.bodySmall
         font.weight: Font.Medium
-        renderType: Text.NativeRendering
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         z: 1
 
         Behavior on color {

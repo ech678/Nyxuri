@@ -111,7 +111,7 @@ GridView {
                 }
             }
 
-            Text {
+            StyledText {
                 id: appName
 
                 anchors.top: appIcon.bottom

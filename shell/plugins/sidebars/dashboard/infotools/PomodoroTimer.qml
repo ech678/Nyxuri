@@ -24,7 +24,7 @@ Item {
                 anchors.centerIn: parent
                 spacing: 0
 
-                Text {
+                StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: {
                         const minutes = Math.floor(TimerService.pomodoroSecondsLeft / 60).toString().padStart(
@@ -38,7 +38,7 @@ Item {
                     font.pixelSize: NexusStyle.font.displaySmall
                 }
 
-                Text {
+                StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: TimerService.pomodoroLongBreak ? I18n.tr("Long break") : TimerService.pomodoroBreak
                                                            ? I18n.tr("Break") : I18n.tr("Focus")
@@ -56,7 +56,7 @@ Item {
                 radius: Appearance.rounding.full
                 color: BlurService.opaqueBackgroundColor(Appearance.m3colors.m3surfaceContainer)
 
-                Text {
+                StyledText {
                     anchors.centerIn: parent
                     text: TimerService.pomodoroCycle + 1
                     color: Appearance.colors.colOnLayer2
@@ -87,7 +87,7 @@ Item {
                                                                     "Start Pomodoro")
                 onClicked: TimerService.togglePomodoro()
 
-                contentItem: Text {
+                contentItem: StyledText {
                     text: TimerService.pomodoroRunning ? I18n.tr("Pause") : TimerService.pomodoroSecondsLeft
                                                          === TimerService.pomodoroLapDuration ? I18n.tr(
                                                                                                     "Start") :
@@ -115,7 +115,7 @@ Item {
                 Accessible.name: I18n.tr("Reset Pomodoro")
                 onClicked: TimerService.resetPomodoro()
 
-                contentItem: Text {
+                contentItem: StyledText {
                     text: I18n.tr("Reset")
                     color: Appearance.colors.colOnErrorContainer
                     font.family: Fonts.ui

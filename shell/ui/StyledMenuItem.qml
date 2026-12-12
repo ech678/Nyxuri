@@ -44,7 +44,7 @@ MenuItem {
             iconSize: 20
             color: root.foreground
         }
-        Text {
+        StyledText {
             Layout.fillWidth: true
             text: root.text
             textFormat: Text.PlainText

@@ -27,8 +27,10 @@ TextField {
     placeholderTextColor: Appearance.m3colors.m3onSurfaceVariant
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
+    renderType: Fonts.renderType
     font.family: Fonts.ui
     font.pixelSize: NexusStyle.font.bodyLarge
+    font.hintingPreference: Fonts.hintingPreference
 
     background: Rectangle {
         radius: NexusStyle.rounding.full

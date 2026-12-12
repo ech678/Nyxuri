@@ -37,7 +37,7 @@ Rectangle {
                     : Appearance.colors.colOnLayer2
         }
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             text: root.message
             color: root.tone === "error"

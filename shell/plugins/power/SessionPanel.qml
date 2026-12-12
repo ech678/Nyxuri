@@ -233,7 +233,7 @@ PanelWindow {
                             radius: Appearance.rounding.small
                             color: actionButton.selected ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer2
 
-                            Text {
+                            StyledText {
                                 anchors.centerIn: parent
                                 text: actionButton.modelData.key
                                 font.family: Fonts.mono
@@ -285,7 +285,7 @@ PanelWindow {
                                 }
                             }
 
-                            Text {
+                            StyledText {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: actionButton.modelData.label
                                 color: actionButton.selected ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1

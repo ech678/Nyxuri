@@ -116,7 +116,8 @@ Item {
     Text {
         text: I18n.tr("Network")
         color: root.leftForeground
-        renderType: Text.NativeRendering
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         font.family: Fonts.expressive
         font.pixelSize: NexusStyle.font.headlineLarge
         font.weight: Font.Black
@@ -286,7 +287,8 @@ Item {
         Text {
             text: rate.value
             color: root.rightForeground
-            renderType: Text.NativeRendering
+            renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.expressive
             font.pixelSize: NexusStyle.font.headlineMedium
             font.weight: Font.Black

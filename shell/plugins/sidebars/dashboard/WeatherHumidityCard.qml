@@ -116,6 +116,8 @@ WeatherInsightCard {
 
         Text {
             text: I18n.tr("Relative humidity")
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnWeatherCardSurfaceVariant
             font.family: Fonts.expressive
             font.pixelSize: NexusStyle.font.bodyLarge
@@ -157,6 +159,8 @@ WeatherInsightCard {
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.leftMargin: 18
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         anchors.topMargin: 72
         text: root.animatedHumidityText()
         color: Appearance.colors.colOnWeatherCardSurface
@@ -181,6 +185,8 @@ WeatherInsightCard {
 
             Text {
                 anchors.centerIn: parent
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 text: root.animatedDewPointText()
                 color: Appearance.colors.colOnPrimaryContainer
                 font.family: Fonts.expressive
@@ -191,6 +197,8 @@ WeatherInsightCard {
 
         Text {
             text: I18n.tr("Dew point")
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnWeatherCardSurface
             font.family: Fonts.expressive
             font.pixelSize: NexusStyle.font.bodyLarge

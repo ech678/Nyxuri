@@ -218,6 +218,8 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: root.title
+                renderType: Fonts.renderType !== undefined ? Fonts.renderType : Text.NativeRendering
+                font.hintingPreference: Fonts.hintingPreference !== undefined ? Fonts.hintingPreference : Font.PreferDefaultHinting
                 elide: Text.ElideRight
                 color: root.contentColor
                 font.family: Fonts.ui
@@ -229,6 +231,8 @@ Rectangle {
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: root.subtitle
+                renderType: Fonts.renderType !== undefined ? Fonts.renderType : Text.NativeRendering
+                font.hintingPreference: Fonts.hintingPreference !== undefined ? Fonts.hintingPreference : Font.PreferDefaultHinting
                 elide: Text.ElideRight
                 color: root.secondaryContentColor
                 font.family: Fonts.ui

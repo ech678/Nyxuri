@@ -81,7 +81,7 @@ Item {
             y: root.horizontal ? artworkFrame.y + artworkFrame.height + 6 : (parent.height - height) / 2
             width: Math.max(0, parent.width - x - (root.horizontal ? 6 : 12))
             spacing: 2
-            Text {
+            StyledText {
                 id: title
                 width: parent.width
                 text: root.result.title
@@ -94,7 +94,7 @@ Item {
                 wrapMode: Text.NoWrap
                 elide: Text.ElideRight
             }
-            Text {
+            StyledText {
                 width: parent.width
                 visible: !root.horizontal && text !== ""
                 text: root.result.subtitle || ""

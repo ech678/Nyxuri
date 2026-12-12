@@ -88,7 +88,8 @@ Item {
     Text {
         text: I18n.tr("Disk I/O")
         color: root.leftForeground
-        renderType: Text.NativeRendering
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         font.family: Fonts.expressive
         font.pixelSize: NexusStyle.font.headlineLarge
         font.weight: Font.Black
@@ -210,6 +211,8 @@ Item {
                 height: 36
                 visible: root.diskOptions.length === 0
                 text: I18n.tr("No disk detected")
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 color: root.rightForeground
                 verticalAlignment: Text.AlignVCenter
                 font.family: Fonts.expressive
@@ -275,7 +278,8 @@ Item {
         Text {
             text: metric.value
             color: root.rightForeground
-            renderType: Text.NativeRendering
+            renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.expressive
             font.pixelSize: NexusStyle.font.headlineMedium
             font.weight: Font.Black

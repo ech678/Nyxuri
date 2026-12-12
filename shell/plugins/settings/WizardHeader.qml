@@ -29,7 +29,7 @@ RowLayout {
         Layout.fillWidth: true
         spacing: Metrics.spacingXXS
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             text: root.title
             color: Appearance.colors.colOnSurface
@@ -39,7 +39,7 @@ RowLayout {
             elide: Text.ElideRight
         }
 
-        Text {
+        StyledText {
             Layout.fillWidth: true
             visible: root.subtitle.length > 0
             text: root.subtitle

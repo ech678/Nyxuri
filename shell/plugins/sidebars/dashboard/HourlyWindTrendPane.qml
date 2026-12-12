@@ -233,6 +233,8 @@ Item {
                         width: parent.width
                         y: root.topPadding
                         text: modelData.hourText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: parent.hourColor
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.labelSmall
@@ -265,6 +267,8 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: parent.barTop - 22
                         text: modelData.speedText
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
                         font.pixelSize: NexusStyle.font.bodySmall
@@ -305,6 +309,8 @@ Item {
         anchors.centerIn: parent
         visible: !root.hasData
         text: I18n.tr("Wind data is unavailable")
+        renderType: Fonts.renderType
+        font.hintingPreference: Fonts.hintingPreference
         color: Appearance.colors.colOnSurfaceVariant
         font.family: Fonts.ui
         font.pixelSize: NexusStyle.font.bodyLarge

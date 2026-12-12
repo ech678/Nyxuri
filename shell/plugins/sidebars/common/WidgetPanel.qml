@@ -69,7 +69,7 @@ Rectangle {
                 Layout.preferredHeight: 40
             }
 
-            Text {
+            StyledText {
                 text: root.title
                 font.family: Fonts.ui
                 font.weight: NexusStyle.font.titleWeight

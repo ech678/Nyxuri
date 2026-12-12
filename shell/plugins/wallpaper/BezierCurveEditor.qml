@@ -725,7 +725,7 @@ Item {
                                                                        0.28)
                         }
 
-                        Text {
+                        StyledText {
                             id: coordText
 
                             anchors.centerIn: parent
@@ -743,6 +743,8 @@ Item {
 
                             anchors.fill: parent
                             visible: coordItem.editing
+                            renderType: Fonts.renderType
+                            font.hintingPreference: Fonts.hintingPreference
                             text: root.coordinateDraft
                             color: Appearance.colors.colOnSurface
                             selectedTextColor: Appearance.colors.colOnPrimary

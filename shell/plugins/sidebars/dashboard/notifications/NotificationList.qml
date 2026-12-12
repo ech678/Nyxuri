@@ -65,6 +65,8 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: NotificationService.silent ? "notifications_paused" : "notifications_active"
+                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                    font.hintingPreference: Font.PreferNoHinting
                     font.family: Fonts.materialSymbolsRounded
                     font.pixelSize: NexusStyle.icon.large
                     color: Appearance.m3colors.m3onSecondaryContainer
@@ -74,6 +76,8 @@ Rectangle {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: NotificationService.silent ? I18n.tr("Muted") : I18n.tr("No notifications")
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodyMedium
                 font.weight: NexusStyle.font.titleWeight

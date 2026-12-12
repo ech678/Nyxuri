@@ -363,7 +363,7 @@ Rectangle {
                 width: parent.width
                 spacing: NexusStyle.spacing.small
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Tap to add/hide · Right-click to resize · Scroll to reorder")
                     font.family: Fonts.ui
@@ -384,7 +384,7 @@ Rectangle {
                     pressedStateLayerColor: Appearance.m3colors.m3onSecondaryContainer
                     onClicked: QuickToggleConfig.resetDefaults()
 
-                    contentItem: Text {
+                    contentItem: StyledText {
                         id: resetLabel
                         anchors.centerIn: parent
                         text: I18n.tr("Reset")

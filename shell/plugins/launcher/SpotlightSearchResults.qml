@@ -43,7 +43,7 @@ Item {
         return LocalSearch.navigationIndex(rows, selectedIndex, direction);
     }
 
-    Text {
+    StyledText {
         id: errorLabel
         width: parent.width
         height: visible ? 32 : 0
@@ -81,7 +81,7 @@ Item {
             required property var modelData
             width: ListView.view.width
             height: root.rowHeight(modelData)
-            Text {
+            StyledText {
                 id: header
                 x: 12
                 width: parent.width - 24

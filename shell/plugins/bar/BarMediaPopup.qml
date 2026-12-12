@@ -54,7 +54,7 @@ Rectangle {
             Layout.fillHeight: true
             spacing: 2
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.player?.trackTitle || I18n.tr("No media")
                 font.family: Appearance.font.main
@@ -64,7 +64,7 @@ Rectangle {
                 elide: Text.ElideRight
             }
 
-            Text {
+            StyledText {
                 Layout.fillWidth: true
                 text: root.player?.trackArtist || I18n.tr("Not playing")
                 font.family: Appearance.font.main

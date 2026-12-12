@@ -168,7 +168,7 @@ Item {
             implicitWidth: headerText.implicitWidth
             implicitHeight: Math.max(headerText.implicitHeight, headerIcon.implicitHeight)
 
-            Text {
+            StyledText {
                 id: headerText
 
                 anchors.centerIn: parent
@@ -216,7 +216,7 @@ Item {
         rippleColor: dayButton.todayState === 1 ? Appearance.colors.colOnPrimary :
                                                   Appearance.colors.colOnLayer1
 
-        contentItem: Text {
+        contentItem: StyledText {
             text: dayButton.day
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter

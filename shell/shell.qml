@@ -48,7 +48,7 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        Text {
+        StyledText {
             anchors.centerIn: parent
             width: Math.min(parent.width - 96, 680)
             horizontalAlignment: Text.AlignHCenter

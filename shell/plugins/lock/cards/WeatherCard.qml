@@ -113,6 +113,8 @@ Rectangle {
         Text {
             visible: root.showTitle
             text: I18n.tr("Weather")
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colPrimary
             font.family: Fonts.ui
             font.pixelSize: NexusStyle.font.displaySmall
@@ -127,6 +129,8 @@ Rectangle {
 
             Text {
                 text: root.iconName
+                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                font.hintingPreference: Font.PreferNoHinting
                 color: Appearance.colors.colSecondary
                 font.family: Fonts.materialSymbolsOutlined
                 font.pixelSize: root.width < 320 ? 72 : 92
@@ -141,6 +145,8 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     text: root.width <= 320 ? root.temp + "  " + root.cond : root.cond
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colSecondary
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.headlineSmall
@@ -151,6 +157,8 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     text: root.humidity
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colOnSurfaceVariant
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.bodyLarge
@@ -167,6 +175,8 @@ Rectangle {
                 Text {
                     Layout.fillWidth: true
                     text: root.temp
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colPrimary
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.displaySmall
@@ -179,6 +189,8 @@ Rectangle {
                     Layout.fillWidth: true
                     text: root.feelsLike
                     visible: !root.veryCompact
+                    renderType: Fonts.renderType
+                    font.hintingPreference: Fonts.hintingPreference
                     color: Appearance.colors.colOutline
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.bodyLarge
@@ -206,6 +218,8 @@ Rectangle {
                     Text {
                         Layout.fillWidth: true
                         text: root.hourLabel(parent.modelData.time)
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOutline
                         font.family: Fonts.ui
                         font.pixelSize: root.forecastFontSize
@@ -217,6 +231,8 @@ Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.preferredHeight: root.forecastIconSize + 8
                         text: parent.modelData.iconName || "cloud_alert"
+                        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                        font.hintingPreference: Font.PreferNoHinting
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.materialSymbolsOutlined
                         font.pixelSize: root.forecastIconSize
@@ -227,6 +243,8 @@ Rectangle {
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: root.fmtTemp(parent.modelData.temperatureC, "--")
+                        renderType: Fonts.renderType
+                        font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colSecondary
                         font.family: Fonts.ui
                         font.pixelSize: root.forecastFontSize

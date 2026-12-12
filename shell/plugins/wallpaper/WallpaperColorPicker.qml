@@ -73,7 +73,7 @@ Item {
                 spacing: 12
                 RowLayout {
                     Layout.fillWidth: true
-                    Text {
+                    StyledText {
                         Layout.fillWidth: true
                         text: I18n.tr("Wallpaper palette")
                         font.family: Fonts.ui
@@ -148,7 +148,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     visible: WallpaperPaletteSession.error !== ""
                     text: WallpaperPaletteSession.error

@@ -127,6 +127,8 @@ Rectangle {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.temperatureText
             color: root.foregroundColor
             font.family: Fonts.numeric
@@ -146,6 +148,8 @@ Rectangle {
         Text {
             Layout.maximumWidth: Math.max(48, root.width - temperatureBadge.width - Appearance.spacing.large
                                           * 1.5)
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.label
             color: root.foregroundColor
             font.family: Fonts.ui
@@ -158,6 +162,8 @@ Rectangle {
         Text {
             Layout.maximumWidth: Math.max(48, root.width - root.decorationSize - Appearance.spacing.large)
             visible: !root.dense && text.length > 0
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.detailText
             color: root.foregroundColor
             opacity: 0.72
@@ -199,6 +205,8 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 Layout.rightMargin: root.decorationSize * 0.28
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 text: root.valueText
                 color: root.foregroundColor
                 font.family: Fonts.numeric
@@ -218,6 +226,8 @@ Rectangle {
             Layout.fillWidth: true
             Layout.rightMargin: root.decorationSize * 0.5
             visible: !root.dense && text.length > 0
+            renderType: Fonts.renderType
+            font.hintingPreference: Fonts.hintingPreference
             text: root.supportingText
             color: root.foregroundColor
             opacity: 0.74

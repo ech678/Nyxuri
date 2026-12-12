@@ -275,7 +275,7 @@ Item {
 
         required property color foregroundColor
 
-        Text {
+        StyledText {
             text: I18n.tr("Battery")
             color: contents.foregroundColor
             font.family: Fonts.ui
@@ -309,7 +309,7 @@ Item {
                     color: contents.foregroundColor
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: root.timingText()
                     color: contents.foregroundColor
@@ -330,7 +330,7 @@ Item {
                     color: contents.foregroundColor
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: Format.isNumber(PowerService.changeRate) ? (root.powerConnected ? (root.charging
                                                                                              ? I18n.tr(
@@ -359,7 +359,7 @@ Item {
                     color: contents.foregroundColor
                 }
 
-                Text {
+                StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Health ") + Format.percent(PowerService.healthPercentage, 0)
                     color: contents.foregroundColor
@@ -371,7 +371,7 @@ Item {
             }
         }
 
-        Text {
+        StyledText {
             anchors.centerIn: parent
             visible: !root.present
             text: I18n.tr("No battery\ndetected")
@@ -392,7 +392,7 @@ Item {
                 bottom: parent.bottom
             }
 
-            Text {
+            StyledText {
                 Layout.alignment: Qt.AlignRight
                 text: root.present ? root.statusText() : I18n.tr("Unavailable")
                 color: contents.foregroundColor
@@ -417,7 +417,7 @@ Item {
                     color: contents.foregroundColor
                 }
 
-                Text {
+                StyledText {
                     text: root.present ? Format.percent(root.chargePercent, 0) : "—"
                     color: contents.foregroundColor
                     font.family: Fonts.numeric

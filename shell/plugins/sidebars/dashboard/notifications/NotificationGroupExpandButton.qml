@@ -29,7 +29,7 @@ RippleButton {
             anchors.centerIn: parent
             spacing: 2
 
-            Text {
+            StyledText {
                 visible: root.count > 1
                 text: root.count > 20 ? "20+" : root.count
                 font.family: Fonts.numeric
@@ -40,6 +40,8 @@ RippleButton {
 
             Text {
                 text: "keyboard_arrow_down"
+                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering
+                font.hintingPreference: Font.PreferNoHinting
                 font.family: Fonts.materialSymbolsRounded
                 font.pixelSize: NexusStyle.icon.small
                 rotation: root.expanded ? 180 : 0

@@ -55,7 +55,7 @@ Item {
                     }
                 }
 
-                Text {
+                StyledText {
                     id: valueText
                     visible: root.showValue
                     text: Math.round(VolumeService.sinkVolume * 100) + "%"

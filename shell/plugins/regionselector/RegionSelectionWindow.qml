@@ -176,6 +176,8 @@ PanelWindow {
 
             Text {
                 text: "crop_free"
+                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                font.hintingPreference: Font.PreferNoHinting
                 font.family: Fonts.materialSymbolsRounded
                 font.pixelSize: NexusStyle.icon.small
                 color: Appearance.colors.colPrimary
@@ -183,6 +185,8 @@ PanelWindow {
 
             Text {
                 text: Math.round(root.selectionWidth) + " × " + Math.round(root.selectionHeight)
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 font.family: Fonts.numeric
                 font.pixelSize: NexusStyle.font.bodySmall
                 font.weight: Font.DemiBold
@@ -210,6 +214,8 @@ PanelWindow {
 
             Text {
                 text: "drag_pan"
+                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                font.hintingPreference: Font.PreferNoHinting
                 font.family: Fonts.materialSymbolsRounded
                 font.pixelSize: NexusStyle.icon.small
                 color: Appearance.colors.colOnPrimaryContainer
@@ -217,6 +223,8 @@ PanelWindow {
 
             Text {
                 text: I18n.tr("Drag to select a region  ·  Esc to cancel")
+                renderType: Fonts.renderType
+                font.hintingPreference: Fonts.hintingPreference
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.bodySmall
                 color: Appearance.colors.colOnPrimaryContainer
