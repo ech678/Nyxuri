@@ -12,6 +12,8 @@ import "../../../commons/MediaPlayerFilter.js" as MediaPlayerFilter
 ColumnLayout {
     id: root
 
+    property bool embeddedInCollapsible: false
+
     spacing: NexusStyle.padding.large
 
     readonly property bool hasActiveFilter: PersonalizationConfig.barMediaBlockBrowsers || PersonalizationConfig.barMediaBlockedPlayers.length > 0
@@ -44,6 +46,7 @@ ColumnLayout {
     }
 
     PreferenceHeader {
+        visible: !root.embeddedInCollapsible
         text: I18n.tr("Player filter")
         showReset: root.hasActiveFilter
         resetText: I18n.tr("Reset filter")

@@ -63,6 +63,8 @@ class TestBarMediaFilterContracts(unittest.TestCase):
         island = _read("plugins/bar/DynamicIsland.qml")
         self.assertIn("readonly property var activePlayer: MediaService.barActive ?? null", island)
         self.assertIn("root.activePlayer !== null && LyricsService.ready", island)
+        di_lyrics = _read("plugins/bar/DiLyrics.qml")
+        self.assertIn("di.activePlayer?.trackArtUrl", di_lyrics)
 
         visualizer = _read("plugins/bar/Visualizer.qml")
         self.assertIn("readonly property MprisPlayer activePlayer: MprisController.barActivePlayer", visualizer)

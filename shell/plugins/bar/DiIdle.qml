@@ -130,6 +130,35 @@ Item {
         }
     }
 
+    component InlineActivityDot: Item {
+        required property var modelData
+        Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+        implicitWidth: 18
+        implicitHeight: 18
+
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: dotMouse.containsMouse ? Qt.alpha(Appearance.colors.colPrimary, 0.16) : "transparent"
+        }
+
+        MaterialSymbol {
+            anchors.centerIn: parent
+            text: di.iconForProviderId(modelData.id)
+            iconSize: 15 * BarScale.iconFor(di.widgetBar)
+            fill: 1
+            color: Appearance.colors.colPrimary
+        }
+
+        MouseArea {
+            id: dotMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: di.focusProvider(modelData.id)
+        }
+    }
+
     RowLayout {
         id: statusIconsRow
         visible: !diIdleRoot.railFace
@@ -145,6 +174,11 @@ Item {
         SinkRevealer {}
 
         NetRevealer {}
+
+        Repeater {
+            model: di.inlineBadgeProviders
+            delegate: InlineActivityDot {}
+        }
     }
 
     ColumnLayout {
@@ -162,6 +196,11 @@ Item {
         SinkRevealer {}
 
         NetRevealer {}
+
+        Repeater {
+            model: di.inlineBadgeProviders
+            delegate: InlineActivityDot {}
+        }
     }
 
     // Second segment: the clock (or weather satellite), optically centred

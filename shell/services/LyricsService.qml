@@ -29,7 +29,7 @@ Singleton {
     property double _pendingDuration: 0
 
     readonly property bool ready: root.state === "ready" && root.lines.length > 0
-    readonly property bool activeConsumer: PersonalizationConfig.islandInLayout && (PersonalizationConfig.islandShowLyrics || (PersonalizationConfig.islandShowMediaFace && PersonalizationConfig.lyricMediaFaceEnabled))
+    readonly property bool activeConsumer: PersonalizationConfig.islandInLayout && PersonalizationConfig.islandShowLyrics
 
     onActiveConsumerChanged: {
         if (root.activeConsumer)

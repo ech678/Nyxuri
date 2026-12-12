@@ -209,7 +209,7 @@ class IslandRailFaceTest(unittest.TestCase):
         cls.clock = read(os.path.join(BAR_DIR, "ClockWidget.qml"))
         cls.idle = read(os.path.join(BAR_DIR, "DiIdle.qml"))
         cls.osd = read(os.path.join(BAR_DIR, "DiOsd.qml"))
-        cls.media = read(os.path.join(BAR_DIR, "DiMedia.qml"))
+        cls.lyrics = read(os.path.join(BAR_DIR, "DiLyrics.qml"))
         cls.session = read(os.path.join(BAR_DIR, "DiSession.qml"))
         cls.notifs = read(os.path.join(BAR_DIR, "DiNotifs.qml"))
 
@@ -227,13 +227,13 @@ class IslandRailFaceTest(unittest.TestCase):
         self.assertIn("radius: Math.min(root.width, root.height) / 2", self.island)
         # Conditional anchors are forbidden (flip regression note); the
         # pill positions explicitly.
-        self.assertIn("        x: 0\n        y: 0", self.island)
+        self.assertIn("        x: root.vertical ? 0 : (root.width - width) / 2\n        y: 0", self.island)
         # Animations ride their own axis only.
         self.assertIn("Behavior on width {\n            enabled: !root.vertical", self.island)
         self.assertIn("Behavior on height {\n            enabled: root.vertical", self.island)
 
     def test_every_face_has_a_rail_length(self):
-        for provider in ("notification", "battery", "osd", "media", "session"):
+        for provider in ("notification", "battery", "osd", "lyrics", "session"):
             self.assertRegex(self.island, rf'id: "{provider}",[^}}]*railLength: \d+', f"{provider} needs a rail length")
         self.assertIn("property real idleRailContentLength: 0", self.island)
         self.assertIn("readonly property real railPillLength:", self.island)
@@ -252,11 +252,10 @@ class IslandRailFaceTest(unittest.TestCase):
         self.assertIn("di.idleRailContentLength = diIdleRoot.computedRailLength", self.idle)
         # osd: icon over value (dux verticalFace lineage).
         self.assertIn("visible: di.vertical", self.osd)
-        # media: rail face is art + play/pause; row-only extras gate off.
-        self.assertIn("radius: Math.min(width, height) / 2", self.media)
-        self.assertIn("visible: di.vertical\n            cursorShape: Qt.PointingHandCursor", self.media)
-        self.assertIn("visible: !di.vertical && diMediaRoot.visualizerStyle === \"wave\"", self.media)
-        self.assertIn("visible: !di.vertical && diMediaRoot.showMediaControls", self.media)
+        # lyrics: rail face stacks optional media art / icon + lyric line.
+        self.assertIn("radius: Math.min(width, height) / 2", self.lyrics)
+        self.assertIn("visible: di.vertical", self.lyrics)
+        self.assertIn("visible: !di.vertical", self.lyrics)
         # session: the four actions stack along the track.
         self.assertIn("component ActionDelegate: Item {", self.session)
         self.assertEqual(self.session.count("visible: di.vertical"), 1)

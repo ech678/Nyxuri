@@ -281,16 +281,15 @@ class IslandFoldingE5Test(unittest.TestCase):
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_defaults_and_v6_migration(self):
-        for key in ("satellite", "showAvatar", "showMediaControls", "visualizerStyle", "hideDate"):
+        for key in ("satellite", "showAvatar", "hideDate"):
             self.assertIn(f"{key}:", self.defaults)
             self.assertIn(f'{key}: "{key}"', self.migrations)
         self.assertIn("var CURRENT_VERSION = 8", self.migrations)
         self.assertIn("function migrateIslandGlobals(config, seed)", self.migrations)
         self.assertIn("if (version < 6)", self.migrations)
-        # showMediaFace (2026-11-29): user gate on the media face itself,
-        # end4 parity default. A brand-new axis with no flat-key history,
-        # so it stays out of MIGRATED_ISLAND_KEYS.
-        self.assertIn("showMediaFace: true", self.defaults)
+        self.assertIn("showMediaArt: true", self.defaults)
+        self.assertIn("lyricsAutoSwitch: false", self.defaults)
+        self.assertIn("lyricsKeepClock: false", self.defaults)
 
     def test_island_runtime_reads_entry_and_bar_lanes(self):
         self.assertIn("function islandEntry()", self.pc)
@@ -300,15 +299,13 @@ class IslandFoldingE5Test(unittest.TestCase):
         self.assertIn("property var widgetBar: null", di)
         self.assertIn("function option(key)", di)
         idle = read(os.path.join(self.bar_dir, "DiIdle.qml"))
-        media = read(os.path.join(self.bar_dir, "DiMedia.qml"))
+        lyrics = read(os.path.join(self.bar_dir, "DiLyrics.qml"))
         self.assertIn('di.option("satellite")', idle)
         self.assertIn('di.option("showAvatar")', idle)
         self.assertIn("di.widgetBar.lanes", idle)
-        self.assertIn('di.option("visualizerStyle")', media)
-        self.assertIn('di.option("showMediaControls")', media)
-        # The media provider itself is gated by the face switch, so the
-        # island stays idle even with a registered (paused) MPRIS player.
-        self.assertIn('active: root.hasMedia && root.option("showMediaFace")', di)
+        self.assertIn('di.option("showMediaArt")', lyrics)
+        self.assertIn('di.option("lyricsKeepClock")', lyrics)
+        self.assertIn("active: root.hasLyricsFace", di)
 
     def test_island_options_registered(self):
         opts = os.path.join(self.bar_dir, "options", "IslandOptions.qml")
@@ -320,23 +317,23 @@ class IslandFoldingE5Test(unittest.TestCase):
         page = read(opts)
         self.assertIn("IslandCoreSection {", page)
         core_src = read(core)
-        self.assertIn('root.optValue("showMediaFace")', core_src)
-        self.assertIn('root.optSet("mediaAutoSwitch"', core_src)
-        self.assertIn('root.optValue("mediaShowWhenPaused")', core_src)
         self.assertIn('root.optValue("lyricsAutoSwitch")', core_src)
-        self.assertIn('root.optValue("preferredMediaFace")', core_src)
+        self.assertIn('root.optValue("showMediaArt")', core_src)
+        self.assertIn('root.optValue("lyricsKeepClock")', core_src)
 
     def test_island_face_arbitration_and_options_hygiene(self):
         di = read(os.path.join(self.bar_dir, "DynamicIsland.qml"))
         for token in (
             "isAlwaysWinActive",
             "autoOthers",
-            "mediaAutoSwitch",
-            "mediaShowWhenPaused",
+            "badgeMode",
+            "inlineBadgeProviders",
+            "detachedBadgeExtent",
             "lyricsAutoSwitch",
-            "preferredMediaFace",
             "const currentId = root.displayedProvider?.id ?? \"\"",
             "cycleFace(",
+            "focusProvider(",
+            "returnToIdle(",
         ):
             self.assertIn(token, di, f"DynamicIsland missing {token}")
 

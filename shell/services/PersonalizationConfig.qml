@@ -264,7 +264,7 @@ Singleton {
 
     property bool lyricShowTranslation: true
 
-    property bool islandShowLyrics: false
+    property bool islandShowLyrics: true
 
     property bool lyricMediaFaceEnabled: false
 
@@ -340,40 +340,24 @@ Singleton {
     // B-10: the island media face unfreezes the end4 control set — playback
     // buttons plus a visualizer style. end4 defaults: controls off, dots;
     // cava runs only while the media face is visible and playing.
-    readonly property bool islandShowMediaFace: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaFace") !== false
-    readonly property bool islandMediaAutoSwitch: BarWidgetDefaults.option("island", root.islandEntry(), "mediaAutoSwitch") !== false
-    readonly property bool islandMediaShowWhenPaused: BarWidgetDefaults.option("island", root.islandEntry(), "mediaShowWhenPaused") !== false
-    readonly property bool islandShowMediaControls: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaControls") === true
-    readonly property string islandVisualizerStyle: BarWidgetDefaults.option("island", root.islandEntry(), "visualizerStyle")
-    readonly property bool islandLyricsAutoSwitch: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsAutoSwitch") !== false
-    readonly property string islandPreferredMediaFace: String(BarWidgetDefaults.option("island", root.islandEntry(), "preferredMediaFace") || "media")
-    readonly property var islandPreferredMediaFaceOptions: [
+    readonly property string islandBadgeMode: String(BarWidgetDefaults.option("island", root.islandEntry(), "badgeMode") || "inline")
+    readonly property var islandBadgeModeOptions: [
         {
-            "value": "media",
-            "label": I18n.tr("Media face first")
+            "value": "inline",
+            "label": I18n.tr("Inline icon")
         },
         {
-            "value": "lyrics",
-            "label": I18n.tr("Lyrics face first")
-        }
-    ]
-    readonly property var islandVisualizerStyleOptions: [
-        {
-            "value": "dots",
-            "label": I18n.tr("Dots"),
-            "icon": "more_horiz"
-        },
-        {
-            "value": "wave",
-            "label": I18n.tr("Wave"),
-            "icon": "show_chart"
+            "value": "detached",
+            "label": I18n.tr("Detached badge")
         },
         {
             "value": "none",
-            "label": I18n.tr("None"),
-            "icon": "block"
+            "label": I18n.tr("Hidden")
         }
     ]
+    readonly property bool islandShowMediaArt: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaArt") !== false
+    readonly property bool islandLyricsAutoSwitch: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsAutoSwitch") === true
+    readonly property bool islandLyricsKeepClock: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsKeepClock") === true
     // D4c: the bar-level axes live on the [[bar.configs]] entry
     // (normalizeBarAxes); the properties below are derived views so every
     // existing consumer (Config bridge, Bar window, popups) keeps its read
@@ -1605,32 +1589,20 @@ Singleton {
         setIslandEntryOverride("satellite", normalizedOption(root.islandSatelliteOptions, value, "clock"));
     }
 
-    function setIslandShowMediaFace(value) {
-        setIslandEntryOverride("showMediaFace", value === true);
+    function setIslandBadgeMode(value) {
+        setIslandEntryOverride("badgeMode", normalizedOption(root.islandBadgeModeOptions, value, "inline"));
     }
 
-    function setIslandMediaAutoSwitch(value) {
-        setIslandEntryOverride("mediaAutoSwitch", value === true);
-    }
-
-    function setIslandMediaShowWhenPaused(value) {
-        setIslandEntryOverride("mediaShowWhenPaused", value === true);
-    }
-
-    function setIslandShowMediaControls(value) {
-        setIslandEntryOverride("showMediaControls", value === true);
-    }
-
-    function setIslandVisualizerStyle(value) {
-        setIslandEntryOverride("visualizerStyle", normalizedOption(root.islandVisualizerStyleOptions, value, "dots"));
+    function setIslandShowMediaArt(value) {
+        setIslandEntryOverride("showMediaArt", value === true);
     }
 
     function setIslandLyricsAutoSwitch(value) {
         setIslandEntryOverride("lyricsAutoSwitch", value === true);
     }
 
-    function setIslandPreferredMediaFace(value) {
-        setIslandEntryOverride("preferredMediaFace", normalizedOption(root.islandPreferredMediaFaceOptions, value, "media"));
+    function setIslandLyricsKeepClock(value) {
+        setIslandEntryOverride("lyricsKeepClock", value === true);
     }
 
     function setIslandShowAvatar(value) {

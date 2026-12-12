@@ -35,19 +35,21 @@ class LyricsServiceContracts(unittest.TestCase):
         source = read("services/PersonalizationConfig.qml")
         for token in (
             "property bool islandShowLyrics",
-            "property bool lyricMediaFaceEnabled",
-            "readonly property bool islandShowMediaFace",
+            "readonly property bool islandShowMediaArt",
+            "readonly property bool islandLyricsAutoSwitch",
+            "readonly property bool islandLyricsKeepClock",
             "function setIslandShowLyrics(",
-            "function setLyricMediaFaceEnabled(",
-            "function setIslandShowMediaFace(",
+            "function setIslandShowMediaArt(",
             '"islandShowLyrics": root.islandShowLyrics',
-            '"lyricMediaFaceEnabled": root.lyricMediaFaceEnabled',
             "root.islandShowLyrics = theme.islandShowLyrics === true",
-            "root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true",
         ):
             self.assertIn(token, source, "lyrics config missing " + token)
 
-    def test_island_lyrics_face(self):
+    def test_island_lyrics_face_with_optional_media_icon(self):
+        self.assertFalse(
+            os.path.exists(os.path.join(SHELL, "plugins/bar/DiMedia.qml")),
+            "DiMedia.qml should be removed when keeping only the lyrics face",
+        )
         island = read("plugins/bar/DynamicIsland.qml")
         for token in (
             'id: "lyrics"',
@@ -58,22 +60,17 @@ class LyricsServiceContracts(unittest.TestCase):
             "hasLyricsFace",
         ):
             self.assertIn(token, island, "island lyrics wiring missing " + token)
-        self.assertNotIn(
-            '!(root.hasMedia && root.option("showMediaFace"))',
-            island,
-            "lyrics face must not be suppressed by showMediaFace",
-        )
         face = read("plugins/bar/DiLyrics.qml")
         self.assertIn("LyricsService.displayText", face)
         self.assertIn("LyricsService.activeTranslation", face)
         self.assertIn("lyricAlbumArtTint", face)
+        self.assertIn('di.option("showMediaArt")', face)
+        self.assertIn("visible: diLyricsRoot.showMediaArt", face)
+        self.assertIn("di.activePlayer?.trackArtUrl", face)
 
-    def test_media_face_lyric_line(self):
-        media = read("plugins/bar/DiMedia.qml")
-        self.assertIn("PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready", media)
-        self.assertIn("LyricsService.displayText", media)
-        island = read("plugins/bar/DynamicIsland.qml")
-        self.assertIn("lyricMediaFaceEnabled && LyricsService.ready", island)
+    def test_lyrics_service_active_consumer_follows_island_lyrics(self):
+        lyrics = read("services/LyricsService.qml")
+        self.assertIn("PersonalizationConfig.islandInLayout && PersonalizationConfig.islandShowLyrics", lyrics)
 
     def test_bar_lyrics_ipc(self):
         bar = read("plugins/bar/Bar.qml")
@@ -96,14 +93,13 @@ class LyricsServiceContracts(unittest.TestCase):
         self.assertIn("IslandCoreSection {", page)
         self.assertIn("IslandCoreSection {", opts)
         for token in (
-            "Media face mode",
-            "showMediaFace",
-            "mediaAutoSwitch",
+            "Lyrics face mode",
             "lyricsAutoSwitch",
-            "preferredMediaFace",
-            "Lyrics display",
+            "Show media icon",
+            "showMediaArt",
+            "Keep clock in lyrics face",
+            "lyricsKeepClock",
             "islandShowLyrics",
-            "lyricMediaFaceEnabled",
             "lyricSources",
             "lyricShowTranslation",
             "lyricAlbumArtTint",
@@ -111,6 +107,8 @@ class LyricsServiceContracts(unittest.TestCase):
             "lyricFontSize",
         ):
             self.assertIn(token, core, "island lyrics settings missing " + token)
+        for obsolete in ("Media face mode", "showMediaFace", "mediaAutoSwitch", "showMediaControls", "visualizerStyle"):
+            self.assertNotIn(obsolete, core, "obsolete media face setting residue: " + obsolete)
 
 
 if __name__ == "__main__":

@@ -218,13 +218,10 @@ var DEFAULTS = {
     island: {
         satellite: "clock",
         showAvatar: false,
-        showMediaFace: true,
-        mediaAutoSwitch: true,
-        mediaShowWhenPaused: true,
-        showMediaControls: false,
-        visualizerStyle: "dots",
-        lyricsAutoSwitch: true,
-        preferredMediaFace: "media",
+        badgeMode: "inline",
+        showMediaArt: true,
+        lyricsAutoSwitch: false,
+        lyricsKeepClock: false,
         hideDate: true
     },
     visualizer: {

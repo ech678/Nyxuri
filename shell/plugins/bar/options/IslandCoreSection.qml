@@ -8,9 +8,8 @@ import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 
 // Shared Island configuration surface consumed by both IslandOptions (widget
 // chip / live right-click editor) and IslandPage (bar.island routed subpage).
-// Reads/writes the singleton island entry through page.* when hosted in
-// BarWidgetPage, or PersonalizationConfig.setIslandEntryOverride in standalone
-// mode — one source of truth with zero duplicated controls.
+// Primary card keeps only calm everyday choices; detailed media/lyrics tuning
+// and the player filter tuck cleanly into collapsed PreferenceCollapsibleGroups.
 ColumnLayout {
     id: root
 
@@ -38,37 +37,22 @@ ColumnLayout {
         root.optSet(key, undefined);
     }
 
-    readonly property bool mediaEnabled: root.optValue("showMediaFace") !== false
-    readonly property bool mediaAutoSwitch: root.mediaEnabled && root.optValue("mediaAutoSwitch") !== false
-    readonly property bool lyricsStandalone: PersonalizationConfig.islandShowLyrics
-    readonly property bool lyricsMediaLine: PersonalizationConfig.lyricMediaFaceEnabled
-    readonly property bool lyricsAutoSwitch: root.lyricsStandalone && root.optValue("lyricsAutoSwitch") !== false
-    readonly property bool lyricsAnyEnabled: root.lyricsStandalone || (root.mediaEnabled && root.lyricsMediaLine)
+    readonly property bool lyricsEnabled: PersonalizationConfig.islandShowLyrics
 
-    readonly property string mediaFaceMode: {
-        if (!root.mediaEnabled)
+    readonly property string lyricsFaceMode: {
+        if (!root.lyricsEnabled)
             return "off";
-        return root.optValue("mediaAutoSwitch") !== false ? "auto" : "badge";
+        return root.optValue("lyricsAutoSwitch") === true ? "auto" : "badge";
     }
 
-    readonly property string lyricsDisplayMode: {
-        if (root.lyricsStandalone && root.lyricsMediaLine)
-            return "both";
-        if (root.lyricsStandalone)
-            return "island";
-        if (root.lyricsMediaLine)
-            return "media";
-        return "off";
-    }
-
-    readonly property var mediaFaceModeOptions: [
-        {
-            "value": "auto",
-            "label": I18n.tr("Auto-switch when active")
-        },
+    readonly property var lyricsFaceModeOptions: [
         {
             "value": "badge",
-            "label": I18n.tr("Badge only (stay on idle)")
+            "label": I18n.tr("On demand (stay on clock)")
+        },
+        {
+            "value": "auto",
+            "label": I18n.tr("Auto-switch when ready")
         },
         {
             "value": "off",
@@ -76,40 +60,16 @@ ColumnLayout {
         }
     ]
 
-    readonly property var lyricsDisplayModeOptions: [
-        {
-            "value": "off",
-            "label": I18n.tr("Off")
-        },
-        {
-            "value": "island",
-            "label": I18n.tr("Standalone island face")
-        },
-        {
-            "value": "media",
-            "label": I18n.tr("Inline in media face")
-        },
-        {
-            "value": "both",
-            "label": I18n.tr("Both (standalone + inline)")
-        }
-    ]
-
-    function applyMediaFaceMode(mode): void {
+    function applyLyricsFaceMode(mode): void {
         if (mode === "off") {
-            root.optSet("showMediaFace", false);
-        } else if (mode === "badge") {
-            root.optSet("showMediaFace", true);
-            root.optSet("mediaAutoSwitch", false);
+            PersonalizationConfig.setIslandShowLyrics(false);
+        } else if (mode === "auto") {
+            PersonalizationConfig.setIslandShowLyrics(true);
+            root.optSet("lyricsAutoSwitch", true);
         } else {
-            root.optSet("showMediaFace", true);
-            root.optSet("mediaAutoSwitch", true);
+            PersonalizationConfig.setIslandShowLyrics(true);
+            root.optSet("lyricsAutoSwitch", false);
         }
-    }
-
-    function applyLyricsDisplayMode(mode): void {
-        PersonalizationConfig.setIslandShowLyrics(mode === "island" || mode === "both");
-        PersonalizationConfig.setLyricMediaFaceEnabled(mode === "media" || mode === "both");
     }
 
     spacing: NexusStyle.padding.large
@@ -135,14 +95,6 @@ ColumnLayout {
             }
         }
 
-        PreferenceToggle {
-            text: I18n.tr("Show avatar")
-            checked: root.optValue("showAvatar") === true
-            modified: root.optModified("showAvatar")
-            onToggled: checked => root.optSet("showAvatar", checked)
-            onResetRequested: root.optReset("showAvatar")
-        }
-
         PreferenceSelect {
             label: I18n.tr("Satellite")
             model: PersonalizationConfig.islandSatelliteOptions
@@ -154,64 +106,31 @@ ColumnLayout {
         }
 
         PreferenceToggle {
+            text: I18n.tr("Show avatar")
+            checked: root.optValue("showAvatar") === true
+            modified: root.optModified("showAvatar")
+            onToggled: checked => root.optSet("showAvatar", checked)
+            onResetRequested: root.optReset("showAvatar")
+        }
+
+        PreferenceToggle {
             text: I18n.tr("Hide date")
             checked: root.optValue("hideDate") !== false
             modified: root.optModified("hideDate")
             onToggled: checked => root.optSet("hideDate", checked)
             onResetRequested: root.optReset("hideDate")
         }
-    }
-
-    PreferenceHeader {
-        text: I18n.tr("Media")
-    }
-
-    PreferenceGroup {
-        PreferenceSelect {
-            label: I18n.tr("Media face mode")
-            subtext: I18n.tr("Choose whether playback auto-switches the island or stays as a clickable badge")
-            model: root.mediaFaceModeOptions
-            currentValue: root.mediaFaceMode
-            inputRegionService: PopupInputRegionService
-            modified: root.mediaFaceMode !== "auto"
-            onSelected: value => root.applyMediaFaceMode(String(value))
-            onResetRequested: root.applyMediaFaceMode("auto")
-        }
-
-        PreferenceToggle {
-            visible: root.mediaEnabled
-            text: I18n.tr("Keep visible when paused")
-            subtext: I18n.tr("Return to idle automatically on pause when turned off")
-            checked: root.optValue("mediaShowWhenPaused") !== false
-            modified: root.optModified("mediaShowWhenPaused")
-            onToggled: checked => root.optSet("mediaShowWhenPaused", checked)
-            onResetRequested: root.optReset("mediaShowWhenPaused")
-        }
-
-        PreferenceToggle {
-            visible: root.mediaEnabled
-            text: I18n.tr("Show media controls")
-            checked: root.optValue("showMediaControls") === true
-            modified: root.optModified("showMediaControls")
-            onToggled: checked => root.optSet("showMediaControls", checked)
-            onResetRequested: root.optReset("showMediaControls")
-        }
 
         PreferenceSelect {
-            visible: root.mediaEnabled
-            label: I18n.tr("Visualizer")
-            model: PersonalizationConfig.islandVisualizerStyleOptions
-            currentValue: String(root.optValue("visualizerStyle") || "dots")
+            label: I18n.tr("Activity indicator")
+            subtext: I18n.tr("How background media, lyrics, or timers appear when idle")
+            model: PersonalizationConfig.islandBadgeModeOptions
+            currentValue: String(root.optValue("badgeMode") || "inline")
             inputRegionService: PopupInputRegionService
-            modified: root.optModified("visualizerStyle")
-            onSelected: value => root.optSet("visualizerStyle", String(value))
-            onResetRequested: root.optReset("visualizerStyle")
+            modified: root.optModified("badgeMode")
+            onSelected: value => root.optSet("badgeMode", String(value))
+            onResetRequested: root.optReset("badgeMode")
         }
-    }
-
-    BarMediaFilterSection {
-        Layout.fillWidth: true
-        visible: root.mediaEnabled
     }
 
     PreferenceHeader {
@@ -220,40 +139,45 @@ ColumnLayout {
 
     PreferenceGroup {
         PreferenceSelect {
-            label: I18n.tr("Lyrics display")
-            subtext: I18n.tr("Standalone face, inline line inside media face, or both")
-            model: root.lyricsDisplayModeOptions
-            currentValue: root.lyricsDisplayMode
+            label: I18n.tr("Lyrics face mode")
+            subtext: I18n.tr("Stay on clock by default, auto-switch when lyrics are ready, or disable")
+            model: root.lyricsFaceModeOptions
+            currentValue: root.lyricsFaceMode
             inputRegionService: PopupInputRegionService
-            modified: root.lyricsDisplayMode !== "off"
-            onSelected: value => root.applyLyricsDisplayMode(String(value))
-            onResetRequested: root.applyLyricsDisplayMode("off")
+            modified: root.lyricsFaceMode !== "badge"
+            onSelected: value => root.applyLyricsFaceMode(String(value))
+            onResetRequested: root.applyLyricsFaceMode("badge")
         }
 
         PreferenceToggle {
-            visible: root.lyricsStandalone
-            text: I18n.tr("Auto-switch to lyrics face")
-            subtext: I18n.tr("Turn off to show lyrics only as a clickable badge")
-            checked: root.optValue("lyricsAutoSwitch") !== false
-            modified: root.optModified("lyricsAutoSwitch")
-            onToggled: checked => root.optSet("lyricsAutoSwitch", checked)
-            onResetRequested: root.optReset("lyricsAutoSwitch")
+            visible: root.lyricsEnabled
+            text: I18n.tr("Show media icon")
+            subtext: I18n.tr("Rounded media icon on the left side of lyrics")
+            checked: root.optValue("showMediaArt") !== false
+            modified: root.optModified("showMediaArt")
+            onToggled: checked => root.optSet("showMediaArt", checked)
+            onResetRequested: root.optReset("showMediaArt")
+        }
+    }
+
+    PreferenceCollapsibleGroup {
+        visible: root.lyricsEnabled
+        title: I18n.tr("Lyrics tuning")
+        subtitle: I18n.tr("Lyrics source, translation, album tint, offset, and font size")
+        icon: "tune"
+        expanded: false
+
+        PreferenceToggle {
+            text: I18n.tr("Keep clock in lyrics face")
+            subtext: I18n.tr("Show a clickable time chip to return to the clock face")
+            checked: root.optValue("lyricsKeepClock") === true
+            modified: root.optModified("lyricsKeepClock")
+            onToggled: checked => root.optSet("lyricsKeepClock", checked)
+            onResetRequested: root.optReset("lyricsKeepClock")
         }
 
         PreferenceSelect {
-            visible: root.mediaAutoSwitch && root.lyricsAutoSwitch
-            label: I18n.tr("Preferred active face")
-            subtext: I18n.tr("Which face takes priority when both media and lyrics auto-switch")
-            model: PersonalizationConfig.islandPreferredMediaFaceOptions
-            currentValue: String(root.optValue("preferredMediaFace") || "media")
-            inputRegionService: PopupInputRegionService
-            modified: root.optModified("preferredMediaFace")
-            onSelected: value => root.optSet("preferredMediaFace", String(value))
-            onResetRequested: root.optReset("preferredMediaFace")
-        }
-
-        PreferenceSelect {
-            visible: root.lyricsAnyEnabled
+            visible: root.lyricsEnabled
             label: I18n.tr("Lyrics source")
             model: PersonalizationConfig.lyricSources
             currentValue: PersonalizationConfig.lyricSource
@@ -264,7 +188,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
-            visible: root.lyricsAnyEnabled
+            visible: root.lyricsEnabled
             text: I18n.tr("Show translation")
             checked: PersonalizationConfig.lyricShowTranslation
             modified: !PersonalizationConfig.lyricShowTranslation
@@ -273,7 +197,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
-            visible: root.lyricsAnyEnabled
+            visible: root.lyricsEnabled
             text: I18n.tr("Tint lyrics with album art")
             checked: PersonalizationConfig.lyricAlbumArtTint
             modified: PersonalizationConfig.lyricAlbumArtTint
@@ -282,7 +206,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
-            visible: root.lyricsAnyEnabled
+            visible: root.lyricsEnabled
             label: I18n.tr("Lyrics offset")
             value: PersonalizationConfig.lyricOffsetMs
             valueLabel: Math.round(PersonalizationConfig.lyricOffsetMs) + " ms"
@@ -295,7 +219,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
-            visible: root.lyricsAnyEnabled
+            visible: root.lyricsEnabled
             label: I18n.tr("Lyrics font size")
             value: PersonalizationConfig.lyricFontSize
             valueLabel: Math.round(PersonalizationConfig.lyricFontSize) + " px"
@@ -305,6 +229,20 @@ ColumnLayout {
             modified: PersonalizationConfig.lyricFontSize !== 26
             onMoved: value => PersonalizationConfig.setLyricFontSize(Math.round(value))
             onResetRequested: PersonalizationConfig.setLyricFontSize(26)
+        }
+    }
+
+    PreferenceCollapsibleGroup {
+        visible: root.lyricsEnabled
+        title: I18n.tr("Player filter")
+        subtitle: I18n.tr("Hide browsers or specific MPRIS players from bar and island")
+        icon: "filter_alt"
+        expanded: false
+
+        bodyComponent: Component {
+            BarMediaFilterSection {
+                embeddedInCollapsible: true
+            }
         }
     }
 }

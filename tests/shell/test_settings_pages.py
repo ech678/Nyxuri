@@ -897,7 +897,7 @@ class TestIslandPageRebuild(unittest.TestCase):
             self.assertIn(atom, source, f"IslandPage must use the atom: {atom}")
         for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSelect", "PreferenceGroup"):
             self.assertIn(atom, core, f"IslandCoreSection must use the atom: {atom}")
-        self.assertEqual(core.count("inputRegionService: PopupInputRegionService"), 6,
+        self.assertEqual(core.count("inputRegionService: PopupInputRegionService"), 4,
                          "IslandCoreSection selects must register the popup input region")
 
     def test_recording_surface_is_wired(self):

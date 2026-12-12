@@ -31,12 +31,11 @@ Item {
     readonly property real sessionWidth: 164
     property real idleTextContentWidth: 0
     readonly property real idleWidth: Math.max(root.idleCollapsedWidth, root.idleTextContentWidth)
-    readonly property real mediaCollapsedWidth: 140
-    readonly property real mediaExpandedWidthCap: 220
-    property real mediaTextContentWidth: 0
-    property bool mediaTrackInfoVisible: mediaHoverHandler.hovered || mediaTrackChangeTimer.running || (PersonalizationConfig.lyricMediaFaceEnabled && LyricsService.ready)
-    readonly property real mediaExpandedWidth: Math.min(root.mediaExpandedWidthCap, root.mediaTextContentWidth)
-    readonly property real mediaWidth: root.mediaTrackInfoVisible ? root.mediaExpandedWidth : root.mediaCollapsedWidth
+    readonly property real lyricsMinWidth: 160
+    readonly property real lyricsMaxWidth: 280
+    property real lyricsTextContentWidth: 0
+    readonly property real lyricsWidth: Math.max(root.lyricsMinWidth, Math.min(root.lyricsMaxWidth, root.lyricsTextContentWidth))
+    readonly property string badgeMode: String(root.option("badgeMode") || "inline")
     // end4 runs every island channel at 132; the keyboard face follows suit
     // (B9.6). Gamma OSD is an intentional gap: Niri has no gamma service.
     readonly property real osdWidth: 132
@@ -156,7 +155,6 @@ Item {
 
     readonly property bool hasActiveTimer: TimerState.hasActiveTimer
     readonly property bool hasRecording: RecordingService.isActive || AudioRecordingService.isActive
-    readonly property bool hasLyricsFace: root.activePlayer !== null && LyricsService.ready && PersonalizationConfig.islandShowLyrics
 
     function lyricsState(): string {
         return JSON.stringify({
@@ -167,8 +165,7 @@ Item {
             translation: LyricsService.activeTranslation,
             index: LyricsService.activeIndex,
             count: LyricsService.lines.length,
-            islandEnabled: PersonalizationConfig.islandShowLyrics,
-            mediaFaceLine: PersonalizationConfig.lyricMediaFaceEnabled,
+            enabled: PersonalizationConfig.islandShowLyrics,
             content: root.activeContentId
         });
     }
@@ -221,11 +218,8 @@ Item {
     }
 
     readonly property var activePlayer: MediaService.barActive ?? null
-    readonly property bool mediaAutoSwitch: root.option("mediaAutoSwitch") !== false
-    readonly property bool mediaShowWhenPaused: root.option("mediaShowWhenPaused") !== false
-    readonly property bool lyricsAutoSwitch: root.option("lyricsAutoSwitch") !== false
-    readonly property string preferredMediaFace: String(root.option("preferredMediaFace") || "media")
-    readonly property bool hasMedia: root.activePlayer !== null && (root.activePlayer.isPlaying || (root.mediaShowWhenPaused && (root.activePlayer.trackTitle ?? "") !== ""))
+    readonly property bool lyricsAutoSwitch: root.option("lyricsAutoSwitch") === true
+    readonly property bool hasLyricsFace: root.activePlayer !== null && LyricsService.ready && PersonalizationConfig.islandShowLyrics
     // popupList is sorted newest-first (rebuildDerivedIndexes); end4's island
     // assumed an ascending mother list, so [length - 1] surfaced the oldest
     // popup and froze the notification face on it.
@@ -240,22 +234,6 @@ Item {
         interval: root.batteryAlertDuration
         repeat: false
         onTriggered: root.batteryAlertActive = false
-    }
-
-    Timer {
-        id: mediaTrackChangeTimer
-        interval: 3000
-        repeat: false
-    }
-
-    Connections {
-        target: root.activePlayer
-        function onTrackTitleChanged() {
-            mediaTrackChangeTimer.restart();
-        }
-        function onTrackArtistChanged() {
-            mediaTrackChangeTimer.restart();
-        }
     }
 
     function triggerBatteryAlert(kind) {
@@ -399,91 +377,68 @@ Item {
         }
     }
 
-    readonly property var mediaProviderEntry: ({
-        id: "media",
-        // showMediaFace (2026-11-29): user gate on the face itself —
-        // end4 parity default true; false keeps the island idle even
-        // with an MPRIS player registered. mediaAutoSwitch controls whether
-        // the face takes focus automatically or stays badge-only.
-        active: root.hasMedia && root.option("showMediaFace"),
-        autoSwitch: root.mediaAutoSwitch,
-        component: mediaComponent,
-        width: root.mediaWidth,
-        railLength: 76
-    })
-
     readonly property var lyricsProviderEntry: ({
         id: "lyrics",
         active: root.hasLyricsFace,
         autoSwitch: root.lyricsAutoSwitch,
         component: lyricsComponent,
-        width: 240,
+        width: root.lyricsWidth,
         railLength: 76
     })
 
-    readonly property var contentProviders: {
-        const list = [
-            {
-                id: "notification",
-                active: root.latestNotification !== null,
-                autoSwitch: true,
-                component: notificationComponent,
-                width: root.notificationWidth,
-                // Text face on the row; the rail gets the icon compact face
-                // (the text face waits for the window-growth infra, D-9).
-                railLength: 56
-            },
-            {
-                id: "battery",
-                active: root.batteryAlertActive,
-                autoSwitch: true,
-                component: batteryComponent,
-                width: root.batteryWidth,
-                railLength: 76
-            },
-            {
-                id: "osd",
-                active: GlobalStates.osdKind !== "",
-                autoSwitch: true,
-                component: osdComponent,
-                width: root.osdWidth,
-                railLength: 76
-            },
-            {
-                id: "session",
-                active: GlobalStates.diSessionOpen,
-                autoSwitch: true,
-                component: sessionComponent,
-                width: root.sessionWidth,
-                railLength: 168
-            }
-        ];
-        if (root.preferredMediaFace === "lyrics")
-            list.push(root.lyricsProviderEntry, root.mediaProviderEntry);
-        else
-            list.push(root.mediaProviderEntry);
-        list.push(
-            {
-                id: "timer",
-                active: root.hasActiveTimer,
-                autoSwitch: true,
-                component: timerComponent,
-                width: root.timerWidth,
-                railLength: 92
-            },
-            {
-                id: "recording",
-                active: root.hasRecording,
-                autoSwitch: true,
-                component: recordingComponent,
-                width: 176,
-                railLength: 92
-            }
-        );
-        if (root.preferredMediaFace !== "lyrics")
-            list.push(root.lyricsProviderEntry);
-        return list;
-    }
+    readonly property var contentProviders: [
+        {
+            id: "notification",
+            active: root.latestNotification !== null,
+            autoSwitch: true,
+            component: notificationComponent,
+            width: root.notificationWidth,
+            // Text face on the row; the rail gets the icon compact face
+            // (the text face waits for the window-growth infra, D-9).
+            railLength: 56
+        },
+        {
+            id: "battery",
+            active: root.batteryAlertActive,
+            autoSwitch: true,
+            component: batteryComponent,
+            width: root.batteryWidth,
+            railLength: 76
+        },
+        {
+            id: "osd",
+            active: GlobalStates.osdKind !== "",
+            autoSwitch: true,
+            component: osdComponent,
+            width: root.osdWidth,
+            railLength: 76
+        },
+        {
+            id: "session",
+            active: GlobalStates.diSessionOpen,
+            autoSwitch: true,
+            component: sessionComponent,
+            width: root.sessionWidth,
+            railLength: 168
+        },
+        root.lyricsProviderEntry,
+        {
+            id: "timer",
+            active: root.hasActiveTimer,
+            autoSwitch: true,
+            component: timerComponent,
+            width: root.timerWidth,
+            railLength: 92
+        },
+        {
+            id: "recording",
+            active: root.hasRecording,
+            autoSwitch: true,
+            component: recordingComponent,
+            width: 176,
+            railLength: 92
+        }
+    ]
 
     // Rail along-length per face (idle is not a provider — it is the
     // fallback — so its stacked length rides a callback from DiIdle, the
@@ -509,17 +464,31 @@ Item {
         return root.autoOthers[0] ?? null;
     }
 
-    readonly property var badgeProviders: {
+    function focusProvider(id): void {
+        root.forceIdle = false;
+        root.manualFocusId = String(id || "");
+    }
+
+    function returnToIdle(): void {
+        root.manualFocusId = "";
+        root.forceIdle = true;
+    }
+
+    readonly property var _rawBadgeProviders: {
         if (root.isAlwaysWinActive)
             return [];
         const currentId = root.displayedProvider?.id ?? "";
         return root.activeOthers.filter(p => p.id !== currentId);
     }
 
+    readonly property var inlineBadgeProviders: root.badgeMode === "inline" ? root._rawBadgeProviders : []
+    readonly property var badgeProviders: root.badgeMode === "detached" ? root._rawBadgeProviders : []
+    readonly property real detachedBadgeExtent: (!root.vertical && root.badgeProviders.length > 0) ? root.badgeProviders.length * (root.badgeSpacing + root.badgeSize) : 0
+
     function iconForProviderId(id) {
         switch (id) {
-        case "media":
-            return "music_note";
+        case "lyrics":
+            return "lyrics";
         case "battery":
             return root.batteryIcon();
         case "osd":
@@ -528,8 +497,6 @@ Item {
             return root.timerIcon();
         case "recording":
             return root.recordingControlIcon();
-        case "lyrics":
-            return "lyrics";
         default:
             return "circle";
         }
@@ -538,7 +505,7 @@ Item {
     readonly property string activeContentId: root.displayedProvider?.id ?? "idle"
 
     implicitHeight: root.vertical ? root.railPillLength : root.pillHeight
-    implicitWidth: root.vertical ? root.railCrossSize : (root.displayedProvider?.width ?? root.idleWidth) + (root.badgeProviders.length > 0 ? root.badgeProviders.length * (root.badgeSpacing + root.badgeSize) : 0)
+    implicitWidth: root.vertical ? root.railCrossSize : (root.displayedProvider?.width ?? root.idleWidth) + root.detachedBadgeExtent * 2
 
     Behavior on implicitWidth {
         enabled: !root.vertical
@@ -563,7 +530,7 @@ Item {
 
     Rectangle {
         id: pill
-        x: 0
+        x: root.vertical ? 0 : (root.width - width) / 2
         y: 0
         width: root.vertical ? root.railCrossSize : (root.displayedProvider?.width ?? root.idleWidth)
         height: root.vertical ? root.railPillLength : root.pillHeight
@@ -591,11 +558,6 @@ Item {
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
             }
-        }
-
-        HoverHandler {
-            id: mediaHoverHandler
-            enabled: root.activeContentId === "media"
         }
 
         function cycleFace(step) {
@@ -666,8 +628,8 @@ Item {
         }
 
         Component {
-            id: mediaComponent
-            DiMedia {
+            id: lyricsComponent
+            DiLyrics {
                 di: root
             }
         }
@@ -705,14 +667,6 @@ Item {
             id: recordingComponent
 
             DiRecording {
-                di: root
-            }
-        }
-
-        Component {
-            id: lyricsComponent
-
-            DiLyrics {
                 di: root
             }
         }
@@ -822,10 +776,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.forceIdle = false;
-                        root.manualFocusId = badgeItem.modelData.id;
-                    }
+                    onClicked: root.focusProvider(badgeItem.modelData.id)
                 }
             }
         }

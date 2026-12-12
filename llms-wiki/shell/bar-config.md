@@ -13,7 +13,7 @@
 审美。用户调整是宪法之上的表达自由，高自定义与统一性不冲突。
 
 - **当前默认视觉基线**（2026-11-29 升级）：`backplate = false`、`lanePill = true`、`tint = true`、`edgeMargin = 12`、`sideMargin = 16`、`barOpacity = 0.97`、`blurEnabled = false`；顶栏默认三轨 `left = ["workspaces", "media"]`、`middle = [{ id = "island", hideDate = true, showAvatar = false }]`、`right = ["tray", "systemIcons", "powerButton"]`、`bar.showNames = true`、`bar.tray.invertPinnedItems = true`（旧版 `backplate = true, edgeMargin = 5` 外观仍保留于 `BarStylePresets` 配方）。
-- **岛媒体与歌词面调度**（2026-11-29 / 2026-12-12 秩序化）：`DEFAULTS.island` 含 `showMediaFace`（默认 `true`）、`mediaAutoSwitch`（默认 `true`；设 `false` 时媒体面仅作为可点击徽章停留在旁而不自动抢占空闲时钟）、`mediaShowWhenPaused`（默认 `true`；设 `false` 时暂停即自动退回空闲）、`lyricsAutoSwitch`（默认 `true`）与 `preferredMediaFace`（`"media"` / `"lyrics"`，决定媒体面与独立歌词面同时自动切换时的优先级）；`showMediaControls` 只管媒体面内三按钮；设置入口统一收口于 `options/IslandCoreSection.qml`（供 `IslandOptions.qml` 与 `IslandPage.qml` 共享）。
+- **岛歌词面与可选媒体图标**（2026-11-29 / 2026-12-12 精简）：独立媒体面 `DiMedia` 及媒体控制/频谱/悬停展开等冗余功能已移除，仅保留歌词面 `DiLyrics`（`islandShowLyrics` 默认 `true`，`lyricsAutoSwitch` 默认 `false` 不自动抢占时钟，`lyricsKeepClock` 默认 `false` 右侧可选保留可点击时钟芯片）；`showMediaArt`（默认 `true`）控制歌词左侧是否显示圆角媒体封面图标；`DEFAULTS.island` 含 `badgeMode`（默认 `"inline"`，胶囊内小图标提示不顶偏居中；可选 `"detached"` 两侧对称占位或 `"none"`）；设置入口统一收口于 `options/IslandCoreSection.qml`（2 行主卡 + 默认折叠的歌词微调与过滤器分组）。
 - **Bar/Island 媒体屏蔽**（`[bar.media]`，2026-12-12）：与 `[bar.tray]` 同属 bar 域共享状态（`blockBrowsers = false`、`blockedPlayers = []`），由 `commons/MediaPlayerFilter.js` 执行匹配，过滤 `MediaService.barList`/`barActive`（供 bar `Media.qml`、`BarMediaPopup.qml`、`Visualizer.qml` 与灵动岛 `DynamicIsland.qml`/`LyricsService.qml` 消费）；侧边栏与锁屏仍读取未过滤的 `MediaService.active`。
 
 ## barConfigs schema（D4a）

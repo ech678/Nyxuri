@@ -82,25 +82,20 @@ ShellRoot {
             property bool isMaterial: PersonalizationConfig.barTint
             property var widgetBar: null
             property var activePlayer: null
-            property bool mediaTrackInfoVisible: false
-            property real mediaTextContentWidth: 0
+            property real lyricsTextContentWidth: 0
             function option(key) {
-                if (key === "showMediaControls")
-                    return PersonalizationConfig.islandShowMediaControls;
-                if (key === "visualizerStyle")
-                    return PersonalizationConfig.islandVisualizerStyle;
                 return BarWidgetDefaults.option("island", PersonalizationConfig.islandEntry(), key);
             }
 
             Loader {
-                id: islandMediaLoader
+                id: islandLyricsLoader
                 anchors.fill: parent
                 active: false
                 // setSource carries the required `di` property — a plain
                 // source string cannot initialize required properties.
                 Component.onCompleted: {
                     if (probeRoot.probeShell !== "")
-                        setSource("file://" + probeRoot.probeShell + "/plugins/bar/DiMedia.qml", {
+                        setSource("file://" + probeRoot.probeShell + "/plugins/bar/DiLyrics.qml", {
                             "di": islandMediaStub
                         });
                 }
@@ -2068,7 +2063,7 @@ ShellRoot {
                 "changed": first.changed,
                 "version": first.config.configVersion,
                 "foldedOnEntry": entry.id === "island" && entry.satellite === "weather" && entry.showAvatar === true && entry.hideDate === false,
-                "defaultsSkipped": entry.visualizerStyle === undefined,
+                "defaultsSkipped": entry.lyricsKeepClock === undefined,
                 "clockKept": Boolean(first.config.island && first.config.island.horizontalClock && first.config.island.horizontalClock.hourFormat === "hh"),
                 "flatStripped": Boolean(first.config.island && first.config.island.satellite === undefined && first.config.island.showAvatar === undefined && first.config.island.hideDate === undefined && first.config.island.layoutMigrated === undefined),
                 "emptyIslandDeleted": emptiedRun.config.island === undefined,
