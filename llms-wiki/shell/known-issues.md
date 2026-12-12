@@ -164,3 +164,11 @@
 - [x] **卸载残留**（2026-10-17 复核）：`state/uninstall.py` 已随 cli 条目清理
   `~/.local/bin/nyxuri-shell` 软链（含 `/shell/bin/` 旧路径形态）；沙箱实证
   `nyxuri uninstall --all` 双软链清零。登记时该代码尚未存在，现已过时。
+- [ ] **FloatingWindow `parentWindow` 在部分 Quickshell 构建上不可用**（2026-12-13，PR #190
+  外部报告，待确认）：贡献者环境对 6 处 `FloatingWindow` 的 `parentWindow: root.parentModal`
+  赋值失败（settings 模板窗 / network 窗 / banner 编辑器 / bezier 编辑器 / color picker /
+  file picker），其本地以整行注释规避。钉版 Quickshell 0.3.2 本地未复现，主树维持赋值现状，
+  不接受静默注释（`requiresParentWindow` 门控仍按存在父窗设计，注释掉赋值会让弹窗父子/模态
+  行为无声回退）。升级 Quickshell 或再次撞见同类报错时，先核对该版本窗口 API 面（与
+  `minimumWidth`/`minimumSize` 前科同类，见 AGENTS.md KM4 约束④），再决定 existence-guard
+  还是属性正名。

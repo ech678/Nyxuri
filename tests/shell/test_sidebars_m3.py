@@ -261,6 +261,18 @@ class TestSidebarsRefresh(unittest.TestCase):
         self.assertIn("id: drawerSurface", db_sidebar)
         self.assertIn("dashboardSidebar.blurBackgroundItems.concat(quickSettingsSidebar.blurBackgroundItems)", host_win)
 
+    def test_subview_components_bind_foreground_to_content_operational(self):
+        qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
+        # Loader-loaded subviews never got foreground set, so network/bluetooth
+        # scanning stayed dormant forever; bind at the component level like the
+        # primary QuickSettings card. NightModeContent has no foreground surface.
+        for component in ("subNetworkComponent", "subBluetoothComponent", "subIdleComponent", "subAudioComponent", "subMicrophoneComponent"):
+            start = qs_sidebar.index("id: " + component)
+            block = qs_sidebar[start:qs_sidebar.index("Component {", start)]
+            self.assertIn("foreground: root.contentOperational", block, f"{component} must bind foreground")
+        night_block = qs_sidebar[qs_sidebar.index("id: subNightComponent"):]
+        self.assertNotIn("foreground: root.contentOperational", night_block)
+
     def test_quick_toggle_config_behavior(self):
         cfg = QUICKSETTINGS / "QuickToggleConfig.qml"
         fns = "\n".join(

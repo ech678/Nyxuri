@@ -317,6 +317,7 @@ Item {
         id: subNetworkComponent
         NetworkContent {
             outerPadding: NexusStyle.padding.large
+            foreground: root.contentOperational
         }
     }
 
@@ -324,6 +325,7 @@ Item {
         id: subBluetoothComponent
         BluetoothContent {
             outerPadding: NexusStyle.padding.large
+            foreground: root.contentOperational
         }
     }
 
@@ -331,6 +333,7 @@ Item {
         id: subIdleComponent
         IdleContent {
             outerPadding: NexusStyle.padding.large
+            foreground: root.contentOperational
         }
     }
 
@@ -338,6 +341,7 @@ Item {
         id: subAudioComponent
         AudioContent {
             outerPadding: NexusStyle.padding.large
+            foreground: root.contentOperational
         }
     }
 
@@ -345,6 +349,7 @@ Item {
         id: subMicrophoneComponent
         MicrophoneContent {
             outerPadding: NexusStyle.padding.large
+            foreground: root.contentOperational
         }
     }
 

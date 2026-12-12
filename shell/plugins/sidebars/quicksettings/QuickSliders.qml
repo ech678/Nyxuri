@@ -100,20 +100,35 @@ Rectangle {
                 secondaryMaterialSymbol: "wb_twilight"
                 secondaryIconLocation: root.gammaCutoff
                 stopIndicatorValues: (DisplayColor.dimming * 100) !== 100 && root.brightnessValue > 0 ? [root.gammaCutoff + root.brightnessValue * (1 - root.gammaCutoff)] : []
-                value: (DisplayColor.dimming * 100) === 100 ? root.gammaCutoff + root.brightnessValue * (1 - root.gammaCutoff) : ((DisplayColor.dimming * 100) - (DisplayColor.dimmingLowerLimit * 100)) / (100 - (DisplayColor.dimmingLowerLimit * 100)) * root.gammaCutoff
-                percentText: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : `${Math.round(DisplayColor.dimming * 100)}%`
-                tooltipContent: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100))
-                onMoved: {
-                    if (value >= root.gammaCutoff) {
-                        BrightnessService.setBrightnessForScreen(root.screen, (value - root.gammaCutoff) / (1 - root.gammaCutoff));
+                // Single source of truth for slider position; keeps the wheel in
+                // the same two-zone mapping as dragging instead of bypassing it.
+                function currentPosition() {
+                    return (DisplayColor.dimming * 100) === 100 ? root.gammaCutoff + root.brightnessValue * (1 - root.gammaCutoff) : ((DisplayColor.dimming * 100) - (DisplayColor.dimmingLowerLimit * 100)) / (100 - (DisplayColor.dimmingLowerLimit * 100)) * root.gammaCutoff;
+                }
 
+                function applyPosition(pos) {
+                    if (pos >= root.gammaCutoff) {
+                        BrightnessService.setBrightnessForScreen(root.screen, (pos - root.gammaCutoff) / (1 - root.gammaCutoff));
                         if ((DisplayColor.dimming * 100) !== 100)
                             DisplayColor.setDimming(1);
                     } else {
                         if (root.brightnessValue > 0)
                             BrightnessService.setBrightnessForScreen(root.screen, 0, true);
-                        DisplayColor.setDimming(value / root.gammaCutoff * (1 - DisplayColor.dimmingLowerLimit) + DisplayColor.dimmingLowerLimit);
+                        DisplayColor.setDimming(pos / root.gammaCutoff * (1 - DisplayColor.dimmingLowerLimit) + DisplayColor.dimmingLowerLimit);
                     }
+                }
+
+                value: currentPosition()
+                percentText: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : `${Math.round(DisplayColor.dimming * 100)}%`
+                tooltipContent: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100))
+                onMoved: applyPosition(value)
+                onWheel: event => {
+                    if (event.angleDelta.y === 0)
+                        return;
+                    const next = Math.max(0, Math.min(1.0, currentPosition() + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
+                    applyPosition(next);
+                    brightnessSlider.value = next;
+                    event.accepted = true;
                 }
 
                 MouseArea {
@@ -221,6 +236,14 @@ Rectangle {
                 value: VolumeService.sinkVolume
                 percentText: VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(value * 100) + "%"
                 onMoved: VolumeService.setSinkVolume(value)
+                onWheel: event => {
+                    if (event.angleDelta.y === 0)
+                        return;
+                    const next = Math.max(0, Math.min(1.5, soundSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
+                    soundSlider.value = next;
+                    VolumeService.setSinkVolume(next);
+                    event.accepted = true;
+                }
 
                 Connections {
                     target: VolumeService
@@ -321,6 +344,14 @@ Rectangle {
                 value: VolumeService.sourceVolume
                 percentText: VolumeService.sourceMuted ? I18n.tr("Muted") : Math.round(value * 100) + "%"
                 onMoved: VolumeService.setSourceVolume(value)
+                onWheel: event => {
+                    if (event.angleDelta.y === 0)
+                        return;
+                    const next = Math.max(0, Math.min(1.0, micSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
+                    micSlider.value = next;
+                    VolumeService.setSourceVolume(next);
+                    event.accepted = true;
+                }
 
                 Connections {
                     target: VolumeService
