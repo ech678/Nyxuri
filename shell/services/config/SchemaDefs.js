@@ -386,6 +386,8 @@ var SCHEMA = {
         spotlightAppStyle: { type: "enum", values: ["list", "grid"], default: "list" },
         spotlightAppOrder: { type: "enum", values: ["smart", "most-used", "recently-used", "name"], default: "name" },
         spotlightClipboardStyle: { type: "enum", values: ["notes", "details", "default"], default: "notes" },
+        clipboardAutoPasteMode: { type: "enum", values: ["auto", "ctrl_v", "ctrl_shift_v", "shift_insert"], default: "auto" },
+        clipboardOrderOnUse: { type: "enum", values: ["keep", "promote"], default: "keep" },
         systemMonitorGpuId: { type: "string", default: "auto", trim: true, nonEmpty: true },
         systemMonitorDiskDevice: { type: "string", default: "", trim: true },
         systemMonitorNetworkInterface: { type: "string", default: "", trim: true },

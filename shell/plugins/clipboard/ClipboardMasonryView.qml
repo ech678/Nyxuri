@@ -17,6 +17,7 @@ Item {
     property bool actionRunning: false
     property string actionEntryId: ""
     property string actionState: "idle"
+    property bool canPaste: true
 
     property var _layoutPositions: []
     property real _totalContentHeight: 0
@@ -27,6 +28,7 @@ Item {
     property real _lastPointerY: -1
 
     signal currentIndexChangedRequested(int idx)
+    signal pasteRequested(int idx)
     signal copyRequested(int idx)
     signal pinRequested(int idx)
     signal deleteRequested(int idx)
@@ -237,6 +239,7 @@ Item {
                     actionRunning: root.actionRunning
                     actionForThis: root.actionEntryId !== "" && root.actionEntryId === String(modelData?.id || "")
                     actionState: root.actionState
+                    canPaste: root.canPaste
 
                     onHoveredIndex: idx => {
                         if (root.hoverEnabled)
@@ -245,7 +248,11 @@ Item {
                     onClicked: root.currentIndexChangedRequested(index)
                     onDoubleClicked: {
                         root.currentIndexChangedRequested(index);
-                        root.copyRequested(index);
+                        root.pasteRequested(index);
+                    }
+                    onPasteClicked: {
+                        root.currentIndexChangedRequested(index);
+                        root.pasteRequested(index);
                     }
                     onCopyClicked: {
                         root.currentIndexChangedRequested(index);

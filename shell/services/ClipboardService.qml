@@ -28,19 +28,25 @@ Singleton {
     property bool available: false
     property bool canList: false
     property bool canRestore: false
+    property bool canPaste: false
+    property string pasteBackend: "none"
     property bool externalWatcherDetected: false
     readonly property bool watcherRunning: externalWatcherDetected || textWatcherProcess.running || imageWatcherProcess.running
 
     property var dependencies: ({
         cliphist: false,
         wlCopy: false,
-        wlPaste: false
+        wlPaste: false,
+        virtualKeyboard: false,
+        wtype: false,
+        ydotool: false
     })
     property var capabilities: ({
         inspect: false,
         preview: false,
         mimeRestore: false,
-        mimeAwareStore: false
+        mimeAwareStore: false,
+        autoPaste: false
     })
 
     property var entries: []
@@ -79,8 +85,12 @@ Singleton {
     property string _pendingDeleteId: ""
     property string _pendingDeleteRawLine: ""
     property string _pendingDeleteLabel: ""
+    property string _pendingPasteId: ""
+    property string _pendingPasteShortcut: ""
 
     signal restored(string id)
+    signal pasteSucceeded(string id)
+    signal pasteFailed(string id, string code, string message)
     signal deleted(string id)
     signal cleared
     signal inspected(string id)
@@ -113,7 +123,9 @@ Singleton {
             clipboard_config_read_failed: I18n.tr("Unable to read clipboard settings"),
             clipboard_config_write_failed: I18n.tr("Unable to save clipboard settings"),
             invalid_clipboard_limit: I18n.tr("History limit must be from 50 to 500 in steps of 50"),
-            clipboard_action_busy: I18n.tr("A clipboard operation is already running")
+            clipboard_action_busy: I18n.tr("A clipboard operation is already running"),
+            clipboard_paste_unavailable: I18n.tr("Wayland virtual keyboard paste is unavailable"),
+            clipboard_paste_failed: I18n.tr("Unable to inject paste keystroke into target window")
         };
         return {
             code: code,
@@ -601,6 +613,8 @@ Singleton {
         const cmd = [copyScript, "--id", normalizedId];
         if (plainText === true)
             cmd.push("--plain");
+        if (UiPreferences.clipboardOrderOnUse !== "promote")
+            cmd.push("--skip-history");
         root._selfCopy = true;
         selfCopyResetTimer.restart();
         root.actionRunning = true;
@@ -631,7 +645,7 @@ Singleton {
             return false;
         }
         const copyScript = Paths.systemScriptsDir + "/clipboard-copy.sh";
-        const cmd = [copyScript];
+        const cmd = [copyScript, "--skip-history"];
         if (plainText !== false)
             cmd.push("--plain");
         root._selfCopy = true;
@@ -662,8 +676,47 @@ Singleton {
         root._actionId = "text";
         root._actionStdinPayload = payload;
         actionProcess.stdinEnabled = true;
-        actionProcess.command = [copyScript, "--plain"];
+        const cmd = [copyScript, "--plain"];
+        if (UiPreferences.clipboardOrderOnUse !== "promote")
+            cmd.push("--skip-history");
+        actionProcess.command = cmd;
         actionProcess.running = true;
+        return true;
+    }
+
+    function resolvePasteShortcut() {
+        const mode = String(UiPreferences.clipboardAutoPasteMode || "auto");
+        if (mode === "ctrl_v" || mode === "ctrl_shift_v" || mode === "shift_insert")
+            return mode;
+        const win = CompositorDriver.focusedWindow;
+        const appId = String(win && (win.appId || win.app_id) || "").toLowerCase();
+        const terminals = [
+            "kitty", "alacritty", "foot", "footclient", "wezterm",
+            "org.wezfurlong.wezterm", "ghostty", "com.mitchellh.ghostty",
+            "konsole", "org.kde.konsole", "gnome-terminal", "org.gnome.terminal",
+            "org.gnome.console", "kgx", "tilix", "terminator", "urxvt",
+            "st", "st-256color", "rio", "tabby", "warp", "dev.warp.warp",
+            "hyper", "zutty", "sakura", "lxterminal", "xfce4-terminal",
+            "mate-terminal", "com.raggesilver.blackbox", "termite"
+        ];
+        for (let i = 0; i < terminals.length; i++) {
+            if (appId === terminals[i] || appId.endsWith("." + terminals[i]))
+                return "ctrl_shift_v";
+        }
+        return "ctrl_v";
+    }
+
+    function triggerPasteKeystroke(entryId, shortcut) {
+        const id = String(entryId || "");
+        if (!root.canPaste) {
+            const fail = root.normalizedError(null, "clipboard_paste_unavailable", I18n.tr("Wayland virtual keyboard paste is unavailable"));
+            root.pasteFailed(id, fail.code, fail.message);
+            return false;
+        }
+        const resolved = String(shortcut || "") || root.resolvePasteShortcut();
+        root._pendingPasteId = id;
+        root._pendingPasteShortcut = resolved;
+        pasteSettleTimer.restart();
         return true;
     }
 
@@ -966,6 +1019,49 @@ Singleton {
         onTriggered: root._syncWatchers()
     }
 
+    Timer {
+        id: pasteSettleTimer
+        interval: 45
+        repeat: false
+        onTriggered: {
+            if (root._destroying || !root._pendingPasteShortcut)
+                return;
+            if (pasteProcess.running)
+                pasteProcess.running = false;
+            pasteProcess.command = [
+                "python3",
+                Paths.systemScriptsDir + "/clipboard-paste.py",
+                "--shortcut",
+                root._pendingPasteShortcut
+            ];
+            pasteProcess.running = true;
+        }
+    }
+
+    Process {
+        id: pasteProcess
+        property string _err: ""
+        onRunningChanged: {
+            if (running)
+                _err = "";
+        }
+        stderr: StdioCollector {
+            onStreamFinished: pasteProcess._err = this.text
+        }
+        onExited: exitCode => {
+            const id = root._pendingPasteId;
+            root._pendingPasteId = "";
+            root._pendingPasteShortcut = "";
+            if (exitCode === 0) {
+                root.pasteSucceeded(id);
+            } else {
+                const fail = root.normalizedError({ message: _err }, "clipboard_paste_failed", I18n.tr("Unable to inject paste keystroke into target window"));
+                root.lastActionError = fail;
+                root.pasteFailed(id, fail.code, fail.message);
+            }
+        }
+    }
+
     Process {
         id: probeProcess
         environment: ({ "XDG_CACHE_HOME": Paths.xdgCacheHome })
@@ -977,29 +1073,52 @@ Singleton {
             + 'command -v wl-copy >/dev/null 2>&1 && echo wlCopy=1 || echo wlCopy=0; '
             + 'command -v wl-paste >/dev/null 2>&1 && echo wlPaste=1 || echo wlPaste=0; '
             + 'command -v setpriv >/dev/null 2>&1 && echo setpriv=1 || echo setpriv=0; '
-            + 'ps -u "$(id -u)" -o args= | grep -Eq "^(setpriv[[:space:]]+.*)?([^[:space:]]*/)?wl-paste[[:space:]].*--watch" && echo extWatcher=1 || echo extWatcher=0',
-            "_", Paths.stateHome, root.imageCacheDir
+            + 'ps -u "$(id -u)" -o args= | grep -Eq "^(setpriv[[:space:]]+.*)?([^[:space:]]*/)?wl-paste[[:space:]].*--watch" && echo extWatcher=1 || echo extWatcher=0; '
+            + 'paste_json="$(python3 "$3" --probe 2>/dev/null || true)"; echo "pasteJson=$paste_json"',
+            "_", Paths.stateHome, root.imageCacheDir, Paths.systemScriptsDir + "/clipboard-paste.py"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = String(this.text || "").split("\n");
                 const map = {};
+                let pasteProbe = null;
                 for (let i = 0; i < lines.length; i++) {
                     const idx = lines[i].indexOf("=");
-                    if (idx > 0)
-                        map[lines[i].slice(0, idx).trim()] = lines[i].slice(idx + 1).trim() === "1";
+                    if (idx > 0) {
+                        const key = lines[i].slice(0, idx).trim();
+                        const val = lines[i].slice(idx + 1).trim();
+                        if (key === "pasteJson") {
+                            if (val !== "") {
+                                try {
+                                    pasteProbe = JSON.parse(val);
+                                } catch (e) {
+                                    pasteProbe = null;
+                                }
+                            }
+                        } else {
+                            map[key] = val === "1";
+                        }
+                    }
                 }
+                const pasteTools = pasteProbe && pasteProbe.tools ? pasteProbe.tools : {};
                 root.dependencies = {
                     cliphist: !!map.cliphist,
                     wlCopy: !!map.wlCopy,
-                    wlPaste: !!map.wlPaste
+                    wlPaste: !!map.wlPaste,
+                    virtualKeyboard: !!pasteTools.virtualKeyboard,
+                    wtype: !!pasteTools.wtype,
+                    ydotool: !!pasteTools.ydotool
                 };
                 const ready = root.dependencies.cliphist && root.dependencies.wlCopy && root.dependencies.wlPaste;
+                const pasteSupported = !!(pasteProbe && pasteProbe.supported);
+                root.canPaste = root.dependencies.wlCopy && pasteSupported;
+                root.pasteBackend = pasteProbe && pasteProbe.backend ? String(pasteProbe.backend) : "none";
                 root.capabilities = {
                     inspect: ready,
                     preview: ready,
                     mimeRestore: ready,
-                    mimeAwareStore: ready
+                    mimeAwareStore: ready,
+                    autoPaste: root.canPaste
                 };
                 root._hasSetpriv = !!map.setpriv;
                 root.externalWatcherDetected = !!map.extWatcher;
@@ -1267,8 +1386,11 @@ Singleton {
         selfCopyResetTimer.stop();
         undoExpireTimer.stop();
         watcherRestartTimer.stop();
+        pasteSettleTimer.stop();
         if (probeProcess.running)
             probeProcess.running = false;
+        if (pasteProcess.running)
+            pasteProcess.running = false;
         if (textWatcherProcess.running)
             textWatcherProcess.running = false;
         if (imageWatcherProcess.running)

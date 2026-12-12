@@ -55,7 +55,38 @@ if [[ "$file_size" -gt "$max_bytes" ]]; then
     exit 0
 fi
 
+should_skip_self_copy() {
+    local stamp_file="$state_dir/skip-store.stamp"
+    [[ -f "$stamp_file" ]] || return 1
+    local stamp_raw="" stamp_norm="" stamp_exp=""
+    if ! read -r stamp_raw stamp_norm stamp_exp < "$stamp_file"; then
+        rm -f -- "$stamp_file"
+        return 1
+    fi
+    local now_epoch
+    now_epoch="$(date +%s)"
+    if [[ ! "$stamp_exp" =~ ^-?[0-9]+$ ]] || [[ "$now_epoch" -gt "$stamp_exp" ]]; then
+        rm -f -- "$stamp_file"
+        return 1
+    fi
+    local file_raw file_norm
+    file_raw="$(sha256sum "$tmp_file" | awk '{print $1}')"
+    if [[ "$file_raw" == "$stamp_raw" ]]; then
+        rm -f -- "$stamp_file"
+        return 0
+    fi
+    file_norm="$(sed -z 's/[\r\n]*$//' "$tmp_file" | sha256sum | awk '{print $1}')"
+    if [[ "$file_norm" == "$stamp_norm" ]]; then
+        rm -f -- "$stamp_file"
+        return 0
+    fi
+    return 1
+}
+
 if [[ "$kind" == "image" ]]; then
+    if should_skip_self_copy; then
+        exit 0
+    fi
     "$cliphist_bin" -max-items "$max_items" store < "$tmp_file"
     exit 0
 fi
@@ -84,6 +115,10 @@ if [[ "$first_bytes" == '<meta http-equiv="content-type" content="text/html'* ]]
     else
         rm -f -- "$cleaned_file"
     fi
+fi
+
+if should_skip_self_copy; then
+    exit 0
 fi
 
 "$cliphist_bin" -max-items "$max_items" store < "$tmp_file"

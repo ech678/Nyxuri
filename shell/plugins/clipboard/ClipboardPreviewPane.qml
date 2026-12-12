@@ -16,6 +16,7 @@ Rectangle {
 
     required property string entryId
     property bool canRestore: true
+    property bool canPaste: true
     property bool actionRunning: false
     property string actionError: ""
     property bool wrapText: true
@@ -108,6 +109,7 @@ Rectangle {
     }
 
     signal restoreRequested(bool plainText)
+    signal pasteRequested(bool plainText)
     signal pinRequested
     signal closeRequested
     signal routedKey(var event)
@@ -612,11 +614,20 @@ Rectangle {
             }
 
             ActionButton {
-                filled: true
+                filled: !root.canPaste
                 iconName: "content_copy"
                 text: I18n.tr("Copy")
                 enabled: root.canRestore && !root.actionRunning && root.detail !== null
                 onClicked: root.restoreRequested(false)
+            }
+
+            ActionButton {
+                visible: root.canPaste
+                filled: true
+                iconName: "content_paste"
+                text: I18n.tr("Paste")
+                enabled: root.canRestore && !root.actionRunning && root.detail !== null
+                onClicked: root.pasteRequested(false)
             }
         }
     }

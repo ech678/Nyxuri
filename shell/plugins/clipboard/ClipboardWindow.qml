@@ -27,7 +27,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "nyxuri-shell-clipboard"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: root.windowPhase === "hidden" ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: (root.windowPhase === "hidden" || root.windowPhase === "closing") ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
     signal closedAndHidden
@@ -45,7 +45,10 @@ PanelWindow {
     property string actionState: "idle"
     property string actionEntryId: ""
     property bool actionKeepOpen: false
+    property bool actionPaste: false
     property string actionError: ""
+    property string _pendingPasteAfterCloseId: ""
+    property string _pendingPasteShortcut: ""
     property int currentIndex: -1
     property var filteredEntries: []
     property var availableCategories: []
@@ -56,6 +59,14 @@ PanelWindow {
     readonly property string layoutMode: UiPreferences.spotlightClipboardStyle
     readonly property bool notesMode: layoutMode === "notes"
     readonly property bool detailsMode: layoutMode === "details"
+
+    onNotesModeChanged: {
+        if (notesMode && activeCategory !== "all") {
+            activeCategory = "all";
+            _pendingViewReset = true;
+            rebuildFiltered();
+        }
+    }
     readonly property int panelWidth: notesMode ? 880 : (detailsMode ? 880 : 540)
     readonly property int panelMaxHeight: notesMode ? 610 : 590
     readonly property bool available: ClipboardService.canList && (ClipboardService.watcherRunning || ClipboardService.entries.length > 0 || ClipboardService.pins.length > 0)
@@ -97,6 +108,8 @@ PanelWindow {
         root.altHeld = false;
         root.keyboardNavActive = false;
         root._pendingViewReset = true;
+        root._pendingPasteAfterCloseId = "";
+        root._pendingPasteShortcut = "";
         root.resetActionState();
         ClipboardService.refresh(ClipboardService.historyLimit);
         rebuildFiltered();
@@ -147,6 +160,7 @@ PanelWindow {
         root.actionState = "idle";
         root.actionEntryId = "";
         root.actionKeepOpen = false;
+        root.actionPaste = false;
         root.actionError = "";
     }
 
@@ -285,7 +299,7 @@ PanelWindow {
         rebuildFiltered();
     }
 
-    function activateAt(idx: int, keepOpen: bool, plainText: bool): void {
+    function activateAt(idx: int, keepOpen: bool, plainText: bool, autoPaste: bool): void {
         if (idx < 0 || idx >= root.filteredEntries.length)
             return;
         const entry = root.filteredEntries[idx];
@@ -298,13 +312,21 @@ PanelWindow {
             root.actionError = I18n.tr("Clipboard restore is unavailable");
             return;
         }
+        const shouldPaste = (autoPaste === true) && !keepOpen && ClipboardService.canPaste;
+        if (shouldPaste)
+            root._pendingPasteShortcut = ClipboardService.resolvePasteShortcut();
+        else
+            root._pendingPasteShortcut = "";
         feedbackTimer.stop();
-        root.actionState = "copying";
+        root.actionState = shouldPaste ? "pasting" : "copying";
         root.actionEntryId = id;
         root.actionKeepOpen = keepOpen;
+        root.actionPaste = shouldPaste;
         root.actionError = "";
         if (!ClipboardService.restore(id, plainText === true)) {
             root.actionState = "error";
+            root.actionPaste = false;
+            root._pendingPasteShortcut = "";
             root.actionError = I18n.tr("Copy failed");
         }
     }
@@ -380,7 +402,7 @@ PanelWindow {
             const targetIdx = event.key - Qt.Key_1;
             if (targetIdx < root.filteredEntries.length) {
                 root.setCurrentIndex(targetIdx);
-                root.activateAt(targetIdx, shift, false);
+                root.activateAt(targetIdx, shift, false, !shift);
             }
             event.accepted = true;
             return;
@@ -409,10 +431,12 @@ PanelWindow {
                 root.requestClose();
             event.accepted = true;
         } else if (event.key === Qt.Key_Backtab || (shift && event.key === Qt.Key_Tab)) {
-            root.cycleCategory(-1);
+            if (!root.notesMode)
+                root.cycleCategory(-1);
             event.accepted = true;
         } else if (event.key === Qt.Key_Tab) {
-            root.cycleCategory(1);
+            if (!root.notesMode)
+                root.cycleCategory(1);
             event.accepted = true;
         } else if (event.key === Qt.Key_Down || (ctrl && (event.key === Qt.Key_J || event.key === Qt.Key_N))) {
             root.moveVertical(1);
@@ -431,10 +455,13 @@ PanelWindow {
                 root.quickPreviewOpen = !root.quickPreviewOpen;
             event.accepted = true;
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.activateAt(root.currentIndex, shift, false);
+            root.activateAt(root.currentIndex, shift, false, !shift);
+            event.accepted = true;
+        } else if (ctrl && shift && event.key === Qt.Key_V) {
+            root.activateAt(root.currentIndex, false, true, true);
             event.accepted = true;
         } else if (ctrl && shift && event.key === Qt.Key_C) {
-            root.activateAt(root.currentIndex, false, true);
+            root.activateAt(root.currentIndex, false, true, false);
             event.accepted = true;
         } else if (ctrl && event.key === Qt.Key_Z) {
             ClipboardService.undoDelete();
@@ -478,8 +505,14 @@ PanelWindow {
             root.rebuildFiltered();
         }
         function onRestored(id) {
-            if (root.actionState !== "copying" || String(id) !== root.actionEntryId)
+            if ((root.actionState !== "copying" && root.actionState !== "pasting") || String(id) !== root.actionEntryId)
                 return;
+            if (root.actionPaste) {
+                root.actionState = "pasted";
+                root._pendingPasteAfterCloseId = String(id);
+                root.requestClose();
+                return;
+            }
             root.actionState = "copied";
             feedbackTimer.interval = root.actionKeepOpen ? 800 : 180;
             feedbackTimer.restart();
@@ -531,11 +564,17 @@ PanelWindow {
                 root.windowPhase = "open";
                 root.focusInput();
             } else {
+                const pendingPasteId = root._pendingPasteAfterCloseId;
+                const pendingPasteShortcut = root._pendingPasteShortcut;
+                root._pendingPasteAfterCloseId = "";
+                root._pendingPasteShortcut = "";
                 root.revealProgress = 0;
                 root.windowPhase = "hidden";
                 root.visible = false;
                 root.resetActionState();
                 root.closedAndHidden();
+                if (pendingPasteId !== "")
+                    ClipboardService.triggerPasteKeystroke(pendingPasteId, pendingPasteShortcut);
             }
         }
     }
@@ -773,11 +812,11 @@ PanelWindow {
                     }
                 }
 
-                // Connected category filter chips (StyledButtonGroup)
+                // Connected category filter chips (StyledButtonGroup; hidden in staggered notes mode)
                 Flickable {
                     Layout.fillWidth: true
                     implicitHeight: categoryGroup.implicitHeight
-                    visible: root.available && root.availableCategories.length > 1
+                    visible: !root.notesMode && root.available && root.availableCategories.length > 1
                     contentWidth: categoryGroup.implicitWidth
                     contentHeight: categoryGroup.implicitHeight
                     clip: true
@@ -814,11 +853,13 @@ PanelWindow {
                         currentIndex: root.currentIndex
                         hoverEnabled: !root.keyboardNavActive
                         altHeld: root.altHeld
-                        actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied"
+                        actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied" || root.actionState === "pasting" || root.actionState === "pasted"
                         actionEntryId: root.actionEntryId
                         actionState: root.actionState
+                        canPaste: ClipboardService.canPaste
                         onCurrentIndexChangedRequested: idx => root.setCurrentIndex(idx)
-                        onCopyRequested: idx => root.activateAt(idx, false, false)
+                        onPasteRequested: idx => root.activateAt(idx, false, false, true)
+                        onCopyRequested: idx => root.activateAt(idx, false, false, false)
                         onPinRequested: idx => root.pinAt(idx)
                         onDeleteRequested: idx => root.deleteAt(idx)
                         onPreviewRequested: idx => {
@@ -892,9 +933,10 @@ PanelWindow {
                                     altHeld: root.altHeld
                                     compactMode: !root.detailsMode
                                     hoverEnabled: !root.keyboardNavActive
-                                    actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied"
+                                    actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied" || root.actionState === "pasting" || root.actionState === "pasted"
                                     actionForThis: root.actionEntryId !== "" && root.actionEntryId === String(modelData?.id || "")
                                     actionState: root.actionState
+                                    canPaste: ClipboardService.canPaste
                                     onHoveredIndex: idx => {
                                         root.keyboardNavActive = false;
                                         root.setCurrentIndex(idx);
@@ -902,16 +944,20 @@ PanelWindow {
                                     onClicked: keepOpen => {
                                         root.setCurrentIndex(index);
                                         if (!root.detailsMode)
-                                            root.activateAt(index, keepOpen, false);
+                                            root.activateAt(index, keepOpen, false, !keepOpen);
                                     }
                                     onDoubleClicked: keepOpen => {
                                         root.setCurrentIndex(index);
-                                        root.activateAt(index, keepOpen, false);
+                                        root.activateAt(index, keepOpen, false, !keepOpen);
                                     }
                                     onPinClicked: root.pinAt(index)
+                                    onPasteClicked: {
+                                        root.setCurrentIndex(index);
+                                        root.activateAt(index, false, false, true);
+                                    }
                                     onCopyClicked: {
                                         root.setCurrentIndex(index);
-                                        root.activateAt(index, false, false);
+                                        root.activateAt(index, false, false, false);
                                     }
                                     onDeleteClicked: root.deleteAt(index)
                                     onContextMenuRequested: (sx, sy) => root.openContextMenu(index, sx, sy)
@@ -941,9 +987,11 @@ PanelWindow {
                             sourceComponent: ClipboardPreviewPane {
                                 entryId: root.selectedEntryId
                                 canRestore: ClipboardService.canRestore
-                                actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied"
+                                canPaste: ClipboardService.canPaste
+                                actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied" || root.actionState === "pasting" || root.actionState === "pasted"
                                 actionError: root.actionError || (ClipboardService.lastActionError ? ClipboardService.lastActionError.message : "")
-                                onRestoreRequested: plainText => root.activateAt(root.currentIndex, false, plainText)
+                                onPasteRequested: plainText => root.activateAt(root.currentIndex, false, plainText, true)
+                                onRestoreRequested: plainText => root.activateAt(root.currentIndex, false, plainText, false)
                                 onPinRequested: root.pinAt(root.currentIndex)
                                 onRoutedKey: event => root.handleOverlayKey(event)
                             }
@@ -1012,9 +1060,11 @@ PanelWindow {
                                 entryId: root.selectedEntryId
                                 modalSheet: true
                                 canRestore: ClipboardService.canRestore
-                                actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied"
+                                canPaste: ClipboardService.canPaste
+                                actionRunning: ClipboardService.actionRunning || root.actionState === "copying" || root.actionState === "copied" || root.actionState === "pasting" || root.actionState === "pasted"
                                 actionError: root.actionError || (ClipboardService.lastActionError ? ClipboardService.lastActionError.message : "")
-                                onRestoreRequested: plainText => root.activateAt(root.currentIndex, false, plainText)
+                                onPasteRequested: plainText => root.activateAt(root.currentIndex, false, plainText, true)
+                                onRestoreRequested: plainText => root.activateAt(root.currentIndex, false, plainText, false)
                                 onPinRequested: root.pinAt(root.currentIndex)
                                 onCloseRequested: root.quickPreviewOpen = false
                                 onRoutedKey: event => root.handleOverlayKey(event)
@@ -1038,17 +1088,32 @@ PanelWindow {
                 readonly property bool isPinned: menuEntry ? (!!menuEntry.isPin || !!menuEntry.pinned) : false
 
                 StyledMenuItem {
+                    visible: ClipboardService.canPaste
+                    iconName: "content_paste"
+                    text: I18n.tr("Paste")
+                    shortcutText: "Enter"
+                    onTriggered: root.activateAt(root._menuEntryIndex, false, false, true)
+                }
+
+                StyledMenuItem {
+                    visible: ClipboardService.canPaste && !entryContextMenu.isImageOrBinary
+                    iconName: "notes"
+                    text: I18n.tr("Paste plain text")
+                    shortcutText: "Ctrl+Shift+V"
+                    onTriggered: root.activateAt(root._menuEntryIndex, false, true, true)
+                }
+
+                StyledMenuItem {
                     iconName: "content_copy"
                     text: I18n.tr("Copy")
-                    shortcutText: "Enter"
-                    onTriggered: root.activateAt(root._menuEntryIndex, false, false)
+                    onTriggered: root.activateAt(root._menuEntryIndex, false, false, false)
                 }
 
                 StyledMenuItem {
                     iconName: "library_add_check"
                     text: I18n.tr("Copy & keep open")
                     shortcutText: "Shift+Enter"
-                    onTriggered: root.activateAt(root._menuEntryIndex, true, false)
+                    onTriggered: root.activateAt(root._menuEntryIndex, true, false, false)
                 }
 
                 StyledMenuItem {
@@ -1075,7 +1140,7 @@ PanelWindow {
                     iconName: "notes"
                     text: I18n.tr("Plain text")
                     shortcutText: "Ctrl+Shift+C"
-                    onTriggered: root.activateAt(root._menuEntryIndex, false, true)
+                    onTriggered: root.activateAt(root._menuEntryIndex, false, true, false)
                 }
 
                 StyledMenuItem {

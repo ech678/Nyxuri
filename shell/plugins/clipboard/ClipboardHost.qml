@@ -70,6 +70,8 @@ Scope {
                 external_watcher: ClipboardService.externalWatcherDetected,
                 dependencies: ClipboardService.dependencies,
                 available: ClipboardService.available,
+                can_paste: ClipboardService.canPaste,
+                paste_backend: ClipboardService.pasteBackend,
                 entries_count: (ClipboardService.entries || []).length,
                 error: ClipboardService.error
             });

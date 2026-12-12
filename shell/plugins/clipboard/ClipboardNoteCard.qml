@@ -22,10 +22,12 @@ Item {
     property bool actionRunning: false
     property bool actionForThis: false
     property string actionState: "idle"
+    property bool canPaste: true
 
     signal clicked
     signal doubleClicked
     signal hoveredIndex(int idx)
+    signal pasteClicked
     signal copyClicked
     signal pinClicked
     signal deleteClicked
@@ -450,15 +452,15 @@ Item {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.actionForThis && (root.actionState === "copied" || root.actionState === "error")
+                    visible: root.actionForThis && (root.actionState === "copied" || root.actionState === "pasted" || root.actionState === "error")
                     leftPadding: NexusStyle.padding.extraSmall
                     rightPadding: NexusStyle.padding.extraSmall
-                    text: root.actionState === "copied" ? I18n.tr("Copied") : I18n.tr("Failed")
+                    text: root.actionState === "pasted" ? I18n.tr("Pasted") : (root.actionState === "copied" ? I18n.tr("Copied") : I18n.tr("Failed"))
                     textFormat: Text.PlainText
                     font.family: Fonts.ui
                     font.pixelSize: NexusStyle.font.labelSmall
                     font.weight: NexusStyle.font.labelMediumWeight
-                    color: root.actionState === "copied" ? Appearance.colors.colPrimary : Appearance.colors.colError
+                    color: root.actionState === "error" ? Appearance.colors.colError : Appearance.colors.colPrimary
                 }
 
                 IconButton {
@@ -472,11 +474,21 @@ Item {
                 }
 
                 IconButton {
+                    visible: (!root.actionForThis || root.actionState === "idle") && root.canPaste
+                    controlSize: 28
+                    iconSize: NexusStyle.icon.small
+                    iconName: "content_paste"
+                    tooltipText: I18n.tr("Paste (Enter)")
+                    enabled: !root.actionRunning
+                    onClicked: root.pasteClicked()
+                }
+
+                IconButton {
                     visible: !root.actionForThis || root.actionState === "idle"
                     controlSize: 28
                     iconSize: NexusStyle.icon.small
                     iconName: "content_copy"
-                    tooltipText: I18n.tr("Copy (Enter)")
+                    tooltipText: I18n.tr("Copy")
                     enabled: !root.actionRunning
                     onClicked: root.copyClicked()
                 }

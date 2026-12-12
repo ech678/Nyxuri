@@ -23,11 +23,13 @@ Item {
     property string actionState: "idle"
     property bool compactMode: true
     property bool hoverEnabled: true
+    property bool canPaste: true
 
     signal clicked(bool keepOpen)
     signal doubleClicked(bool keepOpen)
     signal hoveredIndex(int idx)
     signal pinClicked
+    signal pasteClicked
     signal copyClicked
     signal deleteClicked
     signal contextMenuRequested(real sceneX, real sceneY)
@@ -331,13 +333,13 @@ Item {
 
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: root.actionForThis && (root.actionState === "copied" || root.actionState === "error")
-                text: root.actionState === "copied" ? I18n.tr("Copied") : I18n.tr("Failed")
+                visible: root.actionForThis && (root.actionState === "copied" || root.actionState === "pasted" || root.actionState === "error")
+                text: root.actionState === "pasted" ? I18n.tr("Pasted") : (root.actionState === "copied" ? I18n.tr("Copied") : I18n.tr("Failed"))
                 textFormat: Text.PlainText
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.labelMedium
                 font.weight: NexusStyle.font.labelMediumWeight
-                color: root.actionState === "copied" ? Appearance.colors.colPrimary : Appearance.colors.colError
+                color: root.actionState === "error" ? Appearance.colors.colError : Appearance.colors.colPrimary
             }
 
             IconButton {
@@ -352,11 +354,22 @@ Item {
             }
 
             IconButton {
+                visible: (!root.actionForThis || root.actionState === "idle") && root.canPaste
+                controlSize: 30
+                iconSize: NexusStyle.icon.small
+                iconName: "content_paste"
+                tooltipText: I18n.tr("Paste (Enter)")
+                enabled: !root.actionRunning
+                iconColor: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
+                onClicked: root.pasteClicked()
+            }
+
+            IconButton {
                 visible: !root.actionForThis || root.actionState === "idle"
                 controlSize: 30
                 iconSize: NexusStyle.icon.small
                 iconName: "content_copy"
-                tooltipText: I18n.tr("Copy (Enter)")
+                tooltipText: I18n.tr("Copy")
                 enabled: !root.actionRunning
                 iconColor: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
                 onClicked: root.copyClicked()

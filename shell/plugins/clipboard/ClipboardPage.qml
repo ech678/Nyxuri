@@ -15,6 +15,8 @@ NexusPageBase {
 
     function closeChildWindows() {
         clipboardStylePicker.closeMenu();
+        clipboardPastePicker.closeMenu();
+        clipboardOrderPicker.closeMenu();
     }
 
     Component.onCompleted: ClipboardService.loadHistoryConfig()
@@ -31,6 +33,36 @@ NexusPageBase {
         {
             "label": I18n.tr("Compact list"),
             "value": "default"
+        }
+    ]
+
+    readonly property var clipboardPasteOptions: [
+        {
+            "label": I18n.tr("Auto (App-aware)"),
+            "value": "auto"
+        },
+        {
+            "label": "Ctrl + V",
+            "value": "ctrl_v"
+        },
+        {
+            "label": "Ctrl + Shift + V",
+            "value": "ctrl_shift_v"
+        },
+        {
+            "label": "Shift + Insert",
+            "value": "shift_insert"
+        }
+    ]
+
+    readonly property var clipboardOrderOptions: [
+        {
+            "label": I18n.tr("Keep original order"),
+            "value": "keep"
+        },
+        {
+            "label": I18n.tr("Move to top"),
+            "value": "promote"
         }
     ]
 
@@ -55,6 +87,28 @@ NexusPageBase {
             currentValue: UiPreferences.spotlightClipboardStyle
             inputRegionService: PopupInputRegionService
             onSelected: value => UiPreferences.setSpotlightClipboardStyle(value)
+        }
+
+        PreferenceSelect {
+            id: clipboardPastePicker
+
+            icon: "content_paste"
+            label: I18n.tr("Paste shortcut")
+            model: root.clipboardPasteOptions
+            currentValue: UiPreferences.clipboardAutoPasteMode
+            inputRegionService: PopupInputRegionService
+            onSelected: value => UiPreferences.setClipboardAutoPasteMode(value)
+        }
+
+        PreferenceSelect {
+            id: clipboardOrderPicker
+
+            icon: "swap_vert"
+            label: I18n.tr("Order after use")
+            model: root.clipboardOrderOptions
+            currentValue: UiPreferences.clipboardOrderOnUse
+            inputRegionService: PopupInputRegionService
+            onSelected: value => UiPreferences.setClipboardOrderOnUse(value)
         }
 
         PreferenceStepper {
@@ -82,7 +136,8 @@ NexusPageBase {
                 const no = "✗";
                 return "cliphist " + (deps.cliphist ? ok : no)
                     + " · wl-copy " + (deps.wlCopy ? ok : no)
-                    + " · wl-paste " + (deps.wlPaste ? ok : no);
+                    + " · wl-paste " + (deps.wlPaste ? ok : no)
+                    + " · " + I18n.tr("paste") + " " + (ClipboardService.canPaste ? ok : no);
             }
             value: ClipboardService.watcherRunning ? I18n.tr("Active") : I18n.tr("Inactive")
         }
@@ -103,8 +158,13 @@ NexusPageBase {
             expanded: false
 
             PreferenceInfo {
-                label: I18n.tr("Copy")
+                label: I18n.tr("Paste")
                 value: "Enter"
+            }
+
+            PreferenceInfo {
+                label: I18n.tr("Paste plain text")
+                value: "Ctrl + Shift + V"
             }
 
             PreferenceInfo {
@@ -118,7 +178,7 @@ NexusPageBase {
             }
 
             PreferenceInfo {
-                label: I18n.tr("Quick copy")
+                label: I18n.tr("Quick paste")
                 value: "Alt + 1–9"
             }
 
@@ -134,7 +194,7 @@ NexusPageBase {
 
             PreferenceInfo {
                 label: I18n.tr("Switch category")
-                value: "Tab"
+                value: I18n.tr("Tab (List & Details)")
             }
 
             PreferenceInfo {

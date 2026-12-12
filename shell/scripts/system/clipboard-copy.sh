@@ -7,6 +7,7 @@ entry_id=""
 input_file=""
 mime_type=""
 plain_mode=0
+skip_history=0
 
 while (($# > 0)); do
     case "$1" in
@@ -24,6 +25,10 @@ while (($# > 0)); do
             ;;
         --plain)
             plain_mode=1
+            shift
+            ;;
+        --skip-history)
+            skip_history=1
             shift
             ;;
         *)
@@ -93,6 +98,17 @@ fi
 type_args=()
 if [[ -n "$mime_type" ]]; then
     type_args=(--type "$mime_type")
+fi
+
+if [[ "$skip_history" -eq 1 ]]; then
+    raw_hash="$(sha256sum "$data_file" | awk '{print $1}')"
+    norm_hash="$(sed -z 's/[\r\n]*$//' "$data_file" | sha256sum | awk '{print $1}')"
+    ttl="${NYXURI_CLIPBOARD_SKIP_TTL:-3}"
+    [[ "$ttl" =~ ^-?[0-9]+$ ]] || ttl=3
+    expiry=$(( $(date +%s) + ttl ))
+    stamp_tmp="$(mktemp "$state_dir/skip-store.XXXXXX")"
+    printf '%s %s %s\n' "$raw_hash" "$norm_hash" "$expiry" > "$stamp_tmp"
+    mv -f "$stamp_tmp" "$state_dir/skip-store.stamp"
 fi
 
 has_usable_systemd_user_manager() {

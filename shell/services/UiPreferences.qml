@@ -20,6 +20,8 @@ Singleton {
     property string spotlightAppOrder: "name"
     property string spotlightAppStyle: "list"
     property string spotlightClipboardStyle: "notes"
+    property string clipboardAutoPasteMode: "auto"
+    property string clipboardOrderOnUse: "keep"
     property bool dndEnabled: SessionState.dndEnabled
     property bool darkMode: PersonalizationConfig.themeMode === "dark"
 
@@ -143,6 +145,22 @@ Singleton {
         if (root.spotlightClipboardStyle === normalized)
             return;
         root.spotlightClipboardStyle = normalized;
+        root.save();
+    }
+
+    function setClipboardAutoPasteMode(value) {
+        const normalized = root.allowedValue(value, ["auto", "ctrl_v", "ctrl_shift_v", "shift_insert"], "auto");
+        if (root.clipboardAutoPasteMode === normalized)
+            return;
+        root.clipboardAutoPasteMode = normalized;
+        root.save();
+    }
+
+    function setClipboardOrderOnUse(value) {
+        const normalized = root.allowedValue(value, ["keep", "promote"], "keep");
+        if (root.clipboardOrderOnUse === normalized)
+            return;
+        root.clipboardOrderOnUse = normalized;
         root.save();
     }
 
@@ -494,6 +512,8 @@ Singleton {
             spotlightAppStyle: root.spotlightAppStyle,
             spotlightAppOrder: root.spotlightAppOrder,
             spotlightClipboardStyle: root.spotlightClipboardStyle,
+            clipboardAutoPasteMode: root.clipboardAutoPasteMode,
+            clipboardOrderOnUse: root.clipboardOrderOnUse,
             systemMonitorGpuId: root.systemMonitorGpuId,
             systemMonitorDiskDevice: root.systemMonitorDiskDevice,
             systemMonitorNetworkInterface: root.systemMonitorNetworkInterface,
@@ -547,6 +567,8 @@ Singleton {
         root.weatherTemperatureUnit = root.normalizedTemperatureUnit(parsed.weatherTemperatureUnit);
         root.systemTemperatureUnit = root.normalizedTemperatureUnit(parsed.systemTemperatureUnit);
         root.spotlightClipboardStyle = root.allowedValue(parsed.spotlightClipboardStyle, ["notes", "details", "default"], "notes");
+        root.clipboardAutoPasteMode = root.allowedValue(parsed.clipboardAutoPasteMode, ["auto", "ctrl_v", "ctrl_shift_v", "shift_insert"], "auto");
+        root.clipboardOrderOnUse = root.allowedValue(parsed.clipboardOrderOnUse, ["keep", "promote"], "keep");
         root.launcherStyle = root.allowedValue(parsed.launcherStyle, ["spotlight", "edge"], "spotlight");
         root.spotlightSearchEngine = SpotlightSearch.normalizedEngine(parsed.spotlightSearchEngine);
         root.spotlightAppOrder = AppOrder.normalizedOrder(parsed.spotlightAppOrder);
