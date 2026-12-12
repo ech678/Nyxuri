@@ -276,6 +276,15 @@ class TestFormOperations(unittest.TestCase):
         self.assertEqual(set(slots["effects"]["variants"]), {"default", "xray-blur"})
         self.assertIn("glow", slots)
         self.assertEqual(set(slots["glow"]["variants"]), {"default", "glow", "glow-material-you"})
+        self.assertIn("layout", slots)
+        self.assertEqual(set(slots["layout"]["variants"]), {"compact", "expressive"})
+        self.assertEqual(forms.get_active_slot("niri", "layout"), "expressive")
+
+    def test_niri_layout_root_matches_expressive_default(self):
+        niri_src = self.env.plugins_src / "niri"
+        root_layout = (niri_src / "layout.kdl").read_text(encoding="utf-8")
+        expressive_layout = (niri_src / "__forms__" / "layout" / "expressive.kdl").read_text(encoding="utf-8")
+        self.assertEqual(root_layout, expressive_layout)
 
     def test_apply_niri_glow_sparse_overlay_end_to_end(self):
         ok = forms.use_form("niri", "glow", "glow")

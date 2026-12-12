@@ -656,6 +656,9 @@ class TestRealRepoManifests(unittest.TestCase):
         self.assertEqual(m.forms["effects"]["target"], "effects_normal.kdl")
         self.assertIn("glow", m.forms)
         self.assertEqual(m.forms["glow"]["target"], "glow.kdl")
+        self.assertIn("layout", m.forms)
+        self.assertEqual(m.forms["layout"]["target"], "layout.kdl")
+        self.assertEqual(m.forms["layout"]["default"], "expressive")
 
 
 class TestManifestForms(unittest.TestCase):

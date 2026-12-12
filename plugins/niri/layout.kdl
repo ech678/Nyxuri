@@ -1,6 +1,6 @@
 window-rule {
     // 圆角
-    geometry-corner-radius 12
+    geometry-corner-radius 16
     // 去掉超出圆角的窗口内容
     clip-to-geometry true
     // 禁止边框画到背景里
@@ -11,7 +11,7 @@ layout {
     // 从 glassy-niri 引入的平铺区深色背景，取消注释可体验：
     // background-color "00000020"
     background-color "transparent"
-    gaps 12
+    gaps 16
     center-focused-column "never"
     always-center-single-column
     preset-column-widths {
