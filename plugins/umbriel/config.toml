@@ -25,4 +25,5 @@ files = [
 files = [
     "colors.toml",
     "user/__custom__.toml",
+    "__custom__.toml",
 ]

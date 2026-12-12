@@ -7,6 +7,12 @@ enabled = false
 [input]
 middle_click_paste = false
 
+[input.keyboard]
+numlock_toggle = true
+
+[input.mouse]
+accel_profile = "adaptive"
+
 [input.touchpad]
 enabled = true
 disable_while_typing = true
@@ -14,12 +20,12 @@ tap = true
 natural_scroll = true
 
 [input.focus]
-follows_mouse = "always"
+follows_mouse = "off"
 
 [input.cursor]
 theme = "Adwaita"
 size = 24
 hardware_cursor = true
-follows_focus = true
-hide_when_typing = true
+follows_focus = false
+hide_when_typing = false
 hide_timeout_ms = 0
