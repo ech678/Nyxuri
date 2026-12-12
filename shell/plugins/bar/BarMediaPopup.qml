@@ -18,7 +18,7 @@ Rectangle {
     border.color: Appearance.colors.colOutlineVariant
     border.width: 1
 
-    property var player: MediaService.active
+    property var player: MprisController.barActivePlayer
     property bool isPlaying: player && player.isPlaying
 
     RowLayout {

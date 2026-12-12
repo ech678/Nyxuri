@@ -155,6 +155,12 @@ Item {
                     onSelected: value => PersonalizationConfig.setIslandVisualizerStyle(String(value))
                 }
 
+                // Shared bar/island MPRIS player filter ([bar.media]).
+                Loader {
+                    Layout.fillWidth: true
+                    source: Qt.resolvedUrl("../options/BarMediaFilterSection.qml")
+                }
+
                 // Keyboard indicators (iNiR panel/popup split)
                 PreferenceHeader {
                     visible: KeyboardIndicators.ready

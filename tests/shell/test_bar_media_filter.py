@@ -1,0 +1,194 @@
+"""Contract and offscreen Qt6 runtime tests for Bar & Island MPRIS player filtering."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SHELL = REPO_ROOT / "shell"
+QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
+
+
+def _read(relative: str) -> str:
+    return (SHELL / relative).read_text(encoding="utf-8")
+
+
+class TestBarMediaFilterContracts(unittest.TestCase):
+    """Verify [bar.media] config wiring, service split, and bar/island isolation."""
+
+    def test_schema_and_personalization_config_wire_bar_media(self):
+        schema = _read("services/config/SchemaDefs.js")
+        self.assertIn("media: {", schema)
+        self.assertIn("blockBrowsers: false", schema)
+        self.assertIn("blockedPlayers: []", schema)
+
+        pc = _read("services/PersonalizationConfig.qml")
+        for token in (
+            "property bool barMediaBlockBrowsers: false",
+            "property var barMediaBlockedPlayers: []",
+            "function normalizedBlockedMediaPlayers(",
+            "function setBarMediaBlockBrowsers(",
+            "function setBarMediaBlockedPlayers(",
+            "const media = configSection(bar.media);",
+            '"blockBrowsers": root.barMediaBlockBrowsers',
+            '"blockedPlayers": root.barMediaBlockedPlayers.slice()',
+        ):
+            self.assertIn(token, pc)
+
+    def test_media_service_keeps_active_unfiltered_and_filters_bar_active(self):
+        ms = _read("services/MediaService.qml")
+        self.assertIn('import "../commons/MediaPlayerFilter.js" as MediaPlayerFilter', ms)
+        self.assertIn("readonly property MprisPlayer active:", ms)
+        self.assertIn("readonly property var barList:", ms)
+        self.assertIn("readonly property MprisPlayer barActive:", ms)
+        self.assertIn("function isBarBlocked(player)", ms)
+
+        mc = _read("services/MprisController.qml")
+        self.assertIn("readonly property var barActivePlayer: MediaService.barActive ?? null", mc)
+        self.assertIn("readonly property var barPlayers: MediaService.barList", mc)
+
+    def test_bar_and_island_consumers_use_filtered_player_while_sidebar_and_lock_stay_unfiltered(self):
+        media = _read("plugins/bar/Media.qml")
+        self.assertIn("readonly property MprisPlayer activePlayer: MprisController.barActivePlayer", media)
+        self.assertNotIn("MprisController.filteredPlayers", media)
+        self.assertIn("player: root.activePlayer", media)
+
+        popup = _read("plugins/bar/BarMediaPopup.qml")
+        self.assertIn("property var player: MprisController.barActivePlayer", popup)
+
+        island = _read("plugins/bar/DynamicIsland.qml")
+        self.assertIn("readonly property var activePlayer: MediaService.barActive ?? null", island)
+        self.assertIn("root.activePlayer !== null && LyricsService.ready", island)
+
+        visualizer = _read("plugins/bar/Visualizer.qml")
+        self.assertIn("readonly property MprisPlayer activePlayer: MprisController.barActivePlayer", visualizer)
+
+        island_vis = _read("services/IslandVisualizerService.qml")
+        self.assertIn("readonly property var activePlayer: MediaService.barActive", island_vis)
+
+        lyrics = _read("services/LyricsService.qml")
+        self.assertIn("return MediaService.barActive;", lyrics)
+        self.assertIn("function onBarActiveChanged()", lyrics)
+
+        sidebar_card = _read("plugins/sidebars/quicksettings/MediaPlayerCard.qml")
+        self.assertIn("MediaService.active ?? null", sidebar_card)
+
+        lock_card = _read("plugins/lock/cards/MediaCard.qml")
+        self.assertIn("property var player: MediaService.active", lock_card)
+
+    def test_filter_ui_wired_to_media_and_island_options(self):
+        section = _read("plugins/bar/options/BarMediaFilterSection.qml")
+        self.assertIn("PersonalizationConfig.barMediaBlockBrowsers", section)
+        self.assertIn("PersonalizationConfig.barMediaBlockedPlayers", section)
+        self.assertIn("MediaPlayerFilter.isBrowserPlayer", section)
+        self.assertIn("MediaService.list", section)
+
+        self.assertIn("BarMediaFilterSection {", _read("plugins/bar/options/MediaOptions.qml"))
+        self.assertIn("BarMediaFilterSection {", _read("plugins/bar/options/IslandOptions.qml"))
+        self.assertIn("BarMediaFilterSection.qml", _read("plugins/bar/island/IslandPage.qml"))
+
+
+class TestMediaPlayerFilterRuntime(unittest.TestCase):
+    """Offscreen QML runtime verification of MediaPlayerFilter.js."""
+
+    def test_offscreen_filter_behavior(self):
+        if not QML_RUNNER.exists():
+            self.skipTest("qml runtime not available")
+
+        filter_js = SHELL / "commons" / "MediaPlayerFilter.js"
+        probe = f"""import QtQuick
+import "file://{filter_js}" as Filter
+
+Item {{
+    Component.onCompleted: {{
+        const chrome = {{
+            identity: "Google Chrome",
+            desktopEntry: "google-chrome",
+            dbusName: "org.mpris.MediaPlayer2.chromium.instance123",
+            isPlaying: true
+        }};
+        const firefox = {{
+            identity: "Mozilla Firefox",
+            desktopEntry: "firefox",
+            dbusName: "org.mpris.MediaPlayer2.firefox.instance_1_2",
+            isPlaying: false
+        }};
+        const zen = {{
+            identity: "Zen Browser",
+            desktopEntry: "app.zen_browser.zen",
+            dbusName: "org.mpris.MediaPlayer2.zen.instance99",
+            isPlaying: true
+        }};
+        const citizen = {{
+            identity: "Citizen Radio",
+            desktopEntry: "citizen-radio",
+            dbusName: "org.mpris.MediaPlayer2.citizen",
+            isPlaying: true
+        }};
+        const spotify = {{
+            identity: "Spotify",
+            desktopEntry: "spotify",
+            dbusName: "org.mpris.MediaPlayer2.spotify",
+            isPlaying: false
+        }};
+
+        console.log("BROWSER_CHROME=" + Filter.isBrowserPlayer(chrome));
+        console.log("BROWSER_FIREFOX=" + Filter.isBrowserPlayer(firefox));
+        console.log("BROWSER_ZEN=" + Filter.isBrowserPlayer(zen));
+        console.log("BROWSER_CITIZEN=" + Filter.isBrowserPlayer(citizen));
+        console.log("BROWSER_SPOTIFY=" + Filter.isBrowserPlayer(spotify));
+
+        const active1 = Filter.selectActivePlayer([chrome, spotify], null, true, []);
+        console.log("FALLBACK_TO_SPOTIFY=" + (active1 ? active1.identity : "null"));
+
+        const active2 = Filter.selectActivePlayer([chrome, firefox], chrome, true, []);
+        console.log("ALL_BROWSERS_BLOCKED=" + (active2 === null));
+
+        const active3 = Filter.selectActivePlayer([chrome, spotify], null, false, ["SPOT"]);
+        console.log("CUSTOM_SUBSTRING_BLOCK=" + (active3 ? active3.identity : "null"));
+
+        const active4 = Filter.selectActivePlayer([chrome, spotify], null, true, ["spotify"]);
+        console.log("BOTH_BLOCKED=" + (active4 === null));
+
+        console.log("RULE_KEY_CHROME=" + Filter.playerRuleKey(chrome));
+        Qt.quit();
+    }}
+}}
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "probe.qml"
+            script.write_text(probe, encoding="utf-8")
+            result = subprocess.run(
+                [str(QML_RUNNER), str(script)],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                env={
+                    **os.environ,
+                    "QT_QPA_PLATFORM": "offscreen",
+                    "LC_ALL": "C.UTF-8",
+                },
+            )
+
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        if output.strip() == "":
+            self.skipTest("qml runtime produced no output (Qt 6.12 qml tool incompatibility in this environment)")
+        self.assertIn("BROWSER_CHROME=true", output)
+        self.assertIn("BROWSER_FIREFOX=true", output)
+        self.assertIn("BROWSER_ZEN=true", output)
+        self.assertIn("BROWSER_CITIZEN=false", output)
+        self.assertIn("BROWSER_SPOTIFY=false", output)
+        self.assertIn("FALLBACK_TO_SPOTIFY=Spotify", output)
+        self.assertIn("ALL_BROWSERS_BLOCKED=true", output)
+        self.assertIn("CUSTOM_SUBSTRING_BLOCK=Google Chrome", output)
+        self.assertIn("BOTH_BLOCKED=true", output)
+        self.assertIn("RULE_KEY_CHROME=google-chrome", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -491,6 +491,11 @@ Singleton {
     // moved to lane-entry overrides (D4b, BarWidgetDefaults.tray).
     property var barTrayPinnedItems: []
     property bool barTrayInvertPinnedItems: true
+    // Bar-domain shared media player filter ([bar.media]): applies to both
+    // the bar media widget and the Dynamic Island media face, while keeping
+    // Sidebar / Lock screen media surfaces unfiltered.
+    property bool barMediaBlockBrowsers: false
+    property var barMediaBlockedPlayers: []
     // Quickpanel data rows (B9.7): the utility buttons' hover popouts show
     // numeric values / device names. Global to the popouts (one data shape
     // across all buttons), so they stay flat [bar] keys — the UI entry
@@ -3568,6 +3573,40 @@ Singleton {
         root.save();
     }
 
+    function normalizedBlockedMediaPlayers(raw) {
+        if (!Array.isArray(raw))
+            return [];
+
+        const seen = {};
+        const out = [];
+        raw.forEach(item => {
+            const candidate = String(item || "").trim();
+            const key = candidate.toLowerCase();
+            if (candidate.length === 0 || seen[key])
+                return;
+
+            seen[key] = true;
+            out.push(candidate);
+        });
+        return out;
+    }
+
+    function setBarMediaBlockBrowsers(value) {
+        const next = value === true;
+        if (root.barMediaBlockBrowsers === next)
+            return;
+        root.barMediaBlockBrowsers = next;
+        root.save();
+    }
+
+    function setBarMediaBlockedPlayers(value) {
+        const next = root.normalizedBlockedMediaPlayers(value);
+        if (root.arraysEqual(root.barMediaBlockedPlayers, next))
+            return;
+        root.barMediaBlockedPlayers = next;
+        root.save();
+    }
+
     // Orchestrated write for the three-lane bar layout. The UI calls this instead
     // of assigning the properties directly, so the schema change goes through the
     // settings backend and only persists when an array actually changed.
@@ -3945,6 +3984,10 @@ Singleton {
             "tray": {
                 "pinnedItems": root.barTrayPinnedItems.slice(),
                 "invertPinnedItems": root.barTrayInvertPinnedItems
+            },
+            "media": {
+                "blockBrowsers": root.barMediaBlockBrowsers,
+                "blockedPlayers": root.barMediaBlockedPlayers.slice()
             }
         };
         if (sparseConfigs)
@@ -3963,6 +4006,10 @@ Singleton {
             "tray": {
                 "pinnedItems": [],
                 "invertPinnedItems": true
+            },
+            "media": {
+                "blockBrowsers": false,
+                "blockedPlayers": []
             },
             "quickToggles": [
                 {
@@ -4092,6 +4139,7 @@ Singleton {
         const keyboardPanel = configSection(keyboard.panel);
         const bar = configSection(source.bar);
         const tray = configSection(bar.tray);
+        const media = configSection(bar.media);
         const sidebar = configSection(source.sidebar);
         const desktopCards = configSection(source.desktopCards);
         const transition = configSection(wallpaper.transition);
@@ -4213,6 +4261,8 @@ Singleton {
         // Absent keys must keep the shipped default (pin new items by
         // default); `=== true` would read a fresh config as "do not pin".
         root.barTrayInvertPinnedItems = typeof tray.invertPinnedItems === "boolean" ? tray.invertPinnedItems : true;
+        root.barMediaBlockBrowsers = typeof media.blockBrowsers === "boolean" ? media.blockBrowsers : false;
+        root.barMediaBlockedPlayers = root.normalizedBlockedMediaPlayers(media.blockedPlayers);
         // D4a truth: lanes live in [[bar.configs]] entries. A lane missing
         // from storage reads as the default lane; an explicitly empty lane
         // stays empty.

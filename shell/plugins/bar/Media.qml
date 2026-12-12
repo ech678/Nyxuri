@@ -41,18 +41,7 @@ Item {
     readonly property bool showControls: BarWidgetDefaults.option("media", root.widgetEntry, "showControls") !== false
     readonly property string scrollAction: String(BarWidgetDefaults.option("media", root.widgetEntry, "scrollAction") || "none")
 
-    readonly property MprisPlayer activePlayer: {
-        const rawPlayers = (Config.options?.media?.filterDuplicatePlayers ?? true) ? MprisController.filteredPlayers : MprisController.players;
-        const players = Array.isArray(rawPlayers) ? rawPlayers : Array.from(rawPlayers ?? []);
-        if (MprisController.activePlayer && players.indexOf(MprisController.activePlayer) !== -1)
-            return MprisController.activePlayer;
-        for (let i = 0; i < players.length; i += 1) {
-            const p = players[i];
-            if (p && p.playbackState === MprisPlaybackState.Playing)
-                return p;
-        }
-        return players.length > 0 ? players[0] : MprisController.activePlayer;
-    }
+    readonly property MprisPlayer activePlayer: MprisController.barActivePlayer
 
     readonly property string popupMode: Config.options?.media?.popupMode ?? "dock"
     property bool barMediaPopupVisible: false
@@ -66,6 +55,11 @@ Item {
     readonly property bool shouldShow: root.idleMode !== "hide" || root.alwaysVisible || root.hasTrack
     readonly property bool barWidgetVisible: root.shouldShow
     readonly property bool hasContent: root.shouldShow
+
+    onShouldShowChanged: {
+        if (!root.shouldShow)
+            root.barMediaPopupVisible = false;
+    }
 
     // Probe telemetry contract preserved cleanly.
     readonly property bool probeMediaSurface: true
@@ -187,6 +181,7 @@ Item {
             }
             BarMediaPopup {
                 id: popupCard
+                player: root.activePlayer
                 anchors.centerIn: parent
                 opacity: (!popupCardHost._closing && presented) ? 1 : 0
                 scale: (!popupCardHost._closing && presented) ? 1 : 0.96

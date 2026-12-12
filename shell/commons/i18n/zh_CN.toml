@@ -2434,6 +2434,18 @@
 "Single line" = "单行显示"
 "Stacked (two lines)" = "双行堆叠"
 "Wrap workspace scroll" = "循环切换工作区"
+"Player filter" = "播放器屏蔽"
+"Reset filter" = "重置屏蔽规则"
+"Block browsers" = "屏蔽浏览器"
+"Hide Chromium, Firefox, Edge, Brave, Zen, and other browser players from the bar and island" = "在顶栏与灵动岛隐藏 Chromium、Firefox、Edge、Brave、Zen 等浏览器媒体"
+"Add blocked player" = "添加屏蔽规则"
+"Match player name, desktop ID, or MPRIS bus name (case-insensitive)" = "匹配播放器名称、Desktop ID 或 MPRIS 总线名（不区分大小写）"
+"e.g. firefox, mpv, vlc" = "例如 firefox、mpv、vlc"
+"Click to remove" = "点击移除"
+"Running players" = "当前播放源"
+"Blocked by browser filter" = "已由浏览器屏蔽开关过滤"
+"Hidden from bar and island" = "已从顶栏与灵动岛隐藏"
+"Playing" = "正在播放"
 
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"

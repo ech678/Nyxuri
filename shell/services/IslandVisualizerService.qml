@@ -21,7 +21,7 @@ Singleton {
 
     readonly property bool live: root.subscribers > 0 && root.activePlayer !== null && root.activePlayer.isPlaying
 
-    readonly property var activePlayer: MediaService.active
+    readonly property var activePlayer: MediaService.barActive
 
     property int subscribers: 0
 

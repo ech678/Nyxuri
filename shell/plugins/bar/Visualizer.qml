@@ -19,7 +19,7 @@ Item {
     property bool isMaterial: BarStyle.isTinted(root.barAxes)
     readonly property bool hideWhenIdle: BarWidgetDefaults.option("visualizer", root.widgetEntry, "hideWhenIdle")
     property bool spectrumMirrored: BarWidgetDefaults.option("visualizer", root.widgetEntry, "spectrumMirrored")
-    readonly property MprisPlayer activePlayer: MprisController.activePlayer
+    readonly property MprisPlayer activePlayer: MprisController.barActivePlayer
     readonly property bool isPlaying: activePlayer?.isPlaying ?? false
     // The host bar owns one cava process and hands its spectrum to every
     // visualizer it loaded (the showcase layout uses two, mirrored). Falling

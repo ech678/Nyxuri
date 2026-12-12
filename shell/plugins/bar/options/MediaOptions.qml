@@ -135,4 +135,8 @@ ColumnLayout {
             onSelected: value => root.page.set("scrollAction", String(value))
         }
     }
+
+    BarMediaFilterSection {
+        Layout.fillWidth: true
+    }
 }

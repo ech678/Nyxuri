@@ -484,6 +484,10 @@ var SCHEMA = {
                     pinnedItems: [],
                     invertPinnedItems: true
                 },
+                media: {
+                    blockBrowsers: false,
+                    blockedPlayers: []
+                },
                 quickToggles: [
                     { type: "network", size: 2 },
                     { type: "bluetooth", size: 2 },

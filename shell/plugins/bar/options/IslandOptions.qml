@@ -80,6 +80,11 @@ ColumnLayout {
         }
     }
 
+    BarMediaFilterSection {
+        Layout.fillWidth: true
+        visible: root.page.value("showMediaFace") !== false
+    }
+
     PreferenceHeader {
         text: I18n.tr("Related")
     }

@@ -10,6 +10,8 @@ Singleton {
 
     readonly property var activePlayer: MediaService.active ?? null
     readonly property var players: MediaService.list
+    readonly property var barActivePlayer: MediaService.barActive ?? null
+    readonly property var barPlayers: MediaService.barList
 
     function artUrlOf(player) {
         return player?.trackArtUrl ?? "";

@@ -37,7 +37,7 @@ Singleton {
     readonly property string displayText: root.activeText.length > 0 ? root.activeText : root.nextText
 
     function player() {
-        return MediaService.active;
+        return MediaService.barActive;
     }
 
     function title() {
@@ -59,7 +59,8 @@ Singleton {
         const current = root.player();
         if (!current)
             return 0;
-        return Math.max(0, Number(MediaService.currentPosition) || 0) * 1000 + Number(PersonalizationConfig.lyricOffsetMs || 0);
+        const posSeconds = (current === MediaService.active) ? Number(MediaService.currentPosition) : Number(current.position);
+        return Math.max(0, posSeconds || 0) * 1000 + Number(PersonalizationConfig.lyricOffsetMs || 0);
     }
 
     function reset() {
@@ -263,13 +264,13 @@ Singleton {
         target: MediaService
         ignoreUnknownSignals: true
 
-        function onActiveChanged() {
+        function onBarActiveChanged() {
             root.sync();
         }
     }
 
     Connections {
-        target: MediaService.active
+        target: MediaService.barActive
         ignoreUnknownSignals: true
 
         function onTrackTitleChanged() {
