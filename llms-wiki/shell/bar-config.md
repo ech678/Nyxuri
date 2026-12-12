@@ -63,11 +63,17 @@ id 视图，Config 桥对 vendor 供应这个——禁用部件不算「在场�
 
 ## 最小化写入（D4a，范围 `[bar]` 段）
 
-`toJson()` 的 `[bar]` 段是 diff-against-defaults 的稀疏对象：
+`toJson()` 的 `[bar]` 段是 diff-against-defaults 的稀疏对象；`[[bar.configs]]`
+数组按**两级基线**写入（分层引擎对数组整值替换，条目内省略即丢真值）：
 
 - 全默认 `[bar]` **整段消失**（不是空表头）；
-- 改一个轴只落一个键；fresh-boot 空段由 probe 钉死（`d4aPersistence`）；
-- 条目无偏离坍缩回字符串；override 键等于类型默认时自我删除；
+- 声明层单独重推导即可复现真值时（同 id、轴、lane、name、enabled 全等），
+  `configs` 整键省略——fresh boot 零写入，promote 后 overrides 趋于空；
+- 任一条目偏离声明层时，**每个条目按工厂基线全量发射**（轴键、方向感知 lane
+  区、name、enabled）：等于工厂的键重载即回到同值，发射对任意
+  「声明 ⊕ GUI」状态无损；
+- 条目内键/区等于工厂默认则省略（发射端稀疏）；条目无偏离坍缩回字符串；
+  override 键等于类型默认时自我删除；
 - 段级写入仍是整段重建（与其他段一致）：段内手改未知键会丢——与 D4a 前行为等价。
 
 其他段（wallpaper/theme…）暂保持全量写；全文件最小化另立清账。
@@ -491,6 +497,16 @@ e3 轴穿线）；设置面（WidgetsTab 列表式/barSelector/reset 感知）�
     保存清不掉 `rawConfig` 里上一轮的旧段，debounce 落盘写回瞬态（翻边
     top→rail→top 实测复现）。修法：`toJson` 保留空段对象，`ConfigService.saveNow`
     落盘前统一剔除空段——文件契约不变（全默认 `[bar]` 仍整段消失）。
+  - **数组替换 × 声明基线发射的丢失修复（2026-12-12）**：`deepMerge` 对数组整值
+    替换（config-architecture §2 契约），发射端却对**声明基线**做条目内稀疏差
+    分——省略的 lane 区/轴键在覆盖合并后直接跌回工厂默认，promote 后第一次 GUI
+    写入就蚀刻掉声明层专属定制（实机案例：island hideDate、capsule 成员与
+    padding、powerButton 样式、media idleMode 蒸发，且随重载逐轮漂移）。修法：
+    省略条件升为**数组级**（`normalizeBarConfigs` 重推导声明层、与真值全等才省
+    `configs` 键），发射端基线改回**工厂差分**（对数组替换无损）；声明基线的
+    `declaredAxes/declaredLanes/declaredName/keepPristine/declaredBarConfig`
+    机器全部退役。上一条（2026-11-29）的发射端声明基线就此作废，其「promote
+    后同值不重发射」意图由数组级重推导承接。
   - **桥视图退役**：`Config.options.bar.bottom`/`.vertical` 零消费者退役
     （`SystemIconSlot` tooltip 改读注入 `barAxes`，对齐 UtilButton 先例）；
     probe 舞台改读 `PersonalizationConfig.barPosition`。

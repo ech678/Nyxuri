@@ -2625,51 +2625,95 @@ Singleton {
         return out;
     }
 
-    // D4e minimal write, per entry: an entry indistinguishable from the
-    // EFFECTIVE LOWER LAYER (factory defaults ⊕ the bar's declaration in
-    // config.toml/conf.d) serializes to nothing — but only while it is the
-    // SOLE entry. With multiple bars every entry persists (its id alone is
-    // a deviation; dropping a pristine sibling would delete that bar on
-    // reload). Diffing against the lower layer — not factory defaults
-    // alone — keeps overrides.toml empty after a promote: the declared
-    // autoHideDelay must not re-persist just because any GUI save
-    // re-serializes the section.
-    function sparseBarConfigEntry(truth, fallback, keepPristine, declared) {
-        const declaredAxes = declared && declared.axes && typeof declared.axes === "object" && !Array.isArray(declared.axes) ? declared.axes : null;
-        const declaredLanes = declared && declared.lanes && typeof declared.lanes === "object" && !Array.isArray(declared.lanes) ? declared.lanes : null;
-        // Lane defaults are orientation-aware (D4g 批四), so the compare
-        // asks for THIS entry's defaults: comparing a rail entry against
-        // the horizontal fallback would persist a zero-touch rail bar's
-        // whole lane set and break the minimal write. A declared lane zone
-        // (config layer) replaces the factory seed for that zone.
-        const laneDefaults = root.defaultBarLayoutsFor(truth.axes.position);
-        const lanes = {};
-        ["left", "middle", "right"].forEach(zone => {
-            const mine = truth.lanes[zone].map(root.serializeBarEntry);
-            const seed = declaredLanes && Array.isArray(declaredLanes[zone]) ? declaredLanes[zone] : laneDefaults[zone];
-            const dflt = root.normalizeLaneEntries(seed, zone, [], declaredLanes ? truth.id : "sparse-default").map(root.serializeBarEntry);
-            if (JSON.stringify(mine) !== JSON.stringify(dflt))
-                lanes[zone] = mine;
-        });
-        // Bar-level axes ride the same sparse rule: only deviations from
-        // the declared-⊕-factory baseline persist (sorted for stable diffs);
-        // screenList compares by content.
+    // D4e minimal write, array-level. The override layer REPLACES the
+    // declarative [[bar.configs]] array wholesale (LayerEngine deepMerge:
+    // arrays replace), so any key or lane zone omitted from an emitted
+    // entry falls back to the factory default on reload — the former
+    // per-entry diff against the declarative baseline silently erased
+    // declarative-only lanes and axes after the first GUI write. Two
+    // baselines with distinct jobs:
+    //   · omission — the whole configs key drops only when the declarative
+    //     layer alone re-derives the exact truth (a fresh config writes
+    //     nothing; a promote leaves overrides.toml empty);
+    //   · emission — every entry serializes factory-diffed (axes keys,
+    //     orientation-aware lane zones, name, enabled): factory-equal
+    //     values re-load as the same factory value, so emission is
+    //     lossless for any declarative ⊕ GUI state.
+    function sparseBarConfigs() {
+        const configs = Array.isArray(root.barConfigs) ? root.barConfigs : [];
+        if (configs.length === 0)
+            return null;
+        const rederived = root.normalizeBarConfigs(ConfigService.declarativeSection("bar.configs", []));
+        if (root.barConfigsEqual(rederived, configs))
+            return null;
+        const fallback = root.defaultBarConfigs()[0];
+        return configs.map(truth => root.sparseBarConfigEntry(truth, fallback));
+    }
+
+    function barConfigsEqual(left, right) {
+        const a = Array.isArray(left) ? left : [];
+        const b = Array.isArray(right) ? right : [];
+        if (a.length !== b.length)
+            return false;
+        for (let index = 0; index < a.length; ++index) {
+            if (!root.barEntriesEqual(a[index], b[index]))
+                return false;
+        }
+        return true;
+    }
+
+    function barEntriesEqual(left, right) {
+        if (!left || !right || left.id !== right.id || left.name !== right.name || (left.enabled === false) !== (right.enabled === false))
+            return false;
+        const keys = Object.keys(BarDefaults.DEFAULTS);
+        for (let index = 0; index < keys.length; ++index) {
+            const key = keys[index];
+            const lv = left.axes[key];
+            const rv = right.axes[key];
+            const same = Array.isArray(lv) ? JSON.stringify(lv) === JSON.stringify(rv) : lv === rv;
+            if (!same)
+                return false;
+        }
+        const zones = ["left", "middle", "right"];
+        for (let zoneIndex = 0; zoneIndex < zones.length; ++zoneIndex) {
+            const zone = zones[zoneIndex];
+            const mine = (left.lanes[zone] || []).map(root.serializeBarEntry);
+            const theirs = (right.lanes[zone] || []).map(root.serializeBarEntry);
+            if (JSON.stringify(mine) !== JSON.stringify(theirs))
+                return false;
+        }
+        return true;
+    }
+
+    // Factory-diffed entry emission (lossless under array replace; see
+    // sparseBarConfigs). uids never persist; entries with no state beyond
+    // their id collapse through serializeBarEntry.
+    function sparseBarConfigEntry(truth, fallback) {
+        // Axes: only deviations from the factory table persist (sorted for
+        // stable diffs); screenList compares by content.
         const axes = {};
         Object.keys(BarDefaults.DEFAULTS).sort().forEach(key => {
             const mine = truth.axes[key];
-            const dflt = declaredAxes && declaredAxes[key] !== undefined ? declaredAxes[key] : fallback.axes[key];
+            const dflt = fallback.axes[key];
             const same = Array.isArray(mine) ? JSON.stringify(mine) === JSON.stringify(dflt) : mine === dflt;
             if (!same)
                 axes[key] = mine;
         });
-        const declaredName = declared && declared.name !== undefined ? declared.name : fallback.name;
-        const pristine = truth.id === "default" && truth.name === declaredName && truth.enabled !== false && Object.keys(axes).length === 0 && Object.keys(lanes).length === 0;
-        if (pristine && !keepPristine)
-            return null;
+        // Lane defaults are orientation-aware (D4g 批四): the compare asks
+        // for THIS entry's defaults — a factory-equal rail zone must not
+        // persist the whole lane set.
+        const laneDefaults = root.defaultBarLayoutsFor(truth.axes.position);
+        const lanes = {};
+        ["left", "middle", "right"].forEach(zone => {
+            const mine = truth.lanes[zone].map(root.serializeBarEntry);
+            const dflt = root.normalizeLaneEntries(laneDefaults[zone], zone, [], truth.id).map(root.serializeBarEntry);
+            if (JSON.stringify(mine) !== JSON.stringify(dflt))
+                lanes[zone] = mine;
+        });
         const out = {
             id: truth.id
         };
-        if (truth.name !== declaredName)
+        if (truth.name !== fallback.name)
             out.name = truth.name;
         if (truth.enabled === false)
             out.enabled = false;
@@ -2677,33 +2721,6 @@ Singleton {
         if (Object.keys(lanes).length > 0)
             out.lanes = lanes;
         return out;
-    }
-
-    // The bar's declaration in the config layer (config.toml/conf.d), or
-    // null when the files do not mention this id.
-    function declaredBarConfig(declaredConfigs, id) {
-        if (!Array.isArray(declaredConfigs))
-            return null;
-        for (let index = 0; index < declaredConfigs.length; index += 1) {
-            const entry = declaredConfigs[index];
-            if (entry && entry.id === id)
-                return entry;
-        }
-        return null;
-    }
-
-    function sparseBarConfigs() {
-        const fallback = root.defaultBarConfigs()[0];
-        const configs = Array.isArray(root.barConfigs) ? root.barConfigs : [];
-        const keepPristine = configs.length > 1;
-        const declaredConfigs = ConfigService.declarativeSection("bar.configs", []);
-        const out = [];
-        configs.forEach(truth => {
-            const entry = root.sparseBarConfigEntry(truth, fallback, keepPristine, root.declaredBarConfig(declaredConfigs, truth.id));
-            if (entry)
-                out.push(entry);
-        });
-        return out.length > 0 ? out : null;
     }
 
     function barConfigById(id) {

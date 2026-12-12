@@ -7,7 +7,7 @@
 | 层级 | 路径 | 所有者 | 写入方 | 用途 |
 | --- | --- | --- | --- | --- |
 | **用户声明层** | `~/.config/nyxuri/config.toml` + 可选 `~/.config/nyxuri/conf.d/*.toml` | 用户 / 部署引擎 | **Shell 永不自动改写** | 手写配置、dotfiles 版本控制、片段拆分（按文件名排序叠加）。保留注释与排版 |
-| **GUI 差量覆写层** | `~/.local/state/nyxuri/overrides.toml` | Shell 控制面 | `ConfigService.saveNow()` | 仅保存与「内置默认 + 用户层」不同的键（全段最小差量）；改回下层值即自动删键 |
+| **GUI 差量覆写层** | `~/.local/state/nyxuri/overrides.toml` | Shell 控制面 | `ConfigService.saveNow()` | 仅保存与「内置默认 + 用户层」不同的键（全段最小差量）；改回下层值即自动删键。数组段例外（`[[bar.configs]]`）：分层引擎对数组整值替换，条目内省略即丢声明键——故 `configs` 仅在声明层重推导与真值全等时整键省略，否则全条目按工厂基线发射（见 [bar-config](bar-config.md) 最小化写入节） |
 | **运行时状态层** | `~/.local/state/nyxuri/session.toml` | Shell 会话态 | `SessionState.saveNow()` | 高频/易变运行时态：`dnd.enabled`、`idle.inhibited`、`dashboard.drawerGridLayout`、`dashboard.systemCards`、`wallpaper.recentColors`、`debug.controlPlaneResourceSampling` |
 
 - **引擎账本不变**：`~/.local/state/nyxuri/state.json`（`StateProjection` 只读投影）继续由 Python `nyxuri` 引擎唯一持有，不与上述配置混账。
