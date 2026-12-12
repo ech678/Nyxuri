@@ -95,8 +95,8 @@ Item {
         }
     }
 
-    readonly property alias blurBackgroundItem: primarySurface.surfaceItem
-    readonly property var blurBackgroundItems: [primarySurface.surfaceItem, notificationSurface.surfaceItem, drawerSurface.surfaceItem]
+    readonly property alias blurBackgroundItem: primarySurface.blurItem
+    readonly property var blurBackgroundItems: [primarySurface.blurItem, notificationSurface.blurItem, drawerSurface.blurItem]
 
     property bool panelPresented: false
     property bool contentRetained: false

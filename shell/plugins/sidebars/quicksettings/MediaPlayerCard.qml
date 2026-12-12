@@ -14,6 +14,7 @@ Item {
     property bool activeTracking: false
     property bool expanded: true
     property bool animationsEnabled: Appearance.animationsEnabled
+    property real cardRadius: NexusStyle.rounding.extraLarge
 
     readonly property var player: MediaService.active ?? null
     readonly property bool hasPlayer: player !== null
@@ -26,7 +27,7 @@ Item {
     readonly property real trackPosition: MediaService.currentPosition > 0 ? MediaService.currentPosition : (player ? Math.max(0, Number(player.position) || 0) : 0)
     readonly property string artUrl: player && player.trackArtUrl ? String(player.trackArtUrl) : ""
     readonly property string trackTitle: player && player.trackTitle ? String(player.trackTitle) : I18n.tr("No media")
-    readonly property string trackArtist: player && player.trackArtist ? String(player.trackArtist) : I18n.tr("Not playing")
+    readonly property string trackArtist: player && player.trackArtist ? String(player.trackArtist) : (player && player.identity ? String(player.identity) : (root.isPlaying ? "" : I18n.tr("Not playing")))
     readonly property string outputDeviceLabel: VolumeService.sinkName.length > 0 ? VolumeService.sinkName : I18n.tr("Audio output")
     property bool trackingPosition: false
 
@@ -128,17 +129,20 @@ Item {
         id: artworkMask
 
         anchors.fill: artworkLayer
-        radius: Math.max(0, NexusStyle.rounding.largeIncreased - 1)
+        radius: root.cardRadius
+        antialiasing: true
         visible: false
         layer.enabled: true
+        layer.smooth: true
+        layer.samples: 4
     }
 
     Item {
         id: artworkLayer
 
         anchors.fill: parent
-        anchors.margins: 1
         layer.enabled: coverImage.opacity > 0
+        layer.smooth: true
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: artworkMask
@@ -190,8 +194,8 @@ Item {
                 layer.effect: MultiEffect {
                     autoPaddingEnabled: false
                     blurEnabled: true
-                    blur: 0.5
-                    blurMax: 32
+                    blur: 0.35
+                    blurMax: 24
                     saturation: -0.05
                 }
 
@@ -218,17 +222,17 @@ Item {
 
                 GradientStop {
                     position: 0.0
-                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.52)
+                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.42)
                 }
 
                 GradientStop {
                     position: 0.55
-                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.70)
+                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.64)
                 }
 
                 GradientStop {
                     position: 1.0
-                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.86)
+                    color: ColorUtils.applyAlpha(root.scrimBaseColor, 0.84)
                 }
             }
         }
@@ -237,7 +241,7 @@ Item {
     // Top-left music note glyph
     MaterialSymbol {
         x: 16
-        y: 16
+        y: 16 + Math.round((outputButton.height - implicitHeight) * 0.5)
         iconSize: NexusStyle.icon.medium
         text: "music_note"
         color: root.cardOnSurface
@@ -251,12 +255,12 @@ Item {
         y: 16
         height: 32
         width: Math.min(implicitWidth, Math.max(0, parent.width * 0.5))
-        implicitWidth: outputRow.implicitWidth + 16
-        leftPadding: 8
-        rightPadding: 8
+        implicitWidth: outputRow.implicitWidth + 24
+        leftPadding: 12
+        rightPadding: 12
         topPadding: 0
         bottomPadding: 0
-        buttonRadius: NexusStyle.rounding.large
+        buttonRadius: height * 0.5
         buttonRadiusPressed: NexusStyle.rounding.small
         containerColor: root.cardSecondaryContainer
         rippleColor: root.cardOnSecondaryContainer
@@ -278,7 +282,7 @@ Item {
         contentItem: RowLayout {
             id: outputRow
 
-            spacing: 4
+            spacing: 6
 
             MaterialSymbol {
                 iconSize: 16
@@ -334,9 +338,9 @@ Item {
         id: metadata
 
         x: 16
-        y: root.height - (root.expanded ? 64 : 16) - implicitHeight
+        y: Math.round(playButtonWrap.y + (playButtonWrap.height - implicitHeight) * 0.5)
         width: Math.max(0, parent.width - (root.expanded ? 96 : 176))
-        spacing: 0
+        spacing: 2
 
         Behavior on width {
             enabled: root.animationsEnabled && root.activeTracking
@@ -367,6 +371,8 @@ Item {
 
     // Morphing play/pause button (circle when paused -> squircle when playing)
     Item {
+        id: playButtonWrap
+
         x: parent.width - width - 16
         y: parent.height - (root.expanded ? 112 : 64)
         width: 48
@@ -415,7 +421,7 @@ Item {
                     anchors.centerIn: parent
                     iconSize: NexusStyle.icon.medium
                     text: root.isPlaying ? "pause" : "play_arrow"
-                    fill: root.isPlaying ? 1 : 0
+                    fill: 1
                     color: root.isPlaying ? root.cardOnPrimary : root.cardOnSecondaryContainer
                 }
             }
@@ -462,6 +468,7 @@ Item {
             controlSize: 48
             iconName: "skip_previous"
             iconSize: NexusStyle.icon.medium
+            iconFill: 1
             iconColor: root.cardOnSurface
             enabled: root.canGoPrevious
             accessibleName: I18n.tr("Previous track")
@@ -492,6 +499,7 @@ Item {
             to: Math.max(1, root.trackLength)
             playbackPosition: root.trackPosition
             playing: root.isPlaying
+            indeterminate: root.isPlaying && root.trackLength <= 0
             animationsEnabled: root.animationsEnabled
             seekAvailable: root.expanded && root.canSeek && root.trackLength > 0
             listening: root.activeTracking && root.expanded
@@ -531,6 +539,7 @@ Item {
             controlSize: 48
             iconName: "skip_next"
             iconSize: NexusStyle.icon.medium
+            iconFill: 1
             iconColor: root.cardOnSurface
             enabled: root.canGoNext
             accessibleName: I18n.tr("Next track")

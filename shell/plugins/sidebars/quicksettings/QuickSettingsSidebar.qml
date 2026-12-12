@@ -100,8 +100,8 @@ Item {
         }
     }
 
-    readonly property alias blurBackgroundItem: primarySurface.surfaceItem
-    readonly property var blurBackgroundItems: [primarySurface.surfaceItem, secondarySurface.surfaceItem, mediaSurface.surfaceItem]
+    readonly property alias blurBackgroundItem: primarySurface.blurItem
+    readonly property var blurBackgroundItems: [primarySurface.blurItem, secondarySurface.blurItem, mediaSurface.blurItem]
 
     property bool panelPresented: false
     property bool contentRetained: false
@@ -222,6 +222,9 @@ Item {
         slideFromBelow: root.bottomInset > 0
         revealProgress: root.revealProgress
         uiScale: root.uiScale
+        borderWidth: mediaCard.hasReadyArt ? 0 : 1
+        blurEnabled: !mediaCard.hasReadyArt
+        surfaceColor: mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
         x: root.cardX
         y: root.mediaTopY
         width: root.sidebarWidth
@@ -231,8 +234,9 @@ Item {
             id: mediaCard
 
             anchors.fill: parent
-            activeTracking: root.contentOperational && !root.hasSubView
+            activeTracking: root.contentOperational
             expanded: !PersonalizationConfig.sidebarMediaCardCompact
+            cardRadius: mediaSurface.cardRadius / root.uiScale
         }
     }
 

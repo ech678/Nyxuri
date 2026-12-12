@@ -15,10 +15,13 @@ Item {
     property real revealProgress: 1
     property real uiScale: 1
     property real cardRadius: NexusStyle.rounding.extraLarge
+    property real borderWidth: 1
+    property bool blurEnabled: true
     property color surfaceColor: Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
 
     default property alias content: contentSlot.data
     readonly property alias surfaceItem: surface
+    readonly property alias blurItem: blurGeometryAnchor
 
     readonly property real animOpacity: Math.max(0, Math.min(1, root.revealProgress))
     readonly property real animScale: 0.975 + 0.025 * animOpacity
@@ -33,6 +36,15 @@ Item {
 
     visible: root.active && root.height > 0
 
+    Item {
+        id: blurGeometryAnchor
+
+        readonly property real radius: root.cardRadius
+
+        anchors.fill: parent
+        opacity: (root.blurEnabled && root.revealProgress >= 0.99) ? 1 : 0
+    }
+
     StyledRectangularShadow {
         target: surface
         opacity: surface.opacity
@@ -43,8 +55,9 @@ Item {
 
         anchors.fill: parent
         radius: root.cardRadius
+        antialiasing: true
         color: root.surfaceColor
-        border.width: 1
+        border.width: root.borderWidth
         border.color: Appearance.colors.colLayer0Border
         clip: true
         opacity: root.animOpacity

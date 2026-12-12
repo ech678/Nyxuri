@@ -7,6 +7,7 @@ FocusScope {
     id: root
 
     property bool playing: false
+    property bool indeterminate: false
     property bool animationsEnabled: Appearance.animationsEnabled
     property bool seekAvailable: true
     property bool listening: true
@@ -16,6 +17,7 @@ FocusScope {
     property color accentColor: Appearance.colors.colPrimary
 
     readonly property bool seeking: pointerArea.pressed && !pointerArea.canceled
+    property bool keyboardFocus: false
     property real _dragPosition: 0
     readonly property real previewPosition: seeking ? _dragPosition : _clampedValue(playbackPosition)
     readonly property real span: Math.max(0.0001, to - from)
@@ -49,6 +51,10 @@ FocusScope {
             return;
         pointerArea.canceled = true;
         _dragPosition = _clampedValue(playbackPosition);
+    }
+
+    onActiveFocusChanged: {
+        keyboardFocus = activeFocus && !pointerArea.pressed && !pointerArea.containsMouse;
     }
 
     Keys.onLeftPressed: event => {
@@ -85,7 +91,7 @@ FocusScope {
 
         onPressed: mouse => {
             canceled = false;
-            root.forceActiveFocus();
+            root.keyboardFocus = false;
             root._dragPosition = root._positionFromX(mouse.x);
         }
 
@@ -115,32 +121,48 @@ FocusScope {
 
         anchors.fill: parent
         progress: root.normalizedProgress
+        indeterminate: root.indeterminate
         animate: root.playing && !root.seeking && root.listening
         animationsEnabled: root.animationsEnabled
-        transitionEnabled: !root.seekAvailable
         color: root.accentColor
+        trackColor: Appearance.applyAlpha(root.accentColor, 0.30)
+        handleGap: root.seekAvailable && !root.indeterminate ? (handle.width * 0.5 + 3) : 0
+        stopSize: root.indeterminate ? 0 : 4
     }
 
     Rectangle {
         id: handle
 
+        readonly property real pad: Math.max(wave.strokeWidth, wave.trackStrokeWidth) * 0.5
+        readonly property real centerX: pad + root.normalizedProgress * Math.max(0, root.width - 2 * pad)
+
         width: 4
-        height: 16
+        height: (pointerArea.pressed || pointerArea.containsMouse) ? 18 : 16
         radius: width * 0.5
+        antialiasing: true
         color: root.accentColor
-        visible: root.seekAvailable
-        x: Math.max(0, Math.min(parent.width - width, root.normalizedProgress * (parent.width - width)))
+        visible: root.seekAvailable && !root.indeterminate
+        x: Math.max(0, Math.min(parent.width - width, centerX - width * 0.5))
         y: (parent.height - height) * 0.5
+
+        Behavior on height {
+            enabled: root.animationsEnabled
+            NumberAnimation {
+                duration: 150
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
     Rectangle {
         anchors.fill: parent
         anchors.margins: 4
         radius: Appearance.rounding.small
+        antialiasing: true
         color: "transparent"
         border.width: 2
         border.color: root.accentColor
-        visible: root.activeFocus && !root.seeking
+        visible: root.activeFocus && root.keyboardFocus && !root.seeking
         opacity: 0.7
     }
 }
