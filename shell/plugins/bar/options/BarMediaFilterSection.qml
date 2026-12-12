@@ -14,7 +14,7 @@ ColumnLayout {
 
     property bool embeddedInCollapsible: false
 
-    spacing: NexusStyle.padding.large
+    spacing: NexusStyle.padding.extraSmall / 2
 
     readonly property bool hasActiveFilter: PersonalizationConfig.barMediaBlockBrowsers || PersonalizationConfig.barMediaBlockedPlayers.length > 0
 

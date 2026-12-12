@@ -119,7 +119,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: parent.width
-        spacing: NexusStyle.padding.small
+        spacing: NexusStyle.padding.extraSmall / 2
 
         PreferenceHeader {
             first: true

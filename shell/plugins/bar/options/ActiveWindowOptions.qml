@@ -11,7 +11,7 @@ ColumnLayout {
 
     property var page: null
 
-    spacing: NexusStyle.padding.large
+    spacing: NexusStyle.padding.extraSmall / 2
 
     PreferenceHeader {
         first: true

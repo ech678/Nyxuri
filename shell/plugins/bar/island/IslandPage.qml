@@ -102,7 +102,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 width: overviewPage.cappedWidth
-                spacing: NexusStyle.padding.large
+                spacing: NexusStyle.padding.extraSmall / 2
 
                 IslandCoreSection {
                     Layout.fillWidth: true

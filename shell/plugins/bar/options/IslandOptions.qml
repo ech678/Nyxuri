@@ -13,7 +13,7 @@ ColumnLayout {
 
     property var page: null
 
-    spacing: NexusStyle.padding.large
+    spacing: NexusStyle.padding.extraSmall / 2
 
     IslandCoreSection {
         Layout.fillWidth: true
