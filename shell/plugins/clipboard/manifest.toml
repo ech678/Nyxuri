@@ -1,0 +1,32 @@
+# Shell ui plugin (plugin-model.md §6): independent clipboard history overlay.
+schemaVersion = 1
+id = "shell.clipboard"
+kinds = ["overlay"]
+label = "Clipboard"
+order = 125
+
+[entryPoints]
+overlay = "ClipboardHost.qml"
+
+[[settings]]
+id = "clipboard"
+source = "ClipboardPage.qml"
+title = "Clipboard"
+description = "Clipboard history layout and limit"
+context = "ControlCenterWindow"
+icon = "content_paste"
+group = "keyboard"
+order = 112
+aliases = ["general.clipboard", "spotlight.section.clipboard"]
+
+[[actions]]
+id = "nyxuri:clipboard:toggle"
+target = "clipboard"
+method = "toggle"
+
+[actions.search]
+title = "Clipboard history"
+description = "Open clipboard history"
+context = "SpotlightActions"
+icon = "content_paste"
+aliases = ["paste", "clipboard"]

@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import "../../commons/SpotlightCommands.js" as Commands
+import "./edge"
 
 Scope {
     id: root
@@ -19,7 +20,7 @@ Scope {
             ActionGateway.launcherHost = null;
     }
 
-    readonly property var launcherItem: launcherLoader.item
+    readonly property var launcherItem: UiPreferences.launcherStyle === "edge" ? edgeLoader.item : spotlightLoader.item
     readonly property string windowPhase: launcherItem ? launcherItem.windowPhase : "hidden"
 
     function toggleWindow(): void {
@@ -73,12 +74,20 @@ Scope {
 
     function normalizedMode(mode: string): string {
         const requested = String(mode || "").toLowerCase();
-        return requested === "search" || requested === "apps" || requested === "wallpapers" || requested
-                === "clipboard" || requested === "files" || requested === "commands" ? requested : "";
+        return requested === "search" || requested === "apps" || requested === "wallpapers"
+                || requested === "files" || requested === "commands" ? requested : "";
     }
 
     function openMode(mode: string): string {
-        const localMode = root.normalizedMode(mode || "");
+        const requested = String(mode || "").toLowerCase();
+        if (requested === "clipboard") {
+            if (ActionGateway.clipboardHost) {
+                ActionGateway.clipboardHost.open();
+                return "CLIPBOARD";
+            }
+            return "UNAVAILABLE";
+        }
+        const localMode = root.normalizedMode(requested);
         if (localMode === "")
             return "INVALID_MODE";
         root.openSpotlight(localMode);
@@ -93,6 +102,7 @@ Scope {
         function lifecycle(): string {
             return JSON.stringify({
                 phase: root.windowPhase,
+                style: UiPreferences.launcherStyle,
                 window_loaded: root.launcherItem !== null,
                 results_loaded: root.launcherItem ? root.launcherItem.resultsLoaded : false,
                 visible: root.launcherItem ? root.launcherItem.visible : false
@@ -154,8 +164,8 @@ Scope {
     }
 
     LazyLoader {
-        id: launcherLoader
-        active: root.active
+        id: spotlightLoader
+        active: root.active && UiPreferences.launcherStyle !== "edge"
 
         LauncherWindow {
             id: window
@@ -169,6 +179,27 @@ Scope {
                     root.initialMode = "";
                 } else {
                     window.openSpotlight();
+                }
+            }
+        }
+    }
+
+    LazyLoader {
+        id: edgeLoader
+        active: root.active && UiPreferences.launcherStyle === "edge"
+
+        EdgeLauncherWindow {
+            id: edgeWindow
+
+            Component.onCompleted: {
+                if (root.initialCommand !== "") {
+                    edgeWindow.runCommand(root.initialCommand);
+                    root.initialCommand = "";
+                } else if (root.initialMode !== "") {
+                    edgeWindow.openSpotlight(root.initialMode);
+                    root.initialMode = "";
+                } else {
+                    edgeWindow.openSpotlight();
                 }
             }
         }

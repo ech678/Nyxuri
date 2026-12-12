@@ -12,6 +12,7 @@ Singleton {
     property var sidebarHost: null
     property var islandHost: null
     property var launcherHost: null
+    property var clipboardHost: null
     property var wallpaperHost: null
     property var sceneHost: null
     property var dockHost: null
@@ -138,6 +139,11 @@ Singleton {
             if (!root.launcherHost)
                 return false;
             root.launcherHost.toggleWindow();
+            return true;
+        case "clipboard":
+            if (!root.clipboardHost)
+                return false;
+            root.clipboardHost.toggle();
             return true;
         case "power-menu":
             return root.requestSessionOpen();

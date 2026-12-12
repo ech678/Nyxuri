@@ -54,7 +54,6 @@ ANCHOR_IDS = {
     "SpotlightPage.qml": (
         "spotlight.section.applications",
         "spotlight.section.web-search",
-        "spotlight.section.clipboard",
     ),
     "ShellPage.qml": (
         "shell.section.modules",
@@ -455,7 +454,7 @@ class TestSpotlightPageRebuild(unittest.TestCase):
 
     def test_atom_groups_present(self):
         source = _read("SpotlightPage.qml")
-        for atom in ("PreferenceHeader", "PreferenceSelect", "PreferenceStepper"):
+        for atom in ("PreferenceHeader", "PreferenceSelect", "PreferenceSlider", "PreferenceToggle"):
             self.assertIn(atom, source, f"SpotlightPage must use the atom: {atom}")
         self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 4,
                          "every select row must register the popup input region")
@@ -463,14 +462,11 @@ class TestSpotlightPageRebuild(unittest.TestCase):
     def test_business_owners_unchanged(self):
         source = _read("SpotlightPage.qml")
         for owner in (
+            "UiPreferences.setLauncherStyle",
             "UiPreferences.setSpotlightAppStyle",
             "UiPreferences.setSpotlightAppOrder",
             "UiPreferences.setSpotlightSearchEngine",
-            "UiPreferences.setSpotlightClipboardStyle",
             "UiPreferences.searchEngines",
-            "ClipboardService.loadHistoryConfig()",
-            "ClipboardService.setHistoryLimit",
-            "ClipboardService.historyConfigLoaded",
         ):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
 
@@ -478,6 +474,25 @@ class TestSpotlightPageRebuild(unittest.TestCase):
         source = _read("SpotlightPage.qml")
         for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow"):
             self.assertNotIn(token, source, f"legacy token re-entered SpotlightPage: {token}")
+
+
+class TestClipboardPageRebuild(unittest.TestCase):
+    """Independent clipboard settings page decoupled from SpotlightPage."""
+
+    def test_atom_groups_and_owners_present(self):
+        source = _read("ClipboardPage.qml")
+        self.assertIn("NexusPageBase {", source)
+        for atom in ("PreferenceHeader", "PreferenceSelect", "PreferenceStepper"):
+            self.assertIn(atom, source, f"ClipboardPage must use the atom: {atom}")
+        for owner in (
+            "UiPreferences.setSpotlightClipboardStyle",
+            "ClipboardService.loadHistoryConfig()",
+            "ClipboardService.setHistoryLimit",
+            "ClipboardService.historyConfigLoaded",
+        ):
+            self.assertIn(owner, source, f"business owner dropped: {owner}")
+        for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow"):
+            self.assertNotIn(token, source, f"legacy token re-entered ClipboardPage: {token}")
 
 
 class TestShellPageRebuild(unittest.TestCase):

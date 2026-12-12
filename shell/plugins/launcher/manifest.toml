@@ -33,14 +33,6 @@ icon = "search"
 aliases = ["general.spotlight.section.applications"]
 
 [[settings]]
-id = "spotlight.section.clipboard"
-route = "spotlight"
-title = "Clipboard"
-context = "SpotlightPage"
-icon = "search"
-aliases = ["general.spotlight.section.clipboard"]
-
-[[settings]]
 id = "spotlight.section.web-search"
 route = "spotlight"
 title = "Web search"
@@ -99,19 +91,6 @@ description = "Open the application launcher"
 context = "SpotlightActions"
 icon = "grid_view"
 aliases = ["launch", "apps"]
-
-[[actions]]
-id = "nyxuri:spotlight:openMode:clipboard"
-target = "spotlight"
-method = "openMode"
-args = ["clipboard"]
-
-[actions.search]
-title = "Clipboard history"
-description = "Open clipboard history"
-context = "SpotlightActions"
-icon = "content_paste"
-aliases = ["paste"]
 
 [[actions]]
 id = "nyxuri:spotlight:openMode:wallpapers"

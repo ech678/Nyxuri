@@ -14,6 +14,7 @@ Singleton {
     readonly property string configDir: Paths.configHome
     readonly property string filePath: ConfigService.filePath
     readonly property bool storeReady: ConfigService.storeReady
+    property string launcherStyle: "spotlight"
     property string spotlightSearchEngine: "google"
     readonly property var searchEngines: SpotlightSearch.engines
     property string spotlightAppOrder: "name"
@@ -101,6 +102,14 @@ Singleton {
     readonly property string systemLanguage: {
         const l = (Quickshell.env("LANG") || Quickshell.env("LC_ALL") || "en").toLowerCase();
         return l.startsWith("zh") ? "zh_CN" : "en_US";
+    }
+
+    function setLauncherStyle(value) {
+        const normalized = root.allowedValue(value, ["spotlight", "edge"], "spotlight");
+        if (root.launcherStyle === normalized)
+            return;
+        root.launcherStyle = normalized;
+        root.save();
     }
 
     function setSpotlightSearchEngine(value) {
@@ -480,6 +489,7 @@ Singleton {
             language: root.language,
             weatherTemperatureUnit: root.weatherTemperatureUnit,
             systemTemperatureUnit: root.systemTemperatureUnit,
+            launcherStyle: root.launcherStyle,
             spotlightSearchEngine: root.spotlightSearchEngine,
             spotlightAppStyle: root.spotlightAppStyle,
             spotlightAppOrder: root.spotlightAppOrder,
@@ -537,6 +547,7 @@ Singleton {
         root.weatherTemperatureUnit = root.normalizedTemperatureUnit(parsed.weatherTemperatureUnit);
         root.systemTemperatureUnit = root.normalizedTemperatureUnit(parsed.systemTemperatureUnit);
         root.spotlightClipboardStyle = root.allowedValue(parsed.spotlightClipboardStyle, ["default", "details"], "default");
+        root.launcherStyle = root.allowedValue(parsed.launcherStyle, ["spotlight", "edge"], "spotlight");
         root.spotlightSearchEngine = SpotlightSearch.normalizedEngine(parsed.spotlightSearchEngine);
         root.spotlightAppOrder = AppOrder.normalizedOrder(parsed.spotlightAppOrder);
         root.spotlightAppStyle = root.allowedValue(parsed.spotlightAppStyle, ["list", "grid"], "list");

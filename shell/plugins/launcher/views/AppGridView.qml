@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import qs.commons
 import qs.ui
 import qs.services
+import ".."
 
 GridView {
     id: root
@@ -25,12 +27,13 @@ GridView {
     boundsBehavior: Flickable.StopAtBounds
     keyNavigationEnabled: false
     interactive: !ActionGateway.externalDragActive
-    // A nonvisual highlight lets the view animate scrolling to the current
-    // item, including retargeting while an earlier movement is still running.
     highlight: Item {}
     highlightMoveDuration: root.style.resultScrollDuration
 
     ScrollBar.vertical: StyledScrollBar {}
+    WheelScrollController {
+        flickable: root
+    }
 
     delegate: Item {
         id: tile
@@ -46,21 +49,34 @@ GridView {
 
             anchors.fill: parent
             anchors.margins: root.style.appGridGap / 2
-            radius: Appearance.rounding.large
-            color: !root.searchActive ? "transparent" : (tile.selected ? root.style.selectedColor : (
-                                                                             tileMouse.containsMouse
-                                                                             ? root.style.hoverColor :
-                                                                               "transparent"))
-            border.color: (root.searchActive && tile.selected) ? root.style.selectedBorderColor : "transparent"
-            border.width: (root.searchActive && tile.selected) ? 1 : 0
+            radius: NexusStyle.rounding.large
+            color: (root.searchActive && tile.selected)
+                ? Appearance.colors.colSecondaryContainer
+                : Appearance.m3colors.m3surfaceContainerLow
             scale: tileMouse.pressed ? root.style.appGridPressedScale : 1
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Animations.durations.expressiveFastEffects
+                    easing.type: Appearance.animation.expressiveFastEffects.type
+                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                }
+            }
 
             Behavior on scale {
                 NumberAnimation {
-                    duration: root.style.panelDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.style.effectsCurve
+                    duration: Appearance.animation.expressiveFastSpatial.duration
+                    easing.type: Appearance.animation.expressiveFastSpatial.type
+                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
                 }
+            }
+
+            StateLayer {
+                anchors.fill: parent
+                layerRadius: NexusStyle.rounding.large
+                hovered: tileMouse.containsMouse
+                pressed: tileMouse.pressed
+                color: tile.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
             }
 
             ThemeIcon {
@@ -68,7 +84,7 @@ GridView {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: 12
+                anchors.topMargin: NexusStyle.padding.medium
                 width: root.style.appGridIconSize
                 height: width
                 visible: !tile.modelData.symbol
@@ -81,9 +97,9 @@ GridView {
 
                 Behavior on scale {
                     NumberAnimation {
-                        duration: root.style.panelDuration
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.style.effectsCurve
+                        duration: Appearance.animation.expressiveFastSpatial.duration
+                        easing.type: Appearance.animation.expressiveFastSpatial.type
+                        easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
                     }
                 }
             }
@@ -95,18 +111,17 @@ GridView {
                 height: width
                 visible: !!tile.modelData.symbol
                 scale: appIcon.scale
+
                 MaterialSymbol {
                     anchors.centerIn: parent
                     text: tile.modelData.symbol || ""
                     iconSize: root.style.appGridIconSize
-                    color: root.searchActive && tile.selected ? root.style.selectedContentColor :
-                                                                tile.modelData.appObject?.dragOnly
-                                                                ? Appearance.colors.colOnSurfaceVariant :
-                                                                  Appearance.colors.colPrimary
+                    color: root.searchActive && tile.selected
+                        ? Appearance.colors.colOnSecondaryContainer
+                        : (tile.modelData.appObject?.dragOnly ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colPrimary)
                     transform: Scale {
                         origin.x: appSymbol.width / 2
-                        xScale: tile.modelData.appObject?.id === ApplicationService.smallSpaceApplication.id
-                                ? 0.5 : 1
+                        xScale: tile.modelData.appObject?.id === ApplicationService.smallSpaceApplication.id ? 0.5 : 1
                     }
                 }
             }
@@ -115,18 +130,19 @@ GridView {
                 id: appName
 
                 anchors.top: appIcon.bottom
-                anchors.topMargin: 10
+                anchors.topMargin: NexusStyle.spacing.small
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.margins: 8
+                anchors.margins: NexusStyle.padding.small
                 height: root.style.appGridLabelHeight
                 text: tile.modelData.title
                 textFormat: Text.PlainText
                 font.family: Fonts.ui
-                font.pixelSize: root.style.appGridLabelFontSize
+                font.pixelSize: NexusStyle.font.bodyMedium
                 font.weight: Font.Medium
-                color: root.searchActive && tile.selected ? root.style.selectedContentColor :
-                                                            Appearance.colors.colOnSurface
+                color: root.searchActive && tile.selected
+                    ? Appearance.colors.colOnSecondaryContainer
+                    : Appearance.colors.colOnSurface
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignTop
                 maximumLineCount: 2
@@ -146,7 +162,6 @@ GridView {
             Accessible.name: tile.modelData.title
             Accessible.role: Accessible.ListItem
             Accessible.selected: tile.selected
-            Accessible.onPressAction: root.activationRequested(tile.index)
             onPositionChanged: {
                 if (containsMouse)
                     root.selectionRequested(tile.index);
@@ -162,14 +177,13 @@ GridView {
 
         SpotlightAppDrag {
             id: appDrag
-
             desktopId: tile.modelData.appObject ? String(tile.modelData.appObject.id) : ""
             iconItem: tile.modelData.symbol ? appSymbol : appIcon
         }
 
-        ToolTip.visible: tileMouse.containsMouse && (appName.truncated || !!tile.modelData.appObject
-                                                     ?.dragOnly) && !ActionGateway.externalDragActive
-        ToolTip.delay: 600
-        ToolTip.text: tile.modelData.appObject?.dragOnly ? tile.modelData.subtitle : tile.modelData.title
+        PopupToolTip {
+            extraVisibleCondition: tileMouse.containsMouse && (appName.truncated || !!tile.modelData.appObject?.dragOnly) && !ActionGateway.externalDragActive
+            text: tile.modelData.appObject?.dragOnly ? tile.modelData.subtitle : tile.modelData.title
+        }
     }
 }

@@ -10,10 +10,6 @@ Item {
     id: root
 
     required property SpotlightStyle style
-    required property SpotlightCurrencyController currencyController
-    required property SpotlightTemplateController templateController
-    readonly property bool structuredInput: mode === "currency" || templateController.editing
-    onStructuredInputChanged: Qt.callLater(root.focusInput)
     signal currencyExitRequested
     required property string mode
     required property bool modeRailExpanded
@@ -96,15 +92,13 @@ Item {
     readonly property real pressScaleY: pressScaleYForProgress(webProgress)
     readonly property real pressShadowBlur: shadowBlurForProgress(webProgress)
     readonly property real pressShadowVerticalOffset: shadowVerticalOffsetForProgress(webProgress)
-    readonly property bool inputActiveFocus: structuredInput ? currencyEditor.activeFocus :
-                                                               searchInput.activeFocus
+    readonly property bool inputActiveFocus: searchInput.activeFocus
     readonly property var blurRegionItems: morphSurface.blurRegionItems
 
     // Qt also treats cursor/format-only input-method attributes as composing.
     // Fcitx5's Wayland commit can leave those attributes after preedit is empty;
     // only pending text should suspend Spotlight's key routing.
-    readonly property bool inputComposing: structuredInput ? currencyEditor.composing :
-                                                             searchInput.preeditText.length > 0
+    readonly property bool inputComposing: searchInput.preeditText.length > 0
     signal releasedKey(var event)
     signal routedKey(var event)
     signal modeClicked(int index)
@@ -148,10 +142,7 @@ Item {
     }
 
     function focusInput() {
-        if (root.structuredInput)
-            currencyEditor.focusSlot(false);
-        else
-            searchInput.forceActiveFocus();
+        searchInput.forceActiveFocus();
     }
 
     function buttonCenterX(index) {
@@ -288,20 +279,6 @@ Item {
             width: Math.max(0, parent.width - x - root.style.searchHorizontalPadding)
             height: parent.height
 
-            SpotlightConversionEditor {
-                id: currencyEditor
-                anchors.fill: parent
-                visible: root.structuredInput
-                enabled: visible
-                controller: root.mode === "time" ? root.templateController : root.currencyController
-                timeMode: root.mode === "time"
-                style: root.style
-                railExpanded: root.modeRailExpanded
-                onRoutedKey: event => root.routedKey(event)
-                onReleasedKey: event => root.releasedKey(event)
-                onExitRequested: root.currencyExitRequested()
-            }
-
             StyledText {
                 anchors.fill: parent
                 text: {
@@ -311,8 +288,6 @@ Item {
                         return I18n.tr("Search");
                     if (root.mode === "files")
                         return I18n.tr("Search files and folders");
-                    if (root.mode === "clipboard")
-                        return I18n.tr("Search clipboard history");
                     if (root.mode === "wallpapers")
                         return I18n.tr("Search wallpapers");
                     return I18n.tr("Search apps");
@@ -321,33 +296,26 @@ Item {
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.titleLarge
                 verticalAlignment: Text.AlignVCenter
-                opacity: !root.structuredInput && searchInput.text.length === 0 ? 1 - root.webTextProgress : 0
+                opacity: searchInput.text.length === 0 ? 1 - root.webTextProgress : 0
                 elide: Text.ElideRight
             }
 
             StyledText {
                 anchors.fill: parent
-                text: root.mode === "calculator" ? I18n.tr("Enter an expression") : root.mode === "currency"
-                                                   ? I18n.tr("Amount and currency") : root.mode === "time"
-                                                     ? I18n.tr("Choose a time conversion template") :
-                                                       root.mode === "settings" ? I18n.tr("Search settings") :
-                                                                                  root.mode === "actions"
-                                                                                  ? I18n.tr("Search actions") :
-                                                                                    root.mode === "web"
-                                                                                    ? I18n.tr(
-                                                                                          "Search the web") :
-                                                                                      I18n.tr("Search")
+                text: root.mode === "settings" ? I18n.tr("Search settings")
+                    : root.mode === "actions" ? I18n.tr("Search actions")
+                    : root.mode === "web" ? I18n.tr("Search the web")
+                    : I18n.tr("Search")
                 color: Appearance.applyAlpha(Appearance.colors.colOnSurfaceVariant, 0.72)
                 font.family: Fonts.ui
                 font.pixelSize: NexusStyle.font.titleLarge
                 verticalAlignment: Text.AlignVCenter
-                opacity: !root.structuredInput && searchInput.text.length === 0 ? root.webTextProgress : 0
+                opacity: searchInput.text.length === 0 ? root.webTextProgress : 0
                 elide: Text.ElideRight
             }
 
             TextInput {
                 id: searchInput
-                visible: !root.structuredInput
                 enabled: visible
 
                 anchors.fill: parent
@@ -405,10 +373,6 @@ Item {
                 label: I18n.tr("Wallpaper")
             },
             {
-                icon: "content_paste",
-                label: I18n.tr("Clipboard")
-            },
-            {
                 icon: "draft",
                 label: I18n.tr("Files")
             }
@@ -423,12 +387,9 @@ Item {
             readonly property bool logicalFocus: root.modeRailExpanded && root.modeFocusIndex === index
             readonly property bool iconSelected: root.modeRailExpanded && root.modeFocusIndex >= 0
                                                  ? logicalFocus : activeMode
-            readonly property bool activeMode: (index === 0 && root.mode === "apps") || (index === 1
-                                                                                         && root.mode
-                                                                                         === "wallpapers") || (
-                                                   index === 2 && root.mode === "clipboard") || (index === 3
-                                                                                                 && root.mode
-                                                                                                 === "files")
+            readonly property bool activeMode: (index === 0 && root.mode === "apps")
+                                               || (index === 1 && root.mode === "wallpapers")
+                                               || (index === 2 && root.mode === "files")
 
             x: root.buttonCenterX(index) - root.buttonDiameter / 2
             y: root.height / 2 - root.buttonDiameter / 2
@@ -437,12 +398,14 @@ Item {
             opacity: reveal
             scale: 0.9 + reveal * 0.1
 
-            Rectangle {
+            StateLayer {
                 anchors.fill: parent
-                radius: width / 2
-                color: modeMouse.pressed || modeMouse.containsMouse ? Appearance.applyAlpha(
-                                                                          root.style.hoverColor, 0.42) :
-                                                                      "transparent"
+                layerRadius: width / 2
+                hovered: modeMouse.containsMouse
+                pressed: modeMouse.pressed
+                selected: modeButton.iconSelected
+                selectedEnabled: true
+                color: Appearance.colors.colOnSurface
             }
 
             MaterialSymbol {

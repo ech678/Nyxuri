@@ -23,8 +23,6 @@ QtObject {
     readonly property string appsLayout: Session.effective(state, "appsLayout",
                                                            UiPreferences.spotlightAppStyle)
     readonly property string appsOrder: Session.effective(state, "appsOrder", UiPreferences.spotlightAppOrder)
-    readonly property string clipboardLayout: Session.effective(state, "clipboardLayout",
-                                                                UiPreferences.spotlightClipboardStyle)
     readonly property var visiblePills: tool ? [Commands.byId("tool." + tool)] : state.overrides.map(override
                                                                                                      => Commands.entries.find(
                                                                                                             entry => entry.key
@@ -80,9 +78,7 @@ QtObject {
             return false;
         const resolved = Commands.resolve(entry.slashName, args || "", state);
         if (resolved.error) {
-            error = resolved.error === "scope" ? I18n.tr("Available in %1 only").arg(entry.scope === "apps"
-                                                                                     ? I18n.tr("Apps") :
-                                                                                       I18n.tr("Clipboard")) :
+            error = resolved.error === "scope" ? I18n.tr("Available in Apps only") :
                                                  I18n.tr("This command does not accept arguments");
             commandRejected();
             return false;
@@ -92,9 +88,7 @@ QtObject {
         else if (entry.kind === "tool")
             enterTool(entry.value, args || "", consumeCommand);
         else if (entry.kind === "override") {
-            const saved = entry.key === "appsLayout" ? UiPreferences.spotlightAppStyle : entry.key === "appsOrder"
-                                                       ? UiPreferences.spotlightAppOrder :
-                                                         UiPreferences.spotlightClipboardStyle;
+            const saved = entry.key === "appsLayout" ? UiPreferences.spotlightAppStyle : UiPreferences.spotlightAppOrder;
             apply(Session.setOverride(state, entry.key, entry.value, saved));
         } else {
             // Consuming text is session state; the actual action is never on the undo stack.

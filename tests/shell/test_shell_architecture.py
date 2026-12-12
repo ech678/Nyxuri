@@ -753,7 +753,6 @@ class TestShellManagement(unittest.TestCase):
             "services/BluetoothService.qml",
             "plugins/launcher/FileSearchService.qml",
             "plugins/launcher/SpotlightSearchService.qml",
-            "plugins/launcher/SpotlightToolService.qml",
             "plugins/wallpaper/WallpaperService.qml",
         ]
         for rel in high_risk_files:
@@ -1220,7 +1219,7 @@ class TestShellManagement(unittest.TestCase):
         migrated_services = [
             "plugins/launcher/FileSearchService.qml",
             "plugins/launcher/SpotlightSearchService.qml",
-            "plugins/launcher/SpotlightToolService.qml",
+            # SpotlightToolService.qml was retired when heavy external launcher tools were removed.
             "services/MediaPalette.qml",
             "plugins/sidebars/quicksettings/QuickToggleConfig.qml",
             "plugins/sidebars/dashboard/infotools/TodoService.qml",

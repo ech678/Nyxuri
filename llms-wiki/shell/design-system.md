@@ -20,7 +20,7 @@
 | L1 设计宪法 | 字号/圆角/间距/色彩角色/动效数值 | **caelestia**（M3 官方数值） | 任何树的原件进库先换血成本页 token |
 | L2 交互语言 | 状态层/ripple/hover 生长/形态 morph | **caelestia 语义**（hover 8%/press 10%）+ **end4 的 bar 密度语法**（26↔54 槽位展开） | iNiR/dux 只借参数（如 150ms 防误触） |
 | L3 组件原子 | 按钮/滑杆/开关/行/卡/弹层/tooltip | **caelestia nexus 套件**为正典（T3 已入，6 域服役） | **同类禁止第二实现**；表面特有类（胶囊/槽位/岛面）除外 |
-| L4 表面骨架 | 窗口/面板/布局壳 | 分表面认亲：bar = end4（Nyxuri 经典融合与岛基线）× noctalia-legacy-v4（解耦矩形底布/散装原子部件/NSectionEditor） · settings=caelestia · launcher=orbit 自研 · 数据壳=iNiR | omarchy=宿主架构（已收口） |
+| L4 表面骨架 | 窗口/面板/布局壳 | 分表面认亲：bar = end4（Nyxuri 经典融合与岛基线）× noctalia-legacy-v4（解耦矩形底布/散装原子部件/NSectionEditor） · settings=caelestia · launcher=Spotlight 胶囊 + caelestia 列表（可选 Edge 贴底抽屉） · clipboard=iNiR 骨架 + caelestia 列表 + noctalia 预览 · 数据壳=iNiR | omarchy=宿主架构（已收口） |
 | L5 数据服务 | niri 面/投影 | iNiR + 自研 | 用户不可见，与统一无关 |
 
 ### 抄件四问（任何新组件需求必走）
@@ -140,7 +140,8 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
 | 联动机制库 | caelestia drawers（同窗架构）+ clavis keystone（全屏窗+mask+SDF） | D3 试点（暂时放弃） |
 | quicksettings / sidebar | iNiR（去方言化 Fork & Trim -> Material You 独立多卡悬浮 + AndroidQuickPanel/QuickToggleButton） | **D5 已落，待实机** |
 | lock / session | 候选 caelestia lock/session | **D5 定母体** |
-| launcher | orbit 自研（保留） | 吃宪法与出生律 |
+| launcher | Spotlight 居中胶囊（保留）× caelestia 列表/M3E 卡片 + caelestia 贴边抽屉可选项（`edge/`） | 已重构：去除重度工具与剪贴板耦合 |
+| clipboard | 独立插件 `shell.clipboard`（iNiR 骨架 × caelestia 流体列表 × noctalia 详情预览） | 已解耦：与启动器分离 |
 | OSD / 通知 | end4 岛 OSD / 既有通知链 | D5 过堂 |
 
 ## 不移植清单

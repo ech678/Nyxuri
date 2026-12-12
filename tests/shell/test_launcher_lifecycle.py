@@ -59,7 +59,7 @@ class TestLauncherLifecycle(unittest.TestCase):
     def run_steps(self, steps):
         methods = ["normalizedMode", "openSpotlight", "focusSpotlight", "requestClose",
                    "toggleWindow", "animateWindow", "animateRail", "openWebMode", "enterWeb",
-                   "resultNavigationStep", "clipboardActivationAreaAt", "clipboardLayoutAt"]
+                   "resultNavigationStep"]
         loader = self.window.split("id: resultsLoader", 1)[1]
         active = re.search(r"^\s*active:\s*(.+)$", loader, re.M).group(1)
         asynchronous = re.search(r"^\s*asynchronous:\s*(.+)$", loader, re.M).group(1)
@@ -85,7 +85,6 @@ function makeWindow() {
         events.push('reset:' + mode); this.viewMode = mode;
     }, enterTool(tool) { this.tool = tool; this.viewMode = tool; }};
     const searchBar = {focusInput() { assert.ok(panel); events.push('focus'); }};
-    const clipboardProvider = {refresh() { events.push('clipboard'); }};
     const wallpaperProvider = {refresh() { events.push('wallpapers'); }};
     const windowAnimation = {stop() { this.running = false; }, restart() { this.running = true; }};
     const railAnimation = {stop() {}, restart() {}};
@@ -98,8 +97,7 @@ function makeWindow() {
             if (loaderActive() && !panel) {
                 assert.equal(loaderAsync(), false);
                 panel = {serial: ++serial, delegates: ['delegate'], preview: {image: 'image'},
-                    modalActive: false, navigationStep: n => n,
-                    clipboardActivationAreaAt: () => 'area', clipboardLayoutAt: () => 'layout'};
+                    modalActive: false, navigationStep: n => n};
                 events.push('load');
             } else if (!loaderActive() && panel) {
                 assert.equal(root.windowPhase, 'hidden');
@@ -118,7 +116,6 @@ function makeWindow() {
         script += "\nObject.assign(root, {" + ",".join(methods) + "});\n"
         script += "root.finish = function() " + finished + ";\n"
         script += """
-    root.resetClipboardAction = () => events.push('clipboard-reset');
     root.executeSearchActivation = activation => {
         events.push('activation:' + activation);
         if (activation === 'reopen') root.openSpotlight('apps');
@@ -174,7 +171,7 @@ return root;
     def test_open_close_keeps_panel_until_finished_and_cleanup_precedes_unload(self):
         self.run_steps("""
 assert.equal(win.panel, null);
-win.openSpotlight('clipboard');
+win.openSpotlight('apps');
 assert.ok(win.panel.preview.image); assert.equal(win.windowPhase, 'opening');
 flush(); assert.ok(events.indexOf('load') < events.indexOf('focus'));
 win.completeAnimation(); assert.equal(win.windowPhase, 'open');
@@ -187,7 +184,6 @@ assert.equal(win.panel, null); assert.equal(win.query, '');
 assert.equal(win.mode, 'search'); assert.equal(win.selectedResultIndex, -1);
 assert.equal(win.selectedResultId, ''); assert.deepEqual(panel.delegates, []);
 assert.equal(panel.preview, null);
-assert.ok(events.indexOf('clipboard-reset') < events.indexOf('unload'));
 assert.ok(events.indexOf('activation:null') < events.indexOf('unload'));
 """)
 
@@ -204,7 +200,7 @@ assert.equal(events.includes('unload'), false);
 
     def test_closed_reopen_restores_new_delegates_routing_and_focus(self):
         self.run_steps("""
-for (const mode of ['apps', 'wallpapers', 'clipboard', 'files', 'commands', 'search']) {
+for (const mode of ['apps', 'wallpapers', 'files', 'commands', 'search']) {
     win.openSpotlight(mode); flush(); assert.equal(win.mode, mode);
     assert.equal(win.panel.delegates.length, 1); assert.ok(win.panel.preview);
     const serial = win.panel.serial;
@@ -215,7 +211,7 @@ for (const mode of ['apps', 'wallpapers', 'clipboard', 'files', 'commands', 'sea
     win.completeAnimation(); win.requestClose(); win.completeAnimation();
 }
 win.openWebMode(); flush(); assert.equal(win.mode, 'web'); assert.ok(win.panel);
-assert.ok(events.filter(e => e === 'focus').length >= 13);
+assert.ok(events.filter(e => e === 'focus').length >= 11);
 """)
 
     def test_activation_reopening_at_close_completion_cannot_unload_new_session(self):
@@ -229,14 +225,11 @@ assert.equal(win.mode, 'apps'); assert.equal(events.includes('unload'), false);
     def test_drag_defers_close_and_unloaded_helpers_are_safe(self):
         self.run_steps("""
 assert.equal(win.resultNavigationStep(1), 0);
-assert.equal(win.clipboardActivationAreaAt(0), null);
-assert.equal(win.clipboardLayoutAt(0), null);
 ActionGateway.externalDragActive = true;
 assert.equal(win.openSpotlight('apps'), false); assert.equal(win.panel, null);
 ActionGateway.externalDragActive = false;
 win.openSpotlight('apps'); win.completeAnimation();
 win.syncPanel(); assert.equal(win.resultNavigationStep(1), 1);
-assert.equal(win.clipboardActivationAreaAt(0), 'area');
 ActionGateway.externalDragActive = true;
 win.requestClose(); assert.equal(win.closeAfterDrag, true);
 assert.equal(win.windowPhase, 'open'); assert.ok(win.panel);
@@ -244,7 +237,7 @@ assert.equal(win.windowPhase, 'open'); assert.ok(win.panel);
 
     def test_host_first_creation_and_subsequent_routing_keep_resident_window(self):
         self.run_steps("""
-for (const first of ['toggle', 'clipboard', 'web', 'command']) {
+for (const first of ['toggle', 'apps', 'web', 'command']) {
     const host = makeHost();
     assert.equal(host.windowPhase, 'hidden'); assert.equal(host.launcherItem, null);
     if (first === 'toggle') host.toggleWindow();
@@ -255,7 +248,7 @@ for (const first of ['toggle', 'clipboard', 'web', 'command']) {
     const window = host.launcherItem;
     assert.equal(host.windowPhase, 'opening'); assert.ok(window.panel);
     flush(); window.completeAnimation();
-    assert.equal(window.mode, {toggle:'search', clipboard:'clipboard', web:'search', command:'files'}[first]);
+    assert.equal(window.mode, {toggle:'search', apps:'apps', web:'search', command:'files'}[first]);
     host.requestClose(); assert.ok(window.panel); window.completeAnimation();
     assert.equal(window.panel, null); assert.equal(host.active, true);
     host.openSpotlight('files'); flush();

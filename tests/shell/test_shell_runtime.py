@@ -98,7 +98,7 @@ class ShellLauncherTests(unittest.TestCase):
             ("launcher", "spotlight", "toggle", []),
             ("session", "power-menu", "toggle", []),
             ("settings", "control-center", "toggle", [""]),
-            ("clipboard", "spotlight", "openMode", ["clipboard"]),
+            ("clipboard", "clipboard", "toggle", []),
             ("lock", "lock", "open", []),
             ("wallpaper-random", "wallpaper", "random", []),
             ("wallpaper-picker", "control-center", "toggle", ["wallpaper"]),

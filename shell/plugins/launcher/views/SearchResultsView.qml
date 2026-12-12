@@ -1,0 +1,72 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import qs.commons
+import qs.ui
+import ".."
+
+// Unified elegant Caelestia vertical list for Spotlight search results.
+Item {
+    id: root
+
+    required property SpotlightStyle style
+    required property var results
+    required property int selectedIndex
+    property string query: ""
+    property string error: ""
+    property real layoutWidth: width
+
+    readonly property var capacities: ({
+        apps: 5,
+        wallpapers: 2
+    })
+    readonly property bool horizontalSelection: false
+    readonly property int maxVisibleRows: 8
+    readonly property real rowsHeight: {
+        const count = Math.min(maxVisibleRows, results.length);
+        const listH = count > 0 ? count * (style.resultRowHeight + style.resultRowSpacing) - style.resultRowSpacing : 0;
+        return listH + (error !== "" ? 32 : 0);
+    }
+
+    signal selectionRequested(int index)
+    signal activationRequested(string id)
+
+    function navigationIndex(direction) {
+        if (!results || results.length === 0)
+            return -1;
+        if (selectedIndex < 0)
+            return 0;
+        return Math.max(0, Math.min(results.length - 1, selectedIndex + (direction === "up" ? -1 : 1)));
+    }
+
+    StyledText {
+        id: errorLabel
+        width: parent.width
+        height: visible ? 32 : 0
+        visible: root.error !== ""
+        text: root.error
+        textFormat: Text.PlainText
+        color: Appearance.colors.colError
+        font.family: Fonts.ui
+        font.pixelSize: NexusStyle.font.bodySmall
+        elide: Text.ElideRight
+        verticalAlignment: Text.AlignVCenter
+    }
+
+    CaelestiaResultList {
+        anchors.top: errorLabel.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        results: root.results
+        selectedIndex: root.selectedIndex
+        query: root.query
+        unifiedSearch: true
+        onSelectionRequested: idx => root.selectionRequested(idx)
+        onActivationRequested: idx => {
+            const item = root.results[idx];
+            if (item && item.id !== undefined)
+                root.activationRequested(String(item.id));
+        }
+    }
+}

@@ -18,7 +18,7 @@ class ConfigStubContracts(unittest.TestCase):
         self.assertIn("root.barConfigs = root.normalizeBarConfigs(bar.configs);", config)
 
     def test_spotlight_grid_columns_wired(self):
-        grid = read("plugins/launcher/SpotlightAppGrid.qml")
+        grid = read("plugins/launcher/views/AppGridView.qml")
         self.assertIn("PersonalizationConfig.spotlightGridColumns", grid)
         self.assertIn("Math.floor(width / style.appGridCellWidth)", grid)
         panel = read("plugins/launcher/SpotlightResultsPanel.qml")

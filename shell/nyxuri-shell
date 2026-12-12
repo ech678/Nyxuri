@@ -235,7 +235,7 @@ if [ -n "$ACTION" ]; then
             exec qs -p "${SHELL_DIR}" ipc call control-center toggle ""
             ;;
         clipboard)
-            exec qs -p "${SHELL_DIR}" ipc call spotlight openMode clipboard
+            exec qs -p "${SHELL_DIR}" ipc call clipboard toggle
             ;;
         lock)
             if ! qs -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
