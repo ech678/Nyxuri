@@ -264,7 +264,7 @@ Singleton {
 
     property bool lyricShowTranslation: true
 
-    property bool islandShowLyrics: true
+    property bool islandShowLyrics: false
 
     property bool lyricMediaFaceEnabled: false
 
@@ -340,6 +340,7 @@ Singleton {
     // B-10: the island media face unfreezes the end4 control set — playback
     // buttons plus a visualizer style. end4 defaults: controls off, dots;
     // cava runs only while the media face is visible and playing.
+    readonly property bool islandShowMediaFace: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaFace") !== false
     readonly property bool islandShowMediaControls: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaControls") === true
     readonly property string islandVisualizerStyle: BarWidgetDefaults.option("island", root.islandEntry(), "visualizerStyle")
     readonly property var islandVisualizerStyleOptions: [
@@ -1585,6 +1586,10 @@ Singleton {
 
     function setIslandSatellite(value) {
         setIslandEntryOverride("satellite", normalizedOption(root.islandSatelliteOptions, value, "clock"));
+    }
+
+    function setIslandShowMediaFace(value) {
+        setIslandEntryOverride("showMediaFace", value === true);
     }
 
     function setIslandShowMediaControls(value) {
@@ -4200,7 +4205,7 @@ Singleton {
         // Absent in older configs; default to on rather than mirroring the
         // `=== true` pattern used above, which would read a missing key as off.
         root.lyricShowTranslation = theme.lyricShowTranslation !== false;
-        root.islandShowLyrics = theme.islandShowLyrics !== false;
+        root.islandShowLyrics = theme.islandShowLyrics === true;
         root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true;
         root.themeMode = theme.mode === "light" ? "light" : "dark";
         root.superKeyStyle = root.superKeyStyles.some(style => style.value === theme.superKeyStyle) ? theme.superKeyStyle : "text";

@@ -22,6 +22,7 @@ class LyricsServiceContracts(unittest.TestCase):
             "function sync(",
             "function refresh(",
             "function fetch(",
+            "activeConsumer",
             "fetchTimeout",
             "Component.onDestruction",
             "MediaService.acquirePositionTracking()",
@@ -35,11 +36,13 @@ class LyricsServiceContracts(unittest.TestCase):
         for token in (
             "property bool islandShowLyrics",
             "property bool lyricMediaFaceEnabled",
+            "readonly property bool islandShowMediaFace",
             "function setIslandShowLyrics(",
             "function setLyricMediaFaceEnabled(",
+            "function setIslandShowMediaFace(",
             '"islandShowLyrics": root.islandShowLyrics',
             '"lyricMediaFaceEnabled": root.lyricMediaFaceEnabled',
-            "root.islandShowLyrics = theme.islandShowLyrics !== false",
+            "root.islandShowLyrics = theme.islandShowLyrics === true",
             "root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true",
         ):
             self.assertIn(token, source, "lyrics config missing " + token)
@@ -55,6 +58,11 @@ class LyricsServiceContracts(unittest.TestCase):
             "hasLyricsFace",
         ):
             self.assertIn(token, island, "island lyrics wiring missing " + token)
+        self.assertNotIn(
+            '!(root.hasMedia && root.option("showMediaFace"))',
+            island,
+            "lyrics face must not be suppressed by showMediaFace",
+        )
         face = read("plugins/bar/DiLyrics.qml")
         self.assertIn("LyricsService.displayText", face)
         self.assertIn("LyricsService.activeTranslation", face)
@@ -84,6 +92,8 @@ class LyricsServiceContracts(unittest.TestCase):
     def test_island_settings_lyrics_section(self):
         page = read("plugins/bar/island/IslandPage.qml")
         for token in (
+            "Show media face",
+            "islandShowMediaFace",
             "Show lyrics in island",
             "Show lyric line in media face",
             "islandShowLyrics",

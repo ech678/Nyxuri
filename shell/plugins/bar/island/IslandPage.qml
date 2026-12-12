@@ -98,6 +98,8 @@ Item {
             ColumnLayout {
                 id: overviewColumn
 
+                readonly property bool lyricsAnyEnabled: PersonalizationConfig.islandShowLyrics || (PersonalizationConfig.islandShowMediaFace && PersonalizationConfig.lyricMediaFaceEnabled)
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 width: overviewPage.cappedWidth
@@ -131,6 +133,7 @@ Item {
                 }
 
                 PreferenceSelect {
+                    last: true
                     label: I18n.tr("Satellite")
                     model: PersonalizationConfig.islandSatelliteOptions
                     currentValue: PersonalizationConfig.islandSatellite
@@ -139,14 +142,27 @@ Item {
                 }
 
                 // B-10: the island media face's end4 control set.
+                PreferenceHeader {
+                    text: I18n.tr("Media")
+                }
+
                 PreferenceToggle {
                     first: true
+                    last: !PersonalizationConfig.islandShowMediaFace
+                    text: I18n.tr("Show media face")
+                    checked: PersonalizationConfig.islandShowMediaFace
+                    onToggled: PersonalizationConfig.setIslandShowMediaFace(checked)
+                }
+
+                PreferenceToggle {
+                    visible: PersonalizationConfig.islandShowMediaFace
                     text: I18n.tr("Show media controls")
                     checked: PersonalizationConfig.islandShowMediaControls
                     onToggled: PersonalizationConfig.setIslandShowMediaControls(checked)
                 }
 
                 PreferenceSelect {
+                    visible: PersonalizationConfig.islandShowMediaFace
                     last: true
                     label: I18n.tr("Visualizer")
                     model: PersonalizationConfig.islandVisualizerStyleOptions
@@ -158,7 +174,75 @@ Item {
                 // Shared bar/island MPRIS player filter ([bar.media]).
                 Loader {
                     Layout.fillWidth: true
+                    visible: PersonalizationConfig.islandShowMediaFace
                     source: Qt.resolvedUrl("../options/BarMediaFilterSection.qml")
+                }
+
+                PreferenceHeader {
+                    text: I18n.tr("Lyrics")
+                }
+
+                PreferenceToggle {
+                    first: true
+                    last: !PersonalizationConfig.islandShowMediaFace && !overviewColumn.lyricsAnyEnabled
+                    text: I18n.tr("Show lyrics in island")
+                    checked: PersonalizationConfig.islandShowLyrics
+                    onToggled: PersonalizationConfig.setIslandShowLyrics(checked)
+                }
+
+                PreferenceToggle {
+                    visible: PersonalizationConfig.islandShowMediaFace
+                    last: !overviewColumn.lyricsAnyEnabled
+                    text: I18n.tr("Show lyric line in media face")
+                    checked: PersonalizationConfig.lyricMediaFaceEnabled
+                    onToggled: PersonalizationConfig.setLyricMediaFaceEnabled(checked)
+                }
+
+                PreferenceSelect {
+                    visible: overviewColumn.lyricsAnyEnabled
+                    label: I18n.tr("Lyrics source")
+                    model: PersonalizationConfig.lyricSources
+                    currentValue: PersonalizationConfig.lyricSource
+                    inputRegionService: PopupInputRegionService
+                    onSelected: value => PersonalizationConfig.setLyricSource(String(value))
+                }
+
+                PreferenceToggle {
+                    visible: overviewColumn.lyricsAnyEnabled
+                    text: I18n.tr("Show translation")
+                    checked: PersonalizationConfig.lyricShowTranslation
+                    onToggled: PersonalizationConfig.setLyricShowTranslation(checked)
+                }
+
+                PreferenceToggle {
+                    visible: overviewColumn.lyricsAnyEnabled
+                    text: I18n.tr("Tint lyrics with album art")
+                    checked: PersonalizationConfig.lyricAlbumArtTint
+                    onToggled: PersonalizationConfig.setLyricAlbumArtTint(checked)
+                }
+
+                PreferenceSlider {
+                    visible: overviewColumn.lyricsAnyEnabled
+                    label: I18n.tr("Lyrics offset")
+                    value: PersonalizationConfig.lyricOffsetMs
+                    valueLabel: Math.round(PersonalizationConfig.lyricOffsetMs) + " ms"
+                    from: PersonalizationConfig.lyricOffsetMinMs
+                    to: PersonalizationConfig.lyricOffsetMaxMs
+                    stepSize: 100
+                    modified: PersonalizationConfig.lyricOffsetMs !== 0
+                    onMoved: value => PersonalizationConfig.setLyricOffsetMs(Math.round(value))
+                }
+
+                PreferenceSlider {
+                    visible: overviewColumn.lyricsAnyEnabled
+                    label: I18n.tr("Lyrics font size")
+                    value: PersonalizationConfig.lyricFontSize
+                    valueLabel: Math.round(PersonalizationConfig.lyricFontSize) + " px"
+                    from: PersonalizationConfig.lyricFontSizeMin
+                    to: PersonalizationConfig.lyricFontSizeMax
+                    stepSize: 1
+                    modified: PersonalizationConfig.lyricFontSize !== 26
+                    onMoved: value => PersonalizationConfig.setLyricFontSize(Math.round(value))
                 }
 
                 // Keyboard indicators (iNiR panel/popup split)
@@ -335,65 +419,6 @@ Item {
                         target: recordingCard
                         anchorId: "bar.island.section.recording"
                     }
-                }
-
-                PreferenceHeader {
-                    text: I18n.tr("Lyrics")
-                }
-
-                PreferenceToggle {
-                    first: true
-                    text: I18n.tr("Show lyrics in island")
-                    checked: PersonalizationConfig.islandShowLyrics
-                    onToggled: PersonalizationConfig.setIslandShowLyrics(checked)
-                }
-
-                PreferenceToggle {
-                    text: I18n.tr("Show lyric line in media face")
-                    checked: PersonalizationConfig.lyricMediaFaceEnabled
-                    onToggled: PersonalizationConfig.setLyricMediaFaceEnabled(checked)
-                }
-
-                PreferenceSelect {
-                    label: I18n.tr("Lyrics source")
-                    model: PersonalizationConfig.lyricSources
-                    currentValue: PersonalizationConfig.lyricSource
-                    inputRegionService: PopupInputRegionService
-                    onSelected: value => PersonalizationConfig.setLyricSource(String(value))
-                }
-
-                PreferenceToggle {
-                    text: I18n.tr("Show translation")
-                    checked: PersonalizationConfig.lyricShowTranslation
-                    onToggled: PersonalizationConfig.setLyricShowTranslation(checked)
-                }
-
-                PreferenceToggle {
-                    text: I18n.tr("Tint lyrics with album art")
-                    checked: PersonalizationConfig.lyricAlbumArtTint
-                    onToggled: PersonalizationConfig.setLyricAlbumArtTint(checked)
-                }
-
-                PreferenceSlider {
-                    label: I18n.tr("Lyrics offset")
-                    value: PersonalizationConfig.lyricOffsetMs
-                    valueLabel: Math.round(PersonalizationConfig.lyricOffsetMs) + " ms"
-                    from: PersonalizationConfig.lyricOffsetMinMs
-                    to: PersonalizationConfig.lyricOffsetMaxMs
-                    stepSize: 100
-                    modified: PersonalizationConfig.lyricOffsetMs !== 0
-                    onMoved: value => PersonalizationConfig.setLyricOffsetMs(Math.round(value))
-                }
-
-                PreferenceSlider {
-                    label: I18n.tr("Lyrics font size")
-                    value: PersonalizationConfig.lyricFontSize
-                    valueLabel: Math.round(PersonalizationConfig.lyricFontSize) + " px"
-                    from: PersonalizationConfig.lyricFontSizeMin
-                    to: PersonalizationConfig.lyricFontSizeMax
-                    stepSize: 1
-                    modified: PersonalizationConfig.lyricFontSize !== 26
-                    onMoved: value => PersonalizationConfig.setLyricFontSize(Math.round(value))
                 }
             }
         }

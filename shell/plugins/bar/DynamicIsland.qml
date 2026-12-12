@@ -161,7 +161,7 @@ Item {
 
     readonly property bool hasActiveTimer: TimerState.hasActiveTimer
     readonly property bool hasRecording: RecordingService.isActive || AudioRecordingService.isActive
-    readonly property bool hasLyricsFace: root.activePlayer !== null && LyricsService.ready && PersonalizationConfig.islandShowLyrics && !(root.hasMedia && root.option("showMediaFace"))
+    readonly property bool hasLyricsFace: root.activePlayer !== null && LyricsService.ready && PersonalizationConfig.islandShowLyrics
 
     function lyricsState(): string {
         return JSON.stringify({

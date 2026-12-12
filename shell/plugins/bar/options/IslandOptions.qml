@@ -54,6 +54,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
+            visible: root.page.value("showMediaFace") !== false
             text: I18n.tr("Show media controls")
             checked: root.page.value("showMediaControls")
             modified: root.page.value("showMediaControls") !== BarWidgetDefaults.DEFAULTS.island.showMediaControls
@@ -62,6 +63,7 @@ ColumnLayout {
         }
 
         PreferenceSelect {
+            visible: root.page.value("showMediaFace") !== false
             label: I18n.tr("Visualizer")
             model: PersonalizationConfig.islandVisualizerStyleOptions
             currentValue: root.page.value("visualizerStyle")
@@ -83,6 +85,29 @@ ColumnLayout {
     BarMediaFilterSection {
         Layout.fillWidth: true
         visible: root.page.value("showMediaFace") !== false
+    }
+
+    PreferenceHeader {
+        text: I18n.tr("Lyrics")
+    }
+
+    PreferenceGroup {
+        PreferenceToggle {
+            text: I18n.tr("Show lyrics in island")
+            checked: PersonalizationConfig.islandShowLyrics
+            modified: PersonalizationConfig.islandShowLyrics
+            onToggled: checked => PersonalizationConfig.setIslandShowLyrics(checked)
+            onResetRequested: PersonalizationConfig.setIslandShowLyrics(false)
+        }
+
+        PreferenceToggle {
+            visible: root.page.value("showMediaFace") !== false
+            text: I18n.tr("Show lyric line in media face")
+            checked: PersonalizationConfig.lyricMediaFaceEnabled
+            modified: PersonalizationConfig.lyricMediaFaceEnabled
+            onToggled: checked => PersonalizationConfig.setLyricMediaFaceEnabled(checked)
+            onResetRequested: PersonalizationConfig.setLyricMediaFaceEnabled(false)
+        }
     }
 
     PreferenceHeader {

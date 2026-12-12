@@ -29,6 +29,14 @@ Singleton {
     property double _pendingDuration: 0
 
     readonly property bool ready: root.state === "ready" && root.lines.length > 0
+    readonly property bool activeConsumer: PersonalizationConfig.islandInLayout && (PersonalizationConfig.islandShowLyrics || (PersonalizationConfig.islandShowMediaFace && PersonalizationConfig.lyricMediaFaceEnabled))
+
+    onActiveConsumerChanged: {
+        if (root.activeConsumer)
+            root.sync();
+        else
+            root.reset();
+    }
     readonly property bool showTranslation: PersonalizationConfig.lyricShowTranslation
     readonly property bool loading: root.state === "loading"
     readonly property string activeText: root.activeIndex >= 0 && root.activeIndex < root.lines.length ? String(root.lines[root.activeIndex].text || "") : ""
@@ -160,6 +168,11 @@ Singleton {
     }
 
     function sync() {
+        if (!root.activeConsumer) {
+            if (root.state !== "idle")
+                root.reset();
+            return;
+        }
         const current = root.player();
         if (!current) {
             if (root.state !== "idle")
