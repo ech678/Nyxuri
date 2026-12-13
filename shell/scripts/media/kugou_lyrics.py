@@ -172,17 +172,19 @@ def decrypt_krc(b64_content: str) -> str:
         return ""
 
 
-def translation_kind(decrypted: str) -> str:
-    """Classify the KRC's embedded [language:] payload.
+def _extract_language_blocks(decrypted: str) -> tuple[list[str], list[str]]:
+    """Extract (translation_lines, romaji_lines) from KRC `[language:]` payloads.
 
-    Kugou ships several KRC variants per hash: some embed a real Chinese
-    translation, others only a romaji (mora-by-mora) transliteration. The
-    romaji variant is useless for display, so it must not win the candidate
-    race merely by arriving first.
-
-    Returns "cjk", "romaji", or "none".
+    Kugou KRC payloads tag each block with `type`:
+      - type == 1: translation (e.g. CJK translation)
+      - type == 0: transliteration (e.g. romaji / pronunciation guide)
+    Blocks without `type` fall back to CJK character detection so legacy
+    uploads still classify cleanly. Empty line entries are kept in place so
+    indices stay aligned 1:1 with timed KRC lyric lines.
     """
-    saw_romaji = False
+    translation_lines: list[str] = []
+    romaji_lines: list[str] = []
+
     for b64 in _LANGUAGE_RE.findall(decrypted):
         try:
             padded = b64 + "=" * (-len(b64) % 4)
@@ -190,16 +192,43 @@ def translation_kind(decrypted: str) -> str:
         except Exception:
             continue
         for block in payload.get("content", []):
-            lines = [
-                "".join(part) if isinstance(part, list) else str(part)
-                for part in block.get("lyricContent", [])
-            ]
+            rows = block.get("lyricContent", [])
+            if not rows:
+                continue
+            lines = ["".join(part) if isinstance(part, list) else str(part) for part in rows]
             if not any(line.strip() for line in lines):
                 continue
-            if any(_CJK_RE.search(line) for line in lines):
-                return "cjk"
-            saw_romaji = True
-    return "romaji" if saw_romaji else "none"
+
+            block_type = block.get("type")
+            if block_type == 1:
+                if not translation_lines:
+                    translation_lines = lines
+            elif block_type == 0:
+                if not romaji_lines:
+                    romaji_lines = lines
+            else:
+                if any(_CJK_RE.search(line) for line in lines):
+                    if not translation_lines:
+                        translation_lines = lines
+                elif not romaji_lines:
+                    romaji_lines = lines
+
+    return translation_lines, romaji_lines
+
+
+def translation_kind(decrypted: str) -> str:
+    """Classify the KRC's embedded [language:] payload.
+
+    Returns "cjk", "romaji", or "none".
+    """
+    translation_lines, romaji_lines = _extract_language_blocks(decrypted)
+    if translation_lines and any(_CJK_RE.search(line) for line in translation_lines):
+        return "cjk"
+    if translation_lines:
+        return "cjk"
+    if romaji_lines:
+        return "romaji"
+    return "none"
 
 
 # --------------------------------------------------------------------------
@@ -293,14 +322,24 @@ def pick_candidates(songs: list, title: str, artist: str, duration_sec: float):
     return [], matched
 
 
-def download_lyrics(candidates: list) -> str:
-    """Fetch the best decryptable candidate, preferring one with a real translation.
+def download_lyrics(candidates: list, duration_sec: float = 0.0) -> str:
+    """Fetch the best decryptable candidate, preferring one with a real translation
+    and matching track duration when available.
 
     A romaji-only KRC is kept as a fallback for when no translated variant
     exists anywhere in the candidate list.
     """
+    ordered = list(candidates)
+    if duration_sec > 0:
+        target_ms = duration_sec * 1000.0
+        ordered.sort(
+            key=lambda c: abs(float(c.get("duration") or 0) - target_ms)
+            if c.get("duration")
+            else 1e9
+        )
+
     fallback = ""
-    for best in candidates[:6]:
+    for best in ordered[:6]:
         cand_id = best.get("id")
         access_key = best.get("accesskey")
         if not cand_id or not access_key:
@@ -357,7 +396,7 @@ def fetch_kugou(title: str, artist: str, duration_sec: float):
         )
         if not candidates:
             continue
-        lyrics = download_lyrics(candidates)
+        lyrics = download_lyrics(candidates, duration_sec)
         if lyrics:
             return lyrics, matched
 
@@ -372,7 +411,7 @@ def fetch_kugou(title: str, artist: str, duration_sec: float):
         )
         candidates = (data or {}).get("candidates", []) if isinstance(data, dict) else []
         if candidates:
-            lyrics = download_lyrics(candidates)
+            lyrics = download_lyrics(candidates, duration_sec)
             if lyrics:
                 return lyrics, False
     return "", False
@@ -396,7 +435,19 @@ def fetch_lrclib(title: str, artist: str, duration_sec: float) -> str:
     for url in queries:
         data = http_json(url, timeout=4)
         if isinstance(data, list) and data:
-            data = data[0]
+            synced_items = [
+                item for item in data
+                if isinstance(item, dict) and (item.get("syncedLyrics") or "").strip()
+            ]
+            if not synced_items:
+                continue
+            if duration_sec > 0:
+                synced_items.sort(
+                    key=lambda item: abs(float(item.get("duration") or 0) - duration_sec)
+                    if item.get("duration")
+                    else 1e9
+                )
+            data = synced_items[0]
         if isinstance(data, dict):
             synced = (data.get("syncedLyrics") or "").strip()
             if synced:
@@ -409,34 +460,15 @@ def has_timed_lines(text: str) -> bool:
     return bool(_TIMED_LINE_RE.search(text)) or bool(re.search(r"^\[\d+,\d+\]", text, re.M))
 
 
+def decode_language_tracks(decrypted: str) -> tuple[list[str], list[str]]:
+    """Decode KRC `[language:]` payload into aligned (translation, romaji) lists."""
+    return _extract_language_blocks(decrypted)
+
+
 def decode_translation_lines(decrypted: str) -> list:
-    """Decode the KRC `[language:]` payload into a list of translated lines.
-
-    Returned positions line up 1:1 with the KRC's timed lines, so the QML
-    parser can pair them by index. Empty strings mean "this line has no
-    translation" (titles, credits, instrumental markers) and must be kept in
-    place — dropping them would shift every subsequent line's translation.
-
-    Decoding happens here rather than in QML for two reasons: Python's base64
-    and JSON handling is exact for UTF-8, and it keeps the deprecated
-    Qt.atob out of the shell's QML entirely.
-    """
-    for b64 in _LANGUAGE_RE.findall(decrypted):
-        try:
-            padded = b64 + "=" * (-len(b64) % 4)
-            payload = json.loads(base64.b64decode(padded).decode("utf-8"))
-        except Exception:
-            continue
-        for block in payload.get("content", []):
-            rows = block.get("lyricContent", [])
-            if not rows:
-                continue
-            lines = ["".join(part) if isinstance(part, list) else str(part) for part in rows]
-            # A block of only-empty rows carries no information; keep looking
-            # in case another block in the same payload does.
-            if any(line.strip() for line in lines):
-                return lines
-    return []
+    """Decode the KRC `[language:]` translation track (kept for compatibility)."""
+    translation_lines, _ = _extract_language_blocks(decrypted)
+    return translation_lines
 
 
 # --------------------------------------------------------------------------
@@ -453,18 +485,19 @@ def cache_path(title: str, artist: str) -> Path:
 def emit(lyrics: str, source: str, matched: bool, kind: str) -> None:
     """Print the one JSON document the QML caller reads.
 
-    `translationLines` is only populated for a verified CJK translation;
-    romaji is a transliteration of the original text, not something to show
-    under it, so it is reported in `translation` but left out of the payload.
+    Emits both `translationLines` (type 1 / CJK translation) and `romajiLines`
+    (type 0 / phonetic transliteration) so the shell can let the user pick
+    translation, romaji, or auto-fallback cleanly.
     """
-    lines = decode_translation_lines(lyrics) if (lyrics and kind == "cjk") else []
+    translation_lines, romaji_lines = decode_language_tracks(lyrics) if lyrics else ([], [])
     sys.stdout.write(json.dumps(
         {
             "source": source,
             "matched": bool(matched),
             "translation": kind,
             "lyrics": lyrics,
-            "translationLines": lines,
+            "translationLines": translation_lines,
+            "romajiLines": romaji_lines,
         },
         ensure_ascii=False,
     ))

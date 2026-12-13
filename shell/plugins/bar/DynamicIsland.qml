@@ -26,15 +26,23 @@ Item {
         return BarWidgetDefaults.option("island", root.widgetEntry, key);
     }
 
-    readonly property real pillHeight: 32
+    readonly property real pillHeight: {
+        if (!root.barAxes)
+            return 28;
+        const barH = PersonalizationConfig.resolvedBarHeight(root.barAxes);
+        const inset = Number(root.barAxes.capsuleVerticalInset ?? 4);
+        return Math.max(24, Math.min(44, barH - inset * 2));
+    }
     readonly property real idleCollapsedWidth: 144
     readonly property real sessionWidth: 164
     property real idleTextContentWidth: 0
     readonly property real idleWidth: Math.max(root.idleCollapsedWidth, root.idleTextContentWidth)
-    readonly property real lyricsMinWidth: 160
-    readonly property real lyricsMaxWidth: 280
+    readonly property real lyricsMinWidth: 180
+    readonly property real lyricsMaxWidth: Math.max(220, Math.min(600, Number(root.option("lyricsMaxWidth")) || 380))
+    readonly property string lyricsWidthMode: String(root.option("lyricsWidthMode") || "adaptive")
     property real lyricsTextContentWidth: 0
-    readonly property real lyricsWidth: Math.max(root.lyricsMinWidth, Math.min(root.lyricsMaxWidth, root.lyricsTextContentWidth))
+    property real lyricsRailContentLength: 0
+    readonly property real lyricsWidth: root.lyricsWidthMode === "fixed" ? Math.round(root.lyricsMaxWidth) : Math.round(Math.max(root.lyricsMinWidth, Math.min(root.lyricsMaxWidth, root.lyricsTextContentWidth)))
     readonly property string badgeMode: String(root.option("badgeMode") || "inline")
     // end4 runs every island channel at 132; the keyboard face follows suit
     // (B9.6). Gamma OSD is an intentional gap: Niri has no gamma service.
@@ -220,6 +228,7 @@ Item {
     readonly property var activePlayer: MediaService.barActive ?? null
     readonly property bool lyricsAutoSwitch: root.option("lyricsAutoSwitch") === true
     readonly property bool hasLyricsFace: root.activePlayer !== null && LyricsService.ready && PersonalizationConfig.islandShowLyrics
+    readonly property bool lyricsLoadingHold: root.activePlayer !== null && PersonalizationConfig.islandShowLyrics && LyricsService.loading && (root.lyricsAutoSwitch || root.manualFocusId === "lyrics")
     // popupList is sorted newest-first (rebuildDerivedIndexes); end4's island
     // assumed an ascending mother list, so [length - 1] surfaced the oldest
     // popup and froze the notification face on it.
@@ -379,11 +388,11 @@ Item {
 
     readonly property var lyricsProviderEntry: ({
             id: "lyrics",
-            active: root.hasLyricsFace,
+            active: root.hasLyricsFace || root.lyricsLoadingHold,
             autoSwitch: root.lyricsAutoSwitch,
             component: lyricsComponent,
             width: root.lyricsWidth,
-            railLength: 76
+            railLength: 88
         })
 
     readonly property var contentProviders: [
@@ -445,7 +454,13 @@ Item {
     // same pattern as idleTextContentWidth; 2× cross is the pre-report
     // floor).
     property real idleRailContentLength: 0
-    readonly property real railPillLength: root.displayedProvider ? (root.displayedProvider.railLength ?? root.railCrossSize * 2) : Math.max(root.railCrossSize * 2, root.idleRailContentLength)
+    readonly property real railPillLength: {
+        if (!root.displayedProvider)
+            return Math.max(root.railCrossSize * 2, root.idleRailContentLength);
+        if (root.displayedProvider.id === "lyrics")
+            return Math.max(root.displayedProvider.railLength, root.lyricsRailContentLength);
+        return root.displayedProvider.railLength ?? root.railCrossSize * 2;
+    }
 
     readonly property var alwaysWinIds: ["session", "notification", "battery", "osd"]
 

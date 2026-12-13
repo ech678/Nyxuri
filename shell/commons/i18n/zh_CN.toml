@@ -2531,6 +2531,17 @@
 "Typography & scale" = "字体与缩放"
 "Using bar defaults" = "沿用状态栏默认样式"
 "Window & visibility" = "窗口与可见性"
+"Adaptive to lyric" = "自适应歌词宽度"
+"Auto (prefer translation)" = "自动（优先译文）"
+"Inline (single row)" = "单行并排（推荐）"
+"Karaoke word highlight" = "逐字卡拉OK高亮"
+"Lyrics layout" = "歌词排版"
+"Mini audio spectrum" = "迷你音频频谱"
+"Romaji only" = "仅罗马音"
+"Secondary line" = "副行内容"
+"Stacked (two rows)" = "上下双行"
+"Translation only" = "仅译文"
+"Width behavior" = "宽度模式"
 
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"

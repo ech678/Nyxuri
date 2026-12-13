@@ -264,6 +264,22 @@ Singleton {
 
     property bool lyricShowTranslation: true
 
+    readonly property var lyricSecondaryModes: [
+        {
+            "value": "auto",
+            "label": I18n.tr("Auto (prefer translation)")
+        },
+        {
+            "value": "translation",
+            "label": I18n.tr("Translation only")
+        },
+        {
+            "value": "romaji",
+            "label": I18n.tr("Romaji only")
+        }
+    ]
+    property string lyricSecondaryMode: "auto"
+
     property bool islandShowLyrics: true
 
     property bool lyricMediaFaceEnabled: false
@@ -282,6 +298,10 @@ Singleton {
 
     function setLyricShowTranslation(value) {
         setValue("lyricShowTranslation", value === true);
+    }
+
+    function setLyricSecondaryMode(value) {
+        setValue("lyricSecondaryMode", normalizedOption(root.lyricSecondaryModes, value, "auto"));
     }
 
     function setLyricOffsetMs(value) {
@@ -358,6 +378,10 @@ Singleton {
     readonly property bool islandShowMediaArt: BarWidgetDefaults.option("island", root.islandEntry(), "showMediaArt") !== false
     readonly property bool islandLyricsAutoSwitch: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsAutoSwitch") === true
     readonly property bool islandLyricsKeepClock: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsKeepClock") === true
+    readonly property int islandLyricsMaxWidth: Math.max(220, Math.min(600, Number(BarWidgetDefaults.option("island", root.islandEntry(), "lyricsMaxWidth")) || 380))
+    readonly property string islandLyricsWidthMode: String(BarWidgetDefaults.option("island", root.islandEntry(), "lyricsWidthMode") || "adaptive")
+    readonly property bool islandLyricsKaraoke: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsKaraoke") !== false
+    readonly property bool islandLyricsVisualizer: BarWidgetDefaults.option("island", root.islandEntry(), "lyricsVisualizer") !== false
     // D4c: the bar-level axes live on the [[bar.configs]] entry
     // (normalizeBarAxes); the properties below are derived views so every
     // existing consumer (Config bridge, Bar window, popups) keeps its read
@@ -3941,6 +3965,7 @@ Singleton {
                 "lyricFontSize": root.lyricFontSize,
                 "lyricAlbumArtTint": root.lyricAlbumArtTint,
                 "lyricShowTranslation": root.lyricShowTranslation,
+                "lyricSecondaryMode": root.lyricSecondaryMode,
                 "islandShowLyrics": root.islandShowLyrics,
                 "lyricMediaFaceEnabled": root.lyricMediaFaceEnabled,
                 "cursorTheme": root.cursorTheme,
@@ -4266,6 +4291,7 @@ Singleton {
         // Absent in older configs; default to on rather than mirroring the
         // `=== true` pattern used above, which would read a missing key as off.
         root.lyricShowTranslation = theme.lyricShowTranslation !== false;
+        root.lyricSecondaryMode = normalizedOption(root.lyricSecondaryModes, theme.lyricSecondaryMode, "auto");
         root.islandShowLyrics = theme.islandShowLyrics !== false;
         root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true;
         root.themeMode = theme.mode === "light" ? "light" : "dark";

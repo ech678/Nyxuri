@@ -1,5 +1,11 @@
+import base64
+import importlib.util
+import io
+import json
 import os
+import sys
 import unittest
+from contextlib import redirect_stdout
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -8,6 +14,15 @@ SHELL = os.path.join(REPO_ROOT, "shell")
 def read(relative):
     with open(os.path.join(SHELL, relative), "r", encoding="utf-8") as handle:
         return handle.read()
+
+
+def load_kugou_module():
+    path = os.path.join(SHELL, "scripts", "media", "kugou_lyrics.py")
+    spec = importlib.util.spec_from_file_location("kugou_lyrics_under_test", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["kugou_lyrics_under_test"] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
 
 class LyricsServiceContracts(unittest.TestCase):
@@ -28,8 +43,72 @@ class LyricsServiceContracts(unittest.TestCase):
             "MediaService.acquirePositionTracking()",
             "lyricOffsetMs",
             "lyricShowTranslation",
+            "lyricSecondaryMode",
+            "activeSecondaryText",
+            "activeRomaji",
+            "activeWords",
+            "cleanSecondary(",
+            "function resync(",
+            "function reanchor(",
+            "boundaryTimer",
+            "readPositionTimer",
+            "positionResynced",
         ):
             self.assertIn(token, source, "LyricsService missing " + token)
+
+    def test_lyrics_service_skips_metadata_before_advancing_translation_index(self):
+        source = read("services/LyricsService.qml")
+        self.assertNotIn('if (line.startsWith("["))\n                    translationIndex += 1;', source)
+        self.assertIn("timestamps.length === 0", source)
+
+    def test_kugou_separates_romaji_and_translation_blocks(self):
+        mod = load_kugou_module()
+        # Put type=0 (romaji) BEFORE type=1 (translation) to verify block.type routing.
+        lang_payload = {
+            "content": [
+                {
+                    "type": 0,
+                    "lyricContent": [["ko ", "n ", "ni ", "chi ", "wa"], ["sa ", "yo ", "na ", "ra"]],
+                },
+                {
+                    "type": 1,
+                    "lyricContent": [["你好"], ["再见"]],
+                },
+            ]
+        }
+        b64 = base64.b64encode(json.dumps(lang_payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
+        sample_krc = (
+            "[ar:Artist]\n"
+            "[ti:Song]\n"
+            f"[language:{b64}]\n"
+            "[0,1000]<0,500,0>こ<500,500,0>んにちは\n"
+            "[1000,1000]<0,500,0>さ<500,500,0>よなら\n"
+        )
+        trans_lines, romaji_lines = mod.decode_language_tracks(sample_krc)
+        self.assertEqual(trans_lines, ["你好", "再见"])
+        self.assertEqual(romaji_lines, ["ko n ni chi wa", "sa yo na ra"])
+        self.assertEqual(mod.translation_kind(sample_krc), "cjk")
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            mod.emit(sample_krc, "kugou", True, "cjk")
+        emitted = json.loads(buf.getvalue())
+        self.assertEqual(emitted["translationLines"], ["你好", "再见"])
+        self.assertEqual(emitted["romajiLines"], ["ko n ni chi wa", "sa yo na ra"])
+
+        # Romaji-only track must still emit romajiLines instead of dropping them.
+        romaji_only_payload = {
+            "content": [{"type": 0, "lyricContent": [["a ", "ri ", "ga ", "to"]]}]
+        }
+        b64_romaji = base64.b64encode(json.dumps(romaji_only_payload).encode("utf-8")).decode("ascii")
+        romaji_krc = f"[language:{b64_romaji}]\n[0,1000]<0,500,0>ありがとう\n"
+        buf2 = io.StringIO()
+        with redirect_stdout(buf2):
+            mod.emit(romaji_krc, "kugou", True, mod.translation_kind(romaji_krc))
+        emitted2 = json.loads(buf2.getvalue())
+        self.assertEqual(emitted2["translation"], "romaji")
+        self.assertEqual(emitted2["translationLines"], [])
+        self.assertEqual(emitted2["romajiLines"], ["a ri ga to"])
 
     def test_config_axes_and_persistence(self):
         source = read("services/PersonalizationConfig.qml")
@@ -41,7 +120,12 @@ class LyricsServiceContracts(unittest.TestCase):
             "function setIslandShowLyrics(",
             "function setIslandShowMediaArt(",
             '"islandShowLyrics": root.islandShowLyrics',
-            "root.islandShowLyrics = theme.islandShowLyrics === true",
+            "root.islandShowLyrics = theme.islandShowLyrics !== false",
+            "lyricSecondaryMode",
+            "islandLyricsMaxWidth",
+            "islandLyricsWidthMode",
+            "islandLyricsKaraoke",
+            "islandLyricsVisualizer",
         ):
             self.assertIn(token, source, "lyrics config missing " + token)
 
@@ -67,6 +151,41 @@ class LyricsServiceContracts(unittest.TestCase):
         self.assertIn('di.option("showMediaArt")', face)
         self.assertIn("visible: diLyricsRoot.showMediaArt", face)
         self.assertIn("di.activePlayer?.trackArtUrl", face)
+        # Modular refactor & font-crispness contracts: no whole-tree OpacityMask FBO over text.
+        face_code = "\n".join(l for l in face.splitlines() if not l.lstrip().startswith("//"))
+        self.assertNotIn("OpacityMask {", face_code)
+        self.assertNotIn("layer.enabled: true", face_code)
+        line_src = read("plugins/bar/DiLyricsLine.qml")
+        line_code = "\n".join(l for l in line_src.splitlines() if not l.lstrip().startswith("//"))
+        self.assertNotIn("OpacityMask {", line_code)
+        self.assertNotIn("layer.enabled: true", line_code)
+        self.assertIn("MediaPalette.extract", face)
+        self.assertIn("CoverScheme {", face)
+        self.assertIn("ColorUtils.ensureReadable", face)
+        for subcomponent in (
+            "DiLyricsLine.qml",
+            "DiLyricsArt.qml",
+            "DiLyricsSpectrum.qml",
+            "DiLyricsVertical.qml",
+        ):
+            self.assertTrue(
+                os.path.isfile(os.path.join(SHELL, "plugins", "bar", subcomponent)),
+                "Missing refactored component " + subcomponent,
+            )
+
+    def test_island_configurable_width_and_loading_hold(self):
+        island = read("plugins/bar/DynamicIsland.qml")
+        self.assertIn('root.option("lyricsMaxWidth")', island)
+        self.assertIn('root.option("lyricsWidthMode")', island)
+        self.assertIn("lyricsLoadingHold", island)
+        defaults = read("services/BarWidgetDefaults.js")
+        for key in ("lyricsMaxWidth", "lyricsWidthMode", "lyricsLayout", "lyricsKaraoke", "lyricsVisualizer"):
+            self.assertIn(key, defaults, "BarWidgetDefaults island missing " + key)
+        self.assertIn("capsuleVerticalInset", island)
+        line_src = read("plugins/bar/DiLyricsLine.qml")
+        self.assertIn("currentPageWidth", line_src)
+        spec_src = read("plugins/bar/DiLyricsSpectrum.qml")
+        self.assertIn("visible: root.hasSignal", spec_src)
 
     def test_lyrics_service_active_consumer_follows_island_lyrics(self):
         lyrics = read("services/LyricsService.qml")
@@ -105,6 +224,11 @@ class LyricsServiceContracts(unittest.TestCase):
             "lyricAlbumArtTint",
             "lyricOffsetMs",
             "lyricFontSize",
+            "lyricSecondaryMode",
+            "lyricsMaxWidth",
+            "lyricsWidthMode",
+            "lyricsKaraoke",
+            "lyricsVisualizer",
         ):
             self.assertIn(token, core, "island lyrics settings missing " + token)
         for obsolete in ("Media face mode", "showMediaFace", "mediaAutoSwitch", "showMediaControls", "visualizerStyle"):

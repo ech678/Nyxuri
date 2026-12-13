@@ -81,11 +81,19 @@ ShellRoot {
             property bool vertical: false
             property bool isMaterial: PersonalizationConfig.barTint
             property var widgetBar: null
+            property var widgetEntry: null
+            property var barAxes: PersonalizationConfig.barAxes
+            property var styleContext: ({
+                    islandTransparent: false
+                })
+            property real railCrossSize: 36
             property var activePlayer: null
             property real lyricsTextContentWidth: 0
+            property real lyricsRailContentLength: 0
             function option(key) {
                 return BarWidgetDefaults.option("island", PersonalizationConfig.islandEntry(), key);
             }
+            function returnToIdle() {}
 
             Loader {
                 id: islandLyricsLoader

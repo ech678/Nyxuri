@@ -222,7 +222,12 @@ var DEFAULTS = {
         showMediaArt: true,
         lyricsAutoSwitch: false,
         lyricsKeepClock: false,
-        hideDate: true
+        hideDate: true,
+        lyricsMaxWidth: 380,
+        lyricsWidthMode: "adaptive",
+        lyricsLayout: "inline",
+        lyricsKaraoke: true,
+        lyricsVisualizer: true
     },
     visualizer: {
         hideWhenIdle: false,

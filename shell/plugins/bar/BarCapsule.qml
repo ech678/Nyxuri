@@ -368,7 +368,7 @@ Item {
         bottomLeftRadius: root.computedBL
         topRightRadius: root.computedTR
         bottomRightRadius: root.computedBR
-        clip: true
+        clip: root.paintBackground
 
         // Unified single-capsule StateLayer hover/press highlight (never double-nested).
         StateLayer {

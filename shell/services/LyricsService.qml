@@ -38,11 +38,35 @@ Singleton {
             root.reset();
     }
     readonly property bool showTranslation: PersonalizationConfig.lyricShowTranslation
+    readonly property string secondaryMode: PersonalizationConfig.lyricSecondaryMode
     readonly property bool loading: root.state === "loading"
-    readonly property string activeText: root.activeIndex >= 0 && root.activeIndex < root.lines.length ? String(root.lines[root.activeIndex].text || "") : ""
-    readonly property string activeTranslation: root.activeIndex >= 0 && root.activeIndex < root.lines.length ? String(root.lines[root.activeIndex].translation || "") : ""
+    readonly property var activeLine: root.activeIndex >= 0 && root.activeIndex < root.lines.length ? root.lines[root.activeIndex] : null
+    readonly property string activeText: root.activeLine ? String(root.activeLine.text || "") : ""
+    readonly property string activeTranslation: root.activeLine ? String(root.activeLine.translation || "") : ""
+    readonly property string activeRomaji: root.activeLine ? String(root.activeLine.romaji || "") : ""
+    readonly property string activeSecondaryText: {
+        if (!root.showTranslation)
+            return "";
+        if (root.secondaryMode === "romaji")
+            return root.activeRomaji;
+        if (root.secondaryMode === "translation")
+            return root.activeTranslation;
+        return root.activeTranslation.length > 0 ? root.activeTranslation : root.activeRomaji;
+    }
+    readonly property var activeWords: root.activeLine && Array.isArray(root.activeLine.words) ? root.activeLine.words : []
     readonly property string nextText: root.activeIndex + 1 >= 0 && root.activeIndex + 1 < root.lines.length ? String(root.lines[root.activeIndex + 1].text || "") : ""
     readonly property string displayText: root.activeText.length > 0 ? root.activeText : root.nextText
+    property bool isInstrumental: false
+
+    // Monotonic wall-clock anchor (end4-pC / dux-shell pattern) so normal
+    // playback never suffers 500ms MPRIS polling lag or staircase jumps.
+    property double _anchorPosMs: 0
+    property double _anchorWallMs: 0
+    property bool _anchorPlaying: false
+    property real _anchorRate: 1.0
+    property bool _pendingForceResync: false
+
+    signal positionResynced(real positionMs)
 
     function player() {
         return MediaService.barActive;
@@ -63,74 +87,231 @@ Singleton {
         return current ? Math.max(0, Number(current.length) || 0) : 0;
     }
 
+    function rawAnchoredMs() {
+        const current = root.player();
+        if (!current)
+            return 0;
+        if (!root._anchorPlaying || root._anchorWallMs <= 0)
+            return Math.max(0, root._anchorPosMs);
+        const elapsed = Math.max(0, Date.now() - root._anchorWallMs);
+        return Math.max(0, root._anchorPosMs + elapsed * root._anchorRate);
+    }
+
     function positionMs() {
         const current = root.player();
         if (!current)
             return 0;
-        const posSeconds = (current === MediaService.active) ? Number(MediaService.currentPosition) : Number(current.position);
-        return Math.max(0, posSeconds || 0) * 1000 + Number(PersonalizationConfig.lyricOffsetMs || 0);
+        return Math.max(0, root.rawAnchoredMs() + Number(PersonalizationConfig.lyricOffsetMs || 0));
+    }
+
+    function currentPositionMs(): real {
+        return root.positionMs();
+    }
+
+    function reanchor(force) {
+        const current = root.player();
+        if (!current) {
+            root._anchorPosMs = 0;
+            root._anchorWallMs = 0;
+            root._anchorPlaying = false;
+            return;
+        }
+        const reportedSec = Number(current.position);
+        const fallbackSec = (current === MediaService.active) ? Number(MediaService.currentPosition) : 0;
+        const reportedMs = Math.max(0, (Number.isFinite(reportedSec) && reportedSec >= 0 ? reportedSec : Math.max(0, fallbackSec || 0)) * 1000);
+        const projectedMs = root.rawAnchoredMs();
+        const playing = !!current.isPlaying;
+        const rate = (Number(current.rate) > 0 && Number.isFinite(Number(current.rate))) ? Number(current.rate) : 1.0;
+
+        if (force || root._anchorWallMs <= 0 || playing !== root._anchorPlaying || Math.abs(reportedMs - projectedMs) > 350) {
+            root._anchorPosMs = reportedMs;
+            root._anchorWallMs = Date.now();
+            root._anchorPlaying = playing;
+            root._anchorRate = rate;
+            root.updateActiveIndex();
+            root.positionResynced(root.positionMs());
+        } else {
+            root._anchorRate = rate;
+        }
+    }
+
+    function resync(force) {
+        const current = root.player();
+        if (!current)
+            return;
+        root._pendingForceResync = root._pendingForceResync || (force === true);
+        if (typeof current.positionChanged === "function")
+            current.positionChanged();
+        readPositionTimer.restart();
+    }
+
+    function cleanSecondary(raw, primaryText) {
+        const cleaned = String(raw || "").replace(/\s+/g, " ").trim();
+        if (cleaned.length === 0)
+            return "";
+        if (/^(\/+|-+|—+|~+)$/.test(cleaned))
+            return "";
+        if (primaryText && cleaned === String(primaryText).trim())
+            return "";
+        return cleaned;
     }
 
     function reset() {
         root._generation += 1;
         fetchProcess.running = false;
         fetchTimeout.stop();
+        boundaryTimer.stop();
+        readPositionTimer.stop();
+        root._anchorPosMs = 0;
+        root._anchorWallMs = 0;
+        root._anchorPlaying = false;
+        root._pendingForceResync = false;
         root.state = "idle";
         root.lines = [];
         root.source = "";
         root.errorMessage = "";
         root.activeIndex = -1;
+        root.isInstrumental = false;
         root.trackKey = "";
     }
 
-    function parseLines(text, translationLines) {
+    function parseLines(text, translationLines, romajiLines) {
         const output = [];
         const translations = Array.isArray(translationLines) ? translationLines : [];
+        const romajis = Array.isArray(romajiLines) ? romajiLines : [];
         const raw = String(text || "").split("\n");
+        let embeddedOffsetMs = 0;
         let translationIndex = 0;
+
         for (let i = 0; i < raw.length; i += 1) {
-            let line = raw[i].trim();
+            const line = raw[i].trim();
             if (line.length === 0)
                 continue;
-            let timeMs = -1;
-            let content = "";
-            let lrc = line.match(/^\[(\d+):(\d+)(?:[.:](\d+))?\](.*)$/);
-            if (lrc) {
-                const minutes = Number(lrc[1]);
-                const seconds = Number(lrc[2]);
-                let fraction = Number(lrc[3] || 0);
-                if (String(lrc[3] || "").length === 2)
-                    fraction = fraction * 10;
-                else if (String(lrc[3] || "").length === 1)
-                    fraction = fraction * 100;
-                timeMs = (minutes * 60 + seconds) * 1000 + fraction;
-                content = lrc[4];
-            } else {
-                let krc = line.match(/^\[(\d+),(\d+)\](.*)$/);
-                if (krc) {
-                    timeMs = Number(krc[1]);
-                    content = krc[3];
+
+            const offsetTag = line.match(/^\[offset:([+-]?\d+)\]$/i);
+            if (offsetTag) {
+                embeddedOffsetMs = Number(offsetTag[1]) || 0;
+                continue;
+            }
+
+            // KRC timed line: [startMs,durationMs]<offset,dur,0>word...
+            const krc = line.match(/^\[(\d+),(\d+)\](.*)$/);
+            if (krc) {
+                const startMs = Math.max(0, Number(krc[1]) - embeddedOffsetMs);
+                const durationMs = Math.max(0, Number(krc[2]) || 0);
+                const rawContent = krc[3];
+
+                const words = [];
+                const wordRegex = /<(\d+),(\d+),\d+>([^<]*)/g;
+                let wordMatch;
+                while ((wordMatch = wordRegex.exec(rawContent)) !== null) {
+                    const chunk = wordMatch[3].replace(/\[[^\]]*\]/g, "");
+                    if (chunk.length > 0) {
+                        words.push({
+                            "offsetMs": Number(wordMatch[1]) || 0,
+                            "durationMs": Math.max(1, Number(wordMatch[2]) || 1),
+                            "text": chunk
+                        });
+                    }
+                }
+
+                const content = rawContent.replace(/<[^>]*>/g, "").replace(/\[[^\]]*\]/g, "").trim();
+                const rawTrans = translationIndex < translations.length ? translations[translationIndex] : "";
+                const rawRomaji = translationIndex < romajis.length ? romajis[translationIndex] : "";
+                // Advance once per timed KRC line regardless of empty filler lines so
+                // indices stay 1:1 with kugou_lyrics.py's decode_language_tracks().
+                translationIndex += 1;
+
+                if (content.length === 0)
+                    continue;
+
+                output.push({
+                    "timeMs": startMs,
+                    "durationMs": durationMs,
+                    "text": content,
+                    "translation": root.cleanSecondary(rawTrans, content),
+                    "romaji": root.cleanSecondary(rawRomaji, content),
+                    "words": words
+                });
+                continue;
+            }
+
+            // LRC timed line (supports multiple leading [mm:ss.xx] timestamps).
+            const lrcTagRe = /^\[(\d+):(\d+)(?:[.:](\d+))?\]/;
+            const timestamps = [];
+            let remainder = line;
+            let lrcMatch;
+            while ((lrcMatch = remainder.match(lrcTagRe)) !== null) {
+                const minutes = Number(lrcMatch[1]);
+                const seconds = Number(lrcMatch[2]);
+                const fracStr = String(lrcMatch[3] || "");
+                let fraction = Number(fracStr || 0);
+                if (fracStr.length === 2)
+                    fraction *= 10;
+                else if (fracStr.length === 1)
+                    fraction *= 100;
+                timestamps.push(Math.max(0, (minutes * 60 + seconds) * 1000 + fraction - embeddedOffsetMs));
+                remainder = remainder.slice(lrcMatch[0].length);
+            }
+
+            if (timestamps.length === 0) {
+                // Non-timed metadata tag ([ar:...], [ti:...], [language:...], etc.)
+                // must NOT shift translationIndex.
+                continue;
+            }
+
+            const content = remainder.replace(/<[^>]*>/g, "").replace(/\[[^\]]*\]/g, "").trim();
+            const rawTrans = translationIndex < translations.length ? translations[translationIndex] : "";
+            const rawRomaji = translationIndex < romajis.length ? romajis[translationIndex] : "";
+            translationIndex += 1;
+
+            if (content.length === 0)
+                continue;
+
+            for (let t = 0; t < timestamps.length; t += 1) {
+                output.push({
+                    "timeMs": timestamps[t],
+                    "durationMs": 0,
+                    "text": content,
+                    "translation": root.cleanSecondary(rawTrans, content),
+                    "romaji": root.cleanSecondary(rawRomaji, content),
+                    "words": []
+                });
+            }
+        }
+
+        output.sort((left, right) => left.timeMs - right.timeMs);
+
+        // Merge consecutive LRC lines sharing the same timestamp (bilingual LRC from lrclib/etc.)
+        const merged = [];
+        const hasExternalTracks = translations.length > 0 || romajis.length > 0;
+        for (let i = 0; i < output.length; i += 1) {
+            const entry = output[i];
+            if (!hasExternalTracks && merged.length > 0) {
+                const prev = merged[merged.length - 1];
+                if (Math.abs(entry.timeMs - prev.timeMs) <= 20) {
+                    if (prev.translation.length === 0) {
+                        prev.translation = root.cleanSecondary(entry.text, prev.text);
+                    } else if (prev.romaji.length === 0) {
+                        prev.romaji = root.cleanSecondary(entry.text, prev.text);
+                    }
+                    continue;
                 }
             }
-            if (timeMs < 0 || content.length === 0) {
-                if (line.startsWith("["))
-                    translationIndex += 1;
-                continue;
-            }
-            content = content.replace(/<[^>]*>/g, "").replace(/\[[^\]]*\]/g, "").trim();
-            if (content.length === 0) {
-                translationIndex += 1;
-                continue;
-            }
-            output.push({
-                "timeMs": timeMs,
-                "text": content,
-                "translation": translationIndex < translations.length ? String(translations[translationIndex] || "") : ""
-            });
-            translationIndex += 1;
+            merged.push(entry);
         }
-        output.sort((left, right) => left.timeMs - right.timeMs);
-        return output;
+
+        // Fill missing durations from consecutive timestamps so karaoke/instrumental timing works for LRC too.
+        for (let i = 0; i < merged.length; i += 1) {
+            if (merged[i].durationMs <= 0) {
+                if (i + 1 < merged.length)
+                    merged[i].durationMs = Math.max(400, merged[i + 1].timeMs - merged[i].timeMs);
+                else
+                    merged[i].durationMs = 5000;
+            }
+        }
+
+        return merged;
     }
 
     function adopt(trackKey, parsed, source, matched, translationKind) {
@@ -142,18 +323,23 @@ Singleton {
         root.trackKey = trackKey;
         root.errorMessage = "";
         root.fetchedAtMs = Date.now();
-        root.updateActiveIndex();
+        root.reanchor(true);
+        root.resync(true);
     }
 
     function reportError(message) {
         root.state = "error";
         root.errorMessage = String(message || "");
+        root.isInstrumental = false;
+        boundaryTimer.stop();
         fetchTimeout.stop();
     }
 
     function updateActiveIndex() {
+        boundaryTimer.stop();
         if (!root.ready) {
             root.activeIndex = -1;
+            root.isInstrumental = false;
             return;
         }
         const position = root.positionMs();
@@ -165,6 +351,21 @@ Singleton {
                 break;
         }
         root.activeIndex = index;
+        if (index >= 0 && index + 1 < root.lines.length) {
+            const cur = root.lines[index];
+            const next = root.lines[index + 1];
+            const lineEnd = cur.timeMs + (cur.durationMs > 0 ? cur.durationMs : 5000);
+            root.isInstrumental = (next.timeMs - lineEnd > 2500) && (position > lineEnd + 1200);
+        } else {
+            root.isInstrumental = false;
+        }
+
+        if (root._anchorPlaying && index + 1 < root.lines.length) {
+            const nextLine = root.lines[index + 1];
+            const delayMs = Math.max(16, Math.ceil((nextLine.timeMs - position) / Math.max(0.25, root._anchorRate)));
+            boundaryTimer.interval = Math.min(60000, delayMs);
+            boundaryTimer.start();
+        }
     }
 
     function sync() {
@@ -237,7 +438,7 @@ Singleton {
             return;
         }
         const parsed = {
-            "lines": root.parseLines(rawLyrics, document.translationLines)
+            "lines": root.parseLines(rawLyrics, document.translationLines, document.romajiLines)
         };
         if (parsed.lines.length === 0) {
             root.state = "idle";
@@ -270,7 +471,9 @@ Singleton {
         MediaService.releasePositionTracking();
         fetchProcess.running = false;
         fetchTimeout.stop();
-        activeTimer.stop();
+        boundaryTimer.stop();
+        readPositionTimer.stop();
+        driftTimer.stop();
     }
 
     Connections {
@@ -299,20 +502,49 @@ Singleton {
         }
 
         function onIsPlayingChanged() {
-            root.updateActiveIndex();
+            root.reanchor(true);
+            root.resync(true);
         }
 
         function onPositionChanged() {
-            root.updateActiveIndex();
+            root.reanchor(false);
         }
     }
 
+    Connections {
+        target: PersonalizationConfig
+        function onLyricOffsetMsChanged() {
+            root.updateActiveIndex();
+            root.positionResynced(root.positionMs());
+        }
+    }
+
+    // Wait ~80ms after calling player.positionChanged() for D-Bus Position to settle.
     Timer {
-        id: activeTimer
-        interval: 250
-        repeat: true
-        running: root.state === "ready"
+        id: readPositionTimer
+        interval: 80
+        repeat: false
+        onTriggered: {
+            const force = root._pendingForceResync;
+            root._pendingForceResync = false;
+            root.reanchor(force);
+        }
+    }
+
+    // One-shot exact line boundary wake-up.
+    Timer {
+        id: boundaryTimer
+        repeat: false
         onTriggered: root.updateActiveIndex()
+    }
+
+    // Periodic low-frequency drift correction against MPRIS player clock.
+    Timer {
+        id: driftTimer
+        interval: 3000
+        repeat: true
+        running: root.ready && root._anchorPlaying
+        onTriggered: root.resync(false)
     }
 
     Timer {
