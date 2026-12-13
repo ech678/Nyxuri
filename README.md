@@ -76,6 +76,27 @@ Pure Python standard library, no pip. Turning a plugin off cleans up after it, a
 
 </details>
 
+### Nyxuri Shell (WIP)
+
+Still under heavy construction — a few bits from the new Quickshell-based shell:
+
+<table>
+<tr>
+<td width="33%" align="center" valign="top">
+<a href="https://github.com/user-attachments/assets/61177f07-f941-4825-97fb-86bbc0db9ec7"><img src="https://github.com/user-attachments/assets/61177f07-f941-4825-97fb-86bbc0db9ec7" alt="Nyxuri Shell Launcher" width="100%" /></a><br />
+<sub><strong>Launcher</strong> · Unified search</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<a href="https://github.com/user-attachments/assets/fdb55ee6-24a6-4f28-b628-614b424dfd64"><img src="https://github.com/user-attachments/assets/fdb55ee6-24a6-4f28-b628-614b424dfd64" alt="Nyxuri Shell Clipboard" width="100%" /></a><br />
+<sub><strong>Clipboard</strong> · Staggered notes</sub>
+</td>
+<td width="33%" align="center" valign="top">
+<a href="https://github.com/user-attachments/assets/7c7d4a88-a40d-4c6f-a86b-b3e1b6ffc06e"><img src="https://github.com/user-attachments/assets/7c7d4a88-a40d-4c6f-a86b-b3e1b6ffc06e" alt="Nyxuri Shell Media Card" width="100%" /></a><br />
+<sub><strong>Media Card</strong> · MPRIS &amp; Monet</sub>
+</td>
+</tr>
+</table>
+
 ## Installation
 
 > [!WARNING]
