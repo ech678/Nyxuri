@@ -366,7 +366,7 @@ class TestScratchToggle(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             marker = Path(td) / "pwned"
             proc = subprocess.run(
-                ["/bin/bash", str(_TOGGLE), f"touch {marker}; echo pwned"],
+                ["/bin/bash", str(_TOGGLE), f"nonexistent-cmd-xyz {marker}; echo pwned"],
                 capture_output=True, text=True, timeout=10,
                 env={"PATH": "/usr/bin:/bin", "HOME": td, "XDG_RUNTIME_DIR": td},
             )

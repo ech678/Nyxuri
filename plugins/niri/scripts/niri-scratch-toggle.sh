@@ -198,16 +198,36 @@ case "$TARGET_APP" in
         ;;
 
     *)
-        # Custom command or script execution
-        if [[ "$TARGET_APP" =~ ^~.* ]]; then
-            TARGET_APP="${TARGET_APP/#\~/$HOME}"
+        # Custom command or script execution: split as argv (shlex) and expand
+        # ~ / env vars per argument without invoking a shell (pipes, redirects,
+        # &&, and $(...) remain literal arguments).
+        argv=()
+        mapfile -d '' -t argv < <(
+            python3 -c '
+import os, shlex, sys
+try:
+    args = shlex.split(sys.argv[1])
+except ValueError as err:
+    print(f"niri-scratch-toggle: invalid command {sys.argv[1]!r}: {err}", file=sys.stderr)
+    sys.exit(1)
+if not args:
+    print(f"niri-scratch-toggle: empty command {sys.argv[1]!r}", file=sys.stderr)
+    sys.exit(1)
+for arg in args:
+    expanded = os.path.expandvars(os.path.expanduser(arg))
+    sys.stdout.buffer.write(expanded.encode("utf-8") + b"\0")
+' "$TARGET_APP"
+        )
+        rc=0
+        wait "$!" || rc=$?
+        if [ "$rc" -ne 0 ] || [ "${#argv[@]}" -eq 0 ]; then
+            exit 1
         fi
-        if [ -x "$TARGET_APP" ] || command -v "$TARGET_APP" >/dev/null 2>&1; then
-            niri msg action spawn -- "$TARGET_APP"
+        if [ -x "${argv[0]}" ] || command -v "${argv[0]}" >/dev/null 2>&1; then
+            niri msg action spawn -- "${argv[@]}"
         else
-            # No shell-string execution: menu cmds are data, not commands to
-            # interpret. Wrap anything fancier in a script and point cmd at it.
-            printf 'niri-scratch-toggle: refusing to run "%s" as a shell command\n' "$TARGET_APP" >&2
+            printf 'niri-scratch-toggle: refusing to run "%s" (not found or not executable)\n' "$TARGET_APP" >&2
+            exit 1
         fi
         ;;
 esac
