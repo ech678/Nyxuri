@@ -33,9 +33,13 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
+import os
 import re
 import sys
+import tempfile
 import threading
+import time
 import urllib.parse
 import zlib
 from http.client import HTTPConnection, HTTPSConnection
@@ -117,7 +121,12 @@ def _http_get(url: str, timeout: float, *, as_json: bool):
         return None
 
 
-def http_json(url: str, timeout: float = 3.0):
+def http_json(url: str, timeout: float = 3.0, deadline: float | None = None):
+    if deadline is not None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.05:
+            return None
+        timeout = min(timeout, max(0.2, remaining))
     return _http_get(url, timeout, as_json=True)
 
 
@@ -191,9 +200,16 @@ def _extract_language_blocks(decrypted: str) -> tuple[list[str], list[str]]:
             payload = json.loads(base64.b64decode(padded).decode("utf-8"))
         except Exception:
             continue
-        for block in payload.get("content", []):
+        if not isinstance(payload, dict):
+            continue
+        content = payload.get("content")
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                continue
             rows = block.get("lyricContent", [])
-            if not rows:
+            if not isinstance(rows, list) or not rows:
                 continue
             lines = ["".join(part) if isinstance(part, list) else str(part) for part in rows]
             if not any(line.strip() for line in lines):
@@ -265,29 +281,35 @@ def score_song(song: dict, title: str, artist: str, duration_sec: float) -> int:
     return score
 
 
-def search_songs(keyword: str) -> list:
+def search_songs(keyword: str, deadline: float | None = None) -> list:
     data = http_json(
         "http://msearchcdn.kugou.com/api/v3/search/song"
-        f"?keyword={urllib.parse.quote(keyword)}&page=1&pagesize=5"
+        f"?keyword={urllib.parse.quote(keyword)}&page=1&pagesize=5",
+        deadline=deadline,
     )
     if not isinstance(data, dict):
         return []
-    return data.get("data", {}).get("info", []) or []
+    payload = data.get("data")
+    if not isinstance(payload, dict):
+        return []
+    info = payload.get("info")
+    return info if isinstance(info, list) else []
 
 
-def _probe_hash(file_hash: str, sink: dict, lock: threading.Lock) -> None:
+def _probe_hash(file_hash: str, sink: dict, lock: threading.Lock, deadline: float | None = None) -> None:
     """Resolve one audio hash to a krcs candidate list. Runs on a worker."""
     data = http_json(
         "http://krcs.kugou.com/search?ver=1&man=yes&client=mobi"
-        f"&keyword=&duration=0&hash={file_hash}"
+        f"&keyword=&duration=0&hash={file_hash}",
+        deadline=deadline,
     )
-    candidates = (data or {}).get("candidates", []) if isinstance(data, dict) else []
-    if candidates:
+    candidates = data.get("candidates") if isinstance(data, dict) else None
+    if isinstance(candidates, list) and candidates:
         with lock:
             sink[file_hash] = candidates
 
 
-def pick_candidates(songs: list, title: str, artist: str, duration_sec: float):
+def pick_candidates(songs: list, title: str, artist: str, duration_sec: float, deadline: float | None = None):
     """Rank hits, probe the top few hashes in parallel, return (candidates, matched).
 
     `matched` reports whether the best hit actually corresponds to the request.
@@ -301,45 +323,63 @@ def pick_candidates(songs: list, title: str, artist: str, duration_sec: float):
     if not songs:
         return [], False
 
-    ranked = sorted(songs, key=lambda s: score_song(s, title, artist, duration_sec), reverse=True)
-    matched = score_song(ranked[0], title, artist, duration_sec) > 0
-
-    hashes = [s.get("hash") for s in ranked[:3] if s.get("hash")]
+    ranked = sorted([s for s in songs if isinstance(s, dict)], key=lambda s: score_song(s, title, artist, duration_sec), reverse=True)
+    if not ranked:
+        return [], False
+    matched_by_hash = {}
+    hashes = []
+    for song in ranked[:3]:
+        file_hash = song.get("hash")
+        if not isinstance(file_hash, str) or not file_hash or file_hash in matched_by_hash:
+            continue
+        matched_by_hash[file_hash] = score_song(song, title, artist, duration_sec) > 0
+        hashes.append(file_hash)
     if not hashes:
-        return [], matched
+        return [], False
 
     sink: dict = {}
     lock = threading.Lock()
-    workers = [threading.Thread(target=_probe_hash, args=(h, sink, lock), daemon=True) for h in hashes]
+    workers = [threading.Thread(target=_probe_hash, args=(h, sink, lock, deadline), daemon=True) for h in hashes]
     for worker in workers:
         worker.start()
+    join_deadline = deadline if deadline is not None else time.monotonic() + 4.0
     for worker in workers:
-        worker.join(timeout=4)
+        worker.join(timeout=max(0.05, join_deadline - time.monotonic()))
 
     for file_hash in hashes:
         if sink.get(file_hash):
-            return sink[file_hash], matched
-    return [], matched
+            return sink[file_hash], matched_by_hash.get(file_hash, False)
+    return [], False
 
 
-def download_lyrics(candidates: list, duration_sec: float = 0.0) -> str:
+def _finite_duration(value) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return number if math.isfinite(number) and number > 0 else 0.0
+
+
+def download_lyrics(candidates: list, duration_sec: float = 0.0, deadline: float | None = None) -> str:
     """Fetch the best decryptable candidate, preferring one with a real translation
     and matching track duration when available.
 
     A romaji-only KRC is kept as a fallback for when no translated variant
     exists anywhere in the candidate list.
     """
-    ordered = list(candidates)
+    ordered = [candidate for candidate in candidates if isinstance(candidate, dict)]
     if duration_sec > 0:
         target_ms = duration_sec * 1000.0
         ordered.sort(
-            key=lambda c: abs(float(c.get("duration") or 0) - target_ms)
-            if c.get("duration")
+            key=lambda c: abs(_finite_duration(c.get("duration")) * 1000.0 - target_ms)
+            if _finite_duration(c.get("duration")) > 0
             else 1e9
         )
 
     fallback = ""
     for best in ordered[:6]:
+        if deadline is not None and deadline - time.monotonic() <= 0.05:
+            break
         cand_id = best.get("id")
         access_key = best.get("accesskey")
         if not cand_id or not access_key:
@@ -350,11 +390,12 @@ def download_lyrics(candidates: list, duration_sec: float = 0.0) -> str:
             "http://krcs.kugou.com/download?ver=1&client=mobi"
             f"&id={cand_id}&accesskey={access_key}&fmt={fmt}&charset=utf8",
             timeout=4,
+            deadline=deadline,
         )
         if not isinstance(data, dict):
             continue
         content_b64 = data.get("content", "")
-        if not content_b64:
+        if not isinstance(content_b64, str) or not content_b64:
             continue
 
         decrypted = decrypt_krc(content_b64)
@@ -364,7 +405,7 @@ def download_lyrics(candidates: list, duration_sec: float = 0.0) -> str:
         # Some downloads return the translation out-of-band instead of inside
         # the KRC. Splice it in so the caller sees one uniform container.
         trans_b64 = data.get("trans", "")
-        if trans_b64 and "[language:" not in decrypted:
+        if isinstance(trans_b64, str) and trans_b64 and "[language:" not in decrypted:
             try:
                 raw_trans = base64.b64decode(trans_b64).decode("utf-8", errors="ignore")
                 if raw_trans.strip().startswith("{") and "content" in raw_trans:
@@ -379,7 +420,7 @@ def download_lyrics(candidates: list, duration_sec: float = 0.0) -> str:
     return fallback
 
 
-def fetch_kugou(title: str, artist: str, duration_sec: float):
+def fetch_kugou(title: str, artist: str, duration_sec: float, deadline: float | None = None):
     """Return (lyrics, matched) from Kugou. Unmatched lyrics are served but never cached."""
     # Some players report title and artist swapped (MoeKoeMusic does this);
     # trying both orders costs one extra search and rescues those cases.
@@ -388,15 +429,17 @@ def fetch_kugou(title: str, artist: str, duration_sec: float):
         attempts.append((artist, title))
 
     for want_title, want_artist in attempts:
+        if deadline is not None and deadline - time.monotonic() <= 0.05:
+            break
         keyword = f"{want_title} {want_artist}".strip()
         if not keyword:
             continue
         candidates, matched = pick_candidates(
-            search_songs(keyword), want_title, want_artist, duration_sec
+            search_songs(keyword, deadline), want_title, want_artist, duration_sec, deadline
         )
         if not candidates:
             continue
-        lyrics = download_lyrics(candidates, duration_sec)
+        lyrics = download_lyrics(candidates, duration_sec, deadline)
         if lyrics:
             return lyrics, matched
 
@@ -404,20 +447,21 @@ def fetch_kugou(title: str, artist: str, duration_sec: float):
     # artist/title combinations, and adding more than the first word makes it
     # miss songs the hash flow finds, so it stays deliberately narrow.
     first_word = (title.split(" ") or [""])[0]
-    if first_word:
+    if first_word and (deadline is None or deadline - time.monotonic() > 0.05):
         data = http_json(
             "http://krcs.kugou.com/search?ver=1&man=yes&client=mobi"
-            f"&keyword={urllib.parse.quote(first_word)}&duration=0&hash="
+            f"&keyword={urllib.parse.quote(first_word)}&duration=0&hash=",
+            deadline=deadline,
         )
-        candidates = (data or {}).get("candidates", []) if isinstance(data, dict) else []
-        if candidates:
-            lyrics = download_lyrics(candidates, duration_sec)
+        candidates = data.get("candidates") if isinstance(data, dict) else None
+        if isinstance(candidates, list) and candidates:
+            lyrics = download_lyrics(candidates, duration_sec, deadline)
             if lyrics:
                 return lyrics, False
     return "", False
 
 
-def fetch_lrclib(title: str, artist: str, duration_sec: float) -> str:
+def fetch_lrclib(title: str, artist: str, duration_sec: float, deadline: float | None = None) -> str:
     """Public line-level LRC fallback. Weaker on Chinese catalogue, zero auth."""
     queries = []
     if duration_sec > 0:
@@ -433,23 +477,26 @@ def fetch_lrclib(title: str, artist: str, duration_sec: float) -> str:
     queries.append(f"https://lrclib.net/api/search?q={urllib.parse.quote(title + ' ' + artist)}")
 
     for url in queries:
-        data = http_json(url, timeout=4)
+        if deadline is not None and deadline - time.monotonic() <= 0.05:
+            break
+        data = http_json(url, timeout=4, deadline=deadline)
         if isinstance(data, list) and data:
             synced_items = [
                 item for item in data
-                if isinstance(item, dict) and (item.get("syncedLyrics") or "").strip()
+                if isinstance(item, dict) and isinstance(item.get("syncedLyrics"), str) and item["syncedLyrics"].strip()
             ]
             if not synced_items:
                 continue
             if duration_sec > 0:
                 synced_items.sort(
-                    key=lambda item: abs(float(item.get("duration") or 0) - duration_sec)
-                    if item.get("duration")
+                    key=lambda item: abs(_finite_duration(item.get("duration")) - duration_sec)
+                    if _finite_duration(item.get("duration")) > 0
                     else 1e9
                 )
             data = synced_items[0]
         if isinstance(data, dict):
-            synced = (data.get("syncedLyrics") or "").strip()
+            synced_value = data.get("syncedLyrics")
+            synced = synced_value.strip() if isinstance(synced_value, str) else ""
             if synced:
                 return synced
     return ""
@@ -476,9 +523,12 @@ def decode_translation_lines(decrypted: str) -> list:
 # --------------------------------------------------------------------------
 
 
-def cache_path(title: str, artist: str) -> Path:
+def cache_path(title: str, artist: str, source_pref: str = "kugou") -> Path:
     cache_dir = NyxuriPaths.from_environment().cache_home / CACHE_SUBDIR
-    key = hashlib.md5(f"{title.lower()}_{artist.lower()}".encode("utf-8")).hexdigest()
+    material = f"{title.lower()}_{artist.lower()}"
+    if source_pref != "kugou":
+        material += f"_{source_pref}"
+    key = hashlib.md5(material.encode("utf-8")).hexdigest()
     return cache_dir / f"{key}.krc"
 
 
@@ -512,7 +562,12 @@ def main() -> int:
     # lrclib; "lrclib" skips Kugou entirely, which is the escape hatch for both
     # a Kugou outage and a track Kugou matches to the wrong recording.
     source_pref = "kugou"
-    if "--source" in argv:
+    if "--source=lrclib" in argv:
+        source_pref = "lrclib"
+        argv = [a for a in argv if a != "--source=lrclib"]
+    elif "--source=kugou" in argv:
+        argv = [a for a in argv if a != "--source=kugou"]
+    elif "--source" in argv:
         index = argv.index("--source")
         if index + 1 < len(argv):
             source_pref = "lrclib" if argv[index + 1] == "lrclib" else "kugou"
@@ -531,12 +586,14 @@ def main() -> int:
             duration = float(argv[2])
         except ValueError:
             duration = 0.0
+    if not math.isfinite(duration) or duration < 0:
+        duration = 0.0
 
     if not title:
         emit("", "none", False, "none")
         return 0
 
-    path = cache_path(title, artist)
+    path = cache_path(title, artist, source_pref)
 
     if not refresh and path.is_file() and path.stat().st_size > 10:
         try:
@@ -552,12 +609,14 @@ def main() -> int:
         except Exception:
             pass
 
+    overall_deadline = time.monotonic() + 7.0
+    kugou_deadline = time.monotonic() + 4.0
     lyrics, matched = ("", False)
     if source_pref == "kugou":
-        lyrics, matched = fetch_kugou(title, artist, duration)
+        lyrics, matched = fetch_kugou(title, artist, duration, kugou_deadline)
     source = "kugou"
     if not lyrics:
-        lyrics = fetch_lrclib(title, artist, duration)
+        lyrics = fetch_lrclib(title, artist, duration, overall_deadline)
         matched = bool(lyrics)  # lrclib matches on exact names, so a hit is a match
         source = "lrclib" if lyrics else "none"
 
@@ -571,7 +630,17 @@ def main() -> int:
             if kind == "romaji":
                 payload = f"{lyrics.rstrip()}\n{CACHE_NO_CJK_MARK}\n"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(payload, encoding="utf-8")
+            descriptor, temporary = tempfile.mkstemp(dir=path.parent, prefix="." + path.name + ".", suffix=".tmp")
+            try:
+                with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                    handle.write(payload)
+                os.replace(temporary, path)
+            except Exception:
+                try:
+                    os.unlink(temporary)
+                except OSError:
+                    pass
+                raise
         except Exception:
             pass
 

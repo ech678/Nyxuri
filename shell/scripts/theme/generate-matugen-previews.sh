@@ -62,9 +62,8 @@ if [[ -s "$target" && -f "$stamp_file" ]] && [[ "$(<"$stamp_file")" == "$stamp" 
     exit 0
 fi
 
-runtime_home="${TMPDIR:-/tmp}/nyxuri-previews"
-mkdir -p -- "$runtime_home"
-work=$(mktemp -d "$runtime_home/previews.XXXXXX")
+runtime_home="${TMPDIR:-/tmp}"
+work=$(mktemp -d "$runtime_home/nyxuri-previews.XXXXXX")
 cleanup() { rm -rf -- "$work"; }
 matugen_config="$work/isolation.toml"
 printf '[config]\nversion_check = false\n\n[templates]\n' > "$matugen_config"
@@ -100,7 +99,7 @@ if [[ ${#accepted[@]} -eq 0 ]]; then
     exit 0
 fi
 mkdir -p -- "$target_dir"
-staged="$target_dir/.scheme-previews.tmp"
+staged=$(mktemp "$target_dir/.scheme-previews.XXXXXX")
 if jq -S -s 'add' "${accepted[@]}" > "$staged" 2>/dev/null; then
     mv -f -- "$staged" "$target"
     printf '%s' "$stamp" > "$stamp_file"
