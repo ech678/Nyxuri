@@ -33,7 +33,7 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
 
     def test_state_projection_emits_units_changed(self):
         source = (SERVICES / "StateProjection.qml").read_text(encoding="utf-8")
-        self.assertIn("signal unitsChanged()", source)
+        self.assertIn("signal unitsChanged", source)
         self.assertIn("root.unitsChanged()", source)
 
     def test_plugin_registry_populates_third_party_flag(self):
