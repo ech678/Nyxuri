@@ -20,6 +20,7 @@ Singleton {
     property int settingsRevision: 0
     property string pendingCycleAction: ""
     property bool pendingCycleAutomatic: false
+    property string pendingCycleScreen: ""
     property string pendingWallpaperPath: ""
     property string pendingWallpaperScreen: ""
     property string previousWallpaperPath: ""
@@ -250,7 +251,7 @@ Singleton {
         const next = {};
         for (let key in current)
             next[key] = current[key];
-        const name = String(screenName || I18n.tr("Global"));
+        const name = String(screenName || "");
         if (message)
             next[name] = String(message);
         else
@@ -309,7 +310,7 @@ Singleton {
         function pruned(source, preserveGlobal) {
             const result = {};
             for (let key in source) {
-                if (names[key] || (preserveGlobal && key === I18n.tr("Global")))
+                if (names[key] || (preserveGlobal && (key === "" || key === I18n.tr("Global"))))
                     result[key] = source[key];
             }
             return result;
@@ -507,24 +508,26 @@ Singleton {
         return true;
     }
 
-    function cycle(action, automatic) {
+    function cycle(action, automatic, screenName) {
         if (automatic && WallpaperPaletteSession.desktopActive)
             return false;
         if (root.wallpapers.length === 0) {
             root.pendingCycleAction = action;
             root.pendingCycleAutomatic = !!automatic;
+            root.pendingCycleScreen = String(screenName || "");
             root.scan();
             return false;
         }
 
-        return root.applyCycle(action);
+        return root.applyCycle(action, screenName);
     }
 
-    function applyCycle(action) {
+    function applyCycle(action, screenName) {
         if (root.wallpapers.length === 0)
             return false;
 
-        const current = root.currentWallpaper || root.wallpaperForScreen("");
+        const target = String(screenName || "");
+        const current = root.wallpaperForScreen(target) || root.currentWallpaper;
         let index = root.wallpapers.indexOf(current);
         let nextIndex = 0;
 
@@ -542,19 +545,19 @@ Singleton {
             nextIndex = index >= 0 ? (index + 1) % root.wallpapers.length : 0;
         }
 
-        return root.setWallpaper(root.wallpapers[nextIndex], "");
+        return root.setWallpaper(root.wallpapers[nextIndex], target);
     }
 
-    function cycleNext() {
-        return root.cycle("next");
+    function cycleNext(screenName) {
+        return root.cycle("next", false, screenName);
     }
 
-    function cyclePrevious() {
-        return root.cycle("previous");
+    function cyclePrevious(screenName) {
+        return root.cycle("previous", false, screenName);
     }
 
-    function cycleRandom() {
-        return root.cycle("random");
+    function cycleRandom(screenName) {
+        return root.cycle("random", false, screenName);
     }
 
     // Executes a Spotlight catalog wallpaper action ("clear" | "previous" |
@@ -863,6 +866,7 @@ Singleton {
                 root.pendingWallpaperScreen = "";
                 root.pendingCycleAction = "";
                 root.pendingCycleAutomatic = false;
+                root.pendingCycleScreen = "";
                 return;
             }
             root.scanError = "";
@@ -888,13 +892,16 @@ Singleton {
 
             if (root.pendingCycleAction !== "" && root.wallpapers.length > 0) {
                 const action = root.pendingCycleAction;
+                const screenName = root.pendingCycleScreen;
                 root.pendingCycleAction = "";
                 if (!root.pendingCycleAutomatic || !WallpaperPaletteSession.desktopActive)
-                    root.applyCycle(action);
+                    root.applyCycle(action, screenName);
                 root.pendingCycleAutomatic = false;
+                root.pendingCycleScreen = "";
             } else if (root.wallpapers.length === 0) {
                 root.pendingCycleAction = "";
                 root.pendingCycleAutomatic = false;
+                root.pendingCycleScreen = "";
             }
         }
     }
