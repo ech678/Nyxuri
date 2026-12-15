@@ -60,8 +60,9 @@ PanelWindow {
     }
 
     function openOnScreen(role, view, screenName) {
+        const normalizedView = role === "dashboard" && String(view || "") === "drawer" ? "info" : String(view || "");
         const views = role === "dashboard" ? ["info", "weather"] : role === "quicksettings" ? ["settings", "network", "bluetooth", "audio", "microphone", "idle", "night"] : [];
-        if (views.indexOf(view) < 0)
+        if (views.indexOf(normalizedView) < 0)
             return "INVALID_VIEW";
         const requestedScreen = BrightnessService.getScreenByName(screenName);
         if (!requestedScreen)
@@ -70,10 +71,10 @@ PanelWindow {
         openingScreenName = requestedScreen.name;
         retainedScreenName = requestedScreen.name;
         if (role === "dashboard") {
-            WidgetState.dashboardSidebarView = view;
+            WidgetState.dashboardSidebarView = normalizedView;
         } else {
             WidgetState.quickSettingsScreenName = requestedScreen.name;
-            WidgetState.quickSettingsView = view;
+            WidgetState.quickSettingsView = normalizedView;
         }
         const result = setSidebarOpen(role, true);
         openingScreenName = "";

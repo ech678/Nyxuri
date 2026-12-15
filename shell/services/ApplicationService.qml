@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import qs.services
 import qs.commons.i18n
 
@@ -9,6 +10,7 @@ Singleton {
     id: root
 
     property var applications: []
+    property string _scopeSupport: "unknown"
     readonly property string settingsIconName: {
         // Re-evaluate availability after Qt has applied the selected theme.
         const revision = ThemeService.iconThemeRevision;
@@ -53,14 +55,24 @@ Singleton {
         if (argv.length === 0 || !String(argv[0]).trim())
             return false;
 
-        // Enter the scope before executing the app, so even its earliest
-        // children cannot inherit the shell service's control group.
-        // Scope mode preserves the caller's environment and working directory.
-        const scopedCommand = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice", "--expand-environment=no"];
-        if (workingDirectory)
-            scopedCommand.push("--working-directory=" + String(workingDirectory));
-        ActionGateway.execute(scopedCommand.concat(["--"], argv), "app-service:launch");
-        return true;
+        if (root._scopeSupport === "available") {
+            const scopedCommand = ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--slice=app.slice", "--expand-environment=no"];
+            if (workingDirectory)
+                scopedCommand.push("--working-directory=" + String(workingDirectory));
+            return ActionGateway.execute(scopedCommand.concat(["--"], argv), "app-service:launch");
+        }
+        if (root._scopeSupport === "unknown")
+            root.probeScope();
+        if (workingDirectory && String(workingDirectory).length > 0)
+            return ActionGateway.execute(["env", "-C", String(workingDirectory), "--"].concat(argv), "app-service:launch");
+        return ActionGateway.execute(argv, "app-service:launch");
+    }
+
+    function probeScope() {
+        if (root._scopeSupport !== "unknown" || scopeProbe.running)
+            return;
+        scopeProbe.running = true;
+        scopeProbeTimeout.restart();
     }
 
     function launchApplication(application) {
@@ -207,5 +219,34 @@ Singleton {
         }
     }
 
-    Component.onCompleted: root.refresh()
+    Timer {
+        id: scopeProbeTimeout
+        interval: 3000
+        repeat: false
+        onTriggered: {
+            if (scopeProbe.running)
+                scopeProbe.running = false;
+            root._scopeSupport = "unavailable";
+        }
+    }
+
+    Process {
+        id: scopeProbe
+        command: ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--", "true"]
+        onExited: exitCode => {
+            scopeProbeTimeout.stop();
+            root._scopeSupport = exitCode === 0 ? "available" : "unavailable";
+        }
+    }
+
+    Component.onCompleted: {
+        root.refresh();
+        root.probeScope();
+    }
+
+    Component.onDestruction: {
+        scopeProbeTimeout.stop();
+        if (scopeProbe.running)
+            scopeProbe.running = false;
+    }
 }
