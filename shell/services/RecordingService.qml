@@ -34,6 +34,10 @@ Singleton {
     property int _deadProbes: 0
     property bool _gifPending: false
     property bool _gifConvertStarted: false
+    property bool _discard: false
+    property string _checkKind: ""
+    property string _checkPath: ""
+    property string _gifSourcePath: ""
 
     readonly property bool isStarting: root.state === "starting"
     readonly property bool isRecording: root.state === "recording"
@@ -80,20 +84,57 @@ Singleton {
         root.state = "error";
         root._pendingStart = false;
         root._pendingStop = false;
+        root._gifPending = false;
+        root._gifConvertStarted = false;
+        root._discard = false;
+        root._settling = false;
+        stopTimeout.stop();
+        hardStopTimeout.stop();
+        exitWatchdog.stop();
+        gifConvertDelay.stop();
+        convertTimeout.stop();
         root.failed(root.errorMessage);
     }
 
     function clear() {
-        if (root.isActive)
-            root.stop();
+        const busy = root.isActive || root.isStarting || recorder.running || slurpProcess.running || ensureDirectory.running || convertProcess.running || outputCheck.running;
+        root._discard = busy;
+        root._pendingStart = false;
+        if (slurpProcess.running)
+            slurpProcess.running = false;
+        if (ensureDirectory.running)
+            ensureDirectory.running = false;
+        if (convertProcess.running)
+            convertProcess.running = false;
+        if (outputCheck.running)
+            outputCheck.running = false;
+        if (aliveProbe.running)
+            aliveProbe.running = false;
+        gifConvertDelay.stop();
+        exitWatchdog.stop();
+        convertTimeout.stop();
+        if (recorder.running) {
+            root._pendingStop = true;
+            recorder.signal(2);
+            stopTimeout.restart();
+        } else {
+            stopTimeout.stop();
+            hardStopTimeout.stop();
+            root._pendingStop = false;
+        }
+        root._settling = false;
+        root._gifPending = false;
+        root._gifConvertStarted = false;
+        root._deadProbes = 0;
+        root._checkKind = "";
+        root._checkPath = "";
         root.state = "idle";
         root.errorMessage = "";
         root.outputPath = "";
+        root.gifOutputPath = "";
+        root._gifSourcePath = "";
         root.startedAtMs = 0;
         root.finishedAtMs = 0;
-        root._pendingStart = false;
-        root._pendingStop = false;
-        root._convertPending = false;
     }
 
     function probeBackend() {
@@ -105,8 +146,8 @@ Singleton {
 
     function start(options) {
         const opts = options && typeof options === "object" ? options : ({});
-        if (root.isActive || root.isStarting) {
-            root.reportError(I18n.tr("A recording is already running"));
+        if (root.isActive || root.isStarting || recorder.running || slurpProcess.running || ensureDirectory.running || convertProcess.running || outputCheck.running) {
+            root.failed(I18n.tr("A recording is already running"));
             return false;
         }
         if (!root.backendAvailable) {
@@ -126,13 +167,27 @@ Singleton {
         root.finishedAtMs = 0;
         root.startedAtMs = 0;
         root._nowMs = Date.now();
-        root.outputPath = directory + "/Nyxuri_" + root.stampNow() + (type === "gif" ? ".mp4" : ".mp4");
+        root.outputPath = directory + "/Nyxuri_" + root.stampNow() + ".mp4";
+        root.gifOutputPath = "";
+        root._gifSourcePath = type === "gif" ? root.outputPath : "";
         root.pendingOptions = opts;
         root._pendingStart = true;
+        root._pendingStop = false;
         root._settling = false;
+        root._discard = false;
         root._deadProbes = 0;
         root._gifPending = false;
         root._gifConvertStarted = false;
+        root._checkKind = "";
+        root._checkPath = "";
+        root.lastExitCode = 0;
+        stopTimeout.stop();
+        hardStopTimeout.stop();
+        exitWatchdog.stop();
+        gifConvertDelay.stop();
+        convertTimeout.stop();
+        if (aliveProbe.running)
+            aliveProbe.running = false;
         root.state = "starting";
         ensureDirectory.running = false;
         ensureDirectory.command = ["mkdir", "-p", directory];
@@ -157,14 +212,44 @@ Singleton {
     }
 
     function startRegion(outputName) {
-        if (root.isActive)
+        if (root.isActive || root.isStarting || recorder.running || slurpProcess.running || ensureDirectory.running || convertProcess.running || outputCheck.running) {
+            root.failed(I18n.tr("A recording is already running"));
             return false;
+        }
         if (!root.backendAvailable) {
             root.probeBackend();
             root.reportError(I18n.tr("Recording backend is unavailable: %1").arg(root.backendBinary));
             return false;
         }
+        root.recordingType = "video";
         root.targetOutputName = String(outputName || "");
+        root.targetGeometry = "";
+        root.targetKind = "region";
+        root.errorMessage = "";
+        root.finishedAtMs = 0;
+        root.startedAtMs = 0;
+        root._nowMs = Date.now();
+        root.outputPath = "";
+        root.outputDirectory = "";
+        root._gifSourcePath = "";
+        root.gifOutputPath = "";
+        root._pendingStart = false;
+        root._pendingStop = false;
+        root._settling = false;
+        root._discard = false;
+        root._deadProbes = 0;
+        root._gifPending = false;
+        root._gifConvertStarted = false;
+        root._checkKind = "";
+        root._checkPath = "";
+        root.lastExitCode = 0;
+        stopTimeout.stop();
+        hardStopTimeout.stop();
+        exitWatchdog.stop();
+        gifConvertDelay.stop();
+        convertTimeout.stop();
+        if (aliveProbe.running)
+            aliveProbe.running = false;
         root.state = "starting";
         slurpProcess.running = true;
         return true;
@@ -190,65 +275,101 @@ Singleton {
     function stop() {
         if (root.isStarting) {
             root._pendingStart = false;
+            root._pendingStop = false;
+            if (slurpProcess.running)
+                slurpProcess.running = false;
+            if (ensureDirectory.running)
+                ensureDirectory.running = false;
             root.state = "idle";
             return false;
         }
         if (!recorder.running) {
-            if (root.isActive)
-                root.settleAfterExit();
+            if (root.isRecording || root.isStopping)
+                root.handleRecorderExit(root.lastExitCode);
             return false;
         }
         root._pendingStop = true;
         root._nowMs = Date.now();
+        root.state = "stopping";
         recorder.signal(2);
         stopTimeout.restart();
-        if (root.recordingType === "gif") {
-            root.state = "finalizing";
-            root._gifPending = true;
-            gifConvertDelay.restart();
-        } else {
-            root.state = "stopping";
-            root.settleAfterExit();
-        }
+        exitWatchdog.stop();
         return true;
     }
 
-    function settleAfterExit() {
-        if (root._settling)
-            return;
-        root._settling = true;
+    function handleRecorderExit(exitCode) {
+        const wasStopping = root._pendingStop || root.state === "stopping";
+        root.lastExitCode = Number(exitCode) || 0;
         stopTimeout.stop();
         hardStopTimeout.stop();
+        exitWatchdog.stop();
+        if (aliveProbe.running)
+            aliveProbe.running = false;
         root._pendingStop = false;
-        if (root.recordingType === "gif") {
-            root.state = "finalizing";
-            root._gifPending = true;
+        root._deadProbes = 0;
+        if (root._discard) {
+            root._discard = false;
+            root._settling = false;
+            root._gifPending = false;
+            root._gifConvertStarted = false;
+            root.state = "idle";
             return;
         }
-        root.completeWithPath();
+        if (root._settling)
+            return;
+        if (root.state === "error" || root.state === "completed" || root.state === "idle")
+            return;
+        if (!wasStopping && root.lastExitCode !== 0) {
+            root.reportError(I18n.tr("Recording failed"));
+            return;
+        }
+        root._settling = true;
+        root.state = "finalizing";
+        if (root.recordingType === "gif") {
+            root._gifPending = true;
+            gifConvertDelay.restart();
+            return;
+        }
+        root.beginOutputCheck("video", root.outputPath);
+    }
+
+    function beginOutputCheck(kind, path) {
+        root._checkKind = String(kind || "");
+        root._checkPath = String(path || "");
+        if (root._checkPath === "") {
+            root.reportError(root._checkKind === "gif" ? I18n.tr("GIF conversion failed") : I18n.tr("Recording file was not written"));
+            return;
+        }
+        outputCheck.command = ["test", "-s", root._checkPath];
+        outputCheck.running = true;
     }
 
     function completeWithPath() {
         root.finishedAtMs = Date.now();
         root._nowMs = root.finishedAtMs;
+        root._settling = true;
         root.state = "completed";
         root.finished(root.outputPath);
     }
 
     function convertGif() {
-        gifOutputPath = root.outputPath.replace(/\.mp4$/, ".gif");
+        const source = root._gifSourcePath !== "" ? root._gifSourcePath : root.outputPath;
+        root.gifOutputPath = source.replace(/\.mp4$/, ".gif");
         root.state = "finalizing";
         root._gifConvertStarted = true;
-        convertProcess.command = ["ffmpeg", "-y", "-i", root.outputPath, "-vf", "fps=15,scale=800:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse", gifOutputPath];
+        if (source === "" || root.gifOutputPath === "" || root.gifOutputPath === source) {
+            root.reportError(I18n.tr("GIF conversion failed"));
+            return;
+        }
+        convertProcess.command = ["ffmpeg", "-y", "-i", source, "-vf", "fps=15,scale=800:-1:flags=lanczos,split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse", root.gifOutputPath];
         convertProcess.running = true;
-        convertWatchdog.running = true;
+        convertTimeout.restart();
     }
 
     function finishGif() {
         if (root.state === "completed")
             return;
-        root.outputPath = gifOutputPath;
-        root.completeWithPath();
+        root.beginOutputCheck("gif", root.gifOutputPath);
     }
 
     property string gifOutputPath: ""
@@ -260,18 +381,22 @@ Singleton {
         stopTimeout.stop();
         hardStopTimeout.stop();
         exitWatchdog.stop();
-        convertWatchdog.stop();
         gifConvertDelay.stop();
+        convertTimeout.stop();
         if (aliveProbe.running)
             aliveProbe.running = false;
-        if (gifProbe.running)
-            gifProbe.running = false;
         if (recorder.running)
             recorder.signal(15);
         if (slurpProcess.running)
             slurpProcess.running = false;
+        if (ensureDirectory.running)
+            ensureDirectory.running = false;
         if (convertProcess.running)
             convertProcess.running = false;
+        if (outputCheck.running)
+            outputCheck.running = false;
+        if (cleanupProcess.running)
+            cleanupProcess.running = false;
     }
 
     Timer {
@@ -316,6 +441,8 @@ Singleton {
         id: ensureDirectory
         command: ["mkdir", "-p", root.outputDirectory]
         onExited: exitCode => {
+            if (root.state !== "starting" || !root._pendingStart)
+                return;
             if (exitCode !== 0) {
                 root.reportError(I18n.tr("Unable to create the recording folder"));
                 return;
@@ -328,24 +455,15 @@ Singleton {
         id: exitWatchdog
         interval: 700
         repeat: true
-        running: root.isActive && root.startedAtMs > 0 && !root._settling
+        running: root.isRecording && root.startedAtMs > 0 && !root._settling
         onTriggered: {
-            if (root.state === "starting")
-                return;
-            if (root.state === "finalizing") {
-                if (root._gifConvertStarted || convertProcess.running || gifProbe.running || aliveProbe.running)
-                    return;
-                aliveProbe.command = ["pgrep", "-f", root.outputPath];
-                aliveProbe.running = true;
-                return;
-            }
-            if (root._settling)
+            if (root.state !== "recording" || root._settling)
                 return;
             if (root.elapsedMs < 1200)
                 return;
-            if (ensureDirectory.running || convertProcess.running || aliveProbe.running)
+            if (ensureDirectory.running || aliveProbe.running || recorder.running === false)
                 return;
-            aliveProbe.command = ["pgrep", "-f", root.outputPath];
+            aliveProbe.command = ["python3", Paths.systemScriptsDir + "/process-match.py", root.backendBinary, root.outputPath];
             aliveProbe.running = true;
         }
     }
@@ -353,31 +471,19 @@ Singleton {
     Process {
         id: aliveProbe
         onExited: exitCode => {
-            if (exitCode === 0) {
-                root._deadProbes = 0;
+            if (exitCode !== 1 || root.state !== "recording" || root._settling)
                 return;
-            }
             root._deadProbes += 1;
             if (root._deadProbes < 2)
                 return;
-            if (root.isRecording || root.isStopping) {
-                root.settleAfterExit();
-                return;
-            }
-            if (root.state === "finalizing" && root._gifPending && !root._gifConvertStarted && !convertProcess.running) {
-                root._gifPending = false;
-                root._gifConvertStarted = true;
-                root.convertGif();
-            }
+            if (root.state === "recording")
+                root.handleRecorderExit(1);
         }
     }
 
     Process {
         id: recorder
-        onExited: exitCode => {
-            root.lastExitCode = exitCode;
-            root.settleAfterExit();
-        }
+        onExited: exitCode => root.handleRecorderExit(exitCode)
     }
 
     Timer {
@@ -394,33 +500,21 @@ Singleton {
     }
 
     Timer {
-        id: convertWatchdog
-        interval: 700
-        repeat: true
-        running: root.state === "finalizing"
+        id: convertTimeout
+        interval: 60000
+        repeat: false
         onTriggered: {
-            if (convertProcess.running || gifProbe.running)
-                return;
-            if (!convertProcess.running && root.state === "finalizing")
-                gifProbe.command = ["pgrep", "-f", gifOutputPath];
-            gifProbe.running = true;
-        }
-    }
-
-    Process {
-        id: gifProbe
-        onExited: exitCode => {
-            if (exitCode !== 0 && root.state === "finalizing") {
-                convertWatchdog.stop();
-                root.finishGif();
-            }
+            if (convertProcess.running)
+                convertProcess.signal(9);
         }
     }
 
     Process {
         id: convertProcess
         onExited: exitCode => {
-            convertWatchdog.stop();
+            convertTimeout.stop();
+            if (root._discard)
+                return;
             if (exitCode === 0) {
                 root.finishGif();
                 return;
@@ -430,10 +524,43 @@ Singleton {
     }
 
     Process {
+        id: outputCheck
+        onExited: exitCode => {
+            const kind = root._checkKind;
+            root._checkKind = "";
+            if (root._discard)
+                return;
+            if (exitCode !== 0) {
+                root.reportError(kind === "gif" ? I18n.tr("GIF conversion failed") : I18n.tr("Recording file was not written"));
+                return;
+            }
+            if (kind === "gif") {
+                const rawPath = root._gifSourcePath;
+                root.outputPath = root.gifOutputPath;
+                if (rawPath !== "" && rawPath !== root.outputPath) {
+                    cleanupProcess.command = ["rm", "-f", rawPath];
+                    cleanupProcess.running = true;
+                }
+            }
+            root.completeWithPath();
+        }
+    }
+
+    Process {
+        id: cleanupProcess
+        onExited: exitCode => {
+            if (exitCode !== 0)
+                console.warn("[RecordingService] Failed to remove raw GIF source");
+        }
+    }
+
+    Process {
         id: slurpProcess
         command: ["slurp"]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (root.state !== "starting")
+                    return;
                 const geometry = String(this.text || "").trim();
                 if (geometry.length === 0) {
                     root.state = "idle";
@@ -442,16 +569,17 @@ Singleton {
                 root.targetGeometry = geometry;
                 root._pendingStart = true;
                 root.state = "starting";
-                root.outputPath = root.expandHome(root.directoryFor("video")) + "/Nyxuri_" + root.stampNow() + ".mp4";
                 root.recordingType = "video";
                 root.outputDirectory = root.expandHome(root.directoryFor("video"));
+                root.outputPath = root.outputDirectory + "/Nyxuri_" + root.stampNow() + ".mp4";
+                root._gifSourcePath = "";
                 ensureDirectory.running = false;
                 ensureDirectory.command = ["mkdir", "-p", root.outputDirectory];
                 ensureDirectory.running = true;
             }
         }
         onExited: exitCode => {
-            if (exitCode !== 0) {
+            if (exitCode !== 0 && root.state === "starting" && !root._pendingStart) {
                 root._pendingStart = false;
                 root.state = "idle";
             }

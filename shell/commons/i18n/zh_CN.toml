@@ -2171,6 +2171,8 @@
 "Microphone recording" = "麦克风录制"
 "Recording" = "录制"
 "Recording backend is unavailable: %1" = "录制后端不可用：%1"
+"Recording failed" = "录制失败"
+"Recording file was not written" = "录制文件未写入"
 "Show translation" = "显示翻译"
 "System audio recording" = "系统音频录制"
 "This folder is empty" = "此文件夹为空"
