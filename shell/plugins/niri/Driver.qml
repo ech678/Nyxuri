@@ -161,9 +161,7 @@ Scope {
                 effectsCheckProc.linkTarget = "";
         }
         onExited: exitCode => {
-            if (exitCode !== 0 || effectsCheckProc.linkTarget === "")
-                return;
-            root.eyecareActive = effectsCheckProc.linkTarget.indexOf("effects_eyecare.kdl") >= 0;
+            root.eyecareActive = exitCode === 0 && effectsCheckProc.linkTarget !== "" && effectsCheckProc.linkTarget.indexOf("effects_eyecare.kdl") >= 0;
         }
         stdout: StdioCollector {
             onStreamFinished: effectsCheckProc.linkTarget = (this.text || "").trim()

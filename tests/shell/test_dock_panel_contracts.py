@@ -33,7 +33,7 @@ class DockPanelContracts(unittest.TestCase):
     def test_widget_uses_live_services(self):
         widget = read("plugins/bar/DocktoPanel.qml")
         for token in (
-            "CompositorDriver.connected",
+            "CompositorDriver.available",
             "CompositorDriver.focusWindow(",
             "CompositorDriver.closeWindow(",
             "ApplicationService.launchApplication(",

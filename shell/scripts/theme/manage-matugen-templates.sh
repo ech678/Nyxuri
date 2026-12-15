@@ -55,6 +55,7 @@ commit_config() {
     # Editors do not take our lock: refuse an observed concurrent modification.
     if [[ "$config_existed" == true ]]; then
         cmp -s -- "$config_path" "$work_dir/original" || fail 'Registry changed; refresh and retry'
+        chmod --reference="$config_path" "$config_temp" || fail 'Unable to preserve registry permissions'
     else
         [[ ! -e "$config_path" && ! -L "$config_path" ]] || fail 'Registry changed; refresh and retry'
     fi

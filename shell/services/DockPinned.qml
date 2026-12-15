@@ -51,9 +51,10 @@ Singleton {
     function loadFromConfig() {
         const section = ConfigService.getSection(root.sectionPath, null);
         const value = section && typeof section === "object" ? section.pinned : null;
-        root.pinned = root.normalizePinned(value);
-        if (!Array.isArray(value) || root.pinned.length === 0)
+        if (!Array.isArray(value))
             root.pinned = root.defaultPinned();
+        else
+            root.pinned = root.normalizePinned(value);
         root.ready = true;
     }
 

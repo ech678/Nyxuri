@@ -130,7 +130,6 @@ Item {
         StyledText {
             text: root.dateStr
             visible: !root.hideDate
-            width: root.hideDate ? 0 : implicitWidth
             color: Appearance.colors.colPrimary
             font.family: Fonts.ui
             font.pixelSize: NexusStyle.font.bodySmall

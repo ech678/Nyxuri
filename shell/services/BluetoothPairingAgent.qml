@@ -14,6 +14,8 @@ Singleton {
 
     property bool probeChecked: false
     property bool helperFound: false
+    property bool _probeInFlight: false
+    property bool _startAfterProbe: false
     property string state: "idle"
     property string requestKind: ""
     property string deviceAddress: ""
@@ -59,8 +61,23 @@ Singleton {
     function start() {
         if (root.promptActive || root.busy)
             return false;
-        if (!root.probeChecked)
+        if (!root.probeChecked) {
+            root._startAfterProbe = true;
             root.probe();
+            if (!root._probeInFlight) {
+                root._startAfterProbe = false;
+                return root._beginStart();
+            }
+            return true;
+        }
+        if (root._probeInFlight) {
+            root._startAfterProbe = true;
+            return true;
+        }
+        return root._beginStart();
+    }
+
+    function _beginStart() {
         if (!root.helperFound) {
             root.state = "unavailable";
             root.errorMessage = I18n.tr("Bluetooth pairing agent is unavailable");
@@ -78,6 +95,7 @@ Singleton {
     }
 
     function stop() {
+        root._startAfterProbe = false;
         if (agentProcess.running)
             agentProcess.running = false;
         root.state = "idle";
@@ -87,18 +105,21 @@ Singleton {
     function probe() {
         root.probeChecked = true;
         if (root.usesOverride) {
+            root._probeInFlight = false;
             root.helperFound = root.helperPath.length > 0;
             return;
         }
+        root._probeInFlight = true;
         probeProcess.command = ["which", root.helperPath];
         probeProcess.running = true;
     }
 
     function respond(answer) {
-        if (!root.promptActive || !agentProcess.running)
+        const text = String(answer ?? "");
+        if (!root.promptActive || !agentProcess.running || /[\r\n]/.test(text) || text.indexOf("\u0000") >= 0)
             return false;
-        root.lastAnswer = String(answer);
-        agentProcess.write(String(answer) + "\n");
+        root.lastAnswer = text;
+        agentProcess.write(text + "\n");
         root.state = "responding";
         root.resetPrompt();
         return true;
@@ -121,7 +142,7 @@ Singleton {
 
     function submitPin(value) {
         const pin = String(value || "").trim();
-        if (pin.length === 0)
+        if (pin.length === 0 || /[\r\n]/.test(pin))
             return false;
         return root.respond(pin);
     }
@@ -221,7 +242,14 @@ Singleton {
     Process {
         id: probeProcess
         command: ["which", "bluetoothctl"]
-        onExited: exitCode => root.helperFound = exitCode === 0
+        onExited: exitCode => {
+            root._probeInFlight = false;
+            root.helperFound = exitCode === 0;
+            if (root._startAfterProbe) {
+                root._startAfterProbe = false;
+                root.start();
+            }
+        }
     }
 
     Process {

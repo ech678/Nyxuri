@@ -143,6 +143,18 @@ Singleton {
         return h.toString(16) + "_" + str.length;
     }
 
+    function _validEntryId(value) {
+        const id = String(value || "");
+        return /^[A-Za-z0-9._-]+$/.test(id) && id.indexOf("..") < 0;
+    }
+
+    function _bodyTruncated(rawLine) {
+        const line = String(rawLine || "");
+        const tab = line.indexOf("\t");
+        const body = tab >= 0 ? line.slice(tab + 1) : line;
+        return body.length >= 98;
+    }
+
     function _previewKey(text) {
         return String(text || "").replace(/\s+/g, " ").trim();
     }
@@ -276,7 +288,7 @@ Singleton {
             return null;
         const id = line.slice(0, tabIdx).trim();
         const body = line.slice(tabIdx + 1);
-        if (!id)
+        if (!id || !root._validEntryId(id))
             return null;
 
         const imgMatch = body.match(/^\[\[\s*binary data\s+([\d.]+\s*[KMGTP]?i?B)\s+(\w+)\s+(\d+)x(\d+)\s*\]\]$/i);
@@ -343,7 +355,7 @@ Singleton {
         const classified = _classifyText(body);
         const previewStr = String(classified.preview || body);
         const key = _previewKey(previewStr);
-        const truncated = body.length >= 98;
+        const truncated = root._bodyTruncated(line);
         let matchedPinId = "";
         for (let i = 0; i < limitPinnedKeys.length; i++) {
             const pk = limitPinnedKeys[i];
@@ -499,7 +511,7 @@ Singleton {
     function _applyListOutput(stdoutText, stderrText, exitCode) {
         root.loading = false;
         const stderrLow = String(stderrText || "").toLowerCase();
-        const isEmptyDbFallback = exitCode !== 0 && root.dependencies.cliphist && (stderrLow.indexOf("store something") >= 0 || stderrLow.indexOf("no entries") >= 0 || (exitCode === 1 && String(stdoutText || "").trim() === ""));
+        const isEmptyDbFallback = exitCode !== 0 && root.dependencies.cliphist && (stderrLow.indexOf("store something") >= 0 || stderrLow.indexOf("no entries") >= 0);
 
         if (exitCode !== 0 && !isEmptyDbFallback) {
             root.available = root.dependencies.cliphist;
@@ -763,7 +775,7 @@ Singleton {
             if (entry.payloadKind === "image" || entry.payloadKind === "binary")
                 return entry;
             const key = root._previewKey(entry.preview);
-            const truncated = String(entry.rawLine || "").length >= 100;
+            const truncated = root._bodyTruncated(entry.rawLine);
             let matchedPinId = "";
             for (let i = 0; i < pinKeys.length; i++) {
                 const pk = pinKeys[i];
@@ -796,11 +808,12 @@ Singleton {
         const entry = root.findEntry(target);
         if (!entry || !entry.rawLine)
             return false;
+        root.actionRunning = true;
         root._pendingDeleteId = target;
         root._pendingDeleteRawLine = entry.rawLine;
         root._pendingDeleteLabel = String(entry.preview || "").replace(/\s+/g, " ").trim().slice(0, 32);
         const undoPath = root.undoDir + "/last.bin";
-        deletePrepProcess.command = ["sh", "-c", 'mkdir -p "$1" && cliphist decode "$2" > "$3"', "_", root.undoDir, target, undoPath];
+        deletePrepProcess.command = ["python3", Paths.systemScriptsDir + "/clipboard-ops.py", "backup-delete", root.undoDir, target, undoPath];
         deletePrepProcess.running = true;
         return true;
     }
@@ -818,14 +831,12 @@ Singleton {
     }
 
     function undoDelete() {
-        if (!root.lastUndoToken || !root._undoFilePath || undoRestoreProcess.running)
+        if (!root.lastUndoToken || !root._undoFilePath || undoRestoreProcess.running || root.actionRunning || deletePrepProcess.running)
             return false;
-        undoExpireTimer.stop();
         const filePath = root._undoFilePath;
-        root.lastUndoToken = "";
-        root.lastUndoLabel = "";
-        root._undoFilePath = "";
-        undoRestoreProcess.command = ["sh", "-c", '[ -s "$2" ] && cliphist -max-items "$1" store < "$2"; rm -f -- "$2"', "_", String(root.historyLimit), filePath];
+        root.actionRunning = true;
+        root.lastActionError = null;
+        undoRestoreProcess.command = ["python3", Paths.systemScriptsDir + "/clipboard-ops.py", "undo-delete", root.undoDir, String(root.historyLimit), filePath];
         undoRestoreProcess.running = true;
         return true;
     }
@@ -850,7 +861,7 @@ Singleton {
         root._actionId = "";
         root._actionStdinPayload = "";
         actionProcess.stdinEnabled = false;
-        actionProcess.command = ["sh", "-c", 'cliphist wipe && rm -rf "$1"/*', "_", root.imageCacheDir];
+        actionProcess.command = ["python3", Paths.systemScriptsDir + "/clipboard-ops.py", "clear", root.imageCacheDir];
         actionProcess.running = true;
         return true;
     }
@@ -910,7 +921,7 @@ Singleton {
             const ext = entry.imageExt || "png";
             const cachePath = root.imageCacheDir + "/" + entry.id + "." + ext;
             root._inspectCachePath = cachePath;
-            inspectProcess.command = ["sh", "-c", 'mkdir -p "$1" && if [ ! -s "$2" ]; then tmp="$2.$$"; cliphist decode "$3" > "$tmp" && [ -s "$tmp" ] && mv -f "$tmp" "$2" || { rm -f "$tmp"; exit 1; }; fi', "_", root.imageCacheDir, cachePath, entry.id];
+            inspectProcess.command = ["python3", Paths.systemScriptsDir + "/clipboard-ops.py", "inspect-image", root.imageCacheDir, entry.id, cachePath];
         } else {
             root._inspectCachePath = "";
             inspectProcess.command = ["cliphist", "decode", entry.id];
@@ -981,6 +992,10 @@ Singleton {
         interval: 5500
         repeat: false
         onTriggered: {
+            if (undoRestoreProcess.running) {
+                undoExpireTimer.restart();
+                return;
+            }
             root.lastUndoToken = "";
             root.lastUndoLabel = "";
             root._undoFilePath = "";
@@ -1039,7 +1054,7 @@ Singleton {
         environment: ({
                 "XDG_CACHE_HOME": Paths.xdgCacheHome
             })
-        command: ["sh", "-c", 'mkdir -p "$1" "$2"; ' + 'find "$2" -maxdepth 1 -type f -mtime +3 -delete 2>/dev/null || true; ' + 'command -v cliphist >/dev/null 2>&1 && echo cliphist=1 || echo cliphist=0; ' + 'command -v wl-copy >/dev/null 2>&1 && echo wlCopy=1 || echo wlCopy=0; ' + 'command -v wl-paste >/dev/null 2>&1 && echo wlPaste=1 || echo wlPaste=0; ' + 'command -v setpriv >/dev/null 2>&1 && echo setpriv=1 || echo setpriv=0; ' + 'ps -u "$(id -u)" -o args= | grep -Eq "^(setpriv[[:space:]]+.*)?([^[:space:]]*/)?wl-paste[[:space:]].*--watch" && echo extWatcher=1 || echo extWatcher=0; ' + 'paste_json="$(python3 "$3" --probe 2>/dev/null || true)"; echo "pasteJson=$paste_json"', "_", Paths.stateHome, root.imageCacheDir, Paths.systemScriptsDir + "/clipboard-paste.py"]
+        command: ["python3", Paths.systemScriptsDir + "/clipboard-ops.py", "probe", Paths.stateHome, root.imageCacheDir, Paths.systemScriptsDir + "/clipboard-paste.py"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = String(this.text || "").split("\n");
@@ -1125,14 +1140,16 @@ Singleton {
         property bool _outDone: false
         property bool _exited: false
         property int _code: -1
+        property bool _done: false
 
         environment: ({
                 "XDG_CACHE_HOME": Paths.xdgCacheHome
             })
 
         function _tryFinish() {
-            if (!_outDone || !_exited)
+            if (_done || !_outDone || !_exited)
                 return;
+            _done = true;
             root._applyListOutput(_out, _err, _code);
             if (root._refreshQueued)
                 Qt.callLater(() => root.refresh(root.historyLimit));
@@ -1145,6 +1162,7 @@ Singleton {
                 _outDone = false;
                 _exited = false;
                 _code = -1;
+                _done = false;
             }
         }
         stdout: StdioCollector {
@@ -1164,6 +1182,22 @@ Singleton {
         }
     }
 
+    Timer {
+        id: listWatchdog
+        interval: 6000
+        repeat: false
+        running: listProcess.running
+        onTriggered: {
+            if (!listProcess.running)
+                return;
+            listProcess._done = true;
+            listProcess.running = false;
+            root._applyListOutput("", "cliphist list timed out", 1);
+            if (root._refreshQueued)
+                Qt.callLater(() => root.refresh(root.historyLimit));
+        }
+    }
+
     Process {
         id: inspectProcess
         property string _out: ""
@@ -1171,14 +1205,16 @@ Singleton {
         property bool _outDone: false
         property bool _exited: false
         property int _code: -1
+        property bool _done: false
 
         environment: ({
                 "XDG_CACHE_HOME": Paths.xdgCacheHome
             })
 
         function _tryFinish() {
-            if (!_outDone || !_exited)
+            if (_done || !_outDone || !_exited)
                 return;
+            _done = true;
             const id = root._inspectId;
             const cachePath = root._inspectCachePath;
             const entry = root.findEntry(id);
@@ -1236,6 +1272,8 @@ Singleton {
         onRunningChanged: {
             if (!running && (root._priorityInspectId !== "" || root._inspectQueue.length > 0))
                 Qt.callLater(root.startNextInspect);
+            if (running)
+                _done = false;
         }
         stdout: StdioCollector {
             onStreamFinished: {
@@ -1254,38 +1292,175 @@ Singleton {
         }
     }
 
+    Timer {
+        id: inspectWatchdog
+        interval: 7000
+        repeat: false
+        running: inspectProcess.running
+        onTriggered: {
+            if (!inspectProcess.running)
+                return;
+            inspectProcess._err = "cliphist inspect timed out";
+            inspectProcess._code = 1;
+            inspectProcess._outDone = true;
+            inspectProcess._exited = true;
+            inspectProcess._tryFinish();
+            if (inspectProcess.running)
+                inspectProcess.running = false;
+        }
+    }
+
     Process {
         id: deletePrepProcess
+        property string _err: ""
+        property bool _done: false
+
         environment: ({
                 "XDG_CACHE_HOME": Paths.xdgCacheHome
             })
+
+        onRunningChanged: {
+            if (running) {
+                _err = "";
+                _done = false;
+            }
+        }
+
+        stderr: StdioCollector {
+            onStreamFinished: deletePrepProcess._err = this.text
+        }
+
+        function _fail(message) {
+            const id = root._pendingDeleteId;
+            root.actionRunning = false;
+            const fail = root.normalizedError({
+                message: message || deletePrepProcess._err
+            }, "clipboard_backup_failed", I18n.tr("Clipboard operation failed"));
+            root.lastActionError = fail;
+            root.actionFailed("delete", id, fail.code, fail.message);
+        }
+
         onExited: exitCode => {
-            root._executeDeleteAfterBackup(exitCode === 0, root.undoDir + "/last.bin");
+            if (_done)
+                return;
+            _done = true;
+            if (root._destroying) {
+                root.actionRunning = false;
+                return;
+            }
+            if (exitCode !== 0) {
+                _fail(deletePrepProcess._err);
+                return;
+            }
+            root._executeDeleteAfterBackup(true, root.undoDir + "/last.bin");
+        }
+    }
+
+    Timer {
+        id: deletePrepWatchdog
+        interval: 12000
+        repeat: false
+        running: deletePrepProcess.running
+        onTriggered: {
+            if (!deletePrepProcess.running)
+                return;
+            deletePrepProcess._done = true;
+            deletePrepProcess.running = false;
+            if (!root._destroying)
+                deletePrepProcess._fail("clipboard backup timed out");
         }
     }
 
     Process {
         id: undoRestoreProcess
+        property string _err: ""
+        property bool _done: false
+
         environment: ({
                 "XDG_CACHE_HOME": Paths.xdgCacheHome
             })
+
+        onRunningChanged: {
+            if (running) {
+                _err = "";
+                _done = false;
+            }
+        }
+
+        stderr: StdioCollector {
+            onStreamFinished: undoRestoreProcess._err = this.text
+        }
+
+        function _fail(message) {
+            root.actionRunning = false;
+            const fail = root.normalizedError({
+                message: message || undoRestoreProcess._err
+            }, "clipboard_undo_failed", I18n.tr("Clipboard operation failed"));
+            root.lastActionError = fail;
+            root.actionFailed("undo", "", fail.code, fail.message);
+        }
+
         onExited: exitCode => {
+            if (_done)
+                return;
+            _done = true;
+            if (root._destroying) {
+                root.actionRunning = false;
+                return;
+            }
             if (exitCode === 0) {
+                root.actionRunning = false;
+                undoExpireTimer.stop();
+                root.lastUndoToken = "";
+                root.lastUndoLabel = "";
+                root._undoFilePath = "";
+                root.lastActionError = null;
                 root.undone();
                 root.refresh(root.historyLimit);
+                return;
             }
+            undoRestoreProcess._fail(undoRestoreProcess._err);
+        }
+    }
+
+    Timer {
+        id: undoRestoreWatchdog
+        interval: 12000
+        repeat: false
+        running: undoRestoreProcess.running
+        onTriggered: {
+            if (!undoRestoreProcess.running)
+                return;
+            undoRestoreProcess._done = true;
+            undoRestoreProcess.running = false;
+            if (!root._destroying)
+                undoRestoreProcess._fail("clipboard undo timed out");
         }
     }
 
     Process {
         id: pinDecodeProcess
+        property string _err: ""
+        property bool _decoded: false
+        property bool _done: false
+
         environment: ({
                 "XDG_CACHE_HOME": Paths.xdgCacheHome
             })
+
+        onRunningChanged: {
+            if (running) {
+                _err = "";
+                _decoded = false;
+                _done = false;
+            }
+        }
+
         stdout: StdioCollector {
             onStreamFinished: {
                 const decoded = root._stripBrowserMarkup(String(this.text || "")).slice(0, root.maxPinLength);
-                if (decoded.trim().length === 0)
+                pinDecodeProcess._decoded = decoded.trim().length > 0;
+                if (!pinDecodeProcess._decoded)
                     return;
                 const pinId = "pin:" + root._hashText(decoded);
                 const exists = (root.pins || []).some(p => String(p.id) === pinId || p.text === decoded);
@@ -1304,11 +1479,49 @@ Singleton {
                 root.revision += 1;
             }
         }
+        stderr: StdioCollector {
+            onStreamFinished: pinDecodeProcess._err = this.text
+        }
+        function _fail(message) {
+            const target = root._pendingPinId;
+            root._pendingPinId = "";
+            const fail = root.normalizedError({
+                message: message || pinDecodeProcess._err
+            }, "clipboard_pin_failed", I18n.tr("Clipboard operation failed"));
+            root.lastActionError = fail;
+            root.actionFailed("pin", target, fail.code, fail.message);
+        }
+        onExited: exitCode => {
+            if (_done)
+                return;
+            _done = true;
+            if (root._destroying)
+                return;
+            if (exitCode === 0 && pinDecodeProcess._decoded)
+                return;
+            pinDecodeProcess._fail(pinDecodeProcess._err);
+        }
+    }
+
+    Timer {
+        id: pinDecodeWatchdog
+        interval: 8000
+        repeat: false
+        running: pinDecodeProcess.running
+        onTriggered: {
+            if (!pinDecodeProcess.running)
+                return;
+            pinDecodeProcess._done = true;
+            pinDecodeProcess.running = false;
+            if (!root._destroying)
+                pinDecodeProcess._fail("clipboard pin timed out");
+        }
     }
 
     Process {
         id: actionProcess
         property string _err: ""
+        property bool _done: false
 
         environment: ({
                 "XDG_CACHE_HOME": Paths.xdgCacheHome
@@ -1317,6 +1530,7 @@ Singleton {
         onRunningChanged: {
             if (running) {
                 _err = "";
+                _done = false;
                 if (stdinEnabled && root._actionStdinPayload !== "") {
                     write(root._actionStdinPayload);
                     stdinEnabled = false;
@@ -1327,47 +1541,69 @@ Singleton {
             onStreamFinished: actionProcess._err = this.text
         }
         onExited: exitCode => {
-            root.actionRunning = false;
-            root.lastActionExitCode = exitCode;
-            root.lastActionStderr = String(_err || "").slice(0, 512);
-            const act = root._actionName;
-            const id = root._actionId;
-            if (exitCode !== 0) {
-                const code = act === "restore" ? "wl_copy_failed" : (act === "delete" ? "cliphist_delete_failed" : "cliphist_clear_failed");
-                const fail = root.normalizedError({
-                    message: _err
-                }, code, I18n.tr("Clipboard operation failed"));
-                root.lastActionError = fail;
-                root.actionFailed(act, id, fail.code, fail.message);
+            if (_done)
                 return;
-            }
-            root.lastActionError = null;
-            if (act === "restore") {
-                root.restored(id);
-            } else if (act === "delete") {
-                if (root._inspectId === id)
-                    root._discardInspect = true;
-                root.releasePriorityInspect(id);
-                root.entries = (root.entries || []).filter(e => String(e.id || "") !== id);
-                const nextDetails = Object.assign({}, root.detailsById);
-                delete nextDetails[id];
-                root.detailsById = nextDetails;
-                root.detailsRevision += 1;
-                if (root._undoFilePath !== "") {
-                    root.lastUndoToken = String(Date.now());
-                    root.lastUndoLabel = root._pendingDeleteLabel;
-                    undoExpireTimer.restart();
-                }
-                root.deleted(id);
-            } else if (act === "clear") {
+            _done = true;
+            root._completeAction(exitCode, String(_err || ""));
+        }
+    }
+
+    Timer {
+        id: actionWatchdog
+        interval: 12000
+        repeat: false
+        running: actionProcess.running
+        onTriggered: {
+            if (!actionProcess.running)
+                return;
+            actionProcess._err = "clipboard action timed out";
+            actionProcess._done = true;
+            actionProcess.running = false;
+            root._completeAction(1, "clipboard action timed out");
+        }
+    }
+
+    function _completeAction(exitCode, errText) {
+        root.actionRunning = false;
+        root.lastActionExitCode = exitCode;
+        root.lastActionStderr = String(errText || "").slice(0, 512);
+        const act = root._actionName;
+        const id = root._actionId;
+        if (exitCode !== 0) {
+            const code = act === "restore" ? "wl_copy_failed" : (act === "delete" ? "cliphist_delete_failed" : "cliphist_clear_failed");
+            const fail = root.normalizedError({
+                message: errText
+            }, code, I18n.tr("Clipboard operation failed"));
+            root.lastActionError = fail;
+            root.actionFailed(act, id, fail.code, fail.message);
+            return;
+        }
+        root.lastActionError = null;
+        if (act === "restore") {
+            root.restored(id);
+        } else if (act === "delete") {
+            if (root._inspectId === id)
                 root._discardInspect = true;
-                root._inspectQueue = [];
-                root._priorityInspectId = "";
-                root.entries = [];
-                root.detailsById = {};
-                root.detailsRevision += 1;
-                root.cleared();
+            root.releasePriorityInspect(id);
+            root.entries = (root.entries || []).filter(e => String(e.id || "") !== id);
+            const nextDetails = Object.assign({}, root.detailsById);
+            delete nextDetails[id];
+            root.detailsById = nextDetails;
+            root.detailsRevision += 1;
+            if (root._undoFilePath !== "") {
+                root.lastUndoToken = String(Date.now());
+                root.lastUndoLabel = root._pendingDeleteLabel;
+                undoExpireTimer.restart();
             }
+            root.deleted(id);
+        } else if (act === "clear") {
+            root._discardInspect = true;
+            root._inspectQueue = [];
+            root._priorityInspectId = "";
+            root.entries = [];
+            root.detailsById = {};
+            root.detailsRevision += 1;
+            root.cleared();
         }
     }
 

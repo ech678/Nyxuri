@@ -207,13 +207,18 @@ Item {
         }
 
         function setManualLocation(lat, lon, name) {
-            if (typeof lat !== "number" || typeof lon !== "number" || !isFinite(lat) || !isFinite(lon))
+            if (typeof lat !== "number" || typeof lon !== "number" || !isFinite(lat) || !isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180)
                 return false;
             latitude = lat;
             longitude = lon;
             locationName = name || (lat.toFixed(2) + ", " + lon.toFixed(2));
             hasManualLocation = true;
-            refresh();
+            root.cacheGuardLocation(lat, lon);
+            root.requestEpoch += 1;
+            if (loading)
+                root.pendingRefresh = true;
+            else
+                refresh();
             return true;
         }
 
@@ -222,7 +227,12 @@ Item {
             locationName = "";
             latitude = 0.0;
             longitude = 0.0;
-            refresh();
+            root.cacheGuardLocation(0.0, 0.0);
+            root.requestEpoch += 1;
+            if (loading)
+                root.pendingRefresh = true;
+            else
+                refresh();
             return true;
         }
 
@@ -269,12 +279,15 @@ Item {
             if (!root.cacheLoadComplete) {
                 return true;
             }
-            if (loading)
+            if (loading) {
+                root.pendingRefresh = true;
                 return false;
+            }
 
             if (!hasManualLocation && (latitude === 0.0 && longitude === 0.0)) {
                 loading = true;
                 status = "loading";
+                const epoch = ++root.requestEpoch;
                 const ipXhr = new XMLHttpRequest();
                 ipXhr.open("GET", "https://ipwho.is/?fields=success,latitude,longitude,city");
                 ipXhr.onreadystatechange = function () {
@@ -285,6 +298,15 @@ Item {
                     // `plugin` to null and any property access throws.
                     if (!plugin)
                         return;
+                    if (epoch !== root.requestEpoch) {
+                        if (plugin.loading)
+                            plugin.loading = false;
+                        if (root.pendingRefresh) {
+                            root.pendingRefresh = false;
+                            plugin.refresh();
+                        }
+                        return;
+                    }
                     try {
                         if (ipXhr.status === 200) {
                             const data = JSON.parse(ipXhr.responseText);
@@ -302,6 +324,10 @@ Item {
                     }
                     plugin.loading = false;
                     plugin.status = plugin.hasValidData ? "stale" : "error";
+                    if (root.pendingRefresh) {
+                        root.pendingRefresh = false;
+                        plugin.refresh();
+                    }
                 };
                 ipXhr.send();
                 return true;
@@ -312,13 +338,17 @@ Item {
         }
 
         function fetchWeather() {
-            root.cacheGuardLocation(latitude, longitude);
+            const reqLat = latitude;
+            const reqLon = longitude;
+            const reqKey = root.locationKey(reqLat, reqLon);
+            const epoch = ++root.requestEpoch;
+            root.cacheGuardLocation(reqLat, reqLon);
             loading = true;
             status = "loading";
 
-            const forecastUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index" + "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,showers,snowfall,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day" + "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration" + "&timezone=auto";
+            const forecastUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + reqLat + "&longitude=" + reqLon + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index" + "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,showers,snowfall,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day" + "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration" + "&timezone=auto";
 
-            const airUrl = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + latitude + "&longitude=" + longitude + "&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&hourly=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&timezone=auto";
+            const airUrl = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + reqLat + "&longitude=" + reqLon + "&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&hourly=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&timezone=auto";
 
             // 1. Fetch main forecast
             const xhr = new XMLHttpRequest();
@@ -328,12 +358,22 @@ Item {
                     return;
                 if (!plugin) // destroyed mid-flight (lease teardown)
                     return;
+                if (epoch !== root.requestEpoch) {
+                    if (plugin.loading)
+                        plugin.loading = false;
+                    if (root.pendingRefresh) {
+                        root.pendingRefresh = false;
+                        plugin.refresh();
+                    }
+                    return;
+                }
                 plugin.loading = false;
                 if (xhr.status === 200) {
                     try {
                         const res = JSON.parse(xhr.responseText);
                         if (res && res.current) {
                             plugin.cachedForecastData = res;
+                            root.forecastLocationKey = reqKey;
                             root.cacheRestored = false;
                             cacheSaveTimer.restart();
                             plugin.processData(plugin.cachedForecastData, plugin.cachedAirData);
@@ -344,6 +384,10 @@ Item {
                     }
                 } else {
                     plugin.status = plugin.hasValidData ? "stale" : "error";
+                }
+                if (root.pendingRefresh) {
+                    root.pendingRefresh = false;
+                    plugin.refresh();
                 }
             };
             xhr.send();
@@ -356,11 +400,14 @@ Item {
                     return;
                 if (!plugin) // destroyed mid-flight (lease teardown)
                     return;
+                if (epoch !== root.requestEpoch)
+                    return;
                 if (airXhr.status === 200) {
                     try {
                         const airRes = JSON.parse(airXhr.responseText);
                         if (airRes) {
                             plugin.cachedAirData = airRes;
+                            root.forecastLocationKey = reqKey;
                             cacheSaveTimer.restart();
                             if (plugin.cachedForecastData) {
                                 plugin.processData(plugin.cachedForecastData, plugin.cachedAirData);
@@ -639,6 +686,9 @@ Item {
     property bool cacheLoadComplete: false
     property bool cacheRestored: false
     property string cachedKey: ""
+    property string forecastLocationKey: ""
+    property int requestEpoch: 0
+    property bool pendingRefresh: false
     property string pendingCacheText: ""
 
     function locationKey(lat, lon) {
@@ -726,6 +776,7 @@ Item {
         plugin.lastUpdated = new Date(data.savedAt).toISOString();
         plugin.status = plugin.loading ? "loading" : "stale";
         root.cachedKey = data.locationKey;
+        root.forecastLocationKey = data.locationKey;
         root.cacheRestored = true;
     }
 
@@ -744,10 +795,16 @@ Item {
 
     // Location changed under restored data: drop it instead of showing another place.
     function cacheGuardLocation(lat, lon) {
-        if (!root.cacheRestored || root.locationKey(lat, lon) === root.cachedKey)
+        const key = root.locationKey(lat, lon);
+        if (root.forecastLocationKey !== "" && key === root.forecastLocationKey)
+            return;
+        if (root.cacheRestored && key === root.cachedKey)
+            return;
+        if (!root.cacheRestored && !plugin.hasValidData)
             return;
         root.cacheRestored = false;
         root.cachedKey = "";
+        root.forecastLocationKey = "";
         plugin.hasValidData = false;
         plugin.cachedForecastData = null;
         plugin.cachedAirData = null;
@@ -759,12 +816,13 @@ Item {
     }
 
     function writeCache() {
-        if (!plugin.hasValidData || !plugin.cachedForecastData || root.cacheRestored)
+        const key = root.locationKey(plugin.latitude, plugin.longitude);
+        if (!plugin.hasValidData || !plugin.cachedForecastData || root.cacheRestored || root.forecastLocationKey !== key)
             return;
         const text = JSON.stringify({
             schemaVersion: 1,
             savedAt: Date.now(),
-            locationKey: root.locationKey(plugin.latitude, plugin.longitude),
+            locationKey: key,
             latitude: plugin.latitude,
             longitude: plugin.longitude,
             forecast: plugin.cachedForecastData,

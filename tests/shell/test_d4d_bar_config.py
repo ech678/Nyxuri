@@ -289,7 +289,7 @@ class BarBehaviorTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.bar = read(os.path.join(BAR_DIR, "Bar.qml"))
-        cls.niri = read(os.path.join(SERVICES_DIR, "NiriDriver.qml"))
+        cls.niri = read(os.path.join(SHELL, "plugins", "niri", "Driver.qml"))
         cls.driver = read(os.path.join(SERVICES_DIR, "CompositorDriver.qml"))
 
     def test_delay_grace_wiring(self):
@@ -315,9 +315,9 @@ class BarBehaviorTest(unittest.TestCase):
         self.assertIn("(barRoot.axes.autoHide === true) || barRoot.fullscreenAutoHide", self.bar)
 
     def test_fullscreen_state_face(self):
-        self.assertIn("isFullscreen: !!rawWindow.is_fullscreen,", self.niri)
+        self.assertIn("CompositorModel.fullscreenToplevelOnScreen(root.windows, root.workspacesMap, outputName)", self.niri)
         self.assertIn("function fullscreenToplevelOnScreen(outputName)", self.niri)
-        self.assertIn("return NiriDriver.fullscreenToplevelOnScreen(outputName);", self.driver)
+        self.assertIn("_driver.fullscreenToplevelOnScreen(outputName)", self.driver)
 
     def test_click_through_mask_swaps_to_lanes(self):
         self.assertIn("barRoot.clickThroughEnabled ? null : hoverMaskRegion", self.bar)

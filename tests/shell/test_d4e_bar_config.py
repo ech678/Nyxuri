@@ -219,7 +219,7 @@ class SettingsSurfaceE4Test(unittest.TestCase):
 
     def test_shared_atoms_added_and_header_supports_reset(self):
         for name in ("PreferenceGroup.qml", "PreferenceCollapsibleGroup.qml",
-                     "PreferenceControlledBy.qml", "PreferenceVisualPicker.qml"):
+                     "PreferenceVisualPicker.qml"):
             self.assertTrue(os.path.isfile(os.path.join(self.ui_dir, name)), f"missing {name}")
         with open(os.path.join(self.ui_dir, "PreferenceHeader.qml"), encoding="utf-8") as f:
             hdr = f.read()

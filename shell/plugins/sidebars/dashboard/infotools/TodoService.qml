@@ -14,6 +14,7 @@ Singleton {
 
     property bool storeReady: false
     property bool ready: false
+    property bool loadCorrupt: false
     property string saveError: ""
     property var list: []
 
@@ -28,7 +29,7 @@ Singleton {
     }
 
     function save() {
-        if (!root.storeReady || !root.ready)
+        if (!root.storeReady || !root.ready || root.loadCorrupt)
             return;
         todoFile.setText(JSON.stringify(root.list, null, 2));
     }
@@ -100,10 +101,15 @@ Singleton {
 
         onLoaded: {
             try {
-                root.list = root.normalizeList(JSON.parse(todoFile.text().trim() || "[]"));
+                const parsed = JSON.parse(todoFile.text().trim() || "[]");
+                if (!Array.isArray(parsed))
+                    throw new Error("todo.json is not an array");
+                root.list = root.normalizeList(parsed);
+                root.loadCorrupt = false;
             } catch (error) {
                 console.warn("TodoService failed to load:", error);
                 root.list = [];
+                root.loadCorrupt = true;
             }
 
             root.ready = true;
@@ -115,10 +121,12 @@ Singleton {
 
             if (error !== FileViewError.FileNotFound) {
                 console.warn("TodoService failed to open; leaving the existing file untouched:", error);
+                root.loadCorrupt = true;
                 root.ready = true;
                 return;
             }
 
+            root.loadCorrupt = false;
             root.list = [];
             root.ready = true;
             root.save();

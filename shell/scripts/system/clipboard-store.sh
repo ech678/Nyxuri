@@ -23,6 +23,10 @@ while (($# > 0)); do
     esac
 done
 
+if [[ ! "$max_items" =~ ^[0-9]+$ ]] || [[ "$max_items" -lt 1 ]]; then
+    max_items="50"
+fi
+
 case "${CLIPBOARD_STATE:-}" in
     sensitive|Sensitive|SENSITIVE)
         cat > /dev/null
@@ -40,16 +44,28 @@ fi
 cliphist_bin="$(command -v cliphist 2>/dev/null || true)"
 [[ -n "$cliphist_bin" ]] || exit 0
 
-state_dir="${XDG_RUNTIME_DIR:-/tmp}/nyxuri-clipboard"
-mkdir -p "$state_dir"
+if [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
+    state_dir="$XDG_RUNTIME_DIR/nyxuri-clipboard"
+else
+    state_dir="${TMPDIR:-/tmp}/nyxuri-clipboard-$(id -u)"
+fi
+mkdir -p -m 700 -- "$state_dir" || exit 1
+if [[ -L "$state_dir" || ! -d "$state_dir" || "$(stat -c%u -- "$state_dir" 2>/dev/null || echo x)" != "$(id -u)" ]]; then
+    echo "unsafe clipboard runtime directory: $state_dir" >&2
+    exit 1
+fi
+chmod 700 -- "$state_dir" 2>/dev/null || true
 tmp_file="$(mktemp "$state_dir/store.XXXXXX")"
-trap 'rm -f -- "$tmp_file"' EXIT
+trap 'rm -f -- "$tmp_file" "${tmp_file}.clean" "${tmp_file}.txt"' EXIT
 
 cat > "$tmp_file"
 [[ -s "$tmp_file" ]] || exit 0
 
 # Hard 10 MiB per-item cap to prevent oversized images/logs from bloating cliphist/db
 max_bytes="${NYXURI_CLIPBOARD_MAX_BYTES:-10485760}"
+if [[ ! "$max_bytes" =~ ^[0-9]+$ ]]; then
+    max_bytes="10485760"
+fi
 file_size="$(stat -c%s "$tmp_file" 2>/dev/null || wc -c < "$tmp_file")"
 if [[ "$file_size" -gt "$max_bytes" ]]; then
     exit 0
@@ -92,7 +108,7 @@ if [[ "$kind" == "image" ]]; then
 fi
 
 # Strip UTF-16 BOM / NUL padding if Chromium or Electron emits UTF-16 text
-if grep -qUa $'\x00' "$tmp_file" 2>/dev/null; then
+if [[ "$(LC_ALL=C tr -dc '\000' < "$tmp_file" | wc -c)" -gt 0 ]]; then
     tr -d '\000' < "$tmp_file" > "${tmp_file}.clean" && mv -f "${tmp_file}.clean" "$tmp_file"
 fi
 

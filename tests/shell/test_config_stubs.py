@@ -31,7 +31,7 @@ class ConfigStubContracts(unittest.TestCase):
         self.assertIn("appGridColumns", host)
 
     def test_hot_corner_actions_have_settings_and_dispatch(self):
-        page = read("plugins/bar/BarAppearanceSection.qml")
+        page = read("plugins/settings/AccountPage.qml")
         for token in (
             "hotCornerActionOptions",
             "hotCornerIds",

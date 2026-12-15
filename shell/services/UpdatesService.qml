@@ -21,6 +21,11 @@ Singleton {
     property string aurBinary: ""
     property bool _officialProbing: false
     property int _aurIndex: 0
+    property int _generation: 0
+    property int _officialProbeGeneration: 0
+    property int _officialProcessGeneration: 0
+    property int _aurProbeGeneration: 0
+    property int _aurProcessGeneration: 0
 
     readonly property int count: root.officialCount + root.aurCount
     readonly property bool ready: root.state === "ready"
@@ -61,6 +66,7 @@ Singleton {
         root.officialPackages = [];
         root.aurPackages = [];
         root._aurIndex = 0;
+        root._generation += 1;
         refreshTimeout.restart();
         root.startOfficial();
         return true;
@@ -77,6 +83,7 @@ Singleton {
             return;
         }
         root._officialProbing = true;
+        root._officialProbeGeneration = root._generation;
         root.probeOfficial("checkupdates");
     }
 
@@ -90,6 +97,7 @@ Singleton {
         const args = binary === "pacman" ? ["pacman", "-Qu"] : [binary];
         officialProcess.running = false;
         officialProcess.command = args;
+        root._officialProcessGeneration = root._generation;
         officialProcess.running = true;
     }
 
@@ -120,6 +128,7 @@ Singleton {
             return;
         }
         aurProbe.command = ["which", root.aurCandidates[root._aurIndex]];
+        root._aurProbeGeneration = root._generation;
         aurProbe.running = true;
     }
 
@@ -127,6 +136,7 @@ Singleton {
         root.aurBinary = binary;
         aurProcess.running = false;
         aurProcess.command = [binary, "-Qu", "--aur"];
+        root._aurProcessGeneration = root._generation;
         aurProcess.running = true;
     }
 
@@ -147,6 +157,7 @@ Singleton {
     Component.onDestruction: {
         scheduleTimer.stop();
         refreshTimeout.stop();
+        root._generation += 1;
         officialProbe.running = false;
         aurProbe.running = false;
         officialProcess.running = false;
@@ -174,6 +185,12 @@ Singleton {
         onTriggered: {
             if (root.state !== "checking")
                 return;
+            root._officialProbing = false;
+            officialProbe.running = false;
+            aurProbe.running = false;
+            officialProcess.running = false;
+            aurProcess.running = false;
+            root._generation += 1;
             root.officialPackages = root.parsePackages(officialOutput.text);
             root.officialCount = root.officialPackages.length;
             root.aurPackages = root.parsePackages(aurOutput.text);
@@ -188,6 +205,8 @@ Singleton {
         id: officialProbe
         command: ["which", "checkupdates"]
         onExited: exitCode => {
+            if (root._officialProbeGeneration !== root._generation)
+                return;
             if (exitCode === 0)
                 root.runOfficial("checkupdates");
             else if (root._officialProbing)
@@ -200,6 +219,8 @@ Singleton {
         id: aurProbe
         command: ["which", "yay"]
         onExited: exitCode => {
+            if (root._aurProbeGeneration !== root._generation)
+                return;
             if (exitCode === 0) {
                 root.runAur(root.aurCandidates[root._aurIndex]);
                 return;
@@ -215,7 +236,10 @@ Singleton {
         stdout: StdioCollector {
             id: officialOutput
         }
-        onExited: exitCode => root.finishOfficial(exitCode)
+        onExited: exitCode => {
+            if (root._officialProcessGeneration === root._generation)
+                root.finishOfficial(exitCode);
+        }
     }
 
     Process {
@@ -224,6 +248,9 @@ Singleton {
         stdout: StdioCollector {
             id: aurOutput
         }
-        onExited: exitCode => root.finishAur(exitCode)
+        onExited: exitCode => {
+            if (root._aurProcessGeneration === root._generation)
+                root.finishAur(exitCode);
+        }
     }
 }

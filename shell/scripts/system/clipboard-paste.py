@@ -270,7 +270,12 @@ def _create_keymap_fd(raw_bytes: bytes) -> int:
         fd = os.dup(tmp.fileno())
         tmp.close()
     try:
-        os.write(fd, raw_bytes)
+        view = memoryview(raw_bytes)
+        while view:
+            written = os.write(fd, view)
+            if written <= 0:
+                raise OSError("short write")
+            view = view[written:]
         os.lseek(fd, 0, os.SEEK_SET)
         return fd
     except Exception:

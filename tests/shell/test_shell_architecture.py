@@ -501,9 +501,12 @@ class TestShellManagement(unittest.TestCase):
         # D4e: the host consumes the entry view of its OWN bar (multi-bar);
         # the settings-facing views stay editor-only.
         self.assertIn("filterLayout(root.barConfig ? root.barConfig.lanes.left : [])", bc_content)
-        self.assertIn("root.getWidgetUrl(modelData.widgetId)", bc_content)
         self.assertIn("widgetEntry: modelData", bc_content)
-        self.assertIn("root.injectWidgetEntry(this, modelData)", bc_content)
+        with open(os.path.join(shell_dir, "plugins", "bar", "BarCapsule.qml"), "r", encoding="utf-8") as f:
+            capsule = f.read()
+        self.assertIn("BarWidgetFiles.fileFor(root.widgetName)", capsule)
+        self.assertIn("onLoaded: root.applyContext(item, root.widgetEntry)", capsule)
+        self.assertIn("item.widgetEntry = entry", capsule)
 
     def test_p3_notification_island_chain_contracts(self):
         repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -2015,11 +2018,10 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn("property Process", popup)
 
         # 8. Color picker and screenshot actions route via GlobalActions / ActionGateway.
-        util_path = os.path.join(shell_dir, "plugins", "bar", "UtilButtons.qml")
-        with open(util_path, "r", encoding="utf-8") as f:
-            util_code = f.read()
-        self.assertIn('GlobalActions.runById("color-picker"', util_code)
-        self.assertIn('GlobalActions.runById("screenshot"', util_code)
+        color_code = read("plugins/bar/ColorPickerWidget.qml")
+        self.assertIn('GlobalActions.runById("color-picker"', color_code)
+        snip_code = read("plugins/bar/ScreenSnipWidget.qml")
+        self.assertIn('GlobalActions.runById("screenshot"', snip_code)
         probe_script = os.path.join(shell_dir, "scripts", "theme", "probe-tool.sh")
         self.assertTrue(os.path.isfile(probe_script) and os.access(probe_script, os.X_OK),
                         "probe-tool.sh missing or not executable")
@@ -2251,5 +2253,4 @@ class TestShellManagement(unittest.TestCase):
 
         # 8. Hard shell restart is bound to Mod+Alt+R (Mod+Shift+R is niri config reload)
         self.assertIn('Mod+Alt+R repeat=false { spawn "~/.config/nyxuri/scripts/shell-action.sh" "restart"; }', binds_content)
-
 

@@ -222,20 +222,22 @@ def safe_target(path, missing=False):
         raise ValueError('Configuration directory is not writable: ' + str(parent))
 
 
-def _managed(main):
+def _managed(main, migrate=True):
     """Resolve the managed fragment directory, migrating the legacy clavis/ name once."""
     modern = main.parent / 'nyxuri'
     legacy = main.parent / 'clavis'
-    if legacy.is_dir():
+    if migrate and legacy.is_dir():
         modern.mkdir(exist_ok=True)
         for fragment in legacy.iterdir():
             if fragment.is_file():
+                safe_target(fragment)
                 fragment.replace(modern / fragment.name)
         try:
             legacy.rmdir()
         except OSError:
             pass
         if main.is_file():
+            safe_target(main)
             text = read_text(main)
             updated = re.sub(r'(include\s+"?)clavis/', r'\1nyxuri/', text)
             if updated != text:
@@ -293,14 +295,26 @@ def initial(feature, request):
     return header + render(node)
 
 
-_xkb = ctypes.CDLL('libxkbcommon.so.0')
-_xkb.xkb_keysym_from_name.argtypes = [ctypes.c_char_p, ctypes.c_int]
-_xkb.xkb_keysym_from_name.restype = ctypes.c_uint32
-_xkb.xkb_keysym_to_lower.argtypes = [ctypes.c_uint32]
-_xkb.xkb_keysym_to_lower.restype = ctypes.c_uint32
+_xkb = None
+
+
+def xkb_library():
+    global _xkb
+    if _xkb is None:
+        try:
+            library = ctypes.CDLL('libxkbcommon.so.0')
+        except OSError as error:
+            raise ValueError('libxkbcommon is unavailable: ' + str(error))
+        library.xkb_keysym_from_name.argtypes = [ctypes.c_char_p, ctypes.c_int]
+        library.xkb_keysym_from_name.restype = ctypes.c_uint32
+        library.xkb_keysym_to_lower.argtypes = [ctypes.c_uint32]
+        library.xkb_keysym_to_lower.restype = ctypes.c_uint32
+        _xkb = library
+    return _xkb
 
 
 def key_identity(key, mod='Super'):
+    xkb = xkb_library()
     parts = key.split('+')
     aliases = {'control': 'Ctrl', 'ctrl': 'Ctrl', 'win': 'Super', 'super': 'Super', 'shift': 'Shift', 'alt': 'Alt', 'mod5': 'ISO_Level3_Shift', 'iso_level3_shift': 'ISO_Level3_Shift', 'iso_level5_shift': 'ISO_Level5_Shift', 'mod': mod}
     modifiers = set()
@@ -311,12 +325,12 @@ def key_identity(key, mod='Super'):
     mouse = {name.lower(): name for name in ('MouseLeft', 'MouseMiddle', 'MouseRight', 'MouseBack', 'MouseForward')}
     if parts[-1].lower() in mouse:
         return '+'.join(sorted(modifiers)) + ':' + mouse[parts[-1].lower()]
-    sym = _xkb.xkb_keysym_from_name(parts[-1].encode(), 1)
+    sym = xkb.xkb_keysym_from_name(parts[-1].encode(), 1)
     if parts[-1].lower() == 'xf86screensaver':
-        sym = _xkb.xkb_keysym_from_name(parts[-1].encode(), 0) or _xkb.xkb_keysym_from_name(b'XF86ScreenSaver', 0)
+        sym = xkb.xkb_keysym_from_name(parts[-1].encode(), 0) or xkb.xkb_keysym_from_name(b'XF86ScreenSaver', 0)
     if not sym:
         raise ValueError('Unknown XKB key name: ' + parts[-1])
-    return '+'.join(sorted(modifiers)) + ':' + str(_xkb.xkb_keysym_to_lower(sym))
+    return '+'.join(sorted(modifiers)) + ':' + str(xkb.xkb_keysym_to_lower(sym))
 
 
 def action_identity(action):
@@ -495,7 +509,7 @@ def edit_hot_corners(previous):
 
 def status(request):
     main = main_path(request)
-    managed_dir = _managed(main)
+    managed_dir = _managed(main, migrate=False)
     state = dict(schemaVersion=1, main=str(main), fragments={}, files=[str(main)], bindings=[], revision='', error='', diagnostics=dict(conflicts=False, invalid=False, writable=True, details=''))
     # Inspect missing managed fragments without initializing them.
     try:
@@ -615,12 +629,13 @@ def edit_bindings(graph, path, request):
         if name not in ('hotkey-overlay-title', 'repeat', 'allow-when-locked', 'cooldown-ms', 'allow-inhibiting'):
             raise ValueError('Unsupported binding option: ' + name)
         node.props[name] = value
-    for name in request.get('unset', []):
+    unset = request.get('unset', [])
+    if not isinstance(unset, list) or any(not isinstance(name, str) for name in unset):
+        raise ValueError('unset must be a list of option names')
+    for name in unset:
         node.props.pop(name, None)
     if 'allow-when-locked' in node.props and actions[0].name not in ('spawn', 'spawn-sh'):
         raise ValueError('Remove allow-when-locked before switching to a non-spawn action')
-    for name in request.get('unset', []):
-        node.props.pop(name, None)
     value = render(node)
     if selected and selected['managed']:
         return text[:selected['start']] + value + text[selected['end']:]
@@ -667,11 +682,10 @@ def mutate(request):
     if feature not in FRAGMENTS:
         raise ValueError('Unknown managed fragment')
     main = main_path(request)
-    path = _managed(main) / (feature + '.kdl')
     safe_target(main)
-    safe_target(path, missing=request['operation'] == 'setup')
     with configuration_lock(main, nonblocking=feature == 'outputs' and request['operation'] != 'setup'):
         safe_target(main)
+        path = _managed(main) / (feature + '.kdl')
         safe_target(path, missing=request['operation'] == 'setup')
         graph = Graph(main, repair=path_key(path))
         if request.get('revision') and request['revision'] != graph.revision():
@@ -789,7 +803,10 @@ def legacy(args):
         if mode != 'configure':
             raise ValueError('Expected configure')
         request = dict(operation='setup', feature=Path(fragment).stem, main=main, niri=rest[0] if rest else 'niri')
-    if Path(fragment).absolute() != _managed(main_path(request)) / (request['feature'] + '.kdl'):
+    main = main_path(request)
+    expected = _managed(main, migrate=False) / (request['feature'] + '.kdl')
+    legacy_expected = main.parent / 'clavis' / (request['feature'] + '.kdl')
+    if Path(fragment).absolute() not in (expected, legacy_expected):
         raise ValueError('Only the corresponding nyxuri fragment can be written')
     return request
 

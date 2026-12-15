@@ -31,7 +31,9 @@ import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import time
+import urllib.parse
 from datetime import datetime, timezone
 from typing import Any
 
@@ -86,6 +88,8 @@ def _read_proc_stat() -> tuple[int, int]:
     if not line.startswith("cpu "):
         return 0, 0
     fields = [int(value) for value in line.split()[1:] if value.isdigit()]
+    if len(fields) < 4:
+        return 0, 0
     idle = fields[3] + (fields[4] if len(fields) > 4 else 0)
     total = sum(fields)
     return total, idle
@@ -240,7 +244,11 @@ def _cpu_power() -> float | None:
 
 
 def sysmon_stream(args: argparse.Namespace) -> int:
-    interval_ms = max(100, int(args.interval or 1000))
+    try:
+        interval_ms = int(args.interval or 1000)
+    except (TypeError, ValueError):
+        raise ValueError("interval must be an integer")
+    interval_ms = max(100, min(60000, interval_ms))
     modules = {item.strip() for item in (args.modules or "cpu,memory").split(",") if item.strip()}
     sequence = 0
     previous_total, previous_idle = _read_proc_stat()
@@ -321,7 +329,12 @@ def sysmon_stream(args: argparse.Namespace) -> int:
         previous_time = cycle_started
         remaining = interval_ms / 1000.0 - (time.monotonic() - cycle_started)
         if remaining > 0:
-            time.sleep(remaining)
+            deadline = time.monotonic() + remaining
+            while not stopped:
+                chunk = min(0.1, deadline - time.monotonic())
+                if chunk <= 0:
+                    break
+                time.sleep(chunk)
     return 0
 
 
@@ -422,8 +435,11 @@ def _clipboard_limit() -> int:
     path = _clipboard_state_path()
     try:
         with open(path, "r", encoding="utf-8") as handle:
-            value = int(json.load(handle).get("maxItems", 250))
-    except (OSError, ValueError, TypeError):
+            data = json.load(handle)
+            if not isinstance(data, dict):
+                raise ValueError("clipboard state is not an object")
+            value = int(data.get("maxItems", 250))
+    except (OSError, ValueError, TypeError, AttributeError):
         value = 250
     return value if 50 <= value <= 750 and value % 50 == 0 else 250
 
@@ -431,10 +447,17 @@ def _clipboard_limit() -> int:
 def _save_clipboard_limit(value: int) -> None:
     path = _clipboard_state_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as handle:
-        json.dump({"maxItems": value}, handle)
-    os.replace(tmp, path)
+    descriptor, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".clipboard.", suffix=".tmp")
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            json.dump({"maxItems": value}, handle)
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
 
 
 def _clipboard_cache_dir() -> str:
@@ -450,7 +473,7 @@ def _image_info(data: bytes) -> tuple[str, int, int, str] | None:
         return "image/png", width, height, "png"
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg", 0, 0, "jpg"
-    if data.startswith(b"GIF87a") or data.startswith(b"GIF89a"):
+    if (data.startswith(b"GIF87a") or data.startswith(b"GIF89a")) and len(data) >= 10:
         width, height = struct.unpack("<HH", data[6:10])
         return "image/gif", width, height, "gif"
     if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
@@ -484,13 +507,14 @@ def _clipboard_entry(identifier: str, preview: str, decode_bytes: bytes) -> dict
     if image:
         mime, width, height, extension = image
         cache = _clipboard_cache_dir()
-        preview_path = os.path.join(cache, f"{identifier}.{extension}")
-        try:
-            with open(preview_path, "wb") as handle:
-                handle.write(decode_bytes)
-            entry["previewUrl"] = "file://" + preview_path
-        except OSError:
-            pass
+        if re.fullmatch(r"[A-Za-z0-9._-]+", identifier) and ".." not in identifier:
+            preview_path = os.path.join(cache, f"{identifier}.{extension}")
+            try:
+                with open(preview_path, "wb") as handle:
+                    handle.write(decode_bytes)
+                entry["previewUrl"] = "file://" + urllib.parse.quote(preview_path)
+            except OSError:
+                pass
         entry.update({
             "payloadKind": "image",
             "mimeType": mime,
@@ -550,8 +574,8 @@ def _cliphist_lines() -> list[tuple[str, str]]:
     if not cliphist:
         return []
     try:
-        result = subprocess.run([cliphist, "list"], capture_output=True, text=True, timeout=5)
-    except (OSError, subprocess.SubprocessError):
+        result = subprocess.run([cliphist, "list"], capture_output=True, text=True, errors="replace", timeout=5)
+    except (OSError, subprocess.SubprocessError, UnicodeError):
         return []
     lines = []
     for line in result.stdout.splitlines():
@@ -562,21 +586,25 @@ def _cliphist_lines() -> list[tuple[str, str]]:
     return lines
 
 
-def _cliphist_decode(identifier: str) -> bytes:
+def _cliphist_decode(identifier: str) -> tuple[bool, bytes]:
     cliphist = which("cliphist")
     if not cliphist:
-        return b""
+        return False, b""
     try:
         result = subprocess.run([cliphist, "decode", identifier], capture_output=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
-        return b""
-    return result.stdout if result.returncode == 0 else b""
+        return False, b""
+    return (True, result.stdout) if result.returncode == 0 else (False, b"")
 
 
 def clipboard_list(args: argparse.Namespace) -> int:
     deps = _clipboard_dependencies()
     capabilities = _clipboard_capabilities(deps)
-    limit = max(1, min(750, int(args.limit or _clipboard_limit())))
+    try:
+        limit = int(args.limit or _clipboard_limit())
+    except (TypeError, ValueError):
+        raise ValueError("limit must be an integer")
+    limit = max(1, min(750, limit))
     if not deps["cliphist"]:
         emit(response("clipboard.list", True, None, available=False, canList=False, canRestore=False,
                       watcherRunning=False, dependencies=deps, capabilities={key: False for key in capabilities},
@@ -584,7 +612,8 @@ def clipboard_list(args: argparse.Namespace) -> int:
         return 0
     entries = []
     for identifier, preview in _cliphist_lines()[:limit]:
-        entries.append(_clipboard_entry(identifier, preview, _cliphist_decode(identifier)))
+        _ok, payload = _cliphist_decode(identifier)
+        entries.append(_clipboard_entry(identifier, preview, payload))
     emit(response("clipboard.list", True, None, available=True, canList=True, canRestore=deps["wlCopy"],
                   watcherRunning=True, dependencies=deps, capabilities=capabilities, entries=entries))
     return 0
@@ -614,11 +643,15 @@ def _clipboard_action(command: str, identifier: str) -> int:
         return 1
     cliphist = which("cliphist")
     if command == "restore":
-        data = _cliphist_decode(identifier)
-        if not data:
+        ok, data = _cliphist_decode(identifier)
+        if not ok:
             emit(failure("clipboard.restore", "cliphist_decode_failed", "Unable to decode clipboard entry"))
             return 1
-        copy = subprocess.run([which("wl-copy"), "--"], input=data, capture_output=True)
+        try:
+            copy = subprocess.run([which("wl-copy"), "--"], input=data, capture_output=True, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            emit(failure("clipboard.restore", "cliphist_restore_failed", "wl-copy failed"))
+            return 1
         if copy.returncode != 0:
             emit(failure("clipboard.restore", "cliphist_restore_failed", "wl-copy failed"))
             return 1
@@ -627,9 +660,23 @@ def _clipboard_action(command: str, identifier: str) -> int:
         if not lines:
             emit(failure("clipboard.delete", "cliphist_entry_missing", "Clipboard entry not found"))
             return 1
-        subprocess.run([cliphist, "delete"], input=f"{lines[0][0]}\t{lines[0][1]}", text=True, capture_output=True)
+        try:
+            deleted = subprocess.run([cliphist, "delete"], input=f"{lines[0][0]}\t{lines[0][1]}", text=True, capture_output=True, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            emit(failure("clipboard.delete", "cliphist_delete_failed", "cliphist delete failed"))
+            return 1
+        if deleted.returncode != 0:
+            emit(failure("clipboard.delete", "cliphist_delete_failed", "cliphist delete failed"))
+            return 1
     elif command == "clear":
-        subprocess.run([cliphist, "wipe"], capture_output=True)
+        try:
+            wiped = subprocess.run([cliphist, "wipe"], capture_output=True, timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            emit(failure("clipboard.clear", "cliphist_clear_failed", "cliphist clear failed"))
+            return 1
+        if wiped.returncode != 0:
+            emit(failure("clipboard.clear", "cliphist_clear_failed", "cliphist clear failed"))
+            return 1
     else:
         emit(failure("clipboard." + command, "unsupported_action", "Unsupported clipboard action"))
         return 1
@@ -647,7 +694,8 @@ def clipboard_inspect(args: argparse.Namespace) -> int:
     if not lines:
         emit(failure("clipboard.inspect", "cliphist_entry_missing", "Clipboard entry not found"))
         return 1
-    entry = _clipboard_entry(lines[0][0], lines[0][1], _cliphist_decode(lines[0][0]))
+    _ok, payload = _cliphist_decode(lines[0][0])
+    entry = _clipboard_entry(lines[0][0], lines[0][1], payload)
     entry.update({
         "schemaVersion": SCHEMA_VERSION,
         "command": "clipboard.inspect",
@@ -718,7 +766,11 @@ def file_search(args: argparse.Namespace) -> int:
     query = " ".join(args.query).strip()
     if query.startswith("--"):
         query = query[2:].strip()
-    limit = max(1, min(1000, int(args.limit or 50)))
+    try:
+        limit = int(args.limit or 50)
+    except (TypeError, ValueError):
+        raise ValueError("limit must be an integer")
+    limit = max(1, min(1000, limit))
     if not query:
         emit(response("file.search", True, None, query=query, entries=[], complete=True, limited=False))
         return 0
@@ -727,7 +779,7 @@ def file_search(args: argparse.Namespace) -> int:
     fd = which("fd") or which("fdfind")
     if fd:
         command = [fd, "--hidden", "--color", "never", "--absolute-path", "--max-results", str(limit + 1),
-                   "--fixed-strings", query, *_search_roots()]
+                   "--fixed-strings", "--", query, *_search_roots()]
         try:
             result = subprocess.run(command, capture_output=True, text=True, timeout=8)
             paths = [line for line in result.stdout.splitlines() if line.strip()]
@@ -768,6 +820,9 @@ def file_search(args: argparse.Namespace) -> int:
 def file_action(args: argparse.Namespace) -> int:
     action = args.action
     path = args.path
+    if action not in ("open", "reveal"):
+        emit(failure("file." + action, "unsupported_action", "Unsupported file action"))
+        return 1
     file_exists = os.path.lexists(path)
     if not file_exists:
         emit(failure("file." + action, "file_not_found", "Path does not exist"))
@@ -805,7 +860,7 @@ def _safe_calc(expression: str) -> float:
         if isinstance(node, ast.Expression):
             return visit(node.body)
         if isinstance(node, ast.Constant):
-            if not isinstance(node.value, (int, float)):
+            if isinstance(node.value, bool) or not isinstance(node.value, (int, float)):
                 raise ValueError("unsupported constant")
             return float(node.value)
         if isinstance(node, ast.UnaryOp):
@@ -834,7 +889,10 @@ def _safe_calc(expression: str) -> float:
             if isinstance(node.op, ast.Pow):
                 if abs(right) > 1000 or abs(left) > 1_000_000:
                     raise ValueError("exponent too large")
-                return left ** right
+                result = left ** right
+                if isinstance(result, complex) or not math.isfinite(result):
+                    raise ValueError("non-finite result")
+                return result
         raise ValueError("unsupported expression")
 
     return visit(tree)
@@ -862,7 +920,7 @@ def tool_command(args: argparse.Namespace) -> int:
             emit(response("tool.calculator", True, None, state="valid", answer=answer,
                           expression=expression))
             return 0
-        except (SyntaxError, ValueError, ZeroDivisionError, OverflowError):
+        except (SyntaxError, ValueError, ZeroDivisionError, OverflowError, TypeError):
             emit(response("tool.calculator", False, {"code": "invalid_expression",
                                                      "message": "Enter a supported expression"},
                           state="error", answer="", expression=expression))
@@ -940,15 +998,26 @@ def main(argv: list[str] | None = None) -> int:
     tool.set_defaults(func=tool_command)
 
     args = parser.parse_args(argv)
-    if args.command == "sysmon" and args.sysmon_command == "stream":
-        return args.func(args)
-    if args.command == "sysmon":
-        return args.func(args)
-    if args.command == "clipboard":
-        return args.func(args)
-    if args.command == "file":
-        return args.func(args)
-    return tool_command(args)
+    command_name = ".".join(part for part in (
+        args.command,
+        getattr(args, "sysmon_command", None),
+        getattr(args, "clipboard_command", None),
+        getattr(args, "file_command", None),
+        getattr(args, "action", None),
+    ) if part)
+    try:
+        if args.command == "sysmon" and args.sysmon_command == "stream":
+            return args.func(args)
+        if args.command == "sysmon":
+            return args.func(args)
+        if args.command == "clipboard":
+            return args.func(args)
+        if args.command == "file":
+            return args.func(args)
+        return tool_command(args)
+    except (ValueError, TypeError, OverflowError, IndexError, OSError) as error:
+        emit(failure(command_name, "invalid_arguments", str(error)))
+        return 1
 
 
 if __name__ == "__main__":
