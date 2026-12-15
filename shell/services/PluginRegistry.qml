@@ -275,6 +275,7 @@ Singleton {
 
     property string scanError: ""
     property int _scanAttempts: 0
+    property bool _scanTimedOut: false
 
     property Timer scanRetry: Timer {
         interval: 1500
@@ -295,6 +296,7 @@ Singleton {
         onTriggered: {
             if (!scanProcess.running)
                 return;
+            registry._scanTimedOut = true;
             scanProcess.running = false;
             registry.scanning = false;
             console.warn("PluginRegistry: manifest scan timed out; retaining previous registry");
@@ -311,6 +313,10 @@ Singleton {
         onExited: function (exitCode) {
             scanTimeout.stop();
             registry.scanning = false;
+            if (registry._scanTimedOut) {
+                registry._scanTimedOut = false;
+                return;
+            }
             if (exitCode !== 0) {
                 const detail = String(scanStderr.text || "").trim();
                 console.warn("PluginRegistry: manifest scan failed with exit " + exitCode + (detail !== "" ? ": " + detail.split("\n").pop() : ""));
@@ -415,6 +421,7 @@ Singleton {
     function rescan() {
         if (scanning)
             return;
+        registry._scanTimedOut = false;
         scanning = true;
         // $0 = first-party dir, $1 = third-party dir. Both roots share one
         // shape: <root>/<name>/manifest.toml at depth 2. find never follows

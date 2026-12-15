@@ -18,6 +18,8 @@ Singleton {
         property int revision: 0
         signal changed
         function setThemeName(name) {
+            if (themeName === name)
+                return;
             themeName = name;
             revision++;
             changed();

@@ -662,8 +662,11 @@ Singleton {
                         }
                     }
                 }
-                if (prefersDark !== root.requestedDarkMode && (systemThemeWriter.running || root.systemThemeLastError !== ""))
-                    return;
+                if (prefersDark !== root.requestedDarkMode) {
+                    if (systemThemeWriter.running)
+                        return;
+                    root.systemThemeLastError = "";
+                }
                 root.darkMode = prefersDark;
                 root.systemThemeModeObserved(prefersDark ? "dark" : "light");
             }

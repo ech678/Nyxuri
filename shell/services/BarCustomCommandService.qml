@@ -19,6 +19,7 @@ Item {
     property int nextTokenId: 0
     property string activeToken: ""
     property bool busy: false
+    property bool _done: false
 
     function nextToken() {
         root.nextTokenId += 1;
@@ -35,27 +36,61 @@ Item {
             return false;
         root.busy = true;
         root.activeToken = String(token || "");
+        root._done = false;
+        telemetryProc._out = "";
         telemetryProc.command = argv;
         telemetryProc.running = true;
+        pollTimeout.restart();
         return true;
     }
 
+    function _finish(output) {
+        if (root._done)
+            return;
+        root._done = true;
+        pollTimeout.stop();
+        const token = root.activeToken;
+        root.busy = false;
+        root.activeToken = "";
+        root.telemetry(token, String(output || ""));
+    }
+
     Component.onDestruction: {
+        pollTimeout.stop();
         telemetryProc.running = false;
+    }
+
+    Timer {
+        id: pollTimeout
+        interval: 10000
+        repeat: false
+        onTriggered: {
+            if (!telemetryProc.running)
+                return;
+            telemetryProc.running = false;
+            root._finish("");
+        }
     }
 
     Process {
         id: telemetryProc
+        property string _out: ""
 
         command: []
+        onRunningChanged: {
+            if (running) {
+                _out = "";
+                root._done = false;
+            }
+        }
         stdout: StdioCollector {
             onStreamFinished: {
-                const token = root.activeToken;
-                const raw = this.text;
-                root.busy = false;
-                root.activeToken = "";
-                root.telemetry(token, raw);
+                telemetryProc._out = this.text;
             }
+        }
+        onExited: exitCode => {
+            if (!root._done)
+                root._finish(telemetryProc._out);
         }
     }
 }
