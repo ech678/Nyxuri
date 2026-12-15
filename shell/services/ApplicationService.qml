@@ -78,7 +78,7 @@ Singleton {
         return actions.filter(action => {
             if (!action || !String(action.id || "").trim() || !String(action.name || "").trim())
                 return false;
-            return action.command.length > 0 && String(action.command[0]).trim() !== "";
+            return Array.isArray(action.command) && action.command.length > 0 && String(action.command[0]).trim() !== "";
         });
     }
 
