@@ -1190,23 +1190,21 @@ ShellRoot {
             });
         }
 
-        // D1 B-10: the island media face control matrix (controls x style),
-        // probed through the stub host above (no MPRIS player in the harness;
-        // the matrix is config-driven and a null player is exactly the
-        // no-lease state worth pinning).
-        function islandMediaFace(showControls: string, style: string): string {
-            PersonalizationConfig.setIslandShowMediaControls(showControls === "true" || showControls === true);
-            PersonalizationConfig.setIslandVisualizerStyle(String(style));
-            islandMediaLoader.active = true;
-            const face = islandMediaLoader.item;
+        function islandLyricsFace(layout: string, visualizer: string, keepClock: string): string {
+            PersonalizationConfig.setIslandEntryOverride("lyricsLayout", String(layout));
+            PersonalizationConfig.setIslandEntryOverride("lyricsVisualizer", visualizer === "true" || visualizer === true);
+            PersonalizationConfig.setIslandEntryOverride("lyricsKeepClock", keepClock === "true" || keepClock === true);
+            islandLyricsLoader.active = true;
+            const face = islandLyricsLoader.item;
             return JSON.stringify({
                 "found": face !== null && face !== undefined,
-                "showControls": PersonalizationConfig.islandShowMediaControls,
-                "style": PersonalizationConfig.islandVisualizerStyle,
-                "controlsVisible": face ? face.probeControlsVisible : null,
-                "waveVisible": face ? face.probeWaveVisible : null,
-                "dotsVisible": face ? face.probeDotsVisible : null,
-                "waveCavaActive": face ? face.probeWaveCavaActive : null,
+                "layout": String(layout),
+                "visualizer": visualizer === "true" || visualizer === true,
+                "keepClock": keepClock === "true" || keepClock === true,
+                "layoutMode": face ? face.layoutMode : null,
+                "spectrumEnabled": face ? face.spectrumEnabled : null,
+                "showClockChip": face ? face.showClockChip : null,
+                "showMediaArt": face ? face.showMediaArt : null,
                 "cavaSubscribers": IslandVisualizerService.subscribers
             });
         }
