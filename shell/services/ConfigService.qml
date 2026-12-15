@@ -59,11 +59,14 @@ Singleton {
     property var _legacyPluginValues: null
     property bool _legacySessionChecked: false
     property bool legacyCleanupPending: false
+    property bool promotePending: false
     property bool writeFailed: false
     property string writeError: ""
 
     signal configLoaded
     signal sectionChanged(string path, var data)
+    signal saved
+    signal saveFailed(string message)
 
     function _standardDir(location, fallbackName) {
         let p = String(StandardPaths.writableLocation(location) || "").trim();
@@ -147,6 +150,78 @@ Singleton {
         return files;
     }
 
+    function _legacyLayoutLanes(obj) {
+        const bar = obj && obj.bar && typeof obj.bar === "object" && !Array.isArray(obj.bar) ? obj.bar : null;
+        if (!bar)
+            return null;
+        let hasLegacy = false;
+        for (let i = 0; i < ConfigMigrations.LEGACY_LAYOUT_KEYS.length; ++i) {
+            if (bar[ConfigMigrations.LEGACY_LAYOUT_KEYS[i]] !== undefined) {
+                hasLegacy = true;
+                break;
+            }
+        }
+        if (!hasLegacy)
+            return null;
+        const normalized = raw => {
+            if (!Array.isArray(raw))
+                return [];
+            const seen = {};
+            const out = [];
+            raw.forEach(id => {
+                const candidate = BarWidgetDefaults.canonicalId(id);
+                if (!BarWidgetDefaults.isKnownId(candidate) || seen[candidate])
+                    return;
+                seen[candidate] = true;
+                out.push(candidate);
+            });
+            return out;
+        };
+        const equal = (first, second) => {
+            if (first.length !== second.length)
+                return false;
+            for (let i = 0; i < first.length; ++i) {
+                if (first[i] !== second[i])
+                    return false;
+            }
+            return true;
+        };
+        const hasLayouts = "barLayoutLeft" in bar || "barLayoutMiddle" in bar || "barLayoutRight" in bar;
+        const hasComponents = Array.isArray(bar.barLeadingComponents) || Array.isArray(bar.barTrailingComponents);
+        const island = obj.island && typeof obj.island === "object" && !Array.isArray(obj.island) ? obj.island : {};
+        let left;
+        let middle;
+        let right;
+        if (hasLayouts) {
+            left = normalized(bar.barLayoutLeft);
+            middle = normalized(bar.barLayoutMiddle);
+            right = normalized(bar.barLayoutRight);
+            if (island.layoutMigrated !== true && middle.length === 0)
+                middle = ["island"];
+            const leading = normalized(bar.barLeadingComponents);
+            const trailing = normalized(bar.barTrailingComponents);
+            if (!equal(leading, left) && hasComponents) {
+                left = leading;
+                right = trailing;
+            }
+        } else {
+            left = normalized(bar.barLeadingComponents);
+            middle = ["island"];
+            right = normalized(bar.barTrailingComponents);
+        }
+        if (island.enabled === false) {
+            const withoutIsland = list => list.filter(id => id !== "island");
+            left = withoutIsland(left);
+            middle = withoutIsland(middle);
+            right = withoutIsland(right);
+        }
+        return {
+            left: left,
+            middle: middle,
+            right: right
+        };
+    }
+
     function _runMemoryMigrations(obj, isOverlay) {
         const copy = LayerEngine.cloneValue(obj || {});
         let injectedVersion = false;
@@ -154,13 +229,8 @@ Singleton {
             copy.configVersion = root._overridesSchemaVersion;
             injectedVersion = true;
         }
-        const hasLegacyBar = copy.bar && typeof copy.bar === "object" && ConfigMigrations.LEGACY_LAYOUT_KEYS.some(k => copy.bar[k] !== undefined);
         const seed = {
-            lanes: (!isOverlay || hasLegacyBar) ? {
-                left: ["workspaces", "media"],
-                middle: ["island"],
-                right: ["tray", "systemIcons", "powerButton"]
-            } : null,
+            lanes: root._legacyLayoutLanes(copy),
             defaults: BarWidgetDefaults.DEFAULTS,
             barDefaults: BarDefaults.DEFAULTS
         };
@@ -217,6 +287,7 @@ Singleton {
             overridesClean = root._stripRuntimeKeys(root._legacyAbsorbed);
             root.savePending = true;
         }
+        root._legacyAbsorbed = null;
         if (root._legacyPluginValues && Object.keys(root._legacyPluginValues).length > 0) {
             if (!LayerEngine.isPlainObject(overridesClean.plugins))
                 overridesClean.plugins = {};
@@ -355,12 +426,15 @@ Singleton {
     }
 
     function promoteOverridesToUserConfig() {
+        if (root.degraded || root.promotePending)
+            return false;
         try {
             const merged = root.exportMergedToml();
+            root.promotePending = true;
             userConfigFile.setText(merged);
-            root.resetAllOverrides();
             return true;
         } catch (e) {
+            root.promotePending = false;
             root.lastError = String(e);
             console.warn("[ConfigService] promoteOverridesToUserConfig failed:", e);
             return false;
@@ -404,11 +478,11 @@ Singleton {
     function saveNow() {
         if (root.degraded) {
             root.savePending = false;
-            return;
+            return false;
         }
         if (!root.storeReady || root.loading) {
             root.savePending = true;
-            return;
+            return false;
         }
         root.savePending = false;
         try {
@@ -429,10 +503,13 @@ Singleton {
                 writeGuard.restart();
             configFile.setText(tomlText);
             root.overridesExists = true;
+            return true;
         } catch (e) {
             root._writeInFlight = false;
             root.lastError = String(e);
             console.warn("[ConfigService] save failed:", e);
+            root.saveFailed(root.lastError);
+            return false;
         }
     }
 
@@ -619,13 +696,30 @@ Singleton {
                     root._rebuildEffective();
                 } catch (e) {
                     console.warn("[ConfigService] parse error in conf.d/" + fileName + ":", e);
+                    if (root._dropInParsedByUrl && root._dropInParsedByUrl[fileUrl] !== undefined) {
+                        const next = Object.assign({}, root._dropInParsedByUrl);
+                        delete next[fileUrl];
+                        root._dropInParsedByUrl = next;
+                        root._rebuildEffective();
+                    }
                 }
+            }
+            onLoadFailed: error => {
+                if (root._dropInParsedByUrl && root._dropInParsedByUrl[fileUrl] !== undefined) {
+                    const next = Object.assign({}, root._dropInParsedByUrl);
+                    delete next[fileUrl];
+                    root._dropInParsedByUrl = next;
+                    root._rebuildEffective();
+                }
+                if (error !== FileViewError.FileNotFound)
+                    console.warn("[ConfigService] could not read conf.d/" + fileName + ":", error);
             }
             Component.onDestruction: {
                 if (root._dropInParsedByUrl && root._dropInParsedByUrl[fileUrl] !== undefined) {
                     const next = Object.assign({}, root._dropInParsedByUrl);
                     delete next[fileUrl];
                     root._dropInParsedByUrl = next;
+                    root._rebuildEffective();
                 }
             }
         }
@@ -647,6 +741,17 @@ Singleton {
             const rawText = configFile.text();
             if (root._writeInFlight && rawText === root._lastWrittenText) {
                 root._writeInFlight = false;
+                try {
+                    const stampMatch = rawText.match(/^#\s*nyxuri-config-schema:\s*(\d+)/m);
+                    root._overridesSchemaVersion = stampMatch ? Number(stampMatch[1]) : 0;
+                    const text = rawText.trim();
+                    root._overridesParsed = text === "" ? {} : Toml.parse(text);
+                    root._overridesParseError = "";
+                    root.overridesExists = true;
+                } catch (error) {
+                    root._overridesParseError = String(error);
+                    console.warn("[ConfigService] own-write parse error:", error);
+                }
                 return;
             }
             root._writeInFlight = false;
@@ -691,12 +796,31 @@ Singleton {
                 root.legacyCleanupPending = false;
                 cleanupProcess.running = true;
             }
+            root.saved();
         }
         onSaveFailed: error => {
             root._writeInFlight = false;
             root.writeFailed = true;
             root.writeError = String(error);
             console.warn("[ConfigService] save failed to disk:", error);
+            root.saveFailed(root.writeError);
+        }
+    }
+
+    Connections {
+        target: userConfigFile
+        function onSaved() {
+            if (root.promotePending) {
+                root.promotePending = false;
+                root.resetAllOverrides();
+            }
+        }
+        function onSaveFailed(error) {
+            if (root.promotePending) {
+                root.promotePending = false;
+                root.lastError = String(error);
+                console.warn("[ConfigService] promote to config.toml failed:", error);
+            }
         }
     }
 

@@ -4399,23 +4399,20 @@ Singleton {
         return !bar || typeof bar !== "object" || Array.isArray(bar) || bar.position !== root.normalizedEdgePosition(bar.position);
     }
 
-    function commitPalette(scope, source) {
-        if (!scope || ["desktop", "overview", "banner"].indexOf(scope.target) < 0 || ["path", "pathLight", "pathDark"].indexOf(scope.field) < 0 || !root.storeReady || root.loading || !WallpaperSource.decode(source))
-            return false;
-        const candidate = JSON.parse(JSON.stringify(root.toJson()));
-        const section = scope.target === "overview" ? candidate.wallpaper.overview : candidate.wallpaper;
-        if (scope.target === "banner")
-            section.bannerSource = source;
-        else if (scope.monitor)
-            section.monitorWallpapers[scope.monitor] = source;
-        else
-            section[scope.field] = source;
-        const seed = WallpaperSource.primary(source);
-        ConfigService.updateSections(candidate);
-        ConfigService.saveNow();
+    signal paletteCommitFailed(string message)
 
-        // Publish only after the atomic write succeeded. No normal setters,
-        // extra writes, or theme generation are involved in this operation.
+    property var _pendingPaletteCommit: null
+    property string paletteCommitError: ""
+
+    function _completePaletteCommit() {
+        const pending = root._pendingPaletteCommit;
+        if (!pending)
+            return;
+        root._pendingPaletteCommit = null;
+        paletteCommitTimer.stop();
+        root.paletteCommitError = "";
+        const scope = pending.scope;
+        const source = pending.source;
         if (scope.target === "banner") {
             root.bannerSource = source;
         } else if (scope.monitor) {
@@ -4427,8 +4424,54 @@ Singleton {
             const propertyName = scope.target === "overview" ? "overviewWallpaperPath" : scope.field === "pathLight" ? "wallpaperPathLight" : scope.field === "pathDark" ? "wallpaperPathDark" : "wallpaperPath";
             root[propertyName] = source;
         }
-        root.recentWallpaperColors = SessionState.pushRecentWallpaperColor(seed);
+        root.recentWallpaperColors = SessionState.pushRecentWallpaperColor(pending.seed);
+    }
+
+    function _failPaletteCommit(message) {
+        if (!root._pendingPaletteCommit)
+            return;
+        root._pendingPaletteCommit = null;
+        paletteCommitTimer.stop();
+        root.paletteCommitError = String(message || I18n.tr("Could not save the wallpaper. Try again."));
+        root.paletteCommitFailed(root.paletteCommitError);
+    }
+
+    function commitPalette(scope, source) {
+        if (!scope || ["desktop", "overview", "banner"].indexOf(scope.target) < 0 || ["path", "pathLight", "pathDark"].indexOf(scope.field) < 0 || !root.storeReady || root.loading || ConfigService.degraded || root._pendingPaletteCommit !== null || !WallpaperSource.decode(source))
+            return false;
+        const candidate = JSON.parse(JSON.stringify(root.toJson()));
+        const section = scope.target === "overview" ? candidate.wallpaper.overview : candidate.wallpaper;
+        if (scope.target === "banner")
+            section.bannerSource = source;
+        else if (scope.monitor)
+            section.monitorWallpapers[scope.monitor] = source;
+        else
+            section[scope.field] = source;
+        root._pendingPaletteCommit = {
+            scope: {
+                target: scope.target,
+                monitor: scope.monitor || "",
+                field: scope.field || ""
+            },
+            source: source,
+            seed: WallpaperSource.primary(source)
+        };
+        root.paletteCommitError = "";
+        paletteCommitTimer.restart();
+        ConfigService.updateSections(candidate);
+        if (!ConfigService.saveNow()) {
+            root._pendingPaletteCommit = null;
+            paletteCommitTimer.stop();
+            return false;
+        }
         return true;
+    }
+
+    Timer {
+        id: paletteCommitTimer
+        interval: 4000
+        repeat: false
+        onTriggered: root._failPaletteCommit(I18n.tr("Could not save the wallpaper. Try again."))
     }
 
     function save() {
@@ -4491,6 +4534,12 @@ Singleton {
         target: ConfigService
         function onConfigLoaded() {
             root.finishLoad();
+        }
+        function onSaved() {
+            root._completePaletteCommit();
+        }
+        function onSaveFailed(message) {
+            root._failPaletteCommit(message);
         }
     }
 
