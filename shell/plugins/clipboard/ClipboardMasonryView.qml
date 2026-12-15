@@ -119,6 +119,18 @@ Item {
         flickable.contentY = 0;
     }
 
+    function resetView(): void {
+        _displayCap = 120;
+        recomputeLayout();
+    }
+
+    function ensureIndexAvailable(idx: int): void {
+        if (idx < _displayCap)
+            return;
+        _displayCap = Math.ceil((idx + 1) / 120) * 120;
+        recomputeLayout();
+    }
+
     function ensureCurrentVisible(): void {
         const idx = root.currentIndex;
         if (idx < 0 || idx >= root._layoutPositions.length)
@@ -143,7 +155,7 @@ Item {
         if (count === 0)
             return -1;
         if (root.currentIndex < 0 || root.currentIndex >= count)
-            return 0;
+            return root.currentIndex < 0 ? 0 : count - 1;
         const cur = positions[root.currentIndex];
         const sameCol = positions.filter(p => p.col === cur.col);
         const posInCol = sameCol.findIndex(p => p.index === cur.index);
@@ -182,9 +194,9 @@ Item {
     }
 
     onEntriesChanged: {
-        _displayCap = 120;
-        recomputeLayout();
+        Qt.callLater(() => root.recomputeLayout());
     }
+    onVisibleEntriesChanged: recomputeLayout()
     onCurrentIndexChanged: ensureCurrentVisible()
     onWidthChanged: recomputeLayout()
 
