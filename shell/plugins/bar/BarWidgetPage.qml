@@ -30,6 +30,7 @@ Item {
     property bool embeddedHeader: true
     // Session identity of the edited entry (chip gear → GeneralBarPage).
     property string widgetUid: ""
+    property var barAxes: PersonalizationConfig.barAxes
 
     readonly property var entry: PersonalizationConfig.barEntryByUid(root.widgetUid)
     readonly property string parentGroupUid: PersonalizationConfig.barEntryParentGroupUid(root.widgetUid)
@@ -37,7 +38,7 @@ Item {
     readonly property bool entryAlive: root.entry !== null
     // D4g batch two: the editor edits the selected bar; on a rail, widgets
     // without a catalog rail face get the capability note.
-    readonly property bool editingOnRail: root.entryAlive && (PersonalizationConfig.barAxes.position === "left" || PersonalizationConfig.barAxes.position === "right")
+    readonly property bool editingOnRail: root.entryAlive && (root.barAxes.position === "left" || root.barAxes.position === "right")
     readonly property bool hasOverrides: !!(root.entry && root.entry.overrides && Object.keys(root.entry.overrides).length > 0)
     readonly property bool hasStyleOverrides: {
         const o = root.entry && root.entry.overrides ? root.entry.overrides : null;
@@ -88,13 +89,12 @@ Item {
             }))
 
     readonly property string zoneLabel: {
-        const uid = root.widgetUid;
-        const matchZone = entries => entries.some(entry => entry.uid === uid || (entry.widgetId === "capsuleGroup" && PersonalizationConfig.capsuleMembers(entry).some(m => m.uid === uid)));
-        if (matchZone(PersonalizationConfig.barLayoutEntriesLeft))
+        const zone = PersonalizationConfig.barEntryZone(root.widgetUid);
+        if (zone === "left")
             return I18n.tr("Left");
-        if (matchZone(PersonalizationConfig.barLayoutEntriesMiddle))
+        if (zone === "middle")
             return I18n.tr("Center");
-        if (matchZone(PersonalizationConfig.barLayoutEntriesRight))
+        if (zone === "right")
             return I18n.tr("Right");
         return "";
     }
@@ -458,7 +458,7 @@ Item {
 
                     PreferenceSlider {
                         label: I18n.tr("Background opacity")
-                        value: Math.round((root.entry?.overrides?.opacity ?? PersonalizationConfig.barAxes.widgetTransparency ?? 1) * 100)
+                        value: Math.round((root.entry?.overrides?.opacity ?? root.barAxes.widgetTransparency ?? 1) * 100)
                         valueLabel: root.entry?.overrides?.opacity === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.opacity * 100) + " %"
                         from: 0
                         to: 100
@@ -547,7 +547,7 @@ Item {
                     }
 
                     PreferenceSelect {
-                        visible: (root.entry?.overrides?.borderWidth ?? -1) > 0 || ((root.entry?.overrides?.borderWidth ?? -1) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)
+                        visible: (root.entry?.overrides?.borderWidth ?? -1) > 0 || ((root.entry?.overrides?.borderWidth ?? -1) < 0 && root.barAxes.widgetOutlineEnabled)
                         label: I18n.tr("Border color")
                         model: appearanceGroup.styleColors
                         currentValue: {
@@ -569,7 +569,7 @@ Item {
                     }
 
                     PreferenceInput {
-                        visible: ((root.entry?.overrides?.borderWidth ?? -1) > 0 || ((root.entry?.overrides?.borderWidth ?? -1) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)) && BarDefaults.isCustomColor(String(root.entry?.overrides?.borderColor ?? ""))
+                        visible: ((root.entry?.overrides?.borderWidth ?? -1) > 0 || ((root.entry?.overrides?.borderWidth ?? -1) < 0 && root.barAxes.widgetOutlineEnabled)) && BarDefaults.isCustomColor(String(root.entry?.overrides?.borderColor ?? ""))
                         label: I18n.tr("Custom border color")
                         placeholderText: "#6750A4"
                         value: String(root.entry?.overrides?.borderColor ?? "")

@@ -283,13 +283,15 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
 
     def test_qvariantlist_members_and_tint_and_media_layout_regressions(self):
         pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
+        page = read(os.path.join(BAR_DIR, "BarWidgetPage.qml"))
         self.assertIn("function capsuleMembers(entry)", pc)
-        for name in ("BarSectionGrid.qml", "BarContent.qml", "BarCapsule.qml", "BarCapsuleGroupEditor.qml", "BarWidgetPage.qml"):
+        for name in ("BarSectionGrid.qml", "BarContent.qml", "BarCapsule.qml", "BarCapsuleGroupEditor.qml"):
             content = read(os.path.join(BAR_DIR, name))
             self.assertIn("PersonalizationConfig.capsuleMembers(", content, name)
             self.assertNotIn("Array.isArray(modelData.members)", content, name)
             self.assertNotIn("Array.isArray(entryOrName.members)", content, name)
             self.assertNotIn("Array.isArray(entry.members)", content, name)
+        self.assertIn("PersonalizationConfig.barEntryZone(", page)
 
         atomic = read(os.path.join(BAR_DIR, "AtomicBarPillWidget.qml"))
         self.assertIn("!root.isMaterial && root.activeTint", atomic)

@@ -22,6 +22,10 @@ PopupWindow {
 
     readonly property var entry: PersonalizationConfig.barEntryByUid(root.targetUid)
     readonly property string barPos: root.barAxes ? String(root.barAxes.position || "top") : "top"
+    onEntryChanged: {
+        if (root.targetUid !== "" && root.entry === null)
+            root.dismissed();
+    }
 
     visible: root.anchorItem !== null && root.entry !== null
     anchor.item: root.anchorItem
@@ -116,6 +120,7 @@ PopupWindow {
                         sourceComponent: BarCapsuleGroupEditor {
                             groupUid: root.targetUid
                             widgetCatalog: liveCatalog
+                            barAxes: root.barAxes
                             onMemberEditRequested: uid => {
                                 root.targetUid = uid;
                                 root.editGroup = false;
@@ -132,6 +137,7 @@ PopupWindow {
                         sourceComponent: BarWidgetPage {
                             widgetUid: root.targetUid
                             embeddedHeader: false
+                            barAxes: root.barAxes
                             onBackRequested: root.dismissed()
                             onGroupEditRequested: gid => {
                                 root.targetUid = gid;

@@ -2258,17 +2258,15 @@ Singleton {
     function resetBarWidgetOverrides(uid) {
         if (!uid)
             return false;
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(uid, config => {
             let changed = false;
-            ["left", "middle", "right"].forEach(zone => {
-                config.lanes[zone].forEach(entry => {
-                    if (entry.uid !== uid)
-                        return;
-                    if (entry.overrides && Object.keys(entry.overrides).length > 0) {
-                        entry.overrides = {};
-                        changed = true;
-                    }
-                });
+            root.forEachEntryRecursive(config, entry => {
+                if (entry.uid !== uid)
+                    return;
+                if (entry.overrides && Object.keys(entry.overrides).length > 0) {
+                    entry.overrides = {};
+                    changed = true;
+                }
             });
             return changed;
         });
@@ -2306,28 +2304,24 @@ Singleton {
     function setBarEntryStyle(uid, key, value) {
         if (!uid || !key)
             return;
-        root.withBarConfigs(config => {
-            const zones = ["left", "middle", "right"];
-            for (let z = 0; z < zones.length; z += 1) {
-                const lane = config.lanes[zones[z]];
-                for (let i = 0; i < lane.length; i += 1) {
-                    if (lane[i].uid !== uid)
-                        continue;
-                    if (value === undefined || value === "") {
-                        if (lane[i].overrides[key] !== undefined) {
-                            delete lane[i].overrides[key];
-                            return true;
-                        }
-                        return false;
+        root.withBarConfigForUid(uid, config => {
+            let result = false;
+            root.forEachEntryRecursive(config, entry => {
+                if (result || entry.uid !== uid)
+                    return;
+                if (value === undefined || value === "") {
+                    if (entry.overrides[key] !== undefined) {
+                        delete entry.overrides[key];
+                        result = true;
                     }
-                    if (lane[i].overrides[key] !== value) {
-                        lane[i].overrides[key] = value;
-                        return true;
-                    }
-                    return false;
+                    return;
                 }
-            }
-            return false;
+                if (entry.overrides[key] !== value) {
+                    entry.overrides[key] = value;
+                    result = true;
+                }
+            });
+            return result;
         });
     }
 
@@ -2335,22 +2329,18 @@ Singleton {
         if (!uid)
             return;
         const keys = ["color", "iconColor", "textColor", "borderColor", "opacity", "radius", "borderWidth", "padding", "verticalInset", "fontScale", "iconScale"];
-        root.withBarConfigs(config => {
+        root.withBarConfigForUid(uid, config => {
             let changed = false;
-            const zones = ["left", "middle", "right"];
-            for (let z = 0; z < zones.length; z += 1) {
-                const lane = config.lanes[zones[z]];
-                for (let i = 0; i < lane.length; i += 1) {
-                    if (lane[i].uid !== uid)
-                        continue;
-                    keys.forEach(key => {
-                        if (lane[i].overrides[key] !== undefined) {
-                            delete lane[i].overrides[key];
-                            changed = true;
-                        }
-                    });
-                }
-            }
+            root.forEachEntryRecursive(config, entry => {
+                if (entry.uid !== uid)
+                    return;
+                keys.forEach(key => {
+                    if (entry.overrides[key] !== undefined) {
+                        delete entry.overrides[key];
+                        changed = true;
+                    }
+                });
+            });
             return changed;
         });
     }
@@ -2885,20 +2875,82 @@ Singleton {
         return out;
     }
 
+    function barConfigsForLookup() {
+        if (Array.isArray(root.barConfigs) && root.barConfigs.length > 0)
+            return root.barConfigs;
+        const current = root.activeBarConfig();
+        return current ? [current] : [];
+    }
+
+    function barConfigIdForUid(uid) {
+        const configs = root.barConfigsForLookup();
+        for (let c = 0; c < configs.length; c += 1) {
+            const config = configs[c];
+            if (!config || !config.lanes)
+                continue;
+            let found = false;
+            ["left", "middle", "right"].forEach(zone => {
+                (config.lanes[zone] || []).forEach(entry => {
+                    if (entry.uid === uid)
+                        found = true;
+                    if (entry.widgetId === "capsuleGroup" && Array.isArray(entry.members) && entry.members.some(mem => mem && mem.uid === uid))
+                        found = true;
+                });
+            });
+            if (found)
+                return config.id;
+        }
+        return "";
+    }
+
+    function withBarConfigForUid(uid, mutator) {
+        const barId = root.barConfigIdForUid(String(uid || ""));
+        if (barId === "")
+            return false;
+        return root.withBarConfig(barId, mutator);
+    }
+
+    function barEntryZone(uid) {
+        const configs = root.barConfigsForLookup();
+        for (let c = 0; c < configs.length; c += 1) {
+            const config = configs[c];
+            if (!config || !config.lanes)
+                continue;
+            const zones = ["left", "middle", "right"];
+            for (let z = 0; z < zones.length; z += 1) {
+                const lane = config.lanes[zones[z]] || [];
+                for (let i = 0; i < lane.length; i += 1) {
+                    const entry = lane[i];
+                    if (entry.uid === uid)
+                        return zones[z];
+                    if (entry.widgetId === "capsuleGroup" && Array.isArray(entry.members) && entry.members.some(mem => mem && mem.uid === uid))
+                        return zones[z];
+                }
+            }
+        }
+        return "";
+    }
+
     // D4b: entry lookup by uid across top-level entries and capsuleGroup members.
-    function barEntryByUid(uid) {
-        const zones = ["left", "middle", "right"];
-        for (let z = 0; z < zones.length; z += 1) {
-            const lane = root.laneEntries(zones[z]);
-            for (let i = 0; i < lane.length; i += 1) {
-                const entry = lane[i];
-                if (entry.uid === uid)
-                    return entry;
-                if (entry.widgetId === "capsuleGroup") {
-                    const members = root.capsuleMembers(entry);
-                    for (let m = 0; m < members.length; m += 1) {
-                        if (members[m].uid === uid)
-                            return members[m];
+    function barEntryByUid(uid, barId) {
+        const configs = barId ? [root.barConfigById(String(barId))] : root.barConfigsForLookup();
+        for (let c = 0; c < configs.length; c += 1) {
+            const config = configs[c];
+            if (!config || !config.lanes)
+                continue;
+            const zones = ["left", "middle", "right"];
+            for (let z = 0; z < zones.length; z += 1) {
+                const lane = config.lanes[zones[z]] || [];
+                for (let i = 0; i < lane.length; i += 1) {
+                    const entry = lane[i];
+                    if (entry.uid === uid)
+                        return entry;
+                    if (entry.widgetId === "capsuleGroup") {
+                        const members = root.capsuleMembers(entry);
+                        for (let m = 0; m < members.length; m += 1) {
+                            if (members[m].uid === uid)
+                                return members[m];
+                        }
                     }
                 }
             }
@@ -2906,15 +2958,21 @@ Singleton {
         return null;
     }
 
-    function barEntryParentGroupUid(uid) {
-        const zones = ["left", "middle", "right"];
-        for (let z = 0; z < zones.length; z += 1) {
-            const lane = root.laneEntries(zones[z]);
-            for (let i = 0; i < lane.length; i += 1) {
-                const entry = lane[i];
-                if (entry.widgetId === "capsuleGroup" && Array.isArray(entry.members)) {
-                    if (entry.members.some(mem => mem && mem.uid === uid))
-                        return entry.uid;
+    function barEntryParentGroupUid(uid, barId) {
+        const configs = barId ? [root.barConfigById(String(barId))] : root.barConfigsForLookup();
+        for (let c = 0; c < configs.length; c += 1) {
+            const config = configs[c];
+            if (!config || !config.lanes)
+                continue;
+            const zones = ["left", "middle", "right"];
+            for (let z = 0; z < zones.length; z += 1) {
+                const lane = config.lanes[zones[z]] || [];
+                for (let i = 0; i < lane.length; i += 1) {
+                    const entry = lane[i];
+                    if (entry.widgetId === "capsuleGroup" && Array.isArray(entry.members)) {
+                        if (entry.members.some(mem => mem && mem.uid === uid))
+                            return entry.uid;
+                    }
                 }
             }
         }
@@ -3037,7 +3095,7 @@ Singleton {
     }
 
     function setBarEntryEnabled(uid, enabled) {
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(uid, config => {
             let changed = false;
             root.forEachEntryRecursive(config, entry => {
                 if (entry.uid === uid && entry.enabled !== (enabled === true)) {
@@ -3055,7 +3113,7 @@ Singleton {
     function setBarEntryOverride(uid, key, value) {
         if (key === "members")
             return false;
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(uid, config => {
             let changed = false;
             root.forEachEntryRecursive(config, entry => {
                 if (entry.uid !== uid)
@@ -3150,7 +3208,7 @@ Singleton {
         if (!BarWidgetDefaults.isKnownId(canonical))
             return false;
         const target = root.canonicalZone(zone);
-        return root.withBarConfigs((config, all) => {
+        const mutator = (config, all) => {
             if (BarWidgetDefaults.SINGLETON_IDS.indexOf(canonical) !== -1 && (targetGroupUid || root.singletonIdsInUse(all).indexOf(canonical) !== -1))
                 return false;
             if (targetGroupUid) {
@@ -3188,7 +3246,8 @@ Singleton {
                 created.members = [];
             config.lanes[target].splice(insertionIndex, 0, created);
             return true;
-        });
+        };
+        return targetGroupUid ? root.withBarConfigForUid(targetGroupUid, mutator) : root.withBarConfigs(mutator);
     }
 
     function addBarEntryToGroup(groupUid, widgetId, index) {
@@ -3197,7 +3256,7 @@ Singleton {
 
     function moveBarEntry(uid, zone, index, targetGroupUid) {
         const target = root.canonicalZone(zone);
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(uid, config => {
             let moving = null;
             let sourceGroup = null;
             ["left", "middle", "right"].forEach(source => {
@@ -3258,7 +3317,7 @@ Singleton {
     }
 
     function removeBarEntry(uid) {
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(uid, config => {
             let removed = false;
             Object.keys(config.lanes).forEach(zone => {
                 const next = [];
@@ -3285,7 +3344,7 @@ Singleton {
     }
 
     function toggleBarEntryEnabled(uid) {
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(uid, config => {
             let changed = false;
             root.forEachEntryRecursive(config, entry => {
                 if (entry.uid === uid) {
@@ -3386,7 +3445,7 @@ Singleton {
 
     function groupEntryWithAdjacent(uid) {
         let result = false;
-        root.withBarConfigs(config => {
+        root.withBarConfigForUid(uid, config => {
             ["left", "middle", "right"].forEach(zone => {
                 if (result)
                     return;
@@ -3429,7 +3488,7 @@ Singleton {
     }
 
     function ungroupBarCapsuleGroup(groupUid) {
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(groupUid, config => {
             let changed = false;
             ["left", "middle", "right"].forEach(zone => {
                 const lane = config.lanes[zone] || [];
@@ -3446,7 +3505,7 @@ Singleton {
     }
 
     function ejectFromBarCapsuleGroup(uid) {
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(uid, config => {
             let changed = false;
             ["left", "middle", "right"].forEach(zone => {
                 const lane = config.lanes[zone] || [];
@@ -3475,7 +3534,7 @@ Singleton {
     }
 
     function resetBarCapsuleGroupStyle(groupUid) {
-        return root.withBarConfigs(config => {
+        return root.withBarConfigForUid(groupUid, config => {
             let changed = false;
             ["left", "middle", "right"].forEach(zone => {
                 (config.lanes[zone] || []).forEach(entry => {
@@ -4084,7 +4143,7 @@ Singleton {
         if (sparseConfigs)
             section.configs = sparseConfigs;
         const quickToggles = ConfigService.getSection("bar.quickToggles", null);
-        if (Array.isArray(quickToggles) && quickToggles.length > 0)
+        if (Array.isArray(quickToggles))
             section.quickToggles = quickToggles;
         return section;
     }

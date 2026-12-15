@@ -378,8 +378,21 @@ Item {
     }
 
     property Item liveEditorAnchor: null
+    property Item liveEditorSourceAnchor: null
     property string liveEditorUid: ""
     property bool liveEditorIsGroup: false
+
+    function syncLiveAnchor() {
+        if (!root.liveEditorSourceAnchor)
+            return;
+        try {
+            const anchorPoint = root.liveEditorSourceAnchor.mapToItem(root, 0, 0);
+            liveAnchorProxy.x = Math.round(anchorPoint.x);
+            liveAnchorProxy.y = Math.round(anchorPoint.y);
+            liveAnchorProxy.width = Math.max(1, Math.round(root.liveEditorSourceAnchor.width));
+            liveAnchorProxy.height = Math.max(1, Math.round(root.liveEditorSourceAnchor.height));
+        } catch (error) {}
+    }
 
     function openLiveEditor(anchorItem, uid, isGroup) {
         if (!anchorItem || !uid)
@@ -388,7 +401,9 @@ Item {
             root.closeLiveEditor();
             return;
         }
-        root.liveEditorAnchor = anchorItem;
+        root.liveEditorSourceAnchor = anchorItem;
+        root.syncLiveAnchor();
+        root.liveEditorAnchor = liveAnchorProxy;
         root.liveEditorUid = uid;
         root.liveEditorIsGroup = isGroup === true;
         liveEditorLoader.active = true;
@@ -397,6 +412,7 @@ Item {
     function closeLiveEditor() {
         liveEditorLoader.active = false;
         root.liveEditorAnchor = null;
+        root.liveEditorSourceAnchor = null;
         root.liveEditorUid = "";
         root.liveEditorIsGroup = false;
     }
@@ -956,6 +972,22 @@ Item {
             editGroup: root.liveEditorIsGroup
             onDismissed: root.closeLiveEditor()
         }
+    }
+
+    Item {
+        id: liveAnchorProxy
+        width: 1
+        height: 1
+        opacity: 0
+        enabled: false
+        z: -1
+    }
+
+    Timer {
+        interval: 120
+        repeat: true
+        running: liveEditorLoader.active
+        onTriggered: root.syncLiveAnchor()
     }
 
     // end4's per-widget spacing baseline (transparent pulls the groups

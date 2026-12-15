@@ -16,6 +16,7 @@ ColumnLayout {
 
     property string groupUid: ""
     property var widgetCatalog: null
+    property var barAxes: PersonalizationConfig.barAxes
     signal memberEditRequested(string uid)
     signal ungrouped
     signal addMemberRequested
@@ -408,7 +409,7 @@ ColumnLayout {
         }
 
         PreferenceSelect {
-            visible: Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)
+            visible: Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && root.barAxes.widgetOutlineEnabled)
             label: I18n.tr("Outline color")
             model: root.fillColors
             currentValue: root.selectColorValue("borderColor")
@@ -419,7 +420,7 @@ ColumnLayout {
         }
 
         PreferenceInput {
-            visible: (Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && PersonalizationConfig.barAxes.widgetOutlineEnabled)) && BarColorHelper.isCustomColor(String(root.val("borderColor") || ""))
+            visible: (Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && root.barAxes.widgetOutlineEnabled)) && BarColorHelper.isCustomColor(String(root.val("borderColor") || ""))
             label: I18n.tr("Custom border color")
             placeholderText: "#40484c"
             value: String(root.val("borderColor") || "")
