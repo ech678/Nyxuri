@@ -146,6 +146,9 @@ Singleton {
 
     property string generationError: ""
     property bool themesDetected: false
+    property bool _iconThemesDetected: false
+    property bool _cursorThemesDetected: false
+    property string themeDetectionError: ""
     property string generationTemplateId: ""
     property string pendingGenerationTemplateId: ""
     property var pendingGeneration: null
@@ -334,7 +337,10 @@ Singleton {
     }
 
     function detectAvailableThemes() {
-        root.themesDetected = true;
+        root.themesDetected = false;
+        root._iconThemesDetected = false;
+        root._cursorThemesDetected = false;
+        root.themeDetectionError = "";
         const paths = root.dataDirs().map(dir => dir + "/icons").concat([Paths.homeDir + "/.icons"]);
         const script = Paths.scriptPath("theme", "list-cursor-icon-themes.sh");
         detectIconThemesProcess.command = ["bash", script, "icon", ...paths];
@@ -367,7 +373,7 @@ Singleton {
     }
 
     function startGeneration(command, templateId) {
-        if (generateColorsProcess.running || !TemplateService.ready || !PersonalizationConfig.ready) {
+        if (generateColorsProcess.running || !PersonalizationConfig.ready) {
             root.pendingGenerationTemplateId = templateId || "";
             root.pendingGeneration = command;
             LogService.warn("theme", "generation deferred (" + (generateColorsProcess.running ? "busy" : "services not ready") + "), last request wins");
@@ -511,6 +517,16 @@ Singleton {
 
     Process {
         id: detectIconThemesProcess
+        onExited: code => {
+            if (code !== 0) {
+                root.themeDetectionError = I18n.tr("Unable to detect icon themes");
+                root.themesDetected = false;
+                return;
+            }
+            root._iconThemesDetected = true;
+            root.themeDetectionError = "";
+            root.themesDetected = root._iconThemesDetected && root._cursorThemesDetected;
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 root.availableIconThemes = root.parseDetectedThemes(this.text, I18n.tr("System default"), PersonalizationConfig.iconTheme, false);
@@ -520,6 +536,16 @@ Singleton {
 
     Process {
         id: detectCursorThemesProcess
+        onExited: code => {
+            if (code !== 0) {
+                root.themeDetectionError = I18n.tr("Unable to detect cursor themes");
+                root.themesDetected = false;
+                return;
+            }
+            root._cursorThemesDetected = true;
+            root.themeDetectionError = "";
+            root.themesDetected = root._iconThemesDetected && root._cursorThemesDetected;
+        }
         stdout: StdioCollector {
             onStreamFinished: {
                 root.availableCursorThemes = root.parseDetectedThemes(this.text, I18n.tr("System default"), PersonalizationConfig.cursorTheme, true);
