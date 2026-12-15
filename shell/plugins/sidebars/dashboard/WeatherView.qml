@@ -10,9 +10,15 @@ import "../common"
 Item {
     id: root
 
-    readonly property string weatherLeaseId: "weather-view:" + root
-    Component.onCompleted: WeatherService.acquire(weatherLeaseId)
-    Component.onDestruction: WeatherService.release(weatherLeaseId)
+    property string weatherLeaseId: ""
+    Component.onCompleted: {
+        weatherLeaseId = WeatherService.allocateLeaseId("weather-view");
+        WeatherService.acquire(weatherLeaseId);
+    }
+    Component.onDestruction: {
+        if (weatherLeaseId !== "")
+            WeatherService.release(weatherLeaseId);
+    }
 
     property bool foreground: false
     property bool presentationActive: false

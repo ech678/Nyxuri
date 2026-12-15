@@ -277,6 +277,7 @@ Item {
                 status = "loading";
                 const ipXhr = new XMLHttpRequest();
                 ipXhr.open("GET", "https://ipwho.is/?fields=success,latitude,longitude,city");
+                ipXhr.timeout = 10000;
                 ipXhr.onreadystatechange = function () {
                     if (ipXhr.readyState !== XMLHttpRequest.DONE)
                         return;
@@ -316,13 +317,14 @@ Item {
             loading = true;
             status = "loading";
 
-            const forecastUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index" + "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,showers,snowfall,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day" + "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration" + "&timezone=auto";
+            const forecastUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index" + "&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation_probability,precipitation,rain,showers,snowfall,weather_code,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day" + "&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,sunrise,sunset,precipitation_sum,rain_sum,showers_sum,snowfall_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunshine_duration" + "&timezone=auto&past_days=1";
 
-            const airUrl = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + latitude + "&longitude=" + longitude + "&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&hourly=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&timezone=auto";
+            const airUrl = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + latitude + "&longitude=" + longitude + "&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&hourly=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi" + "&timezone=auto&past_days=1";
 
             // 1. Fetch main forecast
             const xhr = new XMLHttpRequest();
             xhr.open("GET", forecastUrl);
+            xhr.timeout = 15000;
             xhr.onreadystatechange = function () {
                 if (xhr.readyState !== XMLHttpRequest.DONE)
                     return;
@@ -337,6 +339,9 @@ Item {
                             root.cacheRestored = false;
                             cacheSaveTimer.restart();
                             plugin.processData(plugin.cachedForecastData, plugin.cachedAirData);
+                        } else {
+                            plugin.errorMessage = I18n.tr("Update failed");
+                            plugin.status = plugin.hasValidData ? "stale" : "error";
                         }
                     } catch (e) {
                         plugin.errorMessage = String(e);
@@ -351,6 +356,7 @@ Item {
             // 2. Fetch air quality asynchronously
             const airXhr = new XMLHttpRequest();
             airXhr.open("GET", airUrl);
+            airXhr.timeout = 15000;
             airXhr.onreadystatechange = function () {
                 if (airXhr.readyState !== XMLHttpRequest.DONE)
                     return;
@@ -380,6 +386,18 @@ Item {
 
             const cur = forecast.current;
             const isNight = cur.is_day === 0;
+            const offsetSec = Number(forecast.utc_offset_seconds) || 0;
+            const parseLocalEpoch = value => {
+                if (typeof value === "number" && isFinite(value))
+                    return Math.floor(value);
+                const text = String(value || "").trim();
+                if (text === "")
+                    return 0;
+                if (/(?:[zZ]|[+-]\d\d:\d\d)$/.test(text))
+                    return Math.floor(Date.parse(text) / 1000) || 0;
+                return Math.floor(Date.parse(text + "Z") / 1000 - offsetSec) || 0;
+            };
+            const localDateKey = epochSec => new Date((epochSec + offsetSec) * 1000).toISOString().slice(0, 10);
 
             currentTemperatureC = cur.temperature_2m !== undefined ? cur.temperature_2m : 0.0;
             currentFeelsLikeC = cur.apparent_temperature !== undefined ? cur.apparent_temperature : currentTemperatureC;
@@ -428,8 +446,8 @@ Item {
                 const maxHours = Math.min(hTimes.length, 72);
                 for (let hi = 0; hi < maxHours; ++hi) {
                     const timeStr = hTimes[hi];
-                    const timeSec = Math.floor(Date.parse(timeStr) / 1000) || 0;
-                    if (timeSec < nowSec - 7200 && hi < maxHours - 24)
+                    const timeSec = parseLocalEpoch(timeStr);
+                    if (timeSec <= nowSec - 3600 && hi < maxHours - 24)
                         continue;
 
                     const code = (forecast.hourly.weather_code && forecast.hourly.weather_code[hi] !== undefined) ? forecast.hourly.weather_code[hi] : 0;
@@ -482,13 +500,14 @@ Item {
             const dailyTrendList = [];
             if (forecast.daily && forecast.daily.time) {
                 const dTimes = forecast.daily.time;
-                const todayDateStr = new Date().toISOString().split("T")[0];
+                const todayDateStr = localDateKey(Math.floor(Date.now() / 1000));
 
                 for (let di = 0; di < dTimes.length; ++di) {
                     const dStr = dTimes[di];
-                    const dayEpoch = Math.floor(Date.parse(dStr + "T00:00:00") / 1000) || 0;
-                    const sunriseEpoch = (forecast.daily.sunrise && forecast.daily.sunrise[di]) ? (Math.floor(Date.parse(forecast.daily.sunrise[di]) / 1000) || 0) : 0;
-                    const sunsetEpoch = (forecast.daily.sunset && forecast.daily.sunset[di]) ? (Math.floor(Date.parse(forecast.daily.sunset[di]) / 1000) || 0) : 0;
+                    const dayEpoch = parseLocalEpoch(dStr + "T00:00:00");
+                    const dayLabelEpoch = Math.floor(Date.parse(dStr + "T00:00:00") / 1000) || dayEpoch;
+                    const sunriseEpoch = (forecast.daily.sunrise && forecast.daily.sunrise[di]) ? parseLocalEpoch(forecast.daily.sunrise[di]) : 0;
+                    const sunsetEpoch = (forecast.daily.sunset && forecast.daily.sunset[di]) ? parseLocalEpoch(forecast.daily.sunset[di]) : 0;
 
                     const dDate = new Date(dayEpoch * 1000);
                     const phaseAngle = calculateMoonPhaseAngle(dDate);
@@ -583,7 +602,7 @@ Item {
                     };
 
                     const dayItem = {
-                        time: dayEpoch,
+                        time: dayLabelEpoch,
                         date: dStr,
                         weatherCode: code,
                         weatherText: weatherCodeToText(code),
@@ -609,7 +628,7 @@ Item {
                     };
 
                     dailyTrendList.push(dayItem);
-                    if (dStr >= todayDateStr || di === 0) {
+                    if (dStr >= todayDateStr) {
                         dailyList.push(dayItem);
                     }
                 }

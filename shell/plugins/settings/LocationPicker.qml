@@ -8,9 +8,15 @@ import qs.commons.i18n
 ColumnLayout {
     id: root
 
-    readonly property string weatherLeaseId: "location-picker:" + root
-    Component.onCompleted: WeatherService.acquire(weatherLeaseId)
-    Component.onDestruction: WeatherService.release(weatherLeaseId)
+    property string weatherLeaseId: ""
+    Component.onCompleted: {
+        weatherLeaseId = WeatherService.allocateLeaseId("location-picker");
+        WeatherService.acquire(weatherLeaseId);
+    }
+    Component.onDestruction: {
+        if (weatherLeaseId !== "")
+            WeatherService.release(weatherLeaseId);
+    }
 
     property var parentModal: null
     property bool active: visible

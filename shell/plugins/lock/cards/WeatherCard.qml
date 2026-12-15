@@ -80,8 +80,10 @@ Rectangle {
     color: Appearance.colors.colLayer2
     radius: Metrics.lockCardRadius
     clip: true
+    property string weatherLeaseId: ""
     Component.onCompleted: {
-        WeatherService.acquire("lock-weather-card");
+        weatherLeaseId = WeatherService.allocateLeaseId("lock-weather-card");
+        WeatherService.acquire(weatherLeaseId);
         if (!WeatherService.hasValidData)
             WeatherService.refresh();
     }
@@ -423,6 +425,7 @@ Rectangle {
 
     Component.onDestruction: {
         weatherRefreshTimer.stop();
-        WeatherService.release("lock-weather-card");
+        if (weatherLeaseId !== "")
+            WeatherService.release(weatherLeaseId);
     }
 }
