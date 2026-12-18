@@ -16,6 +16,8 @@ Singleton {
     property bool helperFound: false
     property bool _probeInFlight: false
     property bool _startAfterProbe: false
+    property bool _startAfterExit: false
+    property bool _processExited: true
     property string state: "idle"
     property string requestKind: ""
     property string deviceAddress: ""
@@ -83,12 +85,16 @@ Singleton {
             root.errorMessage = I18n.tr("Bluetooth pairing agent is unavailable");
             return false;
         }
+        if (!root._processExited) {
+            root._startAfterExit = true;
+            return true;
+        }
         root.resetPrompt();
         root.state = "starting";
         root.lastResult = "";
         root.lastAnswer = "";
         root.errorMessage = "";
-        agentProcess.running = false;
+        root._processExited = false;
         agentProcess.command = [root.helperPath];
         agentProcess.running = true;
         return true;
@@ -96,10 +102,21 @@ Singleton {
 
     function stop() {
         root._startAfterProbe = false;
+        root._startAfterExit = false;
         if (agentProcess.running)
             agentProcess.running = false;
         root.state = "idle";
         root.resetPrompt();
+    }
+
+    function _resolvePairing(result, accepted) {
+        root.lastResult = result;
+        root.errorMessage = result === "failed" ? I18n.tr("Pairing failed") : "";
+        root.state = result;
+        root.resetPrompt();
+        root.promptResolved(accepted);
+        if (agentProcess.running)
+            agentProcess.running = false;
     }
 
     function probe() {
@@ -208,18 +225,11 @@ Singleton {
             return;
         }
         if (/Pairing successful|Pairing complete|paired successfully/i.test(text)) {
-            root.lastResult = "paired";
-            root.state = "paired";
-            root.resetPrompt();
-            root.promptResolved(true);
+            root._resolvePairing("paired", true);
             return;
         }
         if (/Failed to pair|Pairing failed|AuthenticationFailed|Authentication rejected|Pairing rejected/i.test(text)) {
-            root.lastResult = "failed";
-            root.state = "failed";
-            root.errorMessage = I18n.tr("Pairing failed");
-            root.resetPrompt();
-            root.promptResolved(false);
+            root._resolvePairing("failed", false);
         }
     }
 
@@ -236,6 +246,7 @@ Singleton {
 
     Component.onDestruction: {
         probeProcess.running = false;
+        root._startAfterExit = false;
         agentProcess.running = false;
     }
 
@@ -263,6 +274,12 @@ Singleton {
             onRead: line => root.handleLine(line)
         }
         onExited: exitCode => {
+            root._processExited = true;
+            if (root._startAfterExit) {
+                root._startAfterExit = false;
+                root.start();
+                return;
+            }
             if (root.state === "paired" || root.state === "failed")
                 return;
             if (root.promptActive) {

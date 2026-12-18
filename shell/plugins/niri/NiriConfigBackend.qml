@@ -215,6 +215,15 @@ Scope {
                 }
                 if (response.fragments)
                     root.readError = response.error || "";
+                if (!writing && (code !== 0 || response.error)) {
+                    root.readError = response.error || diagnostic.text.trim() || I18n.tr("Unable to check configuration");
+                    root.error = root.readError;
+                    root.errorFeature = "";
+                } else if (!writing && code === 0 && !response.error) {
+                    root.readError = "";
+                    if (root.errorFeature === "")
+                        root.error = "";
+                }
                 if (response.catalog) {
                     root.actionCatalog = response.catalog;
                     root.catalogChecked = true;
@@ -237,6 +246,8 @@ Scope {
                     root.errorFeature = root.activeFeature;
                 } else {
                     root.readError = diagnostic.text.trim() || String(e);
+                    root.error = root.readError;
+                    root.errorFeature = "";
                 }
             }
             root.activeFeature = "";
