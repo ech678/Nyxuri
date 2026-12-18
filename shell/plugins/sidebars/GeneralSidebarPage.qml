@@ -193,6 +193,28 @@ NexusPageBase {
         }
 
         PreferenceToggle {
+            text: I18n.tr("Auto-scale sidebar")
+            subtext: I18n.tr("Scale sidebar proportionally to screen width")
+            checked: UiPreferences.sidebarAutoScale
+            modified: !UiPreferences.sidebarAutoScale
+            onToggled: checked => { UiPreferences.sidebarAutoScale = checked; }
+            onResetRequested: { UiPreferences.sidebarAutoScale = true; }
+        }
+
+        PreferenceSlider {
+            visible: !UiPreferences.sidebarAutoScale
+            label: I18n.tr("Sidebar scale")
+            valueLabel: Math.round(UiPreferences.sidebarScale * 100) + " %"
+            value: Math.round(UiPreferences.sidebarScale * 100)
+            from: 70
+            to: 125
+            stepSize: 5
+            modified: Math.abs(UiPreferences.sidebarScale - 1.0) > 0.001
+            onMoved: value => { UiPreferences.sidebarScale = Math.round(value) / 100; }
+            onResetRequested: { UiPreferences.sidebarScale = 1.0; }
+        }
+
+        PreferenceToggle {
             text: I18n.tr("Follow theme opacity")
             checked: PersonalizationConfig.sidebarOpacity < 0
             modified: PersonalizationConfig.sidebarOpacity >= 0

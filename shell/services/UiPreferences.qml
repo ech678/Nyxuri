@@ -75,6 +75,8 @@ Singleton {
     property string sidebarCookieMinuteHandStyle: "medium"
     property string sidebarCookieSecondHandStyle: "dot"
     property string sidebarCookieDateStyle: "bubble"
+    property bool sidebarAutoScale: true
+    property real sidebarScale: 1.0
     property bool preferencesReady: false
     property bool _systemThemePollingRequested: false
     property bool savePending: false

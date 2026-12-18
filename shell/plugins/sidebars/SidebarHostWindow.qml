@@ -220,12 +220,17 @@ PanelWindow {
         }
     }
 
+    readonly property real effectiveSidebarScale: UiPreferences.sidebarAutoScale
+        ? Math.max(0.72, Math.min(1.15, (root.screen ? root.screen.width : 1920) / 1920))
+        : Math.max(0.70, Math.min(1.25, UiPreferences.sidebarScale))
+
     DashboardSidebar {
         id: dashboardSidebar
         presentationAllowed: !root.sameEdge || !quickSettingsSidebar.panelPresented
 
         anchors.fill: parent
         panelScreen: root.screen
+        scale: root.effectiveSidebarScale
     }
 
     QuickSettingsSidebar {
@@ -234,6 +239,7 @@ PanelWindow {
 
         anchors.fill: parent
         panelScreen: root.screen
+        scale: root.effectiveSidebarScale
     }
 
     CompositorBlurRegion {
