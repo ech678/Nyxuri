@@ -648,8 +648,10 @@ Singleton {
     }
 
     function _ipv4ToUint(address) {
-        const parts = String(address).split(".").map(Number);
-        return ((parts[0] + parts[1] * 256 + parts[2] * 65536 + parts[3] * 1.67772e+07) >>> 0);
+        const parts = String(address || "").split(".");
+        if (parts.length !== 4 || !parts.every(part => /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255))
+            return 0;
+        return ((Number(parts[0]) + Number(parts[1]) * 256 + Number(parts[2]) * 65536 + Number(parts[3]) * 16777216) >>> 0);
     }
 
     function _uintToIpv4(value) {
@@ -855,7 +857,7 @@ Singleton {
             const match = matches[0];
             const matchSecretValid = !match.isSecure || (secret.length >= 8 && secret.length <= 63) || (/^[0-9A-Fa-f]{64}$/.test(secret));
             if (!matchSecretValid) {
-                root.addWifiFinished(false, null, I18n.tr("This network requires a valid Wi-Fi password"));
+                root._finishAddWifi(false, null, I18n.tr("This network requires a valid Wi-Fi password"));
                 return false;
             }
             root._addWifiUsesNative = true;

@@ -141,6 +141,12 @@ Singleton {
     }
 
     function finishAur(exitCode) {
+        if (exitCode !== -1 && exitCode !== 0 && exitCode !== 1 && exitCode !== 2) {
+            root.errorMessage = I18n.tr("Update check failed");
+            root.state = "error";
+            refreshTimeout.stop();
+            return;
+        }
         if (exitCode === 0 || exitCode === 1 || exitCode === 2)
             root.aurPackages = root.parsePackages(aurOutput.text);
         else
