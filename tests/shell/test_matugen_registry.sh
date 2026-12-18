@@ -44,9 +44,10 @@ reject() {
 }
 
 manage list > "$test_root/list.json"
-jq -e '.errors == [] and ([.templates[] | select(.origin == "builtin")] | length == 11)
+jq -e '.errors == [] and ([.templates[] | select(.origin == "builtin")] | length == 12)
     and all(.templates[]; .valid)
     and any(.templates[]; .id == "kitty" and (.inputPath | test("kitty/kitty\\.conf$")))
+    and any(.templates[]; .id == "browser_m3" and (.inputPath | test("browser/firefox-userChrome\\.css$")))
     and any(.templates[]; .id == "fcitx5_theme" and (.inputPath | test("fcitx5/themes/nyxmellow/templates/theme\\.conf$")))
     and any(.templates[]; .id == "gtk3" and (.inputPath | test("nyxuri/templates/gtk-3\\.0\\.css$")))' \
     "$test_root/list.json" >/dev/null

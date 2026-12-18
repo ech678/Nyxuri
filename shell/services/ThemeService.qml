@@ -28,6 +28,10 @@ Singleton {
     // into the nyxuri/ directory under the generated home.
     readonly property string colorsPath: Paths.generatedHome + "/nyxuri/colors.json"
     property string paletteError: ""
+    property bool browserPolicyAuthorized: false
+    property bool browserSyncBusy: browserSyncProcess.running || browserPolicyProcess.running
+    property string browserSyncMessage: ""
+    property string browserSyncTone: "info"
 
     function snakeToM3(key) {
         const parts = key.split("_");
@@ -531,6 +535,71 @@ Singleton {
         CompositorDriver.refreshConfig();
     }
 
+    function refreshBrowserSyncStatus() {
+        if (browserStatusProcess.running)
+            return;
+        browserStatusProcess.command = ["python3", Paths.scriptPath("theme", "sync-browser-m3.py"), "status"];
+        browserStatusProcess.running = true;
+    }
+
+    function syncChromeTheme() {
+        if (browserSyncProcess.running)
+            return;
+        browserSyncProcess.command = ["python3", Paths.scriptPath("theme", "sync-browser-m3.py"), "sync-chrome"];
+        browserSyncProcess.running = true;
+    }
+
+    function authorizeChromePolicy() {
+        if (browserPolicyProcess.running)
+            return;
+        const primaryColor = String(Appearance.m3colors.m3primary || "#b8c6ed");
+        browserPolicyProcess.command = ["pkexec", Paths.scriptPath("theme", "authorize-chrome-policy.sh"), primaryColor];
+        browserPolicyProcess.running = true;
+    }
+
+    Process {
+        id: browserStatusProcess
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const info = JSON.parse(this.text);
+                    root.browserPolicyAuthorized = info.policyAuthorized === true;
+                } catch (e) {
+                    root.browserPolicyAuthorized = false;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: browserSyncProcess
+        onExited: exitCode => {
+            root.refreshBrowserSyncStatus();
+            if (exitCode === 0) {
+                root.browserSyncTone = "info";
+                root.browserSyncMessage = I18n.tr("Synced Chrome M3 extension palette (takes effect after reloading chrome://extensions or restarting Chrome)");
+            } else {
+                root.browserSyncTone = "error";
+                root.browserSyncMessage = I18n.tr("Failed to sync Chrome M3 extension palette");
+            }
+        }
+    }
+
+    Process {
+        id: browserPolicyProcess
+        onExited: exitCode => {
+            root.refreshBrowserSyncStatus();
+            if (exitCode === 0) {
+                root.syncChromeTheme();
+                root.browserSyncTone = "info";
+                root.browserSyncMessage = I18n.tr("Enabled full dynamic policy; set browser theme to Default and restart once");
+            } else {
+                root.browserSyncTone = "warning";
+                root.browserSyncMessage = I18n.tr("Policy authorization cancelled or failed");
+            }
+        }
+    }
+
     Process {
         id: generateColorsProcess
         onRunningChanged: if (running)
@@ -577,5 +646,11 @@ Singleton {
             detectCursorThemesProcess.running = false;
         if (generateColorsProcess)
             generateColorsProcess.running = false;
+        if (browserStatusProcess)
+            browserStatusProcess.running = false;
+        if (browserSyncProcess)
+            browserSyncProcess.running = false;
+        if (browserPolicyProcess)
+            browserPolicyProcess.running = false;
     }
 }

@@ -829,6 +829,76 @@ NexusPageBase {
             onSelected: value => PersonalizationConfig.setFontUiWeight(value)
         }
 
+        // Browser theme sync (Chrome M3 & Firefox)
+        PreferenceHeader {
+            text: I18n.tr("Browser theme sync")
+        }
+
+        ConnectedRect {
+            id: browserSyncCard
+
+            first: true
+            last: true
+            Layout.fillWidth: true
+            implicitHeight: browserSyncCol.implicitHeight + NexusStyle.padding.medium * 2
+            Component.onCompleted: ThemeService.refreshBrowserSyncStatus()
+
+            ColumnLayout {
+                id: browserSyncCol
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: NexusStyle.padding.largeIncreased
+                anchors.rightMargin: NexusStyle.padding.largeIncreased
+                spacing: NexusStyle.padding.small
+
+                SettingsRow {
+                    Layout.fillWidth: true
+                    iconName: "public"
+                    title: I18n.tr("Chromium browser sync (Chrome / Edge / Brave)")
+                    supportingText: (ThemeService.browserPolicyAuthorized ? I18n.tr("Full-color policy: Authorized") : I18n.tr("Full-color policy: Not authorized")) + " · " + I18n.tr("Extension dir ~/.local/share/nyxuri/chrome-m3-theme")
+
+                    trailing: RowLayout {
+                        spacing: 8
+
+                        ActionButton {
+                            text: I18n.tr("Sync now")
+                            filled: true
+                            enabled: !ThemeService.browserSyncBusy
+                            onClicked: ThemeService.syncChromeTheme()
+                        }
+
+                        ActionButton {
+                            text: ThemeService.browserPolicyAuthorized ? I18n.tr("Authorized") : I18n.tr("Authorize full color")
+                            enabled: !ThemeService.browserSyncBusy
+                            onClicked: ThemeService.authorizeChromePolicy()
+                        }
+                    }
+                }
+
+                SettingsRow {
+                    Layout.fillWidth: true
+                    iconName: "local_fire_department"
+                    title: I18n.tr("Firefox Material You sync (browser_m3)")
+                    supportingText: I18n.tr("Sync userChrome.css / userContent.css to Firefox profiles")
+
+                    trailing: StyledSwitch {
+                        enabled: !ThemeService.generating && !TemplateService.busy && PersonalizationConfig.ready
+                        checked: PersonalizationConfig.isMatugenTemplateEnabled("browser_m3")
+                        onToggled: ThemeService.setMatugenTemplateEnabled("browser_m3", checked)
+                    }
+                }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: ThemeService.browserSyncMessage.length > 0
+                    tone: ThemeService.browserSyncTone
+                    message: ThemeService.browserSyncMessage
+                }
+            }
+        }
+
         // Matugen template generation
         PreferenceHeader {
             text: I18n.tr("Matugen template generation")
