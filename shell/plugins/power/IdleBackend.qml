@@ -217,7 +217,16 @@ Scope {
         root._screenOffActive = false;
         root.monitorsOff = false;
         LogService.info("idle", "Restoring monitors");
-        CompositorDriver.setMonitorsPower(false);
+        const accepted = CompositorDriver.setMonitorsPower(false, exitCode => {
+            if (exitCode !== 0) {
+                LogService.warn("idle", "Restore monitors failed, exit code " + exitCode);
+                root.lastError = I18n.tr("Compositor display power action failed, exit code ") + exitCode;
+            }
+        });
+        // Fall back to detached dispatch when the prior monitor-power Process
+        // is still exiting so wakeup is never dropped.
+        if (!accepted && !CompositorDriver.setMonitorsPower(false))
+            LogService.warn("idle", "Restore monitors request was rejected");
     }
 
     function _runResumeCommands() {

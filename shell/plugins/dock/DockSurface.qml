@@ -69,7 +69,7 @@ PanelWindow {
 
     readonly property bool pointerShow: dockRoot.pointerRevealReady && dockRoot.rawPointerHover
 
-    readonly property bool wantsReveal: !DockService.screenLocked && !dockRoot.hiddenForOverview && ((dockRoot.isPinnedMode && !dockRoot.fullscreenOnScreen) || (dockRoot.isSmartMode && !dockRoot.fullscreenOnScreen && (!dockRoot.workspaceHasWindows || dockRoot.pointerShow)) || (dockRoot.isHoverMode && dockRoot.pointerShow) || (DockService.showOnOverview && CompositorDriver.inOverview) || dockRoot.activeChildPopup)
+    readonly property bool wantsReveal: !dockRoot.hiddenForOverview && ((dockRoot.isPinnedMode && !dockRoot.fullscreenOnScreen) || (dockRoot.isSmartMode && !dockRoot.fullscreenOnScreen && (!dockRoot.workspaceHasWindows || dockRoot.pointerShow)) || (dockRoot.isHoverMode && dockRoot.pointerShow) || (DockService.showOnOverview && CompositorDriver.inOverview) || dockRoot.activeChildPopup)
 
     onWantsRevealChanged: {
         if (dockRoot.wantsReveal) {
@@ -140,7 +140,7 @@ PanelWindow {
         onTriggered: dockRoot.slideAnimating = false
     }
 
-    readonly property bool reveal: !DockService.screenLocked && !dockRoot.hiddenForOverview && (dockRoot.wantsReveal || dockRoot.hideHoldActive)
+    readonly property bool reveal: !dockRoot.hiddenForOverview && (dockRoot.wantsReveal || dockRoot.hideHoldActive)
 
     onRevealChanged: {
         if (dockRoot.reveal) {
@@ -152,7 +152,9 @@ PanelWindow {
         }
     }
 
-    visible: DockService.enabled && !DockService.screenLocked
+    // Keep the layer surface mapped across ext-session-lock-v1 so DPMS and
+    // suspend wakeups do not hit Quickshell unmap/remap loss.
+    visible: DockService.enabled
     color: "transparent"
     WlrLayershell.namespace: "nyxuri:dock"
     WlrLayershell.layer: WlrLayer.Top

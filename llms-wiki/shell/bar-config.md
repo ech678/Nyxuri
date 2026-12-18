@@ -339,7 +339,7 @@ e3 轴穿线）；设置面（WidgetsTab 列表式/barSelector/reset 感知）�
   按 id 排序）变化才重建窗口；样式编辑经 barConfig 绑定热更新。
 - 装载序：横向 bar 先 claim exclusive zone，纵向等
   `horizontalReady >= horizontalWanted`（dux ShellCore 语义）。
-- 屏幕热插拔靠 Variants model 重算跟随；**不搬** dux 恢复风暴机制（登记边界）。
+- 屏幕热插拔靠 Variants model 重算跟随；`screenVariants` 与 `barLoader` 过滤空名占位屏（QtWayland 在 DPMS/挂起窗口期生成的 `QScreen(name="")`），窗口树跨越 `GlobalStates.screenLocked` 保持存活（由 `ext-session-lock-v1` 遮蔽，避免 DPMS/挂起恢复后重建丢失）；`qs ipc call bar status` 提供窗口与屏幕诊断快照。**不搬** dux 恢复风暴机制（登记边界）。
 - 遗留边界：`Appearance.sizes` 厚度链（barThickness/barStyleBoost）、fontScale
   （BarScale 单例，104 处）与经 Config 桥消费的样式叶仍跟随
   settings-facing 条目（= 首条/ui 选择条目）——随 e6 叶级清扫完成 per-bar。

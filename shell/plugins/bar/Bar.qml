@@ -54,6 +54,17 @@ Scope {
             GlobalStates.barOpen = true;
             return "OPEN";
         }
+
+        function status(): string {
+            return JSON.stringify({
+                barOpen: GlobalStates.barOpen,
+                screenLocked: GlobalStates.screenLocked,
+                horizontalWanted: bar.horizontalWanted,
+                horizontalReady: bar.horizontalReady,
+                screens: bar.screenSnapshots(),
+                hosts: bar.hostStatusReport()
+            });
+        }
     }
 
     IpcHandler {
@@ -367,6 +378,37 @@ Scope {
         bar.horizontalReady = ready;
     }
 
+    function screenSnapshots(): var {
+        return (Quickshell.screens || []).map(screen => ({
+                    name: String(screen?.name ?? ""),
+                    width: Math.round(Number(screen?.width ?? 0)),
+                    height: Math.round(Number(screen?.height ?? 0))
+                }));
+    }
+
+    function screenSummary(): string {
+        return bar.screenSnapshots().map(screen => (screen.name || "<empty>") + ":" + screen.width + "x" + screen.height).join(", ");
+    }
+
+    function hostStatusReport(): var {
+        const out = [];
+        for (let index = 0; index < hostRepeater.count; index += 1) {
+            const delegate = hostRepeater.itemAt(index);
+            if (!delegate)
+                continue;
+            out.push(delegate.statusSnapshot());
+        }
+        return out;
+    }
+
+    Connections {
+        target: Quickshell
+
+        function onScreensChanged(): void {
+            LogService.info("bar", "Screens changed: " + bar.screenSummary());
+        }
+    }
+
     // Probe seam (scripts/dev/probe-bar.sh d4e): the instantiated host
     // topology — entry ids, routing and window counts.
     function probeHostReport(): string {
@@ -416,10 +458,12 @@ Scope {
                 readonly property var barConfig: PersonalizationConfig.barConfigById(barHost.modelData.id)
                 readonly property bool entryVertical: barHost.modelData.position === "left" || barHost.modelData.position === "right"
                 // Windows exist only while the entry is enabled and the unit
-                // gates pass (barOpen/screenLocked stay unit-global; per-entry
-                // visibility is the `enabled` flag; vertical hosts wait for
-                // every horizontal host — dux exclusive-zone claim order).
-                readonly property bool windowsActive: barHost.modelData.enabled === true && GlobalStates.barOpen && !GlobalStates.screenLocked && (!barHost.entryVertical || bar.horizontalReady >= bar.horizontalWanted)
+                // gates pass (barOpen stays unit-global; per-entry visibility
+                // is the `enabled` flag; vertical hosts wait for every
+                // horizontal host — dux exclusive-zone claim order). Under
+                // ext-session-lock-v1 the compositor covers layer surfaces,
+                // so keeping the surface alive avoids DPMS/suspend remap loss.
+                readonly property bool windowsActive: barHost.modelData.enabled === true && GlobalStates.barOpen && (!barHost.entryVertical || bar.horizontalReady >= bar.horizontalWanted)
                 // A host counts as ready once its window tree instantiated (the
                 // same item-level readiness dux ShellCore counts).
                 readonly property bool hostReady: hostWindows.status === Loader.Ready
@@ -428,6 +472,18 @@ Scope {
                 // per entry; the Scope-level windowProbe takes the newest
                 // registration, which follows the signature sort, not us).
                 property var probeWindow: null
+
+                function statusSnapshot(): var {
+                    return {
+                        id: barHost.modelData ? barHost.modelData.id : "",
+                        enabled: barHost.modelData ? barHost.modelData.enabled === true : false,
+                        position: barHost.modelData ? barHost.modelData.position : "",
+                        windowsActive: barHost.windowsActive,
+                        loaderStatus: hostWindows.status,
+                        windowCount: barHost.windowCount,
+                        windows: hostWindows.item ? hostWindows.item.windowSnapshots() : []
+                    };
+                }
 
                 onHostReadyChanged: bar.syncHorizontalReady()
                 Component.onDestruction: bar.syncHorizontalReady()
@@ -443,27 +499,42 @@ Scope {
 
                         readonly property int windowCount: screenVariants.instances.length
 
+                        function windowSnapshots(): var {
+                            const out = [];
+                            const instances = screenVariants.instances || [];
+                            for (let index = 0; index < instances.length; index += 1) {
+                                const loader = instances[index];
+                                const win = loader ? loader.item : null;
+                                out.push({
+                                    screen: String(win?.screen?.name ?? loader?.modelData?.name ?? ""),
+                                    width: Math.round(Number(win?.width ?? 0)),
+                                    height: Math.round(Number(win?.height ?? 0)),
+                                    visible: win ? win.visible === true : false,
+                                    active: loader ? loader.active === true : false
+                                });
+                            }
+                            return out;
+                        }
+
                         Variants {
                             id: screenVariants
 
                             // For each monitor of THIS entry (the per-bar
                             // screenList; empty = every screen, no match falls
-                            // back to every screen).
+                            // back to every screen). Drop QtWayland's empty-name
+                            // placeholder screens created during DPMS/suspend.
                             model: {
-                                const screens = Quickshell.screens;
+                                const screens = (Quickshell.screens || []).filter(screen => String(screen?.name ?? "").length > 0);
                                 const list = barHost.barConfig?.axes?.screenList ?? [];
                                 if (!list || list.length === 0)
                                     return screens;
-                                const matched = screens.filter(screen => {
-                                    const screenName = screen?.name ?? "";
-                                    return screenName.length > 0 && list.includes(screenName);
-                                });
+                                const matched = screens.filter(screen => list.includes(String(screen.name)));
                                 return matched.length > 0 ? matched : screens;
                             }
                             LazyLoader {
                                 id: barLoader
 
-                                active: true
+                                active: barLoader.modelData !== null && String(barLoader.modelData.name || "").length > 0
                                 required property ShellScreen modelData
                                 component: PanelWindow { // Bar window
                                     id: barRoot
@@ -499,6 +570,7 @@ Scope {
                                     Component.onDestruction: {
                                         if (bar.windowProbe === barRoot)
                                             bar.windowProbe = null;
+                                        LogService.info("bar", "Bar window destroyed: " + (barRoot.barConfig?.id ?? "") + " on " + (barRoot.outputName || "<empty>"));
                                     }
 
                                     Connections {
@@ -892,6 +964,7 @@ Scope {
                                         barHost.probeWindow = barRoot;
                                         bar.windowProbe = barRoot;
                                         syncReservation();
+                                        LogService.info("bar", "Bar window created: " + (barRoot.barConfig?.id ?? "") + " on " + (barRoot.outputName || "<empty>"));
                                     }
 
                                     Timer {
