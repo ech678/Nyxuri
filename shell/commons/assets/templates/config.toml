@@ -51,6 +51,12 @@ output_path = "~/.config/umbriel/colors.toml"
 [templates.palette_toml]
 input_path = "~/.config/nyxuri/templates/palette.toml"
 output_path = "~/.cache/nyxuri/palette.toml"
+post_hook = "python3 \"$SCRIPTS_DIR/theme/sync-browser-m3.py\" sync-chrome"
+
+[templates.browser_m3]
+input_path = "browser/firefox-userChrome.css"
+output_path = "~/.cache/nyxuri/firefox-userChrome.css"
+post_hook = "python3 \"$SCRIPTS_DIR/theme/sync-browser-m3.py\" sync-firefox"
 
 # Fcitx5 NyxMellow 动态皮肤（mellow 形状 + Material You 自动取色）
 [templates.fcitx5_theme]

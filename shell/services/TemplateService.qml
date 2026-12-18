@@ -394,6 +394,9 @@ Singleton {
         process.command = ["bash", "-c", hook];
         process.environment = {
             "TEMPLATE_DIR": inputDir,
+            "SCRIPTS_DIR": Paths.scriptsDir,
+            "NYXURI_ORIGINAL_CACHE_HOME": Paths.xdgCacheHome,
+            "NYXURI_SHELL_GENERATED_HOME": Paths.generatedHome,
             "HOME": Paths.homeDir,
             "XDG_CONFIG_HOME": Paths.xdgConfigHome,
             "XDG_CACHE_HOME": Paths.xdgCacheHome
