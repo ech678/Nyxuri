@@ -119,6 +119,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: rowContent.implicitHeight + NexusStyle.padding.medium * 2
                 color: barRow.isSelected ? Appearance.m3colors.m3surfaceContainerHigh : Appearance.m3colors.m3surfaceContainer
+                first: barRow.index === 0
+                last: barRow.index === root.configs.length - 1
 
                 StateLayer {
                     anchors.fill: parent

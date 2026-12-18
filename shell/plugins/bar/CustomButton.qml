@@ -38,6 +38,11 @@ Item {
     readonly property var rightExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "rightClickCommand"))
     readonly property var wheelUpExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "wheelUpCommand"))
     readonly property var wheelDownExec: normalizedArgv(BarWidgetDefaults.option("customButton", root.widgetEntry, "wheelDownCommand"))
+    readonly property bool hasRightAction: {
+        const action = String(BarWidgetDefaults.option("customButton", root.widgetEntry, "rightClickAction") || "none");
+        return action !== "none" && action !== "";
+    }
+    readonly property bool consumesRightClick: root.hasRightAction
 
     property string dynamicText: ""
     property string dynamicTooltip: ""
@@ -117,7 +122,12 @@ Item {
         tooltipText: root.dynamicTooltip !== "" ? root.dynamicTooltip : root.resolvedText
         iconColor: root.iconColorOverridden ? root.iconColor : root.contentColor
         textColor: root.contentColor
-        onClicked: button => {
+    }
+
+    TapHandler {
+        acceptedButtons: root.hasRightAction ? (Qt.LeftButton | Qt.MiddleButton | Qt.RightButton) : (Qt.LeftButton | Qt.MiddleButton)
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: (eventPoint, button) => {
             if (BarWidgetActions.dispatchMouse("customButton", root.widgetEntry, button))
                 return;
             if (button === Qt.LeftButton && root.leftExec.length > 0)
@@ -129,11 +139,18 @@ Item {
             if (root.textCommand.length > 0)
                 BarCustomCommandService.poll(root.telemetryToken, root.textCommand);
         }
-        onWheeled: delta => {
+    }
+
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        enabled: root.wheelUpExec.length > 0 || root.wheelDownExec.length > 0
+        onWheel: event => {
+            const delta = event.angleDelta.y;
             if (delta > 0 && root.wheelUpExec.length > 0)
                 ActionGateway.execute(root.wheelUpExec, "bar.customButton.wheelUp");
             else if (delta < 0 && root.wheelDownExec.length > 0)
                 ActionGateway.execute(root.wheelDownExec, "bar.customButton.wheelDown");
+            event.accepted = true;
         }
     }
 }

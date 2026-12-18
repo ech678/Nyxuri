@@ -91,7 +91,6 @@ Item {
             implicitWidth: 18
             implicitHeight: 18
             source: vertAppIcon
-            sourceVisible: false
             colorization: 1.0
             colorizationColor: root.iconColorOverridden ? root.iconColor : root.contentColor
             visible: root.activeIcon !== "" && root.colorizeIcons
@@ -136,7 +135,6 @@ Item {
             Colorizer {
                 anchors.fill: parent
                 source: horizAppIcon
-                sourceVisible: false
                 colorization: 1.0
                 colorizationColor: root.iconColorOverridden ? root.iconColor : root.contentColor
                 visible: root.colorizeIcons
