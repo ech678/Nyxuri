@@ -40,9 +40,20 @@ done
 wl_copy_bin="$(command -v wl-copy 2>/dev/null || true)"
 [[ -n "$wl_copy_bin" ]] || { echo "wl-copy is not installed" >&2; exit 127; }
 
-state_dir="${XDG_RUNTIME_DIR:-/tmp}/nyxuri-clipboard"
-mkdir -p "$state_dir"
+if [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
+    state_dir="$XDG_RUNTIME_DIR/nyxuri-clipboard"
+else
+    state_dir="${TMPDIR:-/tmp}/nyxuri-clipboard-$(id -u)"
+fi
+mkdir -p -m 700 -- "$state_dir" || exit 1
+if [[ -L "$state_dir" || ! -d "$state_dir" || "$(stat -c%u -- "$state_dir" 2>/dev/null || echo x)" != "$(id -u)" ]]; then
+    echo "unsafe clipboard runtime directory: $state_dir" >&2
+    exit 1
+fi
+chmod 700 -- "$state_dir" 2>/dev/null || true
 data_file="$(mktemp "$state_dir/copy.XXXXXX")"
+stamp_tmp=""
+trap 'rm -f -- "$data_file" "${data_file}.txt" ${stamp_tmp:+"$stamp_tmp"}' EXIT
 
 cleanup_data_file() {
     rm -f -- "$data_file"

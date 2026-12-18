@@ -130,6 +130,7 @@ Rectangle {
     signal pinRequested
     signal closeRequested
     signal routedKey(var event)
+    signal copyTextRequested(string value)
 
     radius: NexusStyle.rounding.largeIncreased
     color: Appearance.m3colors.m3surfaceContainerLow
@@ -240,6 +241,14 @@ Rectangle {
             parts.push(I18n.tr("%n file(s)", "clipboard file count", files.length));
         }
         return parts.join(" · ");
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        visible: root.modalSheet
+        enabled: root.modalSheet
+        acceptedButtons: Qt.AllButtons
+        onWheel: wheel => wheel.accepted = true
     }
 
     ColumnLayout {
@@ -475,7 +484,7 @@ Rectangle {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: ClipboardService.restoreText(modelData.value)
+                                onClicked: root.copyTextRequested(String(modelData.value || ""))
                             }
 
                             RowLayout {

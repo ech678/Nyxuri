@@ -40,6 +40,7 @@ PanelWindow {
     property bool showClearConfirm: false
     property bool quickPreviewOpen: false
     property int _menuEntryIndex: -1
+    property string _menuEntryId: ""
     property bool keyboardNavActive: false
     property bool altHeld: false
     property string actionState: "idle"
@@ -69,7 +70,7 @@ PanelWindow {
     }
     readonly property int panelWidth: notesMode ? 880 : (detailsMode ? 880 : 540)
     readonly property int panelMaxHeight: notesMode ? 610 : 590
-    readonly property bool available: ClipboardService.canList && (ClipboardService.watcherRunning || ClipboardService.entries.length > 0 || ClipboardService.pins.length > 0)
+    readonly property bool available: ClipboardService.canList
     readonly property string selectedEntryId: {
         const idx = root.currentIndex;
         if (idx >= 0 && idx < filteredEntries.length)
@@ -83,6 +84,39 @@ PanelWindow {
             root.searchText = next;
         if (searchInput.text !== next)
             searchInput.text = next;
+    }
+
+    function indexOfEntryId(id: string): int {
+        const target = String(id || "");
+        if (target === "")
+            return -1;
+        for (let i = 0; i < root.filteredEntries.length; i++) {
+            if (String(root.filteredEntries[i]?.id || "") === target)
+                return i;
+        }
+        return -1;
+    }
+
+    function menuIndex(): int {
+        return root.indexOfEntryId(root._menuEntryId);
+    }
+
+    function copyTextFromPreview(value): void {
+        const text = String(value || "");
+        if (!text || ClipboardService.actionRunning)
+            return;
+        feedbackTimer.stop();
+        root.actionState = "copying";
+        root.actionEntryId = "text";
+        root.actionKeepOpen = true;
+        root.actionPaste = false;
+        root.actionError = "";
+        if (!ClipboardService.restoreText(text)) {
+            root.actionState = "error";
+            root.actionKeepOpen = false;
+            root.actionError = I18n.tr("Copy failed");
+            actionErrorTimer.restart();
+        }
     }
 
     function cycleLayout(): void {
@@ -103,6 +137,7 @@ PanelWindow {
         root.showClearConfirm = false;
         root.quickPreviewOpen = false;
         root._menuEntryIndex = -1;
+        root._menuEntryId = "";
         if (entryContextMenu.opened)
             entryContextMenu.close();
         root.altHeld = false;
@@ -126,6 +161,7 @@ PanelWindow {
         root.showClearConfirm = false;
         root.quickPreviewOpen = false;
         root._menuEntryIndex = -1;
+        root._menuEntryId = "";
         if (entryContextMenu.opened)
             entryContextMenu.close();
         root.altHeld = false;
@@ -157,6 +193,7 @@ PanelWindow {
 
     function resetActionState(): void {
         feedbackTimer.stop();
+        actionErrorTimer.stop();
         root.actionState = "idle";
         root.actionEntryId = "";
         root.actionKeepOpen = false;
@@ -189,6 +226,8 @@ PanelWindow {
         const history = ClipboardService.entries || [];
         for (let i = 0; i < history.length; i++) {
             const entry = history[i];
+            if (entry.pinned === true)
+                continue;
             const detail = ClipboardService.detail(String(entry.id || ""));
             merged.push(detail ? Object.assign({}, entry, detail) : entry);
         }
@@ -216,6 +255,9 @@ PanelWindow {
             if (counts[cat] !== undefined)
                 counts[cat] += 1;
         }
+        const effectiveCategory = root.activeCategory !== "all" && (counts[root.activeCategory] || 0) === 0 ? "all" : root.activeCategory;
+        if (effectiveCategory !== root.activeCategory)
+            root.activeCategory = effectiveCategory;
 
         const catDefs = [
             {
@@ -264,7 +306,7 @@ PanelWindow {
         const visibleCats = [];
         for (let i = 0; i < catDefs.length; i++) {
             const c = catDefs[i];
-            if (c.value === "all" || c.value === root.activeCategory || (counts[c.value] || 0) > 0)
+            if (c.value === "all" || c.value === effectiveCategory || (counts[c.value] || 0) > 0)
                 visibleCats.push(c);
         }
         root.availableCategories = visibleCats;
@@ -272,11 +314,11 @@ PanelWindow {
         const next = [];
         for (let i = 0; i < source.length; i++) {
             const item = source[i];
-            if (root.activeCategory === "pinned") {
+            if (effectiveCategory === "pinned") {
                 if (!item.isPin && !item.pinned)
                     continue;
-            } else if (root.activeCategory !== "all") {
-                if (root.entryCategory(item) !== root.activeCategory)
+            } else if (effectiveCategory !== "all") {
+                if (root.entryCategory(item) !== effectiveCategory)
                     continue;
             }
 
@@ -291,10 +333,18 @@ PanelWindow {
         }
 
         root.filteredEntries = next;
+        if (root._menuEntryId !== "" && root.indexOfEntryId(root._menuEntryId) < 0) {
+            root._menuEntryId = "";
+            root._menuEntryIndex = -1;
+            if (entryContextMenu.opened)
+                entryContextMenu.close();
+        }
         if (next.length === 0) {
             root.setCurrentIndex(-1);
         } else if (root._pendingViewReset) {
             root._pendingViewReset = false;
+            if (root.notesMode)
+                masonryView.resetView();
             root.setCurrentIndex(0);
             Qt.callLater(() => {
                 if (root.notesMode)
@@ -304,6 +354,8 @@ PanelWindow {
             });
         } else {
             const restored = previousId !== "" ? next.findIndex(e => String(e.id || "") === previousId) : -1;
+            if (root.notesMode && restored >= 0)
+                masonryView.ensureIndexAvailable(restored);
             root.setCurrentIndex(restored >= 0 ? restored : 0);
         }
     }
@@ -311,6 +363,8 @@ PanelWindow {
     function setCurrentIndex(idx: int): void {
         const count = root.filteredEntries.length;
         const clamped = count === 0 ? -1 : Math.max(0, Math.min(count - 1, idx));
+        if (root.notesMode && clamped >= 0)
+            masonryView.ensureIndexAvailable(clamped);
         root.currentIndex = clamped;
         if (!root.notesMode && listView.currentIndex !== clamped)
             listView.currentIndex = clamped;
@@ -340,6 +394,7 @@ PanelWindow {
             root.actionState = "error";
             root.actionEntryId = id;
             root.actionError = I18n.tr("Clipboard restore is unavailable");
+            actionErrorTimer.restart();
             return;
         }
         const shouldPaste = (autoPaste === true) && !keepOpen && ClipboardService.canPaste;
@@ -358,6 +413,7 @@ PanelWindow {
             root.actionPaste = false;
             root._pendingPasteShortcut = "";
             root.actionError = I18n.tr("Copy failed");
+            actionErrorTimer.restart();
         }
     }
 
@@ -386,6 +442,7 @@ PanelWindow {
             return;
         root.setCurrentIndex(idx);
         root._menuEntryIndex = idx;
+        root._menuEntryId = String(root.filteredEntries[idx]?.id || "");
         let lx = panelSurface.width / 2 - entryContextMenu.width / 2;
         let ly = panelSurface.height / 2 - 120;
         if (sceneX >= 0 && sceneY >= 0) {
@@ -556,11 +613,22 @@ PanelWindow {
             root.rebuildFiltered();
         }
         function onActionFailed(action, id, code, message) {
-            if (action === "restore") {
-                root.actionState = "error";
-                root.actionEntryId = String(id);
-                root.actionError = String(message || I18n.tr("Copy failed"));
-            }
+            root.actionState = "error";
+            root.actionEntryId = String(id || "");
+            root.actionKeepOpen = false;
+            root.actionPaste = false;
+            root.actionError = String(message || I18n.tr("Clipboard operation failed"));
+            actionErrorTimer.restart();
+        }
+    }
+
+    Timer {
+        id: actionErrorTimer
+        interval: 4500
+        repeat: false
+        onTriggered: {
+            if (root.actionState === "error")
+                root.resetActionState();
         }
     }
 
@@ -752,6 +820,12 @@ PanelWindow {
                                     renderType: Fonts.renderType
                                     clip: true
                                     focus: true
+                                    Keys.priority: Keys.BeforeItem
+                                    Keys.onPressed: event => root.handleOverlayKey(event)
+                                    Keys.onReleased: event => {
+                                        if (event.key === Qt.Key_Alt)
+                                            root.altHeld = false;
+                                    }
                                     onTextChanged: {
                                         if (root.searchText !== text)
                                             root.searchText = text;
@@ -1010,6 +1084,7 @@ PanelWindow {
                                 onPasteRequested: plainText => root.activateAt(root.currentIndex, false, plainText, true)
                                 onRestoreRequested: plainText => root.activateAt(root.currentIndex, false, plainText, false)
                                 onPinRequested: root.pinAt(root.currentIndex)
+                                onCopyTextRequested: value => root.copyTextFromPreview(value)
                                 onRoutedKey: event => root.handleOverlayKey(event)
                             }
                         }
@@ -1077,6 +1152,7 @@ PanelWindow {
                                 onPasteRequested: plainText => root.activateAt(root.currentIndex, false, plainText, true)
                                 onRestoreRequested: plainText => root.activateAt(root.currentIndex, false, plainText, false)
                                 onPinRequested: root.pinAt(root.currentIndex)
+                                onCopyTextRequested: value => root.copyTextFromPreview(value)
                                 onCloseRequested: root.quickPreviewOpen = false
                                 onRoutedKey: event => root.handleOverlayKey(event)
                             }
@@ -1092,7 +1168,7 @@ PanelWindow {
                 width: 268
                 onClosed: root.focusInput()
 
-                readonly property var menuEntry: (root._menuEntryIndex >= 0 && root._menuEntryIndex < root.filteredEntries.length) ? root.filteredEntries[root._menuEntryIndex] : null
+                readonly property var menuEntry: root.indexOfEntryId(root._menuEntryId) >= 0 ? root.filteredEntries[root.indexOfEntryId(root._menuEntryId)] : null
                 readonly property bool isImageOrBinary: menuEntry ? (menuEntry.payloadKind === "image" || menuEntry.payloadKind === "binary") : false
                 readonly property bool isPinned: menuEntry ? (!!menuEntry.isPin || !!menuEntry.pinned) : false
 
@@ -1101,7 +1177,7 @@ PanelWindow {
                     iconName: "content_paste"
                     text: I18n.tr("Paste")
                     shortcutText: "Enter"
-                    onTriggered: root.activateAt(root._menuEntryIndex, false, false, true)
+                    onTriggered: root.activateAt(root.menuIndex(), false, false, true)
                 }
 
                 StyledMenuItem {
@@ -1109,20 +1185,20 @@ PanelWindow {
                     iconName: "notes"
                     text: I18n.tr("Paste plain text")
                     shortcutText: "Ctrl+Shift+V"
-                    onTriggered: root.activateAt(root._menuEntryIndex, false, true, true)
+                    onTriggered: root.activateAt(root.menuIndex(), false, true, true)
                 }
 
                 StyledMenuItem {
                     iconName: "content_copy"
                     text: I18n.tr("Copy")
-                    onTriggered: root.activateAt(root._menuEntryIndex, false, false, false)
+                    onTriggered: root.activateAt(root.menuIndex(), false, false, false)
                 }
 
                 StyledMenuItem {
                     iconName: "library_add_check"
                     text: I18n.tr("Copy & keep open")
                     shortcutText: "Shift+Enter"
-                    onTriggered: root.activateAt(root._menuEntryIndex, true, false, false)
+                    onTriggered: root.activateAt(root.menuIndex(), true, false, false)
                 }
 
                 StyledMenuItem {
@@ -1131,7 +1207,7 @@ PanelWindow {
                     text: I18n.tr("Quick preview")
                     shortcutText: "Space"
                     onTriggered: {
-                        root.setCurrentIndex(root._menuEntryIndex);
+                        root.setCurrentIndex(root.menuIndex());
                         root.quickPreviewOpen = true;
                     }
                 }
@@ -1141,7 +1217,7 @@ PanelWindow {
                     iconName: "keep"
                     text: entryContextMenu.isPinned ? I18n.tr("Unpin") : I18n.tr("Pin")
                     shortcutText: "Ctrl+P"
-                    onTriggered: root.pinAt(root._menuEntryIndex)
+                    onTriggered: root.pinAt(root.menuIndex())
                 }
 
                 StyledMenuItem {
@@ -1149,7 +1225,7 @@ PanelWindow {
                     iconName: "notes"
                     text: I18n.tr("Plain text")
                     shortcutText: "Ctrl+Shift+C"
-                    onTriggered: root.activateAt(root._menuEntryIndex, false, true, false)
+                    onTriggered: root.activateAt(root.menuIndex(), false, true, false)
                 }
 
                 StyledMenuItem {
@@ -1157,7 +1233,43 @@ PanelWindow {
                     destructive: true
                     text: entryContextMenu.isPinned && entryContextMenu.menuEntry?.isPin ? I18n.tr("Unpin") : I18n.tr("Delete")
                     shortcutText: "Del"
-                    onTriggered: root.deleteAt(root._menuEntryIndex)
+                    onTriggered: root.deleteAt(root.menuIndex())
+                }
+            }
+
+            Rectangle {
+                id: actionErrorToast
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: NexusStyle.padding.large + (ClipboardService.lastUndoToken !== "" ? 44 : 0)
+                visible: root.actionError !== ""
+                implicitWidth: actionErrorRow.implicitWidth + NexusStyle.padding.large
+                implicitHeight: 34
+                radius: NexusStyle.rounding.full
+                color: Appearance.colors.colErrorContainer
+                z: 26
+
+                Row {
+                    id: actionErrorRow
+                    anchors.centerIn: parent
+                    spacing: NexusStyle.spacing.small
+
+                    MaterialSymbol {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "error"
+                        iconSize: NexusStyle.icon.small
+                        color: Appearance.colors.colOnErrorContainer
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.actionError
+                        textFormat: Text.PlainText
+                        font.family: Fonts.ui
+                        font.pixelSize: NexusStyle.font.labelMedium
+                        font.weight: NexusStyle.font.labelMediumWeight
+                        color: Appearance.colors.colOnErrorContainer
+                    }
                 }
             }
 
