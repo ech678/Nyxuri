@@ -44,7 +44,7 @@ ConnectedRect {
     implicitHeight: column.implicitHeight + NexusStyle.padding.medium * 2
 
     Component.onDestruction: {
-        if (value !== input.text)
+        if (value !== input.text && root.valid)
             editingFinished(input.text);
     }
 
@@ -122,8 +122,11 @@ ConnectedRect {
                 root.valueEdited(text);
             }
             onEditingFinished: {
-                if (!root.valid)
+                if (!root.valid) {
                     root.isError = true;
+                    return;
+                }
+                root.isError = false;
                 root.editingFinished(text);
             }
 

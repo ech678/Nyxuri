@@ -450,11 +450,11 @@ NexusPageBase {
                             currentValue: ""
                             onValueSelected: value => {
                                 if (value === "previous")
-                                    WallpaperService.cyclePrevious();
+                                    WallpaperService.cyclePrevious(root.selectedDesktopOutput);
                                 else if (value === "random")
-                                    WallpaperService.cycleRandom();
+                                    WallpaperService.cycleRandom(root.selectedDesktopOutput);
                                 else
-                                    WallpaperService.cycleNext();
+                                    WallpaperService.cycleNext(root.selectedDesktopOutput);
                             }
                         }
                     }

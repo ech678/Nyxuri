@@ -122,6 +122,10 @@ Rectangle {
                 percentText: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : `${Math.round(DisplayColor.dimming * 100)}%`
                 tooltipContent: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100))
                 onMoved: applyPosition(value)
+                onPressedChanged: {
+                    if (!pressed)
+                        value = currentPosition();
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -140,6 +144,22 @@ Rectangle {
                         brightnessSlider.applyPosition(next);
                         brightnessSlider.value = next;
                         event.accepted = true;
+                    }
+                }
+
+                Connections {
+                    target: root
+                    function onBrightnessValueChanged() {
+                        if (!brightnessSlider.pressed)
+                            brightnessSlider.value = brightnessSlider.currentPosition();
+                    }
+                }
+
+                Connections {
+                    target: DisplayColor
+                    function onDimmingChanged() {
+                        if (!brightnessSlider.pressed)
+                            brightnessSlider.value = brightnessSlider.currentPosition();
                     }
                 }
             }
