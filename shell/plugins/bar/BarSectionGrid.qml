@@ -36,7 +36,7 @@ Item {
             if (pt.x >= 0 && pt.x <= box.width && pt.y >= 0 && pt.y <= box.height)
                 return {
                     zone: box.zoneName,
-                    index: box.zoneEntries.length,
+                    index: box.zoneDropIndex(overlay, overlayX, overlayY),
                     groupUid: ""
                 };
         }
@@ -84,6 +84,26 @@ Item {
                 readonly property bool dragHover: !!(root.dragCoordinator && root.dragCoordinator.active && root.dragCoordinator.targetZone === zoneBox.zoneName && root.dragCoordinator.targetGroupUid === "")
                 readonly property string overflowMode: String(modelData.overflowAxis || "auto")
 
+                function zoneDropIndex(overlay, overlayX, overlayY): int {
+                    let index = zoneEntries.length;
+                    let best = Infinity;
+                    for (let k = 0; k < entriesRepeater.count; k += 1) {
+                        const item = entriesRepeater.itemAt(k);
+                        if (!item)
+                            continue;
+                        const center = item.mapToItem(overlay, item.width / 2, item.height / 2);
+                        const dx = overlayX - center.x;
+                        const dy = overlayY - center.y;
+                        const dist = dx * dx + dy * dy;
+                        if (dist < best) {
+                            best = dist;
+                            const before = overlayY < center.y - item.height / 2 + 4 || (overlayY <= center.y + item.height / 2 && overlayX < center.x);
+                            index = before ? k : k + 1;
+                        }
+                    }
+                    return index;
+                }
+
                 function groupDropAt(overlay, overlayX, overlayY): var {
                     for (let k = 0; k < entriesRepeater.count; k += 1) {
                         const item = entriesRepeater.itemAt(k);
@@ -93,7 +113,7 @@ Item {
                         if (pt.x >= 0 && pt.x <= item.width && pt.y >= 0 && pt.y <= item.height)
                             return {
                                 zone: zoneBox.zoneName,
-                                index: item.groupMembers.length,
+                                index: item.groupMemberDropIndex(overlay, overlayX, overlayY),
                                 groupUid: item.entryUid
                             };
                     }
@@ -181,6 +201,26 @@ Item {
                                 readonly property var groupMembers: isCapsuleGroup ? PersonalizationConfig.capsuleMembers(modelData) : []
                                 readonly property var meta: !isCapsuleGroup ? root.widgetCatalog.byId(modelData.widgetId) : null
                                 readonly property bool enabledEntry: modelData.enabled !== false
+
+                                function groupMemberDropIndex(overlay, overlayX, overlayY): int {
+                                    let index = groupMembers.length;
+                                    let best = Infinity;
+                                    for (let k = 0; k < groupMembersRepeater.count; k += 1) {
+                                        const chip = groupMembersRepeater.itemAt(k);
+                                        if (!chip)
+                                            continue;
+                                        const center = chip.mapToItem(overlay, chip.width / 2, chip.height / 2);
+                                        const dx = overlayX - center.x;
+                                        const dy = overlayY - center.y;
+                                        const dist = dx * dx + dy * dy;
+                                        if (dist < best) {
+                                            best = dist;
+                                            const before = overlayY < center.y - chip.height / 2 + 4 || (overlayY <= center.y + chip.height / 2 && overlayX < center.x);
+                                            index = before ? k : k + 1;
+                                        }
+                                    }
+                                    return index;
+                                }
 
                                 Layout.fillWidth: true
                                 Layout.columnSpan: slotWrapper.isCapsuleGroup ? 3 : 1
@@ -295,6 +335,7 @@ Item {
                                             rowSpacing: NexusStyle.padding.small
 
                                             Repeater {
+                                                id: groupMembersRepeater
                                                 model: slotWrapper.groupMembers
 
                                                 delegate: Rectangle {

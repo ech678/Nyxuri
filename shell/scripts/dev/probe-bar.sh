@@ -842,15 +842,19 @@ if ipc windowMode true >/dev/null 2>&1; then
     ipc edge top >/dev/null 2>&1 || true
 fi
 
-# D1 quick fixes + B-10: island media matrix, weather/visualizer leases and
+# D1 quick fixes + B-10: island lyrics matrix, weather/visualizer leases and
 # the date format key. All config-driven — no MPRIS player exists in the
 # harness, and the null player is itself the lease-idle state worth pinning.
-d1_island_media_file="${tmp}/d1-island-media.tsv"
-: >"${d1_island_media_file}"
-for controls in false true; do
-    for style in dots wave none; do
-        printf '%s\t%s\t%s\n' "${controls}" "${style}" "$(ipc islandMediaFace "${controls}" "${style}" 2>/dev/null || true)" >>"${d1_island_media_file}"
-        sleep 0.2
+d1_island_lyrics_file="${tmp}/d1-island-lyrics.tsv"
+: >"${d1_island_lyrics_file}"
+ipc islandLyricsFace inline true false >/dev/null 2>&1 || true
+sleep 0.4
+for layout in inline stacked; do
+    for visualizer in false true; do
+        for keep_clock in false true; do
+            printf '%s\t%s\t%s\t%s\n' "${layout}" "${visualizer}" "${keep_clock}" "$(ipc islandLyricsFace "${layout}" "${visualizer}" "${keep_clock}" 2>/dev/null || true)" >>"${d1_island_lyrics_file}"
+            sleep 0.2
+        done
     done
 done
 # The early ipc replies warm the (cold-compiled) widget; only the late
@@ -886,7 +890,7 @@ ipc stylePreset floating >/dev/null 2>&1 || true
 ipc scene default >/dev/null 2>&1 || true
 ipc reload >/dev/null 2>&1 || true
 
-python3 - "${layouts}" "${borderless}" "${media_hidden}" "${tmp}/qs.log" "${json_mode}" "${mode}" "${osd_state}" "${keyboard_osd_state}" "${island_off_state}" "${tray_initial}" "${tray_hidden}" "${tray_closed}" "${tray_reset}" "${tray_persisted}" "${tray_skip_reason}" "${system_icons_state}" "${system_icons_fake}" "${system_icons_reset}" "${island_restored_state}" "${island_migration}" "${idle_face_state}" "${idle_face_no_avatar}" "${vertical_file}" "${margins_state}" "${window_file}" "${b96_override}" "${b96_reset}" "${b96_hug_float}" "${b96_hug_plain}" "${b97_baseline}" "${b97_bg_off}" "${b97_divider}" "${b97_util_on}" "${b97_util_off}" "${b97_res_on}" "${b97_res_off}" "${b97_han}" "${b97_roman}" "${b97_screen_named}" "${b97_screen_empty}" "${b97_persisted}" "${d1_island_media_file}" "${d1_weather_on_late}" "${d1_weather_off_late}" "${d1_visualizer_on_late}" "${d1_visualizer_off_late}" "${d1_date_fmt}" "${d1_date_reset}" "${d1_media_geom}" "${d2_immediate_state}" "${d2_settled_state}" "${d2_unhover_state}" "${d4a_entries_spacers}" "${d4a_entries_disabled}" "${d4a_singletons}" "${d4a_migration_state}" "${d4a_persistence_state}" "${d4b_migration_state}" "${d4b_instances_state}" "${d4b_click_vocabulary}" "${d4c_migration_state}" "${d4c_sentinels_state}" "${d4c_roles_state}" "${d4d_behavior_state}" "${d4d_overflow_resolve_state}" "${d4d_overflow_cramped_state}" "${d4d_overflow_reset_state}" "${d4e_store_state}" "${d4e_signature_state}" "${d4e_migration_v6_state}" "${d4e_windows_two_state}" "${d4e_windows_off_state}" "${d4e_windows_clean_state}" "${d4f_style_state}" "${d4g_catalog_state}" "${d4g_rail_state}" "${d4g_defaults_state}" "${d4g_avoid_state}" "${d4g_windows_state}" "${d4h_behavior_state}" "${d4h_scroll_row_state}" "${d4h_scroll_rail_state}" "${v8_decoupled_state}" <<'PY'
+python3 - "${layouts}" "${borderless}" "${media_hidden}" "${tmp}/qs.log" "${json_mode}" "${mode}" "${osd_state}" "${keyboard_osd_state}" "${island_off_state}" "${tray_initial}" "${tray_hidden}" "${tray_closed}" "${tray_reset}" "${tray_persisted}" "${tray_skip_reason}" "${system_icons_state}" "${system_icons_fake}" "${system_icons_reset}" "${island_restored_state}" "${island_migration}" "${idle_face_state}" "${idle_face_no_avatar}" "${vertical_file}" "${margins_state}" "${window_file}" "${b96_override}" "${b96_reset}" "${b96_hug_float}" "${b96_hug_plain}" "${b97_baseline}" "${b97_bg_off}" "${b97_divider}" "${b97_util_on}" "${b97_util_off}" "${b97_res_on}" "${b97_res_off}" "${b97_han}" "${b97_roman}" "${b97_screen_named}" "${b97_screen_empty}" "${b97_persisted}" "${d1_island_lyrics_file}" "${d1_weather_on_late}" "${d1_weather_off_late}" "${d1_visualizer_on_late}" "${d1_visualizer_off_late}" "${d1_date_fmt}" "${d1_date_reset}" "${d1_media_geom}" "${d2_immediate_state}" "${d2_settled_state}" "${d2_unhover_state}" "${d4a_entries_spacers}" "${d4a_entries_disabled}" "${d4a_singletons}" "${d4a_migration_state}" "${d4a_persistence_state}" "${d4b_migration_state}" "${d4b_instances_state}" "${d4b_click_vocabulary}" "${d4c_migration_state}" "${d4c_sentinels_state}" "${d4c_roles_state}" "${d4d_behavior_state}" "${d4d_overflow_resolve_state}" "${d4d_overflow_cramped_state}" "${d4d_overflow_reset_state}" "${d4e_store_state}" "${d4e_signature_state}" "${d4e_migration_v6_state}" "${d4e_windows_two_state}" "${d4e_windows_off_state}" "${d4e_windows_clean_state}" "${d4f_style_state}" "${d4g_catalog_state}" "${d4g_rail_state}" "${d4g_defaults_state}" "${d4g_avoid_state}" "${d4g_windows_state}" "${d4h_behavior_state}" "${d4h_scroll_row_state}" "${d4h_scroll_rail_state}" "${v8_decoupled_state}" <<'PY'
 import json
 import re
 import sys
@@ -899,7 +903,7 @@ import sys
  b96_override, b96_reset, b96_hug_float, b96_hug_plain, b97_baseline, b97_bg_off,
  b97_divider, b97_util_on, b97_util_off, b97_res_on, b97_res_off, b97_han,
  b97_roman, b97_screen_named, b97_screen_empty, b97_persisted,
- d1_island_media_path, d1_weather_on, d1_weather_off, d1_visualizer_on,
+ d1_island_lyrics_path, d1_weather_on, d1_weather_off, d1_visualizer_on,
  d1_visualizer_off, d1_date_fmt, d1_date_reset, d1_media_geom,
  d2_immediate_state, d2_settled_state, d2_unhover_state,
  d4a_entries_spacers, d4a_entries_disabled, d4a_singletons,
@@ -1416,31 +1420,23 @@ number_ok = bool(
 screen_ok = _layout_ok(b97_screen_named) and _layout_ok(b97_screen_empty)
 b97_ok = background_ok and divider_ok and util_ok and resources_ok and number_ok and screen_ok and autohide_ok and b97_persisted == "true" and autohide_ok
 
-# D1: island media matrix (controls x style), weather/visualizer leases and
-# the date format key. The harness has no MPRIS player and (usually) no cava
-# binary — the null player is exactly the lease-idle state worth pinning.
-d1_matrix_rows = load_tsv_rows(d1_island_media_path)
+# D1: island lyrics matrix (layout x visualizer x keep-clock), weather and
+# visualizer leases, and the date format key. The harness has no MPRIS player
+# and (usually) no cava binary — the null player is the lease-idle state.
+d1_matrix_rows = load_tsv_rows(d1_island_lyrics_path)
 d1_matrix = {}
 for key, entry in d1_matrix_rows:
-    if len(key) == 2:
-        d1_matrix[(str(key[0]).lower(), str(key[1]))] = entry
-matrix_expectations = {
-    # (controls, style): (controlsVisible, waveVisible, dotsVisible)
-    ("false", "dots"): (False, False, True),
-    ("false", "wave"): (False, True, False),
-    ("false", "none"): (False, False, False),
-    ("true", "dots"): (True, False, False),
-    ("true", "wave"): (True, True, False),
-    ("true", "none"): (True, False, False),
-}
-island_matrix_ok = len(d1_matrix) == 6
-for state, expected in matrix_expectations.items():
-    entry = d1_matrix.get(state) or {}
-    actual = (entry.get("controlsVisible"), entry.get("waveVisible"), entry.get("dotsVisible"))
-    if entry.get("found") is not True or actual != expected:
+    if len(key) == 3:
+        d1_matrix[(str(key[0]), str(key[1]).lower(), str(key[2]).lower())] = entry
+island_matrix_ok = len(d1_matrix) == 8
+for (layout, visualizer, keep_clock), entry in d1_matrix.items():
+    expected_spectrum = visualizer == "true"
+    expected_clock = keep_clock == "true"
+    if entry.get("found") is not True or entry.get("layoutMode") != layout:
         island_matrix_ok = False
-    # No player playing -> no cava lease in any state.
-    if entry.get("waveCavaActive") is True or entry.get("cavaSubscribers", 0) != 0:
+    if entry.get("spectrumEnabled") is not expected_spectrum or entry.get("showClockChip") is not expected_clock:
+        island_matrix_ok = False
+    if entry.get("cavaSubscribers", 0) != 0:
         island_matrix_ok = False
 
 def _d1_json(blob):
@@ -1983,17 +1979,15 @@ report = {
     "systemIcons": system_icons_report,
     "d1": {
         "ok": d1_ok,
-        "islandMatrix": {
+        "islandLyrics": {
             "ok": island_matrix_ok,
-            "cases": {f"{controls}|{style}": {
-                "showControls": entry.get("showControls"),
-                "style": entry.get("style"),
-                "controlsVisible": entry.get("controlsVisible"),
-                "waveVisible": entry.get("waveVisible"),
-                "dotsVisible": entry.get("dotsVisible"),
-                "waveCavaActive": entry.get("waveCavaActive"),
+            "cases": {f"{layout}|{visualizer}|{keepClock}": {
+                "layoutMode": entry.get("layoutMode"),
+                "spectrumEnabled": entry.get("spectrumEnabled"),
+                "showClockChip": entry.get("showClockChip"),
+                "showMediaArt": entry.get("showMediaArt"),
                 "cavaSubscribers": entry.get("cavaSubscribers"),
-            } for (controls, style), entry in sorted(d1_matrix.items())},
+            } for (layout, visualizer, keepClock), entry in sorted(d1_matrix.items())},
         },
         "weatherLease": {
             "ok": weather_lease_ok,

@@ -331,6 +331,20 @@ Item {
         return false;
     }
 
+    function pointHitsMember(point) {
+        if (!root.isGroup || !groupHost.visible)
+            return false;
+        for (let i = 0; i < groupRepeater.count; i += 1) {
+            const slot = groupRepeater.itemAt(i);
+            if (!slot || !slot.visible)
+                continue;
+            const origin = slot.mapToItem(root, 0, 0);
+            if (point.position.x >= origin.x && point.position.y >= origin.y && point.position.x <= origin.x + slot.width && point.position.y <= origin.y + slot.height)
+                return true;
+        }
+        return false;
+    }
+
     visible: root.hasContent && !root.overflowHidden
     opacity: visible ? 1 : 0
     implicitWidth: !root.hasContent ? 0 : (root.vertical ? root.baseBarCross : root.capsuleMainSize)
@@ -345,7 +359,8 @@ Item {
         enabled: root.widgetEntry !== null
         onTapped: (point, _button) => {
             if (root.isGroup) {
-                root.editRequested(capsuleBg, root.widgetEntry.uid, true);
+                if (!root.pointHitsMember(point))
+                    root.editRequested(capsuleBg, root.widgetEntry.uid, true);
                 return;
             }
             if (!root.widgetConsumesRightClick(root.widgetEntry, root.singleItem) || (point.modifiers & Qt.ControlModifier))

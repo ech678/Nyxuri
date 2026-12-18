@@ -695,7 +695,7 @@ Item {
                 ColumnLayout {
                     anchors.centerIn: parent
                     spacing: 2
-                    visible: di.vertical
+                    visible: root.vertical
 
                     MaterialSymbol {
                         Layout.alignment: Qt.AlignHCenter
@@ -723,7 +723,7 @@ Item {
                         rightMargin: 10
                     }
                     spacing: 6
-                    visible: !di.vertical
+                    visible: !root.vertical
 
                     StyledText {
                         Layout.alignment: Qt.AlignVCenter
