@@ -281,8 +281,8 @@ Singleton {
         atomicWrites: true
 
         onLoaded: {
+            const live = root.list.filter(notif => notif && notif.notification !== null);
             try {
-                const live = root.list.filter(notif => notif && notif.notification !== null);
                 const fileContents = notifFileView.text();
                 const loaded = JSON.parse(fileContents && fileContents.trim() !== "" ? fileContents : "[]");
                 if (!Array.isArray(loaded)) {

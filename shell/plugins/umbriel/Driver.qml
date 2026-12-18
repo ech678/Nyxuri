@@ -118,6 +118,11 @@ Scope {
     // Internal IPC state
     property var _umbrielIds: UmbrielModel.newIds()
     property var _umbrielQueue: []
+    property var _umbrielCallbacks: ({})
+    property int _umbrielBatchSeq: 0
+    property int _umbrielCurrentBatch: 0
+    property bool _umbrielCurrentLast: false
+    property bool _umbrielAwaitingReply: false
     property var _umbrielUnmapped: ({})
     property int _reconnectAttempt: 0
     property bool _windowsDirty: false
@@ -299,16 +304,13 @@ Scope {
 
         onConnectionStateChanged: {
             if (umbrielRequest.connected) {
+                if (!umbrielRequest.current)
+                    return;
                 umbrielRequest.write(JSON.stringify(umbrielRequest.current) + "\n");
                 umbrielRequest.flush();
                 umbrielRequestTimeout.restart();
-            } else if (umbrielRequest.current) {
-                const cb = umbrielRequest.callback;
-                umbrielRequest.current = null;
-                umbrielRequest.callback = null;
-                umbrielRequestTimeout.stop();
-                if (cb)
-                    cb(0);
+            } else if (root._umbrielAwaitingReply) {
+                root.finishUmbrielRequest(1);
                 Qt.callLater(root._umbrielNext);
             }
         }
@@ -323,11 +325,9 @@ Scope {
                         exitCode = 1;
                     }
                 } catch (e) {}
-                const cb = umbrielRequest.callback;
-                umbrielRequest.callback = null;
-                if (cb)
-                    cb(exitCode);
+                root.finishUmbrielRequest(exitCode);
                 umbrielRequest.connected = false;
+                Qt.callLater(root._umbrielNext);
             }
         }
     }
@@ -338,11 +338,11 @@ Scope {
         repeat: false
         onTriggered: {
             console.warn("UmbrielDriver: did not answer", umbrielRequest.current?.action ?? "");
-            const cb = umbrielRequest.callback;
-            umbrielRequest.callback = null;
-            if (cb)
-                cb(1);
+            if (!root._umbrielAwaitingReply)
+                return;
+            root.finishUmbrielRequest(1);
             umbrielRequest.connected = false;
+            Qt.callLater(root._umbrielNext);
         }
     }
 
@@ -391,9 +391,11 @@ Scope {
                 callback(1);
             return false;
         }
+        const batchId = ++root._umbrielBatchSeq;
+        if (callback)
+            root._umbrielCallbacks[batchId] = callback;
         for (let i = 0; i < requests.length; i++) {
-            const cb = (i === requests.length - 1) ? callback : null;
-            root._umbrielQueue.push({ req: requests[i], cb: cb });
+            root._umbrielQueue.push({ req: requests[i], batchId: batchId, last: i === requests.length - 1 });
         }
         if (!umbrielRequest.current)
             root._umbrielNext();
@@ -405,8 +407,32 @@ Scope {
             return;
         const nextItem = root._umbrielQueue.shift();
         umbrielRequest.current = nextItem.req;
-        umbrielRequest.callback = nextItem.cb || null;
+        umbrielRequest.callback = null;
+        root._umbrielCurrentBatch = nextItem.batchId;
+        root._umbrielCurrentLast = nextItem.last === true;
+        root._umbrielAwaitingReply = true;
         umbrielRequest.connected = true;
+    }
+
+    function finishUmbrielRequest(exitCode) {
+        if (!root._umbrielAwaitingReply)
+            return;
+        root._umbrielAwaitingReply = false;
+        umbrielRequestTimeout.stop();
+        const batchId = root._umbrielCurrentBatch;
+        const last = root._umbrielCurrentLast;
+        root._umbrielCurrentBatch = 0;
+        root._umbrielCurrentLast = false;
+        umbrielRequest.current = null;
+        umbrielRequest.callback = null;
+        if (exitCode === 0 && !last)
+            return;
+        if (exitCode !== 0)
+            root._umbrielQueue = root._umbrielQueue.filter(item => item.batchId !== batchId);
+        const cb = root._umbrielCallbacks[batchId];
+        delete root._umbrielCallbacks[batchId];
+        if (cb)
+            cb(exitCode);
     }
 
     function _sendAction(niriStyleRequest, callback) {
@@ -705,5 +731,7 @@ Scope {
         eventStreamSocket.connected = false;
         umbrielRequest.connected = false;
         root._umbrielQueue = [];
+        root._umbrielCallbacks = ({});
+        root._umbrielAwaitingReply = false;
     }
 }
