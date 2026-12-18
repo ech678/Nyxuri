@@ -218,7 +218,7 @@ class BarEnd4ContractTest(unittest.TestCase):
         # slot index on this output (niri creates on demand).
         self.assertIn("CompositorDriver.toggleOverview", content)
         self.assertIn("focusWorkspaceOnOutput", content)
-        driver = read_services_file("NiriDriver.qml")
+        driver = read_bar_file("../niri/Driver.qml")
         self.assertIn("focusWorkspaceOnOutput", driver)
         self.assertIn('"FocusMonitor"', driver)
         self.assertIn('"Index"', driver)
