@@ -11,7 +11,9 @@ import argparse
 import json
 import math
 import os
+import stat
 import sys
+import tempfile
 from pathlib import Path
 
 LEGACY_FILES = (
@@ -246,9 +248,33 @@ def migrate_island_section(config_file: Path, state_file: Path | None) -> bool:
             out.append("enabled = false")
             inserted_enabled = True
         out.append(line)
-    tmp = config_file.with_name(f".{config_file.name}.{os.getpid()}.tmp")
-    tmp.write_text("\n".join(out), encoding="utf-8")
-    os.replace(tmp, config_file)
+    target = config_file
+    if config_file.is_symlink():
+        try:
+            target = config_file.resolve(strict=True)
+        except OSError as e:
+            sys.stderr.write(f"[migrate_config] Warning resolving symlink {config_file}: {e}\n")
+            return False
+    try:
+        original_mode = stat.S_IMODE(target.stat().st_mode)
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
+        tmp = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write("\n".join(out))
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(tmp, original_mode)
+            os.replace(tmp, target)
+        except OSError:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+            raise
+    except OSError as e:
+        sys.stderr.write(f"[migrate_config] Warning writing {config_file.name}: {e}\n")
+        return False
     return True
 
 
@@ -266,12 +292,13 @@ def main():
         sys.exit(0)
 
     state_file = Path(args.state_file).expanduser() if args.state_file else None
-    migrate_island_section(config_dir / "config.toml", state_file)
 
     legacy_exist = any((config_dir / f).is_file() for f in LEGACY_FILES)
 
     if args.check:
         sys.exit(0 if legacy_exist else 1)
+
+    migrate_island_section(config_dir / "config.toml", state_file)
 
     merged = merge_legacy_configs(config_dir)
     print(json.dumps(merged))

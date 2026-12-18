@@ -163,18 +163,28 @@ fi
 
 target_dir="$generated_home/nyxuri"
 mkdir -p -- "$target_dir"
-if ! assemble > "$target_dir/.colors.tmp" 2>"$runtime_dir/assemble.log"; then
-    rm -f -- "$target_dir/.colors.tmp"
+colors_tmp=$(mktemp "$target_dir/.colors.XXXXXX")
+modes_tmp=$(mktemp "$target_dir/.palette-modes.XXXXXX")
+cleanup_staged() {
+    [[ -z "$colors_tmp" ]] || rm -f -- "$colors_tmp"
+    [[ -z "$modes_tmp" ]] || rm -f -- "$modes_tmp"
+}
+trap cleanup_staged EXIT
+if ! assemble > "$colors_tmp" 2>"$runtime_dir/assemble.log"; then
+    rm -f -- "$colors_tmp"
     event core-error "$(tail -c 2000 "$runtime_dir/assemble.log" 2>/dev/null || echo "palette assembly failed")"
     exit 1
 fi
-if ! assemble_modes > "$target_dir/.palette-modes.tmp" 2>>"$runtime_dir/assemble.log"; then
-    rm -f -- "$target_dir/.colors.tmp" "$target_dir/.palette-modes.tmp"
+if ! assemble_modes > "$modes_tmp" 2>>"$runtime_dir/assemble.log"; then
+    rm -f -- "$colors_tmp" "$modes_tmp"
     event core-error "$(tail -c 2000 "$runtime_dir/assemble.log" 2>/dev/null || echo "palette assembly failed")"
     exit 1
 fi
-mv -f -- "$target_dir/.colors.tmp" "$target_dir/colors.json"
-mv -f -- "$target_dir/.palette-modes.tmp" "$target_dir/palette-modes.json"
+mv -f -- "$colors_tmp" "$target_dir/colors.json"
+colors_tmp=""
+mv -f -- "$modes_tmp" "$target_dir/palette-modes.json"
+modes_tmp=""
+trap - EXIT
 event core-ready
 
 # Detached preview sweep: nine extra matugen runs must never sit on the

@@ -27,6 +27,8 @@ Singleton {
     property string _pendingTitle: ""
     property string _pendingArtist: ""
     property double _pendingDuration: 0
+    property bool _forceRefresh: false
+    property var _pendingFetch: null
 
     readonly property bool ready: root.state === "ready" && root.lines.length > 0
     readonly property bool activeConsumer: PersonalizationConfig.islandInLayout && PersonalizationConfig.islandShowLyrics
@@ -158,6 +160,7 @@ Singleton {
 
     function reset() {
         root._generation += 1;
+        root._pendingFetch = null;
         fetchProcess.running = false;
         fetchTimeout.stop();
         boundaryTimer.stop();
@@ -401,6 +404,9 @@ Singleton {
     function fetch(title, artist, trackDuration, key) {
         root._generation += 1;
         const generation = root._generation;
+        const sourcePref = String(PersonalizationConfig.lyricSource || "kugou");
+        const forceRefresh = root._forceRefresh;
+        root._forceRefresh = false;
         root.state = "loading";
         root.errorMessage = "";
         root.lines = [];
@@ -409,14 +415,42 @@ Singleton {
         root._pendingTitle = title;
         root._pendingArtist = artist;
         root._pendingDuration = trackDuration;
-        fetchProcess.running = false;
-        fetchProcess.command = [root.pythonBinary, root.scriptPath, title, artist, String(trackDuration), "--source", PersonalizationConfig.lyricSource];
-        fetchProcess.running = true;
-        fetchTimeout.restart();
-        root._generation = generation;
+        root._pendingFetch = {
+            "generation": generation,
+            "title": title,
+            "artist": artist,
+            "duration": trackDuration,
+            "key": key,
+            "source": sourcePref,
+            "force": forceRefresh
+        };
+        if (fetchProcess.running) {
+            fetchProcess.running = false;
+            fetchTimeout.restart();
+            return;
+        }
+        root.startFetch(root._pendingFetch);
     }
 
-    function handleOutput(text) {
+    function startFetch(request) {
+        if (!request || request.generation !== root._generation)
+            return;
+        root._pendingFetch = null;
+        const generation = request.generation;
+        const forceRefresh = request.force === true;
+        fetchProcess.requestGeneration = generation;
+        fetchProcess.requestKey = request.key;
+        const args = [root.pythonBinary, root.scriptPath, request.title, request.artist, String(request.duration), "--source", request.source];
+        if (forceRefresh)
+            args.push("--refresh");
+        fetchProcess.command = args;
+        fetchProcess.running = true;
+        fetchTimeout.restart();
+    }
+
+    function handleOutput(text, requestKey, requestGeneration) {
+        if (requestGeneration !== undefined && requestGeneration !== root._generation)
+            return;
         if (text === undefined || text === null)
             return;
         let document;
@@ -446,7 +480,7 @@ Singleton {
             root.source = String(document.source || "none");
             return;
         }
-        const key = root._pendingTitle + "|" + root._pendingArtist + "|" + PersonalizationConfig.lyricSource;
+        const key = String(requestKey || (root._pendingTitle + "|" + root._pendingArtist + "|" + PersonalizationConfig.lyricSource));
         root.cache[key] = {
             "parsed": parsed,
             "source": String(document.source || ""),
@@ -459,6 +493,7 @@ Singleton {
     function refresh() {
         root.cache = ({});
         root.trackKey = "";
+        root._forceRefresh = true;
         root.sync();
     }
 
@@ -469,6 +504,7 @@ Singleton {
 
     Component.onDestruction: {
         MediaService.releasePositionTracking();
+        root._pendingFetch = null;
         fetchProcess.running = false;
         fetchTimeout.stop();
         boundaryTimer.stop();
@@ -517,6 +553,10 @@ Singleton {
             root.updateActiveIndex();
             root.positionResynced(root.positionMs());
         }
+
+        function onLyricSourceChanged() {
+            root.refresh();
+        }
     }
 
     // Wait ~80ms after calling player.positionChanged() for D-Bus Position to settle.
@@ -555,23 +595,34 @@ Singleton {
             if (root.state !== "loading")
                 return;
             fetchProcess.running = false;
+            root._pendingFetch = null;
             root.reportError(I18n.tr("Lyrics lookup timed out"));
         }
     }
 
     Process {
         id: fetchProcess
+        property int requestGeneration: 0
+        property string requestKey: ""
+
         stdout: StdioCollector {
             onStreamFinished: {
+                if (fetchProcess.requestGeneration !== root._generation)
+                    return;
                 if (root.state !== "loading")
                     return;
-                root.handleOutput(this.text);
+                root.handleOutput(this.text, fetchProcess.requestKey, fetchProcess.requestGeneration);
             }
         }
         onExited: exitCode => {
-            fetchTimeout.stop();
-            if (root.state === "loading" && exitCode !== 0)
-                root.reportError(I18n.tr("Lyrics lookup failed"));
+            const current = fetchProcess.requestGeneration === root._generation;
+            if (current) {
+                fetchTimeout.stop();
+                if (root.state === "loading" && exitCode !== 0)
+                    root.reportError(I18n.tr("Lyrics lookup failed"));
+            }
+            if (root._pendingFetch && root._pendingFetch.generation === root._generation)
+                Qt.callLater(() => root.startFetch(root._pendingFetch));
         }
     }
 }

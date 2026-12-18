@@ -107,10 +107,12 @@ def verified(settings, data, position=True):
     actual = live_settings(data)
     if settings.get('enabled', True) != actual['enabled']: return False
     if not actual['enabled']: return True
-    if settings.get('mode') and parse_mode(settings['mode'])['refresh'] is None:
-        if parse_mode(settings['mode'])['width'] != parse_mode(actual.get('mode','0x0'))['width'] or parse_mode(settings['mode'])['height'] != parse_mode(actual.get('mode','0x0'))['height']: return False
-    for key in ('transform',) + (('mode',) if settings.get('mode') and '@' in settings['mode'] else ()):
-        if settings.get(key) is not None and settings[key] != actual.get(key): return False
+    if settings.get('mode'):
+        wanted = parse_mode(settings['mode'])
+        got = parse_mode(actual.get('mode', '0x0@0'))
+        if wanted['width'] != got['width'] or wanted['height'] != got['height']: return False
+        if wanted['refresh'] is not None and (got['refresh'] is None or abs(wanted['refresh'] - got['refresh']) > 0.001): return False
+    if settings.get('transform') is not None and settings['transform'] != actual.get('transform'): return False
     if settings.get('scale') is not None and abs(math.floor(settings['scale']*120+0.5)/120-actual.get('scale', 0)) > 0.0001: return False
     if position and settings.get('position') is not None and settings['position'] != actual.get('position'): return False
     if settings.get('vrr') == 'off' and data.get('vrr_enabled'): return False
