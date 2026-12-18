@@ -14,7 +14,7 @@
 > `BarWidgetSwitcher*`、`ClippedProgressBar`、`Clipped*CircularProgress`、
 > `StyledProgressBar`、`ResourceCard`、`ResourceUsage` 在 `references/end4-pC`
 > 与 `references/iNiR` 都有源，已整抄入 `shell/plugins/bar` 与 `shell/services`。
-> 下表只保留真正未接线的部分。
+> 下表记录已解冻、已恢复与曾列孤儿现已接线的部件；当前无未接线孤儿。
 
 ## 已解冻（不再是暂缓件）
 
@@ -39,7 +39,7 @@
 | 录制面 `DiRecording.qml` | 接 `RecordingService` / `AudioRecordingService`（wf-recorder/parecord，GIF 转换与降级），目录设置回到 `IslandPage`，录制 IPC 回归 |
 | 歌词面 `DiLyrics.qml` | 接 `LyricsService`（kugou/lrclib、翻译、偏移），设置与媒体面歌词行同批落地 |
 
-## 未接线的孤儿（不进选装集）
+## 曾列为孤儿、现已接线
 
 | 文件 | 状况 |
 | --- | --- |
