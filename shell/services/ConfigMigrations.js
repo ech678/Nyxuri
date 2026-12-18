@@ -255,7 +255,7 @@ function migrateBarConfigs(config, seed) {
         stripLegacyLayoutKeys(bar);
         changed = true;
     } else {
-        changed = stripLegacyLayoutKeys(bar);
+        changed = false;
     }
     return changed;
 }
