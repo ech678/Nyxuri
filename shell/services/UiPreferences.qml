@@ -633,6 +633,7 @@ Singleton {
 
     Component.onCompleted: {
         root.baselineExport = root.exportPreferences();
+        root.startSystemThemePolling();
         if (ConfigService.storeReady)
             root.loadFromConfigStore();
     }

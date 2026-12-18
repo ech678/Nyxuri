@@ -52,7 +52,9 @@ Singleton {
     property bool _writeInFlight: false
     property string _lastWrittenText: ""
     property var _userParsed: ({})
+    property var _userFileLayers: []
     property var _dropInParsedByUrl: ({})
+    property var _dropInErrors: ({})
     property var _overridesParsed: ({})
     property int _overridesSchemaVersion: 0
     property var _legacyAbsorbed: null
@@ -281,6 +283,16 @@ Singleton {
                 data: migDrop.config
             });
         }
+        const dropInErrors = root._dropInErrors || {};
+        for (const url in dropInErrors) {
+            const failure = dropInErrors[url];
+            if (failure)
+                diags.push({
+                    source: failure.label,
+                    path: "",
+                    message: failure.message
+                });
+        }
 
         let overridesClean = root._stripRuntimeKeys(root._overridesParsed);
         if (root._legacyAbsorbed && Object.keys(overridesClean).length === 0) {
@@ -314,6 +326,7 @@ Singleton {
         overridesClean = migOverrides.config;
 
         const layered = LayerEngine.buildLayeredConfig(defaultsTree, userFiles, overridesClean);
+        root._userFileLayers = userFiles;
         const normalizedEffective = ConfigSchema.normalizeTree(layered.effective, SchemaDefs.SCHEMA, ctx, diags);
         const prunedOverrides = LayerEngine.diffAgainstBase(normalizedEffective, layered.userBase) || {};
 
@@ -377,12 +390,11 @@ Singleton {
 
         // Refresh origins quickly from userBase + diff
         const defaultsTree = prebuiltDefaults || ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, root.schemaContext());
-        const reLayered = LayerEngine.buildLayeredConfig(defaultsTree, [
-            {
-                label: "config.toml",
-                data: root.userLayer
-            }
-        ], diff);
+        const layers = Array.isArray(root._userFileLayers) && root._userFileLayers.length > 0 ? root._userFileLayers : [{
+            label: "config.toml",
+            data: root.userLayer
+        }];
+        const reLayered = LayerEngine.buildLayeredConfig(defaultsTree, layers, diff);
         root.origins = reLayered.origins;
 
         const changed = emitSections || LayerEngine.changedTopSections(prevEffective, nextEffective);
@@ -693,34 +705,70 @@ Singleton {
                     const next = Object.assign({}, root._dropInParsedByUrl);
                     next[fileUrl] = parsed;
                     root._dropInParsedByUrl = next;
+                    if (root._dropInErrors && root._dropInErrors[fileUrl] !== undefined) {
+                        const nextErrors = Object.assign({}, root._dropInErrors);
+                        delete nextErrors[fileUrl];
+                        root._dropInErrors = nextErrors;
+                    }
                     root._rebuildEffective();
                 } catch (e) {
                     console.warn("[ConfigService] parse error in conf.d/" + fileName + ":", e);
+                    const nextErrors = Object.assign({}, root._dropInErrors);
+                    nextErrors[fileUrl] = {
+                        label: "conf.d/" + fileName,
+                        message: String(e)
+                    };
+                    root._dropInErrors = nextErrors;
                     if (root._dropInParsedByUrl && root._dropInParsedByUrl[fileUrl] !== undefined) {
                         const next = Object.assign({}, root._dropInParsedByUrl);
                         delete next[fileUrl];
                         root._dropInParsedByUrl = next;
-                        root._rebuildEffective();
                     }
+                    root._rebuildEffective();
                 }
             }
             onLoadFailed: error => {
+                let changed = false;
                 if (root._dropInParsedByUrl && root._dropInParsedByUrl[fileUrl] !== undefined) {
                     const next = Object.assign({}, root._dropInParsedByUrl);
                     delete next[fileUrl];
                     root._dropInParsedByUrl = next;
-                    root._rebuildEffective();
+                    changed = true;
                 }
-                if (error !== FileViewError.FileNotFound)
+                if (error !== FileViewError.FileNotFound) {
                     console.warn("[ConfigService] could not read conf.d/" + fileName + ":", error);
+                    const nextErrors = Object.assign({}, root._dropInErrors);
+                    nextErrors[fileUrl] = {
+                        label: "conf.d/" + fileName,
+                        message: String(error)
+                    };
+                    root._dropInErrors = nextErrors;
+                    changed = true;
+                } else if (root._dropInErrors && root._dropInErrors[fileUrl] !== undefined) {
+                    const nextErrors = Object.assign({}, root._dropInErrors);
+                    delete nextErrors[fileUrl];
+                    root._dropInErrors = nextErrors;
+                    changed = true;
+                }
+                if (changed)
+                    root._rebuildEffective();
             }
             Component.onDestruction: {
+                let changed = false;
                 if (root._dropInParsedByUrl && root._dropInParsedByUrl[fileUrl] !== undefined) {
                     const next = Object.assign({}, root._dropInParsedByUrl);
                     delete next[fileUrl];
                     root._dropInParsedByUrl = next;
-                    root._rebuildEffective();
+                    changed = true;
                 }
+                if (root._dropInErrors && root._dropInErrors[fileUrl] !== undefined) {
+                    const nextErrors = Object.assign({}, root._dropInErrors);
+                    delete nextErrors[fileUrl];
+                    root._dropInErrors = nextErrors;
+                    changed = true;
+                }
+                if (changed)
+                    root._rebuildEffective();
             }
         }
     }
@@ -764,9 +812,13 @@ Singleton {
                 root._overridesParseError = "";
             } catch (error) {
                 root._overridesParseError = String(error);
+                root._overridesParsed = {};
+                root._overridesSchemaVersion = 0;
+                root._overridesLoaded = true;
                 root.loading = false;
                 root.savePending = false;
                 console.warn("[ConfigService] parse error; leaving existing config untouched:", error);
+                root._rebuildEffective();
                 return;
             }
             root._overridesLoaded = true;

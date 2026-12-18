@@ -1912,6 +1912,8 @@
 "Unable to create Wi-Fi profile" = "无法创建 Wi-Fi 配置"
 "Unable to decode this entry from cliphist" = "无法从 cliphist 解码该条目"
 "Unable to delete clipboard entry" = "无法删除剪贴板条目"
+"Unable to detect cursor themes" = "无法检测光标主题"
+"Unable to detect icon themes" = "无法检测图标主题"
 "Unable to generate a clipboard preview" = "无法生成剪贴板预览"
 "Unable to inspect clipboard entry" = "无法检查剪贴板条目"
 "Unable to inspect this clipboard entry" = "无法检查该剪贴板条目"
