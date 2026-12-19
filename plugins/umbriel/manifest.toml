@@ -8,4 +8,13 @@ label = "Umbriel"
 category = "compositor"
 support = "experimental"
 description = { zh = "现代平铺合成器（原生支持滚动布局、模糊规则与 JSON-lines IPC）", en = "Modern wlroots/SceneFX tiling compositor with scrolling/dwindle layouts and JSON-lines IPC" }
-preserve = ["colors.toml", "__custom__.toml", "user/__custom__.toml"]
+preserve = ["monitor.toml", "effects.toml", "colors.toml", "eyecare.toml", "__custom__.toml"]
+chmod = ["scripts/*.sh"]
+
+[forms]
+reload = ["umbriel", "msg", "config-reload"]
+
+[forms.effects]
+target = "effects.toml"
+source_dir = "effects"
+default = "xray-blur"

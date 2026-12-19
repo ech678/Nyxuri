@@ -11,6 +11,7 @@ warning          = "#{{ colors.tertiary.default.hex_stripped }}FF"
 error            = "#{{ colors.error.default.hex_stripped }}FF"
 insert_hint      = "#{{ colors.tertiary.default.hex_stripped }}80"
 backdrop         = "#{{ colors.surface_container_high.default.hex_stripped }}FF"
+shadow           = "#00000070"
 
 [colors.border]
 focused   = "#{{ colors.primary.default.hex_stripped }}FF"

@@ -1,0 +1,21 @@
+# Hardware-specific display configuration (preserved across updates)
+# Run `umbriel outputs` inside a session to inspect connectors, identities, and modes.
+#
+# [general]
+# xwayland_primary_output = "DP-1"
+#
+# [output.DP-1]
+# mode = "2560x1440@165"
+# scale = 1.0
+# transform = "normal"
+# position = [0, 0]
+# focus_at_startup = true
+# vrr = "fullscreen"      # "disabled" | "always" | "fullscreen" | "fullscreen_any"
+# tearing = true
+# direct_scanout = true
+# bit_depth = 10          # 8 or 10 (also upgrades blur/effects buffers to FP16)
+# hdr = "auto"            # "off" | "on" | "auto" | "fullscreen"
+# sdr_white = 203.0
+# sdr_transfer = "gamma22" # "gamma22" | "srgb"
+# color_profile = "edid"  # "none" | "edid" | "/path/to/profile.icc"
+# sdr_gamut = "srgb"      # "native" | "srgb"

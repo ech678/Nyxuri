@@ -1,11 +1,13 @@
-# Fork & Trim from JellyCat/JellyDotFiles (user/input.toml)
+# Hardware-neutral input, focus, cursor, and hot corners
+# Personal mouse sensitivity / per-device tuning belongs in __custom__.toml.
 
-# Keep compositor hot corners off so Nyxuri Shell owns corner triggers.
 [hot_corners.top_left]
 enabled = false
 
 [input]
-middle_click_paste = false
+middle_click_paste = true
+tiled_edge_resize = true
+mod_right_double_click = "maximize"
 
 [input.keyboard]
 numlock_toggle = true

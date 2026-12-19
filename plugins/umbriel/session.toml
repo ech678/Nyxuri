@@ -1,0 +1,25 @@
+# Session startup, XWayland, and hardware-neutral Wayland environment
+
+[general]
+autostart = [
+    "~/.config/nyxuri/scripts/session-shell.sh",
+    "sh -c 'command -v fcitx5 >/dev/null 2>&1 && exec fcitx5 -d'",
+    "~/.config/umbriel/scripts/toggle-eyecare.sh --sync",
+]
+mod_key = "Super"
+xwayland = true
+xwayland_native_resolution = true
+xwayland_xsettings = true
+nvidia_sync_workaround = true
+show_cheatsheet = false
+focus_on_activate = false
+attach_modal_dialogs = true
+
+[environment]
+GTK_IM_MODULE = ""
+QT_QPA_PLATFORM = "wayland;xcb"
+QT_QPA_PLATFORMTHEME = "gtk3"
+QT_WAYLAND_DISABLE_WINDOWDECORATION = "1"
+MOZ_ENABLE_WAYLAND = "1"
+ELECTRON_OZONE_PLATFORM_HINT = "auto"
+XMODIFIERS = "@im=fcitx"

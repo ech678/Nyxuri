@@ -1,29 +1,22 @@
 # Nyxuri Umbriel Compositor Configuration
-# Fork & Trim from JellyCat/JellyDotFiles (items/umbriel/src/config.toml)
+# Pure include topology: base -> visual -> behavior -> dynamic -> hardware -> user sovereignty.
+# Keep this file free of settings keys so later includes (monitor.toml, __custom__.toml) always win.
 
 [include]
 files = [
-    # Appearance & animation
-    "user/appearance.toml",
-    "user/animation.toml",
-
-    # System & environment
-    "user/general.toml",
-    "user/env.toml",
-
-    # Input & keybinds
-    "user/input.toml",
-    "user/keybinds.toml",
-
-    # Layouts & rules
-    "user/rules.toml",
-    "user/workspaces.toml",
+    "session.toml",
+    "appearance.toml",
+    "effects.toml",
+    "animation.toml",
+    "input.toml",
+    "rules.toml",
+    "binds.toml",
 ]
 
-# Dynamic Material You colors (ThemeService) & user overrides
 [include.optional]
 files = [
     "colors.toml",
-    "user/__custom__.toml",
+    "eyecare.toml",
+    "monitor.toml",
     "__custom__.toml",
 ]

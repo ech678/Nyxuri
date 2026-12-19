@@ -1,0 +1,76 @@
+# Motion physics aligned with Nyxuri Niri spring feel
+
+[animation.beziers]
+niriEaseOutExpo = [0.16, 1.0, 0.3, 1.0]
+niriEaseOutQuad = [0.25, 0.46, 0.45, 0.94]
+
+[animation.springs]
+niriWorkspace = { damping = 0.8, stiffness = 523 }
+niriMove      = { damping = 0.75, stiffness = 323 }
+niriResize    = { damping = 0.85, stiffness = 423 }
+niriOverview  = { damping = 0.85, stiffness = 800 }
+niriOpacity   = { damping = 1.0, stiffness = 900 }
+
+[animation]
+enabled = true
+duration_ms = 200
+curve = "niriResize"
+
+[animation.windows_in]
+enabled = true
+duration_ms = 150
+curve = "niriEaseOutExpo"
+style = "popin"
+scale = 0.92
+
+[animation.windows_out]
+enabled = true
+duration_ms = 150
+curve = "niriEaseOutQuad"
+style = "popin"
+scale = 0.92
+
+[animation.windows_move]
+enabled = true
+curve = "niriMove"
+
+[animation.windows_resize]
+enabled = true
+curve = "niriResize"
+
+[animation.windows_opacity]
+enabled = true
+curve = "niriOpacity"
+
+[animation.workspaces]
+enabled = true
+curve = "niriWorkspace"
+style = "slide"
+
+[animation.overview]
+enabled = true
+curve = "niriOverview"
+workspace_curve = "niriWorkspace"
+
+[animation.scratchpad]
+enabled = true
+curve = "niriWorkspace"
+dim = 0.25
+blur = true
+
+[animation.dialogs]
+enabled = true
+dim = 0.3
+
+[animation.border]
+enabled = true
+curve = "niriOpacity"
+
+[animation.dim_unfocused]
+enabled = false
+dim = 0.0
+
+[animation.layers]
+enabled = true
+duration_ms = 150
+curve = "niriEaseOutQuad"

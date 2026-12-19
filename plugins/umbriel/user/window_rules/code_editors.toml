@@ -1,7 +1,0 @@
-[[window_rule]]
-match.app_id = "^(Emacs|code|neovide|dev\\.zed\\.Zed)$"
-opacity = 0.90
-blur = true
-blur_optimized = true
-blur_popups = true
-blur_ignore_alpha = 0.5

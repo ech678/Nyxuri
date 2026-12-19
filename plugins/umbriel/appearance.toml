@@ -1,0 +1,69 @@
+# Appearance, blur, layout, workspaces, and overview (Expressive geometry)
+
+[appearance]
+prefer_no_csd = true
+corner_radius = 16
+border_width = 1
+outer_border_width = 1
+drag_opacity = 0.9
+opaque_fullscreen = true
+
+[appearance.blur]
+enabled = true
+client_requests = false
+optimized = true
+passes = 3
+radius = 3
+noise = 0.001
+brightness = 1.0
+contrast = 0.95
+saturation = 1.6
+
+[appearance.shadow]
+enabled = true
+softness = 12
+offset_x = 0
+offset_y = 3
+
+[appearance.tab_bar]
+position = "top"
+height = 24
+title_format = "{title}"
+title_align = "center"
+visible = true
+
+[workspaces]
+back_and_forth = false
+
+[layout]
+mode = "scrolling"
+gap = 16
+extent_presets = [0.33333, 0.5, 0.66667]
+client_maximize = "column"
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_underfull_strip = true
+center_focused = "never"
+center_on_overview_select = false
+
+[layout.tabs]
+default_display = "normal"
+new_tab_position = "end"
+wrap_focus = true
+scroll_switches_tabs = true
+middle_click_closes = true
+
+[overview]
+zoom = 0.5
+background_blur = true
+workspace_wallpaper = true
+shortcuts = true
+titles = true
+close_buttons = true
+shortcut_keys = "1234567890"
+
+[overview.spread]
+all_workspaces = true
+all_outputs = true
+workspace_strip = true

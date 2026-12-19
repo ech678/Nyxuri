@@ -83,7 +83,7 @@ Scope {
     readonly property bool supportsEffectsConfig: false
     readonly property bool supportsLayerRulesConfig: false
     readonly property bool supportsShortcutMap: true
-    readonly property bool supportsEyecareEffects: false
+    readonly property bool supportsEyecareEffects: true
 
     // Config load status & compatibility flags
     property bool configLoadFailed: false
@@ -103,8 +103,8 @@ Scope {
     readonly property bool configBusy: false
     readonly property string activeConfigFeature: ""
     readonly property string configFeatureError: ""
-    readonly property bool eyecareActive: false
-    readonly property bool eyecareManagedByDriver: false
+    property bool eyecareActive: false
+    readonly property bool eyecareManagedByDriver: true
 
     // ShortcutMap projection from ~/.config/umbriel/config.toml + [include] files
     readonly property string umbrielConfigDir: Paths.xdgConfigHome + "/umbriel"
@@ -144,8 +144,36 @@ Scope {
     function setupConfig(feature) {}
     function updateConfig(feature) {}
     function syncCursorConfig() {}
-    function setEyecareEnabled(enabled) { return false; }
-    function setEyecareTemperature(temp) { return false; }
+    function setEyecareEnabled(enabled) {
+        eyecareToggleProc.command = [root.umbrielConfigDir + "/scripts/toggle-eyecare.sh", enabled ? "on" : "off"];
+        eyecareToggleProc.running = true;
+        return true;
+    }
+
+    function setEyecareTemperature(temp) {
+        eyecareTempProc.command = [root.umbrielConfigDir + "/scripts/toggle-eyecare.sh", "set-temp", String(temp)];
+        eyecareTempProc.running = true;
+        return true;
+    }
+
+    Process {
+        id: eyecareToggleProc
+        onExited: eyecareFile.reload()
+    }
+
+    Process {
+        id: eyecareTempProc
+    }
+
+    FileView {
+        id: eyecareFile
+        path: root.isUmbriel ? (root.umbrielConfigDir + "/eyecare.toml") : ""
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.eyecareActive = /(?:^|\n)\s*enabled\s*=\s*false\b/.test(eyecareFile.text() || "")
+        onLoadFailed: root.eyecareActive = false
+    }
 
     function _resolveConfigPath(raw, baseDir) {
         let p = String(raw || "").trim();
@@ -725,6 +753,10 @@ Scope {
             { "object": umbrielRequestTimeout },
             { "object": windowsUpdateTimer }
         ]);
+        if (eyecareToggleProc.running)
+            eyecareToggleProc.running = false;
+        if (eyecareTempProc.running)
+            eyecareTempProc.running = false;
         windowsUpdateTimer.stop();
         reconnectTimer.stop();
         umbrielRequestTimeout.stop();

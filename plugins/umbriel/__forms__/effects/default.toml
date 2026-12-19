@@ -1,0 +1,3 @@
+# Live backdrop blur (blurs overlapping windows behind translucent surfaces)
+[appearance.blur]
+optimized = false

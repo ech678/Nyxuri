@@ -10,6 +10,7 @@ warning = "#e5b6f5FF"
 error = "#ffb4abFF"
 insert_hint = "#e5b6f580"
 backdrop = "#40484eFF"
+shadow = "#00000070"
 
 [colors.border]
 focused = "#8dcef7FF"

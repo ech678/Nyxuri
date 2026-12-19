@@ -1,0 +1,304 @@
+# Named scratchpad, layer rules, and window rules
+
+# ==============================================================================
+# Scratchpad
+# ==============================================================================
+
+[[scratchpad]]
+name = "terminal"
+spawn_when_empty = "sh -c 'if command -v tmux >/dev/null 2>&1; then exec kitty --app-id scratchpad --title Scratchpad tmux new-session -A -D -s scratch \"fish -C \\\"function fish_greeting; end\\\" -C \\\"set -g fish_history scratchpad\\\"\" \\; set-option status off \\; set-option mouse on \\; set-option history-limit 50000; else exec kitty --app-id scratchpad --title Scratchpad; fi'"
+hide_when_empty = true
+proportional_size = true
+capture_launches = false
+
+# ==============================================================================
+# Layer rules
+# ==============================================================================
+
+# Nyxuri Shell bar sits on the wallpaper: keep cheap cached blur.
+[[layer_rule]]
+match.namespace = "^nyxuri-shell-bar$"
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+blur_optimized = true
+
+# Nyxuri Shell overlays open over windows: blur live content behind them.
+[[layer_rule]]
+match.namespace = [
+    "^nyxuri-shell-(sidebars|spotlight|notifications|session|clipboard|shortcut-map|bluetooth-pairing)$",
+    "^nyxuri:dock$",
+]
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+blur_optimized = false
+
+# Noctalia fallback shell layers
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd)$"
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$"
+blur_optimized = false
+
+[[layer_rule]]
+match.namespace = "^noctalia-bar-bar$"
+blur = false
+
+# ==============================================================================
+# Global window rules (placed first so app-specific rules override them)
+# ==============================================================================
+
+[[window_rule]]
+opacity = 0.90
+blur = true
+blur_ignore_alpha = 0.01
+
+[[window_rule]]
+match.is_focused = false
+opacity = 0.85
+
+# ==============================================================================
+# Application window rules
+# ==============================================================================
+
+# Scratchpad terminal
+[[window_rule]]
+match.app_id = "^scratchpad$"
+default_scratchpad = "terminal"
+default_floating = true
+default_floating_size = { width = 0.5, height = 0.45 }
+default_position = { x = 0, y = 40, anchor = "top" }
+
+# Quickshell, Nyxuri Settings, Noctalia, and Umbriel portals
+[[window_rule]]
+match.app_id = "^org\\.quickshell$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^org\\.quickshell$"
+match.title = "^nyxuri-settings"
+default_floating = true
+default_floating_size = { width = 0.65, height = 0.75 }
+
+[[window_rule]]
+match.app_id = ["^dev\\.noctalia\\.Noctalia$", "^org\\.nyxuri\\.Settings$"]
+default_floating = true
+default_floating_size = { width = 0.65, height = 0.75 }
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielShortcuts$"
+default_floating = true
+default_floating_size_px = { width = 940, height = 640 }
+
+# Nautilus file manager
+[[window_rule]]
+match.app_id = ["^org\\.gnome\\.Nautilus$", "^nautilus$"]
+default_floating = true
+default_floating_size = { width = 0.40, height = 0.44 }
+blur = true
+blur_client_requests = false
+
+# Tiled system settings
+[[window_rule]]
+match.app_id = [
+    "^gnome-control-center$",
+    "^pavucontrol$",
+    "^org\\.pulseaudio\\.pavucontrol$",
+    "^nm-connection-editor$",
+]
+default_floating = false
+default_scrolling_extent = 0.5
+
+# Floating utilities
+[[window_rule]]
+match.app_id = [
+    "^org\\.gnome\\.Calculator$",
+    "^gnome-calculator$",
+    "^galculator$",
+    "^blueman-manager$",
+    "^xdg-desktop-portal-(gnome|gtk)$",
+    "^zoom$",
+]
+default_floating = true
+
+# Per-app opacity and blur tuning
+[[window_rule]]
+match.app_id = ["^com\\.mitchellh\\.ghostty$", "^kitty$", "^foot$"]
+opacity = 0.85
+blur = true
+blur_ignore_alpha = 0.5
+
+[[window_rule]]
+match.app_id = ["^Emacs$", "^code$", "^codium$", "^neovide$", "^dev\\.zed\\.Zed$"]
+opacity = 0.90
+blur = true
+blur_popups = true
+blur_ignore_alpha = 0.5
+
+[[window_rule]]
+match.app_id = "^org\\.pwmt\\.zathura$"
+opacity = 0.80
+blur = true
+
+[[window_rule]]
+match.app_id = ["^steam$", "^obsidian$"]
+opacity = 0.90
+blur = true
+
+# Picture-in-Picture (pinned across workspaces without stealing focus)
+[[window_rule]]
+match.title = "(画中画|Picture-in-Picture|Picture in picture)"
+default_floating = true
+default_pinned = true
+default_focused = false
+focus_on_activate = false
+opacity = 1.0
+blur = false
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+# Video and media players
+[[window_rule]]
+match.content_type = "video"
+opacity = 1.0
+blur = false
+
+[[window_rule]]
+match.app_id = ["^org\\.kde\\.kdenlive$", "^mpv$", "^kazumi$", "^celluloid$"]
+opacity = 1.0
+blur = false
+
+# Virtual machines (keep compositor shortcuts working)
+[[window_rule]]
+match.app_id = "^virt-manager$"
+opacity = 1.0
+blur = false
+allow_shortcuts_inhibit = false
+
+# Image/video viewers and Mission Center
+[[window_rule]]
+match.app_id = [
+    "^org\\.gnome\\.Loupe$",
+    "^org\\.gnome\\.eog$",
+    "^org\\.gnome\\.Totem$",
+    "^org\\.gnome\\.Photos$",
+    "^imv$",
+    "^io\\.missioncenter\\.MissionCenter$",
+]
+default_floating = true
+opacity = 1.0
+blur = false
+default_floating_size = { width = 0.65, height = 0.70 }
+
+[[window_rule]]
+match.title = "(图像查看器|图片查看器|Image Viewer|图片和视频|Image and Video Viewer|视频播放器|Video Player|Videos)"
+default_floating = true
+opacity = 1.0
+blur = false
+default_floating_size = { width = 0.65, height = 0.70 }
+
+# Ente Auth
+[[window_rule]]
+match.app_id = "^io\\.ente\\.auth$"
+default_floating = true
+default_floating_size_px = { width = 532, height = 925 }
+
+# Steam notifications and friends list
+[[window_rule]]
+match.app_id = "^steam$"
+match.title = "^notificationtoasts_\\d+_desktop$"
+default_pinned = true
+default_focused = false
+focus_on_activate = false
+default_position = { x = 10, y = 10, anchor = "bottom_right" }
+
+[[window_rule]]
+match.app_id = "^steam$"
+match.title = ["^Friends List$", "^好友列表$"]
+default_scrolling_extent = 0.20
+
+# QQ
+[[window_rule]]
+match.app_id = "^QQ$"
+match.title = ["^资料卡$", "^天气$"]
+default_focused = false
+focus_on_activate = false
+
+[[window_rule]]
+match.app_id = "^QQ$"
+match.title = "^群聊的聊天记录$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^QQ$"
+match.title = "^图片查看器$"
+default_floating = true
+opacity = 1.0
+blur = false
+default_floating_size = { width = 0.65, height = 0.70 }
+
+# Wine and hidden system tray placeholders
+[[window_rule]]
+match.app_id = "^wine$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^[Ee]xplorer\\.exe$"
+match.title = ["^$", "^[Ww]ine [Ss]ystem [Tt]ray$", "^Wine$"]
+default_floating = true
+default_focused = false
+focus_on_activate = false
+opacity = 0.0
+blur = false
+shadow = false
+border_width = 0
+outer_border_width = 0
+
+[[window_rule]]
+match.app_id = "^([Ww]ineboot|[Ss]ervices)\\.exe$"
+default_floating = true
+default_focused = false
+focus_on_activate = false
+opacity = 0.0
+blur = false
+shadow = false
+border_width = 0
+outer_border_width = 0
+
+[[window_rule]]
+match.title = "^[Ww]ine [Ss]ystem [Tt]ray$"
+default_floating = true
+default_focused = false
+focus_on_activate = false
+opacity = 0.0
+blur = false
+shadow = false
+border_width = 0
+outer_border_width = 0
+
+# ==============================================================================
+# Native gaming rules (for borderless/windowed games & dual-monitor pointer lock)
+# ==============================================================================
+
+[[window_rule]]
+match.content_type = "game"
+opacity = 1.0
+blur = false
+vrr = "always"
+confine_pointer = true
+
+[[window_rule]]
+match.app_id = ["^steam_app_", "^gamescope$"]
+opacity = 1.0
+blur = false
+vrr = "always"
+confine_pointer = true
