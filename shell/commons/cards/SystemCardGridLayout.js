@@ -143,22 +143,3 @@ function serializeLayout(layout, activeIds) {
         return {id: id, x: tile.x, y: tile.y};
     })};
 }
-function moveLayout(layout, tileId, targetX, targetY, activeIds) {
-    var expected = idsFor(activeIds || (layout || []).map(function(tile) { return tile.id; }));
-    if (!validateLayout(layout, expected) || expected.indexOf(tileId) === -1)
-        return null;
-    var moving = tileAt(tileId, clampAnchor(tileDefinitionFor(tileId), targetX, targetY));
-    var occupied = [moving];
-    var remaining = layout.filter(function(tile) { return tile.id !== tileId; });
-    // Resolve collisions first, then compact all cards into the final preview.
-    var displaced = [];
-    remaining.forEach(function(tile) {
-        if (gridOverlaps(tile, moving, cellGap))
-            displaced.push(tile);
-        else
-            occupied.push(tileAt(tile.id, tile));
-    });
-    displaced.sort(function(a, b) { return b.width * b.height - a.width * a.height || expected.indexOf(a.id) - expected.indexOf(b.id); });
-    displaced.forEach(function(tile) { occupied.push(place(tile.id, tile, occupied)); });
-    return compactLayout(expected.map(function(id) { return placementFor(occupied, id); }), expected);
-}

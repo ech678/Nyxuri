@@ -32,10 +32,6 @@ function isAutomaticMode(mode) {
     return isScreenLayoutMode(mode) || isWallpaperLayoutMode(mode);
 }
 
-function placementSpaceForMode(mode) {
-    return isWallpaperLayoutMode(mode) ? wallpaper : screen;
-}
-
 function clamp(value, minimum, maximum) {
     return Math.max(minimum, Math.min(maximum, Number(value) || 0));
 }
@@ -67,23 +63,7 @@ function screenPoint(xNorm, yNorm, width, height, cardWidth,
 
 function wallpaperPoint(xNorm, yNorm, width, height, cardWidth,
                         cardHeight) {
-    var safeWidth = safeDimension(width);
-    var safeHeight = safeDimension(height);
-    var safeCardWidth = Math.max(0, Number(cardWidth) || 0);
-    var safeCardHeight = Math.max(0, Number(cardHeight) || 0);
-    return {
-        x: clamp(Number(xNorm) * safeWidth,
-            0, Math.max(0, safeWidth - safeCardWidth)),
-        y: clamp(Number(yNorm) * safeHeight,
-            0, Math.max(0, safeHeight - safeCardHeight))
-    };
-}
-
-function projectedWallpaperPoint(x, y, offsetX, offsetY) {
-    return {
-        x: Number(x) + Number(offsetX || 0),
-        y: Number(y) + Number(offsetY || 0)
-    };
+    return screenPoint(xNorm, yNorm, width, height, cardWidth, cardHeight);
 }
 
 function interpolate(start, target, progress) {

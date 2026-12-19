@@ -64,16 +64,6 @@ function panoramaGeometry(screenWidth, screenHeight,
     };
 }
 
-function tiledColumnProgress(columnCount, fullSpan) {
-    const columns = Math.max(0, Math.round(Number(columnCount) || 0));
-    const span = Math.max(2, Math.round(Number(fullSpan) || 6));
-    if (columns === 0)
-        return 0.5;
-    if (columns === 1)
-        return 0;
-    return clamp01((columns - 1) / (span - 1));
-}
-
 function isHorizontalTiledWindow(window) {
     return !!window
         && !window.isFloating

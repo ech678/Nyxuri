@@ -64,17 +64,6 @@ function rootDisk(disks) {
     return disks[0] || ({});
 }
 
-function rootDiskIndex(disks) {
-    if (!Array.isArray(disks) || disks.length === 0)
-        return 0;
-
-    for (let index = 0; index < disks.length; index += 1) {
-        if (String(disks[index].mountPoint || "") === "/")
-            return index;
-    }
-    return 0;
-}
-
 function frequencyMHz(value) {
     if (!isNumber(value) || value < 0)
         return unavailable();
@@ -99,27 +88,4 @@ function duration(seconds) {
     if (minutes > 0)
         return I18n.tr("%n minute(s)", minutes);
     return I18n.tr("%n second(s)", total);
-}
-
-function batteryStatus(value) {
-    switch (String(value || "").toLowerCase()) {
-    case "charging":
-        return I18n.tr("Charging");
-    case "discharging":
-        return I18n.tr("On battery");
-    case "full":
-        return I18n.tr("Fully charged");
-    case "not charging":
-        return I18n.tr("Not charging");
-    case "unknown":
-        return I18n.tr("Status unknown");
-    default:
-        return value ? String(value) : unavailable();
-    }
-}
-
-function yesNo(value) {
-    if (value === null || value === undefined)
-        return unavailable();
-    return value ? I18n.tr("Yes") : I18n.tr("No");
 }
