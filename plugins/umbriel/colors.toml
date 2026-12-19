@@ -32,6 +32,7 @@ active_unfocused = "#40484eFF"
 active_unfocused_text = "#e1e2e6FF"
 urgent = "#ffb4abFF"
 urgent_text = "#690005FF"
+tab_gap = "#111416FF"
 
 [colors.title_bar]
 background = "#1d2022FF"
