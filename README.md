@@ -29,7 +29,7 @@
 
 </div>
 
-Nyxuri manages the pile of configs that make up a desktop: WM, shell, input method skin, terminal… Each one is a plugin you turn on or off on its own, and turning it off takes its files with it. I want it to be transparent: it tells you what it'll change before it does, and `nyxuri doctor` shows you where things drifted.
+Nyxuri manages the pile of configs that make up a desktop: WM, shell, input method skin, terminal, editor… Each one is a plugin you turn on or off on its own, and turning it off takes its files with it. I want it to be transparent: it tells you what it'll change before it does, and `nyxuri doctor` shows you where things drifted.
 
 ## Features
 
@@ -51,7 +51,7 @@ Colors pulled from static or video wallpapers and applied to the shell, GTK, kit
 </td>
 <td width="50%" valign="top">
 <strong>Plugins all the way</strong><br />
-NyxMellow skin, Fastfetch, Kitty, Starship, Greeter, Zed, wallpapers… A plugin you haven't turned on doesn't run.
+NyxMellow skin, Fastfetch, Kitty, Starship, Greeter, Zed, Neovim (LazyVim + Chinese UI hints), wallpapers… A plugin you haven't turned on doesn't run.
 </td>
 </tr>
 <tr>

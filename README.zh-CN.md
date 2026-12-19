@@ -29,7 +29,7 @@
 
 </div>
 
-Nyxuri 管的是桌面上那一堆配置：WM、Shell、输入法皮肤、终端……每样是一个插件，单独开关，关掉时会把自己的文件带走。我希望它足够透明，改什么之前先告诉你；哪里和预期不一样，`nyxuri doctor` 能查出来。
+Nyxuri 管的是桌面上那一堆配置：WM、Shell、输入法皮肤、终端、编辑器……每样是一个插件，单独开关，关掉时会把自己的文件带走。我希望它足够透明，改什么之前先告诉你；哪里和预期不一样，`nyxuri doctor` 能查出来。
 
 ## 特点
 
@@ -51,7 +51,7 @@ Noctalia V5，以及我们自己的 Nyxuri Shell（基于 Quickshell，插件化
 </td>
 <td width="50%" valign="top">
 <strong>万物皆插件</strong><br />
-NyxMellow 输入法皮肤、Fastfetch、Kitty、Starship、Greeter、Zed、壁纸包……没开的插件不常驻，零开销。
+NyxMellow 输入法皮肤、Fastfetch、Kitty、Starship、Greeter、Zed、Neovim（LazyVim + 中文提示）、壁纸包……没开的插件不常驻，零开销。
 </td>
 </tr>
 <tr>
