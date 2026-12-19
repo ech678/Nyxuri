@@ -161,6 +161,12 @@ Singleton {
     readonly property string shortcutError: _driver ? (_driver.shortcutError || "") : ""
     readonly property bool eyecareActive: _driver ? !!_driver.eyecareActive : false
     readonly property bool eyecareManagedByDriver: _driver ? !!_driver.eyecareManagedByDriver : false
+    readonly property var globalShortcutApplications: _driver && _driver.globalShortcutApplications ? _driver.globalShortcutApplications : []
+    readonly property bool globalShortcutsLoading: _driver ? !!_driver.globalShortcutsLoading : false
+    readonly property string globalShortcutsError: _driver ? (_driver.globalShortcutsError || "") : ""
+    readonly property var inputCapturePermissions: _driver && _driver.inputCapturePermissions ? _driver.inputCapturePermissions : []
+    readonly property bool inputCaptureLoading: _driver ? !!_driver.inputCaptureLoading : false
+    readonly property string inputCaptureError: _driver ? (_driver.inputCaptureError || "") : ""
 
     function hasConfigFeature(feature) {
         if (!_driver)
@@ -318,5 +324,35 @@ Singleton {
 
     function outputSnapshot() {
         return _driver && typeof _driver.outputSnapshot === "function" ? _driver.outputSnapshot() : [];
+    }
+
+    function refreshPermissions() {
+        if (_driver && typeof _driver.refreshPermissions === "function")
+            _driver.refreshPermissions();
+    }
+
+    function refreshGlobalShortcuts() {
+        if (_driver && typeof _driver.refreshGlobalShortcuts === "function")
+            _driver.refreshGlobalShortcuts();
+    }
+
+    function refreshInputCapturePermissions() {
+        if (_driver && typeof _driver.refreshInputCapturePermissions === "function")
+            _driver.refreshInputCapturePermissions();
+    }
+
+    function revokeGlobalShortcut(application) {
+        if (_driver && typeof _driver.revokeGlobalShortcut === "function")
+            _driver.revokeGlobalShortcut(application);
+    }
+
+    function openGlobalShortcutEditor() {
+        if (_driver && typeof _driver.openGlobalShortcutEditor === "function")
+            _driver.openGlobalShortcutEditor();
+    }
+
+    function revokeInputCapturePermission(id) {
+        if (_driver && typeof _driver.revokeInputCapturePermission === "function")
+            _driver.revokeInputCapturePermission(id);
     }
 }

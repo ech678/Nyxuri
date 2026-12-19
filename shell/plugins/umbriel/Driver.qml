@@ -10,9 +10,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.commons
+import qs.commons.i18n
 import qs.services
 import "../../commons/CompositorModel.js" as CompositorModel
 import "./UmbrielModel.js" as UmbrielModel
+import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
 import "./UmbrielToml.js" as UmbrielToml
 
 Scope {
@@ -114,6 +116,12 @@ Scope {
     property string shortcutModKey: "Super"
     property var shortcutEntries: []
     property string shortcutError: ""
+    property var globalShortcutApplications: []
+    property bool globalShortcutsLoading: false
+    property string globalShortcutsError: ""
+    property var inputCapturePermissions: []
+    property bool inputCaptureLoading: false
+    property string inputCaptureError: ""
 
     // Internal IPC state
     property var _umbrielIds: UmbrielModel.newIds()
@@ -329,6 +337,7 @@ Scope {
         path: root.socketPath
         property var current: null
         property var callback: null
+        property var reply: null
 
         onConnectionStateChanged: {
             if (umbrielRequest.connected) {
@@ -346,13 +355,15 @@ Scope {
         parser: SplitParser {
             onRead: line => {
                 let exitCode = 0;
+                let reply = null;
                 try {
-                    const reply = JSON.parse(line);
+                    reply = JSON.parse(line);
                     if (reply && reply.err !== undefined) {
                         console.warn("UmbrielDriver: refused", umbrielRequest.current?.action ?? umbrielRequest.current?.cmd, "-", reply.err);
                         exitCode = 1;
                     }
                 } catch (e) {}
+                umbrielRequest.reply = reply;
                 root.finishUmbrielRequest(exitCode);
                 umbrielRequest.connected = false;
                 Qt.callLater(root._umbrielNext);
@@ -439,6 +450,7 @@ Scope {
         root._umbrielCurrentBatch = nextItem.batchId;
         root._umbrielCurrentLast = nextItem.last === true;
         root._umbrielAwaitingReply = true;
+        umbrielRequest.reply = null;
         umbrielRequest.connected = true;
     }
 
@@ -453,6 +465,8 @@ Scope {
         root._umbrielCurrentLast = false;
         umbrielRequest.current = null;
         umbrielRequest.callback = null;
+        const reply = umbrielRequest.reply;
+        umbrielRequest.reply = null;
         if (exitCode === 0 && !last)
             return;
         if (exitCode !== 0)
@@ -460,7 +474,79 @@ Scope {
         const cb = root._umbrielCallbacks[batchId];
         delete root._umbrielCallbacks[batchId];
         if (cb)
-            cb(exitCode);
+            cb(exitCode, reply);
+    }
+
+    function _umbrielQuery(cmd, args, callback) {
+        const request = { cmd: cmd };
+        if (Array.isArray(args) && args.length > 0)
+            request.args = args;
+        return root._umbrielSend([request], callback);
+    }
+
+    function _permissionsError(message, reply) {
+        return reply && reply.err ? message + ": " + String(reply.err) : message;
+    }
+
+    function refreshPermissions() {
+        root.refreshGlobalShortcuts();
+        root.refreshInputCapturePermissions();
+    }
+
+    function refreshGlobalShortcuts() {
+        root.globalShortcutsError = "";
+        root.globalShortcutsLoading = true;
+        root._umbrielQuery("global-shortcuts", [], function(code, reply) {
+            root.globalShortcutsLoading = false;
+            if (code !== 0 || !reply || !Array.isArray(reply.ok)) {
+                root.globalShortcutsError = root._permissionsError(I18n.tr("Unable to read global shortcuts"), reply);
+                return;
+            }
+            root.globalShortcutApplications = UmbrielPermissionsModel.parseGlobalShortcuts(reply.ok);
+        });
+    }
+
+    function refreshInputCapturePermissions() {
+        root.inputCaptureError = "";
+        root.inputCaptureLoading = true;
+        root._umbrielQuery("input-capture-permissions", [], function(code, reply) {
+            root.inputCaptureLoading = false;
+            if (code !== 0 || !reply || !Array.isArray(reply.ok)) {
+                root.inputCaptureError = root._permissionsError(I18n.tr("Unable to read input capture permissions"), reply);
+                return;
+            }
+            root.inputCapturePermissions = UmbrielPermissionsModel.parseInputCapturePermissions(reply.ok);
+        });
+    }
+
+    function revokeGlobalShortcut(application) {
+        root.globalShortcutsError = "";
+        root._umbrielSend([{ cmd: "global-shortcuts-revoke", args: [String(application)] }], function(code, reply) {
+            if (code !== 0) {
+                root.globalShortcutsError = root._permissionsError(I18n.tr("Unable to change permissions"), reply);
+                return;
+            }
+            root.refreshGlobalShortcuts();
+        });
+    }
+
+    function openGlobalShortcutEditor() {
+        root.globalShortcutsError = "";
+        root._umbrielSend([{ cmd: "global-shortcuts-configure" }], function(code, reply) {
+            if (code !== 0)
+                root.globalShortcutsError = root._permissionsError(I18n.tr("Unable to change permissions"), reply);
+        });
+    }
+
+    function revokeInputCapturePermission(id) {
+        root.inputCaptureError = "";
+        root._umbrielSend([{ cmd: "input-capture-revoke", args: [String(id)] }], function(code, reply) {
+            if (code !== 0) {
+                root.inputCaptureError = root._permissionsError(I18n.tr("Unable to change permissions"), reply);
+                return;
+            }
+            root.refreshInputCapturePermissions();
+        });
     }
 
     function _sendAction(niriStyleRequest, callback) {
