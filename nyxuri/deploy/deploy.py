@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from nyxuri.system.env import Colors, THEME_ENGINE, get_env, log_msg, timed_run
+from nyxuri.system.env import Colors, get_env, log_msg, timed_run
 from nyxuri.system.i18n import msg
 from nyxuri.system import ask
 from nyxuri.system.ask import banner as show_logo

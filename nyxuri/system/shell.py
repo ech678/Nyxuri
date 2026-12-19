@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Optional, Tuple
 
-from nyxuri.state.store import active_shell, custom_shell_bin, set_shell
+from nyxuri.state.store import custom_shell_bin, set_shell
 
 READY_TIMEOUT_COLD = 60.0
 READY_TIMEOUT_WARM = 20.0

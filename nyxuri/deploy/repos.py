@@ -27,7 +27,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from nyxuri.deploy import catalog
-from nyxuri.deploy.sources import is_valid_plugin_id
+from nyxuri.deploy.sources import _git, _git_env, _git_out, is_valid_plugin_id
 from nyxuri.state import store
 from nyxuri.system.env import assert_contained, get_env, is_safe_leaf_name, log_msg, timed_run
 
@@ -130,29 +130,6 @@ def _infer_kind(url: str, explicit: str = "") -> str:
     if local.is_dir():
         return "path"
     return "git"
-
-
-def _git_env() -> dict[str, str]:
-    env = dict(os.environ)
-    env["GIT_TERMINAL_PROMPT"] = "0"
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    return env
-
-
-def _git(dir_: Path, *args: str, timeout: float = 60):
-    return timed_run(
-        ["git", "-C", str(dir_), *args],
-        timeout,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=_git_env(),
-    )
-
-
-def _git_out(dir_: Path, *args: str, timeout: float = 60) -> str:
-    res = _git(dir_, *args, timeout=timeout)
-    return (res.stdout or "").strip() if res is not None and res.returncode == 0 else ""
 
 
 def _git_err(res) -> str:

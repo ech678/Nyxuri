@@ -29,8 +29,6 @@ from nyxuri.tui.widgets import FilterStrip, SpineList
 PLUGIN_TABS = ("all", "enabled", "attention", "browse", "repos")
 
 W_STATE = 2
-W_PLUGIN = 20
-W_FORM = 12
 
 
 @dataclass(frozen=True)
@@ -71,37 +69,6 @@ def _origin_label(origin: str) -> Tuple[str, str]:
     if origin == "official":
         return msg("tui_ws_origin_official"), "$nyx-dim"
     return "—", "$nyx-dim"
-
-
-def _audit_cell(audit: str) -> Content:
-    if not audit or audit == "Synced":
-        return Content("")
-    if audit == "Ghost":
-        return Content.styled(f"! {msg('tui_ws_audit_ghost')}", "$warning")
-    return Content.styled(f"! {msg('tui_ws_audit_drifted')}", "$warning")
-
-
-def _state_cell(on: bool, focused: bool = False) -> Content:
-    mark = ("◉", "$success") if on else ("◯", "$nyx-dim")
-    return Content.assemble(("│ ", "$accent" if focused else "$nyx-dim"), mark)
-
-
-def _plugin_cell(uid: str, focused: bool = False) -> Content:
-    text = truncate_display(uid, W_PLUGIN)
-    return Content.styled(text, "$foreground bold") if focused else Content(text)
-
-
-def row_cells(uid: str, rec: dict, audit: str, origin: str = "", focused: bool = False) -> tuple:
-    """Build compact styled cells for a plugin row (no repeated off/official noise)."""
-    on = rec.get("state") == "enabled"
-    state_cell = _state_cell(on, focused=focused)
-    plugin_cell = _plugin_cell(uid, focused=focused)
-    form_raw = truncate_display(rec.get("form") or "default", W_FORM) if on else ""
-    form_cell = Content.styled(form_raw, "$nyx-dim" if form_raw == "default" else "$accent") if form_raw else Content("")
-    audit_cell = _audit_cell(audit)
-    origin_text, origin_style = _origin_label(origin) if origin == "third-party" else ("", "$nyx-dim")
-    origin_cell = Content.styled(origin_text, origin_style) if origin_text else Content("")
-    return state_cell, plugin_cell, form_cell, audit_cell, origin_cell
 
 
 def row(uid: str, rec: dict, audit: str) -> Content:
@@ -188,13 +155,6 @@ def detail(uid: str, known_ids: Optional[set] = None) -> str:
     info = detail_info(uid, known_ids)
     bits = [info.uid, info.path, info.packages, info.depends]
     return "   ".join(b for b in bits if b)
-
-
-def build_detail_cache(ids: List[str]) -> Dict[str, DetailInfo]:
-    from nyxuri.deploy import catalog
-
-    known = set(catalog.plugin_ids())
-    return {uid: detail_info(uid, known) for uid in ids}
 
 
 class PluginsPane(Vertical):

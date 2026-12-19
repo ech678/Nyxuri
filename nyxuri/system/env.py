@@ -10,7 +10,7 @@ import subprocess
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Any, Dict, Optional, Set
+from typing import Dict, Optional, Set
 
 # --- Project Identity & Constants ---
 PROJECT_NAME = "Nyxuri"
@@ -63,7 +63,6 @@ CORE_DEPS = [
     "qt6-imageformats",
     "cliphist",
 ]
-from nyxuri.system.compositors import MAIN_WM
 AUR_DEPS = ["mpvpaper"]
 ANSI_ESCAPE_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 

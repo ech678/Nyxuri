@@ -27,7 +27,6 @@ from contextlib import ExitStack
 import secrets
 import stat
 import subprocess
-import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Tuple

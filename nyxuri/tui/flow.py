@@ -761,26 +761,6 @@ def update_plugin(s: Session, uid: Optional[str] = None) -> None:
         updates.pop(uid, None)
 
 
-def check_plugin_updates(s: Session, plugin_id: str = "") -> Dict[str, dict]:
-    """Run non-mutating update check and cache results in session.workshop_cache."""
-    from nyxuri.deploy import sources as lifecycle
-
-    if s.app is not None:
-        rows = s.loading(msg("tui_update_check_title"), lambda: lifecycle.check_updates(plugin_id))
-    else:
-        rows = lifecycle.check_updates(plugin_id)
-    mapped: Dict[str, dict] = {}
-    existing = s.workshop_cache.get("updates")
-    if plugin_id and isinstance(existing, dict):
-        mapped.update(existing)
-    for row in rows:
-        pid = row.get("id")
-        if pid:
-            mapped[pid] = row
-    s.workshop_cache["updates"] = mapped
-    return mapped
-
-
 def update_all_plugins(s: Session) -> None:
     """Confirm and batch-update all git-managed third-party plugins."""
     from nyxuri.deploy import sources as lifecycle
@@ -1482,11 +1462,6 @@ def welcome_probe_line() -> str:
         preview = ", ".join(existing[:3]) + ("…" if len(existing) > 3 else "")
         bits.append(msg("tui_env_existing", preview))
     return "   ".join(bits)
-
-
-def welcome_probe_lines() -> List[str]:
-    """Compat wrapper returning the concise welcome probe line."""
-    return [welcome_probe_line()]
 
 
 def probe_overview_state() -> dict:

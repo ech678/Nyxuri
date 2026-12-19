@@ -220,9 +220,8 @@ FilterStrip .filter-item.is-active {
     text-style: bold underline;
 }
 
-/* --- SpineList & PointerList (borderless OptionList with uniform │ left spine) --- */
+/* --- SpineList (borderless OptionList with uniform │ left spine) --- */
 
-PointerList,
 SpineList {
     height: auto;
     max-height: 1fr;
@@ -241,15 +240,11 @@ SpineList {
     scrollbar-size: 0 0;
 }
 
-PointerList:focus,
 SpineList:focus {
     border: none;
     background-tint: $foreground 0%;
 }
 
-PointerList > .option-list--option,
-PointerList > .option-list--option-highlighted,
-PointerList:focus > .option-list--option-highlighted,
 SpineList > .option-list--option,
 SpineList > .option-list--option-highlighted,
 SpineList:focus > .option-list--option-highlighted {
@@ -257,15 +252,12 @@ SpineList:focus > .option-list--option-highlighted {
     background: $background;
 }
 
-PointerList > .option-list--option-highlighted,
-PointerList:focus > .option-list--option-highlighted,
 SpineList > .option-list--option-highlighted,
 SpineList:focus > .option-list--option-highlighted {
     color: $foreground;
     text-style: bold;
 }
 
-PointerList > .option-list--option-hover,
 SpineList > .option-list--option-hover {
     background: $background;
     color: $foreground;

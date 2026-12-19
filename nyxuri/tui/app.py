@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import threading
 import time
-from typing import Any, Callable, Iterable, List, Optional, Sequence
+from typing import Any, Callable, List, Optional, Sequence
 
 from rich.text import Text
 from textual import events
@@ -55,21 +55,6 @@ CANCEL = "cancel"
 TAIL_LINES = 8
 
 _YES_NO = re.compile(r"\s*[\[(（][yY]/[nN][\])）]\s*[:：]?\s*$")
-_GIT_DESCRIBE_RE = re.compile(r"^v?(\d+\.\d+)(?:\.\d+)?(?:\.(alpha|beta|rc)\.?(\d+))?(?:\.r\d+\.g[0-9a-f]+)?")
-
-
-def short_version(raw: str) -> str:
-    """Turn raw git-describe version into a clean label (e.g. 4.0-alpha.2)."""
-    cleaned = raw.strip().lstrip("v")
-    m = _GIT_DESCRIBE_RE.match(cleaned)
-    if not m:
-        return cleaned.split(".r", 1)[0]
-    base, pre, pre_n = m.groups()
-    if pre:
-        return f"{base}-{pre}.{pre_n}" if pre_n else f"{base}-{pre}"
-    return base
-
-
 def plain(text: str) -> str:
     """Line-mode catalog text -> clean TUI text: no ANSI, no ── rules, no ▸ / :: / [y/N]."""
     text = ANSI_ESCAPE_RE.sub("", text).strip()
@@ -146,10 +131,6 @@ class Wordmark(Vertical):
     def compose(self) -> ComposeResult:
         yield Static(WORDMARK, id="wordmark-art", markup=False)
         yield Static("nyxuri", id="wordmark-line", markup=False)
-
-
-class PointerList(SpineList):
-    """Backwards-compatible alias for SpineList (vertical left-spine OptionList)."""
 
 
 class _ChecklistList(SpineList):
@@ -1086,15 +1067,6 @@ class TaskScreen(Screen):
         step.add_kv(k, v, kind=kind)
         self._scroll_if_following()
 
-    def step_summary(self, key: str, text: str, *, kind: Optional[str] = None) -> None:
-        step = self._steps.get(key)
-        if step is None:
-            self.append_result(kind, text)
-            return
-        self.has_output = True
-        step.set_summary(text, kind=kind)
-        self._scroll_if_following()
-
     def finish_step(
         self,
         key: str,
@@ -1168,12 +1140,6 @@ class TaskScreen(Screen):
     def post_phase(self, title: str, meta: str = "") -> None:
         try:
             self.app.call_from_thread(self.start_phase, title, meta)
-        except RuntimeError:
-            pass
-
-    def post_finish_phase(self, meta: Optional[str] = None) -> None:
-        try:
-            self.app.call_from_thread(self.finish_phase, meta)
         except RuntimeError:
             pass
 

@@ -1,7 +1,7 @@
 """Shared TUI widgets: vertical-spine lists, nav/filter strips, toast footer, and live step tree."""
 
 import time
-from typing import Callable, Iterable, List, Optional, Sequence, Tuple
+from typing import Iterable, List, Optional, Sequence, Tuple
 
 from rich.text import Text
 from textual.app import ComposeResult
@@ -67,12 +67,6 @@ def format_log_text(raw: str, *, dim: bool = False) -> Text:
         elif dim:
             rich_txt.stylize("bright_black")
     return rich_txt
-
-
-def _spine_prefix(focused: bool, active_list: bool = True) -> tuple:
-    if focused and active_list:
-        return ("│ ", "$accent")
-    return ("│ ", "$nyx-dim")
 
 
 class SpineList(OptionList):

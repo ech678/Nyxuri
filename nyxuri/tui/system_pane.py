@@ -2,7 +2,7 @@
 
 from pathlib import Path
 import re
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -186,9 +186,6 @@ class SystemPane(Vertical):
             self._render_clean()
         elif self._active_sub == "doctor" and self._doc_loaded:
             self._render_doctor()
-
-    def active_sub(self) -> str:
-        return self._active_sub
 
     def focus_primary(self, sub: Optional[str] = None) -> None:
         if sub and sub in self.SUBS:

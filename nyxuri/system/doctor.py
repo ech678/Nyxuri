@@ -1,20 +1,3 @@
-def classify_gpu_devices(lspci_text: str) -> str:
-    """Describe listed GPU vendors, without inferring the active renderer."""
-    vendors = set()
-    for raw in lspci_text.splitlines():
-        line = raw.lower()
-        if any(kind in line for kind in (
-            "vga compatible controller:", "display controller:", "3d controller:",
-        )):
-            vendors.add("nvidia" if "nvidia" in line else "other")
-    if vendors == {"nvidia", "other"}:
-        return "NVIDIA + other GPU devices"
-    if vendors == {"nvidia"}:
-        return "NVIDIA GPU devices only"
-    if vendors == {"other"}:
-        return "Other GPU devices only"
-    return "Unknown"
-
 """System health diagnostics (System Doctor) and diagnostic report exporter."""
 
 import concurrent.futures
@@ -35,6 +18,7 @@ from nyxuri.system.env import (
     get_env_var,
 )
 from nyxuri.system import ask
+from nyxuri.deploy.hardware import classify_gpu_devices
 from nyxuri.system.compositors import COMPOSITORS, MAIN_WM, get_compositor, portal_conf_name, session_wm
 from nyxuri.system.env import get_env, get_pics_dir, log_msg, timed_run
 from nyxuri.system.i18n import msg, text

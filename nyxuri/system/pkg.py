@@ -10,7 +10,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from nyxuri.system.env import AUR_DEPS, CORE_DEPS, log_msg, timed_run
+from nyxuri.system.env import AUR_DEPS, CORE_DEPS, timed_run
 from nyxuri.system.i18n import msg
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, prompt_confirm, run_command
 from nyxuri.system.width import pad_display

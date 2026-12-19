@@ -227,11 +227,6 @@ class CheckboxList:
         return get_backend().checklist(self, accept_defaults)
 
 
-def text_input(prompt_key: str) -> Optional[str]:
-    """One line of text; None on cancel or end of input."""
-    return get_backend().text(prompt_key)
-
-
 def pause(message: Optional[str] = None) -> None:
     """Hold the screen until the user is done reading (no-op where history stays)."""
     get_backend().pause(message)
