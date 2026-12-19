@@ -130,7 +130,7 @@ Scope {
             };
         if (feature === "cursor")
             return {
-                theme: ThemeService.effectiveCursorTheme(),
+                theme: IconThemeService.effectiveCursorTheme(),
                 size: PersonalizationConfig.cursorSize,
                 hideTyping: PersonalizationConfig.cursorHideWhenTyping,
                 hideAfter: PersonalizationConfig.cursorHideAfterInactiveMs

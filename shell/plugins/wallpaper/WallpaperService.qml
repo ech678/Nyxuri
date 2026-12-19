@@ -42,7 +42,7 @@ Singleton {
     readonly property bool niriTransparentBackgroundDetected: CompositorDriver.overviewTransparentDetected
     readonly property bool overviewBackdropRuleProbeComplete: CompositorDriver.overviewBackdropProbeComplete
 
-    readonly property bool busy: scanning || switching || ThemeService.generating
+    readonly property bool busy: scanning || switching || ColorExtractionService.generating
     readonly property var imageExtensions: ["jpg", "jpeg", "png", "webp", "bmp", "gif"]
     readonly property var connectedScreenNames: {
         const names = [];
@@ -202,7 +202,7 @@ Singleton {
         }
         root.currentWallpaper = root.wallpaperForScreen("");
         if (fallback !== "" && root.isImagePath(fallback)) {
-            ThemeService.generateFromWallpaper(fallback);
+            ColorExtractionService.generateFromWallpaper(fallback);
         } else {
             root.switching = false;
         }
@@ -382,10 +382,10 @@ Singleton {
         LogService.info("wallpaper", "set: " + path + (screenName ? " (screen " + screenName + ")" : "") + " perMonitor=" + PersonalizationConfig.perMonitorWallpaper + " perMode=" + PersonalizationConfig.perModeWallpaper);
 
         if (root.isImagePath(path)) {
-            ThemeService.generateFromWallpaper(path);
+            ColorExtractionService.generateFromWallpaper(path);
         } else if (WallpaperSource.primary(path)) {
             LogService.info("wallpaper", "non-image source, generating from primary color");
-            ThemeService.generateFromColor(WallpaperSource.primary(path));
+            ColorExtractionService.generateFromColor(WallpaperSource.primary(path));
         } else {
             LogService.warn("wallpaper", "no image path and no primary color — theme NOT regenerated");
             root.switching = false;
@@ -757,10 +757,10 @@ Singleton {
     }
 
     Connections {
-        target: ThemeService
+        target: ColorExtractionService
 
         function onGeneratingChanged() {
-            if (!ThemeService.generating)
+            if (!ColorExtractionService.generating)
                 root.switching = false;
         }
     }

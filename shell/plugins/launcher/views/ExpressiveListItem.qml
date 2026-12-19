@@ -116,7 +116,7 @@ Item {
             FileThemeIcon {
                 id: fileIcon
                 anchors.fill: parent
-                resolvedSources: ThemeService.resolveFileIcons(candidates)
+                resolvedSources: IconThemeService.resolveFileIcons(candidates)
                 active: root.fileMode && !!root.modelData?.file
                 visible: active
                 entryKey: root.fileMode ? String(root.modelData?.id || "") : ""

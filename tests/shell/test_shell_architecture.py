@@ -1984,15 +1984,19 @@ class TestShellManagement(unittest.TestCase):
         # 4. Theme truth closure: system scheme changes reach themeMode; the
         # generated palette lives in nyxuri/ with no legacy fallback.
         theme_svc = read("services/ThemeService.qml")
+        color_svc = read("services/ColorExtractionService.qml")
         self.assertIn("function toggleThemeMode", theme_svc)
         self.assertIn("onSystemThemeModeObserved", theme_svc)
-        self.assertIn('"/nyxuri/colors.json"', theme_svc)
         self.assertNotIn("clavis", theme_svc)
-        self.assertIn("--generated-home", theme_svc)
-        self.assertNotIn("--templates", theme_svc)
+        self.assertIn('"/nyxuri/colors.json"', color_svc)
+        self.assertIn('"/nyxuri/scheme-previews.json"', color_svc)
+        self.assertNotIn("clavis", color_svc)
+        self.assertIn("--generated-home", color_svc)
+        self.assertIn("--no-previews", color_svc)
+        self.assertNotIn("--templates", color_svc)
         self.assertIn("systemThemeModeObserved", read("services/UiPreferences.qml"))
         template_svc = read("services/TemplateService.qml")
-        self.assertIn('"/nyxuri/scheme-previews.json"', template_svc)
+        self.assertNotIn("scheme-previews.json", template_svc)
         self.assertNotIn("clavis", template_svc)
         self.assertIn('"/nyxuri/palette-modes.json"', template_svc)
 

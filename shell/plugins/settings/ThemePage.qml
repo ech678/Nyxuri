@@ -25,6 +25,15 @@ NexusPageBase {
     property var parentModal: null
     property bool presentationActive: false
     property var pendingDeleteTemplate: null
+    property string activeTab: "appearance"
+
+    function syncTabFromSearch() {
+        const id = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
+        if (id === "theme.section.matugen-template-generation")
+            root.activeTab = "templates";
+        else if (id.indexOf("theme.section.") === 0)
+            root.activeTab = "appearance";
+    }
 
     function requestTemplateDeletion(template) {
         root.pendingDeleteTemplate = template;
@@ -32,15 +41,16 @@ NexusPageBase {
     }
 
     function closeChildWindows() {
-        templateAddWindow.dismiss();
+        templateGridSection.closeChildWindows();
         templateDialog.close();
     }
 
     Component.onCompleted: {
+        root.syncTabFromSearch();
         CompositorDriver.refreshConfig();
         // Theme enumeration is only useful on this page. Defer past the entry
         // frame so filesystem scans never compete with page incubation/fade-in.
-        Qt.callLater(ThemeService.ensureAvailableThemes);
+        Qt.callLater(IconThemeService.ensureAvailableThemes);
     }
 
     component PreviewSegmentGroup: Item {
@@ -252,7 +262,60 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: NexusStyle.spacing.medium
+
+        // Non-visual children must live inside the content column (NexusPageBase
+        // default property `contentChild` accepts a single Item).
+        Connections {
+            target: SettingsSearch
+            function onSearchTargetChanged() {
+                root.syncTabFromSearch();
+            }
+        }
+
+        // Sub-tab switcher (M3 segmented pill): Appearance | Templates
+        Rectangle {
+            Layout.topMargin: NexusStyle.padding.small
+            implicitWidth: themeTabBar.implicitWidth + NexusStyle.padding.extraSmall * 2
+            implicitHeight: themeTabBar.implicitHeight + NexusStyle.padding.extraSmall * 2
+            radius: NexusStyle.rounding.full
+            color: Appearance.m3colors.m3surfaceContainer
+
+            StyledButtonGroup {
+                id: themeTabBar
+
+                anchors.centerIn: parent
+                buttonHeight: 36
+                horizontalPadding: 20
+                currentValue: root.activeTab
+                inactiveContainerColor: "transparent"
+                inactiveContentColor: Appearance.m3colors.m3onSurfaceVariant
+                model: [
+                    {
+                        "value": "appearance",
+                        "label": I18n.tr("Appearance"),
+                        "icon": "palette"
+                    },
+                    {
+                        "value": "templates",
+                        "label": I18n.tr("Templates"),
+                        "icon": "dashboard_customize"
+                    }
+                ]
+                onValueSelected: value => {
+                    if (value !== "templates")
+                        templateGridSection.dismissAddForm();
+                    root.activeTab = value;
+                }
+            }
+        }
+
+        ColumnLayout {
+            id: appearanceTab
+
+            visible: root.activeTab === "appearance"
+            Layout.fillWidth: true
+            spacing: NexusStyle.padding.extraSmall / 2
 
         // Cursor integration gate (compositors that support managed cursor config).
         CompositorSetupPrompt {
@@ -361,11 +424,11 @@ NexusPageBase {
                 ActionButton {
                     Layout.alignment: Qt.AlignVCenter
                     filled: true
-                    iconName: ThemeService.generating ? "sync" : "colorize"
-                    text: ThemeService.generating ? I18n.tr("Extracting...") : I18n.tr("Extract now")
-                    enabled: !ThemeService.generating
+                    iconName: ColorExtractionService.generating ? "sync" : "colorize"
+                    text: ColorExtractionService.generating ? I18n.tr("Extracting...") : I18n.tr("Extract now")
+                    enabled: !ColorExtractionService.generating
                     onClicked: {
-                        ThemeService.regenerateFromCurrentWallpaper();
+                        ColorExtractionService.regenerateFromCurrentWallpaper();
                     }
                 }
             }
@@ -410,6 +473,13 @@ NexusPageBase {
                     onValueSelected: value => ThemeService.setMatugenScheme(value)
                 }
             }
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: ColorExtractionService.generationError !== ""
+            tone: "error"
+            message: I18n.tr("Color extraction failed") + ": " + ColorExtractionService.generationError
         }
 
         // Transparency and blur
@@ -643,17 +713,17 @@ NexusPageBase {
                 anchors.leftMargin: NexusStyle.padding.largeIncreased
                 anchors.rightMargin: NexusStyle.padding.largeIncreased
                 height: 58
-                cursorThemes: ThemeService.availableCursorThemes
+                cursorThemes: IconThemeService.availableCursorThemes
                 currentCursorTheme: PersonalizationConfig.cursorTheme
-                onAccepted: value => ThemeService.setCursorTheme(value)
+                onAccepted: value => IconThemeService.setCursorTheme(value)
             }
         }
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            visible: ThemeService.cursorLastError !== ""
+            visible: IconThemeService.cursorLastError !== ""
             tone: "error"
-            message: ThemeService.cursorLastError
+            message: IconThemeService.cursorLastError
         }
 
         PreferenceSlider {
@@ -664,15 +734,15 @@ NexusPageBase {
             from: 12
             to: 128
             stepSize: 1
-            onMoved: value => ThemeService.setCursorSize(Math.round(value), false)
-            onCommitted: value => ThemeService.setCursorSize(Math.round(value), true)
+            onMoved: value => IconThemeService.setCursorSize(Math.round(value), false)
+            onCommitted: value => IconThemeService.setCursorSize(Math.round(value), true)
         }
 
         PreferenceToggle {
             enabled: !CompositorDriver.hasConfigFeature("cursor") || CompositorDriver.configReady("cursor")
             text: I18n.tr("Hide while typing")
             checked: PersonalizationConfig.cursorHideWhenTyping
-            onToggled: ThemeService.setCursorHideWhenTyping(checked)
+            onToggled: IconThemeService.setCursorHideWhenTyping(checked)
         }
 
         PreferenceSlider {
@@ -684,8 +754,8 @@ NexusPageBase {
             from: 0
             to: 5000
             stepSize: 100
-            onMoved: value => ThemeService.setCursorHideAfterInactiveMs(Math.round(value), false)
-            onCommitted: value => ThemeService.setCursorHideAfterInactiveMs(Math.round(value), true)
+            onMoved: value => IconThemeService.setCursorHideAfterInactiveMs(Math.round(value), false)
+            onCommitted: value => IconThemeService.setCursorHideAfterInactiveMs(Math.round(value), true)
         }
 
         // Icon theme
@@ -699,10 +769,10 @@ NexusPageBase {
             first: true
             last: true
             label: I18n.tr("Icon theme")
-            model: ThemeService.availableIconThemes
+            model: IconThemeService.availableIconThemes
             currentValue: PersonalizationConfig.iconTheme
             inputRegionService: PopupInputRegionService
-            onSelected: value => ThemeService.setIconTheme(value)
+            onSelected: value => IconThemeService.setIconTheme(value)
 
             SettingsSearchAnchor {
                 target: iconThemeSelect
@@ -829,247 +899,61 @@ NexusPageBase {
             onSelected: value => PersonalizationConfig.setFontUiWeight(value)
         }
 
-        // Matugen template generation
-        PreferenceHeader {
-            text: I18n.tr("Matugen template generation")
-        }
+        } // End appearanceTab
 
-        InlineStatusBanner {
+        // ── Templates sub-tab (Fork & Trim from Noctalia v4) ────────────────
+        ColumnLayout {
+            id: templatesTab
+
+            visible: root.activeTab === "templates"
             Layout.fillWidth: true
-            visible: TemplateService.error !== ""
-            tone: "error"
-            message: TemplateService.error
-        }
-
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: !templateAddWindow.windowVisible && TemplateService.operationError !== ""
-            tone: "error"
-            message: TemplateService.operationError
-        }
-
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: ThemeService.generationError !== "" || TemplateService.mirrorError !== ""
-            tone: "error"
-            message: ThemeService.generationError !== "" ? I18n.tr("Failed to generate Matugen colors") : I18n.tr("Failed to write the Noctalia palette mirror")
-            PopupToolTip {
-                extraVisibleCondition: errorHover.hovered
-                text: ThemeService.generationError || TemplateService.mirrorError
-            }
-            HoverHandler {
-                id: errorHover
-            }
-        }
-
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: TemplateService.paletteError !== ""
-            tone: "error"
-            message: I18n.tr("Unable to read the generated palette")
-            PopupToolTip {
-                extraVisibleCondition: paletteErrorHover.hovered
-                text: TemplateService.paletteError
-            }
-            HoverHandler {
-                id: paletteErrorHover
-            }
-        }
-
-        ConnectedRect {
-            id: templateCard
-
-            first: true
-            last: true
-            Layout.fillWidth: true
-            implicitHeight: templateColumn.implicitHeight + NexusStyle.padding.medium * 2
+            spacing: NexusStyle.spacing.medium
 
             SettingsSearchAnchor {
-                target: templateCard
+                target: templatesTab
                 anchorId: "theme.section.matugen-template-generation"
             }
 
-            ColumnLayout {
-                id: templateColumn
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.small
-
-                Item {
-                    Layout.fillWidth: true
-                    implicitHeight: templateActions.implicitHeight
-
-                    InlineBusyIndicator {
-                        anchors.right: templateActions.left
-                        anchors.rightMargin: NexusStyle.padding.extraSmall
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: implicitWidth
-                        height: implicitHeight
-                        busy: ThemeService.generating && ThemeService.generationTemplateId === ""
-                    }
-
-                    RowLayout {
-                        id: templateActions
-
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-
-                        IconButton {
-                            iconName: "refresh"
-                            tooltipText: I18n.tr("Refresh templates")
-                            onClicked: TemplateService.refresh()
-                        }
-
-                        ActionButton {
-                            text: I18n.tr("Add")
-                            iconName: "add"
-                            enabled: !TemplateService.busy && PersonalizationConfig.ready
-                            onClicked: templateAddWindow.showWindow()
-                        }
-                    }
-                }
-
-                Repeater {
-                    model: TemplateService.templates
-
-                    SettingsRow {
-                        id: templateRow
-
-                        required property var modelData
-
-                        readonly property string renderError: String(TemplateService.renderErrors[modelData.id] || "")
-
-                        Layout.fillWidth: true
-                        iconName: (modelData.valid && renderError === "") ? modelData.icon : "error"
-                        title: modelData.title
-                        supportingText: renderError !== "" ? renderError : !modelData.valid ? modelData.error : modelData.origin === "user" ? I18n.tr("User templates") : ""
-
-                        trailing: Item {
-                            implicitWidth: templateRowActions.implicitWidth
-                            implicitHeight: templateRowActions.implicitHeight
-
-                            InlineBusyIndicator {
-                                anchors.right: templateRowActions.left
-                                anchors.rightMargin: NexusStyle.padding.extraSmall
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: implicitWidth
-                                height: implicitHeight
-                                busy: templateRow.modelData.valid && ThemeService.generating && ThemeService.generationTemplateId === templateRow.modelData.id
-                            }
-
-                            RowLayout {
-                                id: templateRowActions
-
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-
-                                Loader {
-                                    visible: templateRow.modelData.hasPostHook
-                                    active: visible
-                                    Layout.preferredWidth: visible ? NexusStyle.icon.large : 0
-                                    Layout.preferredHeight: visible ? NexusStyle.icon.large : 0
-
-                                    sourceComponent: Item {
-                                        implicitWidth: NexusStyle.icon.large
-                                        implicitHeight: NexusStyle.icon.large
-                                        Accessible.role: Accessible.StaticText
-                                        Accessible.name: I18n.tr("Run after each generation: %1").arg(templateRow.modelData.postHook)
-
-                                        MaterialSymbol {
-                                            anchors.centerIn: parent
-                                            text: "terminal"
-                                            iconSize: NexusStyle.icon.medium
-                                            color: Appearance.m3colors.m3onSurfaceVariant
-                                        }
-                                        HoverHandler {
-                                            id: hookHover
-                                        }
-                                        PopupToolTip {
-                                            extraVisibleCondition: hookHover.hovered
-                                            text: I18n.tr("Run after each generation:\n%1").arg(templateRow.modelData.postHook)
-                                        }
-                                    }
-                                }
-
-                                Loader {
-                                    visible: templateRow.modelData.origin === "user"
-                                    active: visible
-
-                                    sourceComponent: IconButton {
-                                        iconName: "folder_open"
-                                        tooltipText: I18n.tr("Open template location") + "\n" + templateRow.modelData.inputPath + "\n" + I18n.tr("Output: %1").arg(templateRow.modelData.outputPath)
-                                        onClicked: TemplateService.openLocation(templateRow.modelData)
-                                    }
-                                }
-
-                                Loader {
-                                    visible: templateRow.modelData.origin === "user"
-                                    active: visible
-
-                                    sourceComponent: IconButton {
-                                        iconName: "delete"
-                                        tooltipText: I18n.tr("Delete template")
-                                        enabled: !TemplateService.busy && !ThemeService.generating && PersonalizationConfig.ready
-                                        onClicked: root.requestTemplateDeletion(templateRow.modelData)
-                                    }
-                                }
-
-                                StyledSwitch {
-                                    enabled: templateRow.modelData.valid && !ThemeService.generating && !TemplateService.busy && PersonalizationConfig.ready
-                                    checked: templateRow.modelData.valid && PersonalizationConfig.isMatugenTemplateEnabled(templateRow.modelData.id)
-                                    Accessible.name: I18n.tr("Enable the %1 Matugen template").arg(templateRow.modelData.title)
-                                    onToggled: ThemeService.setMatugenTemplateEnabled(templateRow.modelData.id, checked)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Non-visual children live inside the content column (NexusPageBase
-        // takes a single Item; children on the page root are a type error
-        // that kills the whole page — 2026-10-25 lesson).
-        Item {
-            id: templateAddWindow
-
-            property bool requested: false
-            readonly property bool windowVisible: templateAddLoader.item ? templateAddLoader.item.visible : false
-
-            function showWindow() {
-                requested = true;
-                if (templateAddLoader.item)
-                    templateAddLoader.item.showWindow();
+            InlineStatusBanner {
+                Layout.fillWidth: true
+                visible: TemplateService.error !== ""
+                tone: "error"
+                message: TemplateService.error
             }
 
-            function dismiss() {
-                if (templateAddLoader.item)
-                    templateAddLoader.item.dismiss();
-                requested = false;
+            InlineStatusBanner {
+                Layout.fillWidth: true
+                visible: TemplateService.paletteError !== ""
+                tone: "error"
+                message: I18n.tr("Unable to read the generated palette") + ": " + TemplateService.paletteError
             }
 
-            LazyLoader {
-                id: templateAddLoader
+            InlineStatusBanner {
+                Layout.fillWidth: true
+                visible: TemplateService.mirrorError !== ""
+                tone: "error"
+                message: I18n.tr("Failed to write the Noctalia palette mirror") + ": " + TemplateService.mirrorError
+            }
 
-                active: templateAddWindow.requested
-                onItemChanged: {
-                    if (item && templateAddWindow.requested)
-                        item.showWindow();
-                }
+            InlineStatusBanner {
+                Layout.fillWidth: true
+                visible: ColorExtractionService.generationError !== ""
+                tone: "error"
+                message: I18n.tr("Color extraction failed") + ": " + ColorExtractionService.generationError
+            }
 
-                MatugenTemplateAddWindow {
-                    parentModal: root.parentModal
-                    onVisibleChanged: {
-                        if (!visible)
-                            Qt.callLater(() => {
-                                templateAddWindow.requested = false;
-                            });
-                    }
-                }
+            InlineStatusBanner {
+                Layout.fillWidth: true
+                visible: !templateGridSection.addExpanded && TemplateService.operationError !== ""
+                tone: "error"
+                message: TemplateService.operationError
+            }
+
+            TemplateGridSection {
+                id: templateGridSection
+
+                parentModal: root.parentModal
+                onDeleteRequested: template => root.requestTemplateDeletion(template)
             }
         }
 
@@ -1094,7 +978,7 @@ NexusPageBase {
 
                     ActionButton {
                         text: I18n.tr("Delete")
-                        enabled: !TemplateService.busy && !ThemeService.generating && PersonalizationConfig.ready
+                        enabled: !TemplateService.busy && PersonalizationConfig.ready
                         onClicked: {
                             if (root.pendingDeleteTemplate)
                                 TemplateService.remove(root.pendingDeleteTemplate.id);

@@ -45,14 +45,15 @@ class ResidualConfigThemeContracts(unittest.TestCase):
         self.assertIn('label: "conf.d/" + fileName', source)
 
     def test_theme_generation_is_independent_of_template_listing(self):
-        source = read("services/ThemeService.qml")
-        start = source[source.index("function startGeneration"):source.index("function resumeGeneration")]
+        color_source = read("services/ColorExtractionService.qml")
+        start = color_source[color_source.index("function startGeneration"):color_source.index("function resumeGeneration")]
         self.assertIn("if (generateColorsProcess.running || !PersonalizationConfig.ready)", start)
         self.assertNotIn("!TemplateService.ready", start.split("{", 1)[1].split("}", 1)[0])
-        self.assertIn("root.themesDetected = false;", source)
-        self.assertIn("root.themeDetectionError = ", source)
-        self.assertIn('"Unable to detect icon themes"', source)
-        self.assertIn('"Unable to detect cursor themes"', source)
+        icon_source = read("services/IconThemeService.qml")
+        self.assertIn("root.themesDetected = false;", icon_source)
+        self.assertIn("root.themeDetectionError = ", icon_source)
+        self.assertIn('"Unable to detect icon themes"', icon_source)
+        self.assertIn('"Unable to detect cursor themes"', icon_source)
         catalog = (SHELL / "commons" / "i18n" / "zh_CN.toml").read_text(encoding="utf-8")
         self.assertIn('"Unable to detect icon themes"', catalog)
         self.assertIn('"Unable to detect cursor themes"', catalog)

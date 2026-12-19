@@ -7,8 +7,8 @@
 ## 未修复 BUG
 
 - [ ] **FloatingWindow `parentWindow` 在部分 Quickshell 构建上不可用**（2026-12-13，PR #190
-  外部报告，待确认；2026-12-15 复核）：贡献者环境对 6 处 `FloatingWindow` 的
-  `parentWindow: root.parentModal` 赋值失败（settings 模板窗 / network 窗 / banner 编辑器 /
+  外部报告，待确认；2026-12-15 复核；2026-12-19 模板弹窗已改为页内展开，剩余 5 处）：贡献者环境对 5 处 `FloatingWindow` 的
+  `parentWindow: root.parentModal` 赋值失败（network 窗 / banner 编辑器 /
   bezier 编辑器 / color picker / file picker），其本地以整行注释规避。钉版 Quickshell 0.3.2
   的 qmltypes 中该属性合法，本地未复现；`parentWindow` 也在 qs-rs 缺口清单中
   （见 [delayed-decisions.md](../delayed-decisions.md)）。主树维持赋值现状，不接受静默注释

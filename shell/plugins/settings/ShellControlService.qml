@@ -245,7 +245,7 @@ Singleton {
                 },
                 {
                     "source": "theme",
-                    "message": ThemeService.paletteError
+                    "message": ColorExtractionService.paletteError
                 },
                 {
                     "source": "startup",

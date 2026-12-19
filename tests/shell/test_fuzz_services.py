@@ -43,8 +43,8 @@ class RuntimeServicesRegressionTest(unittest.TestCase):
         self.assertIn("effectsCheckProc.linkTarget.indexOf(\"effects_eyecare.kdl\") >= 0", niri)
 
     def test_theme_and_ui_preferences_guards(self):
-        theme = self.read("services/ThemeService.qml")
-        self.assertIn("if (themeName === name)", theme)
+        icon_theme = self.read("services/IconThemeService.qml")
+        self.assertIn("if (themeName === name)", icon_theme)
         prefs = self.read("services/UiPreferences.qml")
         self.assertIn("root.systemThemeLastError = \"\"", prefs)
 

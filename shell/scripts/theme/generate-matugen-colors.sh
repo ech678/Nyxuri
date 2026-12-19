@@ -23,13 +23,14 @@ scheme="scheme-tonal-spot"
 image_path=""
 source_color=""
 dry_run=false
+no_previews=false
 # assets shipped with @NYXURI_SHELL_GENERATED_HOME@-style placeholders once; since the
 # Tera render path retired there is nothing to substitute — the shell always
 # passes the real directory and the fallback keeps manual CLI use working.
 generated_home="${NYXURI_SHELL_GENERATED_HOME:-}"
 
 usage() {
-    printf 'Usage: %s (--image PATH | --color HEX) [--mode dark|light] [--scheme SCHEME] [--generated-home DIR] [--dry-run]\n' "$0" >&2
+    printf 'Usage: %s (--image PATH | --color HEX) [--mode dark|light] [--scheme SCHEME] [--generated-home DIR] [--dry-run] [--no-previews]\n' "$0" >&2
 }
 
 while [[ $# -gt 0 ]]; do
@@ -61,6 +62,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --dry-run)
             dry_run=true
+            shift
+            ;;
+        --no-previews)
+            no_previews=true
             shift
             ;;
         -h|--help)
@@ -187,12 +192,15 @@ modes_tmp=""
 trap - EXIT
 event core-ready
 
-# Detached preview sweep: nine extra matugen runs must never sit on the
-# scheme-switch path the user is waiting on. Best effort; the picker falls
-# back to the live palette while the cache is missing or stale.
-NYXURI_SHELL_GENERATED_HOME="$generated_home" \
-    bash "$script_dir/generate-matugen-previews.sh" \
-    ${image_path:+--image "$image_path"} ${source_color:+--color "$source_color"} \
-    --mode "$mode" >/dev/null 2>&1 & disown
+if [[ "$no_previews" != true ]]; then
+    # Detached preview sweep for manual CLI use: nine extra matugen runs must
+    # never sit on the scheme-switch path the user is waiting on. When driven
+    # by ColorExtractionService, the shell passes --no-previews and owns the
+    # preview Process lifecycle directly.
+    NYXURI_SHELL_GENERATED_HOME="$generated_home" \
+        bash "$script_dir/generate-matugen-previews.sh" \
+        ${image_path:+--image "$image_path"} ${source_color:+--color "$source_color"} \
+        --mode "$mode" >/dev/null 2>&1 & disown
+fi
 
 event finished

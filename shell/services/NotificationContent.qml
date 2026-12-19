@@ -79,7 +79,7 @@ Item {
                 spacing: 12
 
                 NotificationVisual {
-                    resolvedAppIcon: ThemeService.resolveIcon(appIcon)
+                    resolvedAppIcon: IconThemeService.resolveIcon(appIcon)
                     Layout.preferredWidth: 44
                     Layout.preferredHeight: 44
                     Layout.alignment: Qt.AlignTop

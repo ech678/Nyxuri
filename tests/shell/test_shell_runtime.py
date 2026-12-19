@@ -337,13 +337,13 @@ import qs.plugins.wallpaper
 
 ShellRoot {
     Component.onCompleted: {
-        ThemeService.reloadColors();
+        ColorExtractionService.reloadColors();
         FontService.refresh();
     }
     IpcHandler {
         target: "presentation-test"
         function palette(): string { return Appearance.m3colors.m3primary.toString(); }
-        function error(): string { return ThemeService.paletteError; }
+        function error(): string { return ColorExtractionService.paletteError; }
         function opacity(): string { return String(Appearance.backgroundOpacity); }
         function anchors(): string {
             const anchor = anchorFactory.createObject(scroll.contentItem);
@@ -386,7 +386,7 @@ ShellRoot {
         function check(): string {
             const original = Appearance.m3colors.m3primary.toString();
             try {
-                ThemeService.applyGeneratedColors('{"primary":"#abcdef","secondary":"bad color"}');
+                ColorExtractionService.applyGeneratedColors('{"primary":"#abcdef","secondary":"bad color"}');
                 return "invalid palette accepted";
             } catch (error) {}
             if (Appearance.m3colors.m3primary.toString() !== original)

@@ -99,7 +99,7 @@ Singleton {
         root.capturedContext = root.context();
         if (desktop) {
             WallpaperService.currentWallpaper = source;
-            ThemeService.generateFromColor(Source.primary(source));
+            ColorExtractionService.generateFromColor(Source.primary(source));
         }
         // Let saved-source bindings adopt the already displayed palette first.
         Qt.callLater(() => root.cancel(sessionToken));

@@ -13,7 +13,7 @@ Singleton {
     property string _scopeSupport: "unknown"
     readonly property string settingsIconName: {
         // Re-evaluate availability after Qt has applied the selected theme.
-        const revision = ThemeService.iconThemeRevision;
+        const revision = IconThemeService.iconThemeRevision;
         for (const name of ["preferences-system", "preferences-desktop"]) {
             if (Quickshell.hasThemeIcon(name))
                 return name;
@@ -179,7 +179,7 @@ Singleton {
     }
 
     function iconSource(iconName) {
-        const revision = ThemeService.iconThemeRevision;
+        const revision = IconThemeService.iconThemeRevision;
         const value = String(iconName || "");
         if (value.startsWith("file://") || value.startsWith("image://"))
             return value;

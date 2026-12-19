@@ -45,7 +45,7 @@ Item {
             Image {
                 id: railNotifIcon
                 anchors.fill: parent
-                source: ThemeService.resolveIcon(diNotifsRoot.notif?.appIcon ?? "")
+                source: IconThemeService.resolveIcon(diNotifsRoot.notif?.appIcon ?? "")
                 visible: (diNotifsRoot.notif?.appIcon ?? "") !== "" && status !== Image.Error
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
@@ -92,7 +92,7 @@ Item {
         Image {
             id: notifIcon
             anchors.fill: parent
-            source: ThemeService.resolveIcon(diNotifsRoot.notif?.appIcon ?? "")
+            source: IconThemeService.resolveIcon(diNotifsRoot.notif?.appIcon ?? "")
             visible: (diNotifsRoot.notif?.appIcon ?? "") !== "" && status !== Image.Error
             fillMode: Image.PreserveAspectFit
             asynchronous: true

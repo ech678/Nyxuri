@@ -54,7 +54,7 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
 
     def test_di_notifs_contracts(self):
         content = read_end4("DiNotifs.qml")
-        self.assertIn("ThemeService.resolveIcon", content)
+        self.assertIn("IconThemeService.resolveIcon", content)
         self.assertIn("TimeService.hours", content)
         self.assertIn("NotificationService.dismissPopup", content)
         self.assertIn("NotificationService.invokeDefaultAction", content)

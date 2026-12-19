@@ -47,6 +47,8 @@ class TestCompositorPluginArchitecture(unittest.TestCase):
             SHELL_DIR / "services" / "BlurService.qml",
             SHELL_DIR / "services" / "DisplayColor.qml",
             SHELL_DIR / "services" / "ThemeService.qml",
+            SHELL_DIR / "services" / "ColorExtractionService.qml",
+            SHELL_DIR / "services" / "IconThemeService.qml",
             SHELL_DIR / "services" / "HotCorners.qml",
             SHELL_DIR / "plugins" / "sidebars" / "SidebarHostWindow.qml",
             SHELL_DIR / "plugins" / "wallpaper" / "WallpaperService.qml",

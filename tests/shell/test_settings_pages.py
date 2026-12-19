@@ -252,12 +252,12 @@ class TestThemePageRebuild(unittest.TestCase):
         for owner in (
             "ThemeService.setThemeMode",
             "ThemeService.setMatugenScheme",
-            "ThemeService.setCursorTheme",
-            "ThemeService.setCursorSize",
-            "ThemeService.setCursorHideWhenTyping",
-            "ThemeService.setCursorHideAfterInactiveMs",
-            "ThemeService.setIconTheme",
-            "ThemeService.setMatugenTemplateEnabled",
+            "ColorExtractionService.regenerateFromCurrentWallpaper",
+            "IconThemeService.setCursorTheme",
+            "IconThemeService.setCursorSize",
+            "IconThemeService.setCursorHideWhenTyping",
+            "IconThemeService.setCursorHideAfterInactiveMs",
+            "IconThemeService.setIconTheme",
             "PersonalizationConfig.setShellBackgroundOpacity",
             "PersonalizationConfig.setShellBlurEnabled",
             "PersonalizationConfig.setShellBlurXray",
@@ -269,6 +269,9 @@ class TestThemePageRebuild(unittest.TestCase):
             "TemplateService.remove",
         ):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
+        grid_source = _read("TemplateGridSection.qml")
+        self.assertIn("TemplateService.setTemplateEnabled", grid_source)
+        self.assertIn("TemplateService.displayEntries()", grid_source)
 
     def test_semantic_pickers_survive_as_custom_shapes(self):
         source = _read("ThemePage.qml")

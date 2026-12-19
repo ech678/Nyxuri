@@ -18,20 +18,36 @@ def path($base):
     else "" end;
 split("\n") as $lines |
 reduce range(0; $lines | length) as $i (
-    {sections: [], errors: [], current: -1, context: "", line: 0};
+    {sections: [], catalog: {}, errors: [], current: -1, catalogId: "", context: "", line: 0};
     .line = $i | ($lines[$i] | trim) as $s |
     if $s == "" or ($s | startswith("#")) then .
     elif ($s | test("^\\[templates\\.(?:[A-Za-z0-9_-]+|\"[A-Za-z0-9._-]+\")\\]\\s*(?:#.*)?$")) then
-        finish |
+        finish | .catalogId = "" |
         ($s | capture("^\\[templates\\.(?<id>[A-Za-z0-9_-]+|\"[A-Za-z0-9._-]+\")\\]").id | gsub("\""; "")) as $id |
         .sections += [{id: $id, start: $i, end: ($lines | length), fields: {}, errors: []}] |
         .current = (.sections | length) - 1 | .context = "template" |
         if ($id | safe_id) then . else issue("Invalid template ID") end
-    elif ($s | startswith("[")) then
+    elif ($s | test("^\\[catalog\\.(?:[A-Za-z0-9_-]+|\"[A-Za-z0-9._-]+\")\\]\\s*(?:#.*)?$")) then
         finish | .current = -1 |
+        ($s | capture("^\\[catalog\\.(?<id>[A-Za-z0-9_-]+|\"[A-Za-z0-9._-]+\")\\]").id | gsub("\""; "")) as $id |
+        if ($id | safe_id) then
+            .catalogId = $id | .context = "catalog" |
+            .catalog[$id] = (.catalog[$id] // {})
+        else
+            .catalogId = "" | .context = "unsupported" | issue("Invalid catalog ID")
+        end
+    elif ($s | startswith("[")) then
+        finish | .current = -1 | .catalogId = "" |
         if $s == "[config]" and $origin == "builtin" then .context = "config"
         else .context = "unsupported" | issue("Unsupported section syntax: " + $s) end
     elif .context == "config" and $s == "version_check = false" then .
+    elif .context == "catalog" then
+        (try ($s | [capture("^(?<key>name|category|icon|description|group|compositor)\\s*=\\s*(?<value>\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\bfnrt]|\\\\u[0-9A-Fa-f]{4})*\")\\s*(?:#.*)?$")] | .[0]) catch null) as $field |
+        if $field == null then issue("Unsupported catalog field or string syntax")
+        else (try ($field.value | fromjson) catch null) as $value |
+            if $value == null then issue("Invalid string")
+            else .catalog[.catalogId][$field.key] = $value end
+        end
     elif .context == "template" then
         (try ($s | [capture("^(?<key>input_path|output_path|post_hook)\\s*=\\s*(?<value>\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\bfnrt]|\\\\u[0-9A-Fa-f]{4})*\")\\s*(?:#.*)?$")] | .[0]) catch null) as $field |
         if $field == null then issue("Unsupported template field or string syntax")
@@ -43,9 +59,17 @@ reduce range(0; $lines | length) as $i (
     else issue("Unsupported registry syntax") end
 ) |
 .sections as $all |
+.catalog as $catalog |
 .sections |= map(
     . as $entry |
-    .origin = $origin | .title = .id | .icon = "palette" |
+    ($catalog[$entry.id] // {}) as $meta |
+    .origin = $origin |
+    .title = (($meta.name // "") | if . == "" then $entry.id else . end) |
+    .category = (($meta.category // "") | if . == "" then (if $origin == "user" then "user" else "misc" end) else . end) |
+    .icon = (($meta.icon // "") | if . == "" then "palette" else . end) |
+    .description = ($meta.description // "") |
+    .group = ($meta.group // "") |
+    .compositor = ($meta.compositor // "") |
     .inputPath = ((.fields.input_path // "") | path($base)) |
     .outputPath = ((.fields.output_path // "") | path("")) |
     .postHook = (.fields.post_hook // "") |

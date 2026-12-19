@@ -16,6 +16,79 @@
 [config]
 version_check = false
 
+# Display catalog metadata (Noctalia v5 style): separates UI labels, categories,
+# grouping and compositor applicability from the [templates.*] render entries.
+[catalog.kitty]
+name = "Kitty"
+category = "terminal"
+icon = "terminal"
+description = "Terminal color scheme"
+
+[catalog.btop]
+name = "btop"
+category = "terminal"
+icon = "monitoring"
+description = "System monitor theme"
+
+[catalog.starship]
+name = "Starship"
+category = "terminal"
+icon = "code"
+description = "Shell prompt palette"
+
+[catalog.gtk3]
+name = "GTK 3"
+category = "system"
+icon = "layers"
+description = "GTK 3 stylesheet"
+
+[catalog.gtk4]
+name = "GTK 4"
+category = "system"
+icon = "layers"
+description = "GTK 4 stylesheet"
+
+[catalog.palette_toml]
+name = "Shared palette"
+category = "system"
+icon = "palette"
+description = "Neutral palette export"
+
+[catalog.niri_glow]
+name = "Niri glow"
+category = "compositor"
+icon = "window"
+description = "Border and ring colors"
+compositor = "niri"
+
+[catalog.umbriel_colors]
+name = "Umbriel"
+category = "compositor"
+icon = "window"
+description = "Compositor color tokens"
+compositor = "umbriel"
+
+[catalog.fcitx5_theme]
+name = "Fcitx5"
+category = "input"
+icon = "keyboard"
+description = "NyxMellow dynamic skin"
+group = "fcitx5"
+
+[catalog.fcitx5_panel]
+name = "Fcitx5"
+category = "input"
+icon = "keyboard"
+description = "NyxMellow dynamic skin"
+group = "fcitx5"
+
+[catalog.fcitx5_highlight]
+name = "Fcitx5"
+category = "input"
+icon = "keyboard"
+description = "NyxMellow dynamic skin"
+group = "fcitx5"
+
 [templates.kitty]
 input_path = "kitty/kitty.conf"
 output_path = "~/.config/kitty/themes/nyxuri.conf"
