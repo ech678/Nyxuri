@@ -194,6 +194,11 @@ And everyone who has contributed:
 - [sanweiya/fcitx5-mellow-themes](https://github.com/sanweiya/fcitx5-mellow-themes): NyxMellow's rounded corners
 - [StarWhiteIsBusy/Round-Simple-Fcitx5-Skin](https://github.com/StarWhiteIsBusy/Round-Simple-Fcitx5-Skin): NyxMellow reference
 - [doctorlogix](https://github.com/doctorlogix): website design inspiration
+- Nyxuri Shell upstreams: [Clavis](https://github.com/StatIndet/quickshell), [end4-pC](https://github.com/pctrade/end4-pC), [Caelestia](https://github.com/caelestia-dots/shell), [iNiR](https://github.com/snowarch/inir), [Omarchy](https://github.com/basecamp/omarchy), [Noctalia](https://github.com/noctalia-dev/noctalia), [dux-shell](https://github.com/duxlabs-dev/dux-shell), [QmlMaterial](https://github.com/hypengw/QmlMaterial), and [Zen Browser](https://github.com/zen-browser/desktop) (see [shell/LICENSE](shell/LICENSE))
+
+## License
+
+Nyxuri is licensed under [GPL-3.0-only](LICENSE). Third-party attributions and license texts for Nyxuri Shell live in [shell/LICENSE](shell/LICENSE). The bundled wallpaper `plugins/wallpapers/lawson_fuji.webp` is sourced from Wallhaven and is outside the code license.
 
 <details>
 <summary>The little secret behind the name</summary>

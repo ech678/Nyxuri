@@ -194,6 +194,11 @@ nyxhelp                        # 速查菜单（nyxhelp keys 看快捷键）
 - [sanweiya/fcitx5-mellow-themes](https://github.com/sanweiya/fcitx5-mellow-themes)：NyxMellow 的圆角形状
 - [StarWhiteIsBusy/Round-Simple-Fcitx5-Skin](https://github.com/StarWhiteIsBusy/Round-Simple-Fcitx5-Skin)：NyxMellow 参考
 - [doctorlogix](https://github.com/doctorlogix)：官网设计借鉴
+- Nyxuri Shell 上游参考与复用：[Clavis](https://github.com/StatIndet/quickshell)、[end4-pC](https://github.com/pctrade/end4-pC)、[Caelestia](https://github.com/caelestia-dots/shell)、[iNiR](https://github.com/snowarch/inir)、[Omarchy](https://github.com/basecamp/omarchy)、[Noctalia](https://github.com/noctalia-dev/noctalia)、[dux-shell](https://github.com/duxlabs-dev/dux-shell)、[QmlMaterial](https://github.com/hypengw/QmlMaterial)、[Zen Browser](https://github.com/zen-browser/desktop)（详见 [shell/LICENSE](shell/LICENSE)）
+
+## 许可证
+
+本项目使用 [GPL-3.0-only](LICENSE)。Nyxuri Shell 的第三方归属与协议原文统一放在 [shell/LICENSE](shell/LICENSE)。随仓壁纸 `plugins/wallpapers/lawson_fuji.webp` 来自 Wallhaven，不包含在代码许可证范围内。
 
 <details>
 <summary>名字的小秘密</summary>

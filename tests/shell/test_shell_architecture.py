@@ -163,10 +163,17 @@ class TestShellManagement(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "assets")),
                          "shell/assets/ must stay dissolved (KM4.6)")
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "licenses")))
-        license_text = open(os.path.join(shell_dir, "LICENSE"), encoding="utf-8").read()
+        with open(os.path.join(shell_dir, "LICENSE"), encoding="utf-8") as _lf:
+            license_text = _lf.read()
         self.assertIn("APPENDIX: THIRD-PARTY LICENSES AND PROVENANCE", license_text)
         self.assertIn("VERBATIM LICENSE TEXT: M3Shapes-Apache-2.0.txt", license_text)
         self.assertIn("VERBATIM LICENSE TEXT: ZenBrowser-MPL-2.0.txt", license_text)
+        self.assertNotIn("VERBATIM LICENSE TEXT: caelestia-shell-GPL-3.0.txt", license_text)
+        self.assertNotIn("VERBATIM LICENSE TEXT: end-4-dots-hyprland-GPL-3.0.txt", license_text)
+        table_section = license_text.split("-" * 78)[0]
+        for ref_path in set(re.findall(r"`((?:shell|tests)/[^`\s]+)`", table_section)):
+            self.assertTrue(os.path.exists(os.path.join(repo_root, ref_path)),
+                            f"shell/LICENSE cites missing path: {ref_path}")
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "Components")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "ui", "ThemeIcon.qml")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "ui", "FileThemeIcon.qml")))
@@ -247,7 +254,6 @@ class TestShellManagement(unittest.TestCase):
                 )
 
         # 5. Zero occurrences of obsolete imports across all QML/JS files
-        import re
         qs_mod_re = re.compile(r"import\s+qs\.([A-Za-z0-9_.]+)")
         for root_path, dirs, files in os.walk(shell_dir):
             if root_path == shell_dir:
@@ -1328,7 +1334,6 @@ class TestShellManagement(unittest.TestCase):
         self.assertTrue(os.path.isfile(calendar_layout))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "sidebars", "dashboard", "infotools", "calendar_layout.js")))
 
-        import re
         pascal_case_re = re.compile(r"^[A-Z][a-zA-Z0-9]*\.js$")
         for root_dir, dirs, files in os.walk(shell_dir):
             if any(part in root_dir for part in ["native", "references", "build"]):

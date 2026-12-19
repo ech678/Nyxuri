@@ -1,3 +1,5 @@
+// Fork & Trim: noctalia-legacy-v4 Widgets/NSectionEditor.qml
+// SPDX-License-Identifier: MIT
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls

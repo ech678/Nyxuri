@@ -1,3 +1,5 @@
+// Fork & Trim: noctalia-legacy-v4 Modules/Bar/Extras/BarPill*.qml
+// SPDX-License-Identifier: MIT
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
