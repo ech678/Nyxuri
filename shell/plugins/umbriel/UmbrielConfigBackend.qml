@@ -15,6 +15,8 @@ Scope {
     property var runtimeOutputs: []
     property var displays: []
     property var overview: ConfigModel.overviewSettings({})
+    property bool previewActive: false
+    property var _previewSnapshot: null
     property var integration: ({})
     property bool integrationLoaded: false
     property string error: ""
@@ -105,6 +107,8 @@ Scope {
     function setDisplay(outputKey, key, value) {
         if (!root.supported)
             return;
+        if (root.previewActive)
+            root.confirmDisplayPreview();
         root.error = "";
         root.errorFeature = "";
         root.activeFeature = "display";
@@ -127,6 +131,8 @@ Scope {
     function setOverview(path, value) {
         if (!root.supported)
             return;
+        if (root.previewActive)
+            root.confirmDisplayPreview();
         root.error = "";
         root.errorFeature = "";
         root.activeFeature = "overview";
@@ -146,9 +152,74 @@ Scope {
         root.activeFeature = "";
     }
 
+    function previewDisplay(outputKey, key, value) {
+        if (!root.supported)
+            return;
+        root.error = "";
+        root.errorFeature = "";
+        root.activeFeature = "display";
+        try {
+            if (!root.previewActive) {
+                root._previewSnapshot = {
+                    text: integrationFile.text() || "",
+                    integration: JSON.parse(JSON.stringify(root.integration || ({}))),
+                    effective: JSON.parse(JSON.stringify(root.effectiveConfig || ({})))
+                };
+                root.previewActive = true;
+            }
+            const next = ConfigModel.setOutputOption(root._previewSnapshot.integration, outputKey, key, value);
+            root.integration = next;
+            root.integrationLoaded = true;
+            integrationFile.setText(UmbrielToml.stringify(next));
+            root.effectiveConfig = UmbrielToml.merge(root._previewSnapshot.effective, next);
+            root.effectiveReady = true;
+            root._syncDisplay();
+            root._syncOverview();
+            root.refresh();
+            previewTimer.restart();
+        } catch (e) {
+            root.error = String(e);
+            root.errorFeature = "display";
+        }
+        root.activeFeature = "";
+    }
+
+    function confirmDisplayPreview() {
+        if (!root.previewActive)
+            return;
+        previewTimer.stop();
+        root.previewActive = false;
+        root._previewSnapshot = null;
+        root.refresh();
+    }
+
+    function revertDisplayPreview() {
+        if (!root.previewActive)
+            return;
+        previewTimer.stop();
+        root.previewActive = false;
+        const snapshot = root._previewSnapshot;
+        root._previewSnapshot = null;
+        try {
+            root.integration = snapshot && snapshot.integration ? snapshot.integration : ({});
+            integrationFile.setText(snapshot && typeof snapshot.text === "string" ? snapshot.text : "");
+            root.integrationLoaded = true;
+            root.effectiveConfig = snapshot && snapshot.effective ? snapshot.effective : ({});
+            root.effectiveReady = true;
+            root._syncDisplay();
+            root._syncOverview();
+            root.refresh();
+        } catch (e) {
+            root.error = String(e);
+            root.errorFeature = "display";
+        }
+    }
+
     function _writeIntegration(feature) {
         if (!root.supported || ["hot-corners", "overview", "cursor"].indexOf(feature) < 0)
             return;
+        if (root.previewActive)
+            root.confirmDisplayPreview();
         root.error = "";
         root.errorFeature = "";
         root.activeFeature = feature;
@@ -194,5 +265,13 @@ Scope {
                 root.integrationLoaded = true;
             }
         }
+    }
+
+    Timer {
+        id: previewTimer
+
+        interval: 15000
+        repeat: false
+        onTriggered: root.revertDisplayPreview()
     }
 }

@@ -215,6 +215,31 @@ NexusPageBase {
             text: I18n.tr("Displays")
         }
 
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: CompositorDriver.umbrielPreviewActive
+            tone: "warning"
+            message: I18n.tr("Display changes will revert in 15 seconds unless confirmed.")
+        }
+
+        PreferenceAction {
+            first: true
+            visible: CompositorDriver.umbrielPreviewActive
+            icon: "check"
+            text: I18n.tr("Keep display changes")
+            trailingIcon: "check"
+            onClicked: CompositorDriver.confirmUmbrielDisplayPreview()
+        }
+
+        PreferenceAction {
+            last: true
+            visible: CompositorDriver.umbrielPreviewActive
+            icon: "undo"
+            text: I18n.tr("Revert display changes")
+            trailingIcon: "undo"
+            onClicked: CompositorDriver.revertUmbrielDisplayPreview()
+        }
+
         PreferenceInfo {
             first: true
             last: true
@@ -241,10 +266,20 @@ NexusPageBase {
                     subtext: [Math.round(modelData.scale * 100) + "%", modelData.transform, modelData.hdr_active ? "HDR" : ""].filter(part => part.length > 0).join(" · ")
                 }
 
+                PreferenceSelect {
+                    label: I18n.tr("Display mode")
+                    icon: "aspect_ratio"
+                    model: modelData.modes
+                    currentValue: modelData.mode
+                    enabled: !CompositorDriver.umbrielPreviewActive
+                    onSelected: value => CompositorDriver.previewUmbrielDisplay(modelData.configKey, "mode", String(value))
+                }
+
                 PreferenceToggle {
                     icon: "sync"
                     text: I18n.tr("Variable refresh rate")
                     checked: modelData.vrr !== "disabled"
+                    enabled: !CompositorDriver.umbrielPreviewActive
                     onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "vrr", checked ? "always" : "disabled")
                 }
 
@@ -252,6 +287,7 @@ NexusPageBase {
                     icon: "bolt"
                     text: I18n.tr("Tearing")
                     checked: modelData.tearing
+                    enabled: !CompositorDriver.umbrielPreviewActive
                     onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "tearing", checked)
                 }
 
@@ -259,6 +295,7 @@ NexusPageBase {
                     icon: "brightness_high"
                     text: I18n.tr("HDR")
                     checked: modelData.hdr !== "off"
+                    enabled: !CompositorDriver.umbrielPreviewActive
                     onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "hdr", checked ? "auto" : "off")
                 }
 
@@ -267,6 +304,7 @@ NexusPageBase {
                     icon: "memory"
                     text: I18n.tr("Direct scanout")
                     checked: modelData.direct_scanout
+                    enabled: !CompositorDriver.umbrielPreviewActive
                     onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "direct_scanout", checked)
                 }
             }

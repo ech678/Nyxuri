@@ -124,6 +124,7 @@ Singleton {
     readonly property var minimizeEffects: _driver && _driver.minimizeEffects ? _driver.minimizeEffects : []
     readonly property bool supportsBlurRegions: _driver ? !!_driver.supportsBlurRegions : false
     readonly property var umbrielDisplays: _driver && _driver.umbrielDisplays ? _driver.umbrielDisplays : []
+    readonly property bool umbrielPreviewActive: _driver ? !!_driver.umbrielPreviewActive : false
     readonly property bool supportsHotCornersConfig: _driver ? !!_driver.supportsHotCornersConfig : false
     readonly property bool supportsCursorConfig: _driver ? !!_driver.supportsCursorConfig : false
     readonly property bool supportsEffectsConfig: _driver ? !!_driver.supportsEffectsConfig : false
@@ -258,6 +259,21 @@ Singleton {
     function setUmbrielDisplay(outputKey, key, value) {
         if (_driver && typeof _driver.setUmbrielDisplay === "function")
             _driver.setUmbrielDisplay(outputKey, key, value);
+    }
+
+    function previewUmbrielDisplay(outputKey, key, value) {
+        if (_driver && typeof _driver.previewUmbrielDisplay === "function")
+            _driver.previewUmbrielDisplay(outputKey, key, value);
+    }
+
+    function confirmUmbrielDisplayPreview() {
+        if (_driver && typeof _driver.confirmUmbrielDisplayPreview === "function")
+            _driver.confirmUmbrielDisplayPreview();
+    }
+
+    function revertUmbrielDisplayPreview() {
+        if (_driver && typeof _driver.revertUmbrielDisplayPreview === "function")
+            _driver.revertUmbrielDisplayPreview();
     }
 
     // --- Window & workspace verbs ---

@@ -46,6 +46,7 @@ console.log(JSON.stringify(outputSettings(config, outputs)));
         dp1, hdmi, edp = result
         self.assertEqual(dp1["configKey"], "DP-1")
         self.assertEqual(dp1["mode"], "3840x2160@60")
+        self.assertEqual(dp1["modes"], [{"value": "3840x2160@60", "label": "3840 × 2160 @ 60 Hz"}])
         self.assertEqual(dp1["scale"], 1.5)
         self.assertEqual(dp1["vrr"], "always")
         self.assertTrue(dp1["tearing"])
@@ -62,6 +63,7 @@ console.log(JSON.stringify(outputSettings(config, outputs)));
 
         self.assertEqual(edp["configKey"], "eDP-1")
         self.assertEqual(edp["mode"], "1920x1080@120")
+        self.assertEqual([option["value"] for option in edp["modes"]], ["1920x1080@60", "1920x1080@120"])
         self.assertEqual(edp["vrr"], "disabled")
         self.assertFalse(edp["tearing"])
         self.assertEqual(edp["hdr"], "off")
@@ -106,15 +108,26 @@ class TestUmbrielDisplaySettingsWiring(unittest.TestCase):
             "function setDisplay(outputKey, key, value)",
             'root.activeFeature = "display"',
             "ConfigModel.setOutputOption(root.integration || ({}), outputKey, key, value)",
+            "property bool previewActive: false",
+            "function previewDisplay(outputKey, key, value)",
+            "function confirmDisplayPreview()",
+            "function revertDisplayPreview()",
+            "interval: 15000",
         ):
             self.assertIn(token, backend)
         driver = read("plugins/umbriel/Driver.qml")
         self.assertIn("readonly property var umbrielDisplays: configBackend.displays", driver)
         self.assertIn("function setUmbrielDisplay(outputKey, key, value)", driver)
         self.assertIn("root.configBackend.setOutputs(root.outputs)", driver)
+        self.assertIn("readonly property bool umbrielPreviewActive: configBackend.previewActive", driver)
+        self.assertIn("function previewUmbrielDisplay(outputKey, key, value)", driver)
+        self.assertIn("function confirmUmbrielDisplayPreview()", driver)
+        self.assertIn("function revertUmbrielDisplayPreview()", driver)
         facade = read("services/CompositorDriver.qml")
         self.assertIn("readonly property var umbrielDisplays:", facade)
         self.assertIn("function setUmbrielDisplay(outputKey, key, value)", facade)
+        self.assertIn("readonly property bool umbrielPreviewActive:", facade)
+        self.assertIn("function previewUmbrielDisplay(outputKey, key, value)", facade)
 
     def test_settings_page_exposes_display_toggles(self):
         page = read("plugins/umbriel/UmbrielSettingsPage.qml")
@@ -126,6 +139,12 @@ class TestUmbrielDisplaySettingsWiring(unittest.TestCase):
             'CompositorDriver.setUmbrielDisplay(modelData.configKey, "tearing", checked)',
             'CompositorDriver.setUmbrielDisplay(modelData.configKey, "hdr", checked ? "auto" : "off")',
             'CompositorDriver.setUmbrielDisplay(modelData.configKey, "direct_scanout", checked)',
+            "CompositorDriver.previewUmbrielDisplay(modelData.configKey, \"mode\", String(value))",
+            "CompositorDriver.confirmUmbrielDisplayPreview()",
+            "CompositorDriver.revertUmbrielDisplayPreview()",
+            'message: I18n.tr("Display changes will revert in 15 seconds unless confirmed.")',
+            'text: I18n.tr("Keep display changes")',
+            'text: I18n.tr("Revert display changes")',
             'text: I18n.tr("Variable refresh rate")',
             'text: I18n.tr("Tearing")',
             'text: I18n.tr("HDR")',
@@ -133,7 +152,7 @@ class TestUmbrielDisplaySettingsWiring(unittest.TestCase):
         ):
             self.assertIn(token, page)
         catalog = read("commons/i18n/zh_CN.toml")
-        for key in ("Tearing", "HDR", "Direct scanout", "No displays detected"):
+        for key in ("Tearing", "HDR", "Direct scanout", "No displays detected", "Display changes will revert in 15 seconds unless confirmed.", "Keep display changes", "Revert display changes"):
             self.assertIn(f'"{key}" = ', catalog)
 
 

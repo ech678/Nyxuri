@@ -106,6 +106,7 @@ Scope {
     readonly property string configFeatureError: configBackend.error
     readonly property var umbrielDisplays: configBackend.displays
     readonly property var umbrielOverview: configBackend.overview
+    readonly property bool umbrielPreviewActive: configBackend.previewActive
     property bool eyecareActive: false
     readonly property bool eyecareManagedByDriver: true
 
@@ -160,6 +161,18 @@ Scope {
 
     function setUmbrielDisplay(outputKey, key, value) {
         configBackend.setDisplay(outputKey, key, value);
+    }
+
+    function previewUmbrielDisplay(outputKey, key, value) {
+        configBackend.previewDisplay(outputKey, key, value);
+    }
+
+    function confirmUmbrielDisplayPreview() {
+        configBackend.confirmDisplayPreview();
+    }
+
+    function revertUmbrielDisplayPreview() {
+        configBackend.revertDisplayPreview();
     }
 
     function setUmbrielOverview(path, value) {

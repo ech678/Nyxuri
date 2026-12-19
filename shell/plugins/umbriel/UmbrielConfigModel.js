@@ -60,6 +60,21 @@ function _outputKey(table, output) {
     return String(output.name || "");
 }
 
+function _rateText(raw) {
+    const value = Number(raw) || 0;
+    const hz = value > 1000 ? value / 1000 : value;
+    return Number(hz.toFixed(3));
+}
+
+function _runtimeMode(modes, index) {
+    if (!Number.isInteger(index) || index < 0 || index >= modes.length)
+        return "";
+    const mode = modes[index];
+    if (!_isTable(mode))
+        return "";
+    return `${mode.width}x${mode.height}@${_rateText(mode.refresh_rate)}`;
+}
+
 function outputSettings(config, outputs) {
     const table = _isTable(config) && _isTable(config.output) ? config.output : {};
     const list = Array.isArray(outputs) ? outputs : Object.values(outputs && typeof outputs === "object" ? outputs : {});
@@ -71,18 +86,27 @@ function outputSettings(config, outputs) {
             const logical = _isTable(output.logical) ? output.logical : {};
             const modes = Array.isArray(output.modes) ? output.modes : [];
             const index = Number(output.current_mode);
-            const rawRate = Number(modes[index]?.refresh_rate) || 0;
-            const rate = rawRate > 1000 ? rawRate / 1000 : rawRate;
-            const runtimeMode = Number.isInteger(index) && index >= 0 && index < modes.length
-                ? `${modes[index].width}x${modes[index].height}@${Number(rate.toFixed(3))}`
-                : "";
+            const runtimeMode = _runtimeMode(modes, index);
+            const modeOptions = [];
+            for (let i = 0; i < modes.length; i++) {
+                const mode = modes[i];
+                if (!_isTable(mode))
+                    continue;
+                const value = `${mode.width}x${mode.height}@${_rateText(mode.refresh_rate)}`;
+                if (!modeOptions.some(option => option.value === value))
+                    modeOptions.push({ value: value, label: `${mode.width} × ${mode.height} @ ${_rateText(mode.refresh_rate)} Hz` });
+            }
+            const configuredMode = typeof entry.mode === "string" && entry.mode.length > 0 ? entry.mode : runtimeMode;
+            if (configuredMode.length > 0 && !modeOptions.some(option => option.value === configuredMode))
+                modeOptions.unshift({ value: configuredMode, label: configuredMode });
             const rawScale = Number(entry.scale);
             const runtimeScale = Number(logical.scale);
             return {
                 name: output.name,
                 configKey: key,
                 label: [output.make, output.model].filter(value => value !== null && value !== undefined && String(value).length > 0).join(" "),
-                mode: typeof entry.mode === "string" && entry.mode.length > 0 ? entry.mode : runtimeMode,
+                mode: configuredMode,
+                modes: modeOptions,
                 scale: Number.isFinite(rawScale) ? rawScale : Number.isFinite(runtimeScale) ? runtimeScale : 1,
                 transform: typeof entry.transform === "string" ? entry.transform : (typeof logical.transform === "string" ? logical.transform : "normal"),
                 vrr: typeof entry.vrr === "string" ? entry.vrr : "disabled",
