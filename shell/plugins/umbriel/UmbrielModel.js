@@ -139,6 +139,7 @@ function windows(ids, list, now) {
             is_minimized: !!w.minimized,
             is_pinned: !!w.pinned,
             is_visible: !!w.visible,
+            content_type: String(w.content_type ?? "none"),
             scratchpad: w.scratchpad || "",
             tabbed: !!w.tabbed,
             tab_hidden: !!w.tab_hidden,
