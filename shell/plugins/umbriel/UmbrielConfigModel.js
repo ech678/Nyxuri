@@ -45,6 +45,91 @@ function state(config, feature) {
     return "unsupported";
 }
 
+function _outputKey(table, output) {
+    const keys = Object.keys(table);
+    const identity = [output.make, output.model, output.serial]
+        .filter(value => value !== null && value !== undefined && String(value).length > 0)
+        .join(" ")
+        .trim();
+    const candidates = [identity, String(output.name || "")].filter(value => value.length > 0);
+    for (const candidate of candidates) {
+        const found = keys.find(key => key.toLowerCase() === candidate.toLowerCase());
+        if (found)
+            return found;
+    }
+    return String(output.name || "");
+}
+
+function outputSettings(config, outputs) {
+    const table = _isTable(config) && _isTable(config.output) ? config.output : {};
+    const list = Array.isArray(outputs) ? outputs : Object.values(outputs && typeof outputs === "object" ? outputs : {});
+    return list
+        .filter(output => _isTable(output) && typeof output.name === "string" && output.name.length > 0)
+        .map(output => {
+            const key = _outputKey(table, output);
+            const entry = _isTable(table[key]) ? table[key] : {};
+            const logical = _isTable(output.logical) ? output.logical : {};
+            const modes = Array.isArray(output.modes) ? output.modes : [];
+            const index = Number(output.current_mode);
+            const rawRate = Number(modes[index]?.refresh_rate) || 0;
+            const rate = rawRate > 1000 ? rawRate / 1000 : rawRate;
+            const runtimeMode = Number.isInteger(index) && index >= 0 && index < modes.length
+                ? `${modes[index].width}x${modes[index].height}@${Number(rate.toFixed(3))}`
+                : "";
+            const rawScale = Number(entry.scale);
+            const runtimeScale = Number(logical.scale);
+            return {
+                name: output.name,
+                configKey: key,
+                label: [output.make, output.model].filter(value => value !== null && value !== undefined && String(value).length > 0).join(" "),
+                mode: typeof entry.mode === "string" && entry.mode.length > 0 ? entry.mode : runtimeMode,
+                scale: Number.isFinite(rawScale) ? rawScale : Number.isFinite(runtimeScale) ? runtimeScale : 1,
+                transform: typeof entry.transform === "string" ? entry.transform : (typeof logical.transform === "string" ? logical.transform : "normal"),
+                vrr: typeof entry.vrr === "string" ? entry.vrr : "disabled",
+                tearing: entry.tearing === true,
+                hdr: typeof entry.hdr === "string" ? entry.hdr : "off",
+                direct_scanout: entry.direct_scanout !== false,
+                enabled: entry.enabled !== false,
+                hdr_active: output.hdr_active === true,
+                vrr_enabled: output.vrr_enabled === true
+            };
+        });
+}
+
+function setOutputOption(existing, outputKey, key, value) {
+    const name = String(outputKey || "");
+    if (!name.length)
+        return _clone(existing);
+    const kinds = {
+        enabled: "bool",
+        vrr: ["disabled", "always", "fullscreen", "fullscreen_any"],
+        tearing: "bool",
+        hdr: ["off", "on", "auto", "fullscreen"],
+        direct_scanout: "bool",
+        transform: ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"],
+        mode: "mode",
+        scale: "scale"
+    };
+    const kind = kinds[key];
+    let valid = false;
+    if (kind === "bool")
+        valid = typeof value === "boolean";
+    else if (Array.isArray(kind))
+        valid = typeof value === "string" && kind.indexOf(value) >= 0;
+    else if (kind === "mode")
+        valid = typeof value === "string" && value.trim().length > 0;
+    else if (kind === "scale")
+        valid = typeof value === "number" && Number.isFinite(value) && value >= 0.25 && value <= 4;
+    if (!valid)
+        return _clone(existing);
+    const next = _clone(existing);
+    if (!_isTable(next.output))
+        next.output = {};
+    const output = _isTable(next.output[name]) ? next.output[name] : {};
+    next.output[name] = Object.assign({}, output, { [key]: value });
+    return next;
+}
+
 function integrationSetup(existing, feature, options) {
     const next = _clone(existing)
     const opts = _isTable(options) ? options : {}

@@ -128,5 +128,66 @@ NexusPageBase {
                 I18n.tr("Cursor: %1").arg(CompositorDriver.configState("cursor"))
             ].join(" · ")
         }
+
+        PreferenceHeader {
+            text: I18n.tr("Displays")
+        }
+
+        PreferenceInfo {
+            first: true
+            last: true
+            visible: CompositorDriver.umbrielDisplays.length === 0
+            icon: "monitor"
+            label: I18n.tr("No displays detected")
+        }
+
+        Repeater {
+            model: CompositorDriver.umbrielDisplays
+
+            delegate: ColumnLayout {
+                required property var modelData
+                required property int index
+
+                Layout.fillWidth: true
+                spacing: NexusStyle.padding.extraSmall / 2
+
+                PreferenceInfo {
+                    first: true
+                    icon: "monitor"
+                    label: modelData.name + (modelData.label.length > 0 ? " · " + modelData.label : "")
+                    value: modelData.mode
+                    subtext: [Math.round(modelData.scale * 100) + "%", modelData.transform, modelData.hdr_active ? "HDR" : ""].filter(part => part.length > 0).join(" · ")
+                }
+
+                PreferenceToggle {
+                    icon: "sync"
+                    text: I18n.tr("Variable refresh rate")
+                    checked: modelData.vrr !== "disabled"
+                    onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "vrr", checked ? "always" : "disabled")
+                }
+
+                PreferenceToggle {
+                    icon: "bolt"
+                    text: I18n.tr("Tearing")
+                    checked: modelData.tearing
+                    onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "tearing", checked)
+                }
+
+                PreferenceToggle {
+                    icon: "brightness_high"
+                    text: I18n.tr("HDR")
+                    checked: modelData.hdr !== "off"
+                    onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "hdr", checked ? "auto" : "off")
+                }
+
+                PreferenceToggle {
+                    last: true
+                    icon: "memory"
+                    text: I18n.tr("Direct scanout")
+                    checked: modelData.direct_scanout
+                    onToggled: checked => CompositorDriver.setUmbrielDisplay(modelData.configKey, "direct_scanout", checked)
+                }
+            }
+        }
     }
 }

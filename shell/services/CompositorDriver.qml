@@ -123,6 +123,7 @@ Singleton {
     readonly property bool supportsMinimizeAnimation: _driver ? !!_driver.supportsMinimizeAnimation : false
     readonly property var minimizeEffects: _driver && _driver.minimizeEffects ? _driver.minimizeEffects : []
     readonly property bool supportsBlurRegions: _driver ? !!_driver.supportsBlurRegions : false
+    readonly property var umbrielDisplays: _driver && _driver.umbrielDisplays ? _driver.umbrielDisplays : []
     readonly property bool supportsHotCornersConfig: _driver ? !!_driver.supportsHotCornersConfig : false
     readonly property bool supportsCursorConfig: _driver ? !!_driver.supportsCursorConfig : false
     readonly property bool supportsEffectsConfig: _driver ? !!_driver.supportsEffectsConfig : false
@@ -240,6 +241,11 @@ Singleton {
     // needs the outcome); omit it for fire-and-forget (idle teardown).
     function setMonitorsPower(off, callback) {
         return _driver && typeof _driver.setMonitorsPower === "function" ? _driver.setMonitorsPower(off, callback) : false;
+    }
+
+    function setUmbrielDisplay(outputKey, key, value) {
+        if (_driver && typeof _driver.setUmbrielDisplay === "function")
+            _driver.setUmbrielDisplay(outputKey, key, value);
     }
 
     // --- Window & workspace verbs ---
