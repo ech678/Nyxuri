@@ -73,5 +73,60 @@ NexusPageBase {
             trailingIcon: "open_in_new"
             onClicked: ShortcutMapService.open()
         }
+
+        PreferenceHeader {
+            text: I18n.tr("Integration")
+        }
+
+        CompositorSetupPrompt {
+            Layout.fillWidth: true
+            visible: CompositorDriver.hasConfigFeature("hot-corners") && CompositorDriver.configState("hot-corners") !== "ready" && (CompositorDriver.configState("hot-corners") !== "loading" || CompositorDriver.configFeatureError.length > 0)
+            title: I18n.tr("Hot corners integration")
+            description: I18n.tr("Disable Umbriel's built-in hot corners so Nyxuri Shell hot corners can take over.")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("hot-corners")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "hot-corners"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("hot-corners")
+        }
+
+        CompositorSetupPrompt {
+            Layout.fillWidth: true
+            visible: CompositorDriver.configState("overview") !== "unsupported" && CompositorDriver.configState("overview") !== "ready" && (CompositorDriver.configState("overview") !== "loading" || CompositorDriver.configFeatureError.length > 0)
+            title: I18n.tr("Overview integration")
+            description: I18n.tr("Make the overview background transparent for Nyxuri's overview wallpaper.")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("overview")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "overview"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("overview")
+        }
+
+        CompositorSetupPrompt {
+            Layout.fillWidth: true
+            visible: CompositorDriver.hasConfigFeature("cursor") && CompositorDriver.configState("cursor") !== "ready" && (CompositorDriver.configState("cursor") !== "loading" || CompositorDriver.configFeatureError.length > 0)
+            title: I18n.tr("Cursor integration")
+            description: I18n.tr("Create or connect the Nyxuri cursor configuration.")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("cursor")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "cursor"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("cursor")
+        }
+
+        PreferenceInfo {
+            first: true
+            last: true
+            icon: "check_circle"
+            label: I18n.tr("Integration status")
+            subtext: [
+                I18n.tr("Hot corners: %1").arg(CompositorDriver.configState("hot-corners")),
+                I18n.tr("Overview: %1").arg(CompositorDriver.configState("overview")),
+                I18n.tr("Cursor: %1").arg(CompositorDriver.configState("cursor"))
+            ].join(" · ")
+        }
     }
 }

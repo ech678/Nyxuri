@@ -8,7 +8,7 @@ label = "Umbriel"
 category = "compositor"
 support = "experimental"
 description = { zh = "现代平铺合成器（原生支持滚动布局、模糊规则与 JSON-lines IPC）", en = "Modern wlroots/SceneFX tiling compositor with scrolling/dwindle layouts and JSON-lines IPC" }
-preserve = ["monitor.toml", "effects.toml", "colors.toml", "eyecare.toml", "__custom__.toml"]
+preserve = ["monitor.toml", "effects.toml", "colors.toml", "eyecare.toml", "__custom__.toml", "nyxuri-integration.toml"]
 chmod = ["scripts/*.sh"]
 
 [forms]
