@@ -12,6 +12,7 @@ Scope {
     property bool supported: false
     property var effectiveConfig: ({})
     property bool effectiveReady: false
+    property var overview: ConfigModel.overviewSettings({})
     property var integration: ({})
     property bool integrationLoaded: false
     property string error: ""
@@ -63,6 +64,7 @@ Scope {
             root.effectiveConfig = merged;
             root.effectiveReady = true;
             root.readError = "";
+            root._syncOverview();
         } catch (e) {
             root.readError = String(e);
             root.effectiveReady = false;
@@ -84,6 +86,32 @@ Scope {
         root._writeIntegration(feature);
     }
 
+    function _syncOverview() {
+        root.overview = ConfigModel.overviewSettings(root.effectiveConfig || ({}));
+    }
+
+    function setOverview(path, value) {
+        if (!root.supported)
+            return;
+        root.error = "";
+        root.errorFeature = "";
+        root.activeFeature = "overview";
+        try {
+            const next = ConfigModel.setOverviewOption(root.integration || ({}), path, value);
+            root.integration = next;
+            root.integrationLoaded = true;
+            integrationFile.setText(UmbrielToml.stringify(next));
+            root.effectiveConfig = UmbrielToml.merge(root.effectiveConfig || ({}), next);
+            root.effectiveReady = true;
+            root._syncOverview();
+            root.refresh();
+        } catch (e) {
+            root.error = String(e);
+            root.errorFeature = "overview";
+        }
+        root.activeFeature = "";
+    }
+
     function _writeIntegration(feature) {
         if (!root.supported || ["hot-corners", "overview", "cursor"].indexOf(feature) < 0)
             return;
@@ -97,6 +125,7 @@ Scope {
             integrationFile.setText(UmbrielToml.stringify(next));
             root.effectiveConfig = UmbrielToml.merge(root.effectiveConfig || ({}), next);
             root.effectiveReady = true;
+            root._syncOverview();
             root.refresh();
         } catch (e) {
             root.error = String(e);
@@ -115,8 +144,10 @@ Scope {
             try {
                 root.integration = UmbrielToml.parse(text() || "");
                 root.integrationLoaded = true;
-                if (root.effectiveReady)
+                if (root.effectiveReady) {
                     root.effectiveConfig = UmbrielToml.merge(root.effectiveConfig, root.integration);
+                    root._syncOverview();
+                }
             } catch (e) {
                 root.readError = String(e);
             }

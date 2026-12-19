@@ -45,6 +45,60 @@ function state(config, feature) {
     return "unsupported";
 }
 
+function overviewSettings(config) {
+    const overview = _isTable(config) && _isTable(config.overview) ? config.overview : {}
+    const spread = _isTable(overview.spread) ? overview.spread : {}
+    const flag = (value, fallback) => typeof value === "boolean" ? value : fallback
+    return {
+        background_blur: flag(overview.background_blur, true),
+        workspace_wallpaper: flag(overview.workspace_wallpaper, true),
+        workspace_shadow: flag(overview.workspace_shadow, true),
+        shortcuts: flag(overview.shortcuts, true),
+        shortcut_keys: typeof overview.shortcut_keys === "string" ? overview.shortcut_keys : "1234567890",
+        titles: flag(overview.titles, true),
+        close_buttons: flag(overview.close_buttons, true),
+        right_button_pan: flag(overview.right_button_pan, false),
+        spread: {
+            all_workspaces: flag(spread.all_workspaces, true),
+            all_outputs: flag(spread.all_outputs, true),
+            workspace_strip: flag(spread.workspace_strip, true)
+        }
+    };
+}
+
+function setOverviewOption(existing, path, value) {
+    const kinds = {
+        "overview.background_blur": "bool",
+        "overview.workspace_wallpaper": "bool",
+        "overview.workspace_shadow": "bool",
+        "overview.shortcuts": "bool",
+        "overview.shortcut_keys": "string",
+        "overview.titles": "bool",
+        "overview.close_buttons": "bool",
+        "overview.right_button_pan": "bool",
+        "overview.spread.all_workspaces": "bool",
+        "overview.spread.all_outputs": "bool",
+        "overview.spread.workspace_strip": "bool"
+    };
+    const kind = kinds[path];
+    if (!kind)
+        return _clone(existing);
+    if (kind === "bool" && typeof value !== "boolean")
+        return _clone(existing);
+    if (kind === "string" && typeof value !== "string")
+        return _clone(existing);
+    const next = _clone(existing);
+    const parts = path.split(".");
+    let holder = next;
+    for (let i = 0; i < parts.length - 1; i++) {
+        if (!_isTable(holder[parts[i]]))
+            holder[parts[i]] = {};
+        holder = holder[parts[i]];
+    }
+    holder[parts[parts.length - 1]] = value;
+    return next;
+}
+
 function integrationSetup(existing, feature, options) {
     const next = _clone(existing)
     const opts = _isTable(options) ? options : {}
