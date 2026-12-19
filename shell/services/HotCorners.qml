@@ -29,12 +29,13 @@ Item {
                     required property string modelData
                     readonly property string action: PersonalizationConfig.hotCornerActions[modelData] || "disabled"
                     readonly property bool blocked: !CompositorDriver.connected || root.locked
+                    readonly property bool fullscreenHidden: !!(CompositorDriver.fullscreenOutputs || {})[String(corner.screen ? corner.screen.name : "")]
 
                     screen: output.modelData
                     implicitWidth: Metrics.hotCornerSize
                     implicitHeight: Metrics.hotCornerSize
                     color: "transparent"
-                    visible: action !== "disabled"
+                    visible: action !== "disabled" && !corner.fullscreenHidden
                     exclusionMode: ExclusionMode.Ignore
                     WlrLayershell.layer: WlrLayer.Overlay
                     WlrLayershell.namespace: "nyxuri-shell-hot-corner"

@@ -11,6 +11,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.commons.i18n
+import "../commons/CompositorModel.js" as CompositorModel
 
 Singleton {
     id: root
@@ -137,6 +138,10 @@ Singleton {
     readonly property var outputs: _driver && _driver.outputs ? _driver.outputs : ({ count: 0 })
     readonly property var windows: _driver && _driver.windows ? _driver.windows : []
     readonly property var focusedWindow: _driver ? (_driver.focusedWindow || null) : null
+    readonly property bool fullscreenActive: CompositorModel.anyFullscreen(root.windows)
+    readonly property bool gameActive: CompositorModel.anyGameFullscreen(root.windows)
+    readonly property var fullscreenOutputs: CompositorModel.fullscreenOutputs(root.windows, root.workspaceList)
+    readonly property var gameOutputs: CompositorModel.gameOutputs(root.windows, root.workspaceList)
     readonly property var keyboardLayoutNames: _driver && _driver.keyboardLayoutNames ? _driver.keyboardLayoutNames : []
     readonly property int currentKeyboardLayoutIndex: _driver ? Number(_driver.currentKeyboardLayoutIndex || 0) : 0
     readonly property string currentKeyboardLayoutName: _driver ? (_driver.currentKeyboardLayoutName || "") : ""
