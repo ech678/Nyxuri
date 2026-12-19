@@ -17,6 +17,7 @@ Item {
     property bool selected: false
     property bool selectedEnabled: false
     property bool rippleEnabled: true
+    property bool showFocusRing: true
 
     property color color: M3Tokens.color.m3onSurface
     property color hoverColor: root.color
@@ -121,6 +122,22 @@ Item {
         property: "rippleOpacity"
         to: 0
         speed: M3Motion.slow
+    }
+
+    // Keyboard focus ring (M3 interaction.md §5/§10).
+    Rectangle {
+        id: focusRing
+        z: 2
+        visible: root.showFocusRing && root.enabled && root.focused
+        anchors.fill: parent
+        anchors.margins: -M3Tokens.dp(3)
+        color: "transparent"
+        border.width: M3Tokens.dp(2)
+        border.color: M3Tokens.color.m3secondary
+        topLeftRadius: Math.max(0, root.topLeftRadius + M3Tokens.dp(3))
+        topRightRadius: Math.max(0, root.topRightRadius + M3Tokens.dp(3))
+        bottomLeftRadius: Math.max(0, root.bottomLeftRadius + M3Tokens.dp(3))
+        bottomRightRadius: Math.max(0, root.bottomRightRadius + M3Tokens.dp(3))
     }
 
     Rectangle {

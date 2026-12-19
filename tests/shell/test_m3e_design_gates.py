@@ -17,6 +17,16 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SHELL = REPO_ROOT / "shell"
 M3_TOKENS = SHELL / "commons" / "M3Tokens.qml"
 M3_MOTION = SHELL / "commons" / "M3Motion.qml"
+M3_PHASE2_CONTROLS = (
+    SHELL / "ui" / "M3Button.qml",
+    SHELL / "ui" / "M3IconButton.qml",
+    SHELL / "ui" / "M3ButtonGroup.qml",
+    SHELL / "ui" / "M3SplitButton.qml",
+    SHELL / "ui" / "M3Switch.qml",
+    SHELL / "ui" / "M3Slider.qml",
+    SHELL / "ui" / "M3TextField.qml",
+    SHELL / "ui" / "M3LoadingIndicator.qml",
+)
 M3_FOUNDATION_FILES = (
     M3_TOKENS,
     M3_MOTION,
@@ -25,7 +35,7 @@ M3_FOUNDATION_FILES = (
     SHELL / "ui" / "M3ColorAnim.qml",
     SHELL / "ui" / "M3Surface.qml",
     SHELL / "ui" / "M3StateLayer.qml",
-)
+) + M3_PHASE2_CONTROLS
 
 # Measured 2026-12-19 baseline caps. Lower these after each Phase 2-4 cleanup;
 # never raise them.
@@ -85,6 +95,8 @@ class TestM3TokensContract(unittest.TestCase):
             self.assertIn(pin, self.src, f"missing shape token: {pin}")
         self.assertIn("function innerRadius(outerRadius, padding)", self.src)
         self.assertIn("Math.max(0, outerRadius - padding)", self.src)
+        self.assertIn("function resolvedRadius(tokenRadius, width, height)", self.src)
+        self.assertIn("iconButtonXL: root.dp(40)", self.src)
 
     def test_thirty_style_type_scale_baseline_and_emphasized(self) -> None:
         baseline_block = self.src.split("readonly property QtObject baseline:", 1)[1].split(
@@ -150,6 +162,8 @@ class TestM3TokensContract(unittest.TestCase):
             "dragged: 0.16",
             "selected: 0.10",
             "disabledContainer: 0.12",
+            "disabledButtonContainer: 0.10",
+            "disabledFieldContainer: 0.04",
             "disabledContent: 0.38",
         ):
             self.assertIn(pin, self.src, f"missing stateOpacity token: {pin}")
@@ -201,6 +215,8 @@ class TestM3MotionContract(unittest.TestCase):
                 "slowEffects": ("1.0", "800", "300", "0.34, 0.88, 0.34, 1.00, 1, 1"),
             },
         }
+        self.assertIn("loadingMorphInterval: 650", self.src)
+        self.assertIn("loadingRotationDuration: 4666", self.src)
         for scheme, tokens in expected.items():
             block = self._scheme_block(scheme)
             for name, (zeta, k, dur, bez) in tokens.items():
@@ -228,7 +244,16 @@ class TestM3NewPrimitivesZeroDialect(unittest.TestCase):
             ("Quickshell import", r"import\s+Quickshell"),
             ("qs.services import", r"import\s+qs\.services"),
         )
-        for path in M3_FOUNDATION_FILES:
+        discovered = sorted(
+            list((SHELL / "commons").glob("M3*.qml")) + list((SHELL / "ui").glob("M3*.qml"))
+        )
+        for required in M3_FOUNDATION_FILES:
+            self.assertTrue(required.is_file(), f"missing M3 file: {required}")
+        all_m3_files = sorted(set(M3_FOUNDATION_FILES) | set(discovered))
+        for path in all_m3_files:
+            # M3Palette.qml is a pre-Phase-0 legacy palette singleton, not an M3E primitive.
+            if path.name == "M3Palette.qml":
+                continue
             self.assertTrue(path.is_file(), f"missing M3 foundation file: {path}")
             code = "\n".join(
                 ln for ln in path.read_text(encoding="utf-8").splitlines()

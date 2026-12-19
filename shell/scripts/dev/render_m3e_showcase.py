@@ -19,6 +19,7 @@ from pathlib import Path
 SHELL = Path(__file__).resolve().parents[2]
 QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
 SHOWCASE_QML = SHELL / "scripts" / "dev" / "m3e_showcase.qml"
+CONTROLS_SHOWCASE_QML = SHELL / "scripts" / "dev" / "m3e_controls_showcase.qml"
 
 
 def _write_qmldir(directory: Path, module_name: str, files: list[Path]) -> None:
@@ -53,87 +54,71 @@ def _build_import_tree(root: Path) -> None:
         commons_files.append(dst)
     _write_qmldir(commons_dir, "qs.commons", commons_files)
 
-    ui_names = ("M3SpatialAnim.qml", "M3EffectsAnim.qml", "M3ColorAnim.qml", "M3Surface.qml", "M3StateLayer.qml")
+    ui_names = (
+        "MaterialSymbol.qml",
+        "MaterialShapeCanvas.qml",
+        "M3SpatialAnim.qml",
+        "M3EffectsAnim.qml",
+        "M3ColorAnim.qml",
+        "M3Surface.qml",
+        "M3StateLayer.qml",
+        "M3Button.qml",
+        "M3IconButton.qml",
+        "M3ButtonGroup.qml",
+        "M3SplitButton.qml",
+        "M3Switch.qml",
+        "M3Slider.qml",
+        "M3TextField.qml",
+        "M3LoadingIndicator.qml",
+    )
     ui_files = []
     for name in ui_names:
         src = SHELL / "ui" / name
         dst = ui_dir / name
         dst.symlink_to(src)
         ui_files.append(dst)
+    (ui_dir / "shapes").symlink_to(SHELL / "ui" / "shapes")
     _write_qmldir(ui_dir, "qs.ui", ui_files)
 
 
-def _render_mode(import_root: Path, mode: str, out_path: Path) -> tuple[int, str]:
-    harness = import_root / f"run_{mode}.qml"
-    harness.write_text(
-        f"""import QtQuick
-import QtQuick.Window
-import "file://{SHOWCASE_QML.parent.as_posix()}" as Showcase
-
-Window {{
-    id: win
-    width: 1120
-    height: 760
-    visible: true
-    color: "transparent"
-
-    Showcase.M3EShowcaseProxy {{
-        id: view
-        anchors.fill: parent
-    }}
-
-    Component.onCompleted: {{
-        view.mode = "{mode}";
-    }}
-
-    Timer {{
-        interval: 350
-        running: true
-        onTriggered: view.grabToImage(function(result) {{}})
-    }}
-
-    Timer {{
-        interval: 700
-        running: true
-        onTriggered: view.grabToImage(function(result) {{
-            result.saveToFile("{out_path.as_posix()}");
-            Qt.exit(0);
-        }})
-    }}
-}}
-""",
-        encoding="utf-8",
-    )
-    # Use a symlink named M3EShowcaseProxy.qml inside import_root so plain QML imports it cleanly.
-    proxy = import_root / "M3EShowcaseProxy.qml"
+def _render_mode(
+    import_root: Path,
+    qml_path: Path,
+    proxy_name: str,
+    width: int,
+    height: int,
+    mode: str,
+    out_path: Path,
+) -> tuple[int, str]:
+    harness = import_root / f"run_{proxy_name}_{mode}.qml"
+    proxy = import_root / f"{proxy_name}.qml"
     if not proxy.exists():
-        proxy.symlink_to(SHOWCASE_QML)
-    # Re-render harness importing from local directory.
+        proxy.symlink_to(qml_path)
     harness.write_text(
         f"""import QtQuick
 import QtQuick.Window
 
 Window {{
     id: win
-    width: 1120
-    height: 760
+    width: {width}
+    height: {height}
     visible: true
     color: "transparent"
 
-    M3EShowcaseProxy {{
+    {proxy_name} {{
         id: view
         anchors.fill: parent
         mode: "{mode}"
     }}
 
     Timer {{
-        interval: 250
+        interval: 300
         running: true
         onTriggered: view.grabToImage(function(result) {{}})
     }}
 
     Timer {{
-        interval: 550
+        interval: 650
         running: true
         onTriggered: view.grabToImage(function(result) {{
             const ok = result.saveToFile("{out_path.as_posix()}");
@@ -167,8 +152,14 @@ Window {{
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Render M3E Phase 1 showcase PNGs offscreen")
+    parser = argparse.ArgumentParser(description="Render M3E showcase PNGs offscreen")
     parser.add_argument("--out", default="/tmp/nyxuri-m3e-shots", help="Output directory")
+    parser.add_argument(
+        "--suite",
+        choices=("foundation", "controls", "all"),
+        default="all",
+        help="Which showcase suite to render",
+    )
     args = parser.parse_args(argv)
 
     if not QML_RUNNER.is_file():
@@ -178,29 +169,35 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    suites = []
+    if args.suite in ("foundation", "all"):
+        suites.append(("m3e-showcase", SHOWCASE_QML, "M3EShowcaseProxy", 1120, 760))
+    if args.suite in ("controls", "all"):
+        suites.append(("m3e-controls", CONTROLS_SHOWCASE_QML, "M3EControlsShowcaseProxy", 1440, 960))
+
     with tempfile.TemporaryDirectory(prefix="nyxuri-m3e-") as tmp:
         import_root = Path(tmp)
         _build_import_tree(import_root)
         failed = False
-        for mode in ("dark", "light"):
-            out_png = out_dir / f"m3e-showcase-{mode}.png"
-            if out_png.exists():
-                out_png.unlink()
-            code, output = _render_mode(import_root, mode, out_png)
-            # Filter noisy host GTK CSS warnings unrelated to QML.
-            filtered = [
-                ln for ln in output.splitlines()
-                if ln.strip() and "Gtk-WARNING" not in ln and "Theme parsing error" not in ln
-            ]
-            if filtered:
-                print(f"[{mode}] diagnostics:")
-                for ln in filtered:
-                    print(f"  {ln}")
-            if code != 0 or not out_png.is_file():
-                print(f"FAIL [{mode}]: exit={code}, file_exists={out_png.is_file()}", file=sys.stderr)
-                failed = True
-            else:
-                print(f"OK [{mode}]: {out_png} ({out_png.stat().st_size} bytes)")
+        for prefix, qml_path, proxy_name, width, height in suites:
+            for mode in ("dark", "light"):
+                out_png = out_dir / f"{prefix}-{mode}.png"
+                if out_png.exists():
+                    out_png.unlink()
+                code, output = _render_mode(import_root, qml_path, proxy_name, width, height, mode, out_png)
+                filtered = [
+                    ln for ln in output.splitlines()
+                    if ln.strip() and "Gtk-WARNING" not in ln and "Theme parsing error" not in ln
+                ]
+                if filtered:
+                    print(f"[{prefix}/{mode}] diagnostics:")
+                    for ln in filtered:
+                        print(f"  {ln}")
+                if code != 0 or not out_png.is_file():
+                    print(f"FAIL [{prefix}/{mode}]: exit={code}, file_exists={out_png.is_file()}", file=sys.stderr)
+                    failed = True
+                else:
+                    print(f"OK [{prefix}/{mode}]: {out_png} ({out_png.stat().st_size} bytes)")
         return 1 if failed else 0
 
 

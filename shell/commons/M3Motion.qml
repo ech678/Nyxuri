@@ -16,6 +16,8 @@ QtObject {
     readonly property int normal: 1
     readonly property int defaultSpeed: 1
     readonly property int slow: 2
+    readonly property int loadingMorphInterval: 650
+    readonly property int loadingRotationDuration: 4666
 
     readonly property string scheme: Appearance.motionScheme === "standard" ? "standard" : "expressive"
     readonly property bool isExpressive: root.scheme === "expressive"

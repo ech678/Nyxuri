@@ -8,8 +8,8 @@
 ### D5 跨表面统一 / M3 Expressive（[design-system](llms-wiki/shell/design-system.md)）
 - 红线：新代码只消费 `M3Tokens`/`M3Motion`/`M3Surface`/`M3StateLayer`，旧债棘轮只减不增
 - [x] Phase 0：引入官方 M3E 技能与 21 篇规范（`.agents/skills/m3-expressive/`）+ 克隆 `QmlMaterial` + 棘轮门禁
-- [ ] Phase 1：`M3Tokens`（可自定义 `densityScale`）/ `M3Motion` 双 Scheme / 基础原语 / 双模式离屏展板
-- [ ] Phase 2：L3 M3E 正典控件套件（Button XS–XL / ButtonGroup / SplitButton / Switch / Slider / Loading）
+- [x] Phase 1：`M3Tokens`（可自定义 `densityScale`）/ `M3Motion` 双 Scheme / 基础原语 / 双模式离屏展板
+- [x] Phase 2：L3 M3E 正典控件套件（Button XS–XL / ButtonGroup / SplitButton / Switch / Slider / Loading）
 - [ ] Phase 3：动效与出生律大改（收口 419 处裸 `NumberAnimation` 与统一弹层生长容器）
 - [ ] Phase 4–5：逐表面换血清账拆迁（Settings → Sidebars → Launcher → Lock → Bar）+ Nyxuri 变体旋钮
 

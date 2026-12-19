@@ -45,4 +45,32 @@ Rectangle {
             speed: root.radiusAnimSpeed
         }
     }
+
+    Behavior on topLeftRadius {
+        enabled: root._ready && root.animateRadius && M3Motion.enabled
+        M3SpatialAnim {
+            speed: root.radiusAnimSpeed
+        }
+    }
+
+    Behavior on topRightRadius {
+        enabled: root._ready && root.animateRadius && M3Motion.enabled
+        M3SpatialAnim {
+            speed: root.radiusAnimSpeed
+        }
+    }
+
+    Behavior on bottomLeftRadius {
+        enabled: root._ready && root.animateRadius && M3Motion.enabled
+        M3SpatialAnim {
+            speed: root.radiusAnimSpeed
+        }
+    }
+
+    Behavior on bottomRightRadius {
+        enabled: root._ready && root.animateRadius && M3Motion.enabled
+        M3SpatialAnim {
+            speed: root.radiusAnimSpeed
+        }
+    }
 }

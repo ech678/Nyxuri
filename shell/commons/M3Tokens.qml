@@ -28,6 +28,11 @@ QtObject {
         return value >= 9999 ? 9999 : Math.round(value * root.cornerScale);
     }
 
+    function resolvedRadius(tokenRadius, width, height) {
+        const cap = Math.max(0, Math.min(width, height) / 2);
+        return tokenRadius >= 9999 ? cap : Math.min(tokenRadius, cap);
+    }
+
     // M3E optical roundness (required when nesting containers).
     function innerRadius(outerRadius, padding) {
         return Math.max(0, outerRadius - padding);
@@ -114,6 +119,7 @@ QtObject {
         readonly property int iconM: root.dp(24)
         readonly property int iconL: root.dp(32)
         readonly property int iconXL: root.dp(48)
+        readonly property int iconButtonXL: root.dp(40)
         readonly property int divider: 1
     }
 
@@ -381,6 +387,8 @@ QtObject {
         readonly property real dragged: 0.16
         readonly property real selected: 0.10
         readonly property real disabledContainer: 0.12
+        readonly property real disabledButtonContainer: 0.10
+        readonly property real disabledFieldContainer: 0.04
         readonly property real disabledContent: 0.38
     }
 }
