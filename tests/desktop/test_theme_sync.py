@@ -1,4 +1,5 @@
 import configparser
+import os
 import unittest
 from unittest.mock import patch
 
@@ -159,13 +160,15 @@ class TestThemeSync(unittest.TestCase):
         (config / "niri").mkdir()
         (config / "niri" / "layout-dark.kdl").write_text("// dark layout\n")
         (config / "niri" / "layout.kdl").write_text("// stale light layout\n")
-        with patch("nyxuri.system.theme.shutil.which", return_value=None):
+        with patch("nyxuri.system.theme.shutil.which", return_value=None), \
+             patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "niri"}):
             self.assertEqual(sync("dark"), 0)
         self.assertEqual((config / "niri" / "layout.kdl").read_text(), "// dark layout\n")
 
         # Identical bytes must be a no-op (mtime-only churn avoided).
         before = (config / "niri" / "layout.kdl").stat().st_mtime_ns
-        with patch("nyxuri.system.theme.shutil.which", return_value=None):
+        with patch("nyxuri.system.theme.shutil.which", return_value=None), \
+             patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "niri"}):
             self.assertEqual(sync("dark"), 0)
         self.assertEqual((config / "niri" / "layout.kdl").stat().st_mtime_ns, before)
 
@@ -177,7 +180,8 @@ class TestThemeSync(unittest.TestCase):
         set_plugin("niri", state="disabled", form="plain")
         (config / "niri").mkdir()
         (config / "niri" / "layout-dark.kdl").write_text("// dark layout\n")
-        with patch("nyxuri.system.theme.shutil.which", return_value=None):
+        with patch("nyxuri.system.theme.shutil.which", return_value=None), \
+             patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "niri"}):
             self.assertEqual(sync("dark"), 0)
         self.assertFalse((config / "niri" / "layout.kdl").exists())
 

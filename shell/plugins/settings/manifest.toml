@@ -306,6 +306,22 @@ icon = "add"
 aliases = ["install", "add", "git clone"]
 
 [[settings]]
+id = "plugins.section.browse"
+route = "plugins"
+title = "Browse repositories"
+context = "PluginsPage"
+icon = "manage_search"
+aliases = ["browse", "catalog", "marketplace", "search plugins"]
+
+[[settings]]
+id = "plugins.section.repos"
+route = "plugins"
+title = "Plugin repositories"
+context = "PluginsPage"
+icon = "sync"
+aliases = ["repo", "repository", "git", "subscribe"]
+
+[[settings]]
 id = "theme.section.cursor-theme"
 route = "theme"
 title = "Cursor theme"

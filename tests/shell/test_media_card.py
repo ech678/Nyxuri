@@ -119,10 +119,51 @@ class TestMediaCardContracts(unittest.TestCase):
         if not QML_RUNNER.exists():
             self.skipTest("qml runtime not available")
 
-        probe = """import QtQuick
+        # Exit codes double as the assertion channel: console.log output is
+        # not portable across hosts (the Qt 6.12 qml tool swallows it), so
+        # check i failing exits with 20 + i and the watchdog exits 99.
+        checks = [
+            ("wave defaults drifted",
+             "wave.waveLength + ',' + wave.waveAmplitude + ',' + wave.waveSpeed + ',' + wave.strokeWidth === '24,4.5,24,4'"),
+            ("active wave geometry has curved active subpath",
+             "activeGeom.valid && activeGeom.hasCurves && activeGeom.activeSubpaths.length > 0 && activeGeom.activeSubpaths[0].segments[0].type === 'C'"),
+            ("paused wave geometry stays flat",
+             "pausedGeom.valid && !pausedGeom.hasCurves && pausedGeom.activeSubpaths.length > 0 && pausedGeom.activeSubpaths[0].segments[0].type === 'L'"),
+            ("indicator amplitude ramps at edges",
+             "wave._indicatorAmplitude(0.015) < 1 && wave._indicatorAmplitude(0.5) === 1 && wave._indicatorAmplitude(0.985) < 1"),
+            ("active wave paints inactive lines",
+             "activeGeom.inactiveLines.length > 0"),
+            ("paused wave must not animate",
+             "pausedWave.animating === false"),
+            ("indeterminate wave halves its wavelength",
+             "indetWave.waveLength === 20"),
+            ("indeterminate wave geometry valid",
+             "indetGeom.valid && indetGeom.hasCurves && indetGeom.activeSubpaths.length > 0 && indetGeom.inactiveLines.length > 0"),
+            ("wave flows forward with offset",
+             "(function () { wave.waveOffset = 0.1; const g1 = wave._computeGeometry(200, 24); wave.waveOffset = 0.2; return wave._computeGeometry(200, 24).activeSubpaths[0].segments[0].a1x > g1.activeSubpaths[0].segments[0].a1x; })() === true"),
+            ("seek bar normalizes progress",
+             "seek.normalizedProgress.toFixed(2) === '0.25'"),
+            ("seek bar accepts accent color",
+             "(seek.accentColor = '#ffaa44', String(seek.accentColor) === '#ffaa44')"),
+            ("seek bar toggles indeterminate",
+             "(seek.indeterminate = true, seek.indeterminate === true)"),
+            ("disabled seek bar keeps normalized progress",
+             "(seek.indeterminate = false, seek.seekAvailable = false, seek.normalizedProgress.toFixed(2) === '0.25')"),
+        ]
+        guards = "\n".join(
+            f"        if (!({expr})) {{ Qt.exit({20 + i}); return; }}"
+            for i, (_label, expr) in enumerate(checks)
+        )
+        live_labels = [
+            "live waves are not animating",
+            "live wave offset did not advance",
+            "live indeterminate progress did not advance",
+        ]
+        live_base = 20 + len(checks)
+        probe = f"""import QtQuick
 import QtQuick.Window
 
-Window {
+Window {{
     width: 300
     height: 100
     visible: true
@@ -130,52 +171,52 @@ Window {
     property real offset1: -1
     property real indet1: -1
 
-    SquigglyProgress {
+    SquigglyProgress {{
         id: wave
         width: 200
         height: 24
         progress: 0.5
         animate: true
         animationsEnabled: false
-    }
+    }}
 
-    SquigglyProgress {
+    SquigglyProgress {{
         id: pausedWave
         width: 200
         height: 24
         progress: 0.5
         animate: false
         animationsEnabled: false
-    }
+    }}
 
-    SquigglyProgress {
+    SquigglyProgress {{
         id: indetWave
         width: 200
         height: 24
         indeterminate: true
         animate: true
         animationsEnabled: false
-    }
+    }}
 
-    SquigglyProgress {
+    SquigglyProgress {{
         id: liveWave
         width: 200
         height: 24
         progress: 0.5
         animate: true
         animationsEnabled: true
-    }
+    }}
 
-    SquigglyProgress {
+    SquigglyProgress {{
         id: liveIndetWave
         width: 200
         height: 24
         indeterminate: true
         animate: true
         animationsEnabled: true
-    }
+    }}
 
-    MediaSeekBar {
+    MediaSeekBar {{
         id: seek
         width: 200
         height: 48
@@ -183,66 +224,44 @@ Window {
         to: 200
         playbackPosition: 50
         seekAvailable: true
-    }
+    }}
 
-    Component.onCompleted: {
+    Component.onCompleted: {{
         const activeGeom = wave._computeGeometry(200, 24);
         const pausedGeom = pausedWave._computeGeometry(200, 24);
         const indetGeom = indetWave._computeGeometry(200, 24);
 
-        console.log("WAVE_DEFAULTS=" + wave.waveLength + "," + wave.waveAmplitude + "," + wave.waveSpeed + "," + wave.strokeWidth);
-        console.log("WAVE_ACTIVE_VALID=" + (activeGeom.valid && activeGeom.hasCurves && activeGeom.activeSubpaths.length > 0 && activeGeom.activeSubpaths[0].segments[0].type === "C"));
-        console.log("WAVE_PAUSED_FLAT=" + (pausedGeom.valid && !pausedGeom.hasCurves && pausedGeom.activeSubpaths.length > 0 && pausedGeom.activeSubpaths[0].segments[0].type === "L"));
-        console.log("WAVE_EDGE_RAMP=" + (wave._indicatorAmplitude(0.015) < 1 && wave._indicatorAmplitude(0.5) === 1 && wave._indicatorAmplitude(0.985) < 1));
-        console.log("WAVE_INACTIVE_VALID=" + (activeGeom.inactiveLines.length > 0));
-        console.log("WAVE_IDLE_ANIMATING=" + pausedWave.animating);
-        console.log("WAVE_INDETERMINATE_WL=" + indetWave.waveLength);
-        console.log("WAVE_INDETERMINATE_VALID=" + (indetGeom.valid && indetGeom.hasCurves && indetGeom.activeSubpaths.length > 0 && indetGeom.inactiveLines.length > 0));
+{guards}
+    }}
 
-        wave.waveOffset = 0.1;
-        const g1 = wave._computeGeometry(200, 24);
-        wave.waveOffset = 0.2;
-        const g2 = wave._computeGeometry(200, 24);
-        console.log("WAVE_FORWARD_FLOW=" + (g2.activeSubpaths[0].segments[0].a1x > g1.activeSubpaths[0].segments[0].a1x));
-
-        console.log("SEEK_NORM=" + seek.normalizedProgress.toFixed(2));
-        seek.accentColor = "#ffaa44";
-        console.log("SEEK_ACCENT=" + seek.accentColor);
-        seek.indeterminate = true;
-        console.log("SEEK_INDETERMINATE=" + seek.indeterminate);
-        seek.indeterminate = false;
-        seek.seekAvailable = false;
-        console.log("SEEK_DISABLED_NORM=" + seek.normalizedProgress.toFixed(2));
-    }
-
-    Timer {
+    Timer {{
         interval: 40
         running: true
-        onTriggered: {
+        onTriggered: {{
             offset1 = liveWave.waveOffset;
             indet1 = liveIndetWave._indeterminateProgress;
-            console.log("LIVE_ANIMATING=" + (liveWave.animating && liveIndetWave.animating));
-        }
-    }
+            if (!(liveWave.animating && liveIndetWave.animating)) {{ Qt.exit({live_base}); return; }}
+        }}
+    }}
 
-    Timer {
+    Timer {{
         interval: 260
         running: true
-        onTriggered: {
+        onTriggered: {{
             const offset2 = liveWave.waveOffset;
             const indet2 = liveIndetWave._indeterminateProgress;
-            console.log("LIVE_OFFSET_ADVANCED=" + (offset2 > offset1 && offset1 >= 0));
-            console.log("LIVE_INDET_ADVANCED=" + (indet2 > indet1 && indet1 >= 0));
-            Qt.quit();
-        }
-    }
+            if (!(offset2 > offset1 && offset1 >= 0)) {{ Qt.exit({live_base + 1}); return; }}
+            if (!(indet2 > indet1 && indet1 >= 0)) {{ Qt.exit({live_base + 2}); return; }}
+            Qt.exit(0);
+        }}
+    }}
 
-    Timer {
+    Timer {{
         interval: 3000
         running: true
-        onTriggered: Qt.quit()
-    }
-}
+        onTriggered: Qt.exit(99)
+    }}
+}}
 """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -262,31 +281,17 @@ Window {
                     "QT_QPA_PLATFORM": "offscreen",
                     "QML_IMPORT_PATH": str(imports),
                     "QML2_IMPORT_PATH": str(imports),
-                    "QT_LOGGING_RULES": "qml.debug=true",
                     "LC_ALL": "C.UTF-8",
                 },
             )
 
-        output = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 0, output)
-        if output.strip() == "":
-            self.skipTest("qml runtime produced no output (Qt 6.12 qml tool incompatibility in this environment)")
-        self.assertIn("WAVE_DEFAULTS=24,4.5,24,4", output)
-        self.assertIn("WAVE_ACTIVE_VALID=true", output)
-        self.assertIn("WAVE_PAUSED_FLAT=true", output)
-        self.assertIn("WAVE_EDGE_RAMP=true", output)
-        self.assertIn("WAVE_INACTIVE_VALID=true", output)
-        self.assertIn("WAVE_IDLE_ANIMATING=false", output)
-        self.assertIn("WAVE_INDETERMINATE_WL=20", output)
-        self.assertIn("WAVE_INDETERMINATE_VALID=true", output)
-        self.assertIn("WAVE_FORWARD_FLOW=true", output)
-        self.assertIn("LIVE_ANIMATING=true", output)
-        self.assertIn("LIVE_OFFSET_ADVANCED=true", output)
-        self.assertIn("LIVE_INDET_ADVANCED=true", output)
-        self.assertIn("SEEK_NORM=0.25", output)
-        self.assertIn("SEEK_ACCENT=#ffaa44", output)
-        self.assertIn("SEEK_INDETERMINATE=true", output)
-        self.assertIn("SEEK_DISABLED_NORM=0.25", output)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        if 20 <= result.returncode < live_base:
+            self.fail(f"probe exit {result.returncode}: {checks[result.returncode - 20][0]}")
+        if live_base <= result.returncode < live_base + len(live_labels):
+            self.fail(f"probe exit {result.returncode}: {live_labels[result.returncode - live_base]}")
+        if result.returncode == 99:
+            self.fail("probe watchdog fired: live animation checks never completed")
 
 
 if __name__ == "__main__":

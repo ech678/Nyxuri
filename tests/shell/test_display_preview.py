@@ -26,7 +26,7 @@ class PreviewContracts(unittest.TestCase):
         self.directory=Path(self.temp.name)
         self.main=self.directory/'config.kdl'
         self.main.write_text('')
-        self.environment=mock.patch.dict(os.environ,{'XDG_RUNTIME_DIR':str(self.directory),'NIRI_CONFIG':str(self.main)})
+        self.environment=mock.patch.dict(os.environ,{'XDG_RUNTIME_DIR':str(self.directory),'NIRI_CONFIG':str(self.main),'NYXURI_PREVIEW_CONFIRM_SECONDS':'3'})
         self.environment.start(); self.addCleanup(self.environment.stop)
         os.environ.pop('NIRI_SOCKET',None)
         config.run(dict(operation='setup',feature='outputs',main=str(self.main)))

@@ -103,6 +103,35 @@ class TestMediaPlayerFilterRuntime(unittest.TestCase):
             self.skipTest("qml runtime not available")
 
         filter_js = SHELL / "commons" / "MediaPlayerFilter.js"
+        # Exit codes double as the assertion channel: console.log output is
+        # not portable across hosts (the Qt 6.12 qml tool swallows it), so
+        # check i failing exits with 10 + i.
+        checks = [
+            ("chrome is a browser player",
+             "Filter.isBrowserPlayer(chrome) === true"),
+            ("firefox is a browser player",
+             "Filter.isBrowserPlayer(firefox) === true"),
+            ("zen is a browser player",
+             "Filter.isBrowserPlayer(zen) === true"),
+            ("citizen is not a browser player",
+             "Filter.isBrowserPlayer(citizen) === false"),
+            ("spotify is not a browser player",
+             "Filter.isBrowserPlayer(spotify) === false"),
+            ("falls back to spotify when browsers blocked",
+             "(function () { const a = Filter.selectActivePlayer([chrome, spotify], null, true, []); return a !== null && a.identity === 'Spotify'; })() === true"),
+            ("all-browser active blocks every player",
+             "Filter.selectActivePlayer([chrome, firefox], chrome, true, []) === null"),
+            ("custom substring rule blocks chrome",
+             "(function () { const a = Filter.selectActivePlayer([chrome, spotify], null, false, ['SPOT']); return a !== null && a.identity === 'Google Chrome'; })() === true"),
+            ("blocked list plus browsers block all",
+             "Filter.selectActivePlayer([chrome, spotify], null, true, ['spotify']) === null"),
+            ("rule key derives from desktopEntry",
+             "Filter.playerRuleKey(chrome) === 'google-chrome'"),
+        ]
+        guards = "\n".join(
+            f"        if (!({expr})) {{ Qt.exit({10 + i}); return; }}"
+            for i, (_label, expr) in enumerate(checks)
+        )
         probe = f"""import QtQuick
 import "file://{filter_js}" as Filter
 
@@ -139,26 +168,8 @@ Item {{
             isPlaying: false
         }};
 
-        console.log("BROWSER_CHROME=" + Filter.isBrowserPlayer(chrome));
-        console.log("BROWSER_FIREFOX=" + Filter.isBrowserPlayer(firefox));
-        console.log("BROWSER_ZEN=" + Filter.isBrowserPlayer(zen));
-        console.log("BROWSER_CITIZEN=" + Filter.isBrowserPlayer(citizen));
-        console.log("BROWSER_SPOTIFY=" + Filter.isBrowserPlayer(spotify));
-
-        const active1 = Filter.selectActivePlayer([chrome, spotify], null, true, []);
-        console.log("FALLBACK_TO_SPOTIFY=" + (active1 ? active1.identity : "null"));
-
-        const active2 = Filter.selectActivePlayer([chrome, firefox], chrome, true, []);
-        console.log("ALL_BROWSERS_BLOCKED=" + (active2 === null));
-
-        const active3 = Filter.selectActivePlayer([chrome, spotify], null, false, ["SPOT"]);
-        console.log("CUSTOM_SUBSTRING_BLOCK=" + (active3 ? active3.identity : "null"));
-
-        const active4 = Filter.selectActivePlayer([chrome, spotify], null, true, ["spotify"]);
-        console.log("BOTH_BLOCKED=" + (active4 === null));
-
-        console.log("RULE_KEY_CHROME=" + Filter.playerRuleKey(chrome));
-        Qt.quit();
+{guards}
+        Qt.exit(0);
     }}
 }}
 """
@@ -177,20 +188,9 @@ Item {{
                 },
             )
 
-        output = result.stdout + result.stderr
-        self.assertEqual(result.returncode, 0, output)
-        if output.strip() == "":
-            self.skipTest("qml runtime produced no output (Qt 6.12 qml tool incompatibility in this environment)")
-        self.assertIn("BROWSER_CHROME=true", output)
-        self.assertIn("BROWSER_FIREFOX=true", output)
-        self.assertIn("BROWSER_ZEN=true", output)
-        self.assertIn("BROWSER_CITIZEN=false", output)
-        self.assertIn("BROWSER_SPOTIFY=false", output)
-        self.assertIn("FALLBACK_TO_SPOTIFY=Spotify", output)
-        self.assertIn("ALL_BROWSERS_BLOCKED=true", output)
-        self.assertIn("CUSTOM_SUBSTRING_BLOCK=Google Chrome", output)
-        self.assertIn("BOTH_BLOCKED=true", output)
-        self.assertIn("RULE_KEY_CHROME=google-chrome", output)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        if 10 <= result.returncode < 10 + len(checks):
+            self.fail(f"probe exit {result.returncode}: {checks[result.returncode - 10][0]}")
 
 
 if __name__ == "__main__":

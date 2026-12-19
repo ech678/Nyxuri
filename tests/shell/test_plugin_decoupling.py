@@ -147,32 +147,31 @@ class TestPluginDecouplingContracts(unittest.TestCase):
             ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"),
         )
 
+        # check_file_violations is per-file (content + relpath only): nothing
+        # it reports depends on which other domains exist. Unplugging a domain
+        # therefore only removes its own files from the audited set, so one
+        # audit pass is shared across all per-domain views below.
+        files = auditor.get_all_target_files(temp_shell)
+        violations_by_file = {
+            file_path: auditor.check_file_violations(file_path, temp_shell)
+            for file_path in files
+        }
+
         for domain in get_all_plugin_domains():
-            domain_path = temp_shell / "plugins" / domain
-            unplugged_path = temp_shell / "plugins" / f"{domain}.unplugged"
+            unplugged_prefix = f"plugins/{domain}/"
+            violations = [
+                violation
+                for file_path in files
+                if not file_path.relative_to(temp_shell).as_posix().startswith(unplugged_prefix)
+                for violation in violations_by_file[file_path]
+            ]
 
-            # Physically unplug plugin
-            domain_path.rename(unplugged_path)
-            try:
-                # Audit remaining tree in-process
-                files_to_check = auditor.get_all_target_files(temp_shell)
-                violations = []
-                for file_path in files_to_check:
-                    # Skip files in unplugged folder
-                    if f"{domain}.unplugged" in file_path.as_posix():
-                        continue
-                    v = auditor.check_file_violations(file_path, temp_shell)
-                    violations.extend(v)
-
-                self.assertEqual(
-                    violations,
-                    [],
-                    f"Unplugging plugin '{domain}' resulted in {len(violations)} auditor violations in remaining tree:\n"
-                    + "\n".join(repr(x) for x in violations),
-                )
-            finally:
-                # Restore plugin
-                unplugged_path.rename(domain_path)
+            self.assertEqual(
+                violations,
+                [],
+                f"Unplugging plugin '{domain}' resulted in {len(violations)} auditor violations in remaining tree:\n"
+                + "\n".join(repr(x) for x in violations),
+            )
 
     def test_third_party_projection_defaults_off_and_gateway_fallback(self):
         """Assert third-party plugins stay off without ledger entry and gateway dispatches generically."""

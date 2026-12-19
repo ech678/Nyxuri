@@ -21,6 +21,10 @@ import time
 import niri_config as config
 import niri_outputs as outputs
 
+# Confirm window for the interactive phase. The default is the product UX
+# value; tests shrink it via the environment (children inherit os.environ).
+CONFIRM_SECONDS = max(1, int(os.environ.get('NYXURI_PREVIEW_CONFIRM_SECONDS', '10')))
+
 
 def copy_settings(value):
     return json.loads(json.dumps(value))
@@ -285,7 +289,7 @@ def run_guard(request,directory,parent,lock_fd):
         preview=Preview(request,directory,parent)
         preview.publish('applying')
         preview.apply()
-        preview.deadline=time.monotonic()+10
+        preview.deadline=time.monotonic()+CONFIRM_SECONDS
         while True:
             remaining=max(0,math.ceil(preview.deadline-time.monotonic()))
             preview.publish('confirming',remaining=remaining)

@@ -1,5 +1,6 @@
 """Contract tests for Mango WM adaptation in Nyxuri."""
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -132,7 +133,9 @@ class TestMangoAdaptation(unittest.TestCase):
 
         The registry is the single place that knows which compositors
         exist; doctor/menus/workflows must not re-hardcode the pair.
+        Membership mirrors the compositor blueprints under plugins/.
         """
+        import tomllib
         from nyxuri.system.compositors import (
             COMPOSITORS,
             MAIN_WM,
@@ -141,7 +144,14 @@ class TestMangoAdaptation(unittest.TestCase):
             session_wm,
         )
 
-        self.assertEqual(set(COMPOSITORS), {"niri", "mango"})
+        blueprints = {
+            data["id"]
+            for m in _REPO.glob("plugins/*/manifest.toml")
+            if (data := tomllib.loads(m.read_text(encoding="utf-8"))).get("category") == "compositor"
+        }
+        self.assertEqual(set(COMPOSITORS), blueprints)
+        self.assertIn("niri", COMPOSITORS)
+        self.assertIn("mango", COMPOSITORS)
         self.assertEqual(MAIN_WM, "niri")
         # Reload argv: parameter arrays, niri speaks niri msg, mango mmsg.
         self.assertEqual(COMPOSITORS["niri"].reload_argv,
@@ -160,17 +170,19 @@ class TestMangoAdaptation(unittest.TestCase):
         self.assertNotIn("session-shell.sh", COMPOSITORS["niri"].essential_scripts)
         self.assertNotIn("session-shell.sh", COMPOSITORS["mango"].essential_scripts)
 
-        # Helper lookups
-        self.assertEqual(get_compositor("niri").id, "niri")
-        self.assertEqual(get_compositor("mango").id, "mango")
-        self.assertEqual(get_compositor("unknown_wm").id, MAIN_WM)
+        # Helper lookups. Unknown sessions resolve to the main WM, not the
+        # ambient desktop — pin it so the host session can't leak in.
+        with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": ""}):
+            self.assertEqual(get_compositor("niri").id, "niri")
+            self.assertEqual(get_compositor("mango").id, "mango")
+            self.assertEqual(get_compositor("unknown_wm").id, MAIN_WM)
 
-        # Portal routing: known session -> own conf, unknown -> main.
-        self.assertEqual(portal_conf_name("mango"), "mango-portals.conf")
-        self.assertEqual(portal_conf_name("niri"), "niri-portals.conf")
-        self.assertEqual(portal_conf_name("sway"), "niri-portals.conf")
-        self.assertEqual(session_wm("mango"), "mango")
-        self.assertEqual(session_wm("gnome"), MAIN_WM)
+            # Portal routing: known session -> own conf, unknown -> main.
+            self.assertEqual(portal_conf_name("mango"), "mango-portals.conf")
+            self.assertEqual(portal_conf_name("niri"), "niri-portals.conf")
+            self.assertEqual(portal_conf_name("sway"), "niri-portals.conf")
+            self.assertEqual(session_wm("mango"), "mango")
+            self.assertEqual(session_wm("gnome"), MAIN_WM)
         # Death sentence: the old tuple must not resurface in the engine.
         import subprocess
         import sys
