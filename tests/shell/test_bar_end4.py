@@ -521,6 +521,16 @@ class TrayContractTest(unittest.TestCase):
         self.assertIn('BarWidgetDefaults.option("tray", root.widgetEntry, "tintIcons")', systray)
         self.assertIn("tintIcon: root.tintIcons", systray)
 
+    def test_tray_optical_alignment_uses_layout_scale(self):
+        systray = read_bar_file("SysTray.qml")
+        item = read_bar_file("SysTrayItem.qml")
+        self.assertNotIn("scale: root.iconSizeScale", systray)
+        self.assertIn("iconScale: root.iconSizeScale", systray)
+        self.assertIn("widgetEntry: root.widgetEntry", systray)
+        self.assertIn("BarScale.iconFor(root.widgetBar, root.widgetEntry)", item)
+        self.assertIn("Math.round(16 * root.effectiveScale)", item)
+        self.assertIn("Math.round(20 * root.effectiveScale)", item)
+
     def test_settings_page_exposes_the_tray_controls(self):
         # D4b: the tray rows moved to the per-instance options page.
         page = read_bar_file("options/TrayOptions.qml")

@@ -138,7 +138,14 @@ Item {
     readonly property real verticalInset: (typeof root.overrides.verticalInset === "number" && root.overrides.verticalInset >= 0) ? root.overrides.verticalInset : (root.barAxes ? root.barAxes.capsuleVerticalInset : 4)
     readonly property real baseBarCross: root.vertical ? root.verticalBarWidth : root.barThickness
     readonly property real capsuleCross: Math.max(18, root.baseBarCross - root.verticalInset * 2)
-    readonly property real basePadding: (typeof root.overrides.padding === "number" && root.overrides.padding >= 0) ? root.overrides.padding : PersonalizationConfig.resolvedBarWidgetPadding(root.paintMaterialPill, root.barAxes)
+    readonly property real basePadding: {
+        if (typeof root.overrides.padding === "number" && root.overrides.padding >= 0)
+            return root.overrides.padding;
+        const resolved = PersonalizationConfig.resolvedBarWidgetPadding(root.paintMaterialPill, root.barAxes);
+        if (root.isGroup && root.paintMaterialPill && !root.hasExplicitBarPadding)
+            return Math.max(resolved, 8);
+        return resolved;
+    }
     readonly property real padding: root.basePadding
     readonly property alias bgItem: capsuleBg
     readonly property real memberSpacing: {
@@ -485,11 +492,13 @@ Item {
                             }
 
                             StateLayer {
-                                anchors.fill: parent
+                                anchors.centerIn: parent
+                                width: root.vertical ? Math.min(parent.width, parent.height) : parent.width
+                                height: root.vertical ? parent.height : Math.min(parent.width, parent.height)
                                 enabled: root.barAxes ? root.barAxes.hoverHighlight !== false : true
                                 hovered: memberHover.hovered
                                 color: root.contentColor
-                                layerRadius: Math.max(4, Math.min(height, width) / 2)
+                                layerRadius: Math.min(width, height) / 2
                             }
 
                             Loader {

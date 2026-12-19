@@ -93,8 +93,8 @@ Item {
             id: trayOverflowButton
             visible: root.showDrawerButton
             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-            implicitWidth: 20
-            implicitHeight: 20
+            implicitWidth: root.vertical ? 20 : 16
+            implicitHeight: root.vertical ? 16 : 20
 
             MaterialSymbol {
                 anchors.centerIn: parent
@@ -140,12 +140,12 @@ Item {
                             required property SystemTrayItem modelData
                             item: modelData
                             widgetBar: root.widgetBar
+                            widgetEntry: root.widgetEntry
                             tintIcon: root.tintIcons
                             iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("sysTray")
                             showItemId: root.showItemId
-                            scale: root.iconSizeScale
-                            Layout.fillHeight: !root.vertical
-                            Layout.fillWidth: root.vertical
+                            iconScale: root.iconSizeScale
+                            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
                             onMenuClosed: root.releaseFocus()
                             onMenuOpened: qsWindow => root.setExtraWindowAndGrabFocus(qsWindow)
                         }
@@ -162,13 +162,12 @@ Item {
                 required property SystemTrayItem modelData
                 item: modelData
                 widgetBar: root.widgetBar
+                widgetEntry: root.widgetEntry
                 tintIcon: root.tintIcons
                 iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("sysTray")
                 showItemId: root.showItemId
-                scale: root.iconSizeScale
+                iconScale: root.iconSizeScale
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-                Layout.fillHeight: !root.vertical
-                Layout.fillWidth: root.vertical
                 onMenuClosed: root.releaseFocus()
                 onMenuOpened: qsWindow => root.setExtraWindowAndGrabFocus(qsWindow)
             }

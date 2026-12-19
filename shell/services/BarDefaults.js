@@ -255,7 +255,7 @@ function spacingBaseline(style) {
     if (style.isSegmented)
         return style.squareCorners ? 3 : (style.vertical ? -2 : -1);
     if (style.lanePill)
-        return 3;
+        return 4;
     if (style.squareCorners)
         return 4;
     return 2;
@@ -273,7 +273,9 @@ function innerPaddingBaseline(style) {
 }
 
 // Capsule internal horizontal padding.
-function widgetPaddingBaseline(style) {
+function widgetPaddingBaseline(style, paintMaterialPill) {
+    if (style && style.lanePill && paintMaterialPill === false)
+        return 0;
     if (style && style.isFlat)
         return 4;
     return 6;

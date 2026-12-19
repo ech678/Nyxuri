@@ -89,6 +89,25 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         self.assertIn('return customRadius >= 0 ? customRadius : unsharpenmore;', self.defaults)
         self.assertNotIn('Math.min(customRadius >= 0 ? customRadius : DEFAULTS.widgetRadius, unsharpenmore)', self.defaults)
 
+    def test_lane_pill_4px_grid_and_non_pill_padding_exemption(self):
+        self.assertIn("if (style.lanePill)\n        return 4;", self.defaults)
+        self.assertIn("function widgetPaddingBaseline(style, paintMaterialPill)", self.defaults)
+        self.assertIn("if (style && style.lanePill && paintMaterialPill === false)\n        return 0;", self.defaults)
+        content = read(os.path.join(BAR_DIR, "BarContent.qml"))
+        self.assertIn("readonly property real materialPillPadX:", content)
+        self.assertIn("root.isMaterialHug ? 16 : root.materialPillPadX * 2", content)
+        self.assertNotIn("root.isMaterialHug ? 16 : 10", content)
+        self.assertIn("spacing: root.laneLayoutSpacing,", content)
+        capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
+        self.assertIn("width: root.vertical ? Math.min(parent.width, parent.height) : parent.width", capsule)
+        self.assertIn("height: root.vertical ? parent.height : Math.min(parent.width, parent.height)", capsule)
+        self.assertIn("layerRadius: Math.min(width, height) / 2", capsule)
+        pill = read(os.path.join(BAR_DIR, "BarHoverPill.qml"))
+        self.assertIn("Appearance.animation.standardDecel.duration", pill)
+        self.assertNotIn("Appearance.animation.elementMoveFast.duration", pill)
+        self.assertIn("readonly property real animTextW: Math.max(0, Math.round(root.animHorizTextW))", pill)
+        self.assertIn("Math.min(4, Math.round((root.vertical ? root.animTextH : root.animTextW) * 0.5))", pill)
+
 
 class MigrationV7Test(unittest.TestCase):
     """v7/v8 migration folds cornerStyle/borderless/showBackground into atomic axes."""

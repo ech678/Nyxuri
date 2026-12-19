@@ -78,6 +78,7 @@ Item {
     // Float and Panel inset 4, every other style 8. D4c: the per-style values
     // are the baseline under the innerPadding axis (sentinel -1 = these).
     readonly property real laneMargin: PersonalizationConfig.resolvedBarInnerPadding(root.axes)
+    readonly property real materialPillPadX: Math.max(0, Number(root.axes ? root.axes.capsuleVerticalInset : 4))
 
     readonly property color materialPillBgColor: PersonalizationConfig.resolvedBarSurfaceColor(Appearance.colors.colLayer0, root.axes)
     readonly property Item barBackgroundItem: barBackground
@@ -243,7 +244,7 @@ Item {
             length: length,
             start: root.laneMargin,
             end: root.laneMargin,
-            spacing: root.isMaterial ? 3 : root.laneLayoutSpacing,
+            spacing: root.laneLayoutSpacing,
             triggerSize: root.overflowTriggerSize,
             positions: {
                 left: root.effectiveLeftLayout.length,
@@ -660,8 +661,8 @@ Item {
             id: leftLane
 
             readonly property bool hasContent: root.leftLaneFilled && root.primaryImplicit(leftRow) > 0
-            x: root.vertical ? 0 : root.laneMargin
-            y: root.vertical ? (root.isMaterialHug ? 0 : root.laneMargin) : 0
+            x: root.vertical ? 0 : Math.round(root.laneMargin)
+            y: root.vertical ? Math.round(root.isMaterialHug ? 0 : root.laneMargin) : 0
             width: root.vertical ? parent.width : (!leftLane.hasContent ? 0 : (leftMaterialPill.width + (root.isMaterialHug ? leftRightOutwardCorner.implicitSize : 0)))
             height: root.vertical ? (!leftLane.hasContent ? 0 : (leftMaterialPill.height + (root.isMaterialHug ? leftRightOutwardCorner.implicitSize : 0))) : parent.height
 
@@ -678,10 +679,10 @@ Item {
             Rectangle {
                 id: leftMaterialPill
                 visible: root.leftLaneFilled
-                x: root.vertical ? 0 : (root.isMaterial && !root.isMaterialHug ? (parent.width - width) / 2 : 0)
-                y: root.vertical ? 0 : (root.isMaterial && !root.isMaterialHug ? (parent.height - height) / 2 : 0)
-                width: root.vertical ? parent.width : (leftLane.hasContent ? leftRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : 10) : 0) : 0)
-                height: root.vertical ? (leftLane.hasContent ? leftRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : 10) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? leftRow.implicitHeight : parent.height)
+                x: root.vertical ? 0 : (root.isMaterial && !root.isMaterialHug ? Math.round((parent.width - width) / 2) : 0)
+                y: root.vertical ? 0 : (root.isMaterial && !root.isMaterialHug ? Math.round((parent.height - height) / 2) : 0)
+                width: root.vertical ? parent.width : (leftLane.hasContent ? leftRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0)
+                height: root.vertical ? (leftLane.hasContent ? leftRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? leftRow.implicitHeight : parent.height)
                 radius: root.isMaterial ? (root.isMaterialHug ? 0 : Appearance.rounding.full) : 0
                 color: root.isMaterial ? root.materialPillBgColor : "transparent"
                 border.width: (root.isMaterial && !root.styleContext.backplate) ? PersonalizationConfig.barSurfaceBorderWidth(0, root.axes) : 0
@@ -758,8 +759,8 @@ Item {
         Item {
             id: absoluteCenter
             readonly property bool hasContent: root.centerLaneFilled && root.primaryImplicit(middleRow) > 0
-            x: (parent.width - width) / 2
-            y: root.vertical ? (parent.height - height) / 2 : 0
+            x: Math.round((parent.width - width) / 2)
+            y: root.vertical ? Math.round((parent.height - height) / 2) : 0
             width: root.vertical ? parent.width : (!absoluteCenter.hasContent ? 0 : (centerMaterialPill.width + (root.isMaterialHug ? (centerLeftOutwardCorner.implicitSize + centerRightOutwardCorner.implicitSize) : 0)))
             height: root.vertical ? (!absoluteCenter.hasContent ? 0 : (centerMaterialPill.height + (root.isMaterialHug ? (centerLeftOutwardCorner.implicitSize + centerRightOutwardCorner.implicitSize) : 0))) : parent.height
 
@@ -787,8 +788,8 @@ Item {
                 id: centerMaterialPill
                 visible: root.centerLaneFilled
                 anchors.centerIn: parent
-                width: root.vertical ? parent.width : (absoluteCenter.hasContent ? middleRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : 10) : 0) : 0)
-                height: root.vertical ? (absoluteCenter.hasContent ? middleRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : 10) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? middleRow.implicitHeight : parent.height)
+                width: root.vertical ? parent.width : (absoluteCenter.hasContent ? middleRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0)
+                height: root.vertical ? (absoluteCenter.hasContent ? middleRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? middleRow.implicitHeight : parent.height)
                 radius: root.isMaterial ? (root.isMaterialHug ? 0 : Appearance.rounding.full) : 0
                 color: root.isMaterial ? root.materialPillBgColor : "transparent"
                 border.width: (root.isMaterial && !root.styleContext.backplate) ? PersonalizationConfig.barSurfaceBorderWidth(0, root.axes) : 0
@@ -867,8 +868,8 @@ Item {
         Item {
             id: rightLane
             readonly property bool hasContent: root.rightLaneFilled && root.primaryImplicit(rightRow) > 0
-            x: root.vertical ? 0 : parent.width - width - root.laneMargin
-            y: root.vertical ? parent.height - height - (root.isMaterialHug ? 0 : root.laneMargin) : 0
+            x: root.vertical ? 0 : Math.round(parent.width - width - root.laneMargin)
+            y: root.vertical ? Math.round(parent.height - height - (root.isMaterialHug ? 0 : root.laneMargin)) : 0
             width: root.vertical ? parent.width : (!rightLane.hasContent ? 0 : (rightMaterialPill.width + (root.isMaterialHug ? rightLeftOutwardCorner.implicitSize : 0)))
             height: root.vertical ? (!rightLane.hasContent ? 0 : (rightMaterialPill.height + (root.isMaterialHug ? rightLeftOutwardCorner.implicitSize : 0))) : parent.height
 
@@ -895,10 +896,10 @@ Item {
             Rectangle {
                 id: rightMaterialPill
                 visible: root.rightLaneFilled
-                x: root.vertical ? 0 : (root.isMaterial ? (root.isMaterialHug ? parent.width - width : (parent.width - width) / 2) : 0)
-                y: root.vertical ? parent.height - height : (root.isMaterial && !root.isMaterialHug ? (parent.height - height) / 2 : 0)
-                width: root.vertical ? parent.width : (rightLane.hasContent ? rightRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : 10) : 0) : 0)
-                height: root.vertical ? (rightLane.hasContent ? rightRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : 10) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? rightRow.implicitHeight : parent.height)
+                x: root.vertical ? 0 : (root.isMaterial ? (root.isMaterialHug ? Math.round(parent.width - width) : Math.round((parent.width - width) / 2)) : 0)
+                y: root.vertical ? Math.round(parent.height - height) : (root.isMaterial && !root.isMaterialHug ? Math.round((parent.height - height) / 2) : 0)
+                width: root.vertical ? parent.width : (rightLane.hasContent ? rightRow.implicitWidth + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0)
+                height: root.vertical ? (rightLane.hasContent ? rightRow.implicitHeight + (root.isMaterial ? (root.isMaterialHug ? 16 : root.materialPillPadX * 2) : 0) : 0) : (root.isMaterial && !root.isMaterialHug ? rightRow.implicitHeight : parent.height)
                 radius: root.isMaterial ? (root.isMaterialHug ? 0 : Appearance.rounding.full) : 0
                 color: root.isMaterial ? root.materialPillBgColor : "transparent"
                 border.width: (root.isMaterial && !root.styleContext.backplate) ? PersonalizationConfig.barSurfaceBorderWidth(0, root.axes) : 0

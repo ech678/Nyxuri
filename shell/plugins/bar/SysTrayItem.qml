@@ -12,6 +12,9 @@ MouseArea {
     id: root
     required property SystemTrayItem item
     property var widgetBar: null
+    property var widgetEntry: null
+    property real iconScale: 1.0
+    readonly property real effectiveScale: BarScale.iconFor(root.widgetBar, root.widgetEntry) * Math.max(0.6, Math.min(1.4, Number(root.iconScale) || 1.0))
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
     readonly property bool barVertical: root.barAxes.position === "left" || root.barAxes.position === "right"
     readonly property bool barAtEnd: root.barAxes.position === "bottom" || root.barAxes.position === "right"
@@ -26,8 +29,8 @@ MouseArea {
 
     hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    implicitWidth: Math.round(20 * BarScale.iconFor(root.widgetBar))
-    implicitHeight: Math.round(20 * BarScale.iconFor(root.widgetBar))
+    implicitWidth: Math.round(20 * root.effectiveScale)
+    implicitHeight: Math.round(20 * root.effectiveScale)
     onPressed: event => {
         switch (event.button) {
         case Qt.LeftButton:
@@ -77,8 +80,8 @@ MouseArea {
         id: trayIcon
         source: TrayService.getSafeIcon(root.item)
         anchors.centerIn: parent
-        width: parent.width
-        height: parent.height
+        width: Math.round(16 * root.effectiveScale)
+        height: Math.round(16 * root.effectiveScale)
     }
 
     Loader {

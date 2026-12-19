@@ -53,7 +53,9 @@ Item {
 
     default property alias badgeOverlay: iconOverlaySlot.data
 
-    readonly property real innerGap: (root.hasIcon && root.revealed) ? 4 : 0
+    readonly property real animTextW: Math.max(0, Math.round(root.animHorizTextW))
+    readonly property real animTextH: Math.max(0, Math.round(root.animVertTextH))
+    readonly property real innerGap: root.hasIcon ? Math.min(4, Math.round((root.vertical ? root.animTextH : root.animTextW) * 0.5)) : 0
     readonly property real textTargetW: root.collapseToIcon ? 0 : (root.revealed ? Math.max(1, Math.ceil(labelText.implicitWidth)) : 0)
     readonly property real textTargetH: root.collapseToIcon ? 0 : (root.revealed ? (root.rotateText ? Math.max(1, Math.ceil(labelText.implicitWidth)) : Math.max(1, Math.ceil(labelText.implicitHeight))) : 0)
     property real animHorizTextW: root.textTargetW
@@ -61,17 +63,17 @@ Item {
 
     Behavior on animHorizTextW {
         NumberAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.type
-            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            duration: Appearance.animation.standardDecel.duration
+            easing.type: Appearance.animation.standardDecel.type
+            easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
         }
     }
 
     Behavior on animVertTextH {
         NumberAnimation {
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.type
-            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            duration: Appearance.animation.standardDecel.duration
+            easing.type: Appearance.animation.standardDecel.type
+            easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
         }
     }
 
@@ -102,18 +104,18 @@ Item {
 
     implicitWidth: {
         if (root.vertical)
-            return Math.max(root.iconW, root.revealed && !root.rotateText ? Math.min(root.capsuleHeight + 12, Math.ceil(labelText.implicitWidth)) : root.iconW);
+            return Math.max(root.iconW, root.animTextW > 0 && !root.rotateText ? Math.min(root.capsuleHeight + 12, Math.ceil(labelText.implicitWidth)) : root.iconW);
         if (!root.hasIcon)
-            return Math.max(0, root.animHorizTextW);
-        return root.iconW + (root.animHorizTextW > 0 ? (root.innerGap + root.animHorizTextW) : 0);
+            return root.animTextW;
+        return root.iconW + (root.animTextW > 0 ? (root.innerGap + root.animTextW) : 0);
     }
 
     implicitHeight: {
         if (!root.vertical)
-            return Math.max(root.iconH, root.hasText && root.revealed ? Math.ceil(labelText.implicitHeight) : 0);
+            return Math.max(root.iconH, root.hasText && root.animTextW > 0 ? Math.ceil(labelText.implicitHeight) : 0);
         if (!root.hasIcon)
-            return Math.max(0, root.animVertTextH);
-        return root.iconH + (root.animVertTextH > 0 ? (root.innerGap + root.animVertTextH) : 0);
+            return root.animTextH;
+        return root.iconH + (root.animTextH > 0 ? (root.innerGap + root.animTextH) : 0);
     }
 
     Timer {
@@ -151,14 +153,20 @@ Item {
     Item {
         id: textClip
         clip: true
-        width: root.vertical ? parent.width : Math.max(0, root.animHorizTextW)
-        height: root.vertical ? Math.max(0, root.animVertTextH) : parent.height
+        width: root.vertical ? parent.width : root.animTextW
+        height: root.vertical ? root.animTextH : parent.height
         x: root.vertical ? 0 : (root.iconAtStart ? (root.hasIcon ? iconHolder.width + root.innerGap : 0) : 0)
         y: root.vertical ? (root.iconAtStart ? (root.hasIcon ? iconHolder.height + root.innerGap : 0) : 0) : 0
+        opacity: {
+            const cur = root.vertical ? root.animTextH : root.animTextW;
+            const denom = Math.max(12, root.vertical ? root.textTargetH : root.textTargetW);
+            return Math.max(0, Math.min(1, cur / denom));
+        }
 
         StyledText {
             id: labelText
-            anchors.centerIn: parent
+            x: root.vertical ? Math.round((parent.width - width) / 2) : (root.iconAtStart ? 0 : Math.round(parent.width - width))
+            y: root.vertical ? (root.iconAtStart ? 0 : Math.round(parent.height - height)) : Math.round((parent.height - height) / 2)
             rotation: root.vertical && root.rotateText ? 90 : 0
             text: root.text + root.suffix
             font.pixelSize: root.fontPixelSize
