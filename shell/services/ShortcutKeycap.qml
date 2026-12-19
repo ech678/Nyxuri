@@ -1,6 +1,5 @@
 import QtQuick
 import qs.commons
-import qs.services
 import qs.ui
 import "./ShortcutKeySymbols.js" as KeySymbols
 
@@ -8,7 +7,6 @@ Rectangle {
     id: root
 
     property string keyText: ""
-    property string superStyle: PersonalizationConfig.superKeyStyle
     readonly property bool superKey: ["super", "win"].indexOf(keyText.toLowerCase()) !== -1
     readonly property string symbol: KeySymbols.forKey(keyText)
 
@@ -32,7 +30,7 @@ Rectangle {
             id: label
             anchors.centerIn: parent
             visible: root.symbol.length === 0
-            text: root.superKey ? (root.superStyle === "command" ? "⌘" : "Super") : root.keyText
+            text: root.superKey ? "Super" : root.keyText
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
             font.family: Fonts.mono

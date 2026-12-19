@@ -255,7 +255,7 @@ ColumnLayout {
         return BarDefaults.isAuto(value) ? I18n.tr("Auto") : Math.round(Number(value)) + " px";
     }
 
-    spacing: NexusStyle.padding.extraSmall / 2
+    spacing: M3Tokens.dp(2)
 
     // ---- 1. Form & Position ----
     PreferenceHeader {

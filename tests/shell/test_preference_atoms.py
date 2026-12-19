@@ -84,15 +84,15 @@ class TestConnectedForm(unittest.TestCase):
         # Whitespace-insensitive: qmlformat reflows long ternaries, the
         # contract is the rounding logic, not the line breaks.
         source = re.sub(r"\s+", " ", _source("ConnectedRect.qml"))
+        self.assertRegex(source, r"\bM3Surface \{")
+        self.assertIn("tonalElevation: 2", source)
         self.assertIn("property bool first", source)
         self.assertIn("property bool last", source)
-        self.assertIn("color: Appearance.m3colors.m3surfaceContainer", source)
-        self.assertIn("first ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall", source)
-        self.assertIn("last ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall", source)
-        # M2: whole-shape override for the NavPane's active pill and press morph.
+        self.assertIn("M3Tokens.shape.extraLarge", source)
+        self.assertIn("M3Tokens.shape.extraSmall", source)
+        self.assertIn("M3Tokens.shape.medium", source)
         self.assertIn("property real uniformRadius: -1", source)
-        self.assertEqual(source.count("root.uniformRadius >= 0 ? root.uniformRadius : root.group"), 4,
-                         "uniformRadius must override all four corners")
+        self.assertIn("M3Tokens.resolvedRadius(", source)
 
     def test_row_atoms_sit_on_connected_rect(self):
         for name in ("PreferenceToggle.qml", "PreferenceSlider.qml", "PreferenceInput.qml",
@@ -105,8 +105,9 @@ class TestConnectedForm(unittest.TestCase):
     def test_section_header_is_a_plain_label(self):
         source = _source("PreferenceHeader.qml")
         self.assertIn("property bool first", source)
-        self.assertIn("Appearance.m3colors.m3onSurfaceVariant", source)
-        self.assertIn("NexusStyle.font.labelMedium", source)
+        self.assertIn("M3Tokens.color.m3onSurfaceVariant", source)
+        self.assertIn("M3Tokens.type.baseline.labelMedium", source)
+        self.assertIn("M3IconButton {", source)
 
 
 class TestRowAtoms(unittest.TestCase):
@@ -115,46 +116,37 @@ class TestRowAtoms(unittest.TestCase):
     def test_toggle_row(self):
         source = _source("PreferenceToggle.qml")
         self.assertIn("signal toggled", source)
-        # Optional leading icon (adapter rows, bluetooth trust/block/wake).
         self.assertIn('property string icon: ""', source)
         self.assertIn("property alias checked: toggleItem.checked", source)
         self.assertRegex(source, r"signal toggled\b")
-        # Whole-row activation: a row-level press area plus the pill switch.
         self.assertIn("onClicked: root.toggle()", source)
-        self.assertIn("StyledSwitch {", source)
+        self.assertIn("M3Switch {", source)
         self.assertIn("onToggled: root.toggled(toggleItem.checked)", source)
-        self.assertIn("StateLayer {", source)
+        self.assertIn("M3StateLayer {", source)
+        self.assertIn("M3Tokens.color.m3onSurfaceVariant", source)
 
     def test_slider_row(self):
         source = _source("PreferenceSlider.qml")
         self.assertIn("signal moved(real value)", source)
-        # Live-preview consumers (horizontal clock axes) persist on commit.
         self.assertIn("signal committed(real value)", source)
         self.assertIn("property real wheelStep:", source)
-        self.assertIn("function onWheel(event: WheelEvent): void", source)
-        # Slim Nexus slider: unstyled template Slider, visuals in contentItem.
-        self.assertIn("import QtQuick.Templates", source)
-        self.assertIn("property real pos: visualPosition", source)
-        self.assertIn("when: dragArea.pressed", source)
-        # Drag commits land on the stepSize lattice: the drag path computes
-        # from raw position fractions and bypasses slider.value, so
-        # snapMode alone cannot snap (651 ms instead of 650 ms).
+        self.assertNotIn("import QtQuick.Templates", source)
+        self.assertIn("M3Slider {", source)
+        self.assertIn("wheelEnabled: true", source)
         self.assertIn("function snapValue(raw)", source)
         self.assertIn("root.snapValue(", source)
 
     def test_input_row(self):
         source = _source("PreferenceInput.qml")
+        self.assertNotIn("import QtQuick.Controls", source)
+        self.assertNotIn("Metrics.", source)
+        self.assertIn("M3TextField {", source)
         self.assertIn("signal valueEdited(string value)", source)
         self.assertIn("signal editingFinished(string value)", source)
         self.assertIn("property var validate", source)
         self.assertIn("readonly property bool valid:", source)
-        # Edits still pending when the page closes are flushed, not dropped.
         self.assertIn("Component.onDestruction:", source)
         self.assertIn("editingFinished(input.text)", source)
-        # Breathing focus border + clear affordance.
-        self.assertRegex(source, r"Behavior on border\.color")
-        self.assertRegex(source, r"input\.activeFocus\s*\?\s*Appearance\.m3colors\.m3primary")
-        self.assertIn('iconName: "clear"', source)
 
     def test_select_row(self):
         source = _source("PreferenceSelect.qml")
@@ -193,23 +185,25 @@ class TestWindowChrome(unittest.TestCase):
 
     def test_search_bar_is_a_pill_textfield(self):
         source = _source("NexusSearchBar.qml")
-        self.assertRegex(source, re.compile(r"^TextField \{", re.MULTILINE))
-        self.assertIn("radius: NexusStyle.rounding.full", source)
+        self.assertNotIn("import QtQuick.Controls", source)
+        self.assertRegex(source, re.compile(r"^M3Surface \{", re.MULTILINE))
+        self.assertIn("TextInput {", source)
+        self.assertIn("M3Tokens.shape.full", source)
         self.assertIn('text: "search"', source)
-        self.assertIn("enabled: root.text.length > 0", source)
-        # Caelestia fidelity: borderless capsule on surface-container-lowest
-        # with a press overlay while unfocused; no outline, no focus frame.
-        self.assertIn("color: Appearance.m3colors.m3surfaceContainerLowest", source)
-        self.assertNotIn("border.", source, "the original pill carries no border")
-        self.assertIn("StateLayer {", source)
-        self.assertIn("pressed: !root.activeFocus && tapHandler.pressed", source)
-        self.assertIn('iconName: "clear"', source)
+        self.assertIn("M3StateLayer {", source)
+        self.assertIn("clearButtonLoader", source)
+        self.assertIn("M3IconButton {", source)
+        self.assertIn("signal moveHighlight", source)
+        self.assertIn("signal acceptResult", source)
+        self.assertIn("signal escapePressed", source)
 
     def test_page_base_keeps_navigation_with_the_host(self):
         source = _source("NexusPageBase.qml")
         self.assertIn("required property string title", source)
         self.assertIn("property bool isSubPage: false", source)
+        self.assertIn("property bool showCompactBack: false", source)
         self.assertRegex(source, r"signal backRequested\b")
+        self.assertRegex(source, r"signal compactBackRequested\b")
         self.assertNotIn("NexusState", source, "navigation state must not leak into the scaffold")
         self.assertIn("default property Item contentChild", source)
         self.assertIn("readonly property int cappedWidth: Math.min(maxContentWidth, width)", source)

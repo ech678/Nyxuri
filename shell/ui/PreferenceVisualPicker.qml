@@ -3,9 +3,8 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 
-// Visual card selector grid (dux SettingsLayoutPicker lineage, skinned in
-// NexusStyle / ConnectedRect / StateLayer). Each choice is
-// { key, label, icon?, preview?: "top"|"bottom"|"left"|"right"|"hug"|"floating"|"islands"|"material"|"materialHug"|"panel", enabled? }.
+// M3 Expressive visual card selector grid for edge/icon/barStyle presets.
+// Uses M3Surface, M3StateLayer, M3Tokens, and optical inner roundness.
 ConnectedRect {
     id: root
 
@@ -16,7 +15,7 @@ ConnectedRect {
     signal selected(string key)
 
     Layout.fillWidth: true
-    implicitHeight: grid.implicitHeight + NexusStyle.padding.medium * 2
+    implicitHeight: grid.implicitHeight + M3Tokens.padding.medium * 2
 
     GridLayout {
         id: grid
@@ -24,16 +23,16 @@ ConnectedRect {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: NexusStyle.padding.largeIncreased
-        anchors.rightMargin: NexusStyle.padding.largeIncreased
-        columns: Math.min(Math.max(1, root.choices.length), Math.max(1, Math.floor((width + columnSpacing) / (96 + columnSpacing))))
-        columnSpacing: NexusStyle.padding.small
-        rowSpacing: NexusStyle.padding.small
+        anchors.leftMargin: M3Tokens.padding.largeIncreased
+        anchors.rightMargin: M3Tokens.padding.largeIncreased
+        columns: Math.min(Math.max(1, root.choices.length), Math.max(1, Math.floor((width + columnSpacing) / (M3Tokens.dp(96) + columnSpacing))))
+        columnSpacing: M3Tokens.spacing.small
+        rowSpacing: M3Tokens.spacing.small
 
         Repeater {
             model: root.choices
 
-            Rectangle {
+            M3Surface {
                 id: card
 
                 required property var modelData
@@ -42,18 +41,18 @@ ConnectedRect {
                 readonly property bool itemEnabled: modelData.enabled !== false
 
                 Layout.fillWidth: true
-                implicitWidth: 88
-                implicitHeight: cardCol.implicitHeight + NexusStyle.padding.medium * 2
-                radius: NexusStyle.rounding.medium
-                color: card.isActive ? Appearance.m3colors.m3secondaryContainer : Appearance.m3colors.m3surfaceContainerHigh
-                border.width: card.isActive ? 2 : 1
-                border.color: card.isActive ? Appearance.m3colors.m3primary : Appearance.m3colors.m3outlineVariant
-                opacity: card.itemEnabled ? 1 : 0.45
+                implicitWidth: M3Tokens.dp(88)
+                implicitHeight: cardCol.implicitHeight + M3Tokens.padding.medium * 2
+                radius: cardMouse.pressed ? M3Tokens.shape.small : M3Tokens.shape.medium
+                surfaceColor: card.isActive ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHigh
+                border.width: card.isActive ? M3Tokens.dp(2) : M3Tokens.size.divider
+                border.color: card.isActive ? M3Tokens.color.m3primary : M3Tokens.color.m3outlineVariant
+                opacity: card.itemEnabled ? 1 : M3Tokens.stateOpacity.disabledContent
 
-                StateLayer {
+                M3StateLayer {
+                    id: cardState
                     anchors.fill: parent
-                    layerRadius: card.radius
-                    color: Appearance.m3colors.m3primary
+                    color: card.isActive ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
                     hovered: cardMouse.containsMouse && card.itemEnabled
                     pressed: cardMouse.pressed && card.itemEnabled
                 }
@@ -65,6 +64,9 @@ ConnectedRect {
                     enabled: card.itemEnabled
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
+                    onPressed: mouse => cardState.startRipple(mouse.x, mouse.y)
+                    onReleased: cardState.finishRipple()
+                    onCanceled: cardState.clearRipple()
                     onClicked: root.selected(String(card.modelData.key ?? ""))
                 }
 
@@ -72,24 +74,24 @@ ConnectedRect {
                     id: cardCol
 
                     anchors.centerIn: parent
-                    width: parent.width - NexusStyle.padding.small * 2
-                    spacing: NexusStyle.padding.extraSmall
+                    width: parent.width - M3Tokens.padding.small * 2
+                    spacing: M3Tokens.spacing.extraSmall
 
                     Rectangle {
                         id: previewBox
 
                         readonly property string edge: String(card.modelData.preview ?? card.modelData.key ?? "top")
                         readonly property bool verticalEdge: edge === "left" || edge === "right"
-                        readonly property real edgePad: NexusStyle.padding.extraSmall
-                        readonly property real stripSize: NexusStyle.padding.small
+                        readonly property real edgePad: M3Tokens.padding.extraSmall
+                        readonly property real stripSize: M3Tokens.padding.small
 
                         Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: 56
-                        Layout.preferredHeight: 36
-                        radius: NexusStyle.rounding.extraSmall
-                        color: Appearance.m3colors.m3surfaceContainerLowest
-                        border.width: 1
-                        border.color: Appearance.m3colors.m3outlineVariant
+                        Layout.preferredWidth: M3Tokens.dp(56)
+                        Layout.preferredHeight: M3Tokens.dp(36)
+                        radius: M3Tokens.innerRadius(M3Tokens.shape.medium, M3Tokens.padding.small)
+                        color: M3Tokens.color.m3surfaceContainerLowest
+                        border.width: M3Tokens.size.divider
+                        border.color: M3Tokens.color.m3outlineVariant
 
                         Rectangle {
                             visible: root.previewMode === "edge"
@@ -97,188 +99,180 @@ ConnectedRect {
                             y: previewBox.edge === "bottom" ? parent.height - height - previewBox.edgePad : previewBox.edgePad
                             width: previewBox.verticalEdge ? previewBox.stripSize : parent.width - previewBox.edgePad * 2
                             height: previewBox.verticalEdge ? parent.height - previewBox.edgePad * 2 : previewBox.stripSize
-                            radius: NexusStyle.rounding.full
-                            color: card.isActive ? Appearance.m3colors.m3primary : Appearance.m3colors.m3onSurfaceVariant
+                            radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+                            color: card.isActive ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
                         }
 
                         MaterialSymbol {
                             visible: root.previewMode === "icon" && String(card.modelData.icon ?? "").length > 0
                             anchors.centerIn: parent
                             text: String(card.modelData.icon ?? "")
-                            iconSize: NexusStyle.icon.medium
+                            iconSize: M3Tokens.size.iconM
                             fill: card.isActive ? 1 : 0
-                            color: card.isActive ? Appearance.m3colors.m3primary : Appearance.m3colors.m3onSurfaceVariant
+                            color: card.isActive ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
                         }
 
-                        // Mini bar shape previews for D4f starter presets.
                         Item {
                             id: barStylePreview
 
                             readonly property string preset: String(card.modelData.preview ?? card.modelData.key ?? "floating")
-                            readonly property color barAccent: card.isActive ? Appearance.m3colors.m3primary : Appearance.m3colors.m3onSurfaceVariant
+                            readonly property color barAccent: card.isActive ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
                             readonly property color barSubtle: Qt.alpha(barAccent, 0.35)
 
                             visible: root.previewMode === "barStyle"
                             anchors.fill: parent
 
-                            // Hug / Panel full-width flush bar
                             Rectangle {
                                 visible: barStylePreview.preset === "hug" || barStylePreview.preset === "panel"
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                height: 10
+                                height: M3Tokens.dp(10)
                                 radius: 0
-                                bottomLeftRadius: barStylePreview.preset === "hug" ? NexusStyle.rounding.extraSmall : 0
-                                bottomRightRadius: barStylePreview.preset === "hug" ? NexusStyle.rounding.extraSmall : 0
+                                bottomLeftRadius: barStylePreview.preset === "hug" ? M3Tokens.shape.extraSmall : 0
+                                bottomRightRadius: barStylePreview.preset === "hug" ? M3Tokens.shape.extraSmall : 0
                                 color: barStylePreview.barAccent
                             }
 
-                            // Floating inset pill bar
                             Rectangle {
                                 visible: barStylePreview.preset === "floating"
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.margins: 3
-                                height: 9
-                                radius: NexusStyle.rounding.full
+                                anchors.margins: M3Tokens.dp(3)
+                                height: M3Tokens.dp(9)
+                                radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
                                 color: barStylePreview.barAccent
                             }
 
-                            // Islands: independent widget capsules with no backplate
                             Row {
                                 visible: barStylePreview.preset === "islands"
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.margins: 3
-                                spacing: 4
+                                anchors.margins: M3Tokens.dp(3)
+                                spacing: M3Tokens.spacing.extraSmall
 
                                 Rectangle {
-                                    width: 14
-                                    height: 8
-                                    radius: NexusStyle.rounding.full
+                                    width: M3Tokens.dp(14)
+                                    height: M3Tokens.dp(8)
+                                    radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
                                     color: barStylePreview.barAccent
                                 }
                                 Item {
-                                    width: 10
-                                    height: 8
+                                    width: M3Tokens.dp(10)
+                                    height: M3Tokens.dp(8)
                                 }
                                 Rectangle {
-                                    width: 16
-                                    height: 8
-                                    radius: NexusStyle.rounding.full
+                                    width: M3Tokens.dp(16)
+                                    height: M3Tokens.dp(8)
+                                    radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
                                     color: barStylePreview.barAccent
                                 }
                             }
 
-                            // Material / Material hug / Nyxuri default: per-lane tinted pills
                             Row {
                                 visible: barStylePreview.preset === "material" || barStylePreview.preset === "materialHug" || barStylePreview.preset === "nyxuri"
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.topMargin: barStylePreview.preset === "materialHug" ? 0 : 3
-                                anchors.leftMargin: barStylePreview.preset === "materialHug" ? 0 : 3
-                                anchors.rightMargin: barStylePreview.preset === "materialHug" ? 0 : 3
-                                spacing: 4
+                                anchors.topMargin: barStylePreview.preset === "materialHug" ? 0 : M3Tokens.dp(3)
+                                anchors.leftMargin: barStylePreview.preset === "materialHug" ? 0 : M3Tokens.dp(3)
+                                anchors.rightMargin: barStylePreview.preset === "materialHug" ? 0 : M3Tokens.dp(3)
+                                spacing: M3Tokens.spacing.extraSmall
 
                                 Rectangle {
-                                    width: 15
-                                    height: 9
-                                    radius: barStylePreview.preset === "materialHug" ? 0 : NexusStyle.rounding.full
-                                    bottomRightRadius: NexusStyle.rounding.extraSmall
+                                    width: M3Tokens.dp(15)
+                                    height: M3Tokens.dp(9)
+                                    radius: barStylePreview.preset === "materialHug" ? 0 : M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+                                    bottomRightRadius: M3Tokens.shape.extraSmall
                                     color: barStylePreview.barAccent
                                 }
                                 Rectangle {
-                                    width: 14
-                                    height: 9
-                                    radius: barStylePreview.preset === "materialHug" ? 0 : NexusStyle.rounding.full
-                                    bottomLeftRadius: NexusStyle.rounding.extraSmall
-                                    bottomRightRadius: NexusStyle.rounding.extraSmall
+                                    width: M3Tokens.dp(14)
+                                    height: M3Tokens.dp(9)
+                                    radius: barStylePreview.preset === "materialHug" ? 0 : M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+                                    bottomLeftRadius: M3Tokens.shape.extraSmall
+                                    bottomRightRadius: M3Tokens.shape.extraSmall
                                     color: barStylePreview.barSubtle
                                 }
                                 Rectangle {
-                                    width: 15
-                                    height: 9
-                                    radius: barStylePreview.preset === "materialHug" ? 0 : NexusStyle.rounding.full
-                                    bottomLeftRadius: NexusStyle.rounding.extraSmall
+                                    width: M3Tokens.dp(15)
+                                    height: M3Tokens.dp(9)
+                                    radius: barStylePreview.preset === "materialHug" ? 0 : M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+                                    bottomLeftRadius: M3Tokens.shape.extraSmall
                                     color: barStylePreview.barAccent
                                 }
                             }
 
-                            // Noctalia Simple / Floating: clean bar rectangle with separate inner pills
                             Rectangle {
                                 visible: barStylePreview.preset === "noctaliaSimple" || barStylePreview.preset === "noctaliaFloating"
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.margins: barStylePreview.preset === "noctaliaFloating" ? 3 : 0
-                                height: 10
-                                radius: barStylePreview.preset === "noctaliaFloating" ? NexusStyle.rounding.full : 0
+                                anchors.margins: barStylePreview.preset === "noctaliaFloating" ? M3Tokens.dp(3) : 0
+                                height: M3Tokens.dp(10)
+                                radius: barStylePreview.preset === "noctaliaFloating" ? M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height) : 0
                                 color: barStylePreview.barSubtle
 
                                 Row {
                                     anchors.centerIn: parent
-                                    spacing: 4
+                                    spacing: M3Tokens.spacing.extraSmall
 
                                     Rectangle {
-                                        width: 12
-                                        height: 6
-                                        radius: 3
+                                        width: M3Tokens.dp(12)
+                                        height: M3Tokens.dp(6)
+                                        radius: M3Tokens.dp(3)
                                         color: barStylePreview.barAccent
                                     }
                                     Rectangle {
-                                        width: 12
-                                        height: 6
-                                        radius: 3
+                                        width: M3Tokens.dp(12)
+                                        height: M3Tokens.dp(6)
+                                        radius: M3Tokens.dp(3)
                                         color: barStylePreview.barAccent
                                     }
                                     Rectangle {
-                                        width: 12
-                                        height: 6
-                                        radius: 3
+                                        width: M3Tokens.dp(12)
+                                        height: M3Tokens.dp(6)
+                                        radius: M3Tokens.dp(3)
                                         color: barStylePreview.barAccent
                                     }
                                 }
                             }
 
-                            // Noctalia Framed: full 4-edge frame around viewport
                             Rectangle {
                                 visible: barStylePreview.preset === "noctaliaFramed"
                                 anchors.fill: parent
-                                radius: NexusStyle.rounding.extraSmall
+                                radius: M3Tokens.shape.extraSmall
                                 color: "transparent"
-                                border.width: 4
+                                border.width: M3Tokens.dp(4)
                                 border.color: barStylePreview.barAccent
                             }
 
-                            // Noctalia Minimal: transparent canvas, clean flat icons/dots
                             Row {
                                 visible: barStylePreview.preset === "noctaliaMinimal"
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
-                                anchors.margins: 5
-                                spacing: 8
+                                anchors.margins: M3Tokens.dp(5)
+                                spacing: M3Tokens.spacing.small
 
                                 Rectangle {
-                                    width: 10
-                                    height: 4
-                                    radius: 2
+                                    width: M3Tokens.dp(10)
+                                    height: M3Tokens.dp(4)
+                                    radius: M3Tokens.dp(2)
                                     color: barStylePreview.barAccent
                                 }
                                 Rectangle {
-                                    width: 14
-                                    height: 4
-                                    radius: 2
+                                    width: M3Tokens.dp(14)
+                                    height: M3Tokens.dp(4)
+                                    radius: M3Tokens.dp(2)
                                     color: barStylePreview.barSubtle
                                 }
                                 Rectangle {
-                                    width: 10
-                                    height: 4
-                                    radius: 2
+                                    width: M3Tokens.dp(10)
+                                    height: M3Tokens.dp(4)
+                                    radius: M3Tokens.dp(2)
                                     color: barStylePreview.barAccent
                                 }
                             }
@@ -289,9 +283,9 @@ ConnectedRect {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: String(card.modelData.label ?? "")
-                        color: card.isActive ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurface
-                        font.pixelSize: NexusStyle.font.labelMedium
-                        font.weight: card.isActive ? NexusStyle.font.labelMediumWeight : Font.Normal
+                        color: card.isActive ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+                        font.pixelSize: M3Tokens.scaledSize(card.isActive ? M3Tokens.type.emphasized.labelMedium.size : M3Tokens.type.baseline.labelMedium.size)
+                        font.weight: card.isActive ? M3Tokens.type.emphasized.labelMedium.weight : M3Tokens.type.baseline.labelMedium.weight
                         elide: Text.ElideRight
                     }
                 }

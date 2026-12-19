@@ -116,15 +116,21 @@ Item {
         root._toggle();
     }
 
-    M3Surface {
+    Rectangle {
         id: track
 
         anchors.fill: parent
         radius: height / 2
-        animateRadius: false
-        surfaceColor: root._trackColor
+        color: root._trackColor
         border.width: root.checked ? 0 : root.trackOutlineWidth
         border.color: root._trackBorderColor
+
+        Behavior on color {
+            enabled: root._ready && M3Motion.enabled
+            M3ColorAnim {
+                speed: M3Motion.fast
+            }
+        }
 
         Behavior on border.color {
             enabled: root._ready && M3Motion.enabled
@@ -165,7 +171,7 @@ Item {
             pressed: root.pressed
         }
 
-        M3Surface {
+        Rectangle {
             id: handle
 
             x: -width / 2
@@ -173,9 +179,14 @@ Item {
             width: root.handleDiameter
             height: root.handleDiameter
             radius: width / 2
-            animateRadius: false
-            surfaceColor: root._handleColor
-            colorAnimSpeed: M3Motion.fast
+            color: root._handleColor
+
+            Behavior on color {
+                enabled: root._ready && M3Motion.enabled
+                M3ColorAnim {
+                    speed: M3Motion.fast
+                }
+            }
 
             Behavior on width {
                 enabled: root._ready && M3Motion.enabled
@@ -221,6 +232,7 @@ Item {
         anchors.bottomMargin: -root._extraHitY
         enabled: root.enabled
         hoverEnabled: true
+        preventStealing: true
         cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
 
         onPressed: mouse => {

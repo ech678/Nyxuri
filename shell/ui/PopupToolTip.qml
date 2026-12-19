@@ -55,7 +55,7 @@ Item {
     // Visibility is intentionally based on the direct anchor only. Walking
     // the QML parent hierarchy from a binding makes the tooltip's Loader and
     // its Controls/layout ancestors depend on one another.
-    readonly property bool internalVisibleCondition: (extraVisibleCondition && (root.parent === null || root.parent.hovered === undefined || root.parent.hovered)) || alternativeVisibleCondition
+    readonly property bool internalVisibleCondition: root.visible && ((extraVisibleCondition && (root.parent === null || root.parent.hovered === undefined || root.parent.hovered)) || alternativeVisibleCondition)
     readonly property var popupWindow: tooltipLoader.item
 
     function updateAnchor() {

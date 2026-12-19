@@ -38,20 +38,20 @@ M3_FOUNDATION_FILES = (
     SHELL / "ui" / "M3RevealContainer.qml",
 ) + M3_PHASE2_CONTROLS
 
-# Measured 2026-12-19 baseline caps (tightened after Phase 3 motion &
-# birth-law unification). Lower these after each Phase 4 cleanup; never raise.
+# Measured 2026-12-20 baseline caps (tightened after Phase 4 Settings M3E
+# reset & Phase 5 variant knobs). Lower these after each Phase 4 cleanup; never raise.
 BASELINE_CAPS = {
-    "metrics_refs": (r"\bMetrics\.", 240),
+    "metrics_refs": (r"\bMetrics\.", 224),
     "sizes_refs": (r"\bSizes\.", 39),
-    "appearance_rounding": (r"\bAppearance\.rounding\b", 171),
+    "appearance_rounding": (r"\bAppearance\.rounding\b", 162),
     "appearance_spacing": (r"\bAppearance\.spacing\b", 71),
     "number_animation": (r"\bNumberAnimation\b", 27),
     "color_animation": (r"\bColorAnimation\b", 0),
     "hardcoded_duration": (r"\bduration\s*:\s*\d+", 25),
     "legacy_anim_factory": (r"\.(?:numberAnimation|colorAnimation)\.createObject\b", 0),
     "element_move_anim": (r"\bElementMoveAnimation\b", 0),
-    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 47),
-    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 232),
+    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 36),
+    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 222),
 }
 
 

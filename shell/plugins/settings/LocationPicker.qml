@@ -367,18 +367,22 @@ ColumnLayout {
             busy: WeatherService.loading || WeatherService.geocodingLoading || root.resolving
         }
 
-        ActionButton {
+        M3Button {
             id: saveLocationButton
 
+            size: "xs"
+            variant: "filled"
             text: I18n.tr("Save location")
-            iconName: "save"
+            icon: "save"
             enabled: !root.resolving && locationField.text.trim().length > 0
             onClicked: root.saveLocation()
         }
 
-        ActionButton {
+        M3Button {
+            size: "xs"
+            variant: "tonal"
             text: I18n.tr("Use automatic location")
-            iconName: "my_location"
+            icon: "my_location"
             enabled: !WeatherService.loading && !root.resolving
             onClicked: root.useAutomaticLocation()
         }

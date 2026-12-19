@@ -99,6 +99,18 @@ Item {
     signal trailingClicked()
     signal textEdited(string editedText)
 
+    readonly property alias inputItem: textInput
+
+    function clear() {
+        textInput.clear();
+        root.text = "";
+        root.textEdited("");
+    }
+
+    function focusInput() {
+        textInput.forceActiveFocus();
+    }
+
     onTextChanged: {
         if (textInput.text !== root.text)
             textInput.text = root.text;

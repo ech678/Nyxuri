@@ -90,7 +90,7 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
         self.assertIn("PluginManagerService.removePlugin(", source)
         self.assertIn("PluginManagerService.openPluginDir(", source)
         for token in (
-            "StyledButtonGroup {",
+            "M3ButtonGroup {",
             '"installed"',
             '"browse"',
             '"repos"',

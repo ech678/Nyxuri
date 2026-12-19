@@ -147,6 +147,31 @@ Item {
             bottomRightRadius: leadSurface.innerRad
             border.width: root._showOutline ? root.outlineWidth : 0
             border.color: root._showOutline ? root._outlineColor : "transparent"
+
+            Behavior on topLeftRadius {
+                enabled: root._ready && leadSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: leadSurface.radiusAnimSpeed
+                }
+            }
+            Behavior on topRightRadius {
+                enabled: root._ready && leadSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: leadSurface.radiusAnimSpeed
+                }
+            }
+            Behavior on bottomLeftRadius {
+                enabled: root._ready && leadSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: leadSurface.radiusAnimSpeed
+                }
+            }
+            Behavior on bottomRightRadius {
+                enabled: root._ready && leadSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: leadSurface.radiusAnimSpeed
+                }
+            }
             focus: false
             activeFocusOnTab: root.enabled
 
@@ -253,6 +278,31 @@ Item {
             bottomRightRadius: trailSurface.outerRad
             border.width: root._showOutline ? root.outlineWidth : 0
             border.color: root._showOutline ? root._outlineColor : "transparent"
+
+            Behavior on topLeftRadius {
+                enabled: root._ready && trailSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: trailSurface.radiusAnimSpeed
+                }
+            }
+            Behavior on topRightRadius {
+                enabled: root._ready && trailSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: trailSurface.radiusAnimSpeed
+                }
+            }
+            Behavior on bottomLeftRadius {
+                enabled: root._ready && trailSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: trailSurface.radiusAnimSpeed
+                }
+            }
+            Behavior on bottomRightRadius {
+                enabled: root._ready && trailSurface.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: trailSurface.radiusAnimSpeed
+                }
+            }
             focus: false
             activeFocusOnTab: root.enabled
 

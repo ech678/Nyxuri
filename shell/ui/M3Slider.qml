@@ -21,6 +21,7 @@ Item {
     property var valueFormatter: null
     property string insetIcon: ""
     property bool wheelEnabled: false
+    property bool autoUpdateValue: true
     property bool forcePressed: false
     property string accessibleName: ""
 
@@ -56,7 +57,8 @@ Item {
     readonly property bool canShowInsetIcon: !root.isCentered && root.insetIcon.length > 0 && root._spec.insetIcon > 0
 
     readonly property real rangeSpan: Math.max(0.0001, root.to - root.from)
-    readonly property real clampedValue: Math.max(root.from, Math.min(root.to, root.value))
+    readonly property real effectiveValue: root._dragging ? root._dragValue : root.value
+    readonly property real clampedValue: Math.max(root.from, Math.min(root.to, root.effectiveValue))
     readonly property real normalizedValue: (root.clampedValue - root.from) / root.rangeSpan
 
     readonly property real trackLength: Math.max(root.handleLength, root.isHorizontal ? root.width : root.height)
@@ -109,8 +111,11 @@ Item {
     }
 
     property bool _ready: false
+    property bool _dragging: false
+    property real _dragValue: 0
 
     signal moved(real value)
+    signal committed(real value)
 
     function _snapValue(raw) {
         let clamped = Math.max(root.from, Math.min(root.to, raw));
@@ -126,8 +131,12 @@ Item {
             ? (px - root._edgeInset) / root._usableLength
             : 1.0 - (py - root._edgeInset) / root._usableLength;
         const next = root._snapValue(root.from + Math.max(0, Math.min(1, ratio)) * root.rangeSpan);
-        if (next !== root.value) {
-            root.value = next;
+        const changed = next !== root.effectiveValue;
+        if (root._dragging)
+            root._dragValue = next;
+        if (changed) {
+            if (root.autoUpdateValue)
+                root.value = next;
             root.moved(next);
         }
     }
@@ -136,9 +145,11 @@ Item {
         if (!root.enabled)
             return;
         const next = root._snapValue(root.clampedValue + delta);
-        if (next !== root.value) {
-            root.value = next;
+        if (next !== root.clampedValue) {
+            if (root.autoUpdateValue)
+                root.value = next;
             root.moved(next);
+            root.committed(next);
         }
     }
 
@@ -198,13 +209,12 @@ Item {
         width: root.isHorizontal ? root.width : root.trackThickness
         height: root.isHorizontal ? root.trackThickness : root.height
 
-        // --- Standard variant tracks ---
-        M3Surface {
+        // --- Standard variant tracks (lightweight Rectangles, zero unused anims) ---
+        Rectangle {
             id: stdActiveTrack
 
             visible: !root.isCentered && (root.isHorizontal ? width > 0.5 : height > 0.5)
-            surfaceColor: root._activeColor
-            animateRadius: false
+            color: root._activeColor
             x: 0
             y: root.isHorizontal ? 0 : (root.trackLength - root._stdActiveLen)
             width: root.isHorizontal ? root._stdActiveLen : root.trackThickness
@@ -215,12 +225,11 @@ Item {
             bottomRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? root.innerCorner : root.outerCorner, width, height)
         }
 
-        M3Surface {
+        Rectangle {
             id: stdInactiveTrack
 
             visible: !root.isCentered && (root.isHorizontal ? width > 0.5 : height > 0.5)
-            surfaceColor: root._inactiveColor
-            animateRadius: false
+            color: root._inactiveColor
             x: root.isHorizontal ? root._stdInactiveStart : 0
             y: 0
             width: root.isHorizontal ? root._stdInactiveLen : root.trackThickness
@@ -231,73 +240,84 @@ Item {
             bottomRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? root.outerCorner : root.innerCorner, width, height)
         }
 
-        // --- Centered variant tracks (split around handlePos +- _gapHalf) ---
-        M3Surface {
-            id: ctrInactiveStart
-
-            readonly property real endPos: root.handlePos <= root.centerPos
-                ? Math.max(0, root.handlePos - root._gapHalf)
-                : root.centerPos
-            readonly property bool touchesHandle: root.handlePos <= root.centerPos
-
-            visible: root.isCentered && endPos > 0.5
-            surfaceColor: root._inactiveColor
-            animateRadius: false
-            x: 0
-            y: 0
-            width: root.isHorizontal ? endPos : root.trackThickness
-            height: root.isHorizontal ? root.trackThickness : endPos
-            topLeftRadius: M3Tokens.resolvedRadius(root.outerCorner, width, height)
-            topRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (touchesHandle ? root.innerCorner : 0) : root.outerCorner, width, height)
-            bottomLeftRadius: M3Tokens.resolvedRadius(root.isHorizontal ? root.outerCorner : (touchesHandle ? root.innerCorner : 0), width, height)
-            bottomRightRadius: M3Tokens.resolvedRadius(touchesHandle ? root.innerCorner : 0, width, height)
+        // --- Centered variant tracks (loaded only when variant === "centered") ---
+        Loader {
+            anchors.fill: parent
+            active: root.isCentered
+            sourceComponent: centeredTracksComp
         }
 
-        M3Surface {
-            id: ctrInactiveEnd
+        Component {
+            id: centeredTracksComp
 
-            readonly property real startPos: root.handlePos >= root.centerPos
-                ? Math.min(root.trackLength, root.handlePos + root._gapHalf)
-                : root.centerPos
-            readonly property real segLen: Math.max(0, root.trackLength - startPos)
-            readonly property bool touchesHandle: root.handlePos >= root.centerPos
+            Item {
+                anchors.fill: parent
 
-            visible: root.isCentered && segLen > 0.5
-            surfaceColor: root._inactiveColor
-            animateRadius: false
-            x: root.isHorizontal ? startPos : 0
-            y: root.isHorizontal ? 0 : startPos
-            width: root.isHorizontal ? segLen : root.trackThickness
-            height: root.isHorizontal ? root.trackThickness : segLen
-            topLeftRadius: M3Tokens.resolvedRadius(touchesHandle ? root.innerCorner : 0, width, height)
-            topRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? root.outerCorner : (touchesHandle ? root.innerCorner : 0), width, height)
-            bottomLeftRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (touchesHandle ? root.innerCorner : 0) : root.outerCorner, width, height)
-            bottomRightRadius: M3Tokens.resolvedRadius(root.outerCorner, width, height)
-        }
+                Rectangle {
+                    id: ctrInactiveStart
 
-        M3Surface {
-            id: ctrActiveBar
+                    readonly property real endPos: root.handlePos <= root.centerPos
+                        ? Math.max(0, root.handlePos - root._gapHalf)
+                        : root.centerPos
+                    readonly property bool touchesHandle: root.handlePos <= root.centerPos
 
-            readonly property bool atStart: root.handlePos < root.centerPos
-            readonly property real aStart: atStart
-                ? Math.min(root.centerPos, root.handlePos + root._gapHalf)
-                : root.centerPos
-            readonly property real aEnd: atStart
-                ? root.centerPos
-                : Math.max(root.centerPos, root.handlePos - root._gapHalf)
-            readonly property real segLen: Math.max(0, aEnd - aStart)
+                    visible: endPos > 0.5
+                    color: root._inactiveColor
+                    x: 0
+                    y: 0
+                    width: root.isHorizontal ? endPos : root.trackThickness
+                    height: root.isHorizontal ? root.trackThickness : endPos
+                    topLeftRadius: M3Tokens.resolvedRadius(root.outerCorner, width, height)
+                    topRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (touchesHandle ? root.innerCorner : 0) : root.outerCorner, width, height)
+                    bottomLeftRadius: M3Tokens.resolvedRadius(root.isHorizontal ? root.outerCorner : (touchesHandle ? root.innerCorner : 0), width, height)
+                    bottomRightRadius: M3Tokens.resolvedRadius(touchesHandle ? root.innerCorner : 0, width, height)
+                }
 
-            visible: root.isCentered && segLen > 0.5
-            surfaceColor: root._activeColor
-            animateRadius: false
-            x: root.isHorizontal ? aStart : 0
-            y: root.isHorizontal ? 0 : aStart
-            width: root.isHorizontal ? segLen : root.trackThickness
-            height: root.isHorizontal ? root.trackThickness : segLen
-            topLeftRadius: M3Tokens.resolvedRadius(atStart ? root.innerCorner : 0, width, height)
-            topRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (atStart ? 0 : root.innerCorner) : (atStart ? root.innerCorner : 0), width, height)
-            bottomLeftRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (atStart ? root.innerCorner : 0) : (atStart ? 0 : root.innerCorner), width, height)
-            bottomRightRadius: M3Tokens.resolvedRadius(atStart ? 0 : root.innerCorner, width, height)
+                Rectangle {
+                    id: ctrInactiveEnd
+
+                    readonly property real startPos: root.handlePos >= root.centerPos
+                        ? Math.min(root.trackLength, root.handlePos + root._gapHalf)
+                        : root.centerPos
+                    readonly property real segLen: Math.max(0, root.trackLength - startPos)
+                    readonly property bool touchesHandle: root.handlePos >= root.centerPos
+
+                    visible: segLen > 0.5
+                    color: root._inactiveColor
+                    x: root.isHorizontal ? startPos : 0
+                    y: root.isHorizontal ? 0 : startPos
+                    width: root.isHorizontal ? segLen : root.trackThickness
+                    height: root.isHorizontal ? root.trackThickness : segLen
+                    topLeftRadius: M3Tokens.resolvedRadius(touchesHandle ? root.innerCorner : 0, width, height)
+                    topRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? root.outerCorner : (touchesHandle ? root.innerCorner : 0), width, height)
+                    bottomLeftRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (touchesHandle ? root.innerCorner : 0) : root.outerCorner, width, height)
+                    bottomRightRadius: M3Tokens.resolvedRadius(root.outerCorner, width, height)
+                }
+
+                Rectangle {
+                    id: ctrActiveBar
+
+                    readonly property bool atStart: root.handlePos < root.centerPos
+                    readonly property real aStart: atStart
+                        ? Math.min(root.centerPos, root.handlePos + root._gapHalf)
+                        : root.centerPos
+                    readonly property real aEnd: atStart
+                        ? root.centerPos
+                        : Math.max(root.centerPos, root.handlePos - root._gapHalf)
+                    readonly property real segLen: Math.max(0, aEnd - aStart)
+
+                    visible: segLen > 0.5
+                    color: root._activeColor
+                    x: root.isHorizontal ? aStart : 0
+                    y: root.isHorizontal ? 0 : aStart
+                    width: root.isHorizontal ? segLen : root.trackThickness
+                    height: root.isHorizontal ? root.trackThickness : segLen
+                    topLeftRadius: M3Tokens.resolvedRadius(atStart ? root.innerCorner : 0, width, height)
+                    topRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (atStart ? 0 : root.innerCorner) : (atStart ? root.innerCorner : 0), width, height)
+                    bottomLeftRadius: M3Tokens.resolvedRadius(root.isHorizontal ? (atStart ? root.innerCorner : 0) : (atStart ? 0 : root.innerCorner), width, height)
+                    bottomRightRadius: M3Tokens.resolvedRadius(atStart ? 0 : root.innerCorner, width, height)
+                }
+            }
         }
 
         // --- Stop indicators (discrete ticks or continuous end dot) ---
@@ -371,12 +391,14 @@ Item {
         Behavior on width {
             enabled: root._ready && M3Motion.enabled
             M3SpatialAnim {
+                schemeOverride: "standard"
                 speed: M3Motion.fast
             }
         }
         Behavior on height {
             enabled: root._ready && M3Motion.enabled
             M3SpatialAnim {
+                schemeOverride: "standard"
                 speed: M3Motion.fast
             }
         }
@@ -392,48 +414,39 @@ Item {
         }
     }
 
-    // --- Value indicator pill (shown on press/drag/focus) ---
-    M3Surface {
-        id: valuePill
-
-        readonly property bool showing: root.showValueIndicator && root.enabled && (root.pressed || root.activeFocus)
+    // --- Value indicator pill (loaded only on press/drag/focus) ---
+    Loader {
+        id: valuePillLoader
 
         z: 10
-        visible: opacity > 0.01
-        opacity: showing ? 1 : 0
-        scale: showing ? 1 : 0.8
-        width: M3Tokens.dp(48)
-        height: M3Tokens.dp(44)
-        radius: height / 2
-        animateRadius: false
-        surfaceColor: M3Tokens.color.m3inverseSurface
-        x: root.isHorizontal
-            ? Math.max(0, Math.min(root.width - width, root.handlePos - width / 2))
-            : (root.width - width) / 2
-        y: root.isHorizontal
-            ? (handle.y - M3Tokens.dp(12) - height)
-            : (root.handlePos - height / 2)
+        anchors.fill: parent
+        active: root.showValueIndicator && root.enabled && (root.pressed || root.activeFocus)
+        sourceComponent: valuePillComp
+    }
 
-        Behavior on opacity {
-            enabled: root._ready && M3Motion.enabled
-            M3EffectsAnim {
-                speed: M3Motion.fast
-            }
-        }
-        Behavior on scale {
-            enabled: root._ready && M3Motion.enabled
-            M3SpatialAnim {
-                speed: M3Motion.fast
-            }
-        }
+    Component {
+        id: valuePillComp
 
-        Text {
-            anchors.centerIn: parent
-            text: root.formattedValue
-            color: M3Tokens.color.m3inverseOnSurface
-            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelLarge.size)
-            font.weight: M3Tokens.type.baseline.labelLarge.weight
-            maximumLineCount: 1
+        Rectangle {
+            width: M3Tokens.dp(48)
+            height: M3Tokens.dp(44)
+            radius: height / 2
+            color: M3Tokens.color.m3inverseSurface
+            x: root.isHorizontal
+                ? Math.max(0, Math.min(root.width - width, root.handlePos - width / 2))
+                : (root.width - width) / 2
+            y: root.isHorizontal
+                ? (handle.y - M3Tokens.dp(12) - height)
+                : (root.handlePos - height / 2)
+
+            Text {
+                anchors.centerIn: parent
+                text: root.formattedValue
+                color: M3Tokens.color.m3inverseOnSurface
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelLarge.size)
+                font.weight: M3Tokens.type.baseline.labelLarge.weight
+                maximumLineCount: 1
+            }
         }
     }
 
@@ -443,18 +456,30 @@ Item {
         anchors.fill: parent
         enabled: root.enabled
         hoverEnabled: true
+        preventStealing: true
         cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
 
         onPressed: mouse => {
             root.forceActiveFocus();
+            root._dragValue = root.clampedValue;
+            root._dragging = true;
             root._setFromPointer(mouse.x, mouse.y);
         }
         onPositionChanged: mouse => {
             if (pressed)
                 root._setFromPointer(mouse.x, mouse.y);
         }
+        onReleased: mouse => {
+            root._setFromPointer(mouse.x, mouse.y);
+            const finalValue = root.clampedValue;
+            root._dragging = false;
+            root.committed(finalValue);
+        }
+        onCanceled: {
+            root._dragging = false;
+        }
         onWheel: wheel => {
-            if (!root.wheelEnabled || !root.enabled)
+            if (!root.wheelEnabled || !root.enabled || wheel.angleDelta.y === 0)
                 return;
             const delta = wheel.angleDelta.y > 0 ? 1 : -1;
             root._stepBy(delta * (root.stepSize > 0 ? root.stepSize : root.rangeSpan / 20));

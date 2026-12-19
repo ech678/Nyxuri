@@ -6,9 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui
 
-// Add network page (T3 M4): atom rows inside the network config modal. The
+// Add network page (M3 Expressive): atom rows inside the network config modal. The
 // SSID and password stay full-width labeled fields (the Caelestia Add network
 // original uses full-width fields, not row-embedded ones); hidden/security
 // ride the toggle and select atoms.
@@ -47,7 +46,7 @@ StyledFlickable {
 
     clip: true
     contentWidth: width
-    contentHeight: contentColumn.implicitHeight + NexusStyle.padding.large * 2
+    contentHeight: contentColumn.implicitHeight + M3Tokens.padding.large * 2
     Component.onDestruction: root.clearSensitiveData()
 
     Connections {
@@ -70,10 +69,10 @@ StyledFlickable {
     ColumnLayout {
         id: contentColumn
 
-        width: Math.min(640, Math.max(0, root.width - NexusStyle.padding.largeIncreased * 2))
-        x: Math.max(NexusStyle.padding.largeIncreased, (root.width - width) / 2)
-        y: NexusStyle.padding.largeIncreased
-        spacing: NexusStyle.padding.extraSmall / 2
+        width: Math.min(M3Tokens.dp(640), Math.max(0, root.width - M3Tokens.padding.largeIncreased * 2))
+        x: Math.max(M3Tokens.padding.largeIncreased, (root.width - width) / 2)
+        y: M3Tokens.padding.largeIncreased
+        spacing: M3Tokens.dp(2)
 
         PreferenceHeader {
             first: true
@@ -173,10 +172,11 @@ StyledFlickable {
                 visible: root.submitting
             }
 
-            ActionButton {
+            M3Button {
+                size: "s"
+                variant: "filled"
                 text: I18n.tr("Connect and add")
-                iconName: "add_link"
-                filled: true
+                icon: "add_link"
                 enabled: root.valid && !root.submitting
                 onClicked: {
                     root.errorMessage = "";

@@ -3,14 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
-import qs.ui
-import qs.services
 import qs.commons.i18n
+import qs.services
 import qs.ui
 
-// Saved networks page (T3 M4): a connected-card list of the remembered Wi-Fi
-// profiles inside the network config modal — same row shape as the nearby
-// list on the network page, with a trailing chevron instead of lock glyphs.
+// Saved networks page (M3 Expressive): segmented list of remembered Wi-Fi profiles.
 Item {
     id: root
 
@@ -36,14 +33,14 @@ Item {
         }
 
         width: ListView.view.width
-        height: savedRowLayout.implicitHeight + NexusStyle.padding.medium * 2
+        height: savedRowLayout.implicitHeight + M3Tokens.padding.medium * 2
         first: savedRow.index === 0
         last: savedRow.index === savedList.count - 1
 
-        StateLayer {
+        M3StateLayer {
+            id: stateLayer
             anchors.fill: parent
-            layerRadius: (savedRow.first || savedRow.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
-            color: Appearance.m3colors.m3onSurface
+            color: M3Tokens.color.m3onSurface
             hovered: rowPress.containsMouse
             pressed: rowPress.pressed
         }
@@ -54,6 +51,9 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+            onReleased: stateLayer.finishRipple()
+            onCanceled: stateLayer.finishRipple()
             onClicked: root.detailRequested(savedRow.modelData)
         }
 
@@ -63,15 +63,15 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.small
 
             MaterialSymbol {
                 text: "bookmark"
-                iconSize: NexusStyle.icon.medium
+                iconSize: M3Tokens.size.iconM
                 fill: 1
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: M3Tokens.color.m3onSurfaceVariant
             }
 
             ColumnLayout {
@@ -81,25 +81,25 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     text: savedRow.networkName
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                     elide: Text.ElideRight
                 }
 
                 StyledText {
                     Layout.fillWidth: true
+                    visible: text.length > 0
                     text: savedRow.secondaryText
-                    color: Appearance.m3colors.m3outline
-                    font.pixelSize: NexusStyle.font.labelSmall
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                     elide: Text.ElideRight
                 }
             }
 
             MaterialSymbol {
                 text: "chevron_right"
-                iconSize: NexusStyle.icon.small
-                fill: 1
-                color: Appearance.m3colors.m3onSurfaceVariant
+                iconSize: M3Tokens.size.iconM
+                color: M3Tokens.color.m3onSurfaceVariant
             }
         }
     }
@@ -108,7 +108,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: NexusStyle.padding.small
+        anchors.margins: M3Tokens.padding.small
         visible: NetworkService.savedWifiProfiles.length === 0
         message: I18n.tr("No saved networks")
     }
@@ -117,10 +117,10 @@ Item {
         id: savedList
 
         anchors.fill: parent
-        anchors.margins: NexusStyle.padding.small
+        anchors.margins: M3Tokens.padding.small
         visible: NetworkService.savedWifiProfiles.length > 0
         model: NetworkService.savedWifiProfiles
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
         boundsBehavior: Flickable.StopAtBounds
         fasterTouchpadScroll: true
         showVerticalScrollBar: true

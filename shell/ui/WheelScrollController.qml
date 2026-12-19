@@ -107,9 +107,9 @@ MouseArea {
         writingPosition = false;
     }
 
-    M3SpatialAnim {
+    M3EffectsAnim {
         id: scrollAnimation
-        speed: M3Motion.fast
+        speed: M3Motion.normal
         target: root
         property: "position"
         alwaysRunToEnd: false

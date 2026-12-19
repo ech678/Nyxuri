@@ -4,15 +4,13 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.commons
-import qs.ui
 import qs.commons.i18n
 import qs.services
 import qs.ui
 
-// About page (Caelestia Nexus AboutPage): hero card with the product mark,
-// then System / Software / Configuration sections. Built entirely from the
-// M1 atom suite — the pilot for the M3 page rebuilds. Version data comes
-// from SystemIdentityService (views never spawn processes themselves).
+// About page (M3 Expressive): hero card with the product mark, then System /
+// Software / Configuration segmented groups. Version data comes from
+// SystemIdentityService (views never spawn processes themselves).
 NexusPageBase {
     id: root
 
@@ -26,53 +24,60 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: 2
+        spacing: M3Tokens.dp(2)
 
         // Hero
         ConnectedRect {
             Layout.fillWidth: true
             first: true
             last: true
-            implicitHeight: heroColumn.implicitHeight + NexusStyle.padding.extraLarge * 2
+            implicitHeight: heroColumn.implicitHeight + M3Tokens.padding.extraLarge * 2
 
             ColumnLayout {
                 id: heroColumn
 
                 anchors.centerIn: parent
-                width: parent.width - NexusStyle.padding.largeIncreased * 2
-                spacing: NexusStyle.padding.small
+                width: parent.width - M3Tokens.padding.largeIncreased * 2
+                spacing: M3Tokens.spacing.small
 
-                MaterialSymbol {
+                M3Surface {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: NexusStyle.padding.small
-                    iconSize: NexusStyle.icon.extraLarge
-                    fill: 1
-                    grade: 25
-                    text: "nightlight"
-                    color: Appearance.m3colors.m3primary
+                    Layout.preferredWidth: M3Tokens.dp(72)
+                    Layout.preferredHeight: M3Tokens.dp(72)
+                    radius: M3Tokens.shape.extraLarge
+                    animateRadius: false
+                    surfaceColor: M3Tokens.color.m3primaryContainer
+
+                    MaterialSymbol {
+                        anchors.centerIn: parent
+                        iconSize: M3Tokens.size.iconL
+                        fill: 1
+                        grade: 25
+                        text: "nightlight"
+                        color: M3Tokens.color.m3onPrimaryContainer
+                    }
                 }
 
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     text: "Nyxuri Shell"
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.headlineLarge
-                    font.weight: NexusStyle.font.headlineWeight
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.emphasized.headlineLarge.size)
+                    font.weight: M3Tokens.type.emphasized.headlineLarge.weight
                 }
 
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
-                    text: SystemIdentityService.quickshellVersion ? `Quickshell
-${SystemIdentityService.quickshellVersion}` : "…"
-                    color: Appearance.m3colors.m3onSurfaceVariant
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    text: SystemIdentityService.quickshellVersion ? `Quickshell ${SystemIdentityService.quickshellVersion}` : "…"
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                 }
             }
         }
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: !SystemIdentityService.ready && SystemIdentityService.errorMessage !== ""
             tone: "error"
             message: SystemIdentityService.errorMessage
@@ -80,7 +85,6 @@ ${SystemIdentityService.quickshellVersion}` : "…"
 
         // System
         PreferenceHeader {
-            Layout.topMargin: NexusStyle.spacing.medium
             text: I18n.tr("System")
         }
 
@@ -111,11 +115,8 @@ ${SystemIdentityService.quickshellVersion}` : "…"
             value: SystemIdentityService.biosVersion
         }
 
-        // Software — no Qt row: Quickshell's QML global exposes no Qt
-        // version (Qt.version/qtVersion/qmlVersion are all undefined there)
-        // and a process probe for a trivia row is not worth its lifecycle.
+        // Software
         PreferenceHeader {
-            Layout.topMargin: NexusStyle.spacing.medium
             text: I18n.tr("Software")
         }
 
@@ -131,11 +132,8 @@ ${SystemIdentityService.quickshellVersion}` : "…"
             value: SystemIdentityService.wmName
         }
 
-        // Configuration — the quick actions the NavPane footer used to carry
-        // (author decision 2026-10-25: the nav list stays pure like the
-        // original, the plumbing lives here with the rest of the shell info).
+        // Configuration
         PreferenceHeader {
-            Layout.topMargin: NexusStyle.spacing.medium
             text: I18n.tr("Configuration")
         }
 
@@ -156,13 +154,11 @@ ${SystemIdentityService.quickshellVersion}` : "…"
             trailingIcon: ""
             onClicked: {
                 Quickshell.clipboardText = PersonalizationConfig.filePath;
+                root.justCopied = true;
                 copiedTimer.restart();
             }
         }
 
-        // Non-visual child of the content column: NexusPageBase's default
-        // property is a single Item, so a page-level Timer must not sit on
-        // the page root (type error kills the whole page — 2026-10-25).
         Timer {
             id: copiedTimer
 

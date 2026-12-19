@@ -123,7 +123,7 @@ StyledFlickable {
 
     clip: true
     contentWidth: width
-    contentHeight: contentColumn.implicitHeight + NexusStyle.padding.large * 2
+    contentHeight: contentColumn.implicitHeight + M3Tokens.padding.large * 2
     Component.onCompleted: root.resetEditor()
     onTargetChanged: root.resetEditor()
     onProfileChanged: {
@@ -185,27 +185,31 @@ StyledFlickable {
     ColumnLayout {
         id: contentColumn
 
-        width: Math.min(640, Math.max(0, root.width - NexusStyle.padding.largeIncreased * 2))
-        x: Math.max(NexusStyle.padding.largeIncreased, (root.width - width) / 2)
-        y: NexusStyle.padding.largeIncreased
-        spacing: NexusStyle.padding.extraSmall / 2
+        width: Math.min(M3Tokens.dp(640), Math.max(0, root.width - M3Tokens.padding.largeIncreased * 2))
+        x: Math.max(M3Tokens.padding.largeIncreased, (root.width - width) / 2)
+        y: M3Tokens.padding.largeIncreased
+        spacing: M3Tokens.dp(2)
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: NexusStyle.padding.small
+            spacing: M3Tokens.spacing.small
 
-            ActionButton {
+            M3Button {
+                size: "xs"
+                variant: "tonal"
                 visible: root.connectionIsActive
                 text: I18n.tr("Disconnect")
-                iconName: "link_off"
+                icon: "link_off"
                 enabled: !NetworkService.busy
                 onClicked: NetworkService.disconnectNetwork(root.target)
             }
 
-            ActionButton {
+            M3Button {
+                size: "xs"
+                variant: "filled"
                 visible: root.nativeNetwork && !root.connectionIsActive
                 text: I18n.tr("Connect")
-                iconName: "link"
+                icon: "link"
                 enabled: !NetworkService.busy && (!root.isWired || root.wiredDevice && root.wiredDevice.hasLink)
                 onClicked: {
                     if (root.profile)
@@ -215,10 +219,12 @@ StyledFlickable {
                 }
             }
 
-            ActionButton {
+            M3Button {
+                size: "xs"
+                variant: "outlined"
                 visible: root.profile !== null && !root.isWired
                 text: I18n.tr("Forget")
-                iconName: "delete"
+                icon: "delete"
                 enabled: !NetworkService.busy && !root.saving
                 onClicked: {
                     root.errorMessage = "";
@@ -320,7 +326,7 @@ StyledFlickable {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: NexusStyle.padding.small
+                spacing: M3Tokens.spacing.small
 
                 OutlinedTextField {
                     Layout.fillWidth: true
@@ -376,10 +382,11 @@ StyledFlickable {
                 visible: root.saving
             }
 
-            ActionButton {
+            M3Button {
+                size: "s"
+                variant: "filled"
                 text: I18n.tr("Apply")
-                iconName: "save"
-                filled: true
+                icon: "save"
                 enabled: root.dirty && root.formValid && !root.saving
                 onClicked: {
                     root.errorMessage = "";

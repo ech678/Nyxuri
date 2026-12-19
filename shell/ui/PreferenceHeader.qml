@@ -4,11 +4,9 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 
-// Section label above a connected card group (Caelestia Nexus SectionHeader).
-// `first` removes the top margin for the leading section of a page; the
-// top margin compensates the owning ColumnLayout's own spacing so the gap
-// between groups stays one spacing unit. Supports optional group/page-level
-// reset and trailing action atoms.
+// Section label above a connected card group (Caelestia Nexus SectionHeader on
+// M3Tokens). Calm secondary color & labelMedium type keep focus on cards;
+// optional reset button is lazy-loaded only when showReset is true.
 RowLayout {
     id: root
 
@@ -21,38 +19,45 @@ RowLayout {
     signal resetRequested
 
     Layout.fillWidth: true
-    Layout.topMargin: first ? 0 : NexusStyle.padding.medium - ((parent as ColumnLayout)?.spacing ?? 0)
-    Layout.bottomMargin: NexusStyle.padding.extraSmall
-    Layout.leftMargin: NexusStyle.padding.extraSmall
-    Layout.rightMargin: NexusStyle.padding.extraSmall
-    spacing: NexusStyle.padding.extraSmall
+    Layout.topMargin: root.first ? 0 : M3Tokens.padding.medium - ((parent as ColumnLayout)?.spacing ?? 0)
+    Layout.bottomMargin: M3Tokens.padding.extraSmall
+    Layout.leftMargin: M3Tokens.padding.extraSmall
+    Layout.rightMargin: M3Tokens.padding.extraSmall
+    spacing: M3Tokens.padding.extraSmall
 
     StyledText {
         id: label
 
         Layout.fillWidth: true
-        color: Appearance.m3colors.m3onSurfaceVariant
-        font.pixelSize: NexusStyle.font.labelMedium
-        font.weight: NexusStyle.font.labelMediumWeight
+        color: M3Tokens.color.m3onSurfaceVariant
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelMedium.size)
+        font.weight: M3Tokens.type.baseline.labelMedium.weight
         elide: Text.ElideRight
     }
 
     RowLayout {
         id: actionsRow
 
-        spacing: NexusStyle.padding.extraSmall
+        spacing: M3Tokens.padding.extraSmall
     }
 
-    IconButton {
-        visible: root.showReset
+    Loader {
+        active: root.showReset
+        visible: active
         Layout.alignment: Qt.AlignVCenter
-        width: NexusStyle.icon.small + NexusStyle.padding.small
-        height: NexusStyle.icon.small + NexusStyle.padding.small
-        controlSize: NexusStyle.icon.small + NexusStyle.padding.small
-        iconSize: NexusStyle.icon.small
-        iconName: "restart_alt"
-        accessibleName: root.resetText.length > 0 ? root.resetText : I18n.tr("Reset")
-        tooltipText: accessibleName
-        onClicked: root.resetRequested()
+        sourceComponent: M3IconButton {
+            id: resetBtn
+
+            size: "xs"
+            variant: "standard"
+            icon: "restart_alt"
+            accessibleName: root.resetText.length > 0 ? root.resetText : I18n.tr("Reset")
+            onClicked: root.resetRequested()
+
+            PopupToolTip {
+                extraVisibleCondition: resetBtn.hovered
+                text: resetBtn.accessibleName
+            }
+        }
     }
 }

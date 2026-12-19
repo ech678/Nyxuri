@@ -195,7 +195,7 @@ Item {
                 required property var modelData
                 required property int index
 
-                readonly property string itemText: entryLoader.modelData && entryLoader.modelData.text ? String(entryLoader.modelData.text) : ""
+                readonly property string itemText: entryLoader.modelData && (entryLoader.modelData.text || entryLoader.modelData.label) ? String(entryLoader.modelData.text || entryLoader.modelData.label) : ""
                 readonly property string itemIcon: entryLoader.modelData && entryLoader.modelData.icon ? String(entryLoader.modelData.icon) : ""
                 readonly property bool itemEnabled: entryLoader.modelData && entryLoader.modelData.enabled !== undefined ? Boolean(entryLoader.modelData.enabled) : true
                 readonly property bool iconOnly: entryLoader.itemText.length === 0 && entryLoader.itemIcon.length > 0
@@ -205,53 +205,58 @@ Item {
                 readonly property real rightRad: root._cornerOverride(entryLoader.index, entryLoader.count, "right", entryLoader.selected)
 
                 sourceComponent: entryLoader.iconOnly ? iconBtnComp : textBtnComp
-
-                Component {
-                    id: textBtnComp
-
-                    M3Button {
-                        size: root.size
-                        variant: root.buttonVariant
-                        shape: root.shape
-                        toggleable: root.effectiveSelectionMode !== "none"
-                        autoToggle: false
-                        minWidth: (root.isConnected && (root.size === "xs" || root.size === "s")) ? M3Tokens.size.touchTarget : 0
-                        checked: entryLoader.selected
-                        text: entryLoader.itemText
-                        icon: entryLoader.itemIcon
-                        enabled: entryLoader.itemEnabled
-                        overrideTopLeftRadius: entryLoader.leftRad
-                        overrideBottomLeftRadius: entryLoader.leftRad
-                        overrideTopRightRadius: entryLoader.rightRad
-                        overrideBottomRightRadius: entryLoader.rightRad
-                        extraWidthDelta: root._widthDeltaFor(entryLoader.index, entryLoader.count, baseWidth)
-                        onClicked: root._selectItem(entryLoader.index)
-                    }
-                }
-
-                Component {
-                    id: iconBtnComp
-
-                    M3IconButton {
-                        size: root.size
-                        variant: root.buttonVariant
-                        shape: root.shape
-                        toggleable: root.effectiveSelectionMode !== "none"
-                        autoToggle: false
-                        minWidth: (root.isConnected && (root.size === "xs" || root.size === "s")) ? M3Tokens.size.touchTarget : 0
-                        checked: entryLoader.selected
-                        icon: entryLoader.itemIcon
-                        accessibleName: entryLoader.modelData && entryLoader.modelData.accessibleName ? String(entryLoader.modelData.accessibleName) : entryLoader.itemIcon
-                        enabled: entryLoader.itemEnabled
-                        overrideTopLeftRadius: entryLoader.leftRad
-                        overrideBottomLeftRadius: entryLoader.leftRad
-                        overrideTopRightRadius: entryLoader.rightRad
-                        overrideBottomRightRadius: entryLoader.rightRad
-                        extraWidthDelta: root._widthDeltaFor(entryLoader.index, entryLoader.count, baseWidth)
-                        onClicked: root._selectItem(entryLoader.index)
-                    }
-                }
             }
+        }
+    }
+
+    // Hoisted delegate components (defined once per group, not twice per item).
+    Component {
+        id: textBtnComp
+
+        M3Button {
+            readonly property var slot: parent
+
+            size: root.size
+            variant: root.buttonVariant
+            shape: root.shape
+            toggleable: root.effectiveSelectionMode !== "none"
+            autoToggle: false
+            minWidth: (root.isConnected && (root.size === "xs" || root.size === "s")) ? M3Tokens.size.touchTarget : 0
+            checked: slot ? slot.selected : false
+            text: slot ? slot.itemText : ""
+            icon: slot ? slot.itemIcon : ""
+            enabled: slot ? slot.itemEnabled : true
+            overrideTopLeftRadius: slot ? slot.leftRad : -1
+            overrideBottomLeftRadius: slot ? slot.leftRad : -1
+            overrideTopRightRadius: slot ? slot.rightRad : -1
+            overrideBottomRightRadius: slot ? slot.rightRad : -1
+            extraWidthDelta: (root.isConnected || !slot) ? 0 : root._widthDeltaFor(slot.index, slot.count, baseWidth)
+            onClicked: if (slot) root._selectItem(slot.index)
+        }
+    }
+
+    Component {
+        id: iconBtnComp
+
+        M3IconButton {
+            readonly property var slot: parent
+
+            size: root.size
+            variant: root.buttonVariant
+            shape: root.shape
+            toggleable: root.effectiveSelectionMode !== "none"
+            autoToggle: false
+            minWidth: (root.isConnected && (root.size === "xs" || root.size === "s")) ? M3Tokens.size.touchTarget : 0
+            checked: slot ? slot.selected : false
+            icon: slot ? slot.itemIcon : ""
+            accessibleName: slot && slot.modelData && slot.modelData.accessibleName ? String(slot.modelData.accessibleName) : (slot ? slot.itemIcon : "")
+            enabled: slot ? slot.itemEnabled : true
+            overrideTopLeftRadius: slot ? slot.leftRad : -1
+            overrideBottomLeftRadius: slot ? slot.leftRad : -1
+            overrideTopRightRadius: slot ? slot.rightRad : -1
+            overrideBottomRightRadius: slot ? slot.rightRad : -1
+            extraWidthDelta: (root.isConnected || !slot) ? 0 : root._widthDeltaFor(slot.index, slot.count, baseWidth)
+            onClicked: if (slot) root._selectItem(slot.index)
         }
     }
 

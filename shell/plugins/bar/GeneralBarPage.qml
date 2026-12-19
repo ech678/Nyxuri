@@ -12,10 +12,13 @@ Item {
     id: root
 
     readonly property bool rendersPageTitle: true
+    property bool showCompactBack: false
     property int searchRequestSerial: -1
     readonly property var searchLeaf: currentSection === "overview" ? barPage.flickable : islandLoader.item ? (islandLoader.item.searchLeaf || islandLoader.item) : root
     property var parentModal: null
     property bool presentationActive: false
+
+    signal compactBackRequested
 
     property string currentSection: "overview"
     property string barTab: "appearance"
@@ -84,6 +87,16 @@ Item {
         root.currentSection = "overview";
     }
 
+    function handleBack() {
+        if (root.currentSection === "island" && islandLoader.item && typeof islandLoader.item.handleBack === "function" && islandLoader.item.handleBack())
+            return true;
+        if (root.currentSection !== "overview") {
+            root.showOverview();
+            return true;
+        }
+        return false;
+    }
+
     function showTab(tab) {
         const target = (tab === "modules" || tab === "behavior") ? tab : "appearance";
         if (root.barTab === target)
@@ -127,7 +140,9 @@ Item {
 
         anchors.fill: parent
         visible: root.currentSection === "overview"
+        showCompactBack: root.showCompactBack
         title: SpotlightCatalog.title("bar")
+        onCompactBackRequested: root.compactBackRequested()
 
         Item {
             id: content
@@ -148,28 +163,25 @@ Item {
                     Layout.bottomMargin: NexusStyle.padding.small
                 }
 
-                StyledButtonGroup {
-                    Layout.alignment: Qt.AlignLeft
-                    Layout.bottomMargin: NexusStyle.padding.small
-                    model: [
-                        {
-                            "label": I18n.tr("Appearance"),
-                            "value": "appearance"
-                        },
-                        {
-                            "label": I18n.tr("Modules"),
-                            "value": "modules"
-                        },
-                        {
-                            "label": I18n.tr("Behavior"),
-                            "value": "behavior"
-                        }
+                M3ButtonGroup {
+                    id: barTabBar
+
+                    readonly property var tabList: [
+                        { "label": I18n.tr("Appearance"), "value": "appearance" },
+                        { "label": I18n.tr("Modules"), "value": "modules" },
+                        { "label": I18n.tr("Behavior"), "value": "behavior" }
                     ]
-                    currentValue: root.barTab
-                    buttonHeight: 36
-                    horizontalPadding: 16
-                    textPixelSize: NexusStyle.font.bodyMedium
-                    onValueSelected: value => root.showTab(String(value))
+
+                    Layout.alignment: Qt.AlignLeft
+                    Layout.bottomMargin: M3Tokens.padding.small
+                    variant: "connected"
+                    size: "s"
+                    buttonVariant: "tonal"
+                    selectionMode: "single"
+                    selectionRequired: true
+                    model: tabList
+                    selectedIndex: root.barTab === "modules" ? 1 : (root.barTab === "behavior" ? 2 : 0)
+                    onItemClicked: idx => root.showTab(String(barTabBar.tabList[idx].value))
                 }
 
                 // Single stable layout child keeping all three tabs non-zero width across flips.

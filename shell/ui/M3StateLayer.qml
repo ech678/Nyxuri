@@ -1,12 +1,11 @@
 import QtQuick
-import QtQuick.Shapes
 import qs.commons
 
-// Material 3 Expressive canonical interactive state layer + rounded-clipped
-// radial ripple (combines Nyxuri's 5-state priority press > drag > hover >
-// focus > selected with Caelestia's Shape/CurveRenderer radial ripple).
-// Uses pure M3Tokens state opacities and M3EffectsAnim transitions; never
-// overrides opacity with pre-mixed hover colors.
+// Material 3 Expressive canonical interactive state layer + lightweight
+// GPU-batched expanding ripple. Pure Rectangle (zero Shape.CurveRenderer
+// triangulation or shader compile stutter), exact M3 state opacities
+// (8% hover / 10% focus / 10% press / 16% drag), fast 150ms ripple, and
+// on-demand 2dp keyboard focus ring.
 Item {
     id: root
 
@@ -51,12 +50,18 @@ Item {
     readonly property color activeColor: root.pressed ? root.pressedColor : root.dragged ? root.dragColor : root.hovered ? root.hoverColor : root.focused ? root.focusColor : (root.selectedEnabled && root.selected) ? root.selectedColor : root.color
     readonly property real activeOpacity: root.pressed ? root.pressedOpacity : root.dragged ? root.dragOpacity : root.hovered ? root.hoverOpacity : root.focused ? root.focusOpacity : root.selectedOpacity
 
+    readonly property bool _isCircle: root.width > 0 && root.height > 0
+        && Math.abs(root.width - root.height) <= 2
+        && root.topLeftRadius >= Math.min(root.width, root.height) / 2 - 1
+
     readonly property real endRadius: {
+        if (root._isCircle)
+            return Math.min(root.width, root.height) / 2;
         const d1 = _distSq(0, 0);
         const d2 = _distSq(root.width, 0);
         const d3 = _distSq(0, root.height);
         const d4 = _distSq(root.width, root.height);
-        return Math.sqrt(Math.max(d1, d2, d3, d4)) * 1.25;
+        return Math.sqrt(Math.max(d1, d2, d3, d4));
     }
 
     function _distSq(x, y) {
@@ -65,15 +70,11 @@ Item {
         return dx * dx + dy * dy;
     }
 
-    function _clampRadius(r) {
-        return Math.max(0, Math.min(r, root.width / 2, root.height / 2));
-    }
-
     function startRipple(x, y) {
         if (!root.rippleEnabled || !root.enabled)
             return;
-        root.pressX = x;
-        root.pressY = y;
+        root.pressX = root._isCircle ? root.width / 2 : x;
+        root.pressY = root._isCircle ? root.height / 2 : y;
         root._rippleHeld = true;
         rippleFadeAnim.stop();
         root.rippleRadius = 0;
@@ -113,7 +114,7 @@ Item {
         target: root
         property: "rippleRadius"
         to: root._endRadiusAtPress
-        speed: M3Motion.slow
+        speed: M3Motion.fast
     }
 
     M3EffectsAnim {
@@ -121,23 +122,32 @@ Item {
         target: root
         property: "rippleOpacity"
         to: 0
-        speed: M3Motion.slow
+        speed: M3Motion.fast
     }
 
-    // Keyboard focus ring (M3 interaction.md §5/§10).
-    Rectangle {
-        id: focusRing
+    // Keyboard focus ring (M3 interaction.md §5/§10) — loaded only while focused.
+    Loader {
+        id: focusRingLoader
         z: 2
-        visible: root.showFocusRing && root.enabled && root.focused
         anchors.fill: parent
-        anchors.margins: -M3Tokens.dp(3)
-        color: "transparent"
-        border.width: M3Tokens.dp(2)
-        border.color: M3Tokens.color.m3secondary
-        topLeftRadius: Math.max(0, root.topLeftRadius + M3Tokens.dp(3))
-        topRightRadius: Math.max(0, root.topRightRadius + M3Tokens.dp(3))
-        bottomLeftRadius: Math.max(0, root.bottomLeftRadius + M3Tokens.dp(3))
-        bottomRightRadius: Math.max(0, root.bottomRightRadius + M3Tokens.dp(3))
+        active: root.showFocusRing && root.enabled && root.focused
+        sourceComponent: focusRingComp
+    }
+
+    Component {
+        id: focusRingComp
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -M3Tokens.dp(3)
+            color: "transparent"
+            border.width: M3Tokens.dp(2)
+            border.color: M3Tokens.color.m3secondary
+            topLeftRadius: Math.max(0, root.topLeftRadius + M3Tokens.dp(3))
+            topRightRadius: Math.max(0, root.topRightRadius + M3Tokens.dp(3))
+            bottomLeftRadius: Math.max(0, root.bottomLeftRadius + M3Tokens.dp(3))
+            bottomRightRadius: Math.max(0, root.bottomRightRadius + M3Tokens.dp(3))
+        }
     }
 
     Rectangle {
@@ -159,80 +169,29 @@ Item {
         }
     }
 
-    Shape {
-        id: rippleShape
+    // Lightweight GPU-batched expanding ripple loaded strictly while active.
+    Loader {
+        id: rippleLoader
         anchors.fill: parent
-        visible: root.rippleEnabled && root.rippleOpacity > 0 && root.rippleRadius > 0
-        opacity: root.rippleOpacity
-        preferredRendererType: Shape.CurveRenderer
+        active: root.rippleEnabled && (root.rippleOpacity > 0 || root.rippleRadius > 0)
+        sourceComponent: rippleShapeComp
+    }
 
-        ShapePath {
-            strokeWidth: 0
-            strokeColor: "transparent"
-            fillColor: root.pressedColor
-            fillGradient: RadialGradient {
-                centerX: root.pressX
-                centerY: root.pressY
-                centerRadius: Math.max(1, root.rippleRadius)
-                focalX: root.pressX
-                focalY: root.pressY
+    Component {
+        id: rippleShapeComp
 
-                GradientStop {
-                    position: 0
-                    color: Qt.alpha(root.pressedColor, 1)
-                }
-                GradientStop {
-                    position: Math.max(0.01, Math.min(0.99, 1 - 0.2 * Math.max(1, root._endRadiusAtPress) / Math.max(1, root.rippleRadius)))
-                    color: Qt.alpha(root.pressedColor, 1)
-                }
-                GradientStop {
-                    position: 1
-                    color: Qt.alpha(root.pressedColor, Math.max(0, Math.min(1, (root.rippleRadius / Math.max(1, root._endRadiusAtPress) - 0.9) / 0.1)))
-                }
-            }
+        Item {
+            anchors.fill: parent
+            clip: true
 
-            startX: root._clampRadius(root.topLeftRadius)
-            startY: 0
-
-            PathLine {
-                x: root.width - root._clampRadius(root.topRightRadius)
-                y: 0
-            }
-            PathArc {
-                relativeX: root._clampRadius(root.topRightRadius)
-                relativeY: root._clampRadius(root.topRightRadius)
-                radiusX: root._clampRadius(root.topRightRadius)
-                radiusY: root._clampRadius(root.topRightRadius)
-            }
-            PathLine {
-                x: root.width
-                y: root.height - root._clampRadius(root.bottomRightRadius)
-            }
-            PathArc {
-                relativeX: -root._clampRadius(root.bottomRightRadius)
-                relativeY: root._clampRadius(root.bottomRightRadius)
-                radiusX: root._clampRadius(root.bottomRightRadius)
-                radiusY: root._clampRadius(root.bottomRightRadius)
-            }
-            PathLine {
-                x: root._clampRadius(root.bottomLeftRadius)
-                y: root.height
-            }
-            PathArc {
-                relativeX: -root._clampRadius(root.bottomLeftRadius)
-                relativeY: -root._clampRadius(root.bottomLeftRadius)
-                radiusX: root._clampRadius(root.bottomLeftRadius)
-                radiusY: root._clampRadius(root.bottomLeftRadius)
-            }
-            PathLine {
-                x: 0
-                y: root._clampRadius(root.topLeftRadius)
-            }
-            PathArc {
-                x: root._clampRadius(root.topLeftRadius)
-                y: 0
-                radiusX: root._clampRadius(root.topLeftRadius)
-                radiusY: root._clampRadius(root.topLeftRadius)
+            Rectangle {
+                x: root.pressX - root.rippleRadius
+                y: root.pressY - root.rippleRadius
+                width: root.rippleRadius * 2
+                height: root.rippleRadius * 2
+                radius: root.rippleRadius
+                color: root.pressedColor
+                opacity: root.rippleOpacity
             }
         }
     }

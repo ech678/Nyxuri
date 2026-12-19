@@ -18,7 +18,7 @@ StyledFlickable {
 
     function fadeShouldBeActive(isStart: bool): bool {
         // When content is smaller than flickable size, hide fade when rebound starts
-        if (contentHeight + topMargin + bottomMargin < height && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
+        if (contentHeight + topMargin + bottomMargin < height && rebound && rebound.running && ((isStart ? verticalOvershoot > 0 : verticalOvershoot < 0)))
             return false;
 
         if (isStart)
@@ -39,7 +39,8 @@ StyledFlickable {
         Rectangle {
             id: mask
 
-            anchors.fill: parent
+            width: root.width
+            height: root.height
             visible: false
             layer.enabled: root.visible && (root.topFadeOpacity < 1 || root.bottomFadeOpacity < 1)
 

@@ -3,9 +3,8 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 
-// Read-only property row (Caelestia Nexus InfoRow): leading icon, property
-// name (plus optional subtext), and the value right-aligned in the variant
-// colour. Pure display — no interaction, no state layer.
+// Read-only M3 Expressive property row: leading icon, label + optional
+// supporting text, right-aligned value. Pure display — zero interaction.
 ConnectedRect {
     id: root
 
@@ -13,24 +12,24 @@ ConnectedRect {
     property string subtext: ""
     property alias value: valueLabel.text
     property string icon: ""
-    property color iconColor: Appearance.m3colors.m3onSurfaceVariant
+    property color iconColor: M3Tokens.color.m3onSurfaceVariant
 
     Layout.fillWidth: true
-    implicitHeight: column.implicitHeight + NexusStyle.padding.medium * 2
+    implicitHeight: column.implicitHeight + M3Tokens.padding.medium * 2
 
     RowLayout {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: NexusStyle.padding.largeIncreased
-        anchors.rightMargin: NexusStyle.padding.largeIncreased
-        spacing: NexusStyle.padding.small
+        anchors.leftMargin: M3Tokens.padding.largeIncreased
+        anchors.rightMargin: M3Tokens.padding.largeIncreased
+        spacing: M3Tokens.spacing.small
 
         MaterialSymbol {
             visible: root.icon.length > 0
             Layout.preferredWidth: root.icon.length > 0 ? implicitWidth : 0
             text: root.icon
-            iconSize: NexusStyle.icon.medium
+            iconSize: M3Tokens.size.iconM
             fill: 1
             color: root.iconColor
         }
@@ -45,8 +44,9 @@ ConnectedRect {
                 id: titleLabel
 
                 Layout.fillWidth: true
-                color: Appearance.m3colors.m3onSurface
-                font.pixelSize: NexusStyle.font.bodyMedium
+                color: M3Tokens.color.m3onSurface
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                font.weight: M3Tokens.type.baseline.bodyMedium.weight
                 elide: Text.ElideRight
             }
 
@@ -54,8 +54,9 @@ ConnectedRect {
                 Layout.fillWidth: true
                 visible: root.subtext.length > 0
                 text: root.subtext
-                color: Appearance.m3colors.m3outline
-                font.pixelSize: NexusStyle.font.labelSmall
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                font.weight: M3Tokens.type.baseline.labelSmall.weight
                 elide: Text.ElideRight
             }
         }
@@ -65,8 +66,9 @@ ConnectedRect {
 
             Layout.maximumWidth: root.width / 2
             horizontalAlignment: Text.AlignRight
-            color: Appearance.m3colors.m3onSurfaceVariant
-            font.pixelSize: NexusStyle.font.bodyMedium
+            color: M3Tokens.color.m3onSurfaceVariant
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+            font.weight: M3Tokens.type.baseline.bodyMedium.weight
             elide: Text.ElideRight
         }
     }

@@ -6,40 +6,37 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 
+// M3 Expressive tonal split menu button for settings rows:
+// rests in secondaryContainer / onSecondaryContainer (avoiding multiple
+// competing primary filled buttons on one page), morphs inner corners on
+// press/open, rotates chevron with Standard scheme, and wraps the dropdown
+// menu in surfaceContainerHigh with optional live filtering.
 Item {
     id: root
 
     property var model: []
-    // Kept untyped: pages bind both string-valued keys (edge, style) and
-    // integer-valued ones (bar corner style). A `string` property coerced the
-    // integer to "3", strict equality against the numeric model value failed,
-    // and the button displayed the raw number instead of its label.
     property var currentValue: ""
-    property int buttonHeight: 36
-    property int minimumWidth: 112
-    property int maximumWidth: 172
-    // Caelestia SplitButton fallback: rendered when no model entry matches
-    // currentValue (e.g. an unset default application).
+    property int buttonHeight: M3Tokens.dp(40)
+    property int minimumWidth: M3Tokens.dp(112)
+    property int maximumWidth: M3Tokens.dp(200)
     property string fallbackText: ""
-    property int menuMinimumWidth: 190
-    property int menuMaximumWidth: 260
+    property int menuMinimumWidth: M3Tokens.dp(200)
+    property int menuMaximumWidth: M3Tokens.dp(280)
     property string leadingIcon: ""
     property var inputRegionService: null
     property bool searchable: false
     property string searchPlaceholder: ""
     property string _searchQuery: ""
-    readonly property int gap: 2
-    readonly property int menuMargin: 12
-    readonly property int menuPadding: 8
-    readonly property int menuVerticalGap: 6
-    readonly property int leadingLeftPadding: 10
-    readonly property int leadingRightPadding: 8
-    readonly property int trailingWidth: 34
-    property color buttonColor: Appearance.colors.colPrimary
-    property color buttonHoverColor: Appearance.colors.colPrimaryHover
-    property color buttonPressedColor: Appearance.colors.colPrimaryActive
-    property color buttonTextColor: Appearance.colors.colOnPrimary
-    property color menuSurfaceColor: Appearance.m3colors.m3surfaceContainerHighest
+    readonly property int gap: M3Tokens.dp(2)
+    readonly property int menuMargin: M3Tokens.padding.medium
+    readonly property int menuPadding: M3Tokens.padding.small
+    readonly property int menuVerticalGap: M3Tokens.dp(6)
+    readonly property int leadingLeftPadding: M3Tokens.padding.medium
+    readonly property int leadingRightPadding: M3Tokens.padding.small
+    readonly property int trailingWidth: M3Tokens.dp(36)
+    property color buttonColor: M3Tokens.color.m3secondaryContainer
+    property color buttonTextColor: M3Tokens.color.m3onSecondaryContainer
+    property color menuSurfaceColor: M3Tokens.color.m3surfaceContainerHigh
     property real popupX: 0
     property real popupY: 0
     property real popupHeight: menuPreferredHeight
@@ -67,11 +64,15 @@ Item {
             return label.indexOf(q) !== -1 || val.indexOf(q) !== -1;
         });
     }
-    readonly property real searchHeaderHeight: root.searchable ? 46 : 0
-    readonly property real menuPreferredWidth: Math.min(root.searchable ? Math.max(menuMaximumWidth, 300) : menuMaximumWidth, Math.max(root.searchable ? 260 : menuMinimumWidth, menuLabelMetrics.advanceWidth + 64))
+    readonly property real searchHeaderHeight: root.searchable ? M3Tokens.dp(48) : 0
+    readonly property real rowItemHeight: M3Tokens.dp(48)
+    readonly property real menuPreferredWidth: Math.min(
+        root.searchable ? Math.max(root.menuMaximumWidth, M3Tokens.dp(320)) : root.menuMaximumWidth,
+        Math.max(root.searchable ? M3Tokens.dp(260) : root.menuMinimumWidth, menuLabelMetrics.advanceWidth + M3Tokens.dp(68))
+    )
     readonly property real menuPreferredHeight: {
-        const rowsHeight = Math.max(root.searchable ? 48 : 0, root.filteredModel.length * 48);
-        return Math.max(menuPadding * 2 + searchHeaderHeight, rowsHeight + searchHeaderHeight + menuPadding * 2);
+        const rowsHeight = Math.max(root.searchable ? root.rowItemHeight : 0, root.filteredModel.length * root.rowItemHeight);
+        return Math.max(root.menuPadding * 2 + root.searchHeaderHeight, rowsHeight + root.searchHeaderHeight + root.menuPadding * 2);
     }
 
     signal valueSelected(string value)
@@ -124,15 +125,13 @@ Item {
         const availableBelow = parentItem.height - root.menuMargin - below;
         const aboveTop = root.mapToItem(parentItem, 0, -root.menuVerticalGap).y;
         const availableAbove = aboveTop - root.menuMargin;
-        const maxAvailable = Math.max(availableBelow, availableAbove, 96);
-        const targetCap = root.searchable && availableBelow < 220 && availableAbove > availableBelow ? maxAvailable : Math.max(96, availableBelow);
+        const maxAvailable = Math.max(availableBelow, availableAbove, M3Tokens.dp(96));
+        const flipAbove = availableBelow < M3Tokens.dp(220) && availableAbove > availableBelow;
+        const targetCap = flipAbove ? maxAvailable : Math.max(M3Tokens.dp(96), availableBelow);
         const nextHeight = Math.min(root.menuPreferredHeight, targetCap);
         const maxY = Math.max(minY, parentItem.height - root.menuMargin - nextHeight);
         root.popupX = root.clamp(origin.x, minX, maxX);
-        if (root.searchable && availableBelow < 220 && availableAbove > availableBelow)
-            root.popupY = root.clamp(aboveTop - nextHeight, minY, maxY);
-        else
-            root.popupY = root.clamp(below, minY, maxY);
+        root.popupY = flipAbove ? root.clamp(aboveTop - nextHeight, minY, maxY) : root.clamp(below, minY, maxY);
         root.popupHeight = nextHeight;
         return true;
     }
@@ -180,8 +179,11 @@ Item {
         }
     }
 
-    implicitWidth: Math.min(maximumWidth, Math.max(minimumWidth, labelMetrics.advanceWidth + leadingLeftPadding + leadingRightPadding + (leadingIcon !== "" ? 24 : 0) + gap + trailingWidth))
-    implicitHeight: buttonHeight
+    implicitWidth: Math.min(
+        root.maximumWidth,
+        Math.max(root.minimumWidth, labelMetrics.advanceWidth + root.leadingLeftPadding + root.leadingRightPadding + (root.leadingIcon !== "" ? M3Tokens.dp(24) : 0) + root.gap + root.trailingWidth)
+    )
+    implicitHeight: root.buttonHeight
     Component.onDestruction: root.updateWindowInputRegion(false)
     onModelChanged: {
         root._cachedLongestModel = null;
@@ -210,8 +212,8 @@ Item {
         id: labelMetrics
 
         font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodySmall
-        font.weight: Font.Medium
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelLarge.size)
+        font.weight: M3Tokens.type.baseline.labelLarge.weight
         text: root.currentLabelText
     }
 
@@ -219,8 +221,8 @@ Item {
         id: menuLabelMetrics
 
         font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodyMedium
-        font.weight: Font.Normal
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+        font.weight: M3Tokens.type.baseline.bodyMedium.weight
         text: root._cachedLongestLabel
     }
 
@@ -236,7 +238,7 @@ Item {
         }
 
         function onVisibleChanged() {
-            if (!root.Window.window.visible)
+            if (!root.Window.window || !root.Window.window.visible)
                 root.closeMenu();
             else if (root.menuVisible)
                 root.updatePopupGeometry();
@@ -249,55 +251,54 @@ Item {
         anchors.fill: parent
         spacing: root.gap
 
-        Item {
+        M3Surface {
             id: leadingButton
 
-            property bool pressed: leadingMouse.pressed
-            property bool hovered: leadingMouse.containsMouse
-            property real innerRadius: (pressed || hovered || root.menuVisible) ? Appearance.rounding.small : Appearance.rounding.extraSmall
-            property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor : root.buttonColor
+            readonly property bool pressed: leadingMouse.pressed
+            readonly property bool hovered: leadingMouse.containsMouse
+            readonly property real innerCorner: (pressed || root.menuVisible) ? M3Tokens.shape.small : M3Tokens.shape.extraSmall
 
             Layout.fillWidth: true
             Layout.fillHeight: true
+            surfaceColor: root.buttonColor
+            radiusAnimSpeed: M3Motion.fast
+            topLeftRadius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+            bottomLeftRadius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+            topRightRadius: innerCorner
+            bottomRightRadius: innerCorner
 
-            Rectangle {
+            Behavior on topRightRadius {
+                enabled: leadingButton._ready && leadingButton.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: leadingButton.radiusAnimSpeed
+                }
+            }
+            Behavior on bottomRightRadius {
+                enabled: leadingButton._ready && leadingButton.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: leadingButton.radiusAnimSpeed
+                }
+            }
+
+            M3StateLayer {
+                id: leadingState
                 anchors.fill: parent
-                topLeftRadius: root.buttonHeight / 2
-                bottomLeftRadius: root.buttonHeight / 2
-                topRightRadius: leadingButton.innerRadius
-                bottomRightRadius: leadingButton.innerRadius
-                color: leadingButton.fillColor
-
-                Behavior on topRightRadius {
-                    M3SpatialAnim {
-                        speed: M3Motion.fast
-                    }
-                }
-
-                Behavior on bottomRightRadius {
-                    M3SpatialAnim {
-                        speed: M3Motion.fast
-                    }
-                }
-
-                Behavior on color {
-                    M3ColorAnim {
-                        speed: M3Motion.fast
-                    }
-                }
+                color: root.buttonTextColor
+                hovered: leadingButton.hovered
+                pressed: leadingButton.pressed
             }
 
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: root.leadingLeftPadding
                 anchors.rightMargin: root.leadingRightPadding
-                spacing: 6
+                spacing: M3Tokens.dp(6)
 
                 MaterialSymbol {
-                    Layout.preferredWidth: 18
-                    Layout.preferredHeight: 18
+                    Layout.preferredWidth: M3Tokens.size.iconXS
+                    Layout.preferredHeight: M3Tokens.size.iconXS
                     text: root.leadingIcon
-                    iconSize: 18
+                    iconSize: M3Tokens.size.iconXS
                     fill: 1
                     color: root.buttonTextColor
                     visible: root.leadingIcon !== ""
@@ -308,8 +309,8 @@ Item {
                     text: root.currentLabelText
                     color: root.buttonTextColor
                     font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodySmall
-                    font.weight: Font.Medium
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelLarge.size)
+                    font.weight: M3Tokens.type.baseline.labelLarge.weight
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
@@ -322,46 +323,50 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => leadingState.startRipple(mouse.x, mouse.y)
+                onReleased: leadingState.finishRipple()
+                onCanceled: leadingState.clearRipple()
                 onClicked: root.toggleMenu()
             }
         }
 
-        Item {
+        M3Surface {
             id: trailingButton
 
-            property bool pressed: trailingMouse.pressed
-            property bool hovered: trailingMouse.containsMouse
-            property real innerRadius: root.menuVisible ? (root.buttonHeight / 2) : (pressed || hovered ? Appearance.rounding.small : Appearance.rounding.extraSmall)
-            property color fillColor: pressed ? root.buttonPressedColor : hovered ? root.buttonHoverColor : root.buttonColor
+            readonly property bool pressed: trailingMouse.pressed
+            readonly property bool hovered: trailingMouse.containsMouse
+            readonly property real innerCorner: root.menuVisible
+                ? M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+                : (pressed ? M3Tokens.shape.small : M3Tokens.shape.extraSmall)
 
             Layout.preferredWidth: root.trailingWidth
             Layout.fillHeight: true
+            surfaceColor: root.buttonColor
+            radiusAnimSpeed: M3Motion.fast
+            topLeftRadius: innerCorner
+            bottomLeftRadius: innerCorner
+            topRightRadius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+            bottomRightRadius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
 
-            Rectangle {
+            Behavior on topLeftRadius {
+                enabled: trailingButton._ready && trailingButton.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: trailingButton.radiusAnimSpeed
+                }
+            }
+            Behavior on bottomLeftRadius {
+                enabled: trailingButton._ready && trailingButton.animateRadius && M3Motion.enabled
+                M3SpatialAnim {
+                    speed: trailingButton.radiusAnimSpeed
+                }
+            }
+
+            M3StateLayer {
+                id: trailingState
                 anchors.fill: parent
-                topLeftRadius: trailingButton.innerRadius
-                bottomLeftRadius: trailingButton.innerRadius
-                topRightRadius: root.buttonHeight / 2
-                bottomRightRadius: root.buttonHeight / 2
-                color: trailingButton.fillColor
-
-                Behavior on topLeftRadius {
-                    M3SpatialAnim {
-                        speed: M3Motion.fast
-                    }
-                }
-
-                Behavior on bottomLeftRadius {
-                    M3SpatialAnim {
-                        speed: M3Motion.fast
-                    }
-                }
-
-                Behavior on color {
-                    M3ColorAnim {
-                        speed: M3Motion.fast
-                    }
-                }
+                color: root.buttonTextColor
+                hovered: trailingButton.hovered
+                pressed: trailingButton.pressed
             }
 
             MaterialSymbol {
@@ -369,12 +374,13 @@ Item {
 
                 anchors.centerIn: parent
                 text: "expand_more"
-                iconSize: 20
+                iconSize: M3Tokens.size.iconS
                 color: root.buttonTextColor
                 rotation: root.menuVisible ? 180 : 0
 
                 Behavior on rotation {
                     M3SpatialAnim {
+                        schemeOverride: "standard"
                         speed: M3Motion.fast
                     }
                 }
@@ -386,6 +392,9 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => trailingState.startRipple(mouse.x, mouse.y)
+                onReleased: trailingState.finishRipple()
+                onCanceled: trailingState.clearRipple()
                 onClicked: root.toggleMenu()
             }
         }
@@ -428,15 +437,14 @@ Item {
                     });
                 }
 
-                background: Rectangle {
-                    radius: Appearance.rounding.small
-                    color: root.menuSurfaceColor
-                    border.width: 1
-                    border.color: Appearance.m3colors.m3outlineVariant
+                background: M3Surface {
+                    surfaceColor: root.menuSurfaceColor
+                    radius: M3Tokens.shape.large
+                    animateRadius: false
                 }
 
                 contentItem: ColumnLayout {
-                    spacing: root.searchable ? 6 : 0
+                    spacing: root.searchable ? M3Tokens.spacing.extraSmall : 0
 
                     Loader {
                         id: searchInputLoader
@@ -444,47 +452,44 @@ Item {
                         active: root.searchable
                         visible: active
                         Layout.fillWidth: true
-                        Layout.preferredHeight: active ? 40 : 0
-                        sourceComponent: Rectangle {
+                        Layout.preferredHeight: active ? M3Tokens.dp(42) : 0
+                        sourceComponent: M3Surface {
                             function focusInput() {
                                 searchField.forceActiveFocus();
                             }
 
-                            radius: NexusStyle.rounding.full
-                            color: Appearance.m3colors.m3surfaceContainerLow
-                            border.width: searchField.activeFocus ? 1 : 0
-                            border.color: Appearance.m3colors.m3primary
+                            surfaceColor: M3Tokens.color.m3surfaceContainerLowest
+                            radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+                            border.width: searchField.activeFocus ? M3Tokens.dp(1) : 0
+                            border.color: M3Tokens.color.m3primary
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 6
-                                spacing: 6
+                                anchors.leftMargin: M3Tokens.padding.medium
+                                anchors.rightMargin: M3Tokens.padding.extraSmall
+                                spacing: M3Tokens.spacing.small
 
                                 MaterialSymbol {
                                     text: "search"
-                                    iconSize: 18
-                                    color: Appearance.m3colors.m3onSurfaceVariant
+                                    iconSize: M3Tokens.size.iconXS
+                                    color: M3Tokens.color.m3onSurfaceVariant
                                 }
 
-                                TextField {
+                                TextInput {
                                     id: searchField
 
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     text: root._searchQuery
-                                    placeholderText: root.searchPlaceholder || I18n.tr("Search")
-                                    placeholderTextColor: Appearance.m3colors.m3onSurfaceVariant
-                                    color: Appearance.m3colors.m3onSurface
-                                    selectionColor: Appearance.applyAlpha(Appearance.m3colors.m3primary, 0.4)
+                                    color: M3Tokens.color.m3onSurface
+                                    selectionColor: Qt.alpha(M3Tokens.color.m3primary, 0.3)
                                     selectedTextColor: color
                                     verticalAlignment: TextInput.AlignVCenter
                                     selectByMouse: true
-                                    renderType: Fonts.renderType
+                                    clip: true
                                     font.family: Fonts.ui
-                                    font.pixelSize: NexusStyle.font.bodyMedium
+                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                                     font.hintingPreference: Fonts.hintingPreference
-                                    background: null
                                     onTextChanged: {
                                         if (root._searchQuery !== text) {
                                             root._searchQuery = text;
@@ -492,17 +497,26 @@ Item {
                                         }
                                     }
                                     Keys.onEscapePressed: optionsPopup.close()
+
+                                    Text {
+                                        anchors.fill: parent
+                                        verticalAlignment: Text.AlignVCenter
+                                        visible: searchField.text.length === 0
+                                        text: root.searchPlaceholder || I18n.tr("Search")
+                                        color: M3Tokens.color.m3onSurfaceVariant
+                                        font: searchField.font
+                                        elide: Text.ElideRight
+                                    }
                                 }
 
-                                IconButton {
+                                M3IconButton {
                                     visible: searchField.text.length > 0
-                                    controlSize: 28
-                                    iconSize: 16
-                                    iconName: "clear"
+                                    size: "xs"
+                                    variant: "standard"
+                                    icon: "close"
                                     accessibleName: I18n.tr("Clear")
-                                    showTooltip: false
                                     onClicked: {
-                                        searchField.clear();
+                                        searchField.text = "";
                                         searchField.forceActiveFocus();
                                     }
                                 }
@@ -519,7 +533,7 @@ Item {
 
                             anchors.fill: parent
                             clip: true
-                            spacing: 0
+                            spacing: M3Tokens.dp(2)
                             boundsBehavior: Flickable.StopAtBounds
                             model: root.filteredModel
                             interactive: contentHeight > height
@@ -531,48 +545,48 @@ Item {
                                 id: option
 
                                 required property var modelData
-                                property bool selected: String(root.currentValue) === String(modelData.value)
-                                property bool pressed: optionMouse.pressed
-                                property bool hovered: optionMouse.containsMouse
-                                property color itemColor: selected ? Appearance.m3colors.m3secondaryContainer : pressed ? Appearance.mix(root.menuSurfaceColor, Appearance.m3colors.m3onSurface, 0.82) : hovered ? Appearance.mix(root.menuSurfaceColor, Appearance.m3colors.m3onSurface, 0.92) : root.menuSurfaceColor
+                                readonly property bool selected: String(root.currentValue) === String(modelData.value)
 
                                 width: ListView.view.width
-                                height: 48
+                                height: root.rowItemHeight
 
-                                Rectangle {
+                                M3Surface {
                                     anchors.fill: parent
-                                    radius: Appearance.rounding.extraSmall
-                                    color: option.itemColor
+                                    radius: M3Tokens.shape.medium
+                                    surfaceColor: option.selected ? M3Tokens.color.m3secondaryContainer : "transparent"
+                                    animateRadius: false
+
+                                    M3StateLayer {
+                                        id: optionState
+                                        anchors.fill: parent
+                                        color: option.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+                                        hovered: optionMouse.containsMouse
+                                        pressed: optionMouse.pressed
+                                    }
 
                                     RowLayout {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 12
-                                        spacing: 12
+                                        anchors.leftMargin: M3Tokens.padding.medium
+                                        anchors.rightMargin: M3Tokens.padding.medium
+                                        spacing: M3Tokens.spacing.medium
 
                                         MaterialSymbol {
-                                            Layout.preferredWidth: 24
-                                            Layout.preferredHeight: 24
+                                            Layout.preferredWidth: M3Tokens.size.iconS
+                                            Layout.preferredHeight: M3Tokens.size.iconS
                                             text: option.selected ? "check" : ""
-                                            iconSize: 20
-                                            color: Appearance.m3colors.m3onSecondaryContainer
+                                            iconSize: M3Tokens.size.iconS
+                                            color: M3Tokens.color.m3onSecondaryContainer
                                         }
 
                                         StyledText {
                                             Layout.fillWidth: true
                                             text: option.modelData.label
-                                            color: option.selected ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurface
+                                            color: option.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
                                             font.family: Fonts.ui
-                                            font.pixelSize: NexusStyle.font.bodyMedium
-                                            font.weight: option.selected ? Font.Medium : Font.Normal
+                                            font.pixelSize: M3Tokens.scaledSize(option.selected ? M3Tokens.type.emphasized.bodyMedium.size : M3Tokens.type.baseline.bodyMedium.size)
+                                            font.weight: option.selected ? M3Tokens.type.emphasized.bodyMedium.weight : M3Tokens.type.baseline.bodyMedium.weight
                                             elide: Text.ElideRight
                                             verticalAlignment: Text.AlignVCenter
-                                        }
-                                    }
-
-                                    Behavior on color {
-                                        M3ColorAnim {
-                                            speed: M3Motion.fast
                                         }
                                     }
                                 }
@@ -583,6 +597,9 @@ Item {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
+                                    onPressed: mouse => optionState.startRipple(mouse.x, mouse.y)
+                                    onReleased: optionState.finishRipple()
+                                    onCanceled: optionState.clearRipple()
                                     onClicked: {
                                         root.valueSelected(option.modelData.value);
                                         optionsPopup.close();
@@ -593,12 +610,12 @@ Item {
 
                         StyledText {
                             anchors.centerIn: parent
-                            width: parent.width - 24
+                            width: parent.width - M3Tokens.padding.large * 2
                             visible: root.searchable && root.filteredModel.length === 0
                             text: I18n.tr("No matching results")
-                            color: Appearance.m3colors.m3onSurfaceVariant
+                            color: M3Tokens.color.m3onSurfaceVariant
                             font.family: Fonts.ui
-                            font.pixelSize: NexusStyle.font.bodySmall
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight
                         }

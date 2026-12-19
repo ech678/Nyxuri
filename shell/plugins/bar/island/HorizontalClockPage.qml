@@ -59,7 +59,7 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         PreferenceHeader {
             first: true

@@ -23,10 +23,10 @@ class ResidualInputWallpaperContracts(unittest.TestCase):
 
     def test_preference_input_rejects_invalid_commit(self):
         source = read("ui/PreferenceInput.qml")
-        self.assertIn("if (value !== input.text && root.valid)", source)
-        editing = source[source.index("onEditingFinished:"):source.index("background: Rectangle")]
-        self.assertIn("if (!root.valid) {", editing)
-        self.assertIn("return;", editing)
+        self.assertIn("if (root.value !== input.text && root.valid)", source)
+        commit_fn = source[source.index("function _commitInput():"):source.index("Layout.fillWidth:")]
+        self.assertIn("if (!root.valid) {", commit_fn)
+        self.assertIn("return;", commit_fn)
 
     def test_quicksliders_brightness_tracks_external_changes(self):
         source = read("plugins/sidebars/quicksettings/QuickSliders.qml")

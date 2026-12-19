@@ -86,41 +86,58 @@ class TestWindowShellIsReskinnedNotRewired(unittest.TestCase):
 
     def test_two_zone_chrome_matches_the_original(self):
         source = re.sub(r"\s+", " ", _read("ControlCenterWindow.qml"))
-        # Left nav zone: nav width + 16px margins, full height.
-        # Window corner radius belongs to the compositor, not QML.
-        self.assertIn("width: root.navPaneWidth + NexusStyle.navMargin * 2", source)
-        self.assertNotIn("topLeftRadius: NexusStyle.rounding.large", source)
-        self.assertIn("color: Appearance.colors.colSurfaceContainerLow", source)
-        self.assertNotIn("radius: NexusStyle.rounding.large", source)
-        # Pages region: 16px clear of the 12px frame band on three sides and
-        # of the nav zone on the left (Pages.qml anchors).
-        self.assertIn("anchors.leftMargin: NexusStyle.frameBand + NexusStyle.chromeInset", source)
-        self.assertIn("anchors.rightMargin: NexusStyle.frameBand + NexusStyle.chromeInset", source)
+        # Translucent Caelestia Nexus aesthetic + M3 layout.md adaptive List-Detail:
+        # m3surface translucent canvas, full-height m3surfaceContainerLow nav zone,
+        # 600/840/1200dp breakpoints, zero opaque detailSheet or duplicate topAppBar.
+        self.assertIn("BlurService.backgroundColor(M3Tokens.color.m3surface)", source)
+        self.assertIn("M3Tokens.color.m3surfaceContainerLow", source)
+        self.assertIn("isCompactBreakpoint: root.width < M3Tokens.dp(600)", source)
+        self.assertIn("isSinglePane: root.width < M3Tokens.dp(840)", source)
+        self.assertIn("property real _detailProgress: 0", source)
+        self.assertIn("id: paneSlideAnim", source)
+        self.assertNotIn("Behavior on x", source,
+                         "panes must not lag behind live window resizes")
+        self.assertIn("paneMargin: root.isCompactBreakpoint ? M3Tokens.padding.large : M3Tokens.padding.extraLarge", source)
+        self.assertIn("showCompactBack", source)
+        self.assertIn("onCompactBackRequested", source)
+        self.assertNotIn("detailSheet", source)
+        self.assertNotIn("topAppBar", source)
         self.assertIn("CompositorBlurRegion {", source)
         self.assertIn("DragHandler {", source, "window must stay draggable without a titlebar")
+        self.assertNotIn("QtQuick.Controls.Material", source)
+        self.assertNotIn("Metrics.", source)
         self.assertNotIn("titlebar", source)
         self.assertNotIn("navExpanded", source)
         self.assertNotIn('text: I18n.tr("Settings")', source, "the old centred title is retired")
 
     def test_window_uses_caelestia_proportions(self):
         source = _read("ControlCenterWindow.qml")
-        self.assertIn("* NexusStyle.heightMult", source,
-                      "height = 70% of the screen like the original")
-        self.assertIn("* NexusStyle.ratio", source, "width = height * 16/9 like the original")
-        self.assertIn("Math.max(NexusStyle.minHeight", source)
-        self.assertIn("Math.max(NexusStyle.minWidth", source)
-        # The 800x500 floor lives in the implicit-size math: Quickshell 0.3.2
-        # collapses the window to minimum when minimumSize is assigned
-        # (2026-10-25 width incident — window pinned at 800px wide).
+        self.assertIn("* 0.7", source)
+        self.assertIn("* (16 / 9)", source)
+        self.assertIn("Math.max(M3Tokens.dp(500)", source)
+        self.assertIn("Math.max(M3Tokens.dp(800)", source)
+        # Quickshell 0.3.2 collapses the window to minimum when minimumSize is assigned.
         self.assertNotIn("minimumSize", source)
         self.assertNotIn("minimumWidth", source)
         self.assertNotIn("minimumHeight", source)
 
     def test_nav_width_holds_a_stable_quarter(self):
-        # Author decision (2026-10-25): the original third felt too wide — a
-        # quarter of the window (capped at 480) reads calmer at every size.
         source = _read("ControlCenterWindow.qml")
-        self.assertIn("Math.min(NexusStyle.maxNavWidth, Math.round(root.width / 4))", source)
+        self.assertIn("Math.max( M3Tokens.dp(280)", re.sub(r"\s+", " ", source))
+        self.assertIn("Math.min(M3Tokens.dp(412)", source)
+        self.assertIn("root.width * 0.28", source)
+
+    def test_no_settings_tooltip_uses_visible_without_extra_condition(self):
+        for path in sorted(SETTINGS.glob("*.qml")):
+            text = path.read_text(encoding="utf-8")
+            for match in re.finditer(r"PopupToolTip\s*\{([^}]*)\}", text, re.S):
+                body = match.group(1)
+                if re.search(r"\bvisible\s*:", body):
+                    self.assertIn(
+                        "extraVisibleCondition",
+                        body,
+                        f"{path.name}: PopupToolTip uses visible: without extraVisibleCondition:",
+                    )
 
     def test_close_chip_is_retired(self):
         # Author decision (2026-10-25): no window button at all — closing
@@ -131,28 +148,31 @@ class TestWindowShellIsReskinnedNotRewired(unittest.TestCase):
 
     def test_route_title_responds_to_the_current_route(self):
         source = _read("ControlCenterWindow.qml")
-        self.assertIn("NexusStyle.font.titleLarge", source)
+        self.assertIn("M3Tokens.type.baseline.titleLarge", source)
+        self.assertIn("fadeOutAnim", source)
         self.assertIn("switchAnim", source)
         self.assertIn("SettingsPageHost {", source)
 
     def test_route_title_shim_steps_aside_for_self_titled_pages(self):
-        # NexusPageBase pages render their own title; the window shim (kept
-        # only for old pre-M3 pages) must hide and collapse (2026-10-25
-        # double-"About" incident).
         source = _read("ControlCenterWindow.qml")
-        self.assertIn("pageLoader.item.rendersPageTitle === true", source)
+        self.assertIn("readonly property bool pageRendersTitle: pageLoader.item && pageLoader.item.rendersPageTitle === true", source)
         self.assertIn("visible: !root.pageRendersTitle", source)
-        self.assertIn("implicitHeight: root.pageRendersTitle ? 0 : routeTitle.implicitHeight", source)
+        self.assertNotIn("suppressHeader", source)
 
     def test_switch_animation_is_direction_aware_and_container_level(self):
         source = _read("ControlCenterWindow.qml")
         self.assertIn("animationsEnabled: false", source,
                       "the host swaps layers instantly; the container animates")
-        self.assertIn("_animOffset", source)
-        self.assertIn("pageSlideTranslate", source,
-                      "the whole page pane slides vertically via GPU transform without relayout")
-        self.assertIn("NexusStyle.padding.extraLarge * (root.currentPage", source,
-                      "28px slide offset, direction-aware")
+        self.assertIn("asynchronous: true", source,
+                      "next page incubates in parallel during fade-out")
+        self.assertIn("pageLoader.holdPresentation = true", source)
+        self.assertIn("id: fadeOutAnim", source)
+        self.assertIn("id: switchAnim", source)
+        self.assertIn("pageSlideTranslate", source)
+        self.assertIn('schemeOverride: "standard"', source,
+                      "common page transitions stay non-bouncy per M3 transitions.md")
+        self.assertIn("M3EffectsAnim {", source)
+        self.assertIn("M3SpatialAnim {", source)
 
     def test_route_descriptions_bridge_through_the_catalog(self):
         source = _read("ControlCenterWindow.qml")
@@ -210,33 +230,35 @@ class TestNavPaneComposition(unittest.TestCase):
 
     def test_search_is_a_stub_like_the_original(self):
         source = _read("NexusNavPane.qml")
-        for dead in ("routeMatches", "suggestions", "Popup", "deepSearchRequested",
-                     "activateFirstMatch", "searchText"):
-            self.assertNotIn(dead, source,
-                             f"the original Nexus search bar is a visual stub: {dead} must not return")
+        for token in ("property var searchEntries:", "filteredSearchResults",
+                      "signal searchEntryActivated("):
+            self.assertIn(token, source,
+                          f"live SpotlightCatalog search contract missing: {token}")
+        self.assertNotIn("avatarShortcut", source)
+        self.assertNotIn("MultiEffect", source)
 
     def test_categories_are_purely_geometric(self):
         source = _read("NexusNavPane.qml")
-        self.assertNotIn("PreferenceHeader", source,
-                         "the original NavLocations carries no section labels")
+        self.assertNotIn("PreferenceHeader", source)
+        self.assertNotIn("groupTitle", source,
+                         "original sidebar uses pure geometric grouping with no text headers")
         self.assertIn("groupStart", source,
                       "category starts drive the extra gap plus connected rounding")
 
     def test_row_matches_the_caelestia_shape(self):
         source = re.sub(r"\s+", " ", _read("NexusNavRow.qml"))
         self.assertIn("ConnectedRect {", source)
+        self.assertIn("M3StateLayer {", source)
         self.assertIn("property string description:", source)
-        # Active pill = extraLargeIncreased (32), press collapse = medium (12).
-        self.assertIn(
-            "uniformRadius: rowPress.pressed ? NexusStyle.rounding.medium : root.active ? NexusStyle.rounding.extraLargeIncreased : -1",
-            source)
-        # Resting rows sit on the solved surface-container-high fill.
-        self.assertIn("Appearance.colors.colSurfaceContainerHigh", source)
-        # Text keeps body-medium/label-small with resting colours in every state.
-        self.assertIn("NexusStyle.font.bodyMedium", source)
-        self.assertIn("NexusStyle.font.labelSmall", source)
-        self.assertNotIn("Font.DemiBold", source,
-                         "the original label never bolds or recolours on activation")
+        self.assertIn("M3Tokens.shape.full", source)
+        self.assertIn("M3Tokens.shape.extraLargeIncreased", source)
+        self.assertIn("M3Tokens.shape.medium", source)
+        self.assertIn("M3Tokens.color.m3secondaryContainer", source)
+        self.assertIn("M3Tokens.color.m3surfaceContainerHigh", source)
+        self.assertIn("M3Tokens.type.baseline.bodyMedium", source)
+        self.assertIn("M3Tokens.type.baseline.labelSmall", source)
+        self.assertNotIn("badgeRestColor", source,
+                         "sidebar badges keep one restrained tonal color instead of group colors")
         self.assertIn("signal activated", source)
 
     def test_grouping_covers_every_top_level_route(self):
@@ -286,8 +308,8 @@ class TestAboutPage(unittest.TestCase):
         for field in ("hostName", "productName", "distroName", "kernelRelease", "biosVersion"):
             self.assertIn(field, source, f"About must surface SystemIdentityService.{field}")
         self.assertIn("SystemIdentityService.wmName", source)
-        self.assertIn("NexusStyle.font.headlineLarge", source,
-                      "hero title uses the original headline-large size")
+        self.assertIn("M3Tokens.type.emphasized.headlineLarge", source,
+                      "hero title uses the M3E emphasized headline-large size")
 
     def test_configuration_quick_actions_live_here(self):
         # Relocated from the retired NavPane footer (author decision

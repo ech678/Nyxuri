@@ -254,6 +254,31 @@ Item {
         border.width: root._showOutline ? root.outlineWidth : 0
         border.color: root._showOutline ? root._outlineColor : "transparent"
 
+        Behavior on topLeftRadius {
+            enabled: root._ready && surface.animateRadius && M3Motion.enabled
+            M3SpatialAnim {
+                speed: surface.radiusAnimSpeed
+            }
+        }
+        Behavior on topRightRadius {
+            enabled: root._ready && surface.animateRadius && M3Motion.enabled
+            M3SpatialAnim {
+                speed: surface.radiusAnimSpeed
+            }
+        }
+        Behavior on bottomLeftRadius {
+            enabled: root._ready && surface.animateRadius && M3Motion.enabled
+            M3SpatialAnim {
+                speed: surface.radiusAnimSpeed
+            }
+        }
+        Behavior on bottomRightRadius {
+            enabled: root._ready && surface.animateRadius && M3Motion.enabled
+            M3SpatialAnim {
+                speed: surface.radiusAnimSpeed
+            }
+        }
+
         // Elevated subtle tonal ring when hovered (zero drop-shadow dependency).
         M3StateLayer {
             id: stateLayer

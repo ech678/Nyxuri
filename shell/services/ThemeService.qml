@@ -28,6 +28,21 @@ Singleton {
     }
     Binding {
         target: Appearance
+        property: "densityScale"
+        value: PersonalizationConfig.shellDensityScale
+    }
+    Binding {
+        target: Appearance
+        property: "motionScheme"
+        value: PersonalizationConfig.shellMotionScheme
+    }
+    Binding {
+        target: Appearance
+        property: "reducedMotion"
+        value: PersonalizationConfig.shellReducedMotion
+    }
+    Binding {
+        target: Appearance
         property: "globalBorderEnabled"
         value: PersonalizationConfig.shellGlobalBorderEnabled
     }

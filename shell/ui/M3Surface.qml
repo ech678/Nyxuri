@@ -24,7 +24,10 @@ Rectangle {
     // First-frame guard (inspired by QmlMaterial ButtonMotion._synchronizing).
     property bool _ready: false
 
-    Component.onCompleted: Qt.callLater(() => { root._ready = true; })
+    Component.onCompleted: {
+        if (root.animateColor || root.animateRadius)
+            Qt.callLater(() => { root._ready = true; });
+    }
 
     color: root.surfaceVariant === "translucent"
         ? Qt.rgba(root.surfaceColor.r, root.surfaceColor.g, root.surfaceColor.b, root.surfaceColor.a * root.variantOpacity)
@@ -40,34 +43,6 @@ Rectangle {
     }
 
     Behavior on radius {
-        enabled: root._ready && root.animateRadius && M3Motion.enabled
-        M3SpatialAnim {
-            speed: root.radiusAnimSpeed
-        }
-    }
-
-    Behavior on topLeftRadius {
-        enabled: root._ready && root.animateRadius && M3Motion.enabled
-        M3SpatialAnim {
-            speed: root.radiusAnimSpeed
-        }
-    }
-
-    Behavior on topRightRadius {
-        enabled: root._ready && root.animateRadius && M3Motion.enabled
-        M3SpatialAnim {
-            speed: root.radiusAnimSpeed
-        }
-    }
-
-    Behavior on bottomLeftRadius {
-        enabled: root._ready && root.animateRadius && M3Motion.enabled
-        M3SpatialAnim {
-            speed: root.radiusAnimSpeed
-        }
-    }
-
-    Behavior on bottomRightRadius {
         enabled: root._ready && root.animateRadius && M3Motion.enabled
         M3SpatialAnim {
             speed: root.radiusAnimSpeed

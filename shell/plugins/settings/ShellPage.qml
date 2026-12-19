@@ -27,7 +27,7 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         // Modules & dependencies
         PreferenceHeader {
@@ -151,11 +151,11 @@ NexusPageBase {
 
         StyledText {
             Layout.fillWidth: true
-            Layout.leftMargin: NexusStyle.padding.extraSmall
-            Layout.rightMargin: NexusStyle.padding.extraSmall
+            Layout.leftMargin: M3Tokens.padding.small
+            Layout.rightMargin: M3Tokens.padding.small
             text: I18n.tr("notify-send availability cannot be probed; a missing notification daemon degrades at the environment level.")
-            color: Appearance.m3colors.m3onSurfaceVariant
-            font.pixelSize: NexusStyle.font.bodySmall
+            color: M3Tokens.color.m3onSurfaceVariant
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
             wrapMode: Text.Wrap
         }
 
@@ -170,7 +170,7 @@ NexusPageBase {
             first: true
             last: true
             Layout.fillWidth: true
-            implicitHeight: logColumn.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: logColumn.implicitHeight + M3Tokens.padding.medium * 2
 
             ColumnLayout {
                 id: logColumn
@@ -178,33 +178,33 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.small
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.spacing.small
 
                 StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Last 40 entries of this session — theme generation, template renders and unit switches report here. The full log plus one previous session live under the state directory.")
-                    color: Appearance.m3colors.m3onSurfaceVariant
-                    font.pixelSize: NexusStyle.font.bodySmall
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                     wrapMode: Text.Wrap
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: LogService.recentText(40)
-                    color: Appearance.m3colors.m3onSurface
+                    color: M3Tokens.color.m3onSurface
                     font.family: PersonalizationConfig.monoFontFamily
-                    font.pixelSize: NexusStyle.font.bodySmall
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoSmall)
                     wrapMode: Text.Wrap
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Log files: ") + LogService.logPath + "  ·  " + LogService.prevLogPath
-                    color: Appearance.m3colors.m3onSurfaceVariant
+                    color: M3Tokens.color.m3onSurfaceVariant
                     font.family: PersonalizationConfig.monoFontFamily
-                    font.pixelSize: NexusStyle.font.bodySmall
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoSmall)
                     wrapMode: Text.Wrap
                 }
             }

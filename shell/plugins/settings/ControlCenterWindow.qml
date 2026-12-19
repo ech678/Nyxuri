@@ -1,6 +1,4 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtQuick.Window
 import Quickshell
@@ -10,13 +8,15 @@ import qs.commons.i18n
 import qs.services
 import qs.ui
 
-// Caelestia-flavoured master-detail shell (Nexus.qml, window mode): a
-// two-zone frame — the left nav panel plus a 12px frame band share the
-// surface-container-low fill, the centre stays clear for pages — with the
-// close chip fused into the top-right corner exactly like the original
-// blob chrome (same colour, so the fusion needs no blobs). Chrome only —
-// routing, deep search and child windows stay on the API surface pinned
-// by tests.
+// Translucent M3 Expressive adaptive List-Detail shell (Caelestia Nexus aesthetic
+// + official M3 layout.md breakpoints):
+// - Compact (< 600dp): single pane, 16dp margin, single tonal back arrow
+// - Medium (600-839dp): single pane, 24dp margin, single tonal back arrow
+// - Expanded (840-1199dp): two panes, 24dp margin, 280-360dp nav pane
+// - Large+ (>= 1200dp): two panes, 24dp margin, 320-412dp nav pane
+// Back navigation injects cleanly into NexusPageBase's single header (never a
+// duplicate top app bar); page switches use parallel async incubation and
+// non-bouncy Standard motion per M3 transitions.md.
 FloatingWindow {
     id: root
 
@@ -25,32 +25,78 @@ FloatingWindow {
     property int _lastPage: 0
     property real _animOffset: 0
     property bool _switchingPage: false
+    property bool compactShowDetail: false
+    property real _detailProgress: 0
     property string pendingPageSection: ""
-    readonly property var pages: SpotlightCatalog.routes.filter(entry => entry.path.length === 1 && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId)) && (entry.pluginCategory !== "compositor" || entry.pluginDomain === CompositorDriver.sessionCompositor)).map(entry => Object.assign({}, entry, {
-            title: SpotlightCatalog.title(entry.id),
-            sourceTitle: entry.title,
-            description: SpotlightCatalog.description(entry.id)
-        }))
+
+    readonly property bool isCompactBreakpoint: root.width < M3Tokens.dp(600)
+    readonly property bool isSinglePane: root.width < M3Tokens.dp(840)
+    readonly property real paneMargin: root.isCompactBreakpoint ? M3Tokens.padding.large : M3Tokens.padding.extraLarge
+    // Continuous monotonic curve (840dp -> 280dp, 1200dp -> 336dp, >=1472dp -> 412dp).
+    readonly property real navPaneWidth: Math.max(
+        M3Tokens.dp(280),
+        Math.min(M3Tokens.dp(412), Math.round(root.width * 0.28))
+    )
+
+    readonly property var pages: SpotlightCatalog.routes.filter(
+        entry => entry.path.length === 1
+            && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))
+            && (entry.pluginCategory !== "compositor" || entry.pluginDomain === CompositorDriver.sessionCompositor)
+    ).map(entry => Object.assign({}, entry, {
+        title: SpotlightCatalog.title(entry.id),
+        sourceTitle: entry.title,
+        description: SpotlightCatalog.description(entry.id)
+    }))
+
+    readonly property var searchEntries: SpotlightCatalog.settings.filter(
+        entry => (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))
+            && (entry.pluginCategory !== "compositor" || entry.pluginDomain === CompositorDriver.sessionCompositor)
+    )
+
     readonly property string currentRouteId: pages && pages[currentPage] ? pages[currentPage].id : ""
     readonly property var currentPageItem: pageLoader.item
+    // A loaded page that renders its own NexusPageBase title owns the header;
+    // the interim route-title shim hides.
+    readonly property bool pageRendersTitle: pageLoader.item && pageLoader.item.rendersPageTitle === true
+
     onPagesChanged: {
         if (pages && pages.length > 0 && currentPage >= pages.length) {
             currentPage = Math.max(0, pages.length - 1);
         }
     }
+
+    function _setCompactDetail(show, animate) {
+        const target = show ? 1 : 0;
+        root.compactShowDetail = show;
+        paneSlideAnim.stop();
+        if (!root.isSinglePane || !animate || !root._wasShown || !M3Motion.enabled) {
+            root._detailProgress = target;
+            return;
+        }
+        paneSlideAnim.from = root._detailProgress;
+        paneSlideAnim.to = target;
+        paneSlideAnim.restart();
+    }
+
+    onIsSinglePaneChanged: {
+        // Snap cleanly across the 840dp breakpoint: never animate resize drags.
+        if (root.isSinglePane)
+            root._setCompactDetail(true, false);
+        else
+            root._setCompactDetail(false, false);
+    }
+
     property int searchRequestSerial: -1
     property var searchLeaf: null
     readonly property var searchPageAnchor: pageSearchAnchor
-    readonly property real navPaneWidth: Math.min(NexusStyle.maxNavWidth, Math.round(root.width / 4))
-    // A loaded page that renders its own NexusPageBase title takes over the
-    // detail header; the interim route-title shim hides.
-    readonly property bool pageRendersTitle: pageLoader.item && pageLoader.item.rendersPageTitle === true
 
     function prepareSearchTarget(entry, serial) {
         if (!entry || !entry.path || entry.path.length === 0)
             return;
         searchRequestSerial = serial;
         root.openPage(entry.path[0]);
+        if (root.isSinglePane)
+            root._setCompactDetail(true, true);
         root.advanceSearchTarget(entry, serial);
     }
 
@@ -65,6 +111,32 @@ FloatingWindow {
         const state = typeof page.openSearchPath === "function" ? page.openSearchPath(entry.path.slice(1), serial) : "ready";
         searchLeaf = page.searchLeaf || page;
         return state;
+    }
+
+    function handleSearchActivation(entry) {
+        if (!entry)
+            return;
+        if (entry.anchor) {
+            SettingsSearch.cancelSearch();
+            SettingsSearch.searchError = "";
+            SettingsSearch.beginSearch(entry);
+            root.prepareSearchTarget(entry, SettingsSearch.searchSerial);
+            SettingsSearch.retrySearch();
+        } else {
+            root.openPage(entry.id);
+        }
+        if (root.isSinglePane)
+            root._setCompactDetail(true, true);
+    }
+
+    function goBack() {
+        if (pageLoader.item && typeof pageLoader.item.handleBack === "function" && pageLoader.item.handleBack())
+            return true;
+        if (root.isSinglePane && root.compactShowDetail) {
+            root._setCompactDetail(false, true);
+            return true;
+        }
+        return false;
     }
 
     SettingsSearchAnchor {
@@ -86,10 +158,12 @@ FloatingWindow {
     function showWindow() {
         fadeOutAnim.stop();
         switchAnim.stop();
+        paneSlideAnim.stop();
         root._switchingPage = false;
         pageLoader.holdPresentation = false;
         pageContainer.opacity = 1;
         pageSlideTranslate.y = 0;
+        root._detailProgress = root.isSinglePane && root.compactShowDetail ? 1 : 0;
         root.updatePageSource();
         root._wasShown = true;
         root.visible = true;
@@ -125,14 +199,9 @@ FloatingWindow {
         if (index < 0 || index >= pages.length)
             return Qt.resolvedUrl("AccountPage.qml");
 
-        // Registry-resolved absolute file:// URL (loader-form.md): settings
-        // pages are owned by their plugins (S0-3a), so the source resolves
-        // against the owning plugin's directory, not this aggregator's.
         if (pages[index].sourceUrl !== undefined)
             return pages[index].sourceUrl;
 
-        // Schema routes (S0-3b) declare `controls` instead of a source: the
-        // host renders them from the generic atom page.
         return Qt.resolvedUrl("SchemaSettingsPage.qml");
     }
 
@@ -173,9 +242,6 @@ FloatingWindow {
             for (let index = 0; index < pages.length; ++index) {
                 if (pages[index].id === topId) {
                     currentPage = index;
-                    // B1 tab merge: a dotted route (bar.island, bar.island-clock)
-                    // addresses a subpage — push it through the section hook
-                    // so IPC opens land on the subpage, not just the tab.
                     if (!targetRoute.anchor && targetRoute.path.length > 1 && typeof targetRoute.path[1] === "string") {
                         root.pendingPageSection = targetRoute.path[1];
                         root.applyPendingPageSection();
@@ -226,23 +292,22 @@ FloatingWindow {
     // Focused by name through ToplevelManager — SettingsBackend.focusWindow()
     // matches this exact title; keep it stable.
     title: "nyxuri-settings"
-    // Caelestia Nexus proportions: 70% of the screen height at 16:9, floored
-    // at 800x500 via the Math.max guards. (Never assign explicit size
-    // minimums: Quickshell 0.3.2 collapses the window to the floor when they
-    // are set — the 2026-10-25 width incident.)
-    implicitHeight: Math.max(NexusStyle.minHeight, Math.round((root.screen ? root.screen.height : 900) * NexusStyle.heightMult))
-    implicitWidth: Math.max(NexusStyle.minWidth, Math.round(root.implicitHeight * NexusStyle.ratio))
+    // Floor kept inside implicit-size math: Quickshell 0.3.2 collapses the
+    // window to its floor when explicit min-size properties are assigned.
+    implicitHeight: Math.max(M3Tokens.dp(500), Math.round((root.screen ? root.screen.height : 900) * 0.7))
+    implicitWidth: Math.max(M3Tokens.dp(800), Math.round(root.implicitHeight * (16 / 9)))
     color: "transparent"
-    Material.theme: PersonalizationConfig.themeMode === "light" ? Material.Light : Material.Dark
-    Material.accent: Appearance.colors.colPrimary
+
     onVisibleChanged: {
         if (!root.visible && root._wasShown) {
             SettingsSearch.cancelSearch();
             root.closeChildWindows();
+            root._setCompactDetail(false, false);
             root._wasShown = false;
             root.popoutClosed();
         }
     }
+
     onCurrentPageChanged: {
         if (SettingsSearch.searchTarget && !SettingsSearch.applyingSearch && searchRequestSerial === SettingsSearch.searchSerial)
             SettingsSearch.cancelSearch();
@@ -251,25 +316,25 @@ FloatingWindow {
         if (root.visible && root._wasShown) {
             fadeOutAnim.stop();
             switchAnim.stop();
-            // Direction-aware vertical slide (Caelestia Pages.qml): navigating
-            // further down the list enters from below, going up enters from
-            // above. Swap synchronously while opacity === 0 to avoid multi-frame
-            // async incubator throttling on large pages (Theme / Bar).
-            root._animOffset = NexusStyle.padding.extraLarge * (root.currentPage > root._lastPage ? 1 : -1);
+            // M3 transitions.md: subtle non-bouncy directional settle, parallel async load.
+            root._animOffset = M3Tokens.spacing.large * (root.currentPage > root._lastPage ? 1 : -1);
             root._switchingPage = true;
+            pageLoader.holdPresentation = true;
+            root.updatePageSource();
             fadeOutAnim.restart();
         } else {
             root.updatePageSource();
         }
         root._lastPage = root.currentPage;
     }
+
     Component.onDestruction: root.closeChildWindows()
 
     Rectangle {
         id: outerBackground
 
         anchors.fill: parent
-        color: BlurService.backgroundColor(Appearance.m3colors.m3background)
+        color: BlurService.backgroundColor(M3Tokens.color.m3surface)
     }
 
     CompositorBlurRegion {
@@ -277,9 +342,36 @@ FloatingWindow {
         backgroundItem: outerBackground
     }
 
-    Item {
+    FocusScope {
         id: focusBoundary
+
         anchors.fill: parent
+        focus: true
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+                if (root.isSinglePane)
+                    root._setCompactDetail(false, true);
+                navPane.focusSearch();
+                event.accepted = true;
+                return;
+            }
+            if (event.key === Qt.Key_Left && (event.modifiers & Qt.AltModifier)) {
+                event.accepted = root.goBack();
+                return;
+            }
+            if (event.key === Qt.Key_Escape && event.modifiers === Qt.NoModifier) {
+                if (navPane.searchActive) {
+                    navPane.clearSearch();
+                    event.accepted = true;
+                    return;
+                }
+                if (root.goBack()) {
+                    event.accepted = true;
+                    return;
+                }
+            }
+        }
 
         function releaseInputFocus(position) {
             const input = focusBoundary.Window.activeFocusItem;
@@ -287,8 +379,6 @@ FloatingWindow {
                 return;
             if (input.contains(input.mapFromItem(focusBoundary, position)))
                 return;
-            // Clear the field's local focus as well as the window's active focus:
-            // otherwise a nested FocusScope can restore the field immediately.
             input.focus = false;
             focusBoundary.forceActiveFocus(Qt.MouseFocusReason);
         }
@@ -297,8 +387,6 @@ FloatingWindow {
             anchors.fill: parent
             z: 1000
             acceptedButtons: Qt.AllButtons
-            // Inspect presses before page controls handle them, then let the
-            // original press through for text selection, buttons and dragging.
             onPressed: mouse => {
                 focusBoundary.releaseInputFocus(Qt.point(mouse.x, mouse.y));
                 mouse.accepted = false;
@@ -306,154 +394,73 @@ FloatingWindow {
             onWheel: wheel => wheel.accepted = false
         }
 
-        // Left nav zone: nav pane width plus its 16px margins, full height.
-        // Same fill as the frame band and the close chip — the original fuses
-        // all three from one blob colour.
+        // Left nav zone: full height on m3surfaceContainerLow; edge-locked single-pane slide.
         Rectangle {
             id: navZone
 
-            anchors.left: parent.left
+            x: root.isSinglePane ? (-root._detailProgress * focusBoundary.width) : 0
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: root.navPaneWidth + NexusStyle.navMargin * 2
-            color: Appearance.colors.colSurfaceContainerLow
+            width: root.isSinglePane ? focusBoundary.width : (root.navPaneWidth + M3Tokens.padding.large * 2)
+            opacity: root.isSinglePane ? (1 - root._detailProgress) : 1
+            visible: !root.isSinglePane || root._detailProgress < 0.999
+            color: M3Tokens.color.m3surfaceContainerLow
 
-            DragHandler {
-                target: null
-                acceptedButtons: Qt.LeftButton
-                onActiveChanged: {
-                    if (active)
-                        root.startSystemMove();
+            Item {
+                anchors.fill: parent
+                z: 0
+
+                DragHandler {
+                    target: null
+                    acceptedButtons: Qt.LeftButton
+                    onActiveChanged: {
+                        if (active)
+                            root.startSystemMove();
+                    }
                 }
+            }
+
+            NexusNavPane {
+                id: navPane
+
+                z: 1
+                anchors.fill: parent
+                anchors.margins: root.isSinglePane ? root.paneMargin : M3Tokens.padding.large
+                currentIndex: root.currentPage
+                showActiveIndicator: !root.isSinglePane
+                routes: root.pages
+                searchEntries: root.searchEntries
+                onRouteActivated: index => {
+                    root.currentPage = index;
+                    if (root.isSinglePane)
+                        root._setCompactDetail(true, true);
+                }
+                onSearchEntryActivated: entry => root.handleSearchActivation(entry)
             }
         }
 
-        NexusNavPane {
-            id: navPane
-
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.margins: NexusStyle.navMargin
-            width: root.navPaneWidth
-            currentIndex: root.currentPage
-            routes: root.pages
-            onRouteActivated: index => root.currentPage = index
-        }
-
-        // Pages region: 16px clear of the frame band (28px from the window
-        // edge) and 28px clear of the nav zone, exactly the original Pages
-        // anchors. No close chip: the author dropped the original window
-        // button (2026-10-25) — closing rides the mod+i toggle and the
-        // compositor.
+        // Right transparent detail canvas: edge-locked with navZone (navZone.x + navZone.width === detailPane.x).
         Item {
             id: detailPane
 
-            anchors.left: navZone.right
-            anchors.right: parent.right
+            x: root.isSinglePane ? ((1 - root._detailProgress) * focusBoundary.width) : navZone.width
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.leftMargin: NexusStyle.frameBand + NexusStyle.chromeInset
-            anchors.rightMargin: NexusStyle.frameBand + NexusStyle.chromeInset
-            anchors.topMargin: NexusStyle.frameBand + NexusStyle.chromeInset
-            anchors.bottomMargin: NexusStyle.frameBand + NexusStyle.chromeInset
+            width: root.isSinglePane ? focusBoundary.width : Math.max(0, focusBoundary.width - navZone.width)
+            opacity: root.isSinglePane ? root._detailProgress : 1
+            visible: !root.isSinglePane || root._detailProgress > 0.001
 
-            ColumnLayout {
-                z: 200
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                anchors.margins: Metrics.spacingM
-                spacing: Metrics.spacingS
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: SettingsSearch.searchError !== ""
-                    tone: "error"
-                    message: SettingsSearch.searchError
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: ConfigService.degraded
-                    tone: "error"
-                    message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved")
-                    PopupToolTip {
-                        extraVisibleCondition: configErrorHover.hovered
-                        text: ConfigService.lastError
-                    }
-                    HoverHandler {
-                        id: configErrorHover
-                    }
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: !ConfigService.degraded && ConfigService.diagnostics.length > 0
-                    tone: "warning"
-                    message: {
-                        if (ConfigService.diagnostics.length === 0)
-                            return "";
-                        const first = ConfigService.diagnostics[0];
-                        return (first.source ? first.source + ": " : "") + first.path + " — " + first.message;
-                    }
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: ConfigService.writeFailed
-                    tone: "error"
-                    message: I18n.tr("The configuration file could not be written; changes will be lost on restart")
-                    PopupToolTip {
-                        extraVisibleCondition: configWriteErrorHover.hovered
-                        text: ConfigService.writeError
-                    }
-                    HoverHandler {
-                        id: configWriteErrorHover
-                    }
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: NotificationService.historyDegraded
-                    tone: "error"
-                    message: I18n.tr("Notification history could not be read; it will be replaced on the next save")
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: NotificationService.historySaveFailed
-                    tone: "error"
-                    message: I18n.tr("Notification history could not be written; it will be lost on restart")
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: ShellStartupService.trippedUnitList().length > 0
-                    tone: "error"
-                    message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", "))
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: (PluginRegistry.failedPlugins || []).length > 0
-                    tone: "warning"
-                    message: I18n.tr("Plugin manifest rejected: %1").arg((PluginRegistry.failedPlugins || []).map(entry => entry.id).join(", "))
-                }
-            }
-
-            ColumnLayout {
+            Item {
                 anchors.fill: parent
-                spacing: NexusStyle.spacing.large
+                anchors.margins: root.paneMargin
 
-                // Route-responsive detail title — the interim shim for old
-                // pre-M3 pages. Pages built on NexusPageBase render their own
-                // title and the shim steps aside. Doubles as the drag grip
-                // the frameless window needs.
+                // Invisible top drag band behind page content (leaves back buttons clickable).
                 Item {
-                    Layout.fillWidth: true
-                    visible: !root.pageRendersTitle
-                    implicitHeight: root.pageRendersTitle ? 0 : routeTitle.implicitHeight
+                    z: 0
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    height: M3Tokens.dp(44)
 
                     DragHandler {
                         target: null
@@ -463,76 +470,193 @@ FloatingWindow {
                                 root.startSystemMove();
                         }
                     }
+                }
 
-                    StyledText {
-                        id: routeTitle
+                ColumnLayout {
+                    z: 200
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: M3Tokens.spacing.medium
+                    spacing: M3Tokens.spacing.small
 
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.pages && root.pages[root.currentPage] ? root.pages[root.currentPage].title : ""
-                        color: Appearance.m3colors.m3onSurface
-                        font.pixelSize: NexusStyle.font.titleLarge
-                        font.weight: NexusStyle.font.titleWeight
-                        elide: Text.ElideRight
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: SettingsSearch.searchError !== ""
+                        tone: "error"
+                        message: SettingsSearch.searchError
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: ConfigService.degraded
+                        tone: "error"
+                        message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved")
+                        PopupToolTip {
+                            extraVisibleCondition: configErrorHover.hovered
+                            text: ConfigService.lastError
+                        }
+                        HoverHandler {
+                            id: configErrorHover
+                        }
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: !ConfigService.degraded && ConfigService.diagnostics.length > 0
+                        tone: "warning"
+                        message: {
+                            if (ConfigService.diagnostics.length === 0)
+                                return "";
+                            const first = ConfigService.diagnostics[0];
+                            return (first.source ? first.source + ": " : "") + first.path + " — " + first.message;
+                        }
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: ConfigService.writeFailed
+                        tone: "error"
+                        message: I18n.tr("The configuration file could not be written; changes will be lost on restart")
+                        PopupToolTip {
+                            extraVisibleCondition: configWriteErrorHover.hovered
+                            text: ConfigService.writeError
+                        }
+                        HoverHandler {
+                            id: configWriteErrorHover
+                        }
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: NotificationService.historyDegraded
+                        tone: "error"
+                        message: I18n.tr("Notification history could not be read; it will be replaced on the next save")
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: NotificationService.historySaveFailed
+                        tone: "error"
+                        message: I18n.tr("Notification history could not be written; it will be lost on restart")
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: ShellStartupService.trippedUnitList().length > 0
+                        tone: "error"
+                        message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", "))
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: (PluginRegistry.failedPlugins || []).length > 0
+                        tone: "warning"
+                        message: I18n.tr("Plugin manifest rejected: %1").arg((PluginRegistry.failedPlugins || []).map(entry => entry.id).join(", "))
                     }
                 }
 
-                // Page container: the whole pane swaps with the
-                // direction-aware fade-and-settle animation below, the host
-                // itself swaps layers instantly. The inner container is
-                // anchor-managed so margins animate.
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: M3Tokens.spacing.large
+
+                    // Interim route-title shim for any legacy page without NexusPageBase.
+                    Item {
+                        Layout.fillWidth: true
+                        visible: !root.pageRendersTitle
+                        implicitHeight: root.pageRendersTitle ? 0 : routeTitle.implicitHeight
+
+                        DragHandler {
+                            target: null
+                            acceptedButtons: Qt.LeftButton
+                            onActiveChanged: {
+                                if (active)
+                                    root.startSystemMove();
+                            }
+                        }
+
+                        StyledText {
+                            id: routeTitle
+
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.pages && root.pages[root.currentPage] ? root.pages[root.currentPage].title : ""
+                            color: M3Tokens.color.m3onSurface
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.titleLarge.size)
+                            font.weight: M3Tokens.type.emphasized.titleLarge.weight
+                            elide: Text.ElideRight
+                        }
+                    }
 
                     Item {
-                        id: pageContainer
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
 
-                        anchors.fill: parent
-                        transform: Translate {
-                            id: pageSlideTranslate
-                            y: 0
-                        }
-
-                        SettingsPageHost {
-                            id: pageLoader
+                        Item {
+                            id: pageContainer
 
                             anchors.fill: parent
-                            animationsEnabled: false
-                            asynchronous: false
-
-                            property var parentModal: root
-
-                            presentationActive: root.visible
-                            onLoaded: {
-                                if (item && "parentModal" in item)
-                                    item.parentModal = parentModal;
-
-                                const page = item;
-                                if (page && "presentationActive" in page)
-                                    page.presentationActive = Qt.binding(function () {
-                                        return root.visible && pageLoader.item === page;
-                                    });
-
-                                root.applyPendingPageSection();
-                                SettingsSearch.retrySearch();
-                                root._maybeStartFadeIn();
-                            }
-                        }
-
-                        Connections {
-                            function onNavigateRequested(pageId) {
-                                root.openPage(pageId);
+                            transform: Translate {
+                                id: pageSlideTranslate
+                                y: 0
                             }
 
-                            target: pageLoader.item
-                            ignoreUnknownSignals: true
+                            SettingsPageHost {
+                                id: pageLoader
+
+                                anchors.fill: parent
+                                animationsEnabled: false
+                                asynchronous: true
+
+                                property var parentModal: root
+
+                                presentationActive: root.visible
+                                onLoaded: {
+                                    if (item && "parentModal" in item)
+                                        item.parentModal = parentModal;
+
+                                    const page = item;
+                                    if (page && "presentationActive" in page)
+                                        page.presentationActive = Qt.binding(function () {
+                                            return root.visible && pageLoader.item === page;
+                                        });
+                                    if (page && "showCompactBack" in page)
+                                        page.showCompactBack = Qt.binding(function () {
+                                            return root.isSinglePane && root.compactShowDetail;
+                                        });
+
+                                    root.applyPendingPageSection();
+                                    SettingsSearch.retrySearch();
+                                    root._maybeStartFadeIn();
+                                }
+                            }
+
+                            Connections {
+                                function onNavigateRequested(pageId) {
+                                    root.openPage(pageId);
+                                }
+
+                                function onCompactBackRequested() {
+                                    if (root.isSinglePane)
+                                        root._setCompactDetail(false, true);
+                                }
+
+                                target: pageLoader.item
+                                ignoreUnknownSignals: true
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    M3EffectsAnim {
+        id: paneSlideAnim
+        speed: M3Motion.fast
+        target: root
+        property: "_detailProgress"
     }
 
     M3EffectsAnim {
@@ -551,15 +675,15 @@ FloatingWindow {
     ParallelAnimation {
         id: switchAnim
 
-        alwaysRunToEnd: false
-
         M3EffectsAnim {
             speed: M3Motion.fast
             target: pageContainer
             property: "opacity"
             to: 1
         }
+
         M3SpatialAnim {
+            schemeOverride: "standard"
             speed: M3Motion.fast
             target: pageSlideTranslate
             property: "y"

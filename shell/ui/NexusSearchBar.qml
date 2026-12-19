@@ -1,106 +1,142 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Layouts
 import qs.commons
-import qs.ui
 import qs.commons.i18n
+import qs.ui
 
-// Pill search bar (Caelestia Nexus SearchBar): one fully rounded capsule on
-// the surface-container-lowest fill — no border, no focus outline — with a
-// leading search glyph, a trailing clear button that fades in while there is
-// text, and a press overlay while the field is not yet focused. Root is the
-// TextField: consumers bind placeholderText and read text directly.
-TextField {
+// Pure-QML pill SearchBar (Caelestia Nexus SearchBar on M3Tokens):
+// borderless full-pill capsule on surfaceContainerLowest, leading search glyph,
+// TextInput with keyboard navigation forwarding, and lazy clear button shown
+// only while text is non-empty.
+M3Surface {
     id: root
 
-    // Caelestia rhythm: vertical padding 16, search glyph inset 20, clear
-    // glyph inset 12, content inset 12 beyond the glyphs.
-    topPadding: NexusStyle.padding.large
-    bottomPadding: NexusStyle.padding.large
-    leftPadding: searchIcon.width + searchIcon.anchors.leftMargin + NexusStyle.spacing.medium
-    rightPadding: clearButton.width + clearButton.anchors.rightMargin + NexusStyle.spacing.medium
+    property alias text: textInput.text
+    property string placeholderText: ""
+    readonly property alias inputFocused: textInput.activeFocus
 
-    implicitHeight: contentHeight + topPadding + bottomPadding
+    signal moveHighlight(int delta)
+    signal acceptResult
+    signal escapePressed
 
-    color: Appearance.m3colors.m3onSurface
-    selectionColor: Appearance.applyAlpha(Appearance.m3colors.m3primary, 0.4)
-    selectedTextColor: color
-    placeholderTextColor: Appearance.m3colors.m3onSurfaceVariant
-    verticalAlignment: TextInput.AlignVCenter
-    selectByMouse: true
-    renderType: Fonts.renderType
-    font.family: Fonts.ui
-    font.pixelSize: NexusStyle.font.bodyLarge
-    font.hintingPreference: Fonts.hintingPreference
+    function clear(): void {
+        textInput.text = "";
+    }
 
-    background: Rectangle {
-        radius: NexusStyle.rounding.full
-        color: Appearance.m3colors.m3surfaceContainerLowest
+    function focusInput(): void {
+        textInput.forceActiveFocus(Qt.MouseFocusReason);
+    }
 
-        Behavior on color {
-            M3ColorAnim {
-                speed: M3Motion.normal
-            }
-        }
+    implicitHeight: M3Tokens.dp(52)
+    surfaceColor: M3Tokens.color.m3surfaceContainerLowest
+    radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+    animateRadius: false
 
-        // Press overlay while the field is unfocused; once focused the native
-        // caret takes over and the overlay stays out of the way.
-        StateLayer {
-            anchors.fill: parent
-            layerRadius: parent.radius
-            color: Appearance.m3colors.m3onSurface
-            pressed: !root.activeFocus && tapHandler.pressed
-            hovered: !root.activeFocus && hoverHandler.hovered
-        }
+    M3StateLayer {
+        id: stateLayer
+        anchors.fill: parent
+        color: M3Tokens.color.m3onSurface
+        pressed: !textInput.activeFocus && tapHandler.pressed
+        hovered: !textInput.activeFocus && hoverHandler.hovered
     }
 
     TapHandler {
         id: tapHandler
-
-        onTapped: root.forceActiveFocus(Qt.MouseFocusReason)
+        onTapped: root.focusInput()
     }
 
     HoverHandler {
         id: hoverHandler
     }
 
-    MaterialSymbol {
-        id: searchIcon
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: M3Tokens.padding.largeIncreased
+        anchors.rightMargin: M3Tokens.padding.medium
+        spacing: M3Tokens.spacing.medium
 
-        z: 1
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: NexusStyle.padding.largeIncreased
-        iconSize: NexusStyle.icon.medium * 0.9
-        text: "search"
-        color: Appearance.m3colors.m3onSurfaceVariant
-    }
+        MaterialSymbol {
+            id: searchIcon
 
-    IconButton {
-        id: clearButton
+            iconSize: Math.round(M3Tokens.size.iconM * 0.9)
+            text: "search"
+            color: M3Tokens.color.m3onSurfaceVariant
+        }
 
-        z: 1
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.rightMargin: NexusStyle.padding.medium
-        width: NexusStyle.icon.small + NexusStyle.padding.small * 2
-        height: NexusStyle.icon.small + NexusStyle.padding.small * 2
-        controlSize: NexusStyle.icon.small + NexusStyle.padding.small * 2
-        iconSize: NexusStyle.icon.small
-        iconName: "clear"
-        accessibleName: I18n.tr("Clear")
-        showTooltip: false
-        enabled: root.text.length > 0
-        opacity: enabled ? 1 : 0
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
-        Behavior on opacity {
-            M3EffectsAnim {
-                speed: M3Motion.fast
+            TextInput {
+                id: textInput
+
+                anchors.fill: parent
+                verticalAlignment: TextInput.AlignVCenter
+                color: M3Tokens.color.m3onSurface
+                selectionColor: Qt.alpha(M3Tokens.color.m3primary, 0.4)
+                selectedTextColor: M3Tokens.color.m3onSurface
+                selectByMouse: true
+                clip: true
+                renderType: Fonts.renderType
+                font.family: Fonts.ui
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
+                font.weight: M3Tokens.type.baseline.bodyLarge.weight
+                font.hintingPreference: Fonts.hintingPreference
+
+                Accessible.role: Accessible.EditableText
+                Accessible.name: root.placeholderText
+
+                Keys.onDownPressed: event => {
+                    root.moveHighlight(1);
+                    event.accepted = true;
+                }
+                Keys.onUpPressed: event => {
+                    root.moveHighlight(-1);
+                    event.accepted = true;
+                }
+                Keys.onReturnPressed: event => {
+                    root.acceptResult();
+                    event.accepted = true;
+                }
+                Keys.onEnterPressed: event => {
+                    root.acceptResult();
+                    event.accepted = true;
+                }
+                Keys.onEscapePressed: event => {
+                    root.escapePressed();
+                    event.accepted = true;
+                }
+            }
+
+            StyledText {
+                anchors.fill: parent
+                verticalAlignment: Text.AlignVCenter
+                visible: textInput.text.length === 0 && root.placeholderText.length > 0
+                text: root.placeholderText
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.family: Fonts.ui
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
+                font.weight: M3Tokens.type.baseline.bodyLarge.weight
+                elide: Text.ElideRight
             }
         }
 
-        onClicked: {
-            root.clear();
-            root.forceActiveFocus();
+        Loader {
+            id: clearButtonLoader
+
+            active: textInput.text.length > 0
+            visible: active
+            Layout.alignment: Qt.AlignVCenter
+            sourceComponent: M3IconButton {
+                size: "xs"
+                variant: "standard"
+                icon: "close"
+                accessibleName: I18n.tr("Clear")
+                onClicked: {
+                    root.clear();
+                    root.focusInput();
+                }
+            }
         }
     }
 }

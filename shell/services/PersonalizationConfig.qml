@@ -316,17 +316,6 @@ Singleton {
         setValue("lyricAlbumArtTint", value === true);
     }
     property string themeMode: "dark"
-    property string superKeyStyle: "text"
-    readonly property var superKeyStyles: [
-        {
-            "value": "text",
-            "label": "Super"
-        },
-        {
-            "value": "command",
-            "label": "⌘ Command"
-        }
-    ]
     property string cursorTheme: ""
     property int cursorSize: 24
     property bool cursorHideWhenTyping: false
@@ -1017,6 +1006,9 @@ Singleton {
     property real shellBackgroundOpacity: 1
     property real shellContentTransparency: 0.9
     property real shellCornerRadiusScale: 1.0
+    property real shellDensityScale: 1.0
+    property string shellMotionScheme: "expressive"
+    property bool shellReducedMotion: false
     property bool shellGlobalBorderEnabled: false
     property real shellGlobalBorderOpacity: 0.35
     property bool shellBlurEnabled: true
@@ -1670,6 +1662,18 @@ Singleton {
 
     function setShellCornerRadiusScale(value, persist) {
         setValue("shellCornerRadiusScale", normalizedBoundedReal(value, 1.0, 0.0, 2.0), persist);
+    }
+
+    function setShellDensityScale(value, persist) {
+        setValue("shellDensityScale", normalizedBoundedReal(value, 1.0, 0.75, 1.25), persist);
+    }
+
+    function setShellMotionScheme(value) {
+        setValue("shellMotionScheme", value === "standard" ? "standard" : "expressive");
+    }
+
+    function setShellReducedMotion(value) {
+        setValue("shellReducedMotion", !!value);
     }
 
     function setShellGlobalBorderEnabled(value) {
@@ -4001,7 +4005,6 @@ Singleton {
                 "matugenScheme": root.matugenScheme,
                 "matugenTemplates": root.normalizedMatugenTemplates(root.matugenTemplates),
                 "mode": root.themeMode,
-                "superKeyStyle": root.superKeyStyle,
                 "lockScreenStyle": root.lockScreenStyle,
                 "settingsPanelStyle": root.settingsPanelStyle,
                 "lyricSource": root.lyricSource,
@@ -4031,6 +4034,9 @@ Singleton {
                 "shellBackgroundOpacity": root.shellBackgroundOpacity,
                 "shellContentTransparency": root.shellContentTransparency,
                 "shellCornerRadiusScale": root.shellCornerRadiusScale,
+                "shellDensityScale": root.shellDensityScale,
+                "shellMotionScheme": root.shellMotionScheme,
+                "shellReducedMotion": root.shellReducedMotion,
                 "shellGlobalBorderEnabled": root.shellGlobalBorderEnabled,
                 "shellGlobalBorderOpacity": root.shellGlobalBorderOpacity,
                 "shellBlurEnabled": root.shellBlurEnabled,
@@ -4339,7 +4345,6 @@ Singleton {
         root.islandShowLyrics = theme.islandShowLyrics !== false;
         root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true;
         root.themeMode = theme.mode === "light" ? "light" : "dark";
-        root.superKeyStyle = root.superKeyStyles.some(style => style.value === theme.superKeyStyle) ? theme.superKeyStyle : "text";
         root.cursorTheme = root.normalizedCursorTheme(theme.cursorTheme);
         root.cursorSize = root.normalizedBoundedInt(theme.cursorSize, 24, 12, 128);
         root.cursorHideWhenTyping = typeof theme.cursorHideWhenTyping === "boolean" ? theme.cursorHideWhenTyping : false;
@@ -4350,6 +4355,9 @@ Singleton {
         root.shellBackgroundOpacity = normalizedBoundedReal(effects.shellBackgroundOpacity, 1, 0, 1);
         root.shellContentTransparency = normalizedBoundedReal(effects.shellContentTransparency, 0.9, 0, 0.95);
         root.shellCornerRadiusScale = normalizedBoundedReal(effects.shellCornerRadiusScale, 1.0, 0.0, 2.0);
+        root.shellDensityScale = normalizedBoundedReal(effects.shellDensityScale, 1.0, 0.75, 1.25);
+        root.shellMotionScheme = effects.shellMotionScheme === "standard" ? "standard" : "expressive";
+        root.shellReducedMotion = effects.shellReducedMotion === true;
         root.shellGlobalBorderEnabled = effects.shellGlobalBorderEnabled === true;
         root.shellGlobalBorderOpacity = normalizedBoundedReal(effects.shellGlobalBorderOpacity, 0.35, 0, 1);
         root.shellBlurEnabled = typeof effects.shellBlurEnabled === "boolean" ? effects.shellBlurEnabled : true;

@@ -114,11 +114,11 @@ NexusPageBase {
         first: nearbyRow.index === 0
         last: nearbyRow.index === nearbyList.count - 1
 
-        StateLayer {
+        M3StateLayer {
+            id: stateLayer
             anchors.fill: parent
-            layerRadius: (nearbyRow.first || nearbyRow.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
             enabled: rowPress.enabled
-            color: Appearance.m3colors.m3onSurface
+            color: M3Tokens.color.m3onSurface
             hovered: rowPress.containsMouse
             pressed: rowPress.pressed
         }
@@ -130,6 +130,9 @@ NexusPageBase {
             enabled: !BluetoothService.busy && !nearbyRow.modelData.blocked
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+            onReleased: stateLayer.finishRipple()
+            onCanceled: stateLayer.finishRipple()
             onClicked: {
                 root.pendingAddress = nearbyRow.modelData.address;
                 BluetoothPairingAgent.start();
@@ -143,34 +146,34 @@ NexusPageBase {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.large
 
             MaterialSymbol {
                 text: BluetoothDeviceIcon.iconName(nearbyRow.modelData)
-                iconSize: NexusStyle.icon.medium
+                iconSize: M3Tokens.size.iconM
                 fill: 1
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: M3Tokens.color.m3onSurfaceVariant
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 0
+                spacing: M3Tokens.dp(2)
 
                 StyledText {
                     Layout.fillWidth: true
                     text: nearbyRow.modelData.name
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                     elide: Text.ElideRight
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: nearbyRow.modelData.pairing ? I18n.tr("Pairing…") : nearbyRow.modelData.address
-                    color: Appearance.m3colors.m3outline
-                    font.pixelSize: NexusStyle.font.labelSmall
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                     elide: Text.ElideRight
                 }
             }
@@ -190,7 +193,7 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         InlineStatusBanner {
             Layout.fillWidth: true
@@ -270,18 +273,23 @@ NexusPageBase {
                         Layout.fillWidth: true
                     }
 
-                    ActionButton {
+                    M3Button {
+                        size: "s"
+                        variant: "text"
                         text: I18n.tr("Cancel")
                         onClicked: BluetoothPairingAgent.stop()
                     }
 
-                    ActionButton {
+                    M3Button {
+                        size: "s"
+                        variant: "tonal"
                         text: I18n.tr("Reject")
                         onClicked: BluetoothPairingAgent.reject()
                     }
 
-                    ActionButton {
-                        filled: true
+                    M3Button {
+                        size: "s"
+                        variant: "filled"
                         text: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("Submit") : I18n.tr("Confirm")
                         enabled: BluetoothPairingAgent.requestKind !== "passkey" && BluetoothPairingAgent.requestKind !== "pin" || pairingCodeField.text.length > 0
                         onClicked: {

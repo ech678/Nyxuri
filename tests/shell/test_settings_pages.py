@@ -32,7 +32,6 @@ ANCHOR_IDS = {
     "ThemePage.qml": (
         "theme.section.matugen-color-scheme",
         "theme.section.transparency-and-blur",
-        "theme.section.super-key-appearance",
         "theme.section.lock-screen",
         "theme.section.cursor-theme",
         "theme.section.icon-theme",
@@ -202,7 +201,7 @@ class TestAccountPageRebuild(unittest.TestCase):
         # six choices always divide exactly. The pre-Nexus 152px cap (tuned
         # for a ~450px card, broke apart inside the 800px column) is dead.
         self.assertIn("wallpaperColumns", source)
-        self.assertIn(">= 640 ? 6 : 3", source)
+        self.assertIn(">= M3Tokens.dp(640) ? 6 : 3", source)
         self.assertNotIn("wallpaperPreviewMaximumWidth", source,
                          "the old tile-width cap must not come back")
         self.assertIn("Layout.columnSpan", source, "the empty placeholder spans the row")
@@ -277,12 +276,19 @@ class TestThemePageRebuild(unittest.TestCase):
         source = _read("ThemePage.qml")
         for shape in (
             "component ThemePreviewCard:",
-            "StyledButtonGroup",
+            "M3ButtonGroup",
             "CursorThemeSelect",
-            "ShortcutKeycap",
             "MiniMaterialWaveLine",
+            "theme.section.m3-expressive",
+            "setShellDensityScale",
+            "setShellMotionScheme",
+            "setShellReducedMotion",
         ):
-            self.assertIn(shape, source, f"sanctioned custom shape dropped: {shape}")
+            self.assertIn(shape, source, f"sanctioned custom shape or knob dropped: {shape}")
+        self.assertNotIn("superKeyStyle", source)
+        self.assertNotIn("theme.section.super-key-appearance", source)
+        manifest = (SETTINGS / "manifest.toml").read_text(encoding="utf-8")
+        self.assertNotIn("theme.section.super-key-appearance", manifest)
 
     def test_inline_pre_m3_row_components_are_dead(self):
         source = _read("ThemePage.qml")
@@ -630,8 +636,8 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
     def test_tab_switcher_and_section_composition(self):
         source = _read("GeneralBarPage.qml")
         self.assertIn("property string barTab", source)
-        self.assertIn("StyledButtonGroup {", source,
-                      "the appearance/modules tab switcher must stay a segmented control")
+        self.assertIn("M3ButtonGroup {", source,
+                      "the appearance/modules tab switcher must stay a connected button group")
         self.assertIn("BarAppearanceSection {", source)
         self.assertIn("BarModulesSection {", source)
         self.assertIn("BarBehaviorSection {", source)
@@ -1211,10 +1217,12 @@ class TestBluetoothSubpagesRebuild(unittest.TestCase):
             "BluetoothService.setDeviceTrusted(",
             "BluetoothService.setDeviceBlocked(",
             "BluetoothService.setDeviceWakeAllowed(",
-            "ThinReadOnlySlider {",
+            "batteryTrack",
             "MaterialDialog {",
         ):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
+        self.assertFalse((SETTINGS / "ThinReadOnlySlider.qml").exists(),
+                         "ThinReadOnlySlider was replaced by the M3 linear battery bar")
         # The dialog must live inside the content column — a root-level child
         # would break the scaffold's single-content-child contract.
         dialog_index = source.index("MaterialDialog {")

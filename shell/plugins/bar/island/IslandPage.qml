@@ -102,7 +102,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 width: overviewPage.cappedWidth
-                spacing: NexusStyle.padding.extraSmall / 2
+                spacing: M3Tokens.dp(2)
 
                 IslandCoreSection {
                     Layout.fillWidth: true

@@ -3,29 +3,32 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
-import qs.ui
 import qs.commons.i18n
 import qs.ui
 
-// Android-style master list (Caelestia Nexus NavPane + NavLocations): pill
-// search on top, then a single flat column of two-line rows. Categories are
-// purely geometric — an extra gap plus connected rounding — exactly like the
-// original, which carries no section labels in the navigation. The two
-// configuration quick actions stay pinned at the bottom (Nyxuri extension);
-// activation is delegated to ControlCenterWindow.
+// Master navigation pane (Caelestia Nexus NavPane on M3Tokens):
+// - Pure borderless pill search bar on top with live SpotlightCatalog filtering
+//   and keyboard navigation (Up/Down/Enter/Escape)
+// - Purely geometric grouped clusters driven directly by manifest `group` keys
+//   (extra gap + connected 28dp outer rounding; zero category header noise)
+// Presentation-only: never imports backend singletons or services.
 ColumnLayout {
     id: root
 
     property int currentIndex: 0
+    property bool showActiveIndicator: true
     property var routes: []
+    property var searchEntries: []
+
+    property int _searchSelectedIndex: 0
+    property int _keyboardNavIndex: -1
+
+    readonly property bool searchActive: searchBar.text.trim().length > 0
+    readonly property string searchQuery: searchBar.text.trim().toLowerCase()
 
     signal routeActivated(int index)
+    signal searchEntryActivated(var entry)
 
-    // Routes arrive registry-sorted (manifest order, then id) and carry the
-    // manifest's `group` key: consecutive same-group rows form one geometric
-    // cluster (an extra gap plus connected first/last rounding). No section
-    // labels, exactly like the original NavLocations — and no host-side
-    // grouping table to keep in sync.
     readonly property var navModel: {
         const rows = [];
         let previousGroup = null;
@@ -47,7 +50,102 @@ ColumnLayout {
         return rows;
     }
 
-    function ensureRowVisible(row) {
+    readonly property var filteredSearchResults: {
+        const q = root.searchQuery;
+        if (q.length === 0)
+            return [];
+        const source = Array.isArray(root.searchEntries) ? root.searchEntries : [];
+        const scored = [];
+        for (let i = 0; i < source.length; ++i) {
+            const entry = source[i];
+            if (!entry)
+                continue;
+            const title = String(entry.title || "").toLowerCase();
+            const sourceTitle = String(entry.sourceTitle || "").toLowerCase();
+            const desc = String(entry.description || "").toLowerCase();
+            const crumb = String(entry.breadcrumb || "").toLowerCase();
+            const aliases = Array.isArray(entry.aliases) ? entry.aliases.map(a => String(a || "").toLowerCase()) : [];
+
+            let score = 0;
+            if (title === q || sourceTitle === q)
+                score = 100;
+            else if (title.indexOf(q) === 0 || sourceTitle.indexOf(q) === 0)
+                score = 80;
+            else if (title.indexOf(q) >= 0 || sourceTitle.indexOf(q) >= 0)
+                score = 60;
+            else if (aliases.some(a => a === q))
+                score = 55;
+            else if (aliases.some(a => a.indexOf(q) >= 0))
+                score = 40;
+            else if (desc.indexOf(q) >= 0)
+                score = 30;
+            else if (crumb.indexOf(q) >= 0)
+                score = 20;
+
+            if (score > 0) {
+                if (!entry.anchor)
+                    score += 5;
+                scored.push({
+                    entry: entry,
+                    score: score
+                });
+            }
+        }
+        scored.sort((a, b) => {
+            if (b.score !== a.score)
+                return b.score - a.score;
+            return String(a.entry.title || "").localeCompare(String(b.entry.title || ""));
+        });
+        return scored.slice(0, 30).map(item => item.entry);
+    }
+
+    onSearchQueryChanged: {
+        root._searchSelectedIndex = 0;
+        navList.contentY = 0;
+    }
+
+    function focusSearch(): void {
+        searchBar.focusInput();
+    }
+
+    function clearSearch(): void {
+        searchBar.clear();
+        root._searchSelectedIndex = 0;
+    }
+
+    function handleMoveHighlight(delta): void {
+        if (root.searchActive) {
+            const count = root.filteredSearchResults.length;
+            if (count === 0)
+                return;
+            root._searchSelectedIndex = (root._searchSelectedIndex + delta + count) % count;
+            Qt.callLater(() => root.ensureSearchRowVisible(root._searchSelectedIndex));
+            return;
+        }
+        const count = root.routes.length;
+        if (count === 0)
+            return;
+        const base = root._keyboardNavIndex >= 0 ? root._keyboardNavIndex : root.currentIndex;
+        root._keyboardNavIndex = (base + delta + count) % count;
+        const row = navRepeater.itemAt(root._keyboardNavIndex);
+        if (row)
+            root.ensureRowVisible(row);
+    }
+
+    function handleAcceptResult(): void {
+        if (root.searchActive) {
+            const item = root.filteredSearchResults[root._searchSelectedIndex];
+            if (item)
+                root.searchEntryActivated(item);
+            return;
+        }
+        if (root._keyboardNavIndex >= 0 && root._keyboardNavIndex < root.routes.length) {
+            root.routeActivated(root._keyboardNavIndex);
+            root._keyboardNavIndex = -1;
+        }
+    }
+
+    function ensureRowVisible(row): void {
         if (!row)
             return;
         const top = row.mapToItem(navList.contentItem, 0, 0).y;
@@ -58,14 +156,27 @@ ColumnLayout {
             navList.contentY = bottom - navList.height;
     }
 
-    spacing: NexusStyle.spacing.large
+    function ensureSearchRowVisible(index): void {
+        const row = searchRepeater.itemAt(index);
+        if (row)
+            root.ensureRowVisible(row);
+    }
+
+    spacing: M3Tokens.spacing.large
 
     NexusSearchBar {
         id: searchBar
 
         Layout.fillWidth: true
-
         placeholderText: I18n.tr("Search settings")
+        onMoveHighlight: delta => root.handleMoveHighlight(delta)
+        onAcceptResult: root.handleAcceptResult()
+        onEscapePressed: {
+            if (root.searchActive)
+                root.clearSearch();
+            else
+                root._keyboardNavIndex = -1;
+        }
     }
 
     VerticalFadeFlickable {
@@ -75,18 +186,21 @@ ColumnLayout {
         Layout.fillHeight: true
         clip: true
         contentWidth: width
-        contentHeight: navColumn.implicitHeight
+        contentHeight: root.searchActive ? searchColumn.implicitHeight : navColumn.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        topMargin: NexusStyle.padding.large
-        bottomMargin: NexusStyle.padding.large
+        topMargin: M3Tokens.padding.large
+        bottomMargin: M3Tokens.padding.large
 
         ColumnLayout {
             id: navColumn
 
+            visible: !root.searchActive
             width: navList.width
-            spacing: NexusStyle.spacing.extraSmall
+            spacing: M3Tokens.spacing.extraSmall
 
             Repeater {
+                id: navRepeater
+
                 model: root.navModel
 
                 NexusNavRow {
@@ -96,16 +210,77 @@ ColumnLayout {
                     required property var modelData
 
                     Layout.fillWidth: true
-                    Layout.topMargin: navRow.index !== 0 && navRow.modelData.groupStart === true ? NexusStyle.spacing.medium : 0
-                    active: root.currentIndex === navRow.modelData.routeIndex
+                    Layout.topMargin: navRow.index !== 0 && navRow.modelData.groupStart === true ? M3Tokens.spacing.medium : 0
+                    active: root.showActiveIndicator && root.currentIndex === navRow.modelData.routeIndex
+                    highlighted: root._keyboardNavIndex === navRow.modelData.routeIndex
                     title: navRow.modelData.route.title
                     description: navRow.modelData.route.description
                     icon: navRow.modelData.route.icon
                     first: navRow.modelData.first
                     last: navRow.modelData.last
-                    onActivated: root.routeActivated(navRow.modelData.routeIndex)
-                    onActiveChanged: if (active)
-                        root.ensureRowVisible(navRow)
+                    onActivated: {
+                        root._keyboardNavIndex = -1;
+                        root.routeActivated(navRow.modelData.routeIndex);
+                    }
+                    onActiveChanged: {
+                        if (active)
+                            root.ensureRowVisible(navRow);
+                    }
+                }
+            }
+        }
+
+        ColumnLayout {
+            id: searchColumn
+
+            visible: root.searchActive
+            width: navList.width
+            spacing: M3Tokens.spacing.extraSmall
+
+            Repeater {
+                id: searchRepeater
+
+                model: root.searchActive ? root.filteredSearchResults : []
+
+                NexusNavRow {
+                    required property int index
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    active: false
+                    highlighted: root._searchSelectedIndex === index
+                    title: modelData.title || ""
+                    description: modelData.anchor ? (modelData.breadcrumb || "") : (modelData.description || modelData.breadcrumb || "")
+                    icon: modelData.icon || "settings"
+                    first: index === 0
+                    last: index === root.filteredSearchResults.length - 1
+                    onActivated: {
+                        root._searchSelectedIndex = index;
+                        root.searchEntryActivated(modelData);
+                    }
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: M3Tokens.spacing.extraLargeIncreased
+                spacing: M3Tokens.spacing.small
+                visible: root.searchActive && root.filteredSearchResults.length === 0
+
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "search_off"
+                    iconSize: M3Tokens.size.iconL
+                    color: M3Tokens.color.m3onSurfaceVariant
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    horizontalAlignment: Text.AlignHCenter
+                    text: I18n.tr("No matching settings")
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                    elide: Text.ElideRight
                 }
             }
         }

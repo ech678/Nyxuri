@@ -4,6 +4,18 @@
 # 支持可选 [Context] 局部上下文微调
 # ==============================================================================
 
+# D5 M3E Settings reset & Phase 5 variant knobs
+"Surfaces" = "桌面表面"
+"Connectivity" = "连接"
+"No matching settings" = "没有匹配的设置"
+"Interface & motion" = "界面与动效"
+"Interface density" = "界面密度"
+"Adjust spacing and control scale across M3 surfaces" = "调整所有 M3 表面的间距与控件尺寸"
+"Motion style" = "动效风格"
+"Expressive uses bouncy springs; Standard stays subtle" = "表现力模式使用弹性弹簧，标准模式保持克制"
+"Reduce motion" = "减弱动态效果"
+"Use subtle fades instead of spring motion" = "使用温和淡入淡出替代弹簧形变"
+
 # D4e bar settings & shared preference atoms
 
 # D4c bar-level geometry & style axes (BarAppearanceSection).
@@ -1710,7 +1722,6 @@
 "Sunrise" = "日出"
 "Sunrise and sunset" = "日出与日落"
 "Sunshine" = "日照"
-"Super key appearance" = "Super 键样式"
 "Surface" = "表面"
 "Surface border" = "表面边框"
 "Surface borders" = "表面边框"

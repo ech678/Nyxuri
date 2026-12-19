@@ -573,12 +573,11 @@ ColumnLayout {
                     }
                 }
 
-                StateLayer {
+                M3StateLayer {
                     anchors.fill: parent
-                    layerRadius: tile.radius
                     color: tile.hasError
-                        ? Appearance.m3colors.m3onErrorContainer
-                        : Appearance.m3colors.m3onSurface
+                        ? M3Tokens.color.m3onErrorContainer
+                        : M3Tokens.color.m3onSurface
                     hovered: tile.tileHovered
                     pressed: tileMouse.pressed
                 }
@@ -748,7 +747,7 @@ ColumnLayout {
     ColumnLayout {
         visible: root.unavailableEntries.length > 0
         Layout.fillWidth: true
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         ConnectedRect {
             first: true
@@ -756,10 +755,9 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: unavailableHeader.implicitHeight + NexusStyle.padding.medium * 2
 
-            StateLayer {
+            M3StateLayer {
                 anchors.fill: parent
-                layerRadius: NexusStyle.rounding.extraLarge
-                color: Appearance.m3colors.m3onSurface
+                color: M3Tokens.color.m3onSurface
                 hovered: unavailMouse.containsMouse
                 pressed: unavailMouse.pressed
             }

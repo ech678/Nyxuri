@@ -58,14 +58,14 @@ Item {
         // window can drive its own container-level transition instead.
         const direction = previous ? Math.sign(nextLayer.navigationDepth - previous.navigationDepth) : 0;
         const readingDirection = root.LayoutMirroring.enabled ? -1 : 1;
-        nextLayer.enterOffset = direction * readingDirection * Metrics.spacingL;
+        nextLayer.enterOffset = direction * readingDirection * M3Tokens.dp(30);
         nextLayer.animate = previous !== null && root.animationsEnabled;
         currentLayer = nextLayer;
         pendingLayer = null;
         loaded();
         nextLayer.active = true;
         if (previous) {
-            previous.exitOffset = -direction * readingDirection * Metrics.spacingL;
+            previous.exitOffset = -direction * readingDirection * M3Tokens.dp(30);
             previous.animate = root.animationsEnabled;
             previous.retired = true;
             previous.active = false;

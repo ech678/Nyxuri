@@ -24,10 +24,10 @@ Item {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             text: I18n.tr("Cursor theme")
-            color: Appearance.colors.colOnSurface
+            color: M3Tokens.color.m3onSurface
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodyMedium
-            font.weight: Font.Medium
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
+            font.weight: M3Tokens.type.baseline.bodyLarge.weight
             elide: Text.ElideRight
         }
 

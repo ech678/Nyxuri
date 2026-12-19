@@ -79,10 +79,10 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.max(0, Math.min(1600, root.width * 0.94, root.width - 32))
         height: Math.max(0, Math.min(900, root.height * 0.88, root.height - 32))
-        radius: Appearance.rounding.large
-        color: Appearance.m3colors.m3surfaceContainerLow
-        border.width: 1
-        border.color: Appearance.colors.colOutlineVariant
+        radius: M3Tokens.shape.extraLarge
+        color: M3Tokens.color.m3surfaceContainerLow
+        border.width: M3Tokens.size.divider
+        border.color: M3Tokens.color.m3outlineVariant
         MouseArea {
             anchors.fill: parent
         }
@@ -104,14 +104,16 @@ PanelWindow {
                     text: I18n.tr("Shortcut map")
                     color: Appearance.colors.colOnSurface
                     font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.headlineMedium
-                    font.weight: Font.Bold
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.emphasized.headlineMedium.size)
+                    font.weight: M3Tokens.type.emphasized.headlineMedium.weight
                     elide: Text.ElideRight
                 }
-                IconButton {
+                M3IconButton {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    iconName: "close"
+                    size: "s"
+                    variant: "tonal"
+                    icon: "close"
                     accessibleName: I18n.tr("Close")
                     onClicked: root.dismissed()
                 }
@@ -202,9 +204,9 @@ PanelWindow {
                                 visible: sectionBlock.modelData.headerHeight > 0
                                 text: sectionBlock.modelData.title
                                 font.family: Fonts.ui
-                                font.pixelSize: NexusStyle.font.headlineSmall
-                                font.weight: Font.Bold
-                                color: Appearance.colors.colOnSurface
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.emphasized.headlineSmall.size)
+                                font.weight: M3Tokens.type.emphasized.headlineSmall.weight
+                                color: M3Tokens.color.m3onSurface
                                 elide: Text.ElideRight
                             }
                             Grid {
@@ -241,9 +243,9 @@ PanelWindow {
                                                             text: "+"
                                                             height: 32
                                                             verticalAlignment: Text.AlignVCenter
-                                                            color: Appearance.colors.colOnSurfaceVariant
+                                                            color: M3Tokens.color.m3onSurfaceVariant
                                                             font.family: Fonts.mono
-                                                            font.pixelSize: NexusStyle.font.monoLarge
+                                                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoLarge)
                                                         }
                                                         ShortcutKeycap {
                                                             keyText: parent.modelData
@@ -255,9 +257,9 @@ PanelWindow {
                                         StyledText {
                                             Layout.fillWidth: true
                                             text: entryCell.modelData.name
-                                            color: Appearance.colors.colOnSurface
+                                            color: M3Tokens.color.m3onSurface
                                             font.family: Fonts.ui
-                                            font.pixelSize: NexusStyle.font.bodyLarge
+                                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                                             maximumLineCount: 2
                                             wrapMode: Text.Wrap
                                             elide: Text.ElideRight

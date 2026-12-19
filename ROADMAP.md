@@ -11,7 +11,8 @@
 - [x] Phase 1：`M3Tokens`（可自定义 `densityScale`）/ `M3Motion` 双 Scheme / 基础原语 / 双模式离屏展板
 - [x] Phase 2：L3 M3E 正典控件套件（Button XS–XL / ButtonGroup / SplitButton / Switch / Slider / Loading）
 - [x] Phase 3：动效与出生律大改（收口 419 处裸 `NumberAnimation` 与统一弹层生长容器）
-- [ ] Phase 4–5：逐表面换血清账拆迁（Settings → Sidebars → Launcher → Lock → Bar）+ Nyxuri 变体旋钮
+- [x] Phase 4（Settings 首站）+ Phase 5 变体旋钮：Android 16 响应式主从壳、实时搜索、原子套件换血、`ThemePage` 密度/动效/减弱动效旋钮
+- [ ] Phase 4 续：逐表面换血清账（Sidebars → Launcher → Lock → Bar）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 - [x] 实机隔离跑通（bar/wallpaper/dock/IPC）

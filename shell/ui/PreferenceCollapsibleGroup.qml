@@ -3,9 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 
-// Collapsible preference section (for Advanced / optional groups). Uses an
-// explicit height-clipped host rather than flipping ColumnLayout child
-// visibility directly, keeping width layout stable on expand.
+// Collapsible M3 Expressive preference group (for Advanced / optional sections).
 ColumnLayout {
     id: root
 
@@ -18,8 +16,8 @@ ColumnLayout {
     default property alias content: innerGroup.data
 
     Layout.fillWidth: true
-    Layout.topMargin: root.first ? 0 : NexusStyle.padding.medium - ((parent as ColumnLayout)?.spacing ?? 0)
-    spacing: NexusStyle.padding.extraSmall / 2
+    Layout.topMargin: root.first ? 0 : M3Tokens.spacing.large - ((parent as ColumnLayout)?.spacing ?? 0)
+    spacing: M3Tokens.dp(2)
 
     ConnectedRect {
         id: headerCard
@@ -27,12 +25,12 @@ ColumnLayout {
         Layout.fillWidth: true
         first: true
         last: !root.expanded && bodyHost.height === 0
-        implicitHeight: headerRow.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: headerRow.implicitHeight + M3Tokens.padding.medium * 2
 
-        StateLayer {
+        M3StateLayer {
+            id: stateLayer
             anchors.fill: parent
-            layerRadius: NexusStyle.rounding.extraLarge
-            color: Appearance.m3colors.m3onSurface
+            color: M3Tokens.color.m3onSurface
             hovered: headerMouse.containsMouse
             pressed: headerMouse.pressed
         }
@@ -43,6 +41,9 @@ ColumnLayout {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+            onReleased: stateLayer.finishRipple()
+            onCanceled: stateLayer.clearRipple()
             onClicked: root.expanded = !root.expanded
         }
 
@@ -52,17 +53,17 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.small
 
             MaterialSymbol {
                 visible: root.icon.length > 0
                 Layout.preferredWidth: root.icon.length > 0 ? implicitWidth : 0
                 text: root.icon
-                iconSize: NexusStyle.icon.medium
+                iconSize: M3Tokens.size.iconM
                 fill: 1
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: M3Tokens.color.m3onSurfaceVariant
             }
 
             ColumnLayout {
@@ -72,9 +73,9 @@ ColumnLayout {
                 StyledText {
                     Layout.fillWidth: true
                     text: root.title
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.bodyMedium
-                    font.weight: NexusStyle.font.titleWeight
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                    font.weight: M3Tokens.type.baseline.bodyMedium.weight
                     elide: Text.ElideRight
                 }
 
@@ -82,20 +83,22 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: root.subtitle.length > 0
                     text: root.subtitle
-                    color: Appearance.m3colors.m3outline
-                    font.pixelSize: NexusStyle.font.labelSmall
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                    font.weight: M3Tokens.type.baseline.labelSmall.weight
                     elide: Text.ElideRight
                 }
             }
 
             MaterialSymbol {
                 text: "expand_more"
-                iconSize: NexusStyle.icon.medium
-                color: Appearance.m3colors.m3onSurfaceVariant
+                iconSize: M3Tokens.size.iconM
+                color: M3Tokens.color.m3onSurfaceVariant
                 rotation: root.expanded ? 180 : 0
 
                 Behavior on rotation {
                     M3SpatialAnim {
+                        schemeOverride: "standard"
                         speed: M3Motion.fast
                     }
                 }

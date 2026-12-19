@@ -282,7 +282,6 @@ var SCHEMA = {
         matugenScheme: { type: "enum", values: MATUGEN_SCHEMES, default: "scheme-content" },
         matugenTemplates: { type: "custom", default: function () { return {}; }, normalize: function (r) { return normalizeMatugenTemplates(r); } },
         mode: { type: "enum", values: ["dark", "light"], default: "dark" },
-        superKeyStyle: { type: "enum", values: ["text", "command"], default: "text" },
         lockScreenStyle: { type: "enum", values: ["default", "caelestia"], default: "default" },
         settingsPanelStyle: { type: "enum", values: ["default"], default: "default" },
         lyricSource: { type: "enum", values: ["kugou", "lrclib"], default: "kugou" },

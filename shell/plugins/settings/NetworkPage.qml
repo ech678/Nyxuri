@@ -167,10 +167,10 @@ NexusPageBase {
         first: wifiListRow.index === 0
         last: wifiListRow.index === root.nearbyNetworks.length - 1
 
-        StateLayer {
+        M3StateLayer {
+            id: stateLayer
             anchors.fill: parent
-            layerRadius: (wifiListRow.first || wifiListRow.last) ? NexusStyle.rounding.extraLarge : NexusStyle.rounding.extraSmall
-            color: Appearance.m3colors.m3onSurface
+            color: M3Tokens.color.m3onSurface
             hovered: rowPress.containsMouse
             pressed: rowPress.pressed
         }
@@ -181,6 +181,9 @@ NexusPageBase {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+            onReleased: stateLayer.finishRipple()
+            onCanceled: stateLayer.finishRipple()
             onClicked: {
                 if (wifiListRow.modelData.isSecure && !wifiListRow.modelData.known)
                     root.passwordTarget = wifiListRow.modelData;
@@ -193,26 +196,26 @@ NexusPageBase {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.large
 
             MaterialSymbol {
                 text: NetworkService.wifiStrengthIcon(wifiListRow.modelData.strength)
-                iconSize: NexusStyle.icon.medium
+                iconSize: M3Tokens.size.iconM
                 fill: 1
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: M3Tokens.color.m3onSurfaceVariant
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 0
+                spacing: M3Tokens.dp(2)
 
                 StyledText {
                     Layout.fillWidth: true
                     text: wifiListRow.modelData.ssid
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                     elide: Text.ElideRight
                 }
 
@@ -290,7 +293,7 @@ NexusPageBase {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             width: root.cappedWidth
-            spacing: NexusStyle.padding.extraSmall / 2
+            spacing: M3Tokens.dp(2)
 
             InlineStatusBanner {
                 Layout.fillWidth: true
@@ -418,10 +421,10 @@ NexusPageBase {
                     id: expandedWifiContent
 
                     width: parent.width
-                    spacing: NexusStyle.padding.small
+                    spacing: M3Tokens.spacing.small
 
                     PreferenceAction {
-                        Layout.topMargin: NexusStyle.padding.extraSmall / 2
+                        Layout.topMargin: M3Tokens.dp(2)
                         visible: NetworkService.activeWifi !== null
                         icon: "wifi"
                         text: NetworkService.activeWifi ? NetworkService.activeWifi.ssid : ""
@@ -433,20 +436,20 @@ NexusPageBase {
 
                     StyledText {
                         Layout.fillWidth: true
-                        Layout.topMargin: NexusStyle.padding.extraSmall
-                        Layout.leftMargin: NexusStyle.padding.extraSmall
+                        Layout.topMargin: M3Tokens.padding.extraSmall
+                        Layout.leftMargin: M3Tokens.padding.extraSmall
                         text: I18n.tr("Nearby networks")
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                        font.pixelSize: NexusStyle.font.labelMedium
-                        font.weight: NexusStyle.font.labelMediumWeight
+                        color: M3Tokens.color.m3primary
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.emphasized.titleSmall.size)
+                        font.weight: M3Tokens.type.emphasized.titleSmall.weight
                         elide: Text.ElideRight
                     }
 
                     Item {
                         id: nearbyViewport
 
-                        readonly property real rowHeight: NexusStyle.padding.medium * 2 + NexusStyle.font.bodyMedium + NexusStyle.font.labelSmall + NexusStyle.padding.extraSmall
-                        readonly property real rowSpacing: NexusStyle.padding.extraSmall / 2
+                        readonly property real rowHeight: Math.max(M3Tokens.dp(60), M3Tokens.padding.medium * 2 + M3Tokens.type.baseline.bodyLarge.size + M3Tokens.type.baseline.bodySmall.size + M3Tokens.padding.extraSmall)
+                        readonly property real rowSpacing: M3Tokens.dp(2)
                         readonly property real viewportHeight: rowHeight * 5 + rowSpacing * 4
 
                         Layout.fillWidth: true
@@ -540,7 +543,9 @@ NexusPageBase {
                                 Layout.fillWidth: true
                             }
 
-                            ActionButton {
+                            M3Button {
+                                size: "s"
+                                variant: "text"
                                 text: I18n.tr("Cancel")
                                 onClicked: {
                                     nearbyPassword.text = "";
@@ -548,9 +553,10 @@ NexusPageBase {
                                 }
                             }
 
-                            ActionButton {
+                            M3Button {
+                                size: "s"
+                                variant: "filled"
                                 text: I18n.tr("Connect")
-                                filled: true
                                 enabled: nearbyPassword.text.length >= 8 && !NetworkService.busy
                                 onClicked: {
                                     NetworkService.changePassword(root.passwordTarget, nearbyPassword.text);

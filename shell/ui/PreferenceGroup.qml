@@ -4,10 +4,9 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 
-// Connected-card group container: lays out Preference* rows with Nexus
-// spacing and dynamically maintains `first` / `last` on whichever
-// `isPreferenceRow` children are currently visible, so conditional rows
-// never break the outer extraLarge rounding.
+// M3 Expressive segmented card-group container: stacks Preference* rows with
+// a 2dp gap and dynamically maintains `first` / `last` on visible children so
+// conditional rows always keep outer largeIncreased rounding intact.
 ColumnLayout {
     id: root
 
@@ -25,13 +24,12 @@ ColumnLayout {
     }
 
     Layout.fillWidth: true
-    spacing: NexusStyle.padding.extraSmall / 2
+    spacing: M3Tokens.dp(2)
 
     onChildrenChanged: Qt.callLater(root.syncEdges)
     Component.onCompleted: root.syncEdges()
 
     Instantiator {
-        // Observe visibility changes on direct row children without polling.
         model: root.children.length
         delegate: Connections {
             required property int index

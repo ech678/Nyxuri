@@ -215,50 +215,35 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
-        // ── Sub-tab Switcher (M3 segmented pill) ──────────────────────────────
-        Rectangle {
-            Layout.topMargin: NexusStyle.padding.small
-            Layout.bottomMargin: NexusStyle.padding.small
-            implicitWidth: pluginsTabBar.implicitWidth + NexusStyle.padding.extraSmall * 2
-            implicitHeight: pluginsTabBar.implicitHeight + NexusStyle.padding.extraSmall * 2
-            radius: NexusStyle.rounding.full
-            color: Appearance.m3colors.m3surfaceContainer
+        // Sub-tab Switcher (M3E Connected ButtonGroup)
+        M3ButtonGroup {
+            id: pluginsTabBar
 
-            StyledButtonGroup {
-                id: pluginsTabBar
+            readonly property var tabList: [
+                { "value": "installed", "label": I18n.tr("Installed", "PluginsPage"), "icon": "inventory_2" },
+                { "value": "browse", "label": I18n.tr("Browse", "PluginsPage"), "icon": "explore" },
+                { "value": "repos", "label": I18n.tr("Repositories", "PluginsPage"), "icon": "source" }
+            ]
 
-                anchors.centerIn: parent
-                buttonHeight: 36
-                horizontalPadding: 18
-                currentValue: root.activeTab
-                inactiveContainerColor: "transparent"
-                inactiveContentColor: Appearance.m3colors.m3onSurfaceVariant
-                model: [
-                    {
-                        "value": "installed",
-                        "label": I18n.tr("Installed", "PluginsPage"),
-                        "icon": "inventory_2"
-                    },
-                    {
-                        "value": "browse",
-                        "label": I18n.tr("Browse", "PluginsPage"),
-                        "icon": "explore"
-                    },
-                    {
-                        "value": "repos",
-                        "label": I18n.tr("Repositories", "PluginsPage"),
-                        "icon": "source"
-                    }
-                ]
-                onValueSelected: value => {
-                    root.activeTab = value;
-                    if (value === "browse")
-                        PluginManagerService.loadCatalog(false);
-                    else if (value === "repos")
-                        PluginManagerService.loadRepos();
-                }
+            Layout.topMargin: M3Tokens.padding.extraSmall
+            Layout.bottomMargin: M3Tokens.padding.small
+            Layout.alignment: Qt.AlignLeft
+            variant: "connected"
+            size: "s"
+            buttonVariant: "tonal"
+            selectionMode: "single"
+            selectionRequired: true
+            model: tabList
+            selectedIndex: root.activeTab === "browse" ? 1 : (root.activeTab === "repos" ? 2 : 0)
+            onItemClicked: idx => {
+                const value = pluginsTabBar.tabList[idx].value;
+                root.activeTab = value;
+                if (value === "browse")
+                    PluginManagerService.loadCatalog(false);
+                else if (value === "repos")
+                    PluginManagerService.loadRepos();
             }
         }
 
@@ -268,7 +253,7 @@ NexusPageBase {
 
             visible: root.activeTab === "installed"
             Layout.fillWidth: true
-            spacing: NexusStyle.padding.extraSmall / 2
+            spacing: M3Tokens.dp(2)
 
             PreferenceHeader {
                 first: true
@@ -532,7 +517,7 @@ NexusPageBase {
 
             visible: root.activeTab === "browse"
             Layout.fillWidth: true
-            spacing: NexusStyle.padding.extraSmall / 2
+            spacing: M3Tokens.dp(2)
 
             PreferenceHeader {
                 first: true
@@ -908,7 +893,7 @@ NexusPageBase {
 
             visible: root.activeTab === "repos"
             Layout.fillWidth: true
-            spacing: NexusStyle.padding.extraSmall / 2
+            spacing: M3Tokens.dp(2)
 
             PreferenceHeader {
                 first: true

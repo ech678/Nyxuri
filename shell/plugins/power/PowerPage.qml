@@ -72,7 +72,7 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         // Popups ride inside the content column — NexusPageBase takes exactly
         // one root-level Item contentChild.
@@ -207,7 +207,7 @@ NexusPageBase {
             id: behaviorsColumn
 
             Layout.fillWidth: true
-            spacing: NexusStyle.padding.extraSmall / 2
+            spacing: M3Tokens.dp(2)
 
             SettingsSearchAnchor {
                 id: behaviorsAnchor

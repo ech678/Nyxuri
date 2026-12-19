@@ -117,7 +117,7 @@ Item {
         ColumnLayout {
             id: embeddedColumn
             width: parent.width
-            spacing: NexusStyle.padding.extraSmall / 2
+            spacing: M3Tokens.dp(2)
         }
     }
 
@@ -143,7 +143,7 @@ Item {
                 x: root.embeddedHeader ? Math.round((content.width - width) / 2) : 0
                 y: 0
                 width: root.embeddedHeader ? pageBase.cappedWidth : embeddedColumn.width
-                spacing: NexusStyle.padding.extraSmall / 2
+                spacing: M3Tokens.dp(2)
 
                 PreferenceHeader {
                     first: true

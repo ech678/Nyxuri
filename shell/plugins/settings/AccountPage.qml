@@ -113,8 +113,8 @@ NexusPageBase {
     // trailing cell or dead side space. The tile width is derived from the
     // row, never capped — the old 152px cap was tuned for a ~450px card and
     // broke apart inside the 800px Nexus column.
-    readonly property int wallpaperColumns: wallpaperGrid.width >= 640 ? 6 : 3
-    readonly property real wallpaperPreviewWidth: (wallpaperGrid.width - (wallpaperColumns - 1) * NexusStyle.padding.small) / wallpaperColumns
+    readonly property int wallpaperColumns: wallpaperGrid.width >= M3Tokens.dp(640) ? 6 : 3
+    readonly property real wallpaperPreviewWidth: (wallpaperGrid.width - (wallpaperColumns - 1) * M3Tokens.spacing.small) / wallpaperColumns
     readonly property real wallpaperPreviewHeight: Math.round(root.wallpaperPreviewWidth / 1.25)
     readonly property var pairedBluetoothDevices: {
         const result = [];
@@ -211,7 +211,7 @@ NexusPageBase {
         required property var modelData
 
         Layout.fillWidth: true
-        implicitHeight: deviceContent.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: Math.max(M3Tokens.dp(64), deviceContent.implicitHeight + M3Tokens.padding.medium * 2)
 
         RowLayout {
             id: deviceContent
@@ -219,39 +219,41 @@ NexusPageBase {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.medium
 
             MaterialSymbol {
-                iconSize: NexusStyle.icon.medium
+                iconSize: M3Tokens.size.iconM
                 fill: 1
                 text: root.bluetoothIcon(deviceRow.modelData)
-                color: Appearance.m3colors.m3primary
+                color: M3Tokens.color.m3primary
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 0
+                spacing: M3Tokens.dp(2)
 
                 StyledText {
                     Layout.fillWidth: true
                     text: deviceRow.modelData.name || I18n.tr("Unnamed device")
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                     elide: Text.ElideRight
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: root.bluetoothState(deviceRow.modelData)
-                    color: Appearance.m3colors.m3outline
-                    font.pixelSize: NexusStyle.font.labelSmall
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                     elide: Text.ElideRight
                 }
             }
 
-            ActionButton {
+            M3Button {
+                size: "xs"
+                variant: deviceRow.modelData.connected ? "tonal" : "filled"
                 text: root.bluetoothActionText(deviceRow.modelData)
                 enabled: BluetoothService.enabled && !BluetoothService.busy
                 onClicked: root.bluetoothAction(deviceRow.modelData)
@@ -261,14 +263,14 @@ NexusPageBase {
                 Layout.preferredWidth: moreButton.implicitWidth
                 Layout.preferredHeight: moreButton.implicitHeight
 
-                IconButton {
+                M3IconButton {
                     id: moreButton
 
                     anchors.fill: parent
+                    size: "xs"
+                    variant: "standard"
                     enabled: !BluetoothService.busy
-                    iconName: "more_horiz"
-                    iconSize: NexusStyle.icon.medium
-                    iconColor: Appearance.m3colors.m3onSurfaceVariant
+                    icon: "more_horiz"
                     accessibleName: I18n.tr("More options for %1").arg(deviceRow.modelData.name || I18n.tr("Unnamed device"))
                     onClicked: forgetMenu.open()
                 }
@@ -302,7 +304,7 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         // Hero — profile banner, avatar, identity and network status.
         AccountProfileHeader {
@@ -398,16 +400,16 @@ NexusPageBase {
         ConnectedRect {
             Layout.fillWidth: true
             visible: BluetoothService.enabled && root.pairedBluetoothDevices.length === 0
-            implicitHeight: noDevicesLabel.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: noDevicesLabel.implicitHeight + M3Tokens.padding.medium * 2
 
             StyledText {
                 id: noDevicesLabel
 
                 anchors.centerIn: parent
-                width: parent.width - NexusStyle.padding.largeIncreased * 2
+                width: parent.width - M3Tokens.padding.largeIncreased * 2
                 text: I18n.tr("No paired devices")
-                color: Appearance.m3colors.m3onSurfaceVariant
-                font.pixelSize: NexusStyle.font.bodyMedium
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                 horizontalAlignment: Text.AlignHCenter
             }
         }
@@ -477,7 +479,7 @@ NexusPageBase {
 
             first: true
             Layout.fillWidth: true
-            implicitHeight: wallpaperGrid.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: wallpaperGrid.implicitHeight + M3Tokens.padding.medium * 2
 
             SettingsSearchAnchor {
                 target: wallpaperGridRow
@@ -490,84 +492,89 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
                 columns: root.wallpaperColumns
-                columnSpacing: NexusStyle.padding.small
-                rowSpacing: NexusStyle.padding.small
+                columnSpacing: M3Tokens.spacing.small
+                rowSpacing: M3Tokens.spacing.small
 
                 Repeater {
                     model: root.wallpaperChoices
 
-                    delegate: RippleButton {
+                    delegate: M3Surface {
                         id: wallpaperChoice
 
                         required property string modelData
+                        readonly property bool isCurrent: (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "") === wallpaperChoice.modelData
 
                         Layout.preferredWidth: root.wallpaperPreviewWidth
                         Layout.preferredHeight: root.wallpaperPreviewHeight
-                        padding: 0
-                        buttonRadius: NexusStyle.rounding.medium
-                        containerColor: Appearance.m3colors.m3surfaceContainer
-                        hoverStateLayerOpacity: 0
-                        pressedStateLayerOpacity: Appearance.interaction.pressedStateLayerOpacity
-                        rippleColor: Appearance.m3colors.m3onSurface
+                        radius: wpMouse.pressed ? M3Tokens.shape.small : M3Tokens.innerRadius(M3Tokens.shape.largeIncreased, M3Tokens.padding.small)
+                        surfaceColor: WallpaperSource.isSolid(wallpaperChoice.modelData) ? wallpaperChoice.modelData : M3Tokens.color.m3surfaceContainerHigh
                         Accessible.name: I18n.tr("Use wallpaper %1").arg(modelData.split("/").pop())
-                        onClicked: {
-                            const wp = ActionGateway.wallpaperHost;
-                            if (wp)
-                                wp.setWallpaper(modelData);
-                        }
 
-                        backgroundContent: Rectangle {
+                        Image {
+                            id: wallpaperImage
+
                             anchors.fill: parent
-                            radius: NexusStyle.rounding.medium
-                            color: WallpaperSource.isSolid(wallpaperChoice.modelData) ? wallpaperChoice.modelData : Appearance.m3colors.m3surfaceContainer
-
-                            Image {
-                                id: wallpaperImage
-
-                                anchors.fill: parent
-                                source: WallpaperSource.isImage(wallpaperChoice.modelData) ? Paths.fileUrl(wallpaperChoice.modelData) : ""
-                                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
-                                fillMode: Image.PreserveAspectCrop
-                                asynchronous: true
-                                cache: true
-                                smooth: false
-                                mipmap: false
-                                visible: source !== ""
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    maskEnabled: true
-                                    maskSource: wallpaperMask
-                                    maskThresholdMin: 0.5
-                                    maskSpreadAtMin: 1
-                                }
-                            }
-
-                            Rectangle {
-                                id: wallpaperMask
-
-                                anchors.fill: parent
-                                radius: NexusStyle.rounding.medium
-                                color: Appearance.m3colors.m3scrim
-                                visible: false
-                                layer.enabled: true
-                            }
-
-                            // Current-wallpaper selection ring: a 2px inset
-                            // primary stroke that rides above the tile.
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: NexusStyle.rounding.medium
-                                color: "transparent"
-                                border.width: 2
-                                border.color: Appearance.m3colors.m3primary
-                                visible: (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "") === wallpaperChoice.modelData
+                            source: WallpaperSource.isImage(wallpaperChoice.modelData) ? Paths.fileUrl(wallpaperChoice.modelData) : ""
+                            sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
+                            smooth: false
+                            mipmap: false
+                            visible: source !== ""
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                maskEnabled: true
+                                maskSource: wallpaperMask
+                                maskThresholdMin: 0.5
+                                maskSpreadAtMin: 1
                             }
                         }
 
-                        contentItem: Item {}
+                        Rectangle {
+                            id: wallpaperMask
+
+                            anchors.fill: parent
+                            radius: wallpaperChoice.radius
+                            color: M3Tokens.color.m3scrim
+                            visible: false
+                            layer.enabled: true
+                        }
+
+                        M3StateLayer {
+                            id: wpState
+                            anchors.fill: parent
+                            color: M3Tokens.color.m3onSurface
+                            hovered: wpMouse.containsMouse
+                            pressed: wpMouse.pressed
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: wallpaperChoice.radius
+                            color: "transparent"
+                            border.width: M3Tokens.dp(2)
+                            border.color: M3Tokens.color.m3primary
+                            visible: wallpaperChoice.isCurrent
+                        }
+
+                        MouseArea {
+                            id: wpMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onPressed: mouse => wpState.startRipple(mouse.x, mouse.y)
+                            onReleased: wpState.finishRipple()
+                            onCanceled: wpState.finishRipple()
+                            onClicked: {
+                                const wp = ActionGateway.wallpaperHost;
+                                if (wp)
+                                    wp.setWallpaper(wallpaperChoice.modelData);
+                            }
+                        }
                     }
                 }
 
@@ -576,14 +583,14 @@ NexusPageBase {
                     Layout.fillWidth: true
                     Layout.preferredHeight: root.wallpaperPreviewHeight
                     visible: root.wallpaperChoices.length === 0
-                    radius: NexusStyle.rounding.medium
-                    color: Appearance.m3colors.m3surfaceContainerHighest
+                    radius: M3Tokens.shape.medium
+                    color: M3Tokens.color.m3surfaceContainerHighest
 
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: (ActionGateway.wallpaperHost && ActionGateway.wallpaperHost.scanning) ? "progress_activity" : "wallpaper"
-                        iconSize: NexusStyle.icon.medium
-                        color: Appearance.m3colors.m3onSurfaceVariant
+                        iconSize: M3Tokens.size.iconM
+                        color: M3Tokens.color.m3onSurfaceVariant
                     }
                 }
             }

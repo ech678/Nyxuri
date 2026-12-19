@@ -54,7 +54,7 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         // Language
         PreferenceHeader {
@@ -95,7 +95,7 @@ NexusPageBase {
             first: true
             last: true
             Layout.fillWidth: true
-            implicitHeight: locationPicker.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: locationPicker.implicitHeight + M3Tokens.padding.medium * 2
 
             LocationPicker {
                 id: locationPicker
@@ -103,8 +103,8 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
                 parentModal: root.parentModal
                 active: root.presentationActive && root.visible
             }

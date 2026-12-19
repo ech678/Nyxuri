@@ -372,11 +372,12 @@ icon = "tune"
 aliases = ["advanced.section.matugen-template-generation"]
 
 [[settings]]
-id = "theme.section.super-key-appearance"
+id = "theme.section.m3-expressive"
 route = "theme"
-title = "Super key appearance"
+title = "Interface & motion"
 context = "ThemePage"
-icon = "palette"
+icon = "animation"
+aliases = ["density", "corner radius", "motion", "reduced motion", "expressive"]
 
 [[settings]]
 id = "theme.section.transparency-and-blur"

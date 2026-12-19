@@ -102,6 +102,7 @@ Item {
                 width: waveContainer.span + waveContainer.wavelength + root.lineWidth
                 height: waveContainer.height
                 preferredRendererType: Shape.CurveRenderer
+                layer.enabled: root.visible && width > 0 && height > 0
 
                 transform: Translate {
                     x: -(waveContainer.wavePhase / (Math.PI * 2)) * waveContainer.wavelength

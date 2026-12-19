@@ -3,9 +3,8 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 
-// Stepper row (Caelestia Nexus StepperRow): label plus optional subtext on
-// the left, the shared pill stepper (`-` value `+`) on the right with press
-// repeat.
+// M3 Expressive stepper row: bodyLarge label + bodySmall supporting text on
+// the left, pill stepper on the right.
 ConnectedRect {
     id: root
 
@@ -21,15 +20,15 @@ ConnectedRect {
     signal moved(int value)
 
     Layout.fillWidth: true
-    implicitHeight: column.implicitHeight + NexusStyle.padding.medium * 2
+    implicitHeight: column.implicitHeight + M3Tokens.padding.medium * 2
 
     RowLayout {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: NexusStyle.padding.largeIncreased
-        anchors.rightMargin: NexusStyle.padding.largeIncreased
-        spacing: NexusStyle.padding.small
+        anchors.leftMargin: M3Tokens.padding.largeIncreased
+        anchors.rightMargin: M3Tokens.padding.largeIncreased
+        spacing: M3Tokens.spacing.small
 
         ColumnLayout {
             id: column
@@ -41,8 +40,9 @@ ConnectedRect {
                 id: titleLabel
 
                 Layout.fillWidth: true
-                color: Appearance.m3colors.m3onSurface
-                font.pixelSize: NexusStyle.font.bodyMedium
+                color: M3Tokens.color.m3onSurface
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                font.weight: M3Tokens.type.baseline.bodyMedium.weight
                 elide: Text.ElideRight
             }
 
@@ -50,8 +50,9 @@ ConnectedRect {
                 Layout.fillWidth: true
                 visible: root.subtext.length > 0
                 text: root.subtext
-                color: Appearance.m3colors.m3outline
-                font.pixelSize: NexusStyle.font.labelSmall
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                font.weight: M3Tokens.type.baseline.labelSmall.weight
                 elide: Text.ElideRight
             }
         }

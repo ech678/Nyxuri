@@ -1,36 +1,33 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls
 import qs.commons
-import qs.ui
 import qs.commons.i18n
+import qs.ui
 
-// Text input row (Caelestia Nexus TextFieldRow): double-line label on the
-// left, one compact rounded field on the right. The field border "breathes"
-// to the primary colour on focus, validation failures flip it to the error
-// colour and swap the subtext for `errorText`, and a clear button appears
-// while the field holds text. Unflushed edits are flushed through
-// editingFinished on destruction so closing a page never drops input.
+// M3 Expressive text input row: bodyLarge label + bodySmall supporting text
+// on the left, canonical pure-QML M3TextField on the right. Unflushed valid
+// edits flush on Enter, focus loss, and destruction.
 ConnectedRect {
     id: root
 
     property alias label: titleLabel.text
     property string subtext: ""
     property string value: ""
-    property alias placeholderText: input.placeholderText
+    property string placeholderText: ""
     property string errorText: ""
-    property alias maximumLength: input.maximumLength
+    property int maximumLength: 0
     property var validate
     property bool emptyIsValid: true
     property bool smallField: false
-    property real fieldWidth: 250 * Metrics.scale
-    property real smallFieldWidth: 100 * Metrics.scale
-    readonly property alias field: input
+    property real fieldWidth: M3Tokens.dp(240)
+    property real smallFieldWidth: M3Tokens.dp(104)
+    readonly property alias field: input.inputItem
     readonly property bool valid: !validate || (!input.text && emptyIsValid) || (validate instanceof RegExp ? validate.test(input.text) : !!validate(input.text))
 
     property bool isError: false
     property bool modified: false
     property string resetTooltip: ""
+    property bool _wasFocused: false
 
     signal valueEdited(string value)
     signal editingFinished(string value)
@@ -40,21 +37,40 @@ ConnectedRect {
         input.clear();
     }
 
+    function _commitInput(): void {
+        if (!root.valid) {
+            root.isError = true;
+            return;
+        }
+        root.isError = false;
+        root.editingFinished(input.text);
+    }
+
     Layout.fillWidth: true
-    implicitHeight: column.implicitHeight + NexusStyle.padding.medium * 2
+    implicitHeight: Math.max(column.implicitHeight, input.implicitHeight) + M3Tokens.padding.medium * 2
 
     Component.onDestruction: {
-        if (value !== input.text && root.valid)
-            editingFinished(input.text);
+        if (root.value !== input.text && root.valid)
+            root.editingFinished(input.text);
+    }
+
+    Connections {
+        target: input.inputItem
+        function onActiveFocusChanged() {
+            const nowFocused = input.inputItem.activeFocus;
+            if (root._wasFocused && !nowFocused)
+                root._commitInput();
+            root._wasFocused = nowFocused;
+        }
     }
 
     RowLayout {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: NexusStyle.padding.largeIncreased
-        anchors.rightMargin: NexusStyle.padding.largeIncreased
-        spacing: NexusStyle.padding.small
+        anchors.leftMargin: M3Tokens.padding.largeIncreased
+        anchors.rightMargin: M3Tokens.padding.largeIncreased
+        spacing: M3Tokens.spacing.small
 
         ColumnLayout {
             id: column
@@ -66,8 +82,9 @@ ConnectedRect {
                 id: titleLabel
 
                 Layout.fillWidth: true
-                color: Appearance.m3colors.m3onSurface
-                font.pixelSize: NexusStyle.font.bodyMedium
+                color: M3Tokens.color.m3onSurface
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                font.weight: M3Tokens.type.baseline.bodyMedium.weight
                 elide: Text.ElideRight
             }
 
@@ -75,109 +92,58 @@ ConnectedRect {
                 Layout.fillWidth: true
                 visible: root.subtext.length > 0 || (root.isError && root.errorText.length > 0)
                 text: root.isError && root.errorText.length > 0 ? root.errorText : root.subtext
-                color: root.isError && root.errorText.length > 0 ? Appearance.m3colors.m3error : Appearance.m3colors.m3outline
-                font.pixelSize: NexusStyle.font.labelSmall
+                color: root.isError && root.errorText.length > 0 ? M3Tokens.color.m3error : M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                font.weight: M3Tokens.type.baseline.labelSmall.weight
                 elide: Text.ElideRight
             }
         }
 
-        IconButton {
-            visible: root.modified
+        Loader {
+            active: root.modified
+            visible: active
             Layout.alignment: Qt.AlignVCenter
-            width: NexusStyle.icon.small + NexusStyle.padding.small
-            height: NexusStyle.icon.small + NexusStyle.padding.small
-            controlSize: NexusStyle.icon.small + NexusStyle.padding.small
-            iconSize: NexusStyle.icon.small
-            iconName: "restart_alt"
-            accessibleName: root.resetTooltip.length > 0 ? root.resetTooltip : I18n.tr("Reset to default")
-            tooltipText: accessibleName
-            onClicked: root.resetRequested()
+            sourceComponent: M3IconButton {
+                id: resetBtn
+
+                size: "xs"
+                variant: "standard"
+                icon: "restart_alt"
+                accessibleName: root.resetTooltip.length > 0 ? root.resetTooltip : I18n.tr("Reset to default")
+                onClicked: root.resetRequested()
+
+                PopupToolTip {
+                    extraVisibleCondition: resetBtn.hovered
+                    text: resetBtn.accessibleName
+                }
+            }
         }
 
-        TextField {
+        M3TextField {
             id: input
 
             Layout.preferredWidth: root.smallField ? root.smallFieldWidth : root.fieldWidth
-            Layout.maximumWidth: root.width / 2
+            Layout.maximumWidth: Math.max(M3Tokens.dp(120), root.width * 0.5)
             Layout.alignment: Qt.AlignVCenter
-            implicitHeight: NexusStyle.font.bodyMedium + NexusStyle.padding.small * 2 + NexusStyle.padding.extraSmall
-
+            variant: "outlined"
             text: root.value
-            color: Appearance.m3colors.m3onSurface
-            selectionColor: Appearance.applyAlpha(Appearance.m3colors.m3primary, 0.4)
-            selectedTextColor: color
-            placeholderTextColor: Appearance.m3colors.m3onSurfaceVariant
-            verticalAlignment: TextInput.AlignVCenter
-            selectByMouse: true
-            renderType: Fonts.renderType
-            font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodyMedium
-            font.hintingPreference: Fonts.hintingPreference
-            leftPadding: NexusStyle.padding.small
-            rightPadding: NexusStyle.padding.small + (clearButton.visible ? clearButton.width : 0)
-
-            onTextEdited: {
+            placeholderText: root.placeholderText
+            maxLength: root.maximumLength
+            error: root.isError
+            labelBackgroundColor: root.surfaceColor
+            trailingIcon: input.text.length > 0 && root.enabled ? "close" : ""
+            trailingClickable: true
+            enabled: root.enabled
+            onTrailingClicked: {
+                input.clear();
+                input.focusInput();
+            }
+            onTextEdited: edited => {
                 if (root.isError)
                     root.isError = false;
-                root.valueEdited(text);
+                root.valueEdited(edited);
             }
-            onEditingFinished: {
-                if (!root.valid) {
-                    root.isError = true;
-                    return;
-                }
-                root.isError = false;
-                root.editingFinished(text);
-            }
-
-            background: Rectangle {
-                radius: NexusStyle.rounding.small
-                color: Appearance.m3colors.m3surfaceContainerHigh
-                border.width: input.activeFocus ? 2 : 1
-                border.color: root.isError ? Appearance.m3colors.m3error : input.activeFocus ? Appearance.m3colors.m3primary : Appearance.m3colors.m3outlineVariant
-
-                // The breathing focus border.
-                Behavior on border.color {
-                    M3ColorAnim {
-                        speed: M3Motion.normal
-                    }
-                }
-
-                Behavior on border.width {
-                    M3SpatialAnim {
-                        speed: M3Motion.normal
-                    }
-                }
-            }
-
-            IconButton {
-                id: clearButton
-
-                z: 1
-                anchors.right: parent.right
-                anchors.rightMargin: NexusStyle.padding.extraSmall
-                anchors.verticalCenter: parent.verticalCenter
-                width: NexusStyle.icon.small + NexusStyle.padding.small * 2
-                height: NexusStyle.icon.small + NexusStyle.padding.small * 2
-                controlSize: NexusStyle.icon.small + NexusStyle.padding.small * 2
-                iconSize: NexusStyle.icon.small
-                iconName: "clear"
-                accessibleName: I18n.tr("Clear")
-                showTooltip: false
-                visible: input.text.length > 0 && input.enabled
-                opacity: visible ? 1 : 0
-
-                Behavior on opacity {
-                    M3EffectsAnim {
-                        speed: M3Motion.fast
-                    }
-                }
-
-                onClicked: {
-                    input.clear();
-                    input.forceActiveFocus();
-                }
-            }
+            onAccepted: root._commitInput()
         }
     }
 }
