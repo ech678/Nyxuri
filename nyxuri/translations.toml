@@ -2563,6 +2563,10 @@ en = "c new   r restore   x delete   ?"
 zh = "c 新建   r 回滚   x 删除   ?"
 en = "c new   r restore   x delete   ?"
 
+[tui_foot_sys_snap_empty]
+zh = "c 新建   ?"
+en = "c new   ?"
+
 [tui_foot_sys_deps]
 zh = "space 勾选   ↵ 安装   ?"
 en = "space toggle   ↵ install   ?"
@@ -2647,9 +2651,9 @@ en = "On"
 zh = "偏离"
 en = "Drift"
 
-[tui_flt_third]
-zh = "第三方"
-en = "3rd"
+[tui_ws_group_apps]
+zh = "应用"
+en = "apps"
 
 [tui_insp_path]
 zh = "路径"
@@ -2678,10 +2682,6 @@ en = "on"
 [tui_ws_act_off]
 zh = "停用"
 en = "off"
-
-[tui_ws_act_add]
-zh = "添加"
-en = "add"
 
 [tui_ws_act_update]
 zh = "更新"
@@ -2723,17 +2723,13 @@ en = "Uninstall"
 zh = "{0} 项"
 en = "{0} items"
 
-[tui_dep_ok]
-zh = "已装"
-en = "ok"
-
-[tui_dep_missing]
-zh = "缺失"
-en = "missing"
-
 [tui_deps_meta]
 zh = "缺失 {0}   已选 {1}"
 en = "{0} missing   {1} selected"
+
+[tui_deps_all_ok]
+zh = "核心依赖都已就绪"
+en = "All core deps installed"
 
 [tui_pkg_mode_search]
 zh = "搜索"
@@ -2775,13 +2771,17 @@ en = "{0} drifted"
 zh = "{0} 未纳管"
 en = "{0} untracked"
 
-[tui_doc_meta]
-zh = "{0} 项"
-en = "{0} items"
+[tui_forms_forms_label]
+zh = "形态"
+en = "forms"
 
 [tui_forms_slots_label]
 zh = "槽位"
 en = "slots"
+
+[tui_forms_only_default]
+zh = "只有默认形态，按 s 另存当前配置"
+en = "Only the default form — press s to save current config"
 
 [tui_uninstall_note]
 zh = "__custom__ 文件默认保留。"

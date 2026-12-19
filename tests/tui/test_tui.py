@@ -901,7 +901,7 @@ class TestFlow(unittest.TestCase):
                 self.assertEqual(pane._visible_ids, ["kitty"])
                 await pilot.press("escape")
                 await pilot.pause(0.1)
-                self.assertEqual(pane._visible_ids, ids)
+                self.assertEqual(sorted(pane._visible_ids), ids)
                 await pilot.press("escape")
 
         asyncio.run(drive())
@@ -1238,6 +1238,204 @@ class TestFlow(unittest.TestCase):
         self.assertTrue(info["ok"])
         self.assertEqual(info["total"], 2)
         self.assertEqual(info["affected"], ["niri"])
+
+    def test_plugins_grouped_mapping_and_dynamic_footer(self):
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.widgets import SpineList
+        from nyxuri.tui.workshop import PluginsPane, WorkshopScreen
+
+        async def drive():
+            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(cache={"audit": {}}))
+            async with app.run_test(size=(104, 34)) as pilot:
+                await pilot.pause(0.1)
+                pane = app.screen.query_one("#plugins-pane", PluginsPane)
+                lst = app.screen.query_one("#plugins-list", SpineList)
+                # Header rows carry no uid and are disabled
+                header_idx = next(i for i, u in enumerate(pane._row_uids) if u is None)
+                self.assertTrue(lst.get_option_at_index(header_idx).disabled)
+                # Shell row strips "shell." prefix while preserving full uid mapping
+                bar_row = pane._row_uids.index("shell.bar")
+                lst.highlighted = bar_row
+                await pilot.pause(0.05)
+                self.assertEqual(pane._selected_uid(), "shell.bar")
+                self.assertNotIn("shell.", pane._row_content("shell.bar").plain)
+                # Dynamic footer omits "u " for starship and includes it for kitty
+                lst.highlighted = pane._row_uids.index("starship")
+                await pilot.pause(0.05)
+                self.assertNotIn("u ", pane.footer_hint())
+                lst.highlighted = pane._row_uids.index("kitty")
+                await pilot.pause(0.05)
+                self.assertIn("u ", pane.footer_hint())
+
+        asyncio.run(drive())
+
+    def test_subpanes_borderless_centered_and_optically_aligned(self):
+        from nyxuri.state import store
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.widgets import SpineList
+        from nyxuri.tui.workshop import PluginsPane
+
+        store.mark_onboarded()
+        fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": True, "issues": []}
+
+        async def check(size):
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value={"niri": "Drifted"}), \
+                    patch("nyxuri.system.pkg.check_all_deps", return_value={"fish": True}), \
+                    patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
+                    patch("nyxuri.system.clean._measured_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.build_tasks", return_value=[]):
+                app = NyxuriApp()
+                async with app.run_test(size=size) as pilot:
+                    await pilot.pause(0.1)
+                    frames = {}
+                    for tab, sel, right_sel in (
+                        ("plugins", "#plugins-wrap", "#plugins-inspector"),
+                        ("forms", "#forms-panes", "#forms-right"),
+                        ("system", "#sys-panes", "#sys-content"),
+                    ):
+                        app.screen.switch_to(tab)
+                        await pilot.pause(0.1)
+                        pane = app.screen.query_one(f"#tab-{tab}")
+                        right = pane.query_one(right_sel)
+                        self.assertIn(right.styles.border_left[0], ("", "none"), (size, tab))
+                        for sl in pane.query(SpineList):
+                            self.assertEqual(sl.styles.scrollbar_size_vertical, 0, (size, tab, sl.id))
+                        wrap = pane.query_one(sel).region
+                        self.assertEqual(wrap.width, 92, (size, tab, wrap))
+                        left_m = wrap.x
+                        right_m = size[0] - wrap.right
+                        self.assertLessEqual(abs(left_m - right_m), 1, (size, tab, left_m, right_m))
+                        top_h = pane.query_one(".optical-top").region.height
+                        self.assertGreater(top_h, 0, (size, tab))
+                        self.assertLessEqual(app.screen.query_one("#toast-footer").region.bottom, size[1], (size, tab))
+                        frames[tab] = wrap
+                    # All 3 sub-workspaces share the exact same frame geometry
+                    self.assertEqual(frames["plugins"], frames["forms"], size)
+                    self.assertEqual(frames["forms"], frames["system"], size)
+
+                    # Switching system sub-views keeps frame and rail 100% locked
+                    sys_pane = app.screen.query_one("#tab-system")
+                    base_frame = sys_pane.query_one("#sys-panes").region
+                    base_rail = sys_pane.query_one("#sys-rail").region
+                    for sub in ("deps", "pkg", "clean", "doctor", "uninstall", "snap"):
+                        app.screen.switch_to("system", sub=sub)
+                        await pilot.pause(0.1)
+                        self.assertEqual(sys_pane.query_one("#sys-panes").region, base_frame, (size, sub))
+                        self.assertEqual(sys_pane.query_one("#sys-rail").region, base_rail, (size, sub))
+
+                    # Switching plugin filter keeps frame 100% locked
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.1)
+                    plug_pane = app.screen.query_one("#tab-plugins", PluginsPane)
+                    base_plug = plug_pane.query_one("#plugins-wrap").region
+                    plug_pane.cycle_tab(2)
+                    await pilot.pause(0.05)
+                    self.assertEqual(plug_pane.query_one("#plugins-wrap").region, base_plug, size)
+
+        for sz in ((104, 34), (160, 54)):
+            asyncio.run(check(sz))
+
+    def test_forms_single_default_guidance_and_no_truncation(self):
+        from nyxuri.state import store
+        from nyxuri.system.i18n import msg
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.forms import FormsPane, FormsScreen
+
+        store.set_plugin("kitty", state="enabled", form="transparent")
+
+        async def drive(size):
+            app = NyxuriApp(initial_screen_factory=lambda: FormsScreen(initial_app="fastfetch"))
+            async with app.run_test(size=size) as pilot:
+                await pilot.pause(0.1)
+                pane = app.screen.query_one("#forms-pane", FormsPane)
+                kitty_txt = pane._app_row("kitty").plain
+                self.assertIn("transparent", kitty_txt)
+                self.assertNotIn("…", kitty_txt)
+                right_plain = [r.plain for r in pane._build_right("fastfetch")[0]]
+                self.assertIn(msg("tui_forms_only_default"), right_plain)
+
+        for sz in ((80, 24), (104, 34)):
+            asyncio.run(drive(sz))
+
+    def test_system_deps_missing_first_and_installed_locked(self):
+        from textual.widgets import Static
+        from nyxuri.state import store
+        from nyxuri.system.i18n import msg
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.system_pane import SystemPane
+        from nyxuri.tui.widgets import SpineList
+
+        store.mark_onboarded()
+        fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}
+
+        async def drive(dep_map, expect_all_ok):
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+                    patch("nyxuri.system.pkg.check_all_deps", return_value=dep_map), \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value={}):
+                app = NyxuriApp()
+                async with app.run_test(size=(104, 34)) as pilot:
+                    await pilot.pause(0.05)
+                    app.screen.switch_to("system", sub="deps")
+                    await pilot.pause(0.2)
+                    pane = app.screen.query_one("#tab-system", SystemPane)
+                    installed_flags = [inst for _, inst, _ in pane._deps_entries]
+                    self.assertEqual(installed_flags, sorted(installed_flags))
+                    head = str(pane.query_one("#sys-deps-head", Static).content)
+                    if expect_all_ok:
+                        self.assertEqual(head, msg("tui_deps_all_ok"))
+                    else:
+                        missing = sum(1 for _, inst, _ in pane._deps_entries if not inst)
+                        self.assertIn(str(missing), head)
+                        # Attempt to toggle an installed entry -> must stay locked
+                        inst_row = next(r for r, i in enumerate(pane._dep_row_map) if i is not None and pane._deps_entries[i][1])
+                        inst_idx = pane._dep_row_map[inst_row]
+                        before = pane._deps_entries[inst_idx]
+                        pane.query_one("#sys-deps-list", SpineList).highlighted = inst_row
+                        await pilot.pause(0.05)
+                        pane.toggle_current_item()
+                        self.assertEqual(pane._deps_entries[inst_idx], before)
+
+        from nyxuri.system.env import CORE_DEPS
+        asyncio.run(drive({"fish": True, "kitty": True}, False))
+        asyncio.run(drive({d: True for d in CORE_DEPS}, True))
+
+    def test_system_top_headers_clean_blank_zero_and_snap_empty_footer(self):
+        from textual.widgets import Static
+        from nyxuri.state import store
+        from nyxuri.system.i18n import msg
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.system_pane import SystemPane
+
+        store.mark_onboarded()
+        fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}
+        fake_tasks = [
+            {"key": "a", "label": "Cache A", "size": 2048, "target": "~/.cache/a", "sudo": False},
+            {"key": "b", "label": "Cache B", "size": 0, "target": "~/.cache/b", "sudo": False},
+        ]
+
+        async def drive():
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value={}), \
+                    patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
+                    patch("nyxuri.system.clean._measured_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.build_tasks", return_value=fake_tasks):
+                app = NyxuriApp()
+                async with app.run_test(size=(104, 34)) as pilot:
+                    await pilot.pause(0.05)
+                    app.screen.switch_to("system", sub="snap")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-system", SystemPane)
+                    self.assertEqual(pane.footer_hint(), msg("tui_foot_sys_snap_empty"))
+                    app.screen.switch_to("system", sub="clean")
+                    await pilot.pause(0.2)
+                    self.assertEqual(len(pane.query("#sys-clean-meta")), 0)
+                    head = str(pane.query_one("#sys-clean-head", Static).content)
+                    self.assertIn("2.0 KiB", head)
+                    zero_row = pane.query_one("#sys-clean-list").get_option_at_index(1).prompt.plain
+                    self.assertNotIn("—", zero_row)
+
+        asyncio.run(drive())
 
 
 if __name__ == "__main__":

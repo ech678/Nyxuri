@@ -123,7 +123,8 @@ class SpineList(OptionList):
         if focused and is_focused_active:
             return Content.assemble(("│ ", "$accent"), self._rows[index])
         if self._persist_active and index == self._active_index:
-            return Content.assemble(("│ ", "$accent"), Content.styled(self._rows[index].plain, "$foreground bold") if not self._rows[index].spans else self._rows[index])
+            body = Content.styled(self._rows[index].plain, "$foreground bold") if not self._rows[index].spans else self._rows[index]
+            return Content.assemble(("│ ", "$nyx-dim"), body)
         return Content.assemble(("│ ", "$nyx-dim"), self._rows[index])
 
     def set_active_index(self, index: Optional[int]) -> None:
@@ -255,6 +256,10 @@ class FilterStrip(Horizontal):
         self._active = active
 
     def _render_item(self, label: str, count: int, is_active: bool) -> Content:
+        if count == 0:
+            if is_active:
+                return Content.styled(label, "$foreground bold underline")
+            return Content.styled(label, "$nyx-dim")
         if is_active:
             return Content.assemble((f"{label} ", "$foreground bold underline"), (str(count), "$accent bold underline"))
         return Content.assemble((f"{label} ", "$nyx-dim"), (str(count), "$nyx-dim"))

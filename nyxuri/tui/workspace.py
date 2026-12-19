@@ -318,6 +318,11 @@ class WorkspaceScreen(Screen):
 
     def _footer_hint_for(self, tab: str) -> str:
         if tab == "plugins":
+            if self.is_attached:
+                try:
+                    return self.query_one("#tab-plugins", PluginsPane).footer_hint()
+                except Exception:
+                    pass
             return msg("tui_foot_plugins")
         if tab == "forms":
             if self.is_attached:
@@ -358,6 +363,7 @@ class WorkspaceScreen(Screen):
                     on_open_forms=lambda uid: self.switch_to("forms", initial_app=uid),
                     on_status=self.notify_toast,
                     on_busy=self.begin_inline,
+                    on_hint=lambda h: self._sync_footer_hint(h) if self.active_tab == "plugins" else None,
                     id="tab-plugins",
                 )
                 yield FormsPane(
