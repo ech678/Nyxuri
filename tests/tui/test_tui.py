@@ -1437,6 +1437,116 @@ class TestFlow(unittest.TestCase):
 
         asyncio.run(drive())
 
+    def test_plugins_browse_repos_offline_and_locked_geometry(self):
+        from nyxuri.deploy import repos as repo_mgr
+        from nyxuri.state import store
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.repos_ui import RepoFormScreen, format_timestamp, install_key, is_entry_installed
+        from nyxuri.tui.widgets import SpineList
+        from nyxuri.tui.workshop import PLUGIN_TABS, PluginsPane, WorkshopScreen
+
+        # Helpers
+        self.assertEqual(install_key("https://example.com/r/", "/sub/"), "https://example.com/r#sub")
+        self.assertTrue(
+            is_entry_installed(
+                {"id": "x", "url": "https://example.com/r", "subpath": "sub", "installed": False},
+                {"other": {"url": "https://example.com/r/", "subpath": "sub"}},
+            )
+        )
+        self.assertRegex(format_timestamp("2026-12-19T11:30:00+00:00"), r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
+
+        # Local fixture repo with one plugin
+        local_repo = self.env.home / "fixture-repo"
+        plug = local_repo / "demo-tui-plug"
+        plug.mkdir(parents=True)
+        (plug / "manifest.toml").write_text(
+            'schemaVersion = 1\nid = "demo-tui-plug"\nkinds = ["config"]\nlabel = "Demo TUI"\n',
+            encoding="utf-8",
+        )
+        (plug / "cfg.txt").write_text("ok\n", encoding="utf-8")
+
+        async def drive():
+            with patch("nyxuri.deploy.repos.refresh_repo") as mock_refresh, \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value={}):
+                app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(cache={"audit": {}}))
+                async with app.run_test(size=(104, 34)) as pilot:
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#plugins-pane", PluginsPane)
+                    base = pane.query_one("#plugins-wrap").region
+                    self.assertEqual(base.width, 92)
+
+                    # Cycle across all 5 tabs: geometry locked, zero remote refresh
+                    for _ in range(len(PLUGIN_TABS)):
+                        pane.cycle_tab(1)
+                        await pilot.pause(0.05)
+                        self.assertEqual(pane.query_one("#plugins-wrap").region, base)
+                    mock_refresh.assert_not_called()
+
+                    # Repos tab shows default-disabled official preset
+                    pane._active_tab = "repos"
+                    pane._refresh_repo_data()
+                    pane._populate_list()
+                    await pilot.pause(0.05)
+                    self.assertEqual([r["slug"] for r in pane._repo_items], ["official"])
+                    self.assertFalse(pane._repo_items[0]["enabled"])
+
+                    # Add and enable local fixture repo, verify offline browse finds plugin
+                    repo_mgr.add_repo("localdev", str(local_repo), enabled=True)
+                    pane._active_tab = "browse"
+                    pane._refresh_repo_data()
+                    pane._populate_list()
+                    await pilot.pause(0.05)
+                    self.assertEqual([e["id"] for e in pane._browse_entries], ["demo-tui-plug"])
+                    self.assertEqual(pane.query_one("#plugins-list", SpineList).option_count, 1)
+                    mock_refresh.assert_not_called()
+
+                    # Search filter narrows browse results cleanly
+                    pane._filter_query = "no-such-plugin"
+                    pane._populate_list()
+                    await pilot.pause(0.05)
+                    self.assertEqual(pane._browse_entries, [])
+                    pane._filter_query = ""
+
+                    # Verify narrow/short viewport keeps bottom bar inside bounds
+                    self.assertLessEqual(app.screen.query_one(".hint").region.bottom, 34)
+
+                # RepoFormScreen validates invalid slug and submits valid add
+                store.mark_onboarded()
+                app2 = NyxuriApp(initial_screen_factory=lambda: RepoFormScreen(mode="add"))
+                async with app2.run_test(size=(80, 24)) as pilot:
+                    await pilot.pause(0.05)
+                    await pilot.press("ctrl+s")
+                    await pilot.pause(0.05)
+                    self.assertTrue(app2.screen.query_one("#box").has_class("has-error"))
+                    app2.screen.query_one("#repo-slug").value = "my-repo"
+                    app2.screen.query_one("#repo-url").value = str(local_repo)
+                    await pilot.press("ctrl+s")
+                    await pilot.pause(0.05)
+                self.assertEqual(app2.return_value["slug"], "my-repo")
+                self.assertTrue(app2.return_value["enabled"])
+
+        asyncio.run(drive())
+
+    def test_repo_remove_defaults_cancel_and_restores_official(self):
+        from nyxuri.deploy import repos as repo_mgr
+        from nyxuri.tui import flow
+        from nyxuri.tui.record import Record
+
+        s = flow.Session(Record(io.StringIO()))
+        with patch.object(s, "confirm", return_value=0) as ask_confirm:
+            self.assertFalse(flow.remove_repo(s, "official"))
+            ask_confirm.assert_called_once()
+            self.assertEqual(ask_confirm.call_args.kwargs.get("default"), 0)
+        self.assertFalse(repo_mgr.official_repo_available())
+
+        with patch.object(s, "confirm", return_value=1):
+            self.assertTrue(flow.remove_repo(s, "official"))
+        self.assertTrue(repo_mgr.official_repo_available())
+
+        self.assertTrue(flow.restore_official_repo(s))
+        self.assertFalse(repo_mgr.official_repo_available())
+        self.assertFalse(repo_mgr.get_repo_info("official")["enabled"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -293,6 +293,8 @@ class WorkspaceScreen(Screen):
         Binding("U", "pane_key('U')", show=False),
         Binding("x", "pane_key('x')", show=False),
         Binding("r", "pane_key('r')", show=False),
+        Binding("R", "pane_key('R')", show=False),
+        Binding("M", "pane_key('M')", show=False),
         Binding("s", "pane_key('s')", show=False),
         Binding("e", "pane_key('e')", show=False),
         Binding("c", "pane_key('c')", show=False),
@@ -427,9 +429,10 @@ class WorkspaceScreen(Screen):
         self.query_one("#tab-forms", FormsPane).refresh_labels()
         self.query_one("#tab-system", SystemPane).refresh_labels()
 
-    def _plugin_action(self, verb: str, uid: str) -> None:
+    def _plugin_action(self, verb: str, payload: Any) -> None:
         from nyxuri.tui import flow
 
+        uid = payload if isinstance(payload, str) else ""
         if verb == "on":
             self.app.call_from_thread(self.begin_inline, uid)
             inline_done, ok, toast = flow.try_quick_plugin_on(self.session, uid)
@@ -449,11 +452,36 @@ class WorkspaceScreen(Screen):
         elif verb == "add":
             flow.add_plugin(self.session)
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
-        elif verb == "update_plugin":
-            flow.update_plugin(self.session)
-        elif verb == "remove_plugin":
-            flow.remove_plugin(self.session)
+        elif verb == "add_entry" and isinstance(payload, dict):
+            flow.add_plugin(
+                self.session,
+                source=str(payload.get("url") or ""),
+                subpath=str(payload.get("subpath") or ""),
+                ref=str(payload.get("ref") or ""),
+                repo_label=str(payload.get("repo_slug") or ""),
+            )
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
+        elif verb == "update_plugin":
+            flow.update_plugin(self.session, uid=uid or None)
+        elif verb == "update_all":
+            flow.update_all_plugins(self.session)
+        elif verb == "remove_plugin":
+            flow.remove_plugin(self.session, uid=uid or None)
+            self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
+        elif verb == "repo_add":
+            flow.add_repo(self.session)
+        elif verb == "repo_edit":
+            flow.edit_repo(self.session, uid)
+        elif verb == "repo_remove":
+            flow.remove_repo(self.session, uid)
+        elif verb == "repo_restore_official":
+            ok = flow.restore_official_repo(self.session)
+            if ok:
+                self.app.call_from_thread(self.notify_toast, "ok", msg("tui_repo_restored_official"))
+        elif verb == "repo_refresh":
+            flow.refresh_repos(self.session, uid)
+        elif verb == "repo_refresh_all":
+            flow.refresh_repos(self.session)
 
     def _form_action(self, verb: str, app_name: str, target: Optional[str], value: Optional[str]) -> None:
         from nyxuri.tui import flow
@@ -569,14 +597,23 @@ class WorkspaceScreen(Screen):
             return
         if self.active_tab == "plugins":
             pane = self.query_one("#tab-plugins", PluginsPane)
+            tab = pane.active_tab()
+            if key == "o" and tab in ("browse", "repos"):
+                pane.switch("restore_official")
+                return
             mapping = {
                 "o": "on",
                 "f": "off",
                 "u": "use",
                 "d": "doctor",
                 "a": "add",
+                "i": "manual_add",
+                "e": "edit_repo",
+                "c": "check_updates",
+                "M": "update_all",
                 "U": "update_plugin",
                 "x": "remove_plugin",
+                "R": "repo_refresh_all",
             }
             if key in mapping:
                 pane.switch(mapping[key])
@@ -622,13 +659,26 @@ class WorkspaceScreen(Screen):
             ("L", msg("tui_km_lang")),
         ]
         if self.active_tab == "plugins":
-            rows.extend([
-                ("space / ↵", msg("tui_km_toggle")),
-                ("o / f", f"{msg('tui_km_enable')} / {msg('tui_km_disable')}"),
-                ("u / d", f"{msg('tui_km_form')} / {msg('tui_km_info')}"),
-                ("a / U / x", msg("tui_km_third")),
-                ("/ / r", f"{msg('tui_km_filter')} / {msg('tui_km_refresh')}"),
-            ])
+            tab = self.query_one("#tab-plugins", PluginsPane).active_tab()
+            if tab == "browse":
+                rows.extend([
+                    ("space / a / i / r / o", msg("tui_km_browse")),
+                    ("/", msg("tui_km_filter")),
+                ])
+            elif tab == "repos":
+                rows.extend([
+                    ("space / a / e / x / r / R", msg("tui_km_repos")),
+                    ("o", msg("tui_ws_act_restore_official")),
+                    ("/", msg("tui_km_filter")),
+                ])
+            else:
+                rows.extend([
+                    ("space / ↵", msg("tui_km_toggle")),
+                    ("o / f", f"{msg('tui_km_enable')} / {msg('tui_km_disable')}"),
+                    ("u / d", f"{msg('tui_km_form')} / {msg('tui_km_info')}"),
+                    ("a / c / U / M / x", msg("tui_km_third")),
+                    ("/ / r", f"{msg('tui_km_filter')} / {msg('tui_km_refresh')}"),
+                ])
         elif self.active_tab == "forms":
             rows.extend([
                 ("tab / ←→", msg("tui_km_panes")),

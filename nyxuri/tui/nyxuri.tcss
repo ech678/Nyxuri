@@ -705,6 +705,34 @@ Input:focus {
     width: 1fr;
 }
 
+/* --- RepoFormScreen compact dialog fields --- */
+
+.repo-field-row {
+    height: 1;
+    width: 100%;
+    margin-bottom: 1;
+}
+
+.repo-toggle-row {
+    height: 1;
+    width: 100%;
+}
+
+.repo-field-label {
+    width: 8;
+    height: 1;
+    color: $nyx-dim;
+}
+
+.repo-field-row Input {
+    width: 1fr;
+}
+
+#repo-enabled-toggle {
+    width: auto;
+    height: 1;
+}
+
 #filter-empty {
     height: auto;
     color: $nyx-dim;

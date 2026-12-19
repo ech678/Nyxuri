@@ -479,18 +479,39 @@ def _call_with_hold(s: Session, task: TaskScreen, fn: Callable, *args, **kwargs)
     return res
 
 
-def workshop(s: Session) -> None:
-    handlers = {
-        "on": _switch_on,
-        "off": _switch_off,
-        "use": forms,
-        "doctor": _plugin_doctor,
+def _workshop_handlers(s: Session) -> dict:
+    return {
+        "on": lambda uid: _switch_on(s, uid),
+        "off": lambda uid: _switch_off(s, uid),
+        "use": lambda uid: forms(s, uid),
+        "doctor": lambda uid: _plugin_doctor(s, uid),
+        "add": lambda _uid: add_plugin(s),
+        "add_entry": lambda entry: add_plugin(
+            s,
+            source=str(entry.get("url") or ""),
+            subpath=str(entry.get("subpath") or ""),
+            ref=str(entry.get("ref") or ""),
+            repo_label=str(entry.get("repo_slug") or ""),
+        ) if isinstance(entry, dict) else None,
+        "update_plugin": lambda uid: update_plugin(s, uid or None),
+        "remove_plugin": lambda uid: remove_plugin(s, uid or None),
+        "update_all": lambda _uid: update_all_plugins(s),
+        "repo_add": lambda _uid: add_repo(s),
+        "repo_edit": lambda slug: edit_repo(s, slug),
+        "repo_remove": lambda slug: remove_repo(s, slug),
+        "repo_restore_official": lambda _uid: restore_official_repo(s),
+        "repo_refresh": lambda slug: refresh_repos(s, slug),
+        "repo_refresh_all": lambda _uid: refresh_repos(s),
     }
+
+
+def workshop(s: Session) -> None:
+    handlers = _workshop_handlers(s)
     if s.app is not None:
         s.ask(
             lambda: WorkshopScreen(
                 cache=s.workshop_cache,
-                on_action=lambda verb, uid: handlers[verb](s, uid),
+                on_action=lambda verb, uid: handlers[verb](uid),
             )
         )
         return
@@ -500,7 +521,7 @@ def workshop(s: Session) -> None:
         if answer is None:
             return
         verb, focus = answer
-        handlers[verb](s, focus)
+        handlers[verb](focus)
 
 
 def _third_party() -> List[str]:
@@ -525,28 +546,80 @@ def _pick_third_party(s: Session, title: str) -> Optional[str]:
     return None if index is None else ids[index]
 
 
-def add_plugin(s: Session) -> None:
-    from nyxuri.deploy import engine, sources as lifecycle
+def add_plugin(
+    s: Session,
+    source: Optional[str] = None,
+    *,
+    subpath: str = "",
+    ref: str = "",
+    repo_label: str = "",
+) -> Optional[str]:
+    from nyxuri.deploy import engine, repos as repo_mgr, sources as lifecycle
     from nyxuri.system.pkg import plugin_package_installer
 
-    source = s.text(msg("tui_add_prompt"), allow_empty=False)
-    if not source:
-        return
+    manual = source is None
+    if manual:
+        raw_source = s.text(msg("tui_add_prompt"), allow_empty=False)
+        if not raw_source:
+            return None
+        source = raw_source.strip()
+        if not subpath and not ref:
+            raw_ref = s.text(msg("tui_add_ref_prompt"), allow_empty=True)
+            if raw_ref is None:
+                return None
+            ref = raw_ref.strip()
+    source_str = str(source or "").strip()
+    if not source_str:
+        return None
+    resolved_url = source_str
+    resolved_subpath = str(subpath or "").strip()
+    resolved_ref = str(ref or "").strip()
+    if not resolved_subpath:
+        try:
+            resolved = repo_mgr.resolve_install_spec(source_str)
+        except ValueError as exc:
+            def _bad_spec(task: TaskScreen):
+                task.post_step_start("add", source_str)
+                task.post_step_finish("add", "fail", msg("cli_add_refused", source_str, str(exc)))
+                task.has_summary = True
+                task.hold_open = True
+                return False
+
+            s.run_task(msg("tui_step_add", source_str), _bad_spec, hold_on_output=True)
+            return None
+        if resolved is not None:
+            resolved_url = resolved["url"]
+            resolved_subpath = resolved["subpath"]
+            resolved_ref = resolved_ref or resolved["ref"]
+            repo_label = repo_label or resolved.get("repo_slug", "")
+
     enable_choice = s.confirm([msg("tui_add_enable")], [msg("tui_choice_yes"), msg("tui_choice_no")])
     if enable_choice is None:
-        return
+        return None
     enable = enable_choice == 0
 
+    display_src = f"{resolved_url}#{resolved_subpath}" if resolved_subpath else resolved_url
+    if repo_label:
+        display_src = f"{repo_label} ({display_src})"
+    installed_id: List[Optional[str]] = [None]
+
     def _work(task: TaskScreen):
-        task.post_step_start("add", source)
+        task.post_step_start("add", display_src)
         try:
-            res = s._run_in_task(task, lifecycle.add, source)
+            res = s._run_in_task(
+                task,
+                lifecycle.add,
+                resolved_url,
+                subpath=resolved_subpath,
+                ref=resolved_ref,
+            )
         except ValueError as exc:
-            task.post_step_finish("add", "fail", msg("cli_add_refused", source, str(exc)))
+            task.post_step_finish("add", "fail", msg("cli_add_refused", source_str, str(exc)))
             task.has_summary = True
             task.hold_open = True
             return False
         pid = res["id"]
+        installed_id[0] = pid
         task.post_step_kv("add", msg("tui_kv_target"), res["dir"])
         task.post_step_finish("add", "ok", msg("cli_add_done", pid, res["dir"]))
         ok = True
@@ -565,14 +638,17 @@ def add_plugin(s: Session) -> None:
         task.hold_open = True
         return ok
 
-    s.run_task(msg("tui_step_add", source), _work, hold_on_output=True)
+    s.run_task(msg("tui_step_add", source_str), _work, hold_on_output=True)
     s.invalidate_workshop(clear_details=True)
+    s.workshop_cache.pop("updates", None)
+    return installed_id[0]
 
 
-def remove_plugin(s: Session) -> None:
+def remove_plugin(s: Session, uid: Optional[str] = None) -> None:
     from nyxuri.deploy import sources as lifecycle
 
-    uid = _pick_third_party(s, msg("tui_remove_title"))
+    if not uid:
+        uid = _pick_third_party(s, msg("tui_remove_title"))
     if not uid:
         return
     if s.confirm([msg("tui_remove_confirm", uid)], [msg("tui_choice_cancel"), msg("tui_choice_delete")], default=0) != 1:
@@ -595,12 +671,27 @@ def remove_plugin(s: Session) -> None:
 
     s.run_task(msg("tui_step_remove", uid), _work, hold_on_output=True)
     s.invalidate_workshop(clear_details=True)
+    updates = s.workshop_cache.get("updates")
+    if isinstance(updates, dict):
+        updates.pop(uid, None)
 
 
-def update_plugin(s: Session) -> None:
+def _cleanup_staged_preview(preview: Optional[dict]) -> None:
+    from pathlib import Path
+    import shutil
+
+    if not isinstance(preview, dict):
+        return
+    staged = preview.get("staged_repo")
+    if isinstance(staged, Path) and staged.exists():
+        shutil.rmtree(staged, ignore_errors=True)
+
+
+def update_plugin(s: Session, uid: Optional[str] = None) -> None:
     from nyxuri.deploy import sources as lifecycle
 
-    uid = _pick_third_party(s, msg("tui_update_plugin_title"))
+    if not uid:
+        uid = _pick_third_party(s, msg("tui_update_plugin_title"))
     if not uid:
         return
     try:
@@ -618,6 +709,18 @@ def update_plugin(s: Session) -> None:
 
     diff = preview.get("diff") or ""
     if not diff:
+        _cleanup_staged_preview(preview)
+        updates = s.workshop_cache.get("updates")
+        if isinstance(updates, dict):
+            updates[uid] = {
+                "id": uid,
+                "has_update": False,
+                "local_only": False,
+                "diff_files": [],
+                "error": "",
+                "ref": preview.get("ref", ""),
+            }
+
         def _uptodate(task: TaskScreen):
             task.post_step_start("upd", uid, tag=preview.get("ref", ""))
             task.post_step_finish("upd", "skip", msg("tui_update_uptodate", uid))
@@ -630,6 +733,7 @@ def update_plugin(s: Session) -> None:
 
     ctx = [msg("cli_update_preview", uid, preview["ref"]), *diff.splitlines()]
     if s.confirm([msg("tui_update_diff_confirm", uid)], [msg("tui_choice_apply"), msg("tui_choice_cancel")], default=0, context=ctx) != 0:
+        _cleanup_staged_preview(preview)
         return
 
     def _work(task: TaskScreen):
@@ -652,6 +756,300 @@ def update_plugin(s: Session) -> None:
 
     s.run_task(msg("tui_step_update_plugin", uid), _work, hold_on_output=True)
     s.invalidate_workshop(clear_details=True)
+    updates = s.workshop_cache.get("updates")
+    if isinstance(updates, dict):
+        updates.pop(uid, None)
+
+
+def check_plugin_updates(s: Session, plugin_id: str = "") -> Dict[str, dict]:
+    """Run non-mutating update check and cache results in session.workshop_cache."""
+    from nyxuri.deploy import sources as lifecycle
+
+    if s.app is not None:
+        rows = s.loading(msg("tui_update_check_title"), lambda: lifecycle.check_updates(plugin_id))
+    else:
+        rows = lifecycle.check_updates(plugin_id)
+    mapped: Dict[str, dict] = {}
+    existing = s.workshop_cache.get("updates")
+    if plugin_id and isinstance(existing, dict):
+        mapped.update(existing)
+    for row in rows:
+        pid = row.get("id")
+        if pid:
+            mapped[pid] = row
+    s.workshop_cache["updates"] = mapped
+    return mapped
+
+
+def update_all_plugins(s: Session) -> None:
+    """Confirm and batch-update all git-managed third-party plugins."""
+    from nyxuri.deploy import sources as lifecycle
+
+    ids = _third_party()
+    if not ids:
+        s.run_task(
+            msg("tui_update_all_title"),
+            lambda task: task.post_result(None, msg("tui_no_third_party")),
+            hold_on_output=True,
+        )
+        return
+    if s.confirm([msg("tui_update_all_confirm")], [msg("tui_choice_apply"), msg("tui_choice_cancel")], default=0) != 0:
+        return
+
+    def _work(task: TaskScreen):
+        results = s._run_in_task(task, lifecycle.update_all)
+        all_ok = True
+        for row in results:
+            pid = row.get("id", "")
+            status = row.get("status", "")
+            key = f"upd:{pid}"
+            task.post_step_start(key, pid, tag=row.get("ref", ""))
+            if status == "updated":
+                note = msg("cli_update_redeployed", pid) if row.get("redeployed") else msg("tui_update_status_updated")
+                task.post_step_finish(key, "ok", note)
+            elif status == "up-to-date":
+                task.post_step_finish(key, "skip", msg("tui_update_status_ok"))
+            elif status == "skipped":
+                task.post_step_finish(key, "skip", msg("tui_update_status_skipped"))
+            else:
+                all_ok = False
+                task.post_step_finish(key, "fail", str(row.get("error") or msg("tui_failed")))
+        task.has_summary = True
+        task.hold_open = True
+        return all_ok
+
+    s.run_task(msg("tui_update_all_title"), _work, hold_on_output=True)
+    s.invalidate_workshop(clear_details=True)
+    s.workshop_cache.pop("updates", None)
+
+
+# --- Repositories --------------------------------------------------------------
+
+def toggle_repo_inline(slug: str, enabled: bool) -> tuple[bool, str]:
+    """Fast-path enable/disable for a plugin repository."""
+    from nyxuri.deploy import repos as repo_mgr
+
+    try:
+        repo_mgr.set_repo_enabled(slug, enabled)
+    except (KeyError, ValueError, OSError) as exc:
+        return False, str(exc) or msg("tui_repo_toggle_failed")
+    key = "cli_repo_enabled" if enabled else "cli_repo_disabled"
+    from nyxuri.tui.app import plain
+
+    return True, plain(msg(key, slug))
+
+
+def add_repo(s: Session) -> Optional[str]:
+    from nyxuri.deploy import repos as repo_mgr
+    from nyxuri.tui.repos_ui import RepoFormScreen
+
+    if s.app is not None:
+        data = s.ask(lambda: RepoFormScreen(mode="add"))
+        if not isinstance(data, dict):
+            return None
+        slug = data["slug"]
+        url = data["url"]
+        name = data["name"]
+        ref = data["ref"]
+        enabled = bool(data.get("enabled", True))
+    else:
+        slug = s.text(msg("tui_repo_slug"), allow_empty=False)
+        if not slug:
+            return None
+        url = s.text(msg("tui_repo_url"), allow_empty=slug == repo_mgr.OFFICIAL_SLUG)
+        if url is None:
+            return None
+        name = ""
+        ref = ""
+        enabled = True
+
+    try:
+        rec = repo_mgr.add_repo(slug, url, name=name, ref=ref, enabled=enabled)
+    except (KeyError, ValueError, OSError) as exc:
+        def _err(task: TaskScreen):
+            task.post_step_start("repo-add", slug)
+            task.post_step_finish("repo-add", "fail", str(exc))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+
+        s.run_task(msg("tui_add_repo_title"), _err, hold_on_output=True)
+        return None
+    return rec["slug"]
+
+
+def edit_repo(s: Session, slug: str) -> bool:
+    from nyxuri.deploy import repos as repo_mgr
+    from nyxuri.tui.repos_ui import RepoFormScreen
+
+    try:
+        current = repo_mgr.get_repo_info(slug)
+    except KeyError:
+        return False
+    if s.app is not None:
+        data = s.ask(lambda: RepoFormScreen(mode="edit", repo=current))
+        if not isinstance(data, dict):
+            return False
+        name = data["name"]
+        url = data["url"]
+        ref = data["ref"]
+    else:
+        url = s.text(msg("tui_repo_url"), value=current.get("url", ""), allow_empty=False)
+        if url is None:
+            return False
+        name = current.get("name", slug)
+        ref = current.get("ref", "")
+
+    try:
+        repo_mgr.edit_repo(slug, name=name, url=url, ref=ref)
+    except (KeyError, ValueError, OSError) as exc:
+        def _err(task: TaskScreen):
+            task.post_step_start("repo-edit", slug)
+            task.post_step_finish("repo-edit", "fail", str(exc))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+
+        s.run_task(msg("tui_edit_repo_title", slug), _err, hold_on_output=True)
+        return False
+    return True
+
+
+def remove_repo(s: Session, slug: str) -> bool:
+    from nyxuri.deploy import repos as repo_mgr
+
+    if s.confirm(
+        [msg("tui_repo_remove_confirm", slug)],
+        [msg("tui_choice_cancel"), msg("tui_choice_delete")],
+        default=0,
+    ) != 1:
+        return False
+    try:
+        repo_mgr.remove_repo(slug)
+    except (KeyError, ValueError, OSError) as exc:
+        def _err(task: TaskScreen):
+            task.post_step_start("repo-rm", slug)
+            task.post_step_finish("repo-rm", "fail", str(exc))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+
+        s.run_task(slug, _err, hold_on_output=True)
+        return False
+    return True
+
+
+def restore_official_repo(s: Session) -> bool:
+    from nyxuri.deploy import repos as repo_mgr
+
+    try:
+        repo_mgr.add_repo(repo_mgr.OFFICIAL_SLUG, enabled=False)
+    except (ValueError, OSError) as exc:
+        def _err(task: TaskScreen):
+            task.post_step_start("repo-official", repo_mgr.OFFICIAL_SLUG)
+            task.post_step_finish("repo-official", "fail", str(exc))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+
+        s.run_task(msg("tui_ws_act_restore_official"), _err, hold_on_output=True)
+        return False
+    return True
+
+
+def refresh_repos(s: Session, slug: str = "", *, force: bool = False) -> None:
+    from nyxuri.deploy import repos as repo_mgr
+    from nyxuri.tui.app import plain
+
+    title = msg("tui_repo_sync_title", slug) if slug else msg("tui_repo_sync_all_title")
+
+    def _work(task: TaskScreen):
+        if slug:
+            key = f"repo:{slug}"
+            task.post_step_start(key, slug)
+            try:
+                res = s._run_in_task(task, repo_mgr.refresh_repo, slug, force=force)
+            except (KeyError, ValueError, OSError) as exc:
+                task.post_step_finish(key, "fail", str(exc))
+                task.has_summary = True
+                task.hold_open = True
+                return False
+            if res.get("skipped"):
+                task.post_step_finish(key, "skip", plain(msg("cli_repo_refresh_fresh", slug)))
+            else:
+                task.post_step_finish(key, "ok", plain(msg("cli_repo_refresh_done", slug)))
+            task.has_summary = True
+            task.hold_open = True
+            return True
+
+        results = s._run_in_task(task, repo_mgr.refresh_all, force=force, include_disabled=False)
+        if not results:
+            task.post_result("skip", msg("tui_repo_sync_none"))
+            task.has_summary = True
+            task.hold_open = True
+            return True
+        all_ok = True
+        for row in results:
+            rslug = row.get("slug", "")
+            key = f"repo:{rslug}"
+            task.post_step_start(key, rslug)
+            if not row.get("ok"):
+                all_ok = False
+                task.post_step_finish(key, "fail", str(row.get("error") or msg("tui_failed")))
+            elif row.get("skipped"):
+                task.post_step_finish(key, "skip", plain(msg("cli_repo_refresh_fresh", rslug)))
+            else:
+                task.post_step_finish(key, "ok", plain(msg("cli_repo_refresh_done", rslug)))
+        task.has_summary = True
+        task.hold_open = True
+        return all_ok
+
+    s.run_task(title, _work, hold_on_output=True)
+
+
+def repos_menu(s: Session) -> None:
+    """Open the Repositories view directly (or submenu when headless)."""
+    from nyxuri.deploy import repos as repo_mgr
+
+    if s.app is not None:
+        handlers = _workshop_handlers(s)
+        s.ask(
+            lambda: WorkshopScreen(
+                cache=s.workshop_cache,
+                initial_tab="repos",
+                on_action=lambda verb, uid: handlers[verb](uid),
+            )
+        )
+        return
+
+    def _manage_existing(sess: Session) -> None:
+        entries = repo_mgr.list_repos(include_disabled=True)
+        if not entries:
+            sess.run_task(
+                msg("tui_menu_repos"),
+                lambda task: task.post_result(None, msg("tui_repo_empty")),
+                hold_on_output=True,
+            )
+            return
+        labels = [f"{'◉' if r['enabled'] else '◯'} {r['slug']}" for r in entries]
+        idx = sess.choose(msg("tui_repo_submenu_manage"), labels)
+        if idx is None:
+            return
+        slug = entries[idx]["slug"]
+        enabled = bool(entries[idx]["enabled"])
+        _submenu(sess, "tui_menu_repos", (
+            ("tui_ws_act_off" if enabled else "tui_ws_act_on", lambda ss: toggle_repo_inline(slug, not enabled)),
+            ("tui_ws_act_edit", lambda ss: edit_repo(ss, slug)),
+            ("tui_ws_act_sync", lambda ss: refresh_repos(ss, slug)),
+            ("tui_ws_act_remove", lambda ss: remove_repo(ss, slug)),
+        ))
+
+    _submenu(s, "tui_menu_repos", (
+        ("tui_repo_submenu_manage", _manage_existing),
+        ("tui_repo_submenu_add", add_repo),
+        ("tui_repo_submenu_sync_all", lambda ss: refresh_repos(ss)),
+        ("tui_repo_submenu_restore", restore_official_repo),
+    ))
 
 
 # --- Forms (use) -----------------------------------------------------------------
@@ -2063,6 +2461,7 @@ def third_party(s: Session) -> None:
     _submenu(s, "tui_menu_third_party", (
         ("tui_menu_add", add_plugin),
         ("tui_menu_update_plugin", update_plugin),
+        ("tui_menu_update_all", update_all_plugins),
         ("tui_menu_remove", remove_plugin),
     ))
 
@@ -2100,6 +2499,7 @@ MENU = (
     ("tui_group_plugins", (
         ("tui_workshop_title", workshop),
         ("tui_menu_forms", forms),
+        ("tui_menu_repos", repos_menu),
         ("tui_menu_third_party", third_party),
     )),
     ("tui_group_look", (
@@ -2122,7 +2522,7 @@ MENU = (
 # Every CLI verb -> the menu entry that serves it (tui-design-system §6).
 VERBS = {
     "list": workshop, "on": workshop, "off": workshop,
-    "use": forms, "add": third_party, "remove": third_party,
+    "use": forms, "repo": repos_menu, "add": third_party, "remove": third_party,
     "update": self_update, "install": install, "deps": software, "pkg": software,
     "theme": look, "shell": look,
     "clean": upkeep, "snapshot": upkeep, "rollback": upkeep, "uninstall": upkeep,

@@ -2894,3 +2894,259 @@ en = "update available ({0})"
 [cli_confirm_update_all]
 zh = "确认更新所有受 git 管理的第三方插件吗？"
 en = "Update all git-managed third-party plugins?"
+
+[tui_flt_browse]
+zh = "浏览"
+en = "Browse"
+
+[tui_flt_repos]
+zh = "仓库"
+en = "Repos"
+
+[tui_insp_origin]
+zh = "来源"
+en = "origin"
+
+[tui_insp_repo]
+zh = "仓库"
+en = "repo"
+
+[tui_insp_url]
+zh = "地址"
+en = "url"
+
+[tui_insp_ref]
+zh = "分支"
+en = "ref"
+
+[tui_insp_sync]
+zh = "同步"
+en = "sync"
+
+[tui_insp_plugins]
+zh = "插件"
+en = "items"
+
+[tui_insp_version]
+zh = "版本"
+en = "ver"
+
+[tui_insp_author]
+zh = "作者"
+en = "author"
+
+[tui_insp_update]
+zh = "更新"
+en = "update"
+
+[tui_browse_empty]
+zh = "当前筛选下未找到可用插件（按 r 同步已启用仓库）"
+en = "No plugins found in cached repositories (press r to sync enabled repos)"
+
+[tui_browse_no_repos]
+zh = "暂无已启用的插件仓库，切换到「仓库」启用或添加"
+en = "No enabled repositories — switch to Repos to enable or add one"
+
+[tui_browse_installed]
+zh = "已安装"
+en = "installed"
+
+[tui_browse_incompatible]
+zh = "不兼容"
+en = "incompatible"
+
+[tui_browse_external]
+zh = "外链"
+en = "external"
+
+[tui_repo_empty]
+zh = "当前未配置任何插件仓库（按 a 添加，或按 o 恢复官方）"
+en = "No repositories configured (press a to add, or o to restore official)"
+
+[tui_repo_official]
+zh = "官方可选"
+en = "official"
+
+[tui_repo_never_synced]
+zh = "未同步"
+en = "never"
+
+[tui_repo_local]
+zh = "本地目录"
+en = "local dir"
+
+[tui_repo_cached_count]
+zh = "{0} 个（已装 {1}）"
+en = "{0} ({1} installed)"
+
+[tui_repo_local_only]
+zh = "本地"
+en = "local"
+
+[tui_repo_dirty]
+zh = "有改动"
+en = "dirty"
+
+[tui_menu_repos]
+zh = "插件仓库…"
+en = "Plugin repositories…"
+
+[tui_menu_update_all]
+zh = "更新全部第三方插件"
+en = "Update all third-party plugins"
+
+[tui_ws_act_install]
+zh = "安装"
+en = "install"
+
+[tui_ws_act_edit]
+zh = "编辑"
+en = "edit"
+
+[tui_ws_act_sync]
+zh = "同步"
+en = "sync"
+
+[tui_ws_act_check]
+zh = "检查"
+en = "check"
+
+[tui_ws_act_restore_official]
+zh = "恢复官方"
+en = "restore official"
+
+[tui_add_repo_title]
+zh = "添加插件仓库"
+en = "Add repository"
+
+[tui_edit_repo_title]
+zh = "编辑仓库 {0}"
+en = "Edit repository {0}"
+
+[tui_repo_slug]
+zh = "标识"
+en = "slug"
+
+[tui_repo_name]
+zh = "名称"
+en = "name"
+
+[tui_repo_url]
+zh = "地址"
+en = "url"
+
+[tui_repo_ref]
+zh = "分支"
+en = "ref"
+
+[tui_repo_enabled]
+zh = "启用"
+en = "enabled"
+
+[tui_repo_form_hint]
+zh = "tab|切换   ctrl+e|启停   ↵|保存   esc|取消"
+en = "tab|next   ctrl+e|toggle   ↵|save   esc|cancel"
+
+[tui_repo_invalid_slug]
+zh = "标识仅支持 1-32 位小写字母、数字与连字符"
+en = "Slug must be 1-32 lowercase letters, digits, or hyphens"
+
+[tui_repo_url_required]
+zh = "请填写 Git 地址或本地目录路径"
+en = "Repository URL or local path is required"
+
+[tui_repo_remove_confirm]
+zh = "移除插件仓库「{0}」？（已安装插件保留）"
+en = "Remove repository '{0}'? (Installed plugins are kept)"
+
+[tui_repo_sync_title]
+zh = "同步仓库 {0}"
+en = "Sync repository {0}"
+
+[tui_repo_sync_all_title]
+zh = "同步已启用仓库"
+en = "Sync enabled repositories"
+
+[tui_repo_sync_none]
+zh = "没有已启用的插件仓库"
+en = "No enabled repositories"
+
+[tui_repo_restored_official]
+zh = "已恢复官方可选仓库（默认禁用）"
+en = "Restored official optional repository (disabled)"
+
+[tui_repo_toggle_failed]
+zh = "切换仓库状态失败"
+en = "Failed to toggle repository"
+
+[tui_update_check_title]
+zh = "检查插件更新"
+en = "Checking plugin updates"
+
+[tui_update_check_none]
+zh = "所有第三方插件均为最新"
+en = "All third-party plugins are up to date"
+
+[tui_update_check_found]
+zh = "发现 {0} 个可用更新"
+en = "{0} update(s) available"
+
+[tui_update_all_title]
+zh = "更新全部第三方插件"
+en = "Update all third-party plugins"
+
+[tui_update_all_confirm]
+zh = "更新所有受 git 管理的第三方插件？"
+en = "Update all git-managed third-party plugins?"
+
+[tui_update_available_short]
+zh = "有更新 ({0})"
+en = "update ({0})"
+
+[tui_update_status_ok]
+zh = "已是最新"
+en = "up to date"
+
+[tui_update_status_updated]
+zh = "已更新"
+en = "updated"
+
+[tui_update_status_skipped]
+zh = "已跳过（本地目录）"
+en = "skipped (local)"
+
+[tui_add_ref_prompt]
+zh = "可选分支或标签（留空使用默认）"
+en = "Optional branch or tag (blank for default)"
+
+[tui_foot_browse]
+zh = "/ 筛选   i 手动   r 同步   ?"
+en = "/ filter   i manual   r sync   ?"
+
+[tui_foot_repos]
+zh = "space 启停   a 添加   e 编辑   x 移除   r 同步   ?"
+en = "space toggle   a add   e edit   x remove   r sync   ?"
+
+[tui_km_browse]
+zh = "安装 / 手动 / 同步 / 恢复官方"
+en = "install / manual / sync / restore official"
+
+[tui_km_repos]
+zh = "启停 / 添加 / 编辑 / 移除 / 同步 / 全同步"
+en = "toggle / add / edit / remove / sync / all"
+
+[tui_repo_submenu_add]
+zh = "添加仓库"
+en = "Add repository"
+
+[tui_repo_submenu_sync_all]
+zh = "同步已启用仓库"
+en = "Sync enabled repositories"
+
+[tui_repo_submenu_restore]
+zh = "恢复官方可选仓库"
+en = "Restore official preset"
+
+[tui_repo_submenu_manage]
+zh = "管理现有仓库"
+en = "Manage existing repositories"
