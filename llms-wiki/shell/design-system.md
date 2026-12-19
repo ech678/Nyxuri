@@ -1,11 +1,16 @@
 # 设计契约与抄件宪章 (Design System)
 
-> 本页是全 Shell 表面的设计契约唯一权威：字号、圆角、间距、色彩角色、动效、交互反馈、
-> 出生律，以及从参考树借件的方法论（抄件宪章）。数值基准 1:1 取自
-> `references/caelestia/plugin/src/Caelestia/Config/tokens.hpp`（= Material 3 官方 dp 值）。
-> 实施状态：契约值已钉；**字号一张表（D-1）与状态层合一均已落地（2026-11-21）**
+> 本页是全 Shell 表面的设计契约与 M3 Expressive 演进台账：字号、圆角、间距、色彩角色、动效、交互反馈、
+> 出生律，以及从参考树借件的方法论（抄件宪章）。
+> **官方 Material 3 Expressive 精确规范与渐进式 Skill 真值**位于
+> [.agents/skills/m3-expressive/SKILL.md](../../.agents/skills/m3-expressive/SKILL.md)
+> （21 篇官方规范 + `anti-patterns.md` + 同步脚本）；
+> **Phase 1 统一代码底座**为 `shell/commons/M3Tokens.qml` + `shell/commons/M3Motion.qml` +
+> `shell/ui/{M3SpatialAnim,M3EffectsAnim,M3ColorAnim,M3Surface,M3StateLayer}.qml`。
+> 数值棘轮门禁：`tests/shell/test_m3e_design_gates.py`（已接入 `tests/check.py` Stop 钩子）。
+> 历史基准与既有 D-1/D5 状态：字号一张表（D-1）与状态层合一均已落地（2026-11-21）
 > （门禁 `tests/shell/test_type_scale.py` 与 `tests/shell/test_d1_design_unification.py`）；
-> 剩余清账见本页末节。运行行为以源码为准，本页管「应该是什么」；
+> M3E 全局统一分期见本页末节「M3 Expressive 演进台账」。运行行为以源码为准，本页管「应该是什么」；
 > 阶段与验收归 ROADMAP。
 
 ## 抄件宪章（怎么抄）
@@ -174,3 +179,17 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
 - 同类组件全库一个正典（发现第二实现即合并或处决）；
 - 逐表面过七条检查表：单色源 · 单几何源 · 单字号 · 单交互反馈 · 物理同窗（豁免，
   由出生律替代）· 单数据面 · **出生律**。
+
+## M3 Expressive 演进台账（2026-12-19 启动）
+
+- **Phase 0（已落）**：将 `abhixv/google-m3-expressive-design-skill` 21 篇官方 M3E 规范与同步脚本 + `skydashnet/material-design-3-ui-skill` 的 `anti-patterns.md` 引入自包含技能 `.agents/skills/m3-expressive/`；升级 `fork-and-trim` 与 `ui-verify`；浅克隆 `hypengw/QmlMaterial` 至 git-ignored `references/QmlMaterial/`；落地棘轮门禁 `tests/shell/test_m3e_design_gates.py` 并接入 `tests/check.py` `--fast` Stop 钩子。
+- **Phase 1（已落）**：
+  - `shell/commons/M3Tokens.qml`：10 档 Shape + `innerRadius(outer, pad)` 光学圆角、30 档官方 Baseline/Emphasized Type Scale（含 `size/lineHeight/tracking/weight`）、纯净 M3 色彩角色（**全部采用 `m3` 前缀**，避免 Qt6 QML 同对象内 `surface` + `onSurface` 触发信号冲突导致 `onSurface` 静默落为 `#000000`；零预混合 hover 色）、0–4 级 `tonalSurface()`、8/10/10/16/12/38% 状态层常量；保留 `NexusStyle.qml` 兼容现有 `TestNexusStyleParity`。
+  - **可自定义 `densityScale`**：`Appearance.densityScale`（默认 `1.0`，钳制 `[0.75, 1.25]`），`M3Tokens` 提供预设 `densityCompact: 0.85` / `densityStandard: 1.0` / `densityComfortable: 1.1`；同步新增 `Appearance.motionScheme`（`"expressive"` | `"standard"`）与 `Appearance.motionSpeedScale`。
+  - `shell/commons/M3Motion.qml` + `shell/ui/{M3SpatialAnim,M3EffectsAnim,M3ColorAnim,M3Surface,M3StateLayer}.qml`（平放 `shell/ui/` 遵守 [loader-form](loader-form.md) 约束）。
+  - **Qt6 动效引擎实测定案（离屏 `/usr/lib/qt6/bin/qml`）**：直接将 Compose 弹簧 `(k=800/380/200, ζ=0.6/0.8/0.8)` 喂给 Qt6 `SpringAnimation` 发生数值发散（峰值达 `2.46e+80 / 8.71e+52 / 4.81e+25`，未收敛）；而官方 M3E 拟合 `Easing.BezierSpline` 精准命中理论欠阻尼过冲（`1.090 / 1.014 / 1.019` vs 理论 `1.095 / 1.015 / 1.015`）且零尾拖、天然兼容 `qs-rs`。因此 `M3SpatialAnim` 默认采用官方 `Easing.BezierSpline`，`M3Motion` 同步保留精确 `(stiffness, dampingRatio)` 真值元数据。
+  - `shell/scripts/dev/m3e_showcase.qml` + `render_m3e_showcase.py`：Dark/Light 双模式离屏视觉展板。
+- **Phase 2（待做）**：L3 M3E 正典控件套件（`M3Button` XS–XL 形变、`M3IconButton`、`M3ButtonGroup`、`M3SplitButton`、`M3Switch`、`M3Slider`、`M3TextField`、`M3LoadingIndicator` 复用 `shell/ui/shapes/`）。
+- **Phase 3（待做）**：动效与出生律大改（全库 419 处裸 `NumberAnimation` 与 72 处 `ColorAnimation` 收口 + 统一弹层/抽屉生长动画容器）。
+- **Phase 4（待做）**：逐表面换血清账拆迁（Settings → Sidebars/Notif/OSD → Launcher/Clipboard → Lock/Power/Wallpaper → Bar/Dock），逐域下调 `BASELINE_CAPS` 直至删除 `Metrics`/`Sizes`/`Appearance.rounding`/`colLayer*Hover`。
+- **Phase 5（待做）**：在纯血官方 M3E 底座上开放受控的 Nyxuri 正交变体层（自定义密度、实体/毛玻璃表面、发丝描边、圆角风格、动效 Scheme 设置页实时联动）。

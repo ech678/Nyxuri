@@ -73,3 +73,18 @@ Bar 资源控件的补齐版本为 `pctrade/end4-pC` 提交 `b881970bfc25ff92b0f
   - `Modules/MainScreen/Backgrounds/ShapeCornerHelper.qml` + `BarBackground.qml`（4 态拐角与 `OddEvenFill` 全屏相框挖空）、`BarExclusionZone.qml`（排他区与 1px 渗色）；
   - `Modules/Bar/Bar.qml` + `Modules/Bar/Extras/BarWidgetLoader.qml` + `BarPillHorizontal.qml` + `BarPillVertical.qml`（纯矩形底布 + 无胶水融合的平等自绘原子部件模型与双向 hover 胶囊，本库以 `BarCapsule.qml` + `BarHoverPill.qml` 落地）；
   - `Modules/Bar/Widgets/*` + `Modules/Panels/Settings/Bar/WidgetSettings/*` + `BarWidgetSettingsDialog.qml` + `Modules/Panels/Settings/Tabs/Bar/WidgetsSubTab.qml` + `Widgets/NSectionEditor.qml`（纵向堆叠 Left/Center/Right 三区 × 区内 3 列圆角矩形控件筹码、跨区拖放与弹窗编辑；沿用 Nexus 原件换血，不搬 `N*` 基础控件与 `MainScreen` 单窗合并架构）。
+
+## 8. 纯声明式 QML Material 3 / M3E 参考：QmlMaterial (`QmlMaterial`)
+- **上游来源**：[hypengw/QmlMaterial](https://github.com/hypengw/QmlMaterial)（MIT，Qt 6.8+）
+- **基准提交**：`dcf1d0d1ed94e588e27fb715de0ca5abb7152f93`（2026-12-19，本地浅克隆钉住）
+- **本地位置**：仓库根 `references/QmlMaterial/`（由 `.gitignore` 排除）；检索用 `rg --no-ignore references/QmlMaterial`。
+- **重现命令**：
+  ```bash
+  git clone --depth 1 https://github.com/hypengw/QmlMaterial.git references/QmlMaterial
+  ```
+- **参考内容**（无 `QtQuick.Controls`/`QtQuick.Templates` 隐式皮肤包袱，纯声明式组合）：
+  - `qml/Token.qml`：单一全局 Token / 字体 / 主题模式出口；
+  - `qml/motion/ButtonMotion.qml`：`_synchronizing` 首帧防闪烁/防乱弹守卫 + `CornerSpringMotion`；
+  - `src/anim/motion_spec.cpp`：解析解弹簧采样（stiffness + dampingRatio + 初速度继承，参考数学公式）；
+  - `qml/button/ButtonSurface.qml`、`SplitButton.qml`、`qml/navigation/FloatingToolbar.qml`、`qml/indicator/CircleIndicatorWaveShape.qml`、`qml/visual/RippleShape.qml`、`qml/visual/Elevation.qml`。
+- **不搬清单**：C++ 插件与 CMake 构建体系（Nyxuri Shell 坚守纯 QML/JS 零自编译插件）。

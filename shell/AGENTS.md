@@ -42,7 +42,7 @@ Shell 向**五大几何插槽**（`edge`、`overlay`、`drawer`、`surface:deskt
 | 改动主题 | 必读契约 | 定向验证 |
 | --- | --- | --- |
 | 微内核、插槽、`Loader`、Quickshell API、IPC | [runtime-contracts](../llms-wiki/shell/runtime-contracts.md), [loader-form](../llms-wiki/shell/loader-form.md) | `tests/shell/test_shell_architecture.py` `test_plugin_manifests.py` |
-| 视觉 Token、圆角/间距/字号/状态层、侧栏 | [design-system](../llms-wiki/shell/design-system.md) | `tests/shell/test_d1_design_unification.py` + `ui-verify` |
+| 视觉 Token、圆角/间距/字号/状态层、动效、侧栏 | [design-system](../llms-wiki/shell/design-system.md), [m3-expressive](../.agents/skills/m3-expressive/SKILL.md) | `tests/shell/test_m3e_design_gates.py` `test_d1_design_unification.py` + `ui-verify` |
 | Bar / Island 配置、布局、迁移、样式 | [bar-config](../llms-wiki/shell/bar-config.md), [bar-island](../llms-wiki/shell/bar-island.md) | `shell/scripts/dev/probe-bar.sh` + `tests/shell/test_bar_runtime.py` |
 | 分层 TOML 配置 / 主题管线 | [config-architecture](../llms-wiki/shell/config-architecture.md), [theme-pipeline](../llms-wiki/shell/theme-pipeline.md) | 对应 `tests/shell/` 单测 |
 | 性能、启动、资源回收 | [performance-plan](../llms-wiki/shell/performance-plan.md), [startup-resource-map](../llms-wiki/shell/startup-resource-map.md) | `shell/scripts/dev/audit-lifecycle.py` |

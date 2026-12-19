@@ -1,0 +1,140 @@
+pragma Singleton
+import QtQuick
+import qs.commons
+
+// Material 3 Expressive motion physics & dual-scheme token source.
+// Exact spring (stiffness, dampingRatio) and web cubic-bezier fallback values
+// trace verbatim to .agents/skills/m3-expressive/references/tokens.md
+// (ExpressiveMotionTokens / StandardMotionTokens v0_14_0).
+// Callers never name the scheme — swap Appearance.motionScheme globally.
+// Pure QtObject so plain Qt6 qml probes load it identically to Quickshell.
+QtObject {
+    id: root
+
+    // Speed tokens (note: `default` is a QML keyword, so use `normal` / `defaultSpeed`).
+    readonly property int fast: 0
+    readonly property int normal: 1
+    readonly property int defaultSpeed: 1
+    readonly property int slow: 2
+
+    readonly property string scheme: Appearance.motionScheme === "standard" ? "standard" : "expressive"
+    readonly property bool isExpressive: root.scheme === "expressive"
+    readonly property bool enabled: Appearance.animationsEnabled
+    readonly property real speedScale: Math.max(0.25, Math.min(3.0, Appearance.motionSpeedScale))
+
+    // Expressive scheme (M3 recommended default: spatial bounces, effects never overshoot).
+    readonly property QtObject expressive: QtObject {
+        readonly property QtObject fastSpatial: QtObject {
+            readonly property real dampingRatio: 0.6
+            readonly property real stiffness: 800
+            readonly property int duration: 350
+            readonly property var bezierCurve: [0.42, 1.67, 0.21, 0.90, 1, 1]
+        }
+        readonly property QtObject defaultSpatial: QtObject {
+            readonly property real dampingRatio: 0.8
+            readonly property real stiffness: 380
+            readonly property int duration: 500
+            readonly property var bezierCurve: [0.38, 1.21, 0.22, 1.00, 1, 1]
+        }
+        readonly property QtObject slowSpatial: QtObject {
+            readonly property real dampingRatio: 0.8
+            readonly property real stiffness: 200
+            readonly property int duration: 650
+            readonly property var bezierCurve: [0.39, 1.29, 0.35, 0.98, 1, 1]
+        }
+        readonly property QtObject fastEffects: QtObject {
+            readonly property real dampingRatio: 1.0
+            readonly property real stiffness: 3800
+            readonly property int duration: 150
+            readonly property var bezierCurve: [0.31, 0.94, 0.34, 1.00, 1, 1]
+        }
+        readonly property QtObject defaultEffects: QtObject {
+            readonly property real dampingRatio: 1.0
+            readonly property real stiffness: 1600
+            readonly property int duration: 200
+            readonly property var bezierCurve: [0.34, 0.80, 0.34, 1.00, 1, 1]
+        }
+        readonly property QtObject slowEffects: QtObject {
+            readonly property real dampingRatio: 1.0
+            readonly property real stiffness: 800
+            readonly property int duration: 300
+            readonly property var bezierCurve: [0.34, 0.88, 0.34, 1.00, 1, 1]
+        }
+    }
+
+    // Standard scheme (utilitarian: minimal spatial bounce, identical effects).
+    readonly property QtObject standard: QtObject {
+        readonly property QtObject fastSpatial: QtObject {
+            readonly property real dampingRatio: 0.9
+            readonly property real stiffness: 1400
+            readonly property int duration: 350
+            readonly property var bezierCurve: [0.27, 1.06, 0.18, 1.00, 1, 1]
+        }
+        readonly property QtObject defaultSpatial: QtObject {
+            readonly property real dampingRatio: 0.9
+            readonly property real stiffness: 700
+            readonly property int duration: 500
+            readonly property var bezierCurve: [0.27, 1.06, 0.18, 1.00, 1, 1]
+        }
+        readonly property QtObject slowSpatial: QtObject {
+            readonly property real dampingRatio: 0.9
+            readonly property real stiffness: 300
+            readonly property int duration: 750
+            readonly property var bezierCurve: [0.27, 1.06, 0.18, 1.00, 1, 1]
+        }
+        readonly property QtObject fastEffects: QtObject {
+            readonly property real dampingRatio: 1.0
+            readonly property real stiffness: 3800
+            readonly property int duration: 150
+            readonly property var bezierCurve: [0.31, 0.94, 0.34, 1.00, 1, 1]
+        }
+        readonly property QtObject defaultEffects: QtObject {
+            readonly property real dampingRatio: 1.0
+            readonly property real stiffness: 1600
+            readonly property int duration: 200
+            readonly property var bezierCurve: [0.34, 0.80, 0.34, 1.00, 1, 1]
+        }
+        readonly property QtObject slowEffects: QtObject {
+            readonly property real dampingRatio: 1.0
+            readonly property real stiffness: 800
+            readonly property int duration: 300
+            readonly property var bezierCurve: [0.34, 0.88, 0.34, 1.00, 1, 1]
+        }
+    }
+
+    function spatialSpec(speed, schemeOverride) {
+        const active = (schemeOverride === "standard" || schemeOverride === "expressive")
+            ? (schemeOverride === "standard" ? root.standard : root.expressive)
+            : (root.isExpressive ? root.expressive : root.standard);
+        if (speed === root.fast)
+            return active.fastSpatial;
+        if (speed === root.slow)
+            return active.slowSpatial;
+        return active.defaultSpatial;
+    }
+
+    function effectsSpec(speed, schemeOverride) {
+        const active = (schemeOverride === "standard" || schemeOverride === "expressive")
+            ? (schemeOverride === "standard" ? root.standard : root.expressive)
+            : (root.isExpressive ? root.expressive : root.standard);
+        if (speed === root.fast)
+            return active.fastEffects;
+        if (speed === root.slow)
+            return active.slowEffects;
+        return active.defaultEffects;
+    }
+
+    function scaledDuration(ms) {
+        if (!root.enabled)
+            return 0;
+        return Math.max(1, Math.round(ms / root.speedScale));
+    }
+
+    // Note: Qt6 SpringAnimation diverged (>1e25..1e80) under raw Compose
+    // stiffness/damping units in the offscreen Qt6 probe, while the official
+    // M3E cubic-bezier fallbacks hit exact analytical overshoots (1.090 /
+    // 1.014 / 1.019 vs 1.095 / 1.015 / 1.015) and stay 100% compatible with
+    // qs-rs. M3SpatialAnim therefore defaults to Easing.BezierSpline while
+    // retaining exact (stiffness, dampingRatio) tokens here for future
+    // analytical spring samplers.
+}

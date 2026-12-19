@@ -15,6 +15,13 @@ Singleton {
     property real contentTransparency: 0.9
     property real cornerRadiusScale: 1.0
     property real uiFontScale: 1.0
+    // Global customizable density axis consumed by M3Tokens (clamped 0.75..1.25).
+    // Presets live in M3Tokens: compact 0.85 / standard 1.0 / comfortable 1.1.
+    property real densityScale: 1.0
+    // Global Material 3 Expressive motion scheme ("expressive" | "standard")
+    // and speed multiplier (clamped 0.25..3.0), consumed by M3Motion.
+    property string motionScheme: "expressive"
+    property real motionSpeedScale: 1.0
     property bool globalBorderEnabled: false
     property real globalBorderOpacity: 0.35
     // Compositor blur capability, injected by services/BlurService. The

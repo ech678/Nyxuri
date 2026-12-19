@@ -25,6 +25,8 @@ MAX_HOOK_CMD_TIMEOUT = 20
 _SHELL_FAST_TESTS = (
     "tests/shell/test_shell_architecture.py",
     "tests/shell/test_plugin_manifests.py",
+    "tests/shell/test_m3e_design_gates.py",
+    "tests/shell/test_type_scale.py",
 )
 
 _LN_SYMLINK_RE = re.compile(r"\bln\s+(?:-[a-zA-Z]*s[a-zA-Z]*\b|--symbolic\b)")
