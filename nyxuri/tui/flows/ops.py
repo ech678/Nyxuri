@@ -12,20 +12,10 @@ from nyxuri.tui.record import is_ok
 
 
 def deps(s: Session) -> None:
-    from nyxuri.system.ask import CheckboxEntry, CheckboxList
-    from nyxuri.system.env import CORE_DEPS
-    from nyxuri.system.pkg import check_all_deps, install_selected_deps
-    from nyxuri.system.width import pad_display
+    from nyxuri.system.pkg import build_dep_checklist, check_all_deps, install_selected_deps
 
     status_map = s.loading(msg("tui_loading_deps"), check_all_deps)
-    entries = []
-    for dep in CORE_DEPS:
-        is_inst = status_map[dep]
-        status_tag = msg("installed") if is_inst else msg("missing")
-        label = f"{pad_display(dep, 24)} {status_tag}"
-        entries.append(CheckboxEntry(key=dep, label=label, checked=not is_inst))
-
-    chk = CheckboxList("dep_menu_title", entries, hint_key="dep_menu_hint")
+    chk = build_dep_checklist(status_map)
     chosen = s.backend.checklist(chk, False)
     if s.backend.cancelled:
         s.backend.cancelled = False

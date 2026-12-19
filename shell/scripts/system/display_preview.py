@@ -5,7 +5,6 @@ No disk output changes until Keep; EOF/shell death, deadlines, unplug and
 external edits restore connected outputs. Control is via a private Unix socket.
 """
 import fcntl
-import hashlib
 import json
 import math
 import os

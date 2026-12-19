@@ -512,12 +512,6 @@ def decode_language_tracks(decrypted: str) -> tuple[list[str], list[str]]:
     return _extract_language_blocks(decrypted)
 
 
-def decode_translation_lines(decrypted: str) -> list:
-    """Decode the KRC `[language:]` translation track (kept for compatibility)."""
-    translation_lines, _ = _extract_language_blocks(decrypted)
-    return translation_lines
-
-
 # --------------------------------------------------------------------------
 # Entry point
 # --------------------------------------------------------------------------

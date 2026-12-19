@@ -34,7 +34,6 @@ import sys
 import tempfile
 import time
 import urllib.parse
-from datetime import datetime, timezone
 from typing import Any
 
 SCHEMA_VERSION = 1

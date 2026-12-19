@@ -378,21 +378,24 @@ def install_selected_deps(
     return ok
 
 
-def run_dep_menu_loop() -> bool:
-    """Open interactive checkbox list for core dependencies."""
-    if not sys.stdin.isatty():
-        print(msg("interactive_terminal_required"), file=sys.stderr)
-        return False
-
-    status_map = check_all_deps()
+def build_dep_checklist(status_map: Dict[str, bool]) -> CheckboxList:
+    """Build the shared core-dependency checkbox list for CLI and TUI."""
     entries = []
     for dep in CORE_DEPS:
         is_inst = status_map[dep]
         status_tag = msg("installed") if is_inst else msg("missing")
         label = f"{pad_display(dep, 24)} {status_tag}"
         entries.append(CheckboxEntry(key=dep, label=label, checked=not is_inst))
+    return CheckboxList("dep_menu_title", entries, hint_key="dep_menu_hint")
 
-    chk = CheckboxList("dep_menu_title", entries, hint_key="dep_menu_hint")
+
+def run_dep_menu_loop() -> bool:
+    """Open interactive checkbox list for core dependencies."""
+    if not sys.stdin.isatty():
+        print(msg("interactive_terminal_required"), file=sys.stderr)
+        return False
+
+    chk = build_dep_checklist(check_all_deps())
     chosen = chk.run()
     if not chosen:
         return True

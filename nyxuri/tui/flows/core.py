@@ -247,16 +247,9 @@ class _TaskReporter:
 
 
 def _needs_root(uids: List[str]) -> bool:
-    from nyxuri.deploy import catalog
+    from nyxuri.deploy.workflows import _configs_need_root
 
-    for uid in uids:
-        try:
-            m = catalog.load_plugin(uid)
-        except Exception:
-            continue
-        if m.requires_root or m.system_paths:
-            return True
-    return False
+    return _configs_need_root(uids)
 
 
 def _unit_meta(uid: str) -> tuple:

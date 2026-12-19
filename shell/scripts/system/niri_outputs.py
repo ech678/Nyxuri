@@ -3,7 +3,6 @@
 The first matching output block wins in niri 26.04. Never shadow external
 blocks by relying on include order, nor rewrite unknown output children.
 """
-import copy
 import math
 
 TRANSFORMS = ('normal', '90', '180', '270', 'flipped', 'flipped-90', 'flipped-180', 'flipped-270')
