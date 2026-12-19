@@ -102,6 +102,8 @@ ColumnLayout {
             return I18n.tr("Compositor");
         case "input":
             return I18n.tr("Input");
+        case "browser":
+            return I18n.tr("Browser");
         case "user":
             return I18n.tr("User templates");
         default:
@@ -181,7 +183,7 @@ ColumnLayout {
 
     readonly property var availableCategories: {
         const seen = {};
-        const order = ["terminal", "editor", "audio", "launcher", "system", "compositor", "input", "user", "misc"];
+        const order = ["terminal", "editor", "audio", "launcher", "browser", "system", "compositor", "input", "user", "misc"];
         const out = [];
         for (let i = 0; i < root.availableEntries.length; i += 1) {
             const cat = root.availableEntries[i].category || "misc";

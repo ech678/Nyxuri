@@ -104,6 +104,20 @@ category = "launcher"
 icon = "search"
 description = "Launcher stylesheet"
 
+[catalog.firefox_chrome]
+name = "Firefox"
+category = "browser"
+icon = "public"
+description = "Browser Material You stylesheet"
+group = "firefox"
+
+[catalog.firefox_content]
+name = "Firefox"
+category = "browser"
+icon = "public"
+description = "Browser Material You stylesheet"
+group = "firefox"
+
 [catalog.gtk3]
 name = "GTK 3"
 category = "system"
@@ -217,6 +231,15 @@ output_path = "~/.config/fuzzel/themes/nyxuri.conf"
 [templates.walker]
 input_path = "walker/walker.css"
 output_path = "~/.config/walker/themes/nyxuri.css"
+
+[templates.firefox_chrome]
+input_path = "browser/firefox-userChrome.css"
+output_path = "~/.cache/nyxuri/firefox-userChrome.css"
+
+[templates.firefox_content]
+input_path = "browser/firefox-userContent.css"
+output_path = "~/.cache/nyxuri/firefox-userContent.css"
+post_hook = "python3 \"$SCRIPTS_DIR/theme/sync-firefox-m3.py\" sync-firefox"
 
 # Shared template pool (rendered for whichever shell is active).
 [templates.gtk3]

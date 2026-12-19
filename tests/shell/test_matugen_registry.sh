@@ -44,7 +44,7 @@ reject() {
 }
 
 manage list > "$test_root/list.json"
-jq -e '.errors == [] and ([.templates[] | select(.origin == "builtin")] | length == 22)
+jq -e '.errors == [] and ([.templates[] | select(.origin == "builtin")] | length == 24)
     and all(.templates[]; .valid)
     and any(.templates[]; .id == "kitty" and (.inputPath | test("kitty/kitty\\.conf$")))
     and any(.templates[]; .id == "alacritty" and .category == "terminal" and (.inputPath | test("alacritty/alacritty\\.toml$")))
@@ -56,6 +56,8 @@ jq -e '.errors == [] and ([.templates[] | select(.origin == "builtin")] | length
     and any(.templates[]; .id == "kcolorscheme" and .category == "system")
     and any(.templates[]; .id == "fuzzel" and .category == "launcher")
     and any(.templates[]; .id == "walker" and .category == "launcher")
+    and any(.templates[]; .id == "firefox_chrome" and .category == "browser" and .group == "firefox" and (.hasPostHook | not) and (.inputPath | test("browser/firefox-userChrome\\.css$")))
+    and any(.templates[]; .id == "firefox_content" and .category == "browser" and .group == "firefox" and .hasPostHook and (.inputPath | test("browser/firefox-userContent\\.css$")))
     and any(.templates[]; .id == "fcitx5_theme" and (.inputPath | test("fcitx5/themes/nyxmellow/templates/theme\\.conf$")))
     and any(.templates[]; .id == "gtk3" and (.inputPath | test("nyxuri/templates/gtk-3\\.0\\.css$")))' \
     "$test_root/list.json" >/dev/null
@@ -142,7 +144,7 @@ mkdir -p "$installed/scripts"
 cp -r "$shell_root/scripts/lib" "$shell_root/scripts/theme" "$installed/scripts/"
 mkdir -p "$installed/commons/assets"
 cp -r "$shell_root/commons/assets/templates" "$installed/commons/assets/templates"
-bash "$installed/scripts/theme/manage-matugen-templates.sh" list | jq -e --arg prefix "$installed/commons/assets/templates/" 'all(.templates[] | select(.origin == "builtin" and (.id == "kitty" or .id == "btop" or .id == "starship" or .id == "alacritty" or .id == "foot" or .id == "ghostty" or .id == "wezterm" or .id == "cava" or .id == "helix" or .id == "qt5ct" or .id == "qt6ct" or .id == "kcolorscheme" or .id == "fuzzel" or .id == "walker")); .inputPath | startswith($prefix))' >/dev/null
+bash "$installed/scripts/theme/manage-matugen-templates.sh" list | jq -e --arg prefix "$installed/commons/assets/templates/" 'all(.templates[] | select(.origin == "builtin" and (.id == "kitty" or .id == "btop" or .id == "starship" or .id == "alacritty" or .id == "foot" or .id == "ghostty" or .id == "wezterm" or .id == "cava" or .id == "helix" or .id == "qt5ct" or .id == "qt6ct" or .id == "kcolorscheme" or .id == "fuzzel" or .id == "walker" or .id == "firefox_chrome" or .id == "firefox_content")); .inputPath | startswith($prefix))' >/dev/null
 bash "$installed/scripts/theme/generate-matugen-colors.sh" --color '#aabbcc' --mode light > /dev/null
 assert test -s "$NYXURI_SHELL_GENERATED_HOME/nyxuri/colors.json"
 

@@ -1,0 +1,63 @@
+/* ========================================================================== */
+/* Nyxuri Firefox M3 Content Stylesheet (userContent.css) - managed           */
+/* ========================================================================== */
+
+@-moz-document url("about:newtab"), url("about:home"), url("about:blank") {
+    :root {
+        --newtab-background-color: {{ colors.background.default.hex }} !important;
+        --newtab-background-color-secondary: {{ colors.surface_container.default.hex }} !important;
+        --newtab-text-primary-color: {{ colors.on_background.default.hex }} !important;
+        --newtab-primary-action-background: {{ colors.primary.default.hex }} !important;
+        --color-accent-primary: {{ colors.primary.default.hex }} !important;
+    }
+
+    body {
+        background-color: {{ colors.background.default.hex }} !important;
+        color: {{ colors.on_background.default.hex }} !important;
+    }
+
+    .search-wrapper .search-handoff-button,
+    .search-wrapper input {
+        background-color: {{ colors.surface_container_high.default.hex }} !important;
+        color: {{ colors.on_surface.default.hex }} !important;
+        border: 1px solid rgba({{ colors.outline.default.rgb_csv }}, 0.2) !important;
+        border-radius: 24px !important;
+        box-shadow: none !important;
+    }
+
+    .search-wrapper .search-handoff-button .fake-textbox {
+        color: {{ colors.on_surface_variant.default.hex }} !important;
+    }
+
+    .search-wrapper input:focus {
+        border-color: {{ colors.primary.default.hex }} !important;
+        box-shadow: 0 0 0 2px rgba({{ colors.primary.default.rgb_csv }}, 0.25) !important;
+    }
+
+    .top-site-outer .tile {
+        background-color: {{ colors.surface_container.default.hex }} !important;
+        border-radius: 16px !important;
+    }
+
+    .top-site-outer:hover .tile {
+        background-color: {{ colors.surface_container_high.default.hex }} !important;
+    }
+
+    .personalize-button {
+        background-color: {{ colors.primary_container.default.hex }} !important;
+        color: {{ colors.on_primary_container.default.hex }} !important;
+        fill: {{ colors.on_primary_container.default.hex }} !important;
+    }
+}
+
+@-moz-document url-prefix("about:preferences"), url-prefix("about:addons"), url-prefix("about:config") {
+    :root {
+        --in-content-page-background: {{ colors.background.default.hex }} !important;
+        --in-content-box-background: {{ colors.surface_container.default.hex }} !important;
+        --in-content-button-background: {{ colors.surface_container_high.default.hex }} !important;
+        --in-content-primary-button-background: {{ colors.primary.default.hex }} !important;
+        --in-content-primary-button-text-color: {{ colors.on_primary.default.hex }} !important;
+        --in-content-accent-color: {{ colors.primary.default.hex }} !important;
+        --color-accent-primary: {{ colors.primary.default.hex }} !important;
+    }
+}
