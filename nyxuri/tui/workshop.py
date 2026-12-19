@@ -69,7 +69,7 @@ def _audit_cell(audit: str) -> Content:
 
 def _state_cell(on: bool, focused: bool = False) -> Content:
     mark = ("◉", "$success") if on else ("◯", "$nyx-dim")
-    return Content.assemble(("▎ " if focused else "│ ", "$accent" if focused else "$nyx-dim"), mark)
+    return Content.assemble(("│ ", "$accent" if focused else "$nyx-dim"), mark)
 
 
 def _plugin_cell(uid: str, focused: bool = False) -> Content:
@@ -272,22 +272,26 @@ class PluginsPane(Vertical):
         audit = self.audit.get(uid, "")
         origin = self.origins.get(uid, "")
         mark = ("◉", "$success") if on else ("◯", "$nyx-dim")
-        name_w = 20
-        form_w = 8
+        raw_form = (rec.get("form") or "").strip() if on else ""
+        show_form = bool(raw_form and raw_form != "default")
+        name_w = 22
+        form_w = 12
         name_str = pad_display(truncate_display(uid, name_w), name_w)
-        form_raw = truncate_display(rec.get("form") or "default", form_w) if on else ""
-        form_str = pad_display(form_raw, form_w)
         parts: List[Any] = [mark, " ", name_str]
-        if form_raw:
-            parts.extend(["  ", (form_str, "$nyx-dim" if form_raw == "default" else "$accent")])
-        else:
-            parts.extend(["  ", " " * form_w])
+        badge: Optional[Tuple[str, str]] = None
         if audit == "Drifted":
-            parts.extend(["  ", (f"! {msg('tui_ws_audit_drifted')}", "$warning")])
+            badge = (f"! {msg('tui_ws_audit_drifted')}", "$warning")
         elif audit == "Ghost":
-            parts.extend(["  ", (f"! {msg('tui_ws_audit_ghost')}", "$warning")])
+            badge = (f"! {msg('tui_ws_audit_ghost')}", "$warning")
         elif origin == "third-party":
-            parts.extend(["  ", (msg("tui_ws_origin_third_party"), "$accent")])
+            badge = (msg("tui_ws_origin_third_party"), "$accent")
+        if show_form:
+            form_str = pad_display(truncate_display(raw_form, form_w), form_w)
+            parts.extend(["  ", (form_str, "$accent")])
+        elif badge is not None:
+            parts.extend(["  ", " " * form_w])
+        if badge is not None:
+            parts.extend(["  ", badge])
         return Content.assemble(*parts)
 
     def compose(self) -> ComposeResult:
@@ -298,11 +302,13 @@ class PluginsPane(Vertical):
                 yield Static(msg("tui_ws_empty"), id="plugins-empty", markup=False)
                 yield Static("", id="plugins-compact-detail", markup=False)
                 with Horizontal(id="filter-row"):
-                    yield Static("▎ ", classes="input-prefix")
+                    yield Static("/ ", classes="input-prefix")
                     yield Input("", placeholder=msg("tui_filter_placeholder"), compact=True, id="filter-input")
             with Vertical(classes="right-pane", id="plugins-inspector"):
                 with Vertical(id="plugins-inspector-body"):
-                    yield Static("", id="insp-title", classes="insp-title", markup=False)
+                    with Horizontal(classes="insp-title-row"):
+                        yield Static("", id="insp-title", classes="insp-title", markup=False)
+                        yield Static("", id="insp-badge", classes="insp-badge")
                     yield Static("", id="insp-summary", classes="insp-summary", markup=False)
                     with Horizontal(classes="insp-row", id="insp-row-path"):
                         yield Static(msg("tui_insp_path"), classes="insp-key", markup=False)
@@ -364,12 +370,14 @@ class PluginsPane(Vertical):
 
     def _update_detail(self, uid: Optional[str]) -> None:
         title_w = self.query_one("#insp-title", Static)
+        badge_w = self.query_one("#insp-badge", Static)
         summary_w = self.query_one("#insp-summary", Static)
         compact_w = self.query_one("#plugins-compact-detail", Static)
         actions_w = self.query_one("#insp-actions", Static)
         row_ids = ("insp-row-path", "insp-row-form", "insp-row-pkg", "insp-row-dep", "insp-row-state")
         if not uid:
             title_w.update("")
+            badge_w.update("")
             summary_w.update("")
             summary_w.display = False
             compact_w.update("")
@@ -384,6 +392,12 @@ class PluginsPane(Vertical):
         form = rec.get("form") or "default"
 
         title_w.update(uid)
+        badge_parts: List[Any] = []
+        if info.origin == "third-party":
+            badge_parts.extend([(msg("tui_ws_origin_third_party"), "$accent"), "  "])
+        badge_parts.append(("◉ ", "$success") if on else ("◯ ", "$nyx-dim"))
+        badge_parts.append((msg("tui_ws_act_on" if on else "tui_ws_act_off"), "$foreground" if on else "$nyx-dim"))
+        badge_w.update(Content.assemble(*badge_parts))
         summary_w.update(info.summary)
         summary_w.display = bool(info.summary)
 
@@ -414,18 +428,23 @@ class PluginsPane(Vertical):
             show_state = True
         _set_row("insp-row-state", "insp-state", state_val, show_state)
 
-        act_parts: List[Any] = [
-            ("space", "$foreground"),
-            (f" {msg('tui_ws_act_off' if on else 'tui_ws_act_on')}", "$nyx-dim"),
+        act_rows: List[Tuple[str, str]] = [
+            ("space", msg("tui_ws_act_off" if on else "tui_ws_act_on")),
         ]
         if self._supports_forms(uid):
-            act_parts.extend(["  ", ("u", "$foreground"), (f" {msg('tui_bind_form')}", "$nyx-dim")])
-        act_parts.extend(["  ", ("d", "$foreground"), (f" {msg('tui_bind_info')}", "$nyx-dim")])
+            act_rows.append(("u", msg("tui_bind_form")))
+        act_rows.append(("d", msg("tui_bind_info")))
         if info.origin == "third-party":
-            act_parts.extend(["\n", ("U", "$foreground"), (f" {msg('tui_ws_act_update')}", "$nyx-dim"),
-                              "  ", ("x", "$foreground"), (f" {msg('tui_ws_act_remove')}", "$nyx-dim")])
+            act_rows.append(("U", msg("tui_ws_act_update")))
+            act_rows.append(("x", msg("tui_ws_act_remove")))
         else:
-            act_parts.extend(["\n", ("a", "$foreground"), (f" {msg('tui_ws_act_add')}", "$nyx-dim")])
+            act_rows.append(("a", msg("tui_ws_act_add")))
+        act_parts: List[Any] = []
+        for i, (k, label) in enumerate(act_rows):
+            if i:
+                act_parts.append("\n")
+            act_parts.append((pad_display(k, 8), "$foreground"))
+            act_parts.append((label, "$nyx-dim"))
         actions_w.update(Content.assemble(*act_parts))
 
         compact_bits = [info.path or uid]
@@ -528,7 +547,7 @@ class PluginsPane(Vertical):
         self.run_worker(self._load_async, thread=True, exit_on_error=False)
 
     def on_filter_strip_changed(self, event: FilterStrip.Changed) -> None:
-        if event.control.id != "plugins-filter":
+        if event.control is not None and event.control.id != "plugins-filter":
             return
         self._active_tab = event.key
         self.query_one("#plugins-filter", FilterStrip).update_items(self._filter_items(), event.key)

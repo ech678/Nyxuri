@@ -1537,11 +1537,11 @@ en = "delete"
 
 [tui_bind_form]
 zh = "形态"
-en = "Form"
+en = "form"
 
 [tui_bind_info]
 zh = "详情"
-en = "Info"
+en = "info"
 
 [tui_check_count]
 zh = "已选 {0}"
@@ -2547,9 +2547,41 @@ en = "/ filter   ?"
 zh = "s 另存   ?"
 en = "s save   ?"
 
+[tui_foot_forms_user]
+zh = "e 编辑   x 删除   s 另存   ?"
+en = "e edit   x delete   s save   ?"
+
+[tui_foot_forms_slot]
+zh = "↵ 展开   s 另存   ?"
+en = "↵ expand   s save   ?"
+
 [tui_foot_system]
 zh = "c 新建   r 回滚   x 删除   ?"
 en = "c new   r restore   x delete   ?"
+
+[tui_foot_sys_snap]
+zh = "c 新建   r 回滚   x 删除   ?"
+en = "c new   r restore   x delete   ?"
+
+[tui_foot_sys_deps]
+zh = "space 勾选   ↵ 安装   ?"
+en = "space toggle   ↵ install   ?"
+
+[tui_foot_sys_pkg]
+zh = "v 切换   / 搜索   i 详情   U 升级   ?"
+en = "v mode   / search   i info   U upgrade   ?"
+
+[tui_foot_sys_clean]
+zh = "space 勾选   ↵ 清理   n 预览   ?"
+en = "space toggle   ↵ clean   n dry run   ?"
+
+[tui_foot_sys_doctor]
+zh = "r 复检   ↵ 完整   b 报告   ?"
+en = "r recheck   ↵ full   b report   ?"
+
+[tui_foot_sys_uninstall]
+zh = "↵ 选择   ?"
+en = "↵ select   ?"
 
 [tui_ov_theme]
 zh = "主题"
@@ -2700,8 +2732,8 @@ zh = "缺失"
 en = "missing"
 
 [tui_deps_meta]
-zh = "缺失 {0}   已选 {1}   space 勾选   ↵ 安装"
-en = "{0} missing   {1} selected   space toggle   ↵ install"
+zh = "缺失 {0}   已选 {1}"
+en = "{0} missing   {1} selected"
 
 [tui_pkg_mode_search]
 zh = "搜索"
@@ -2720,28 +2752,48 @@ zh = "输入关键词回车搜索"
 en = "Type a query and press Enter"
 
 [tui_pkg_count_meta]
-zh = "{0} 项   i 详情   v 切换   U 升级"
-en = "{0} items   i info   v mode   U upgrade"
+zh = "{0} 项"
+en = "{0} items"
 
 [tui_clean_empty]
 zh = "无可清理项"
 en = "Nothing to clean"
 
 [tui_clean_total]
-zh = "已选 {0}   ↵ 清理   n 预览"
-en = "{0} selected   ↵ clean   n dry run"
+zh = "已选 {0}"
+en = "{0} selected"
 
 [tui_doc_plugins]
 zh = "插件"
 en = "Plugins"
 
+[tui_doc_summary_drifted]
+zh = "{0} 偏离"
+en = "{0} drifted"
+
+[tui_doc_summary_ghost]
+zh = "{0} 未纳管"
+en = "{0} untracked"
+
 [tui_doc_meta]
-zh = "r 复检   ↵ 完整体检   b 导出报告"
-en = "r recheck   ↵ full   b report"
+zh = "{0} 项"
+en = "{0} items"
+
+[tui_forms_slots_label]
+zh = "槽位"
+en = "slots"
 
 [tui_uninstall_note]
 zh = "__custom__ 文件默认保留。"
 en = "__custom__ files are kept by default."
+
+[tui_uninstall_pick_desc]
+zh = "按项勾选要卸载的配置与组件，会先归档。"
+en = "Choose specific configs and components to remove (archived first)."
+
+[tui_uninstall_purge_desc]
+zh = "彻底移除全部 Nyxuri 状态与配置，不留存档。"
+en = "Remove all Nyxuri state and configs permanently without archiving."
 
 [tui_km_pages]
 zh = "切换页面"

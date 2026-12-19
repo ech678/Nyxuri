@@ -47,23 +47,26 @@ class OverviewPane(Vertical):
         self._spacers: List[int] = []
         self._busy = False
 
+    def _content_width(self) -> int:
+        if self.is_attached and self.app.size.width:
+            avail = self.app.size.width - (4 if self.app.size.width < 60 else 6) - 2
+            return max(26, min(42, avail))
+        return 42
+
     def _build_rows(self) -> Tuple[List[Content], List[int]]:
         from nyxuri.system.i18n import get_lang
+        from nyxuri.system.width import display_width
 
         rows: List[Content] = []
         self._actions = []
         self._spacers = []
+        total_w = self._content_width()
 
-        def _kv(label: str, val: str, *, accent: bool = False, warn: bool = False) -> Content:
-            from nyxuri.system.width import display_width
-
-            lw = 24
+        def _kv(label: str, right_parts: List[Any], right_w: int) -> Content:
+            lw = min(18, max(8, total_w - right_w - 2))
             left = pad_display(truncate_display(label, lw), lw)
-            right_w = 24
-            right = truncate_display(val, right_w)
-            pad = " " * max(2, 54 - lw - display_width(right))
-            style = "$warning" if warn else ("$accent" if accent else "$nyx-dim")
-            return Content.assemble(left, pad, (right, style))
+            gap = max(2, total_w - lw - right_w)
+            return Content.assemble(left, " " * gap, *right_parts)
 
         def _spacer() -> None:
             self._spacers.append(len(rows))
@@ -76,17 +79,21 @@ class OverviewPane(Vertical):
             if self._theme_mode == "dark"
             else (msg("tui_theme_val_light") if self._theme_mode == "light" else "—")
         )
-        rows.append(_kv(msg("tui_ov_theme"), theme_disp))
+        rows.append(_kv(msg("tui_ov_theme"), [(theme_disp, "$nyx-dim")], display_width(theme_disp)))
         self._actions.append(("theme", ""))
 
-        shell_disp = self._shell_name
+        shell_label = truncate_display(self._shell_name, max(8, total_w - 14))
         if self._shell_running:
-            shell_disp = f"{self._shell_name}  ●"
-        rows.append(_kv(msg("tui_ov_shell"), shell_disp))
+            shell_parts: List[Any] = [("• ", "$success"), (shell_label, "$nyx-dim")]
+            shell_w = 2 + display_width(shell_label)
+        else:
+            shell_parts = [(shell_label, "$nyx-dim")]
+            shell_w = display_width(shell_label)
+        rows.append(_kv(msg("tui_ov_shell"), shell_parts, shell_w))
         self._actions.append(("shell", ""))
 
         lang_disp = "中文" if get_lang() == "zh" else "EN"
-        rows.append(_kv(msg("tui_ov_lang"), lang_disp))
+        rows.append(_kv(msg("tui_ov_lang"), [(lang_disp, "$nyx-dim")], display_width(lang_disp)))
         self._actions.append(("lang", ""))
 
         _spacer()
@@ -100,17 +107,17 @@ class OverviewPane(Vertical):
             rows.append(Content(msg(label_key)))
             self._actions.append((action_id, ""))
 
-        # Group 3: attention items (shown only when audit finds drift/ghost)
+        # Group 3: attention items (only ! and status tag carry warning color)
         if self._issues:
-            from nyxuri.system.width import display_width
-
             _spacer()
             for uid, status in self._issues[:6]:
                 tag = msg("tui_ws_audit_drifted") if status == "Drifted" else msg("tui_ws_audit_ghost")
-                left_label = f"! {uid}"
-                left_col = pad_display(truncate_display(left_label, 24), 24)
-                pad = " " * max(2, 54 - 24 - display_width(tag))
-                rows.append(Content.assemble((left_col, "$warning"), pad, (tag, "$warning")))
+                tag_w = display_width(tag)
+                max_uid_w = max(8, total_w - tag_w - 4)
+                uid_disp = truncate_display(uid, max_uid_w)
+                used = 2 + display_width(uid_disp)
+                gap = max(2, total_w - used - tag_w)
+                rows.append(Content.assemble(("! ", "$warning"), uid_disp, " " * gap, (tag, "$warning")))
                 self._actions.append(("issue", uid))
 
         return rows, self._spacers
@@ -126,6 +133,9 @@ class OverviewPane(Vertical):
 
     def on_mount(self) -> None:
         self.refresh_async()
+
+    def on_resize(self) -> None:
+        self._rerender()
 
     def focus_primary(self) -> None:
         if self.is_mounted:
@@ -310,10 +320,25 @@ class WorkspaceScreen(Screen):
         if tab == "plugins":
             return msg("tui_foot_plugins")
         if tab == "forms":
+            if self.is_attached:
+                try:
+                    return self.query_one("#tab-forms", FormsPane).footer_hint()
+                except Exception:
+                    pass
             return msg("tui_foot_forms")
         if tab == "system":
+            if self.is_attached:
+                try:
+                    return self.query_one("#tab-system", SystemPane).footer_hint()
+                except Exception:
+                    pass
             return msg("tui_foot_system")
         return "?"
+
+    def _sync_footer_hint(self, text: Optional[str] = None) -> None:
+        if self.is_attached:
+            hint = text if text is not None else self._footer_hint_for(self.active_tab)
+            self.query_one("#toast-footer", ToastFooter).set_hint(hint)
 
     def compose(self) -> ComposeResult:
         with Vertical(id="stage"):
@@ -338,6 +363,7 @@ class WorkspaceScreen(Screen):
                 yield FormsPane(
                     on_action=self._form_action,
                     on_status=self.notify_toast,
+                    on_hint=lambda h: self._sync_footer_hint(h) if self.active_tab == "forms" else None,
                     id="tab-forms",
                 )
                 yield SystemPane(
@@ -345,6 +371,7 @@ class WorkspaceScreen(Screen):
                     on_status=self.notify_toast,
                     on_busy=self.begin_inline,
                     on_changed=self.refresh_all,
+                    on_sub_change=lambda _sub: self._sync_footer_hint() if self.active_tab == "system" else None,
                     id="tab-system",
                 )
             yield ToastFooter(self._footer_hint_for(self.active_tab), id="toast-footer")

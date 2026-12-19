@@ -56,11 +56,13 @@ class FormsPane(Vertical):
         initial_app: Optional[str] = None,
         on_action: Optional[Callable[[str, str, Optional[str], Optional[str]], object]] = None,
         on_status: Optional[Callable[[str, str], None]] = None,
+        on_hint: Optional[Callable[[str], None]] = None,
         **kwargs,
     ):
         super().__init__(**kwargs)
         self.on_action = on_action
         self.on_status = on_status
+        self.on_hint = on_hint
         self.apps: List[str] = _discover_form_apps()
         self._active_map: Dict[str, str] = _active_forms_map()
         self._forms_cache: Dict[str, List[Tuple[str, str, bool]]] = {}
@@ -82,10 +84,11 @@ class FormsPane(Vertical):
 
     def _app_row(self, app: str) -> Content:
         active = self._active_map.get(app, "default")
-        name_col = pad_display(truncate_display(app, 14), 14)
-        tag = truncate_display(active, 10)
-        style = "$accent" if active != "default" else "$nyx-dim"
-        return Content.assemble(name_col, " ", (tag, style))
+        if active and active != "default":
+            name_col = pad_display(truncate_display(app, 16), 16)
+            tag = truncate_display(active, 9)
+            return Content.assemble(name_col, " ", (tag, "$accent"))
+        return Content(truncate_display(app, 24))
 
     def _get_forms(self, app: str) -> List[Tuple[str, str, bool]]:
         if app not in self._forms_cache:
@@ -157,6 +160,9 @@ class FormsPane(Vertical):
             self._right_spacers.append(len(rows))
             self._right_entries.append({"kind": "spacer"})
             rows.append(Content(""))
+            self._right_headers.append(len(rows))
+            self._right_entries.append({"kind": "header"})
+            rows.append(Content.styled(msg("tui_forms_slots_label"), "$nyx-dim"))
             for slot_name, info in slots.items():
                 curr = self._get_active_slot(app, slot_name, info)
                 expanded = (app, slot_name) in self._expanded_slots
@@ -169,7 +175,8 @@ class FormsPane(Vertical):
                 })
                 arrow = ("▾ ", "$accent") if expanded else ("▸ ", "$nyx-dim")
                 slot_col = pad_display(truncate_display(slot_name, 24), 24)
-                rows.append(Content.assemble(arrow, slot_col, " ", (curr, "$accent")))
+                val_style = "$nyx-dim" if expanded else "$accent"
+                rows.append(Content.assemble(arrow, slot_col, " ", (curr, val_style)))
                 if expanded:
                     for var in info.get("variants", []):
                         is_var_active = var == curr
@@ -190,9 +197,9 @@ class FormsPane(Vertical):
         right_rows, right_headers, right_spacers = self._build_right(self._current_app)
         with Horizontal(classes="split-panes", id="forms-panes"):
             with Vertical(classes="left-pane", id="forms-left"):
-                yield SpineList(app_rows, id="forms-apps")
+                yield SpineList(app_rows, persist_active=True, id="forms-apps")
                 with Horizontal(id="filter-row"):
-                    yield Static("▎ ", classes="input-prefix")
+                    yield Static("/ ", classes="input-prefix")
                     yield Input("", placeholder=msg("tui_filter_placeholder"), compact=True, id="filter-input")
             with Vertical(classes="right-pane", id="forms-right"):
                 yield Static(self._current_app or "", id="forms-items-title", markup=False)
@@ -202,7 +209,9 @@ class FormsPane(Vertical):
     def on_mount(self) -> None:
         apps_list = self.query_one("#forms-apps", SpineList)
         if self._current_app and self._current_app in self._visible_apps:
-            apps_list.highlighted = self._visible_apps.index(self._current_app)
+            idx = self._visible_apps.index(self._current_app)
+            apps_list.highlighted = idx
+            apps_list.set_active_index(idx)
         self._update_meta()
         self._sync_focus_styles()
 
@@ -216,9 +225,29 @@ class FormsPane(Vertical):
             self.query_one(target, SpineList).focus()
             self._sync_focus_styles()
 
+    def footer_hint(self) -> str:
+        if not self.is_mounted:
+            return msg("tui_foot_forms")
+        if self._active_pane == "items":
+            entry = self._selected_right_entry()
+            if entry:
+                if entry.get("kind") == "form" and entry.get("source") == "user":
+                    return msg("tui_foot_forms_user")
+                if entry.get("kind") == "slot":
+                    return msg("tui_foot_forms_slot")
+        return msg("tui_foot_forms")
+
+    def _emit_hint(self) -> None:
+        if self.on_hint is not None:
+            self.on_hint(self.footer_hint())
+
     def _sync_focus_styles(self) -> None:
         right = self.query_one("#forms-right")
         right.set_class(self._active_pane == "items", "is-focused")
+        apps_list = self.query_one("#forms-apps", SpineList)
+        if self._current_app and self._current_app in self._visible_apps:
+            apps_list.set_active_index(self._visible_apps.index(self._current_app))
+        self._emit_hint()
 
     def _focus_pane(self, pane: str) -> None:
         if pane == "items" and not self._right_entries:
@@ -262,12 +291,15 @@ class FormsPane(Vertical):
                 path = str(info.path)
                 where = "~" + path[len(home):] if path.startswith(home) else path
                 meta_w.update(msg("tui_forms_meta_files", where, len(info.files)) if info.files else where)
+                self._emit_hint()
                 return
         elif kind in ("slot", "variant"):
             target = (entry.get("info") or {}).get("target") or "—"
             meta_w.update(f"{entry['slot']}   {target}")
+            self._emit_hint()
             return
         meta_w.update("")
+        self._emit_hint()
 
     def _rebuild_apps(self, focus_app: Optional[str] = None) -> None:
         needle = self._filter_query.strip().casefold()
@@ -276,15 +308,18 @@ class FormsPane(Vertical):
         if not self._visible_apps:
             self._current_app = None
             apps_list.set_items([], (), None)
+            apps_list.set_active_index(None)
             self._refresh_right(None)
             return
         target = focus_app if focus_app in self._visible_apps else self._visible_apps[0]
         self._current_app = target
+        target_idx = self._visible_apps.index(target)
         apps_list.set_items(
             [self._app_row(a) for a in self._visible_apps],
             (),
-            self._visible_apps.index(target),
+            target_idx,
         )
+        apps_list.set_active_index(target_idx)
         self._refresh_right()
 
     def reload_app_in_place(self, app: str) -> None:
@@ -321,6 +356,7 @@ class FormsPane(Vertical):
                 uid = self._visible_apps[idx]
                 if uid != self._current_app:
                     self._current_app = uid
+                    self.query_one("#forms-apps", SpineList).set_active_index(idx)
                     self._refresh_right()
         elif event.option_list.id == "forms-items":
             self._update_meta()

@@ -71,15 +71,15 @@ def format_log_text(raw: str, *, dim: bool = False) -> Text:
 
 def _spine_prefix(focused: bool, active_list: bool = True) -> tuple:
     if focused and active_list:
-        return ("▎ ", "$accent")
+        return ("│ ", "$accent")
     return ("│ ", "$nyx-dim")
 
 
 class SpineList(OptionList):
-    """Borderless OptionList anchored by a quiet vertical left spine (│ / ▎).
+    """Borderless OptionList anchored by a quiet uniform vertical left spine (│).
 
     Header rows and blank spacer rows carry no spine so sections breathe cleanly.
-    When the list loses focus, the active ▎ softens back to │.
+    When the list loses focus, the active accent │ softens back to dim │.
     """
 
     def __init__(
@@ -89,12 +89,15 @@ class SpineList(OptionList):
         *,
         spacers: Iterable[int] = (),
         dim_on_blur: bool = True,
+        persist_active: bool = False,
         **kwargs,
     ):
         self._rows = list(rows)
         self._headers = set(headers)
         self._spacers = set(spacers)
         self._dim_on_blur = dim_on_blur
+        self._persist_active = persist_active
+        self._active_index: Optional[int] = None
         self._is_active_focus = True
         first = next(
             (i for i in range(len(self._rows)) if i not in self._headers and i not in self._spacers),
@@ -116,8 +119,19 @@ class SpineList(OptionList):
             return Content("")
         if index in self._headers:
             return self._rows[index]
-        prefix = _spine_prefix(focused, active_list=(self._is_active_focus or not self._dim_on_blur))
-        return Content.assemble(prefix, self._rows[index])
+        is_focused_active = self._is_active_focus or not self._dim_on_blur
+        if focused and is_focused_active:
+            return Content.assemble(("│ ", "$accent"), self._rows[index])
+        if self._persist_active and index == self._active_index:
+            return Content.assemble(("│ ", "$accent"), Content.styled(self._rows[index].plain, "$foreground bold") if not self._rows[index].spans else self._rows[index])
+        return Content.assemble(("│ ", "$nyx-dim"), self._rows[index])
+
+    def set_active_index(self, index: Optional[int]) -> None:
+        old = self._active_index
+        self._active_index = index
+        for idx in (old, index):
+            if idx is not None and 0 <= idx < len(self._rows) and idx < self.option_count:
+                self.replace_option_prompt_at_index(idx, self._prompt(idx, idx == self.highlighted))
 
     def set_row(self, index: int, row: Content) -> None:
         if 0 <= index < len(self._rows) and index < self.option_count:
@@ -174,9 +188,14 @@ class NavStrip(Horizontal):
     """Centered minimalist 4-word navigation with a short ▔ underline under the active word."""
 
     class Changed(Message):
-        def __init__(self, key: str):
+        def __init__(self, key: str, strip: "Optional[NavStrip]" = None):
             super().__init__()
             self.key = key
+            self.strip = strip
+
+        @property
+        def control(self) -> "Optional[NavStrip]":
+            return self.strip
 
     def __init__(self, items: Sequence[Tuple[str, str]], active: str, **kwargs):
         super().__init__(**kwargs)
@@ -214,16 +233,21 @@ class NavStrip(Horizontal):
         if wid.startswith("nav-"):
             key = wid[4:]
             if any(k == key for k, _ in self._items):
-                self.post_message(self.Changed(key))
+                self.post_message(self.Changed(key, self))
 
 
 class FilterStrip(Horizontal):
     """Quiet borderless text filter strip (`全部 28   启用 4   偏离 2`)."""
 
     class Changed(Message):
-        def __init__(self, key: str):
+        def __init__(self, key: str, strip: "Optional[FilterStrip]" = None):
             super().__init__()
             self.key = key
+            self.strip = strip
+
+        @property
+        def control(self) -> "Optional[FilterStrip]":
+            return self.strip
 
     def __init__(self, items: Sequence[Tuple[str, str, int]], active: str, **kwargs):
         super().__init__(**kwargs)
@@ -232,8 +256,8 @@ class FilterStrip(Horizontal):
 
     def _render_item(self, label: str, count: int, is_active: bool) -> Content:
         if is_active:
-            return Content.assemble((label, "$foreground bold"), " ", (str(count), "$accent"))
-        return Content.assemble((label, "$nyx-dim"), " ", (str(count), "$nyx-dim"))
+            return Content.assemble((f"{label} ", "$foreground bold underline"), (str(count), "$accent bold underline"))
+        return Content.assemble((f"{label} ", "$nyx-dim"), (str(count), "$nyx-dim"))
 
     def compose(self) -> ComposeResult:
         for key, label, count in self._items:
@@ -258,7 +282,7 @@ class FilterStrip(Horizontal):
         if wid.startswith("flt-"):
             key = wid[4:]
             if any(k == key for k, _, _ in self._items):
-                self.post_message(self.Changed(key))
+                self.post_message(self.Changed(key, self))
 
 
 class ToastFooter(Horizontal):
@@ -598,7 +622,7 @@ class SummaryBlock(Vertical):
     def compose(self) -> ComposeResult:
         verdict = Text.assemble(
             mark_text("ok" if self.ok else "fail"),
-            "  ",
+            " ",
             (self.headline, "bold"),
         )
         verdict.overflow = "fold"

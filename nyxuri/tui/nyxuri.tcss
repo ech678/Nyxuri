@@ -66,6 +66,14 @@ Screen.-short .optical-bottom {
 Wordmark {
     height: auto;
     width: 100%;
+    margin-bottom: 2;
+}
+
+Screen.-tall Wordmark {
+    margin-bottom: 3;
+}
+
+Screen.-short Wordmark {
     margin-bottom: 1;
 }
 
@@ -160,7 +168,7 @@ OverviewPane {
 }
 
 #overview-list-wrap {
-    width: 58;
+    width: 46;
     max-width: 100%;
     height: auto;
     max-height: 1fr;
@@ -190,13 +198,13 @@ FilterStrip {
 FilterStrip .filter-item {
     width: auto;
     height: 1;
-    padding: 0 2 0 0;
+    padding: 0 3 0 0;
     color: $nyx-dim;
     background: $background;
 }
 
 Screen.-narrow FilterStrip .filter-item {
-    padding: 0 1 0 0;
+    padding: 0 2 0 0;
 }
 
 FilterStrip .filter-item:hover {
@@ -208,7 +216,7 @@ FilterStrip .filter-item.is-active {
     text-style: bold;
 }
 
-/* --- SpineList & PointerList (borderless OptionList with │ / ▎ left spine) --- */
+/* --- SpineList & PointerList (borderless OptionList with uniform │ left spine) --- */
 
 PointerList,
 SpineList {
@@ -294,6 +302,7 @@ SpineList > .option-list--option-hover {
 #plugins-left {
     width: 60%;
     min-width: 32;
+    padding-right: 1;
 }
 
 #plugins-list {
@@ -304,6 +313,7 @@ SpineList > .option-list--option-hover {
 #plugins-inspector {
     width: 1fr;
     height: 1fr;
+    padding-left: 3;
 }
 
 #plugins-inspector-body {
@@ -311,13 +321,26 @@ SpineList > .option-list--option-hover {
     height: 1fr;
 }
 
+.insp-title-row {
+    height: 1;
+    width: 100%;
+    margin-bottom: 1;
+}
+
 .insp-title {
+    width: 1fr;
     height: 1;
     color: $foreground;
     text-style: bold;
-    margin-bottom: 1;
     text-wrap: nowrap;
     text-overflow: ellipsis;
+}
+
+.insp-badge {
+    width: auto;
+    height: 1;
+    margin-left: 1;
+    text-wrap: nowrap;
 }
 
 .insp-summary {
@@ -333,7 +356,7 @@ SpineList > .option-list--option-hover {
 }
 
 .insp-key {
-    width: 7;
+    width: 8;
     height: 1;
     color: $nyx-dim;
 }
@@ -348,13 +371,13 @@ SpineList > .option-list--option-hover {
 .insp-val-dim {
     width: 1fr;
     height: auto;
-    color: $nyx-dim;
+    color: $foreground;
     text-wrap: wrap;
 }
 
 .insp-actions {
     height: auto;
-    margin-top: 1;
+    margin-top: 2;
     color: $nyx-dim;
     text-wrap: wrap;
 }
@@ -403,9 +426,14 @@ Screen.-narrow #plugins-compact-detail {
 
 /* Forms pane proportions */
 #forms-left {
-    width: 34%;
-    min-width: 20;
-    max-width: 32;
+    width: 32%;
+    min-width: 24;
+    max-width: 34;
+    padding-right: 1;
+}
+
+#forms-right {
+    padding-left: 3;
 }
 
 #forms-apps,
@@ -438,7 +466,7 @@ Screen.-narrow #forms-panes {
 Screen.-narrow #forms-left {
     width: 100%;
     max-width: 100%;
-    height: 8;
+    height: 7;
     padding-right: 0;
     margin-bottom: 1;
 }
@@ -446,12 +474,13 @@ Screen.-narrow #forms-left {
 Screen.-narrow #forms-right {
     border-left: none;
     padding-left: 0;
+    padding-top: 1;
 }
 
 /* System pane proportions */
 #sys-rail {
     width: 14;
-    padding-right: 2;
+    padding-right: 1;
     height: 1fr;
 }
 
@@ -464,6 +493,7 @@ Screen.-narrow #forms-right {
 #sys-content {
     width: 1fr;
     height: 1fr;
+    padding-left: 3;
 }
 
 #sys-switcher {
@@ -521,19 +551,31 @@ Screen.-narrow #forms-right {
 .sys-mode-tab {
     width: auto;
     height: 1;
-    padding-right: 2;
+    padding-right: 3;
     color: $nyx-dim;
 }
 
 .sys-mode-tab.is-active {
     color: $foreground;
-    text-style: bold;
+    text-style: bold underline;
 }
 
 .sys-search-row {
     height: 1;
     width: 100%;
     margin-bottom: 1;
+}
+
+#sys-uninstall-list {
+    height: auto;
+    max-height: 6;
+}
+
+#sys-uninstall-meta {
+    height: auto;
+    margin-top: 1;
+    color: $nyx-dim;
+    text-wrap: wrap;
 }
 
 Screen.-narrow #sys-panes {
@@ -550,6 +592,7 @@ Screen.-narrow #sys-rail {
 Screen.-narrow #sys-content {
     border-left: none;
     padding-left: 0;
+    padding-top: 1;
 }
 
 /* --- Inline Filter Input Row --- */
@@ -632,12 +675,20 @@ Input:focus {
     margin-bottom: 2;
 }
 
+Screen.-tall #welcome-env {
+    margin-bottom: 3;
+}
+
 Screen.-short #welcome-env {
     margin-bottom: 1;
 }
 
+WelcomeScreen Wordmark {
+    margin-bottom: 1;
+}
+
 #welcome-list-wrap {
-    width: 58;
+    width: 46;
     max-width: 100%;
     height: auto;
 }
@@ -693,6 +744,11 @@ ToastFooter {
     max-width: 100%;
     height: auto;
     max-height: 100%;
+}
+
+#modal-column.is-dialog {
+    width: 58;
+    max-width: 100%;
 }
 
 #box {

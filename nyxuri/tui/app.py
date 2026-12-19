@@ -122,7 +122,7 @@ class KeymapScreen(ModalScreen):
         self.rows = list(rows)
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="modal-column"):
+        with Vertical(id="modal-column", classes="is-dialog"):
             box = Vertical(id="box")
             box.border_title = self.title_text
             with box:
@@ -244,7 +244,7 @@ class ConfirmScreen(ModalScreen):
     def _render_choice(self, idx: int) -> Content:
         label = self.choices[idx]
         if idx == self.selected:
-            return Content.assemble(("▎ ", "$error" if (self._destructive and idx == 1) else "$accent"), (label, "$foreground bold"))
+            return Content.assemble(("│ ", "$error" if (self._destructive and idx == 1) else "$accent"), (label, "$foreground bold"))
         return Content.assemble("  ", (label, "$nyx-dim"))
 
     def _sync_choices(self) -> None:
@@ -255,7 +255,7 @@ class ConfirmScreen(ModalScreen):
 
     def compose(self) -> ComposeResult:
         box_classes = "is-destructive" if self._destructive else ""
-        with Vertical(id="modal-column"):
+        with Vertical(id="modal-column", classes="is-dialog"):
             box = Vertical(id="box", classes=box_classes)
             if self.title_text:
                 box.border_title = self.title_text
@@ -389,6 +389,7 @@ class ChooseScreen(_ListModal):
         needle = query.strip().casefold()
         self.rows = []
         self.headers = []
+        self.spacers = []
         self.index_of = []
         pending_header: Optional[str] = None
         for i, (label, header) in enumerate(self._all_items):
@@ -397,6 +398,10 @@ class ChooseScreen(_ListModal):
             if needle and needle not in label.casefold():
                 continue
             if pending_header:
+                if self.rows:
+                    self.spacers.append(len(self.rows))
+                    self.rows.append(Content(""))
+                    self.index_of.append(None)
                 self.headers.append(len(self.rows))
                 self.rows.append(Content.styled(pending_header, "$nyx-dim"))
                 self.index_of.append(None)
@@ -417,10 +422,10 @@ class ChooseScreen(_ListModal):
             with box:
                 for line in self.body:
                     yield Static(line, classes="body", markup=False)
-                yield SpineList(self.rows, self.headers, dim_on_blur=False)
+                yield SpineList(self.rows, self.headers, spacers=self.spacers, dim_on_blur=False)
                 if self.filterable:
                     with Horizontal(id="filter-row"):
-                        yield Static("▎ ", classes="input-prefix")
+                        yield Static("/ ", classes="input-prefix")
                         yield Input(
                             "",
                             placeholder=msg("tui_filter_placeholder"),
@@ -459,7 +464,7 @@ class ChooseScreen(_ListModal):
         box.remove_class("filter-empty")
         self._build_filtered("")
         options = self.query_one(SpineList)
-        options.set_items(self.rows, self.headers, self.start)
+        options.set_items(self.rows, self.headers, self.start, spacers=self.spacers)
         options.focus()
 
     def on_input_changed(self, event: Input.Changed) -> None:
@@ -473,7 +478,7 @@ class ChooseScreen(_ListModal):
             options.set_items([], (), None)
         else:
             box.remove_class("filter-empty")
-            options.set_items(self.rows, self.headers)
+            options.set_items(self.rows, self.headers, spacers=self.spacers)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "filter-input":
@@ -742,12 +747,12 @@ class TextPromptScreen(ModalScreen):
         ])
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="modal-column"):
+        with Vertical(id="modal-column", classes="is-dialog"):
             box = Vertical(id="box", classes="is-compact")
             box.border_title = self.prompt
             with box:
                 with Horizontal(classes="input-row"):
-                    yield Static("▎ ", classes="input-prefix")
+                    yield Static("│ ", classes="input-prefix")
                     yield Input(self.value, compact=True, id="text-input")
                 yield Static(msg("tui_text_empty"), id="text-error", classes="error-line", markup=False)
             yield make_hint(msg("tui_text_hint"))
@@ -791,14 +796,14 @@ class PasswordPromptScreen(ModalScreen):
         ])
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="modal-column"):
+        with Vertical(id="modal-column", classes="is-dialog"):
             box = Vertical(id="box", classes="is-compact")
             box.border_title = self.title_text
             with box:
                 if self.prompt_text and self.prompt_text != self.title_text:
                     yield Static(self.prompt_text, classes="body", markup=False)
                 with Horizontal(classes="input-row"):
-                    yield Static("▎ ", classes="input-prefix")
+                    yield Static("│ ", classes="input-prefix")
                     yield Input("", password=True, compact=True, id="password-input")
                 yield Static(msg("tui_sudo_verifying"), id="password-status", classes="status-line", markup=False)
                 yield Static("", id="password-error", classes="error-line", markup=False)
@@ -876,7 +881,7 @@ class LoadingScreen(ModalScreen):
         ])
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="modal-column"):
+        with Vertical(id="modal-column", classes="is-dialog"):
             with Vertical(id="box", classes="is-compact"):
                 with Horizontal(classes="loading-row"):
                     yield LoadingIndicator(id="loading-spinner")
@@ -1344,10 +1349,19 @@ class WelcomeScreen(Screen):
     def _rows(self) -> List[Content]:
         from nyxuri.system.width import display_width
 
+        total_w = 42
+        if self.is_attached and self.app.size.width:
+            avail = max(24, self.app.size.width - 6)
+            total_w = min(42, avail)
         express_title = msg("tui_welcome_express")
-        pad = max(2, 40 - display_width(express_title))
+        sub = "niri + noctalia"
+        if display_width(express_title) + 2 + display_width(sub) <= total_w:
+            pad = total_w - display_width(express_title) - display_width(sub)
+            first = Content.assemble(express_title, " " * pad, (sub, "$nyx-dim"))
+        else:
+            first = Content(express_title)
         return [
-            Content.assemble(express_title, " " * pad, ("niri + noctalia", "$nyx-dim")),
+            first,
             Content(msg("tui_welcome_custom")),
             Content.styled(msg("tui_welcome_skip"), "$nyx-dim"),
         ]
