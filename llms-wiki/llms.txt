@@ -21,7 +21,8 @@
 
 ## Nyxuri Shell
 
-- [shell-rules](../shell/AGENTS.md): 开发契约、原版 Niri 基线与五层/生命周期约束
+- [shell-rules](../shell/AGENTS.md): 开发契约、五层架构红线与 Shell 按需路由
+- [shell-runtime-contracts](shell/runtime-contracts.md): 微内核宿主、五大几何插槽、槽仲裁、单一开关真相与 Quickshell 0.3.2 平台约束
 - [shell-performance-plan](shell/performance-plan.md): Nyxuri Shell 性能、资源治理与容器验收清单
 - [shell-performance-audit-2026-12-07](shell/performance-audit-2026-12-07.md): 静态性能盘点、热点与 qs-rs 评估（不含运行时验收）
 - [shell-startup-resource-map](shell/startup-resource-map.md): Shell 启动路径、按需资源 owner 与创建回收条件
@@ -69,6 +70,7 @@
 已完成阶段的明细台账与时点审计，只进不改；现行契约请勿在此查找。
 
 - [shell-roadmap-ledger](archive/shell-roadmap-ledger.md): Shell 各阶段（R1–R12、P4、KM4、T3、KM4.5/4.6）任务分解与验收记录（追加式台账）
+- [shell-fixed-issues](archive/shell-fixed-issues.md): Shell 已修复问题历史归档（2026-12-19 冻结，自 known-issues 迁出）
 - [b9-baseline-matrix](archive/b9-baseline-matrix.md): B 卷 2026-11-14 全量表现差异矩阵冻结快照（B9 验收对照依据）
 - [roadmap-history](archive/roadmap-history.md): 全局路线历史全景、阶段 0–3 与主线 KM0–KM5 存档
 - [install-modes](archive/install-modes.md): standalone / repo / system 三模式与 update 分支（KM3.5 冻结，现行入口见 overview）

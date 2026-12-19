@@ -1,0 +1,36 @@
+# Nyxuri Shell 运行时与微内核契约
+
+> 本页是 Nyxuri Shell 微内核宿主、几何插槽与 Quickshell 运行时平台约束契约，以 `shell/` 源码与 `tests/shell/` 为准。
+
+## 微内核宿主与五大几何插槽
+
+Shell 宿主（`shell/shell.qml`）保持极致精简，只承担：装配（`SlotHost`）、动作网关（`ActionGateway`，含 `executeIntent` 跨域意图路由）、合成器驱动面（`CompositorDriver` 单例投影 + `shell/plugins/<compositor>/Driver.qml` 插件实现，按会话单选挂载 `niri` / `umbriel`）、主题代币（`ThemeTokens` / `ThemeService`）与账本投影（`StateProjection`）。
+
+内核侧三条不变量（同一账本、单一事件通道、点分 ID）见 [plugin-model](../plugin-model.md) §6。
+
+- **五大几何插槽**：所有 Shell 插件（一方 `shell/plugins/<domain>/`，三方 `~/.local/share/nyxuri/plugins/<id>/`）向 5 种插槽声明挂载：
+  - `edge`：bar / dock
+  - `overlay`：launcher / lock / session / settings / regionselector
+  - `drawer`：sidebars
+  - `surface:desktop`：desktopcards / wallpaper
+  - `popup:notification`：notifications
+  - 岛（island）并入 `shell.bar` 作为布局部件（`plugins/bar/island/`，门控 `islandEnabled`），不再是独立单元。
+- **插件注册表**：插槽归属声明在插件自己的 `manifest.toml`（`kinds` + `[entryPoints]`），由 `services/PluginRegistry.qml` 运行时读取聚合（Fork & Trim 自 Omarchy，保留守护三件套与分段流解析，删除 `shell.json` 开关逻辑）。三方 id 须为合法叶名（裸名或 reverse-DNS，`shell.` / `nyxuri.` 保留），同步由 `tests/shell/test_plugin_manifests.py` 强校验。
+- **数据驱动装载与槽仲裁**：`shell.qml` 不按名实例化单元组件，由 `Repeater + Loader` 依目录装配，`active` 只读 `StateProjection` 且以 `primed`（首次账本吸收落定）为闸门——禁用单元冷启动零实例化、零读文件、不闪挂。`Loader.active = false` 即销毁实例并注销 Process/Timer/Socket/回调。槽仲裁按 `kind` 执行：lock 持有期间禁卸载（延迟至解锁）；bar 启用且 `islandEnabled` 打开期间，非岛的 `popup:notification` 行让位。
+- **单一开关真相**：Shell 永不直写账本。开关只经 `UnitControlService` 派发 `nyxuri on/off <unitId>`（一方 `shell.<domain>`，三方全名），UI 不乐观翻转——`unit-changed`（`qs ipc call unit reload`，宿主 `IpcHandler target: "unit"`）到达后由 `StateProjection` 重投影（读顶层 `plugins` 键）。账本无记录 = 默认启用；账本损坏 = 全启用降级 + 诊断横幅。外观轴归 `PersonalizationConfig`，与开关轴正交。
+- **单元自有 IPC**：业务 IPC surface 归各自单元（lock / spotlight / power-menu / control-center / settings / island），宿主只保留通用面（unit / shell / theme / shortcut-map / wallpaper）。单元 `off` 时目标真实消失，经 `nyxuri-shell --ipc <target> <method> [args…]` 网关分发。
+
+## Quickshell 0.3.2 平台约束
+
+以下约束基于 Quickshell 0.3.2 实测（升级运行时或切至 `qs-rs` 后须重新回归）：
+
+1. **Loader 动态装载与 `qs.*` 闭包**：`qmldir` 只为启动扫描闭包（`shell.qml` 静态 import 递归）内的目录合成，Loader source URL 不在其中；缺 `qmldir` 会报 `module not installed / X is not a type` 并导致整单元 `compiled empty`（清缓存下确定性失败）。根因与 `file://` URL 装载形态定案见 [loader-form](loader-form.md)。**推广规则**：任何新建的 `qs.*` 合成池（例如 `commons/cards/` 等被动态装载组件引用的模块）只要未被顶层静态 import 覆盖，就必须先纳入注册/预热范围；宿主自愈重试两次后放弃并输出 ERROR，`unit-changed` 会重新武装。
+2. **QML 磁盘缓存指纹隔离**：旧编译产物可能导致新旧代码混跑。`nyxuri-shell` wrapper 按 QML/JS/qmldir/`manifest.toml` 内容与 `qs` identity 建隔离缓存指纹——源码不变复用产物，变化即切换缓存目录。**不要设置 `QML_DISABLE_DISK_CACHE=1`**，否则每次 Loader 装载都会重踩约束①。
+3. **`IpcHandler` 导入模块**：`IpcHandler` 挂在 `Quickshell.Io` 模块下。单元根新增 handler 必须显式 `import Quickshell.Io`（仅 `import Quickshell` 会导致 `IpcHandler is not a type` 且目标静默消失）。
+4. **窗口与输入处理器属性差异**：`FloatingWindow` 无 `minimumWidth`/`minimumHeight`（正名为 `minimumSize`，误赋值导致单元 `compiled empty`）；`TapHandler` 无 `hovered`（hover 态一律用 `HoverHandler`）。`qmllint` 对含 `qs.*` VFS 导入的文件不做此类成员校验，Quickshell API 面改动必须实机验证。
+
+## 降级语义与 `qmldir` 规则
+
+- **降级语义**：能力全开、副作用明示。`off shell.lock` 后 idle 锁请求报失败横幅、无锁挂起直接执行；`off shell.wallpaper` 卸载壁纸视觉、合成器背景透出；基础域服务（通知接收、壁纸状态、主题管线输入）不随视觉单元卸载。
+- **`qmldir` 单例特例**：纯 QML 目录不手写类型清单 `qmldir`；**唯一例外**是含 `pragma Singleton` 的目录必须登记 `singleton <名> 1.0 <文件>.qml`（详见 [loader-form](loader-form.md)，由 `test_plugin_manifests.py` 强制）。native 插件的 `qmldir`/`qmltypes` 由 CMake/Qt 生成，禁止手改。
+- **插件设置页**：域插件在 `manifest.toml` 声明 `[[settings]]` 路由并携带页面文件，聚合窗按 `sourceUrl` 以 `file://` URL 跨插件装载；仅声明五型封闭 `controls` 词表而无页面文件时，由宿主通用渲染，值经 `PluginSettings` 落 `ConfigService` 的 `[plugins."<pluginId>"]` TOML 节（见 [manifest-schema](../manifest-schema.md) 与 [config-architecture](config-architecture.md)）。

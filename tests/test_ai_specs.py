@@ -170,26 +170,114 @@ class TestAISpecs(unittest.TestCase):
                 )
 
     # ------------------------------------------------------------------
-    # ROADMAP status vocabulary (docs-charter: canonical status words)
+    # ROADMAP zoom structure (docs-charter: <=120 lines, WIP <=3)
     # ------------------------------------------------------------------
 
-    def test_roadmap_status_vocabulary(self):
-        """ROADMAP.md status tables may only use the five canonical statuses."""
-        allowed = {"待开始", "进行中", "阻断", "待验收", "已完成"}
+    def test_roadmap_zoom_structure(self):
+        """ROADMAP.md follows the zoom-lens layout: section == status, bounded WIP."""
         root_roadmap = (self.root_dir / "ROADMAP.md").read_text(encoding="utf-8")
-        # Check every row in status tables (进行中 / 待办队列 / 待实机验收)
-        in_status_section = False
-        for line in root_roadmap.splitlines():
+        lines = root_roadmap.splitlines()
+        self.assertLessEqual(
+            len(lines), 120, f"ROADMAP.md must stay <= 120 lines, got {len(lines)}"
+        )
+
+        expected_sections = (
+            "## 进行中",
+            "## 待验收（实机过目，勾完归档）",
+            "## 待办队列",
+            "## 归档与挂起",
+        )
+        for sec in expected_sections:
+            self.assertIn(sec, lines, f"ROADMAP.md missing canonical section: {sec}")
+
+        # Parse ## 进行中 into ### blocks.
+        wip_blocks = []
+        current_block = None
+        in_wip = False
+        in_accept = False
+        accept_lines = []
+        for line in lines:
             if line.startswith("## "):
-                in_status_section = line in ("## 进行中", "## 待办队列（执行前补充细则）", "## 待实机验收（存量清账）")
+                if current_block is not None:
+                    wip_blocks.append(current_block)
+                    current_block = None
+                in_wip = line == "## 进行中"
+                in_accept = line == "## 待验收（实机过目，勾完归档）"
                 continue
-            if not in_status_section or not line.startswith("|"):
-                continue
-            cells = [c.strip() for c in line.strip("|").split("|")]
-            if not cells or cells[0] in ("项", "---") or all(set(c) <= {"-"} for c in cells):
-                continue
-            status = cells[-1]
-            self.assertIn(status, allowed, f"Non-canonical status for {cells[0]}: {status}")
+            if in_wip:
+                if line.startswith("### "):
+                    if current_block is not None:
+                        wip_blocks.append(current_block)
+                    current_block = [line]
+                elif current_block is not None:
+                    current_block.append(line)
+            elif in_accept:
+                accept_lines.append(line)
+        if current_block is not None:
+            wip_blocks.append(current_block)
+
+        self.assertLessEqual(
+            len(wip_blocks), 3, f"ROADMAP ## 进行中 must have <= 3 items, got {len(wip_blocks)}"
+        )
+        for block in wip_blocks:
+            trimmed = list(block)
+            while trimmed and not trimmed[-1].strip():
+                trimmed.pop()
+            self.assertLessEqual(
+                len(trimmed),
+                12,
+                f"ROADMAP WIP block exceeds 12 lines ({len(trimmed)}): {trimmed[0]}",
+            )
+
+        accept_text = "\n".join(accept_lines)
+        self.assertTrue(
+            "- [ ]" in accept_text or "暂无" in accept_text,
+            "ROADMAP ## 待验收 must list '- [ ]' checks or an explicit empty placeholder",
+        )
+
+    def test_shell_agents_md_compact(self):
+        """shell/AGENTS.md must stay under 150 lines and link runtime-contracts.md."""
+        shell_agents = self.root_dir / "shell" / "AGENTS.md"
+        content = shell_agents.read_text(encoding="utf-8")
+        lines = content.strip().splitlines()
+        self.assertLess(len(lines), 150, f"shell/AGENTS.md should stay < 150 lines, got {len(lines)}")
+        self.assertIn("runtime-contracts.md", content)
+
+    def test_known_issues_no_fixed_bloat(self):
+        """llms-wiki/shell/known-issues.md must archive fixed items promptly ([x] <= 10)."""
+        known = (self.wiki_dir / "shell" / "known-issues.md").read_text(encoding="utf-8")
+        checked = sum(1 for ln in known.splitlines() if ln.strip().startswith("- [x]"))
+        self.assertLessEqual(
+            checked,
+            10,
+            f"known-issues.md has {checked} fixed [x] entries; flush to archive/shell-fixed-issues.md",
+        )
+
+    def test_agents_harness_valid(self):
+        """.agents/hooks.json and .agents/skills/*/SKILL.md must be valid and concise."""
+        import json
+
+        hooks_path = self.root_dir / ".agents" / "hooks.json"
+        self.assertTrue(hooks_path.is_file(), ".agents/hooks.json must exist")
+        hooks_data = json.loads(hooks_path.read_text(encoding="utf-8"))
+        self.assertIsInstance(hooks_data, dict)
+        seen_events = set()
+        for spec in hooks_data.values():
+            if isinstance(spec, dict):
+                seen_events.update(spec.keys())
+        for event in ("SessionStart", "PreToolUse", "Stop"):
+            self.assertIn(event, seen_events, f".agents/hooks.json missing event: {event}")
+
+        skills_dir = self.root_dir / ".agents" / "skills"
+        skill_files = sorted(skills_dir.glob("*/SKILL.md"))
+        self.assertGreaterEqual(len(skill_files), 3, "Expected at least 3 workspace skills")
+        for sf in skill_files:
+            text = sf.read_text(encoding="utf-8")
+            lines = text.splitlines()
+            self.assertLessEqual(len(lines), 60, f"{sf.relative_to(self.root_dir)} exceeds 60 lines")
+            self.assertTrue(text.startswith("---\n"), f"{sf.name} must start with YAML frontmatter")
+            self.assertIn("\nname:", text, f"{sf.name} missing frontmatter name")
+            self.assertIn("\ndescription:", text, f"{sf.name} missing frontmatter description")
 
     # ------------------------------------------------------------------
     # Plugin-model death registry (plugin-model.md §7, two-step enforcement)

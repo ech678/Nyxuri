@@ -54,7 +54,10 @@
   ```bash
   python3 -m unittest tests/test_ai_specs.py   # 0.06 秒秒级文档契约
   ```
-- **模块代码改动**：严格按第 1 节路由表**精准定向跑对应单测**（秒级），不默认跑全量测试。
+- **模块代码改动**：优先运行一键 diff 路由（`.agents/hooks.json` 的 `Stop` 钩子也会在改动后自动兜底）：
+  ```bash
+  python3 -m tests.check                       # 按 git diff 自动跑最小定向测试
+  ```
 - **全量回归与沙箱部署**（仅在重大核心重构或用户明确要求全量验收时才跑）：
   ```bash
   python3 -m unittest discover -s tests -q     # 全量回归
@@ -71,8 +74,9 @@
   - 只动请求范围，不顺手重构无关代码；文字遵循 `writing-voice.md`（像人说话、去 AI 味）。
   - **整抄再裁（Fork & Trim）**：凡有上游参考树或成熟母体的模块，以「物理复制原件 ➔ 定向做减法/适配」为标准工作流，严禁自研缩水残卷冒充整抄。
 - **路线图与文档纪律**（详规见 [docs-charter](llms-wiki/docs-charter.md)）：
-  - **方向盘唯一极简**：全库唯一路线图 [ROADMAP.md](ROADMAP.md) 只记条目、一句话范围、五态状态与链接，**严禁写入文件名、常量、测试数与调试流水账**。
-  - **四层分流**：技术契约与决策留在 `llms-wiki/` 与 `delayed-decisions.md`；开工前临时细则走 `/plan`；完成阶段的施工明细只追加进 `llms-wiki/archive/` 台账并压缩原路线图行；实机 bug 与单次施工 PR 闭环按需走 GitHub Issues，长期定案随 PR 写回 `llms-wiki/`。
+  - **变焦单文件**：[ROADMAP.md](ROADMAP.md) 硬上限 120 行、分区即状态；`进行中` ≤3 项（展开红线与原子 `[ ]` 步），`待验收` 逐条可勾，完成即压缩 1 行追加进 `llms-wiki/archive/`。
+  - **四层分流**：持久契约与踩坑定案留 `llms-wiki/` 与 `delayed-decisions.md`；动态工单按需走 GitHub Issues。
+- **作战节奏（并行 + 复利）**：大改动先 `/grill-me` 或 `/plan` 钉边界 → 互不冲突的子任务用 `/teamwork`（隔离 worktree 并行 + 独立审查）→ 跨步任务用 `/goal` 配合背压钩子 → 纠错立刻 `/learn` 或写回 `delayed-decisions.md` → 批后触发 `compound-garden` Skill 除草；改 UI 后触发 `ui-verify` 自审。
 - **测试规范**：所有新测试必须使用 `tests/utils.py:TempEnv`，严禁写入真实 `~/.config`；外部命令必须有参数形状断言。
 - **完成检查**：
   1. 纯文档/文本：文本就绪、链接正确即完成（必要时 `test_ai_specs.py` 绿），零额外测试；

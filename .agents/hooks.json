@@ -1,0 +1,30 @@
+{
+  "nyxuri-harness": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "cd .. && python3 -m tests.check --hook-session-start",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd .. && python3 -m tests.check --hook-pre-tool",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "cd .. && python3 -m tests.check --hook-stop",
+        "timeout": 25
+      }
+    ]
+  }
+}

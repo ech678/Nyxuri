@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""Diff-based targeted test router and Antigravity lifecycle hook runner.
+
+Pure Python 3.11+ stdlib (zero pip dependencies). Run from repo root:
+    python3 -m tests.check [--staged | --base REF] [--dry-run] [--fast]
+    python3 -m tests.check --hook-session-start | --hook-pre-tool | --hook-stop
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Callable, Iterable
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+STATE_FILENAME = ".check_stop_state.json"
+MAX_REASON_CHARS = 1500
+MAX_HOOK_CMD_TIMEOUT = 20
+
+_SHELL_FAST_TESTS = (
+    "tests/shell/test_shell_architecture.py",
+    "tests/shell/test_plugin_manifests.py",
+)
+
+_LN_SYMLINK_RE = re.compile(r"\bln\s+(?:-[a-zA-Z]*s[a-zA-Z]*\b|--symbolic\b)")
+_CONFIG_TARGET_RE = re.compile(r"(?:~|\$HOME|\$\{HOME\})/\.config(?:/|\b)")
+_SANDBOX_RE = re.compile(r"\bmktemp\b|/tmp/")
+_SUDO_NYXURI_RE = re.compile(
+    r"\bsudo\b[^\n;|&]*(?:\bpython3?\s+-m\s+nyxuri\b|(?<![/\w-])nyxuri\b|(?<![/\w-])(?:\./)?install\.sh\b)"
+)
+
+
+def _normalize_path(raw: str) -> str:
+    p = raw.strip().strip('"').replace("\\", "/")
+    if p.startswith("./"):
+        p = p[2:]
+    return p
+
+
+def parse_porcelain_paths(output: str) -> list[str]:
+    """Parse `git status --porcelain` lines into repo-relative POSIX paths."""
+    paths: list[str] = []
+    for line in output.splitlines():
+        if len(line) < 4:
+            continue
+        entry = line[3:]
+        if " -> " in entry:
+            entry = entry.split(" -> ", 1)[1]
+        norm = _normalize_path(entry)
+        if norm and norm not in paths:
+            paths.append(norm)
+    return paths
+
+
+def collect_changed_paths(
+    repo_root: Path = REPO_ROOT,
+    *,
+    staged: bool = False,
+    base: str | None = None,
+) -> list[str]:
+    """Collect changed repo-relative paths from git."""
+    if base:
+        proc = subprocess.run(
+            ["git", "diff", "--name-only", f"{base}...HEAD"],
+            cwd=repo_root,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        return [_normalize_path(line) for line in proc.stdout.splitlines() if line.strip()]
+    if staged:
+        proc = subprocess.run(
+            ["git", "diff", "--cached", "--name-only"],
+            cwd=repo_root,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        return [_normalize_path(line) for line in proc.stdout.splitlines() if line.strip()]
+    proc = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=repo_root,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    return parse_porcelain_paths(proc.stdout)
+
+
+def _is_live_doc_or_harness(path: str) -> bool:
+    if path in ("AGENTS.md", "shell/AGENTS.md", "ROADMAP.md", "README.md", "README.zh-CN.md"):
+        return True
+    if path.startswith(".agents/") or path.startswith("humans-wiki/"):
+        return True
+    if path.startswith("llms-wiki/"):
+        return not path.startswith(("llms-wiki/archive/", "llms-wiki/upstream/"))
+    return False
+
+
+def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]]:
+    """Map changed repo-relative paths to minimal targeted verification commands."""
+    clean = [_normalize_path(p) for p in paths if _normalize_path(p)]
+    if not clean:
+        return []
+
+    need_compileall = False
+    unit_files: list[str] = []
+    discover_dirs: list[str] = []
+
+    def add_unit(*files: str) -> None:
+        for f in files:
+            if f not in unit_files:
+                unit_files.append(f)
+
+    def add_discover(directory: str) -> None:
+        if directory not in discover_dirs:
+            discover_dirs.append(directory)
+
+    for path in clean:
+        if path.startswith(("notes/", "llms-wiki/archive/", "llms-wiki/upstream/")):
+            continue
+
+        if path.startswith("nyxuri/") and path.endswith(".py"):
+            need_compileall = True
+
+        if path.startswith("nyxuri/deploy/") or path.startswith("plugins/"):
+            add_unit(
+                "tests/deploy/test_deploy.py",
+                "tests/test_plugin_model.py",
+                "tests/kernel/test_transaction.py",
+            )
+            if path == "nyxuri/deploy/forms.py":
+                add_unit("tests/deploy/test_forms.py")
+            if path == "nyxuri/deploy/workflows.py":
+                add_unit("tests/test_cli.py", "tests/test_ai_specs.py")
+        elif path.startswith("nyxuri/state/"):
+            add_discover("tests/state")
+            add_unit("tests/kernel/test_transaction.py")
+        elif path.startswith("nyxuri/system/"):
+            add_discover("tests/pkg")
+            if path == "nyxuri/system/i18n.py":
+                add_unit("tests/test_i18n.py")
+        elif path == "nyxuri/cli.py":
+            add_unit("tests/test_cli.py", "tests/test_ai_specs.py")
+        elif path.startswith(("nyxuri/tui/", "nyxuri/ui/")):
+            add_discover("tests/tui")
+        elif path == "nyxuri/translations.toml":
+            add_unit("tests/test_i18n.py")
+        elif path.startswith("shell/"):
+            if fast:
+                add_unit(*_SHELL_FAST_TESTS)
+            else:
+                add_discover("tests/shell")
+        elif path.startswith("packaging/"):
+            add_unit("tests/pkg/test_packaging.py")
+        elif _is_live_doc_or_harness(path):
+            add_unit("tests/test_ai_specs.py")
+        elif path in ("tests/check.py", "tests/test_check.py"):
+            add_unit("tests/test_check.py")
+        elif path == "tests/test_ai_specs.py":
+            add_unit("tests/test_ai_specs.py")
+
+    commands: list[list[str]] = []
+    if need_compileall:
+        commands.append(["python3", "-m", "compileall", "-q", "nyxuri"])
+
+    # Drop individual unit files already covered by a discovered directory.
+    filtered_units = [
+        f for f in unit_files if not any(f.startswith(f"{d}/") for d in discover_dirs)
+    ]
+    if filtered_units:
+        commands.append(["python3", "-m", "unittest", *filtered_units])
+    for d in discover_dirs:
+        commands.append(["python3", "-m", "unittest", "discover", "-s", d, "-q"])
+
+    return commands
+
+
+def compute_diff_fingerprint(repo_root: Path = REPO_ROOT) -> str:
+    """Compute a sha256 fingerprint of tracked + untracked workspace state."""
+    status = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=repo_root,
+        capture_output=True,
+        check=False,
+    ).stdout
+    diff = subprocess.run(
+        ["git", "diff", "HEAD"],
+        cwd=repo_root,
+        capture_output=True,
+        check=False,
+    ).stdout
+    h = hashlib.sha256()
+    h.update(status)
+    h.update(b"\0")
+    h.update(diff)
+    return h.hexdigest()
+
+
+def _state_file(payload: dict) -> Path | None:
+    art_dir = payload.get("artifactDirectoryPath")
+    if not art_dir:
+        return None
+    return Path(art_dir) / "scratch" / STATE_FILENAME
+
+
+def _load_state(path: Path | None) -> dict:
+    if path is None or not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_state(path: Path | None, state: dict) -> None:
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state), encoding="utf-8")
+
+
+def _extract_roadmap_wip(repo_root: Path) -> list[str]:
+    roadmap = repo_root / "ROADMAP.md"
+    if not roadmap.is_file():
+        return []
+    lines = roadmap.read_text(encoding="utf-8").splitlines()
+    in_wip = False
+    items: list[str] = []
+    for line in lines:
+        if line.startswith("## "):
+            in_wip = line.strip() == "## 进行中"
+            continue
+        if not in_wip:
+            continue
+        if line.startswith("### "):
+            items.append(line[4:].strip())
+        elif line.strip().startswith("- [ ]"):
+            items.append(f"  {line.strip()}")
+    return items[:12]
+
+
+def handle_session_start(payload: dict, repo_root: Path = REPO_ROOT) -> dict:
+    """Build SessionStart summary and snapshot baseline diff fingerprint."""
+    conv_id = payload.get("conversationId") or "default"
+    sfile = _state_file(payload)
+    state = _load_state(sfile)
+    state[conv_id] = compute_diff_fingerprint(repo_root)
+    _save_state(sfile, state)
+
+    status_out = subprocess.run(
+        ["git", "status", "-s"],
+        cwd=repo_root,
+        text=True,
+        capture_output=True,
+        check=False,
+    ).stdout
+    status_lines = [ln for ln in status_out.splitlines() if ln.strip()]
+    wip_lines = _extract_roadmap_wip(repo_root)
+
+    parts = ["[Nyxuri Harness]"]
+    if status_lines:
+        parts.append("git status:")
+        parts.extend(f"  {ln}" for ln in status_lines[:8])
+        if len(status_lines) > 8:
+            parts.append(f"  ... (+{len(status_lines) - 8} more)")
+    else:
+        parts.append("git status: clean")
+    if wip_lines:
+        parts.append("ROADMAP 进行中:")
+        parts.extend(f"  {ln}" for ln in wip_lines)
+
+    return {"injectSteps": [{"systemMessage": {"systemMessage": "\n".join(parts)}}]}
+
+
+def handle_pre_tool(payload: dict) -> dict:
+    """Block hard architectural/safety violations in run_command calls."""
+    tool_call = payload.get("toolCall") or {}
+    if tool_call.get("name") != "run_command":
+        return {}
+    args = tool_call.get("args") or {}
+    cmd = str(args.get("CommandLine") or "")
+    if not cmd:
+        return {}
+
+    if (
+        _LN_SYMLINK_RE.search(cmd)
+        and _CONFIG_TARGET_RE.search(cmd)
+        and not _SANDBOX_RE.search(cmd)
+    ):
+        return {
+            "decision": "deny",
+            "reason": "违反物理隔离不变量：禁止用 ln -s 将配置软链进 ~/.config/，请走 atomic_replace_item 原子复制。",
+        }
+
+    if _SUDO_NYXURI_RE.search(cmd):
+        return {
+            "decision": "deny",
+            "reason": "违反权限防御不变量：禁止以 root/sudo 直接运行 nyxuri 或 install.sh。",
+        }
+
+    return {}
+
+
+def _run_command_list(
+    commands: list[list[str]],
+    repo_root: Path,
+    timeout: int,
+) -> tuple[bool, str]:
+    for cmd in commands:
+        try:
+            proc = subprocess.run(
+                cmd,
+                cwd=repo_root,
+                text=True,
+                capture_output=True,
+                timeout=timeout,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            return False, f"TIMEOUT ({timeout}s): {' '.join(cmd)}"
+        if proc.returncode != 0:
+            detail = (proc.stderr or proc.stdout or "").strip()
+            msg = f"FAILED ({proc.returncode}): {' '.join(cmd)}"
+            if detail:
+                msg = f"{msg}\n{detail}"
+            return False, msg
+    return True, ""
+
+
+def handle_stop(
+    payload: dict,
+    repo_root: Path = REPO_ROOT,
+    *,
+    runner: Callable[[list[list[str]], Path, int], tuple[bool, str]] = _run_command_list,
+    changed_paths: list[str] | None = None,
+    fingerprint: str | None = None,
+) -> dict:
+    """Run fast diff-routed checks on Stop when workspace changed since baseline."""
+    if payload.get("terminationReason") != "NO_TOOL_CALL":
+        return {}
+    if payload.get("continuationActive"):
+        return {}
+
+    conv_id = payload.get("conversationId") or "default"
+    sfile = _state_file(payload)
+    state = _load_state(sfile)
+    current_fp = fingerprint if fingerprint is not None else compute_diff_fingerprint(repo_root)
+    if state.get(conv_id) == current_fp:
+        return {}
+
+    paths = changed_paths if changed_paths is not None else collect_changed_paths(repo_root)
+    commands = plan_commands(paths, fast=True)
+    if not commands:
+        state[conv_id] = current_fp
+        _save_state(sfile, state)
+        return {}
+
+    ok, output = runner(commands, repo_root, MAX_HOOK_CMD_TIMEOUT)
+    if ok:
+        state[conv_id] = current_fp
+        _save_state(sfile, state)
+        return {}
+
+    reason = f"自动背压门禁未通过，请修复后再交付：\n{output}"
+    if len(reason) > MAX_REASON_CHARS:
+        reason = reason[: MAX_REASON_CHARS - 12] + "\n...(已截断)"
+    return {"decision": "continue", "reason": reason}
+
+
+def _read_stdin_json() -> dict:
+    raw = sys.stdin.read().strip()
+    if not raw:
+        return {}
+    data = json.loads(raw)
+    return data if isinstance(data, dict) else {}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Nyxuri diff-routed check & hook runner")
+    parser.add_argument("--staged", action="store_true", help="Check staged files")
+    parser.add_argument("--base", help="Compare against git ref (<base>...HEAD)")
+    parser.add_argument("--dry-run", action="store_true", help="Print planned commands only")
+    parser.add_argument("--fast", action="store_true", help="Use fast subset for shell/")
+    parser.add_argument("--files", nargs="*", help="Explicit repo-relative paths")
+    parser.add_argument("--hook-session-start", action="store_true")
+    parser.add_argument("--hook-pre-tool", action="store_true")
+    parser.add_argument("--hook-stop", action="store_true")
+    args = parser.parse_args(argv)
+
+    if args.hook_session_start or args.hook_pre_tool or args.hook_stop:
+        try:
+            payload = _read_stdin_json()
+            if args.hook_session_start:
+                out = handle_session_start(payload)
+            elif args.hook_pre_tool:
+                out = handle_pre_tool(payload)
+            else:
+                out = handle_stop(payload)
+        except Exception:
+            out = {}
+        sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
+        return 0
+
+    if args.files is not None:
+        paths = args.files
+    else:
+        paths = collect_changed_paths(REPO_ROOT, staged=args.staged, base=args.base)
+
+    commands = plan_commands(paths, fast=args.fast)
+    if not commands:
+        print("No targeted checks needed for current changes.")
+        return 0
+
+    for cmd in commands:
+        print("$ " + " ".join(cmd))
+    if args.dry_run:
+        return 0
+
+    for cmd in commands:
+        proc = subprocess.run(cmd, cwd=REPO_ROOT, check=False)
+        if proc.returncode != 0:
+            return proc.returncode
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -25,8 +25,10 @@ Nyxuri/
 │   │                 doctor（体检诊断）· clean（缓存清理）· ask（提问 seam：引擎只问，表面作答；
 │   │                 无面板时选择给默认值、y/n 走 readline）· steps/width（报告与排版）
 │   ├─ tui/           Textual 交互面板（软依赖 python-textual；裸 nyxuri 交接至此）
+│   ├─ ui/            行式交互与终端提示基座
+│   ├─ data/          引擎随附静态数据
 │   └─ cli.py · translations.toml（双语文案）· launcher.sh
-├─ plugins/           蓝图 · 13 目录 = 13 真插件（KM4 + theme 共享模板池；wallpapers/theme 为 merge 共享生活区）
+├─ plugins/           蓝图 · 14 目录 = 14 真插件（KM4 + umbriel + theme 共享模板池；wallpapers/theme 为 merge 共享生活区）
 ├─ shell/             自研 Quickshell 桌面（契约见 shell/AGENTS.md；`shell/plugins/` 为
 │                     shell 命名空间蓝图，12 个 runtime 插件，KM4）
 ├─ tests/             镜像源码树：deploy/ pkg/ state/ desktop/ installer/
@@ -38,8 +40,8 @@ Nyxuri/
 ```
 
 各目录分工：deploy 管文件置换与部署执行；state 管状态记录与快照；
-system 管进程环境、包供给、双语、合成器与桌面副作用；ui 是终端交互与整装编排；
-packaging 是开发者工具不进运行时。
+system 管进程环境、包供给、双语、合成器与桌面副作用；tui/ui 管终端交互；
+data 存引擎静态数据；packaging 是开发者工具不进运行时。
 常用推荐软件供给面（catalog.toml → 18 个仅包声明插件 → `deps apps` 菜单）已随
 R0-2 步 5 处决：插件装包统一走 `nyxuri on <plugin>`。
 

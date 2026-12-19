@@ -39,7 +39,6 @@ argv[0]（shebang 直启下是解释器名，不是脚本名），验证恒假�
 |---|---|---|
 | 形态机制（整型轴 + 槽位轴） | 四分支解析、写时序、槽位热插拔、单一 apply 路径重放、账本写入 | `tests/deploy/test_forms.py` |
 | 桌面外壳路由与网关 | `active_shell` 路由、自研 Shell 崩溃回退告警、账本记录 | `tests/shell/test_shell.py` |
-| 线性迁移与品牌重命名 | 历史 `NyxNiri` 小写迁移、静态 Tombstone 孤儿清理、软链接自愈 | `tests/deploy/test_migrations.py` |
 | Fcitx5 与输入法生态 | 雾凇方案挂载与预编译、皮肤解耦激活、深浅切换无损跟随、对等卸载 | `tests/desktop/test_fcitx.py` |
 | 登录器模块 | Noctalia Greeter 安装、状态侦测、Polkit 规则、对等卸载 | `tests/desktop/test_greeter.py` |
 | 主题同步中枢 | `nyxuri.system.theme` 动态同步 GTK3/4 与 Qt、原子写 INI | `tests/desktop/test_theme_sync.py` |
@@ -55,6 +54,7 @@ argv[0]（shebang 直启下是解释器名，不是脚本名），验证恒假�
 ## 按改动选择测试
 
 **严禁一刀切乱跑全量测试，禁止无谓耗时**：
+- **默认一键路由**：直接跑 `python3 -m tests.check`（按 `git diff` 自动选取最小定向测试；支持 `--staged` / `--base REF` / `--dry-run`）。
 - **纯文档 / 文本 / 规划改动**：免跑引擎测试；涉及相对链接或索引时仅需 `python3 -m unittest tests/test_ai_specs.py`（0.06s）。
 - **日常单域代码改动**：只跑上表对应的定向测试文件（秒级返回）。
 - **发版或重大引擎重构全量把关**：
