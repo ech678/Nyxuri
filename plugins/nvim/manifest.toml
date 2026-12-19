@@ -1,0 +1,10 @@
+# Neovim — LazyVim 中文配置插件
+schemaVersion = 1
+id = "nvim"
+kinds = ["config"]
+label = "Neovim"
+category = "dev"
+optional = true
+description = { zh = "Neovim 编辑器配置（LazyVim 发行版 + 中文化提示与快捷键说明）", en = "Neovim config (LazyVim distribution with Chinese UI hints)" }
+packages = ["neovim"]
+preserve = ["lazy-lock.json", "lazyvim.json"]
