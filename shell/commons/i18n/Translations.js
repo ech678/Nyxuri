@@ -21,6 +21,31 @@ function loadTranslations(lang, dict) {
     dictionaries[lang] = dict || {};
 }
 
+function mergeTranslations(lang, dict) {
+    if (!lang || !dict || typeof dict !== "object") return;
+    var target = dictionaries[lang];
+    if (!target || typeof target !== "object") {
+        target = {};
+        dictionaries[lang] = target;
+    }
+    var keys = Object.keys(dict);
+    for (var i = 0; i < keys.length; i++) {
+        var key = keys[i];
+        var val = dict[key];
+        if (val && typeof val === "object" && !Array.isArray(val)) {
+            if (!target[key] || typeof target[key] !== "object" || Array.isArray(target[key])) {
+                target[key] = {};
+            }
+            var subKeys = Object.keys(val);
+            for (var j = 0; j < subKeys.length; j++) {
+                target[key][subKeys[j]] = val[subKeys[j]];
+            }
+        } else {
+            target[key] = val;
+        }
+    }
+}
+
 function tr(text, ctxOrCount, maybeCount) {
     if (!text) return "";
     if (currentLanguage === "en_US") {

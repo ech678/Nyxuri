@@ -113,6 +113,18 @@ def _cmd_on(sub_args: List[str]) -> int:
     incoming = [u for u in plan if u not in enabled]
     if incoming:
         print(msg("cli_plan_on", " → ".join(incoming)))
+        from nyxuri.deploy.manifest import living_path
+
+        env = get_env()
+        for uid in incoming:
+            if catalog.plugin_origin(uid) != "third-party":
+                continue
+            m = catalog.load_plugin(uid)
+            if m.is_runtime or m.is_hook_only:
+                continue
+            dest = living_path(m, env.config_dir)
+            disp = f"~/{dest.relative_to(env.home).as_posix()}" if dest.is_relative_to(env.home) else str(dest)
+            print(f"  → {uid}: {disp}")
     need_install: List[str] = []
     pkg_lines: List[str] = []
     for uid in incoming or [plugin]:
@@ -159,21 +171,26 @@ def _cmd_off(sub_args: List[str]) -> int:
 
 
 def _cmd_add(sub_args: List[str]) -> int:
-    """nyxuri add <git-url|local-dir> [--enable] — install a third-party plugin."""
-    usage = f"{CLI_CMD} add <git-url|local-dir> [--enable]"
+    """nyxuri add <git-url[#subpath]|local-dir> [--path <subpath>] [--enable] — install a third-party plugin."""
+    usage = f"{CLI_CMD} add <git-url[#subpath]|local-dir> [--path <subpath>] [--enable]"
     rest = list(sub_args)
     source = rest.pop(0) if rest and not rest[0].startswith("-") else ""
     enable = False
+    subpath = ""
     while rest:
         cur = rest.pop(0)
         if cur == "--enable":
             enable = True
+        elif cur == "--path":
+            subpath = rest.pop(0) if rest else ""
+            if not subpath:
+                exit_usage(usage)
         else:
             exit_usage(usage)
     if not source:
         exit_usage(usage)
     try:
-        result = lifecycle.add(source)
+        result = lifecycle.add(source, subpath=subpath)
     except ValueError as exc:
         print(msg("cli_add_refused", source, str(exc)), file=sys.stderr)
         return 2

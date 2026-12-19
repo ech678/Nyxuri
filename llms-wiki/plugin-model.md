@@ -228,8 +228,8 @@ nyxuri off <plugin> [--cascade]       # 等价: disable
 # 4. 形态轴切换（整型轴 + 槽位轴，机制见 forms.md）
 nyxuri use <plugin> [list|<name>|save <name>|...]
 
-# 5. 安装第三方插件（git URL；本地目录路径顺带支持）
-nyxuri add <git-url> [--enable]
+# 5. 安装第三方插件（独立仓 git URL、合集仓 #subpath 或 --path；本地目录顺带支持）
+nyxuri add <git-url[#subpath]> [--path <subpath>] [--enable]
 
 # 6. 移除第三方插件（停用 → 按所有权账本撤回 → 非管辖区时间戳备份）
 nyxuri remove <plugin>

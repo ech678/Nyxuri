@@ -28,7 +28,8 @@
 
 | 字段 | 默认 | 作用 |
 |---|---|---|
-| `target` | `""` | 单文件插件例外：插件目录只 ship 一个文件 `plugins/<plugin>/<target>`，落点 `~/.config/<target>`（如 starship）。`~/` 前缀则声明 `~/.config` 外的**共享生活区**。`xdg:<KIND>/<rest>` 走 XDG 用户目录解析（支持 8 大标准用户目录：`DESKTOP`、`DOWNLOAD`、`TEMPLATES`、`PUBLICSHARE`、`DOCUMENTS`、`MUSIC`、`PICTURES`、`VIDEOS`；未知 KIND 直接拒绝，严禁 `..` 越界——如壁纸 `xdg:PICTURES/Wallpapers`，R0-4 推广为完整映射）。target 插件不支持形态轴 |
+| `target` | `""` | 目标路径例外：单文件插件（如 `starship.toml`）落点 `~/.config/<target>`；目录型插件（源目录无同名顶层文件，如三方 `target = "nvim"`）整目录原子部署到 `~/.config/<target>` 并完整保留 Vault / `preserve` / Dunder / 形态轴。`~/` 前缀声明 `~/.config` 外的**共享生活区**。`xdg:<KIND>/<rest>` 走 XDG 用户目录解析（支持 8 大标准用户目录：`DESKTOP`、`DOWNLOAD`、`TEMPLATES`、`PUBLICSHARE`、`DOCUMENTS`、`MUSIC`、`PICTURES`、`VIDEOS`；未知 KIND 直接拒绝，严禁 `..` 越界——如壁纸 `xdg:PICTURES/Wallpapers`）。单文件 target 插件不支持形态轴 |
+| `payload` | `[]` | 可选部署白名单（相对插件目录的 POSIX 路径数组）。声明后部署与撤回仅涉及命中条目，用于完整开发仓库（如 `orbit-translate`）隔离 `tests/`、文档与 CI 资源。`.git`/`.github`/`__pycache__`/`manifest.toml`/`hooks` 恒排除 |
 | `morphology` | 推导 | 插件形态矩阵（R0-3 显式契约，config 类三选一：`"atomic"` / `"merge"` / `"hook-only"`；runtime 形态由 kinds 表达，不进此字段）。缺省推导：无可部署内容且无 target → `hook-only`，否则 `atomic`。`"merge"` = 共享生活区：`on` 走 no-clobber 增量合流（已存在文件永不覆盖），快照只记部署落下的文件；`off` 只撤回快照文件，外来内容幸存并报告（见 [plugin-model](plugin-model.md) §3）。`"hook-only"` 插件（如 greeter）无生活区目录，引擎仅执行装包、特权钩子与记录状态，跳过 Vault 与形态轴 |
 | `packages` | `[<目录名>]`（ui 类为 `[]`） | pacman 包名。**显式 `packages = []` 保持为空**（Flatpak/AUR-only 插件防名字泄进 pacman） |
 | `packages_aur` | `[]` | AUR 包名 |
@@ -243,11 +244,8 @@ system_paths = ["/etc/greetd/config.toml", "/etc/polkit-1/rules.d/50-noctalia-gr
 （复制不软链，H8；`<id>` = manifest id 全名，官方保留 `shell.` 前缀）。一个位置一份 manifest，两个注册表各取所需——引擎消费 config 类、
 壳注册表消费插槽类（消费路由见身份字段 `kinds` 行）。
 
-- **安装**：`nyxuri add <git-url>`（本地目录顺带）——clone 到 staging、校验（与加载
-  同一套检查）、id 冲突检查、移入落位目录、来源记账。绝不执行包内代码、无 install
-  hook、无 sudo。默认 off，`--enable` 顺带启用（动词契约见 [plugin-model](plugin-model.md) §5）。
-- **来源真相**：状态顶层 `sources` 键 `{id: {url, commit, added}}`——与 `forms` 键同
-  模式，不碰插件记录五字段冻结；目录里不藏 sidecar。
+- **安装**：`nyxuri add <git-url[#subpath]|local-dir> [--path <subpath>] [--enable]`——支持独立仓与官方社区合集仓子路径（`#subpath` 或 `--path`）；clone 到 staging、校验（与加载同一套检查）、id 冲突检查、平铺移入落位目录、来源记账。绝不执行包内代码、无 install hook、无 sudo。默认 off，`--enable` 顺带启用（动词契约见 [plugin-model](plugin-model.md) §5）。
+- **来源真相**：状态顶层 `sources` 键 `{id: {url, ref, commit, added, subpath?}}`——与 `forms` 键同模式，不碰插件记录五字段冻结；目录里不藏 sidecar。合集仓安装的插件额外记录 `subpath`，`update` 仅计算该子目录 diff 并按整树校验/回滚。
 - **移除**：`nyxuri remove <id>` = 停用 → 按文件归属记录精确撤回 → 非管辖区（用户自有、
   来源不明）内容时间戳备份。绝不整目录抹白。
 - **更新**：`nyxuri update <id>` = diff 预览、拒绝非 fast-forward、校验失败自动回退

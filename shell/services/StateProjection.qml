@@ -38,13 +38,16 @@ Singleton {
     function isEnabledUnit(unitId) {
         if (!unitId)
             return true;
+        const isFirstParty = String(unitId).indexOf("shell.") === 0;
         const record = root._units[unitId];
         if (!record)
-            return true;
+            // First-party shell.* plugins default enabled; third-party plugins
+            // stay off until an explicit ledger entry enables them (S1).
+            return isFirstParty;
         if (typeof record === "string")
             return record !== "disabled";
         if (typeof record !== "object" || Array.isArray(record))
-            return true;
+            return isFirstParty;
         return record.state === "enabled";
     }
 

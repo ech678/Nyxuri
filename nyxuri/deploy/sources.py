@@ -128,8 +128,50 @@ def _invalidate() -> None:
 # --- add ----------------------------------------------------------------------
 
 
-def add(source: str) -> dict[str, str]:
-    """Install a third-party plugin from a git URL or a local directory.
+def _normalize_subpath(subpath: str) -> str:
+    """Validate and normalize a relative collection-repo plugin subpath."""
+    from nyxuri.system.env import is_safe_leaf_name
+
+    if "\\" in subpath:
+        raise ValueError(f"unsafe subpath '{subpath}'")
+    raw = subpath.strip().strip("/")
+    if not raw:
+        return ""
+    parts = [p for p in raw.split("/") if p]
+    if not parts or any(not is_safe_leaf_name(p) or p in (".git", ".github") for p in parts):
+        raise ValueError(f"unsafe subpath '{subpath}'")
+    return "/".join(parts)
+
+
+def _split_source_spec(source: str, subpath: str = "") -> tuple[str, str]:
+    """Split ``<git-url>#<subpath>`` unless explicit ``subpath`` or local path."""
+    if subpath:
+        return source, _normalize_subpath(subpath)
+    if not Path(source).expanduser().exists() and "#" in source:
+        url, raw_sub = source.rsplit("#", 1)
+        if not url:
+            raise ValueError(f"missing repository URL in '{source}'")
+        return url, _normalize_subpath(raw_sub)
+    return source, ""
+
+
+def _resolve_safe_subpath(root: Path, subpath: str) -> Path:
+    """Resolve ``root / subpath`` rejecting symlinks at every segment."""
+    from nyxuri.system.env import assert_contained
+
+    cur = root
+    for part in subpath.split("/"):
+        cur = cur / part
+        if cur.is_symlink():
+            raise ValueError(f"symlinked subpath segment rejected: '{subpath}'")
+    resolved = assert_contained(cur, root)
+    if not resolved.is_dir():
+        raise ValueError(f"subpath '{subpath}' not found in source repository")
+    return resolved
+
+
+def add(source: str, *, subpath: str = "") -> dict[str, str]:
+    """Install a third-party plugin from a git URL (or ``url#subpath``) or local directory.
 
     clone/copy → staging → pre-read id → conflict check → land under
     ``~/.local/share/nyxuri/plugins/<id>/`` → validate through the loader →
@@ -138,17 +180,21 @@ def add(source: str) -> dict[str, str]:
     reason on refusal. Default state is OFF — enabling is the caller's
     (``on`` / ``--enable``) business.
     """
-    local = Path(source).expanduser()
+    source_url, norm_subpath = _split_source_spec(source, subpath)
+    local = Path(source_url).expanduser()
     staged: Path | None = None
     try:
+        ref = ""
+        commit = ""
         if local.is_dir():
-            origin_src = local.resolve()
-            origin_url = str(origin_src)
-            if origin_src.is_relative_to(_data_plugins()):
+            origin_root = local.resolve()
+            origin_url = str(origin_root)
+            if origin_root.is_relative_to(_data_plugins()):
                 raise ValueError("source is already inside the plugin data root")
+            origin_src = _resolve_safe_subpath(origin_root, norm_subpath) if norm_subpath else origin_root
         else:
-            origin_url = source
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+            origin_url = source_url
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
             staged = _stage_dir(f"add-{stamp}")
             res = timed_run(
                 ["git", "clone", "--quiet", origin_url, str(staged)],
@@ -159,7 +205,8 @@ def add(source: str) -> dict[str, str]:
                 raise ValueError(
                     f"git clone failed: {detail[0] if detail else 'unknown error'}"
                 )
-            origin_src = staged
+            ref, commit = _origin_probe(staged)
+            origin_src = _resolve_safe_subpath(staged, norm_subpath) if norm_subpath else staged
 
         pid = _read_manifest_id(origin_src)
         if pid in catalog.plugin_ids():
@@ -171,7 +218,7 @@ def add(source: str) -> dict[str, str]:
         if target.exists():
             raise ValueError(f"target directory already exists: {target}")
         target.parent.mkdir(parents=True, exist_ok=True)
-        if staged is not None:
+        if staged is not None and not norm_subpath:
             shutil.move(str(staged), str(target))
             staged = None  # moved, not to be cleaned
         else:
@@ -179,13 +226,16 @@ def add(source: str) -> dict[str, str]:
                 origin_src, target,
                 ignore=shutil.ignore_patterns(".git", "__pycache__"),
             )
+        _invalidate()
         try:
             catalog.load_plugin(pid)
         except Exception as exc:
             shutil.rmtree(target, ignore_errors=True)
+            _invalidate()
             raise ValueError(f"validation failed (the loader refused): {exc}") from exc
-        ref, commit = _origin_probe(target)
-        store.set_source(pid, url=origin_url, ref=ref, commit=commit)
+        if staged is None and not norm_subpath:
+            ref, commit = _origin_probe(target)
+        store.set_source(pid, url=origin_url, ref=ref, commit=commit, subpath=norm_subpath)
         _invalidate()
         return {"id": pid, "dir": str(target)}
     finally:
@@ -213,16 +263,18 @@ def remove(plugin_id: str) -> dict[str, Any]:
             return {"id": plugin_id, "dir": None, "backup": None,
                     "off_failed": True}
     backup: Path | None = None
+    origin = store.get_source(plugin_id) or {}
+    is_subpath_git = bool(origin.get("subpath") and origin.get("commit"))
     is_git = (src / ".git").exists()
     dirty = is_git and bool(_git_out(src, "status", "--porcelain"))
-    if not is_git or dirty:
+    if is_subpath_git or (is_git and not dirty):
+        shutil.rmtree(src)
+    else:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         backup = get_env().data_dir / _TRASH_NAME / f"{plugin_id}-{stamp}"
         backup.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(src), str(backup))
         log_msg("WARN", f"non-pristine plugin tree backed up: {backup}")
-    else:
-        shutil.rmtree(src)
     store.forget_plugin(plugin_id)
     _invalidate()
     return {"id": plugin_id, "dir": str(src),
@@ -240,14 +292,62 @@ def update(plugin_id: str) -> dict[str, Any]:
     plugin is re-applied through the single activation pipeline afterwards.
     """
     src = require_third_party(plugin_id)
+    origin = store.get_source(plugin_id)
+    if not origin:
+        raise ValueError(f"no origin record for '{plugin_id}' in state.json")
+    subpath = _normalize_subpath(str(origin.get("subpath", "")))
+    if subpath:
+        old_commit = str(origin.get("commit", ""))
+        url = str(origin.get("url", ""))
+        ref = str(origin.get("ref", ""))
+        if not old_commit or not url:
+            raise ValueError(
+                f"'{plugin_id}' was installed from a local directory (no git "
+                "transport) — remove and re-add to refresh it"
+            )
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
+        staged_repo = _stage_dir(f"upd-{plugin_id}-{stamp}")
+        try:
+            clone_cmd = ["git", "clone", "--quiet"]
+            if ref:
+                clone_cmd.extend(["--branch", ref])
+            clone_cmd.extend([url, str(staged_repo)])
+            res = timed_run(clone_cmd, 120, capture_output=True, text=True, check=False)
+            if res is None or res.returncode != 0:
+                detail = (res.stderr or "").strip().splitlines()[-1:] if res else ["timed out"]
+                raise ValueError(
+                    f"git clone failed for '{plugin_id}': {detail[0] if detail else 'unknown error'}"
+                )
+            if not _git_ok(staged_repo, "merge-base", "--is-ancestor", old_commit, "HEAD"):
+                raise ValueError(
+                    f"origin/{ref or 'HEAD'} is not a fast-forward of the installed commit — "
+                    "refusing; remove and re-add if you trust the new history"
+                )
+            _resolve_safe_subpath(staged_repo, subpath)
+            new_commit = _git_out(staged_repo, "rev-parse", "HEAD")
+            diff = _git_out(
+                staged_repo, "--no-pager", "diff", "--name-status", old_commit, "HEAD", "--", subpath
+            )
+            return {
+                "id": plugin_id,
+                "dir": src,
+                "ref": ref,
+                "old_commit": old_commit,
+                "new_commit": new_commit,
+                "subpath": subpath,
+                "staged_repo": staged_repo,
+                "diff": diff,
+                "remote": f"origin/{ref}" if ref else "HEAD",
+            }
+        except Exception:
+            shutil.rmtree(staged_repo, ignore_errors=True)
+            raise
+
     if not (src / ".git").exists():
         raise ValueError(
             f"'{plugin_id}' was installed from a local directory (no git "
             "transport) — remove and re-add to refresh it"
         )
-    origin = store.get_source(plugin_id)
-    if not origin:
-        raise ValueError(f"no origin record for '{plugin_id}' in state.json")
     ref = origin.get("ref") or _git_out(src, "rev-parse", "--abbrev-ref", "HEAD")
     if not ref:
         raise ValueError(f"cannot determine the update ref for '{plugin_id}'")
@@ -269,27 +369,70 @@ def update(plugin_id: str) -> dict[str, Any]:
 
 
 def update_apply(plugin_id: str, preview: dict[str, Any]) -> dict[str, Any]:
-    """Apply a previewed update: merge, validate through the loader, redeploy."""
+    """Apply a previewed update: merge/replace, validate through the loader, redeploy."""
     src: Path = preview["dir"]
-    remote: str = preview["remote"]
     old_commit: str = preview["old_commit"]
-    if not _git_ok(src, "merge", "--ff-only", "--quiet", remote):
-        raise ValueError(f"fast-forward merge failed for '{plugin_id}'")
-    try:
-        catalog.load_plugin(plugin_id)
-    except Exception as exc:
-        if not _git_ok(src, "reset", "--hard", old_commit):
-            log_msg("ERROR", f"rollback also failed for '{plugin_id}'; manual fix needed")
-            raise ValueError(f"validation failed AND rollback failed: {exc}") from exc
-        raise ValueError(
-            f"validation failed — rolled back to {old_commit[:8]}: {exc}"
-        ) from exc
-    origin = store.get_source(plugin_id) or {}
-    store.set_source(
-        plugin_id, url=str(origin.get("url", "")),
-        ref=str(preview["ref"]), commit=_git_out(src, "rev-parse", "HEAD"),
-    )
-    _invalidate()
+    subpath: str = preview.get("subpath", "")
+    staged_repo: Path | None = preview.get("staged_repo")
+
+    if subpath:
+        if staged_repo is None or not staged_repo.is_dir():
+            raise ValueError(f"missing staged repository for '{plugin_id}'")
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
+        backup = get_env().data_dir / _STAGING_NAME / f"bak-{plugin_id}-{stamp}"
+        try:
+            sub_src = _resolve_safe_subpath(staged_repo, subpath)
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), str(backup))
+            try:
+                shutil.copytree(
+                    sub_src, src,
+                    ignore=shutil.ignore_patterns(".git", "__pycache__"),
+                )
+                _invalidate()
+                catalog.load_plugin(plugin_id)
+            except Exception as exc:
+                shutil.rmtree(src, ignore_errors=True)
+                shutil.move(str(backup), str(src))
+                _invalidate()
+                raise ValueError(
+                    f"validation failed — rolled back to {old_commit[:8]}: {exc}"
+                ) from exc
+            origin = store.get_source(plugin_id) or {}
+            store.set_source(
+                plugin_id,
+                url=str(origin.get("url", "")),
+                ref=str(preview["ref"]),
+                commit=str(preview.get("new_commit") or _git_out(staged_repo, "rev-parse", "HEAD")),
+                subpath=subpath,
+            )
+            _invalidate()
+        finally:
+            if backup.exists():
+                shutil.rmtree(backup, ignore_errors=True)
+            if staged_repo.exists():
+                shutil.rmtree(staged_repo, ignore_errors=True)
+    else:
+        remote: str = preview["remote"]
+        if not _git_ok(src, "merge", "--ff-only", "--quiet", remote):
+            raise ValueError(f"fast-forward merge failed for '{plugin_id}'")
+        _invalidate()
+        try:
+            catalog.load_plugin(plugin_id)
+        except Exception as exc:
+            if not _git_ok(src, "reset", "--hard", old_commit):
+                log_msg("ERROR", f"rollback also failed for '{plugin_id}'; manual fix needed")
+                raise ValueError(f"validation failed AND rollback failed: {exc}") from exc
+            _invalidate()
+            raise ValueError(
+                f"validation failed — rolled back to {old_commit[:8]}: {exc}"
+            ) from exc
+        origin = store.get_source(plugin_id) or {}
+        store.set_source(
+            plugin_id, url=str(origin.get("url", "")),
+            ref=str(preview["ref"]), commit=_git_out(src, "rev-parse", "HEAD"),
+        )
+        _invalidate()
     redeployed = False
     rec = store.get_plugin(plugin_id)
     if rec and rec.get("state") == "enabled":

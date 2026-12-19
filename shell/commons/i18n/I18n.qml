@@ -42,6 +42,11 @@ Singleton {
         root.revision++;
     }
 
+    function mergeTranslations(lang, dict) {
+        Trans.mergeTranslations(lang, dict);
+        root.revision++;
+    }
+
     function setLanguage(lang) {
         const normalized = root.normalizeLanguage(lang);
         root.language = normalized;

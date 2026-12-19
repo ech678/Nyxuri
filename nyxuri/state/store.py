@@ -282,20 +282,24 @@ def get_source(plugin_id: str) -> dict[str, Any] | None:
     return dict(rec) if isinstance(rec, dict) else None
 
 
-def set_source(plugin_id: str, *, url: str, ref: str, commit: str) -> dict[str, Any]:
+def set_source(
+    plugin_id: str, *, url: str, ref: str, commit: str, subpath: str = ""
+) -> dict[str, Any]:
     if not plugin_id or not isinstance(plugin_id, str):
         raise ValueError("plugin id must be a non-empty string")
-    for field, val in (("url", url), ("ref", ref), ("commit", commit)):
+    for field, val in (("url", url), ("ref", ref), ("commit", commit), ("subpath", subpath)):
         if not isinstance(val, str):
             raise ValueError(f"source {field} must be a string")
     existing = get_source(plugin_id) or {}
-    rec = {
+    rec: dict[str, Any] = {
         "url": url,
         "ref": ref,
         "commit": commit,
         "added": existing.get("added")
         or datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+    if subpath:
+        rec["subpath"] = subpath
     data = update_state(**{SOURCES_KEY: {plugin_id: rec}})
     return dict(data[SOURCES_KEY][plugin_id])
 

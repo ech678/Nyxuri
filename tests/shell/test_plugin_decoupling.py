@@ -174,6 +174,60 @@ class TestPluginDecouplingContracts(unittest.TestCase):
                 # Restore plugin
                 unplugged_path.rename(domain_path)
 
+    def test_third_party_projection_defaults_off_and_gateway_fallback(self):
+        """Assert third-party plugins stay off without ledger entry and gateway dispatches generically."""
+        sp = (SHELL_DIR / "services" / "StateProjection.qml").read_text(encoding="utf-8")
+        self.assertIn('String(unitId).indexOf("shell.") === 0', sp)
+        self.assertIn("return isFirstParty;", sp)
+
+        gw = (SHELL_DIR / "services" / "ActionGateway.qml").read_text(encoding="utf-8")
+        self.assertIn("function registerIntentHandler(", gw)
+        self.assertIn("function unregisterIntentHandler(", gw)
+        self.assertIn('Paths.shareRoot + "/nyxuri-shell", "--ipc", target, method', gw)
+
+        trans = (SHELL_DIR / "commons" / "i18n" / "Translations.js").read_text(encoding="utf-8")
+        self.assertIn("function mergeTranslations(", trans)
+
+        reg = (SHELL_DIR / "services" / "PluginRegistry.qml").read_text(encoding="utf-8")
+        self.assertIn("property var pluginI18n:", reg)
+        self.assertIn("*/i18n/*.toml", reg)
+
+    def test_qml_cache_fingerprint_tracks_third_party_plugins(self):
+        """Assert nyxuri-shell cache fingerprint changes when a third-party plugin QML file changes."""
+        wrapper = SHELL_DIR / "nyxuri-shell"
+        plugins_dir = self.ctx.env.data_dir / "plugins" / "sample-ui"
+        plugins_dir.mkdir(parents=True)
+        qml = plugins_dir / "Main.qml"
+        qml.write_text("import QtQuick\nItem { property int v: 1 }\n", encoding="utf-8")
+
+        def run_fp():
+            env = {
+                **os.environ,
+                "HOME": str(self.ctx.home),
+                "XDG_DATA_HOME": str(self.ctx.home / ".local" / "share"),
+            }
+            # Extract and run qml_cache_fingerprint in isolation; stub qs path if absent.
+            bindir = self.ctx.home / "bin"
+            bindir.mkdir(exist_ok=True)
+            fake_qs = bindir / "qs"
+            if not fake_qs.exists():
+                fake_qs.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+                fake_qs.chmod(0o755)
+            env["PATH"] = f"{bindir}:{env.get('PATH', '/usr/bin:/bin')}"
+            text = wrapper.read_text(encoding="utf-8")
+            start = text.index("qml_cache_fingerprint() {")
+            end = text.index("\nprepare_qml_cache() {", start)
+            func_src = text[start:end]
+            script = f'set -euo pipefail\nSHELL_DIR="{SHELL_DIR}"\n{func_src}\nqml_cache_fingerprint\n'
+            res = subprocess.run(["bash", "-c", script], capture_output=True, text=True, env=env, check=True)
+            return res.stdout.strip()
+
+        fp1 = run_fp()
+        qml.write_text("import QtQuick\nItem { property int v: 2 }\n", encoding="utf-8")
+        fp2 = run_fp()
+        self.assertTrue(fp1 and fp2)
+        self.assertNotEqual(fp1, fp2)
+
 
 if __name__ == "__main__":
     unittest.main()

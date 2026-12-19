@@ -74,6 +74,8 @@ Singleton {
     property var settingsAnchors: []
     // Searchable fixed actions (the search index's include set).
     property var actions: []
+    // Plugin-owned TOML translations ({ "<lang>": [ "<raw toml>", ... ] }).
+    property var pluginI18n: ({})
 
     signal pluginsChanged
     signal scanFinished
@@ -181,9 +183,11 @@ Singleton {
         var lines = String(text || "").split("\n");
         var firstParty = {};
         var thirdParty = {};
+        var i18nByLang = {};
         var failed = [];
         var currentSource = null;
         var currentKind = null;
+        var currentI18nLang = null;
         var currentToml = [];
 
         function recordFailure(id, reason) {
@@ -197,6 +201,19 @@ Singleton {
         function flush() {
             if (!currentSource)
                 return;
+            if (currentKind === "i18n") {
+                var rawI18n = currentToml.join("\n").trim();
+                if (currentI18nLang && rawI18n.length > 0) {
+                    if (!i18nByLang[currentI18nLang])
+                        i18nByLang[currentI18nLang] = [];
+                    i18nByLang[currentI18nLang].push(rawI18n);
+                }
+                currentSource = null;
+                currentKind = null;
+                currentI18nLang = null;
+                currentToml = [];
+                return;
+            }
             var dir = currentSource;
             var base = dir.split("/").pop();
             var parsed = null;
@@ -226,15 +243,26 @@ Singleton {
             }
             currentSource = null;
             currentKind = null;
+            currentI18nLang = null;
             currentToml = [];
         }
 
         for (var i = 0; i < lines.length; i++) {
             var line = lines[i];
+            var i18nMatch = line.match(/^===i18n::([a-zA-Z0-9_.-]+)::(.+)===$/);
+            if (i18nMatch) {
+                flush();
+                currentKind = "i18n";
+                currentI18nLang = i18nMatch[1];
+                currentSource = i18nMatch[2].replace(/\/$/, "");
+                currentToml = [];
+                continue;
+            }
             var startMatch = line.match(/^===([a-z]+)::(.+)===$/);
             if (startMatch) {
                 flush();
                 currentKind = startMatch[1];
+                currentI18nLang = null;
                 currentSource = startMatch[2].replace(/\/$/, "");
                 currentToml = [];
                 continue;
@@ -265,6 +293,7 @@ Singleton {
 
         registry.failedPlugins = failed;
         registry.installedPlugins = merged;
+        registry.pluginI18n = i18nByLang;
         registry.deriveViews(merged);
         registry.registryRevision++;
         registry.scanning = false;
@@ -427,7 +456,7 @@ Singleton {
         // shape: <root>/<name>/manifest.toml at depth 2. find never follows
         // symlinks (no -L), so a symlinked plugin directory or manifest
         // simply yields nothing — the engine's 禁软链 rule, scan-layer form.
-        var script = "" + "set -o pipefail; " + "emit_manifest() { local kind=\"$1\"; local manifest=\"$2\"; " + "  printf '===%s::%s===\\n' \"$kind\" \"${manifest%/manifest.toml}\"; " + "  printf '%s\\n' \"$(<\"$manifest\")\"; " + "  printf '\\n=== EOM ===\\n'; " + "}; " + "scan_root() { local kind=\"$1\"; local dir=\"$2\"; local manifests status; " + "  [[ -d \"$dir\" ]] || return 0; " + "  manifests=$(find \"$dir\" -mindepth 2 -maxdepth 2 -type f -name manifest.toml | sort); status=$?; " + "  [[ $status -eq 0 ]] || return $status; " + "  while IFS= read -r manifest; do if [[ -n \"$manifest\" ]]; then emit_manifest \"$kind\" \"$manifest\"; fi; " + "  done <<< \"$manifests\"; " + "}; " + "command -v find >/dev/null 2>&1 || { echo 'find is required for the plugin scan' >&2; exit 1; }; " + "scan_root firstparty \"$0\" || exit $?; " + "scan_root thirdparty \"$1\" || exit $?";
+        var script = "" + "set -o pipefail; " + "emit_manifest() { local kind=\"$1\"; local manifest=\"$2\"; " + "  printf '===%s::%s===\\n' \"$kind\" \"${manifest%/manifest.toml}\"; " + "  printf '%s\\n' \"$(<\"$manifest\")\"; " + "  printf '\\n=== EOM ===\\n'; " + "}; " + "emit_i18n() { local file=\"$1\"; local base lang pdir; base=\"${file##*/}\"; lang=\"${base%.toml}\"; pdir=\"${file%/i18n/*}\"; " + "  printf '===i18n::%s::%s===\\n' \"$lang\" \"$pdir\"; " + "  printf '%s\\n' \"$(<\"$file\")\"; " + "  printf '\\n=== EOM ===\\n'; " + "}; " + "scan_root() { local kind=\"$1\"; local dir=\"$2\"; local manifests i18ns status; " + "  [[ -d \"$dir\" ]] || return 0; " + "  manifests=$(find \"$dir\" -mindepth 2 -maxdepth 2 -type f -name manifest.toml | sort); status=$?; " + "  [[ $status -eq 0 ]] || return $status; " + "  while IFS= read -r manifest; do if [[ -n \"$manifest\" ]]; then emit_manifest \"$kind\" \"$manifest\"; fi; " + "  done <<< \"$manifests\"; " + "  i18ns=$(find \"$dir\" -mindepth 3 -maxdepth 3 -type f -path '*/i18n/*.toml' | sort); status=$?; " + "  [[ $status -eq 0 ]] || return $status; " + "  while IFS= read -r file; do if [[ -n \"$file\" ]]; then emit_i18n \"$file\"; fi; " + "  done <<< \"$i18ns\"; " + "}; " + "command -v find >/dev/null 2>&1 || { echo 'find is required for the plugin scan' >&2; exit 1; }; " + "scan_root firstparty \"$0\" || exit $?; " + "scan_root thirdparty \"$1\" || exit $?";
         scanProcess.command = ["bash", "-c", script, registry.firstPartyDir, registry.pluginsDir];
         scanProcess.running = true;
         scanTimeout.restart();

@@ -144,6 +144,9 @@ def _include_could_match(rel_str: str, patterns: List[str]) -> bool:
     return False
 
 
+from nyxuri.deploy.manifest import REPO_META_NAMES, payload_matches
+
+
 def _base_deploy_ignore_factory(
     root_src: Path,
     include_patterns: Optional[List[str]] = None,
@@ -155,7 +158,7 @@ def _base_deploy_ignore_factory(
     exc = [p for p in (exclude_patterns or []) if p and p.strip()]
 
     def _ignore(src_dir, names):
-        skip = {n for n in names if n in ("__pycache__", "manifest.toml", "hooks")}
+        skip = {n for n in names if n in REPO_META_NAMES}
         if Path(src_dir) == root:
             if "__forms__" in names:
                 skip.add("__forms__")
@@ -187,21 +190,36 @@ def _base_deploy_ignore_factory(
     return _ignore
 
 
-def _deploy_ignore_factory(root_src: Path):
+def _deploy_ignore_factory(root_src: Path, payload: Optional[List[str]] = None):
     """copytree ignore: drop repo-only entries that must not ship to ~/.config.
 
     - manifest.toml: self-describing manifest (Nyxuri metadata, §10.4 boundary)
     - __pycache__: bytecode cache, never user config
     - hooks/: plugin lifecycle hooks (declared side effects, run by engine only)
+    - .git/ & .github/: git transport & CI metadata, never user config
     - __forms__/: top-level variant source tree (only at app root, not nested)
+    - payload: optional whitelist of relative paths to ship
     """
     root = root_src
+    allow = list(payload) if payload else []
 
     def _ignore(src_dir, names):
-        skip = {n for n in names if n in ("__pycache__", "manifest.toml", "hooks")}
-        if Path(src_dir) == root:
-            if "__forms__" in names:
-                skip.add("__forms__")
+        skip = {n for n in names if n in REPO_META_NAMES}
+        cur_dir = Path(src_dir)
+        if cur_dir == root and "__forms__" in names:
+            skip.add("__forms__")
+        if allow:
+            for name in names:
+                if name in skip:
+                    continue
+                item_path = cur_dir / name
+                try:
+                    rel_str = item_path.relative_to(root).as_posix()
+                except ValueError:
+                    rel_str = name
+                is_dir = item_path.is_dir() and not item_path.is_symlink()
+                if not payload_matches(rel_str, allow, is_dir=is_dir):
+                    skip.add(name)
         return skip
 
     return _ignore
@@ -240,7 +258,7 @@ def _walk_rels(root: Path) -> Iterator[Tuple[str, Path]]:
     for dirpath, dirs, files in os.walk(root):
         keep = []
         for d in dirs:
-            if "__custom__" in d or d == "__pycache__":
+            if "__custom__" in d or d in ("__pycache__", ".git", ".github"):
                 continue
             p = Path(dirpath) / d
             if p.is_symlink():
@@ -364,6 +382,7 @@ def atomic_replace_item(
     carry_baseline: Optional[Dict[str, str]] = None,
     carry_unknown: bool = False,
     carried_out: Optional[Dict[str, str]] = None,
+    payload_whitelist: Optional[List[str]] = None,
 ) -> bool:
     """Atomic swap deployment via sibling temp directories with Dunder Protocol preservation.
 
@@ -480,11 +499,16 @@ def atomic_replace_item(
                 src,
                 tmp_new,
                 symlinks=True,
-                ignore=_deploy_ignore_factory(src),
+                ignore=_deploy_ignore_factory(src, payload=payload_whitelist),
                 dirs_exist_ok=True,
             )
         else:
-            shutil.copytree(src, tmp_new, symlinks=True, ignore=_deploy_ignore_factory(src))
+            shutil.copytree(
+                src,
+                tmp_new,
+                symlinks=True,
+                ignore=_deploy_ignore_factory(src, payload=payload_whitelist),
+            )
 
         # Payload truth: identities of the incoming template, judged against
         # dest in the carry pass below. Computed before any injection so the

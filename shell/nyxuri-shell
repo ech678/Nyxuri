@@ -43,14 +43,20 @@ rm -f "${SHELL_DIR}/.qmlls.ini"
 # path, and stat data. Hashing the executable avoids starting a second Qt
 # process just to print its version on every launch.
 qml_cache_fingerprint() {
-    local qs_bin qs_content qs_stat tree qs_id
+    local qs_bin qs_content qs_stat tree plugins_dir plugins_tree qs_id
     qs_bin="$(command -v qs)" || return 1
     qs_bin="$(readlink -f -- "${qs_bin}")" || return 1
     qs_content="$(sha256sum -- "${qs_bin}")" || return 1
     qs_stat="$(stat -L -c '%s:%i:%Y:%Z' -- "${qs_bin}")" || return 1
     tree="$(cd -- "${SHELL_DIR}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | tar --null --no-recursion --files-from=- --sort=name --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 -cf - | sha256sum)" || return 1
+    plugins_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nyxuri/plugins"
+    plugins_tree="empty"
+    if [ -d "${plugins_dir}" ] && [ -n "$(find "${plugins_dir}" -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print -quit)" ]; then
+        plugins_tree="$(cd -- "${plugins_dir}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | tar --null --no-recursion --files-from=- --sort=name --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 -cf - | sha256sum)" || return 1
+        plugins_tree="${plugins_tree%% *}"
+    fi
     qs_id="$(printf '%s\n%s\n%s\n%s' "${SHELL_DIR}" "${qs_bin}" "${qs_stat}" "${qs_content%% *}" | sha256sum)" || return 1
-    printf '%s|%s' "${qs_id%% *}" "${tree%% *}" | sha256sum | cut -c1-16
+    printf '%s|%s|%s' "${qs_id%% *}" "${tree%% *}" "${plugins_tree}" | sha256sum | cut -c1-16
 }
 
 prepare_qml_cache() {

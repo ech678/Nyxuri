@@ -31,7 +31,13 @@ from nyxuri.deploy.catalog import resolve_order
 from nyxuri.system.env import get_env, log_msg, remove_path
 from nyxuri.deploy.atomic import CarryPolicy
 from nyxuri.deploy.deploy import _phase_atomic_deployment, merge_deploy_plugin
-from nyxuri.deploy.manifest import ModuleManifest, living_path
+from nyxuri.deploy.manifest import (
+    ModuleManifest,
+    REPO_META_NAMES,
+    is_single_file_target,
+    living_path,
+    payload_matches,
+)
 from nyxuri.deploy.forms import write_active_form
 from nyxuri.deploy.templates import _phase_render_templates
 
@@ -116,9 +122,12 @@ def _blueprint_rels(manifest: ModuleManifest) -> List[str]:
         if path.is_dir():
             continue
         rel = path.relative_to(root)
-        if path.name == "manifest.toml" or "hooks" in rel.parts:
+        if any(part in REPO_META_NAMES for part in rel.parts):
             continue
-        out.append(rel.as_posix())
+        rel_posix = rel.as_posix()
+        if manifest.payload and not payload_matches(rel_posix, manifest.payload):
+            continue
+        out.append(rel_posix)
     return out
 
 
@@ -744,7 +753,7 @@ def plugin_on(
                 if _find_form_src(uid, form) is None:
                     results.append(Step(uid, False, "form-not-found: " + str(form)))
                     return results
-            if not manifest.target and not manifest.merge:
+            if not is_single_file_target(manifest, catalog.plugin_dir(uid)) and not manifest.merge:
                 # Vault in/out is a directory-plugin affordance; a single-file
                 # plugin's living area is one blueprint-managed file with no
                 # user-owned layer to archive or restore, and a merge plugin's

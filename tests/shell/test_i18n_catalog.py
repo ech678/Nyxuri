@@ -82,7 +82,9 @@ def _corpus() -> str:
                 # The dictionaries themselves are not corpus: a key matching
                 # itself would void the dead-key contract. (manifest.toml IS
                 # corpus — labels/titles are i18n keys living in manifests.)
-                if path.parent == SHELL_DIR / "commons" / "i18n":
+                if path.parent == SHELL_DIR / "commons" / "i18n" or (
+                    path.parent.name == "i18n" and path.parent.parent.parent == SHELL_DIR / "plugins"
+                ):
                     continue
                 chunks.append(path.read_text(encoding="utf-8", errors="replace"))
     return "\n".join(chunks)
@@ -106,6 +108,15 @@ class I18nCatalogIntegrity(unittest.TestCase):
     def setUpClass(cls):
         with open(ZH_PATH, "rb") as f:
             cls.data = tomllib.load(f)
+        # Runtime I18nService merges plugin-owned i18n/zh_CN.toml after base.
+        for plugin_zh in sorted((SHELL_DIR / "plugins").glob("*/i18n/zh_CN.toml")):
+            with open(plugin_zh, "rb") as f:
+                extra = tomllib.load(f)
+            for key, val in extra.items():
+                if isinstance(val, dict) and isinstance(cls.data.get(key), dict):
+                    cls.data[key].update(val)
+                else:
+                    cls.data[key] = val
         cls.globals = {k: v for k, v in cls.data.items() if not isinstance(v, dict)}
         cls.sections = {k: v for k, v in cls.data.items() if isinstance(v, dict)}
         cls.corpus = _corpus()

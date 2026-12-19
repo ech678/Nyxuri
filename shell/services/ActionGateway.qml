@@ -18,6 +18,26 @@ Singleton {
     property var dockHost: null
     property var powerHost: null
     property bool externalDragActive: false
+    property var _intentHandlers: ({})
+
+    function registerIntentHandler(target, handler) {
+        if (!target || typeof handler !== "function")
+            return false;
+        const next = Object.assign({}, root._intentHandlers);
+        next[String(target)] = handler;
+        root._intentHandlers = next;
+        return true;
+    }
+
+    function unregisterIntentHandler(target) {
+        const key = String(target || "");
+        if (!key || root._intentHandlers[key] === undefined)
+            return false;
+        const next = Object.assign({}, root._intentHandlers);
+        delete next[key];
+        root._intentHandlers = next;
+        return true;
+    }
 
     // Safety fact owned by the lock unit: true while a session lock is
     // held. The slot host refuses to tear shell.lock down mid-lock, and
@@ -173,7 +193,11 @@ Singleton {
     function executeIntent(action) {
         if (!action || !action.target)
             return false;
-        switch (action.target) {
+        const target = String(action.target);
+        const handler = root._intentHandlers[target];
+        if (typeof handler === "function")
+            return Boolean(handler(action));
+        switch (target) {
         case "lock":
             return root.powerAction("lock", "launcher:search");
         case "island":
@@ -208,7 +232,17 @@ Singleton {
         case "power-menu":
             return root.requestSessionOpen();
         default:
-            return false;
+            {
+                const method = String(action.method || "");
+                if (!method)
+                    return false;
+                const argv = [Paths.shareRoot + "/nyxuri-shell", "--ipc", target, method];
+                if (Array.isArray(action.args)) {
+                    for (let i = 0; i < action.args.length; i++)
+                        argv.push(String(action.args[i]));
+                }
+                return root.execute(argv, "intent:" + target);
+            }
         }
     }
 

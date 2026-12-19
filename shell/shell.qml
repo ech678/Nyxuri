@@ -19,6 +19,7 @@ import Quickshell.Wayland
 // qs.services) exist before the first plugin resolves one.
 import qs.commons
 import qs.commons.cards
+import qs.commons.cards.cookieclock
 import qs.commons.i18n
 import qs.services
 import qs.ui
