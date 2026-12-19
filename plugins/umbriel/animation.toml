@@ -1,46 +1,50 @@
 # Motion physics aligned with Nyxuri Niri spring feel
 
-[animation.beziers]
-niriEaseOutExpo = [0.16, 1.0, 0.3, 1.0]
-niriEaseOutQuad = [0.25, 0.46, 0.45, 0.94]
-
 [animation.springs]
-niriWorkspace = { damping = 0.8, stiffness = 523 }
-niriMove      = { damping = 0.75, stiffness = 323 }
-niriResize    = { damping = 0.85, stiffness = 423 }
-niriOverview  = { damping = 0.85, stiffness = 800 }
-niriOpacity   = { damping = 1.0, stiffness = 900 }
+# ~1.10x calmer than raw Niri spring stiffness (midpoint tuned for Umbriel finishSpringTail & MonotonicEasing)
+niriWorkspace      = { damping = 0.80, stiffness = 440 }
+niriHorizontalView = { damping = 0.88, stiffness = 360 }
+niriResize         = { damping = 0.88, stiffness = 360 }
+niriOverview       = { damping = 0.85, stiffness = 640 }
+niriMinimize       = { damping = 1.00, stiffness = 1050 }
 
 [animation]
 enabled = true
-duration_ms = 200
 curve = "niriResize"
 
 [animation.windows_in]
 enabled = true
-duration_ms = 150
-curve = "niriEaseOutExpo"
+duration_ms = 180
+curve = "easeoutexpo"
 style = "popin"
-scale = 0.92
+scale = 0.82
 
 [animation.windows_out]
 enabled = true
-duration_ms = 150
-curve = "niriEaseOutQuad"
+duration_ms = 170
+curve = "easeoutquad"
 style = "popin"
-scale = 0.92
+scale = 0.85
 
+# Drives both scrolling strip panning and tiled reflow; high damping (0.88) keeps
+# MonotonicEasing overshoot at 0.30% (no mid-landing stall) while matching Niri tempo.
 [animation.windows_move]
 enabled = true
-curve = "niriMove"
+curve = "niriHorizontalView"
 
 [animation.windows_resize]
 enabled = true
 curve = "niriResize"
 
+[animation.windows_minimize]
+enabled = true
+scale = 0.5
+curve = "niriMinimize"
+
 [animation.windows_opacity]
 enabled = true
-curve = "niriOpacity"
+duration_ms = 100
+curve = "easeoutquad"
 
 [animation.workspaces]
 enabled = true
@@ -55,16 +59,19 @@ workspace_curve = "niriWorkspace"
 [animation.scratchpad]
 enabled = true
 curve = "niriWorkspace"
-dim = 0.25
-blur = true
+dim = 0.0
+blur = false
 
 [animation.dialogs]
 enabled = true
+duration_ms = 150
+curve = "easeoutcubic"
 dim = 0.3
 
 [animation.border]
 enabled = true
-curve = "niriOpacity"
+duration_ms = 120
+curve = "easeoutquad"
 
 [animation.dim_unfocused]
 enabled = false
@@ -73,4 +80,4 @@ dim = 0.0
 [animation.layers]
 enabled = true
 duration_ms = 150
-curve = "niriEaseOutQuad"
+curve = "easeoutquad"

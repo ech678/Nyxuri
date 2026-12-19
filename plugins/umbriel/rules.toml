@@ -10,6 +10,7 @@ spawn_when_empty = "sh -c 'if command -v tmux >/dev/null 2>&1; then exec kitty -
 hide_when_empty = true
 proportional_size = true
 capture_launches = false
+modal = false
 
 # ==============================================================================
 # Layer rules
@@ -19,7 +20,7 @@ capture_launches = false
 [[layer_rule]]
 match.namespace = "^nyxuri-shell-bar$"
 blur = true
-blur_ignore_alpha = 0.4
+blur_ignore_alpha = 0.02
 blur_popups = true
 blur_optimized = true
 
@@ -30,7 +31,7 @@ match.namespace = [
     "^nyxuri:dock$",
 ]
 blur = true
-blur_ignore_alpha = 0.4
+blur_ignore_alpha = 0.02
 blur_popups = true
 blur_optimized = false
 
@@ -106,7 +107,6 @@ match.app_id = ["^org\\.gnome\\.Nautilus$", "^nautilus$"]
 default_floating = true
 default_floating_size = { width = 0.40, height = 0.44 }
 blur = true
-blur_client_requests = false
 
 # Tiled system settings
 [[window_rule]]
@@ -133,17 +133,9 @@ default_floating = true
 
 # Per-app opacity and blur tuning
 [[window_rule]]
-match.app_id = ["^com\\.mitchellh\\.ghostty$", "^kitty$", "^foot$"]
+match.app_id = "^codium$"
 opacity = 0.85
 blur = true
-blur_ignore_alpha = 0.5
-
-[[window_rule]]
-match.app_id = ["^Emacs$", "^code$", "^codium$", "^neovide$", "^dev\\.zed\\.Zed$"]
-opacity = 0.90
-blur = true
-blur_popups = true
-blur_ignore_alpha = 0.5
 
 [[window_rule]]
 match.app_id = "^org\\.pwmt\\.zathura$"
@@ -285,20 +277,48 @@ shadow = false
 border_width = 0
 outer_border_width = 0
 
+# Web browsers: enable on-demand VRR without stripping transparency/blur
+[[window_rule]]
+match.app_id = [
+    "^(firefox.*|org\\.mozilla\\.firefox)$",
+    "^(google-chrome.*|chrome|chromium.*|com\\.google\\.Chrome|org\\.chromium\\.Chromium)$",
+    "^(brave.*|com\\.brave\\.Browser|microsoft-edge.*|edge|com\\.microsoft\\.Edge)$",
+    "^(zen.*|app\\.zen_browser\\.zen)$",
+    "^(vivaldi.*|opera.*|thorium.*|floorp.*|waterfox.*|librewolf.*)$",
+    "^(org\\.gnome\\.Epiphany.*|epiphany|falkon.*|nyxt.*|qutebrowser.*|ladybird.*|midori.*|tor-browser.*)$",
+]
+vrr = "always"
+
 # ==============================================================================
-# Native gaming rules (for borderless/windowed games & dual-monitor pointer lock)
+# Native gaming rules (direct scanout, zero corners/shadow, dual-monitor pointer lock)
 # ==============================================================================
 
 [[window_rule]]
 match.content_type = "game"
 opacity = 1.0
 blur = false
+corner_radius = 0
+shadow = false
 vrr = "always"
+hdr = "auto"
 confine_pointer = true
 
 [[window_rule]]
-match.app_id = ["^steam_app_", "^gamescope$"]
+match.app_id = [
+    "^steam_app_",
+    "^(gamescope|com\\.valvesoftware\\.Steam\\.Utility\\.gamescope)$",
+    "^(cs2|dota2|factorio|RimWorldLinux|deadcells|Celeste|victoria3|hoi4|ck3|stellaris|eu4)$",
+    "^(net-minecraft-client-main-Main|Minecraft.*|Terraria\\.bin\\.x86_64|StardewValley\\.bin\\.x86_64|Hollow_Knight\\.x86_64)$",
+    "^org\\.(duckstation\\.DuckStation|ppsspp\\.PPSSPP|libretro\\.RetroArch|DolphinEmu\\.dolphin-emu|citra_emu\\.citra|azahar_emu\\.Azahar|desmume\\.DeSmuME)$",
+    "^net\\.(pcsx2\\.PCSX2|rpcs3\\.RPCS3|shadps4\\.shadPS4|kuribo64\\.melonDS)$",
+    "^io\\.github\\.(simple64\\.simple64|lime3ds\\.Lime3DS|ryubing\\.Ryujinx|streetpea\\.Chiaki4deck)$",
+    "^(duckstation-(qt|nogui)|pcsx2(-qt)?|rpcs3|shadps4|PPSSPP(Qt|SDL)|Ryujinx|cemu|dolphin-emu|retroarch|mame)$",
+    "^(com\\.moonlight_stream\\.Moonlight|moonlight|chiaki|chiaki-ng|com\\.parsecgaming\\.parsec|parsecd)$",
+]
 opacity = 1.0
 blur = false
+corner_radius = 0
+shadow = false
 vrr = "always"
+hdr = "auto"
 confine_pointer = true

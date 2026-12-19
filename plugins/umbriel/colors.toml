@@ -9,8 +9,9 @@ accent_secondary = "#b2cadcFF"
 warning = "#e5b6f5FF"
 error = "#ffb4abFF"
 insert_hint = "#e5b6f580"
-backdrop = "#40484eFF"
-shadow = "#00000070"
+backdrop = "#000000FF"
+# Compensated for Umbriel's 0.5 edge factor & window opacity coupling (~Niri spread 4 #00000070)
+shadow = "#000000B0"
 
 [colors.border]
 focused = "#8dcef7FF"
@@ -18,9 +19,9 @@ unfocused = "#40484eFF"
 outer = "#111416FF"
 
 [colors.overview]
-background_tint = "#11141688"
+background_tint = "#00000018"
 badge = "#8dcef7FF"
-workspace_background = "#111416FF"
+workspace_background = "#00000000"
 
 [colors.tab_bar]
 background = "#1d2022FF"

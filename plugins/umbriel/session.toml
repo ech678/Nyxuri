@@ -10,9 +10,9 @@ mod_key = "Super"
 xwayland = true
 xwayland_native_resolution = true
 xwayland_xsettings = true
-nvidia_sync_workaround = true
 show_cheatsheet = false
-focus_on_activate = false
+# Matches Niri debug { honor-xdg-activation-with-invalid-serial }; popup rules keep focus_on_activate = false
+focus_on_activate = true
 attach_modal_dialogs = true
 
 [environment]

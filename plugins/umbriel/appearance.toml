@@ -3,9 +3,9 @@
 [appearance]
 prefer_no_csd = true
 corner_radius = 16
-border_width = 1
-outer_border_width = 1
-drag_opacity = 0.9
+border_width = 0
+outer_border_width = 0
+drag_opacity = 1.0
 opaque_fullscreen = true
 
 [appearance.blur]
@@ -13,24 +13,29 @@ enabled = true
 client_requests = false
 optimized = true
 passes = 3
-radius = 3
+# Umbriel Dual-Kawase upsample halfpixel is 0.5x Niri's: 14*4=56px (~Niri 21*2.3=48.3px)
+radius = 4
 noise = 0.001
 brightness = 1.0
-contrast = 0.95
-saturation = 1.6
+contrast = 1.0
+saturation = 2.0
 
 [appearance.shadow]
 enabled = true
-softness = 12
+# Umbriel clips shadow at 2*sigma without spread: 18px matches Niri spread(4)+3*sigma(15)=19px
+softness = 18
 offset_x = 0
-offset_y = 3
+offset_y = 0
 
 [appearance.tab_bar]
-position = "top"
-height = 24
-title_format = "{title}"
-title_align = "center"
+style = "indicator"
+position = "left"
+height = 4
+gap = 4
+tab_gap = 4
+corner_radius = 2
 visible = true
+hide_when_single = false
 
 [workspaces]
 back_and_forth = false
@@ -56,12 +61,11 @@ middle_click_closes = true
 
 [overview]
 zoom = 0.5
-background_blur = true
-workspace_wallpaper = true
-shortcuts = true
-titles = true
-close_buttons = true
-shortcut_keys = "1234567890"
+background_blur = false
+workspace_wallpaper = false
+shortcuts = false
+titles = false
+close_buttons = false
 
 [overview.spread]
 all_workspaces = true

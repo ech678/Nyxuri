@@ -36,6 +36,7 @@
 "Mod+Up" = "window-focus-or-workspace-up"
 "Mod+Z" = "window-focus-left"
 "Mod+C" = "window-focus-right"
+# Toggles between last two windows; use Mod+Shift+Tab for visual multi-window spread
 "Alt+Tab" = { action = "window-focus-last", repeat = false }
 
 "Mod+Ctrl+Left" = "window-move-or-output-left"
@@ -63,7 +64,9 @@
 "Mod+Space" = { action = "window-cycle-primary-extent", repeat = false }
 "Mod+Minus" = "window-modify-primary-extent -0.05"
 "Mod+Equal" = "window-modify-primary-extent 0.05"
-"Mod+Shift+Equal" = { action = "window-set-secondary-extent 0.5", repeat = false }
+# Umbriel 1.1.0 has no auto-equal reset action; 1.0 restores a lone column to full height safely
+"Mod+Shift+Equal" = { action = "window-set-secondary-extent 1.0", repeat = false }
+# Symmetric left/right consume-or-expel (keep ergonomics over Niri's asymmetric consume/expel)
 "Mod+Comma" = { action = "window-consume-or-expel-left", repeat = false }
 "Mod+Period" = { action = "window-consume-or-expel-right", repeat = false }
 
@@ -91,6 +94,8 @@
 "Mod+Shift+9" = "column-move-to-workspace --index 9"
 
 # Mouse and wheel
+# Matches Niri's built-in Mod+MMB viewport pan
+"Mod+MouseMiddle" = "layout-scroll-drag"
 "Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
 "Mod+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
 "Mod+Ctrl+WheelDown" = { action = "column-move-to-workspace-next", cooldown_ms = 150 }

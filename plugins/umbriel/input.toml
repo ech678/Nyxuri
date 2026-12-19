@@ -1,12 +1,12 @@
 # Hardware-neutral input, focus, cursor, and hot corners
-# Personal mouse sensitivity / per-device tuning belongs in __custom__.toml.
+# Personal mouse sensitivity belongs in __custom__.toml under [input.mouse] as `sensitivity` (not Niri's `accel-speed`).
 
 [hot_corners.top_left]
 enabled = false
 
 [input]
 middle_click_paste = true
-tiled_edge_resize = true
+tiled_edge_resize = false
 mod_right_double_click = "maximize"
 
 [input.keyboard]
@@ -20,6 +20,18 @@ enabled = true
 disable_while_typing = true
 tap = true
 natural_scroll = true
+
+[input.touchpad.gestures.three_finger]
+up = "workspaces"
+down = "workspaces"
+left = "workspaces"
+right = "workspaces"
+
+[input.touchpad.gestures.four_finger]
+up = "overview"
+down = "overview_spread"
+left = "none"
+right = "none"
 
 [input.focus]
 follows_mouse = "off"

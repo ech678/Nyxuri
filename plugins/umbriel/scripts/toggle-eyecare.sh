@@ -47,6 +47,20 @@ enabled = false
 [[window_rule]]
 opacity = 1.0
 blur = false
+
+# Keep hidden Wine system tray placeholders invisible after the global opacity override
+[[window_rule]]
+match.app_id = "^[Ee]xplorer\\.exe$"
+match.title = ["^$", "^[Ww]ine [Ss]ystem [Tt]ray$", "^Wine$"]
+opacity = 0.0
+
+[[window_rule]]
+match.app_id = "^([Ww]ineboot|[Ss]ervices)\\.exe$"
+opacity = 0.0
+
+[[window_rule]]
+match.title = "^[Ww]ine [Ss]ystem [Tt]ray$"
+opacity = 0.0
 EOF
     else
         printf '# EyeCare: off\n' >"$tmp"
