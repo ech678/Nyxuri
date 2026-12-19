@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from nyxuri import cli
 from nyxuri.tui import flow
+from nyxuri.tui.flows import ops as flow_ops
 from tests.utils import TempEnv
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -57,7 +58,7 @@ def dispatched_commands(choices, texts=()):
         return True
 
     with TempEnv(), \
-         patch.object(flow, "_run_outcome_task", side_effect=fake_task), \
+         patch.object(flow_ops, "_run_outcome_task", side_effect=fake_task), \
          patch("nyxuri.system.shell.missing_nyxuri_shell_packages", return_value=[]), \
          patch("nyxuri.system.shell.probe_running_shell", return_value=("none", None)):
         flow.shell(FakeSession(choices, texts))
@@ -146,7 +147,7 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
             return True
 
         with TempEnv():
-            with patch.object(flow, "_run_outcome_task", side_effect=fake_task), \
+            with patch.object(flow_ops, "_run_outcome_task", side_effect=fake_task), \
                  patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:

@@ -1233,7 +1233,7 @@ class TestFlow(unittest.TestCase):
         with patch.object(env, "run_mode", "repo"), \
                 patch("shutil.which", return_value="/usr/bin/git"), \
                 patch("pathlib.Path.is_dir", return_value=True), \
-                patch("nyxuri.tui.flow._git_out", side_effect=fake_git):
+                patch("nyxuri.tui.flows.upgrade._git_out", side_effect=fake_git):
             info = flow._probe_self_update(env)
         self.assertTrue(info["ok"])
         self.assertEqual(info["total"], 2)
