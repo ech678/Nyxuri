@@ -251,6 +251,14 @@ Singleton {
         return _driver && typeof _driver.focusWorkspaceOnOutput === "function" ? _driver.focusWorkspaceOnOutput(outputName, index) : false;
     }
 
+    function toggleSpreadOverview() {
+        return _driver && typeof _driver.toggleSpreadOverview === "function" ? _driver.toggleSpreadOverview() : false;
+    }
+
+    function openSpreadOverview() {
+        return _driver && typeof _driver.openSpreadOverview === "function" ? _driver.openSpreadOverview() : false;
+    }
+
     function focusWorkspaceUp() {
         return _driver && typeof _driver.focusWorkspaceUp === "function" ? _driver.focusWorkspaceUp() : false;
     }
