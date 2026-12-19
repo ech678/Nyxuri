@@ -71,6 +71,21 @@ Scope {
 
     // Overview & capabilities (honest Umbriel capability surface)
     property bool inOverview: false
+    property string overviewMode: ""
+    property string keyboardSubmap: ""
+    property var screencastState: ({
+            active: false,
+            kind: "",
+            target: "",
+            following: false,
+            serial: 0
+        })
+    readonly property bool screencastActive: root.screencastState.active === true
+    readonly property string screencastKind: root.screencastState.kind || ""
+    readonly property string screencastTarget: root.screencastState.target || ""
+    readonly property bool screencastFollowing: root.screencastState.following === true
+    property var compositorTheme: ({})
+    property var layerSurfaces: []
     readonly property bool supportsOverview: true
     readonly property bool supportsMinimize: false
     readonly property bool supportsMinimizeAnimation: false
@@ -300,7 +315,7 @@ Scope {
                 root._reconnectAttempt = 0;
                 const payload = JSON.stringify({
                     cmd: "subscribe",
-                    events: ["outputs", "workspaces", "windows", "overview", "keyboard_layout"]
+                    events: ["outputs", "workspaces", "windows", "overview", "keyboard_layout", "submap", "screencast", "theme", "layers"]
                 }) + "\n";
                 eventStreamSocket.write(payload);
                 eventStreamSocket.flush();
@@ -507,8 +522,23 @@ Scope {
             root.scheduleWindowsUpdate(next);
             break;
         }
-        case "overview":
-            root.inOverview = !!(data && data.open);
+        case "overview": {
+            const overview = UmbrielModel.overviewState(data);
+            root.inOverview = overview.open;
+            root.overviewMode = overview.mode;
+            break;
+        }
+        case "submap":
+            root.keyboardSubmap = UmbrielModel.submapName(data);
+            break;
+        case "screencast":
+            root.screencastState = UmbrielModel.screencastState(data, root.screencastState);
+            break;
+        case "theme":
+            root.compositorTheme = UmbrielModel.parseTheme(data);
+            break;
+        case "layers":
+            root.layerSurfaces = UmbrielModel.parseLayers(data);
             break;
         case "keyboard_layout":
             root.applyKeyboardLayouts(UmbrielModel.keyboardLayouts(data));
@@ -631,6 +661,10 @@ Scope {
     // --- Session & window/workspace verbs ---
     function toggleOverview() {
         return root._umbrielSend([{ cmd: "action", action: "overview-toggle" }]);
+    }
+
+    function stopScreencast() {
+        return root._umbrielSend([{ cmd: "action", action: "screencast-clear" }]);
     }
 
     function refreshOutputs() {
