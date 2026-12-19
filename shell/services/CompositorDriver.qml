@@ -123,12 +123,21 @@ Singleton {
     readonly property bool supportsMinimizeAnimation: _driver ? !!_driver.supportsMinimizeAnimation : false
     readonly property var minimizeEffects: _driver && _driver.minimizeEffects ? _driver.minimizeEffects : []
     readonly property bool supportsBlurRegions: _driver ? !!_driver.supportsBlurRegions : false
+    readonly property var umbrielDisplays: _driver && _driver.umbrielDisplays ? _driver.umbrielDisplays : []
+    readonly property bool umbrielPreviewActive: _driver ? !!_driver.umbrielPreviewActive : false
     readonly property bool supportsHotCornersConfig: _driver ? !!_driver.supportsHotCornersConfig : false
     readonly property bool supportsCursorConfig: _driver ? !!_driver.supportsCursorConfig : false
     readonly property bool supportsEffectsConfig: _driver ? !!_driver.supportsEffectsConfig : false
     readonly property bool supportsLayerRulesConfig: _driver ? !!_driver.supportsLayerRulesConfig : false
     readonly property bool supportsShortcutMap: _driver ? !!_driver.supportsShortcutMap : false
     readonly property bool supportsEyecareEffects: _driver ? !!_driver.supportsEyecareEffects : false
+    readonly property var umbrielOverview: _driver && _driver.umbrielOverview ? _driver.umbrielOverview : ({
+            spread: {
+                all_workspaces: true,
+                all_outputs: true,
+                workspace_strip: true
+            }
+        })
 
     // --- Mirrored state ---
     readonly property var workspaces: _driver && _driver.workspaces ? _driver.workspaces : emptyWorkspacesModel
@@ -199,6 +208,11 @@ Singleton {
             _driver.updateConfig(feature);
     }
 
+    function setUmbrielOverview(path, value) {
+        if (_driver && typeof _driver.setUmbrielOverview === "function")
+            _driver.setUmbrielOverview(path, value);
+    }
+
     function syncCursorConfig() {
         if (_driver && typeof _driver.syncCursorConfig === "function")
             _driver.syncCursorConfig();
@@ -240,6 +254,26 @@ Singleton {
     // needs the outcome); omit it for fire-and-forget (idle teardown).
     function setMonitorsPower(off, callback) {
         return _driver && typeof _driver.setMonitorsPower === "function" ? _driver.setMonitorsPower(off, callback) : false;
+    }
+
+    function setUmbrielDisplay(outputKey, key, value) {
+        if (_driver && typeof _driver.setUmbrielDisplay === "function")
+            _driver.setUmbrielDisplay(outputKey, key, value);
+    }
+
+    function previewUmbrielDisplay(outputKey, key, value) {
+        if (_driver && typeof _driver.previewUmbrielDisplay === "function")
+            _driver.previewUmbrielDisplay(outputKey, key, value);
+    }
+
+    function confirmUmbrielDisplayPreview() {
+        if (_driver && typeof _driver.confirmUmbrielDisplayPreview === "function")
+            _driver.confirmUmbrielDisplayPreview();
+    }
+
+    function revertUmbrielDisplayPreview() {
+        if (_driver && typeof _driver.revertUmbrielDisplayPreview === "function")
+            _driver.revertUmbrielDisplayPreview();
     }
 
     // --- Window & workspace verbs ---
