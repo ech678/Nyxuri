@@ -17,6 +17,8 @@ ColumnLayout {
     }
     readonly property bool isEnd4Style: root.resolvedStyle === "end4"
     readonly property bool isPillsStyle: root.resolvedStyle === "pills"
+    readonly property bool supportsLabels: root.isEnd4Style || root.isPillsStyle
+    readonly property string resolvedLabelMode: String(root.page.value("labelMode") || "index")
 
     readonly property var styles: [
         {
@@ -140,8 +142,9 @@ ColumnLayout {
 
         PreferenceSelect {
             label: I18n.tr("Labels")
+            visible: root.supportsLabels
             model: root.labelModes
-            currentValue: String(root.page.value("labelMode") || "index")
+            currentValue: root.resolvedLabelMode
             inputRegionService: PopupInputRegionService
             modified: root.page.isModified("labelMode")
             onSelected: value => root.page.set("labelMode", String(value))
@@ -150,7 +153,7 @@ ColumnLayout {
 
         PreferenceSelect {
             label: I18n.tr("Number glyphs")
-            visible: String(root.page.value("labelMode") || "index") !== "none"
+            visible: root.supportsLabels && root.resolvedLabelMode !== "none"
             model: root.numberStyles
             currentValue: root.page.value("numberStyle")
             inputRegionService: PopupInputRegionService
@@ -201,7 +204,7 @@ ColumnLayout {
 
         PreferenceToggle {
             text: I18n.tr("Always show numbers")
-            visible: root.isEnd4Style
+            visible: root.isEnd4Style && root.resolvedLabelMode !== "none"
             checked: root.page.value("alwaysShowNumbers") !== false
             modified: root.page.isModified("alwaysShowNumbers")
             onToggled: checked => root.page.set("alwaysShowNumbers", checked)

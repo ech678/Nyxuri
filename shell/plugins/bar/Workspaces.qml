@@ -511,7 +511,6 @@ ButtonMouseArea {
     component NumberWorkspaceItem: WorkspaceItem {
         id: wsNum
         property bool hasBiggestWindow: !!root.biggestWindow[index]
-        property int wsId: root.getWorkspaceIdAt(index)
         property color contentColor: {
             const occupied = root.occupied[wsNum.index] && wsId !== root.fakeWorkspace;
             if (occupied && root.occupiedColorMode !== "none")
@@ -522,6 +521,8 @@ ButtonMouseArea {
             if (root.superPressAndHeld)
                 return true;
             if (GlobalStates.screenLocked)
+                return false;
+            if (root.labelMode === "none")
                 return false;
             if (root.alwaysShowNumbers && (!root.showAppIcons || !wsNum.hasBiggestWindow))
                 return true;
@@ -585,13 +586,15 @@ ButtonMouseArea {
             anchors.centerIn: parent
             StyledText {
                 anchors.centerIn: parent
-                font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry) - ((text.length - 1) * (text !== "10") * 2)
+                readonly property real basePixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar, root.widgetEntry)
+                readonly property real shrinkSteps: text.length > 1 && text !== "10" ? Math.min(2, text.length - 1) : 0
+                font.pixelSize: Math.max(8, basePixelSize - shrinkSteps * 2)
                 font.family: BarScale.fontFamilyFor(root.widgetBar, root.widgetEntry)
                 font.weight: BarScale.fontWeightFor(root.widgetBar, root.widgetEntry)
                 color: wsNum.contentColor
                 text: {
                     const num = String(root.numberMap[wsNum.wsId - 1] || wsNum.wsId);
-                    if (root.labelMode === "none")
+                    if (root.labelMode === "none" && !root.superPressAndHeld)
                         return "";
                     if (root.labelMode === "name") {
                         const ws = root.workspaceForNumber(wsNum.wsId);

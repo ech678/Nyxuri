@@ -233,6 +233,14 @@ class BarEnd4ContractTest(unittest.TestCase):
         options = read_bar_file("options/WorkspacesOptions.qml")
         self.assertIn('root.page.set("shown"', options)
         self.assertIn('root.page.set("style"', options)
+        self.assertIn('readonly property bool supportsLabels: root.isEnd4Style || root.isPillsStyle', options)
+        self.assertIn('visible: root.supportsLabels && root.resolvedLabelMode !== "none"', options)
+        self.assertIn('visible: root.isEnd4Style && root.resolvedLabelMode !== "none"', options)
+        self.assertIn('if (root.labelMode === "none")\n                return false;', content)
+        self.assertIn("font.pixelSize: Math.max(8, basePixelSize - shrinkSteps * 2)", content)
+        num_item = content.split("component NumberWorkspaceItem", 1)[1].split("component TrailingIndicator", 1)[0]
+        self.assertNotIn("wsId:", num_item)
+        self.assertIn('if (root.labelMode === "none" && !root.superPressAndHeld)', num_item)
 
     def test_b9_6_geometry_matches_end4(self):
         # PowerButton: end4 material size 32 (was 28).
