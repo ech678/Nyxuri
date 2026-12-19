@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.commons
+import qs.ui
 
 TabBar {
     id: root
@@ -14,16 +15,16 @@ TabBar {
     implicitHeight: 48
 
     Behavior on leadingIndex {
-        NumberAnimation {
-            duration: 100
-            easing.type: Easing.OutSine
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 
     Behavior on trailingIndex {
-        NumberAnimation {
-            duration: 300
-            easing.type: Easing.OutSine
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
         }
     }
 

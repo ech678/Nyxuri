@@ -243,18 +243,14 @@ Item {
 
         Behavior on implicitWidth {
             enabled: Appearance.animationsEnabled
-            NumberAnimation {
-                duration: Appearance.animation.elementResize.duration
-                easing.type: Appearance.animation.elementResize.type
-                easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
         Behavior on implicitHeight {
             enabled: Appearance.animationsEnabled
-            NumberAnimation {
-                duration: Appearance.animation.elementResize.duration
-                easing.type: Appearance.animation.elementResize.type
-                easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
 
@@ -262,23 +258,19 @@ Item {
 
         add: Transition {
             enabled: listView._animOk
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.fast
                 properties: "opacity,scale"
                 from: 0
                 to: 1
-                duration: Appearance.animation.elementMoveEnter.duration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
             }
         }
         remove: Transition {
             enabled: listView._animOk
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.fast
                 properties: "opacity,scale"
                 to: 0
-                duration: Appearance.animation.emphasizedAccel.duration
-                easing.type: Appearance.animation.emphasizedAccel.type
-                easing.bezierCurve: Appearance.animation.emphasizedAccel.bezierCurve
             }
         }
         displaced: Transition {}
@@ -331,18 +323,14 @@ Item {
 
                 Behavior on x {
                     enabled: Appearance.animationsEnabled && !root.dropSettlingActive && !dockDelegate.isBeingDragged && !dockDelegate.isDropSettling
-                    NumberAnimation {
-                        duration: Appearance.animation.elementResize.duration
-                        easing.type: Appearance.animation.elementResize.type
-                        easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.normal
                     }
                 }
                 Behavior on y {
                     enabled: Appearance.animationsEnabled && !root.dropSettlingActive && !dockDelegate.isBeingDragged && !dockDelegate.isDropSettling
-                    NumberAnimation {
-                        duration: Appearance.animation.elementResize.duration
-                        easing.type: Appearance.animation.elementResize.type
-                        easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
@@ -353,18 +341,14 @@ Item {
 
             Behavior on scale {
                 enabled: Appearance.animationsEnabled && !root.floatStyle
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
 

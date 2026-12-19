@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import M3Shapes
 import qs.commons
+import qs.ui
 import qs.services
 import qs.commons.i18n
 
@@ -44,10 +45,8 @@ Rectangle {
 
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            NumberAnimation {
-                duration: Animations.durations.normal
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.emphasizedDecel
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -25,30 +26,26 @@ Item {
     Behavior on opacity {
         enabled: root.transitionsEnabled
 
-        NumberAnimation {
-            duration: root.active ? Appearance.animation.elementResize.duration : Appearance.animation.emphasizedAccel.duration
-            easing.type: root.active ? Appearance.animation.elementResize.type : Appearance.animation.emphasizedAccel.type
-            easing.bezierCurve: root.active ? Appearance.animation.elementResize.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.fast
         }
     }
 
     Behavior on x {
         enabled: root.transitionsEnabled
 
-        NumberAnimation {
-            duration: root.active ? Appearance.animation.elementResize.duration : Appearance.animation.emphasizedAccel.duration
-            easing.type: root.active ? Appearance.animation.elementResize.type : Appearance.animation.emphasizedAccel.type
-            easing.bezierCurve: root.active ? Appearance.animation.elementResize.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            exiting: !root.active
         }
     }
 
     Behavior on scale {
         enabled: root.transitionsEnabled
 
-        NumberAnimation {
-            duration: root.active ? Appearance.animation.elementResize.duration : Appearance.animation.emphasizedAccel.duration
-            easing.type: root.active ? Appearance.animation.elementResize.type : Appearance.animation.emphasizedAccel.type
-            easing.bezierCurve: root.active ? Appearance.animation.elementResize.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            exiting: !root.active
         }
     }
 }

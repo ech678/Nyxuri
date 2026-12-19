@@ -128,9 +128,8 @@ Item {
         color: (diLyricsRoot.useArtTint && !diLyricsRoot.islandTransparent) ? ColorUtils.applyAlpha(coverScheme.colPrimaryContainer, 0.16) : "transparent"
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Easing.OutCubic
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 

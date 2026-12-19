@@ -144,62 +144,24 @@ Item {
         }
     }
 
-    Connections {
-        target: root
-        function onBarMediaPopupVisibleChanged() {
-            if (root.barMediaPopupVisible) {
-                barMediaPopup._closing = false;
-                barMediaPopup.active = true;
-            } else {
-                barMediaPopup._closing = true;
-            }
-        }
-    }
-
     StyledPopup {
         id: barMediaPopup
-        property bool _closing: false
         widgetBar: root.widgetBar
         hoverTarget: root
         hoverActivates: false
-        onActiveChanged: {
-            if (!active)
-                _closing = false;
-        }
+        pinnedOpen: root.barMediaPopupVisible
         onRequestClose: root.barMediaPopupVisible = false
 
         Item {
             id: popupCardHost
-            property bool _closing: false
             implicitWidth: popupCard.implicitWidth + 16
             implicitHeight: popupCard.implicitHeight + 16
-            Connections {
-                target: root
-                function onBarMediaPopupVisibleChanged() {
-                    popupCardHost._closing = !root.barMediaPopupVisible;
-                }
-            }
             BarMediaPopup {
                 id: popupCard
                 player: root.activePlayer
                 anchors.centerIn: parent
-                opacity: (!popupCardHost._closing && presented) ? 1 : 0
-                scale: (!popupCardHost._closing && presented) ? 1 : 0.96
-                presented: false
-                Component.onCompleted: presented = true
+                presented: true
                 onCloseRequested: root.barMediaPopupVisible = false
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: 140
-                        easing.type: Easing.OutCubic
-                    }
-                }
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 140
-                        easing.type: Easing.OutCubic
-                    }
-                }
             }
         }
     }

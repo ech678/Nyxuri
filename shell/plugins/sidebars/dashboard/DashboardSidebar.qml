@@ -70,28 +70,25 @@ Item {
 
     Behavior on primaryHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
-        NumberAnimation {
-            duration: Animations.durations.expressiveFastEffects
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.standardDecel
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 
     Behavior on notificationHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
-        NumberAnimation {
-            duration: Animations.durations.expressiveFastEffects
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.standardDecel
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 
     Behavior on drawerHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
-        NumberAnimation {
-            duration: Animations.durations.expressiveFastEffects
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.standardDecel
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 
@@ -101,7 +98,7 @@ Item {
     property bool panelPresented: false
     property bool contentRetained: false
     property bool presentationOpen: false
-    property real revealProgress: 0
+    readonly property real revealProgress: revealController.spatialProgress
     readonly property bool contentReady: sidebarContentLoader.status === Loader.Ready && sidebarContentLoader.item !== null && sidebarContentLoader.item.readyForPresentation
     readonly property bool contentOperational: panelPresented
     readonly property int instantiatedViewCount: sidebarContentLoader.item ? sidebarContentLoader.item.instantiatedViewCount : 0
@@ -131,31 +128,11 @@ Item {
     function finishClosing() {
         if (requestedOpen)
             return;
-        revealAnimation.stop();
-        revealProgress = 0;
+        presentationOpen = false;
         panelPresented = false;
         if (!root.keepLoaded)
             contentRetained = false;
         root.presentationClosed();
-    }
-
-    function animateReveal() {
-        revealAnimation.stop();
-        const targetProgress = presentationOpen ? 1 : 0;
-        if (revealProgress === targetProgress) {
-            if (!presentationOpen) {
-                Qt.callLater(() => {
-                    if (!root.presentationOpen && root.panelPresented && root.revealProgress === 0)
-                        root.finishClosing();
-                });
-            }
-            return;
-        }
-        revealAnimation.from = revealProgress;
-        revealAnimation.to = targetProgress;
-        revealAnimation.duration = Math.round((presentationOpen ? Animations.durations.expressiveFastSpatial : Animations.durations.small) * Math.abs(targetProgress - revealProgress));
-        revealAnimation.easing.bezierCurve = presentationOpen ? Animations.curves.expressiveDefaultSpatial : Animations.curves.standardAccel;
-        revealAnimation.start();
     }
 
     function containsPoint(hostX, hostY) {
@@ -177,8 +154,6 @@ Item {
             beginClosing();
     }
 
-    onPresentationOpenChanged: animateReveal()
-
     onPresentationAllowedChanged: {
         if (presentationAllowed)
             startPresentation();
@@ -194,14 +169,15 @@ Item {
             root.contentRetained = false;
     }
 
-    NumberAnimation {
-        id: revealAnimation
-
-        target: root
-        property: "revealProgress"
-        easing.type: Easing.BezierSpline
-        onFinished: {
-            if (!root.presentationOpen)
+    M3RevealContainer {
+        id: revealController
+        controllerOnly: true
+        open: root.presentationOpen
+        originEdge: root.onLeft ? "left" : "right"
+        revealMode: "grow"
+        speed: M3Motion.normal
+        onClosed: {
+            if (!root.presentationOpen && root.panelPresented)
                 root.finishClosing();
         }
     }
@@ -216,6 +192,8 @@ Item {
         onLeft: root.onLeft
         slideFromBelow: root.bottomInset > 0
         revealProgress: root.revealProgress
+        spatialProgress: revealController.spatialProgress
+        effectsProgress: revealController.effectsProgress
         uiScale: root.uiScale
         x: root.cardX
         y: root.topClearance
@@ -241,6 +219,8 @@ Item {
         onLeft: root.onLeft
         slideFromBelow: root.bottomInset > 0
         revealProgress: root.revealProgress
+        spatialProgress: revealController.spatialProgress
+        effectsProgress: revealController.effectsProgress
         uiScale: root.uiScale
         x: root.cardX
         y: root.notificationTopY
@@ -264,6 +244,8 @@ Item {
         onLeft: root.onLeft
         slideFromBelow: root.bottomInset > 0
         revealProgress: root.revealProgress
+        spatialProgress: revealController.spatialProgress
+        effectsProgress: revealController.effectsProgress
         uiScale: root.uiScale
         x: root.cardX
         y: root.drawerTopY

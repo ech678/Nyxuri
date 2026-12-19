@@ -22,6 +22,9 @@ Singleton {
     // and speed multiplier (clamped 0.25..3.0), consumed by M3Motion.
     property string motionScheme: "expressive"
     property real motionSpeedScale: 1.0
+    // Nyxuri Variant (informed by M3 transitions.md §10): disables spatial slide/bounce
+    // and falls back to subtle effects fades in M3RevealContainer.
+    property bool reducedMotion: false
     property bool globalBorderEnabled: false
     property real globalBorderOpacity: 0.35
     // Compositor blur capability, injected by services/BlurService. The

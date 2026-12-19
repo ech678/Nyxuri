@@ -83,13 +83,11 @@ Item {
             NotificationService.discardNotification(root.notificationObject.notificationId);
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
             target: background.anchors
             property: "leftMargin"
             to: (root.width + root.dismissOvershoot) * (destroyAnimation.left ? -1 : 1)
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
         }
     }
 
@@ -140,10 +138,8 @@ Item {
         anchors.rightMargin: 10
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.normal
             }
         }
     }
@@ -202,10 +198,8 @@ Item {
                     color: Appearance.colors.colSubtext
 
                     Behavior on opacity {
-                        NumberAnimation {
-                            duration: Appearance.animation.expressiveDefaultEffects.duration
-                            easing.type: Appearance.animation.expressiveDefaultEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                        M3EffectsAnim {
+                            speed: M3Motion.normal
                         }
                     }
                 }
@@ -303,10 +297,8 @@ Item {
                     }
 
                     Behavior on opacity {
-                        NumberAnimation {
-                            duration: Appearance.animation.expressiveDefaultEffects.duration
-                            easing.type: Appearance.animation.expressiveDefaultEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                        M3EffectsAnim {
+                            speed: M3Motion.normal
                         }
                     }
 
@@ -321,19 +313,15 @@ Item {
                 }
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveDefaultEffects.duration
-                        easing.type: Appearance.animation.expressiveDefaultEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                    M3EffectsAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
 
             Behavior on anchors.margins {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveDefaultEffects.duration
-                    easing.type: Appearance.animation.expressiveDefaultEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
         }
@@ -341,10 +329,8 @@ Item {
         Behavior on anchors.leftMargin {
             enabled: !dragManager.dragging && !destroyAnimation.running
 
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveFastSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
     }

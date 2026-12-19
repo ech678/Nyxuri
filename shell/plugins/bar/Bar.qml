@@ -1154,10 +1154,14 @@ Scope {
                                             height: barRoot.vertical ? parent.height : barRoot.thickness
                                             opacity: barRoot.barVisualOpacity
                                             Behavior on x {
-                                                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                                                M3SpatialAnim {
+                                                    speed: M3Motion.fast
+                                                }
                                             }
                                             Behavior on y {
-                                                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                                                M3SpatialAnim {
+                                                    speed: M3Motion.fast
+                                                }
                                             }
                                             sourceComponent: barContent
 

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 import qs.commons.cards
 
 Item {
@@ -32,10 +33,8 @@ Item {
     }
 
     Behavior on opacity {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.fast
         }
     }
 }

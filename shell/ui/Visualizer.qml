@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -61,8 +62,8 @@ Item {
                     }
                 }
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 300
+                    M3EffectsAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
@@ -100,8 +101,8 @@ Item {
                     }
                 }
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 300
+                    M3EffectsAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }

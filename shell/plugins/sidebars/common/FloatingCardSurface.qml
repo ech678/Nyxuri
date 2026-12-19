@@ -13,6 +13,8 @@ Item {
     property bool onLeft: true
     property bool slideFromBelow: false
     property real revealProgress: 1
+    property real spatialProgress: root.revealProgress
+    property real effectsProgress: root.revealProgress
     property real uiScale: 1
     property real cardRadius: NexusStyle.rounding.extraLarge
     property real borderWidth: 1
@@ -23,9 +25,9 @@ Item {
     readonly property alias surfaceItem: surface
     readonly property alias blurItem: blurGeometryAnchor
 
-    readonly property real animOpacity: Math.max(0, Math.min(1, root.revealProgress))
-    readonly property real animScale: 0.975 + 0.025 * animOpacity
-    readonly property real animTranslateY: (1 - animOpacity) * (root.slideFromBelow ? 10 : -10)
+    readonly property real animOpacity: Math.max(0, Math.min(1, root.effectsProgress))
+    readonly property real animScale: M3Motion.reducedMotion ? 1 : (0.975 + 0.025 * root.spatialProgress)
+    readonly property real animTranslateY: M3Motion.reducedMotion ? 0 : ((1 - root.spatialProgress) * (root.slideFromBelow ? 10 : -10))
 
     function containsPoint(hostItem, hostX, hostY) {
         if (!surface.visible || surface.width <= 0 || surface.height <= 0)

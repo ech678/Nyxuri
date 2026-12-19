@@ -102,10 +102,8 @@ Rectangle {
         }
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }

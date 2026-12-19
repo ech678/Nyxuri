@@ -53,10 +53,8 @@ TabButton {
             color: root.checked ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
 
             Behavior on color {
-                ColorAnimation {
-                    duration: Appearance.animation.expressiveDefaultEffects.duration
-                    easing.type: Appearance.animation.expressiveDefaultEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                M3ColorAnim {
+                    speed: M3Motion.normal
                 }
             }
         }
@@ -69,10 +67,8 @@ TabButton {
             font.pixelSize: NexusStyle.font.bodySmall
 
             Behavior on color {
-                ColorAnimation {
-                    duration: Appearance.animation.expressiveDefaultEffects.duration
-                    easing.type: Appearance.animation.expressiveDefaultEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                M3ColorAnim {
+                    speed: M3Motion.normal
                 }
             }
         }

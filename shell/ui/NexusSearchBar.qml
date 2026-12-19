@@ -37,10 +37,8 @@ TextField {
         color: Appearance.m3colors.m3surfaceContainerLowest
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.normal
             }
         }
 
@@ -95,10 +93,8 @@ TextField {
         opacity: enabled ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
 

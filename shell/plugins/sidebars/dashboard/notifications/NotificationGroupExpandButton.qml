@@ -48,10 +48,8 @@ RippleButton {
                 color: Appearance.colors.colOnLayer2
 
                 Behavior on rotation {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveDefaultEffects.duration
-                        easing.type: Appearance.animation.expressiveDefaultEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }

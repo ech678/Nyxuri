@@ -27,10 +27,8 @@ ConnectedRect {
     uniformRadius: rowPress.pressed ? NexusStyle.rounding.medium : root.active ? NexusStyle.rounding.extraLargeIncreased : -1
 
     Behavior on color {
-        ColorAnimation {
-            duration: Appearance.animation.expressiveEffects.duration
-            easing.type: Appearance.animation.expressiveEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+        M3ColorAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -72,10 +70,8 @@ ConnectedRect {
             color: root.active ? Appearance.m3colors.m3primary : Appearance.m3colors.m3secondaryContainer
 
             Behavior on color {
-                ColorAnimation {
-                    duration: Appearance.animation.expressiveEffects.duration
-                    easing.type: Appearance.animation.expressiveEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                M3ColorAnim {
+                    speed: M3Motion.fast
                 }
             }
 
@@ -89,10 +85,8 @@ ConnectedRect {
                 color: root.active ? Appearance.m3colors.m3onPrimary : Appearance.m3colors.m3onSecondaryContainer
 
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Appearance.animation.expressiveEffects.duration
-                        easing.type: Appearance.animation.expressiveEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }

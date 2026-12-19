@@ -35,19 +35,15 @@ MaterialSplitSlider {
         z: 1
 
         Behavior on color {
-            ColorAnimation {
-                duration: quickSlider.fastAnimation.duration
-                easing.type: quickSlider.fastAnimation.type
-                easing.bezierCurve: quickSlider.fastAnimation.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on anchors.leftMargin {
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.fast
                 alwaysRunToEnd: true
-                duration: quickSlider.fastAnimation.duration
-                easing.type: quickSlider.fastAnimation.type
-                easing.bezierCurve: quickSlider.fastAnimation.bezierCurve
             }
         }
     }
@@ -68,19 +64,15 @@ MaterialSplitSlider {
         color: nearFull ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
 
         Behavior on color {
-            ColorAnimation {
-                duration: quickSlider.fastAnimation.duration
-                easing.type: quickSlider.fastAnimation.type
-                easing.bezierCurve: quickSlider.fastAnimation.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on anchors.rightMargin {
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.fast
                 alwaysRunToEnd: true
-                duration: quickSlider.fastAnimation.duration
-                easing.type: quickSlider.fastAnimation.type
-                easing.bezierCurve: quickSlider.fastAnimation.bezierCurve
             }
         }
     }
@@ -102,19 +94,15 @@ MaterialSplitSlider {
         color: quickSlider.value >= quickSlider.secondaryIconLocation - 0.1 ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSecondaryContainer
 
         Behavior on color {
-            ColorAnimation {
-                duration: quickSlider.fastAnimation.duration
-                easing.type: quickSlider.fastAnimation.type
-                easing.bezierCurve: quickSlider.fastAnimation.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on anchors.rightMargin {
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.fast
                 alwaysRunToEnd: true
-                duration: quickSlider.fastAnimation.duration
-                easing.type: quickSlider.fastAnimation.type
-                easing.bezierCurve: quickSlider.fastAnimation.bezierCurve
             }
         }
     }

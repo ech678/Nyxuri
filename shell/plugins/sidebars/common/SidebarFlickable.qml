@@ -1,4 +1,5 @@
 import QtQuick
+import qs.commons
 import qs.commons.i18n
 import qs.ui
 
@@ -28,20 +29,18 @@ StyledFlickable {
         return sectionExpansion * strength * (1 + Math.min(12, Math.max(0, order)) * 0.16);
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: pullReturn
+        speed: M3Motion.fast
         target: root
         property: "pullOffset"
         to: 0
-        duration: 220
-        easing.type: Easing.OutCubic
     }
-    NumberAnimation {
+    M3SpatialAnim {
         id: headerReturn
+        speed: M3Motion.normal
         target: root
         property: "refreshHeaderHeight"
-        duration: 280
-        easing.type: Easing.OutCubic
     }
     onRefreshHeaderTargetChanged: {
         headerReturn.stop();

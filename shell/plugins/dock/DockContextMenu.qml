@@ -54,11 +54,7 @@ Loader {
 
         property bool closing: false
         property bool popupWasHovered: false
-        readonly property bool isHorizontalPopup: root.popupSide !== 0
-        readonly property bool isLeftSide: root.popupSide === Edges.Left
         readonly property real settledMargin: root.ambientShadowWidth + root.visualMargin
-        readonly property real hiddenMargin: settledMargin - 8
-        property real sourceEdgeMargin: hiddenMargin
 
         implicitWidth: realContent.implicitWidth + (root.ambientShadowWidth * 2) + (root.visualMargin * 2)
         implicitHeight: realContent.implicitHeight + (root.ambientShadowWidth * 2) + (root.visualMargin * 2)
@@ -84,9 +80,7 @@ Loader {
         }
 
         Component.onCompleted: {
-            realContent.shown = true;
             Qt.callLater(() => keyHandler.forceActiveFocus());
-            openAnim.start();
         }
 
         function close() {
@@ -95,8 +89,6 @@ Loader {
                 return;
             }
             popupWindow.closing = true;
-            realContent.shown = false;
-            closeAnim.start();
         }
 
         // Transparent layer backdrop for reliable outside-click dismissal on Niri.
@@ -148,77 +140,46 @@ Loader {
             onTriggered: popupWindow.close()
         }
 
-        PropertyAnimation {
-            id: openAnim
-            target: popupWindow
-            property: "sourceEdgeMargin"
-            to: popupWindow.settledMargin
-            duration: Appearance.animation.elementMoveEnter.duration
-            easing.type: Appearance.animation.elementMoveEnter.type
-            easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
-        }
-
-        SequentialAnimation {
-            id: closeAnim
-            PropertyAnimation {
-                target: popupWindow
-                property: "sourceEdgeMargin"
-                to: popupWindow.hiddenMargin
-                duration: Appearance.animation.emphasizedAccel.duration
-                easing.type: Appearance.animation.emphasizedAccel.type
-                easing.bezierCurve: Appearance.animation.emphasizedAccel.bezierCurve
-            }
-            ScriptAction {
-                script: root.active = false
-            }
-        }
-
-        StyledRectangularShadow {
-            target: realContent
-        }
-
         CompositorBlurRegion {
             targetWindow: popupWindow
             backgroundItem: realContent
-            blurEnabled: DockService.blurEnabled && realContent.shown
+            blurEnabled: DockService.blurEnabled && menuReveal.presented
             radius: realContent.radius
         }
 
-        Rectangle {
-            id: realContent
+        M3RevealContainer {
+            id: menuReveal
             z: 1
-            property bool shown: false
-
             anchors {
-                left: !popupWindow.isHorizontalPopup ? parent.left : (popupWindow.isLeftSide ? undefined : parent.left)
-                right: !popupWindow.isHorizontalPopup ? parent.right : (popupWindow.isLeftSide ? parent.right : undefined)
-                top: !popupWindow.isHorizontalPopup ? (root.popupAbove ? undefined : parent.top) : parent.top
-                bottom: !popupWindow.isHorizontalPopup ? (root.popupAbove ? parent.bottom : undefined) : parent.bottom
-
+                fill: parent
                 margins: popupWindow.settledMargin
-                bottomMargin: !popupWindow.isHorizontalPopup && root.popupAbove ? popupWindow.sourceEdgeMargin : popupWindow.settledMargin
-                topMargin: !popupWindow.isHorizontalPopup && !root.popupAbove ? popupWindow.sourceEdgeMargin : popupWindow.settledMargin
-                leftMargin: popupWindow.isHorizontalPopup && !popupWindow.isLeftSide ? popupWindow.sourceEdgeMargin : popupWindow.settledMargin
-                rightMargin: popupWindow.isHorizontalPopup && popupWindow.isLeftSide ? popupWindow.sourceEdgeMargin : popupWindow.settledMargin
+            }
+            open: !popupWindow.closing
+            originEdge: root.dockPosition
+            revealMode: "grow"
+            speed: M3Motion.fast
+            slideDistance: M3Tokens.spacing.small
+            collapsedScale: 0.96
+            onClosed: {
+                if (popupWindow.closing)
+                    root.active = false;
             }
 
-            color: Appearance.colors.colSurfaceContainerHigh
-            radius: Appearance.rounding.normal
-            border.width: 1
-            border.color: Appearance.colors.colOutlineVariant
-
-            opacity: shown ? 1 : 0
-            implicitWidth: menuColumn.implicitWidth + (root.padding * 2)
-            implicitHeight: menuColumn.implicitHeight + (root.padding * 2)
-
-            Behavior on opacity {
-                enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: popupWindow.closing ? Appearance.animation.emphasizedAccel.duration : Appearance.animation.elementMoveEnter.duration
-                    easing.type: popupWindow.closing ? Appearance.animation.emphasizedAccel.type : Appearance.animation.elementMoveEnter.type
-                    easing.bezierCurve: popupWindow.closing ? Appearance.animation.emphasizedAccel.bezierCurve : Appearance.animation.elementMoveEnter.bezierCurve
-                }
+            StyledRectangularShadow {
+                target: realContent
             }
+
+            Rectangle {
+                id: realContent
+                anchors.fill: parent
+
+                color: Appearance.colors.colSurfaceContainerHigh
+                radius: Appearance.rounding.normal
+                border.width: 1
+                border.color: Appearance.colors.colOutlineVariant
+
+                implicitWidth: menuColumn.implicitWidth + (root.padding * 2)
+                implicitHeight: menuColumn.implicitHeight + (root.padding * 2)
 
             ColumnLayout {
                 id: menuColumn
@@ -346,6 +307,7 @@ Loader {
                     }
                 }
             }
+        }
         }
     }
 }

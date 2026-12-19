@@ -693,13 +693,13 @@ PanelWindow {
             root.reconcileSelection();
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: windowAnimation
 
         target: root
         property: "windowProgress"
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: root._windowAnimationTarget > root.windowProgress ? style.windowEnterCurve : style.windowExitCurve
+        speed: M3Motion.normal
+        exiting: root._windowAnimationTarget < 1
 
         onFinished: {
             if (root._windowAnimationTarget >= 1) {
@@ -733,21 +733,21 @@ PanelWindow {
         }
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: railAnimation
 
         target: root
         property: "railProgress"
-        easing.type: Easing.Linear
+        speed: M3Motion.fast
+        schemeOverride: "standard"
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: webAnimation
 
         target: root
         property: "webProgress"
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: style.webCurve
+        speed: M3Motion.fast
         onFinished: {
             if (root._webAnimationTarget === 0 && session.visiblePills.length) {
                 searchBar.commitPills();
@@ -782,10 +782,16 @@ PanelWindow {
         width: Math.min(root.wallpaperMode ? style.wallpaperPanelWidth : style.canvasWidth, Math.max(0, root.width - Math.min(style.windowHorizontalMargin, Metrics.popupMargin) * 2))
         height: searchBar.height + style.resultGap + (resultsPanel ? resultsPanel.height : 0)
         anchors.horizontalCenter: parent.horizontalCenter
-        y: baseY + style.initialYOffset * (1 - root.windowProgress)
-        opacity: root.windowProgress
-        scale: style.initialScale + (1 - style.initialScale) * root.windowProgress
+        y: baseY + (M3Motion.reducedMotion ? 0 : style.initialYOffset * (1 - root.windowProgress))
+        opacity: (root.windowPhase === "opening" || root.windowPhase === "open") ? 1 : 0
+        scale: M3Motion.reducedMotion ? 1 : (style.initialScale + (1 - style.initialScale) * root.windowProgress)
         transformOrigin: Item.Top
+
+        Behavior on opacity {
+            M3EffectsAnim {
+                speed: M3Motion.fast
+            }
+        }
 
         MouseArea {
             anchors.fill: parent

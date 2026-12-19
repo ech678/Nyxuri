@@ -92,40 +92,32 @@ Rectangle {
 
     Behavior on color {
         enabled: Appearance.animationsEnabled
-        ColorAnimation {
-            duration: Animations.durations.expressiveFastEffects
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveFastEffects
+        M3ColorAnim {
+            speed: M3Motion.fast
         }
     }
     Behavior on radius {
         enabled: Appearance.animationsEnabled
-        NumberAnimation {
-            duration: Animations.durations.expressiveFastSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveFastSpatial
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
     Behavior on implicitWidth {
         enabled: Appearance.animationsEnabled && !root.editMode
-        NumberAnimation {
-            duration: Animations.durations.small
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveFastSpatial
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
     Behavior on baseWidth {
         enabled: Appearance.animationsEnabled
-        NumberAnimation {
-            duration: Animations.durations.expressiveDefaultSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveDefaultSpatial
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
     Behavior on opacity {
         enabled: Appearance.animationsEnabled
-        NumberAnimation {
-            duration: Animations.durations.expressiveFastEffects
+        M3EffectsAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -167,18 +159,14 @@ Rectangle {
 
                 Behavior on radius {
                     enabled: Appearance.animationsEnabled
-                    NumberAnimation {
-                        duration: Animations.durations.expressiveFastSpatial
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Animations.curves.expressiveFastSpatial
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
                     enabled: Appearance.animationsEnabled
-                    ColorAnimation {
-                        duration: Animations.durations.expressiveFastEffects
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Animations.curves.expressiveFastEffects
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
@@ -201,8 +189,8 @@ Rectangle {
 
                     Behavior on color {
                         enabled: Appearance.animationsEnabled
-                        ColorAnimation {
-                            duration: Animations.durations.expressiveFastEffects
+                        M3ColorAnim {
+                            speed: M3Motion.fast
                         }
                     }
                 }

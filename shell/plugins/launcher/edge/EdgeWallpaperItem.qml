@@ -124,18 +124,14 @@ Item {
     }
 
     Behavior on scale {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
     Behavior on opacity {
-        NumberAnimation {
-            duration: Animations.durations.expressiveDefaultEffects
-            easing.type: Appearance.animation.expressiveDefaultEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.normal
         }
     }
 }

@@ -89,6 +89,6 @@ Rectangle {
     Behavior on implicitHeight {
         enabled: !root.flat && root.pullExpansion === 0
 
-        ElementMoveAnimation {}
+        M3SpatialAnim {}
     }
 }

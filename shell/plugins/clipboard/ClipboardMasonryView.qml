@@ -214,10 +214,9 @@ Item {
         }
 
         Behavior on contentY {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
+                schemeOverride: "standard"
             }
         }
 

@@ -6,6 +6,8 @@
 // VRAM when idle fade is not active.
 
 import QtQuick
+import qs.commons
+import qs.ui
 import Quickshell
 import Quickshell.Wayland
 
@@ -41,12 +43,11 @@ Item {
                     right: true
                 }
 
-                ColorAnimation on color {
+                M3ColorAnim on color {
+                    speed: M3Motion.normal
                     running: true
                     from: Qt.rgba(0, 0, 0, 0)
                     to: Qt.rgba(0, 0, 0, 1)
-                    duration: Math.max(100, (root.backend ? root.backend.fadeDuration : 2) * 1000)
-                    easing.type: Easing.InQuad
                 }
             }
         }

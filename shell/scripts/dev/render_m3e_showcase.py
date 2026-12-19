@@ -20,6 +20,7 @@ SHELL = Path(__file__).resolve().parents[2]
 QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
 SHOWCASE_QML = SHELL / "scripts" / "dev" / "m3e_showcase.qml"
 CONTROLS_SHOWCASE_QML = SHELL / "scripts" / "dev" / "m3e_controls_showcase.qml"
+MOTION_SHOWCASE_QML = SHELL / "scripts" / "dev" / "m3e_motion_showcase.qml"
 
 
 def _write_qmldir(directory: Path, module_name: str, files: list[Path]) -> None:
@@ -62,6 +63,7 @@ def _build_import_tree(root: Path) -> None:
         "M3ColorAnim.qml",
         "M3Surface.qml",
         "M3StateLayer.qml",
+        "M3RevealContainer.qml",
         "M3Button.qml",
         "M3IconButton.qml",
         "M3ButtonGroup.qml",
@@ -156,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="/tmp/nyxuri-m3e-shots", help="Output directory")
     parser.add_argument(
         "--suite",
-        choices=("foundation", "controls", "all"),
+        choices=("foundation", "controls", "motion", "all"),
         default="all",
         help="Which showcase suite to render",
     )
@@ -174,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
         suites.append(("m3e-showcase", SHOWCASE_QML, "M3EShowcaseProxy", 1120, 760))
     if args.suite in ("controls", "all"):
         suites.append(("m3e-controls", CONTROLS_SHOWCASE_QML, "M3EControlsShowcaseProxy", 1440, 960))
+    if args.suite in ("motion", "all"):
+        suites.append(("m3e-motion", MOTION_SHOWCASE_QML, "M3EMotionShowcaseProxy", 1440, 900))
 
     with tempfile.TemporaryDirectory(prefix="nyxuri-m3e-") as tmp:
         import_root = Path(tmp)

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -31,9 +32,8 @@ Item {
     property real _animAngle: root.value * (360 - 2 * root.gapAngle)
 
     Behavior on _animAngle {
-        NumberAnimation {
-            duration: root.animDuration
-            easing.type: Easing.OutCubic
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -116,9 +116,8 @@ Item {
         color: root.iconColor
 
         Behavior on color {
-            ColorAnimation {
-                duration: root.animDuration
-                easing.type: Easing.OutCubic
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }

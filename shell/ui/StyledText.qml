@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
+import qs.ui
 
 // Default text primitive for the dashboard tree. Ported from end4-pC's
 // StyledText, including the number-font switch and the slide/fade text-change
@@ -54,11 +55,9 @@ Text {
         y: 0
     }
 
-    component Anim: NumberAnimation {
+    component Anim: M3SpatialAnim {
+        speed: M3Motion.fast
         target: slideTransform
-        duration: 150
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Appearance.animationCurves.expressiveFastEffects
     }
 
     Behavior on text {

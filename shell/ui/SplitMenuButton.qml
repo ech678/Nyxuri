@@ -269,26 +269,20 @@ Item {
                 color: leadingButton.fillColor
 
                 Behavior on topRightRadius {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
                 Behavior on bottomRightRadius {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Appearance.animation.expressiveEffects.duration
-                        easing.type: Appearance.animation.expressiveEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -352,26 +346,20 @@ Item {
                 color: trailingButton.fillColor
 
                 Behavior on topLeftRadius {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
                 Behavior on bottomLeftRadius {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Appearance.animation.expressiveEffects.duration
-                        easing.type: Appearance.animation.expressiveEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -386,10 +374,8 @@ Item {
                 rotation: root.menuVisible ? 180 : 0
 
                 Behavior on rotation {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveEffects.duration
-                        easing.type: Appearance.animation.expressiveEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -585,10 +571,8 @@ Item {
                                     }
 
                                     Behavior on color {
-                                        ColorAnimation {
-                                            duration: Appearance.animation.expressiveEffects.duration
-                                            easing.type: Appearance.animation.expressiveEffects.type
-                                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                                        M3ColorAnim {
+                                            speed: M3Motion.fast
                                         }
                                     }
                                 }

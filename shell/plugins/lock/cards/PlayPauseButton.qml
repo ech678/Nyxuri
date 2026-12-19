@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -50,8 +51,8 @@ Item {
     scale: playMa.pressed ? pressedScale : (playMa.containsMouse ? hoverScale : 1.0)
 
     Behavior on scale {
-        NumberAnimation {
-            duration: root.scaleAnimationDuration
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -75,24 +76,18 @@ Item {
         color: root.isPlaying ? root.playingBg : root.pausedBg
 
         Behavior on width {
-            NumberAnimation {
-                duration: root.spatialAnimationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.spatialCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
         Behavior on radius {
-            NumberAnimation {
-                duration: root.spatialAnimationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.spatialCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
         Behavior on color {
-            ColorAnimation {
-                duration: root.colorAnimationDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: root.colorCurve
+            M3ColorAnim {
+                speed: M3Motion.normal
             }
         }
 
@@ -104,8 +99,8 @@ Item {
             opacity: playMa.pressed ? root.stateLayerPressedOpacity : (playMa.containsMouse ? root.stateLayerHoverOpacity : 0.0)
             visible: opacity > 0
             Behavior on opacity {
-                NumberAnimation {
-                    duration: root.stateLayerAnimationDuration
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
         }
@@ -122,35 +117,29 @@ Item {
             font.pixelSize: root.iconSize
 
             Behavior on color {
-                ColorAnimation {
-                    duration: root.colorAnimationDuration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: root.colorCurve
+                M3ColorAnim {
+                    speed: M3Motion.normal
                 }
             }
 
             // 图标切换动画：缩小→换文字→放大
             Behavior on text {
                 SequentialAnimation {
-                    NumberAnimation {
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                         target: playIcon
                         property: "scale"
                         to: 0.0
-                        duration: root.iconSwapHalfDuration
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.iconOutCurve
                     }
                     PropertyAction {
                         target: playIcon
                         property: "text"
                     }
-                    NumberAnimation {
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                         target: playIcon
                         property: "scale"
                         to: 1.0
-                        duration: root.iconSwapHalfDuration
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: root.iconInCurve
                     }
                 }
             }

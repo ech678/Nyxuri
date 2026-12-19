@@ -65,39 +65,31 @@ Item {
             visible: listView.currentItem !== null && root.selectedIndex >= 0
 
             Behavior on y {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveDefaultSpatial.duration
-                    easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
 
             Behavior on height {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveFastSpatial.duration
-                    easing.type: Appearance.animation.expressiveFastSpatial.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
         }
 
         add: Transition {
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.normal
                 property: "opacity"
                 from: 0
                 to: 1
-                duration: Animations.durations.expressiveDefaultEffects
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
             }
         }
 
         displaced: Transition {
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.fast
                 property: "y"
-                duration: Animations.durations.expressiveFastSpatial
-                easing.type: Appearance.animation.expressiveFastSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
             }
         }
 

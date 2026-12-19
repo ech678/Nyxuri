@@ -20,17 +20,13 @@ Item {
     property real authScale: authenticating ? 1 : 0.94
 
     Behavior on clockScale {
-        NumberAnimation {
-            duration: 380
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.4, 0, 0.2, 1, 1, 1]
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
     Behavior on authScale {
-        NumberAnimation {
-            duration: 460
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1]
+        M3SpatialAnim {
+            speed: M3Motion.slow
         }
     }
     property real clockOpacity: authenticating ? 0 : 1
@@ -45,31 +41,23 @@ Item {
     // Independent effects and spatial curves keep the incoming form legible
     // while the clock clears it. Reversing midway continues from current values.
     Behavior on clockOpacity {
-        NumberAnimation {
-            duration: 240
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1]
+        M3EffectsAnim {
+            speed: M3Motion.fast
         }
     }
     Behavior on clockOffset {
-        NumberAnimation {
-            duration: 380
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.4, 0, 0.2, 1, 1, 1]
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
     Behavior on authOpacity {
-        NumberAnimation {
-            duration: 360
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.4, 0, 0.2, 1, 1, 1]
+        M3EffectsAnim {
+            speed: M3Motion.normal
         }
     }
     Behavior on authOffset {
-        NumberAnimation {
-            duration: 460
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1]
+        M3SpatialAnim {
+            speed: M3Motion.slow
         }
     }
 
@@ -285,17 +273,14 @@ Item {
                     contentX: Math.max(0, naturalWidth - availableWidth) - leftMargin
                     cacheBuffer: 52 * root.uiScale
                     Behavior on contentX {
-                        NumberAnimation {
-                            duration: 160
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: [0.2, 0, 0, 1, 1, 1]
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
+                            schemeOverride: "standard"
                         }
                     }
                     Behavior on width {
-                        NumberAnimation {
-                            duration: 180
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: [0.2, 0, 0, 1, 1, 1]
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                         }
                     }
 
@@ -318,25 +303,21 @@ Item {
                             height: width
                             radius: width / 2
                             color: "#20252B"
-                            NumberAnimation {
+                            M3EffectsAnim {
                                 id: appear
+                                speed: M3Motion.fast
                                 running: true
                                 target: circle
                                 properties: "scale,opacity"
                                 from: 0
                                 to: 1
-                                duration: 220
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: [0.16, 1, 0.3, 1, 1, 1]
                             }
-                            NumberAnimation {
+                            M3EffectsAnim {
                                 id: disappear
+                                speed: M3Motion.fast
                                 target: circle
                                 properties: "scale,opacity"
                                 to: 0
-                                duration: 160
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: [0.3, 0, 1, 1, 1, 1]
                                 onFinished: dot.ListView.delayRemove = false
                             }
                         }
@@ -355,25 +336,21 @@ Item {
                     SequentialAnimation {
                         id: failureFlash
                         loops: 2
-                        NumberAnimation {
+                        M3EffectsAnim {
+                            speed: M3Motion.fast
                             target: errorBorder
                             property: "opacity"
                             from: 0
                             to: 1
-                            duration: 120
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: [0.2, 0, 0, 1, 1, 1]
                         }
                         PauseAnimation {
                             duration: 80
                         }
-                        NumberAnimation {
+                        M3EffectsAnim {
+                            speed: M3Motion.fast
                             target: errorBorder
                             property: "opacity"
                             to: 0
-                            duration: 180
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: [0.3, 0, 1, 1, 1, 1]
                         }
                         PauseAnimation {
                             duration: 80

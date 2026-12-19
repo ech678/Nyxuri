@@ -72,10 +72,8 @@ Rectangle {
         visible: opacity > 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.standardExtraLarge.duration
-                easing.type: Appearance.animation.standardExtraLarge.type
-                easing.bezierCurve: Appearance.animation.standardExtraLarge.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.slow
             }
         }
     }
@@ -242,10 +240,8 @@ Rectangle {
             opacity: controlState.pressed ? 0.2 : controlState.containsMouse ? 0.12 : 0
 
             Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveEffects.duration
-                    easing.type: Appearance.animation.expressiveEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
         }
@@ -278,26 +274,20 @@ Rectangle {
         }
 
         Behavior on Layout.preferredWidth {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveFastSpatial.duration
-                easing.type: Appearance.animation.expressiveFastSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on radius {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveFastSpatial.duration
-                easing.type: Appearance.animation.expressiveFastSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.standard.duration
-                easing.type: Appearance.animation.standard.type
-                easing.bezierCurve: Appearance.animation.standard.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.normal
             }
         }
     }

@@ -1,6 +1,7 @@
 // Material 3 Expressive LinearWavyProgressIndicator (AndroidX Compose WavyProgressIndicator.kt).
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -37,12 +38,9 @@ Item {
 
     Behavior on amplitudeFraction {
         enabled: root.animationsEnabled && root.visible
-        NumberAnimation {
+        M3SpatialAnim {
             id: ampAnim
-
-            duration: 500
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.animate ? [0.05, 0.7, 0.1, 1.0, 1.0, 1.0] : [0.2, 0.0, 0.0, 1.0, 1.0, 1.0]
+            speed: M3Motion.slow
         }
     }
 

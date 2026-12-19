@@ -33,8 +33,7 @@ PanelWindow {
     signal closedAndHidden
 
     property string windowPhase: "hidden"
-    property real revealProgress: 0
-    property real _animTarget: 0
+    readonly property real revealProgress: panelReveal.spatialProgress
     property string searchText: ""
     property string activeCategory: "all"
     property bool showClearConfirm: false
@@ -150,7 +149,6 @@ PanelWindow {
         rebuildFiltered();
         root.visible = true;
         root.windowPhase = "opening";
-        animateReveal(1);
         focusInput();
     }
 
@@ -166,7 +164,6 @@ PanelWindow {
             entryContextMenu.close();
         root.altHeld = false;
         ClipboardService.cancelPendingInspections();
-        animateReveal(0);
     }
 
     function toggleWindow(): void {
@@ -181,14 +178,6 @@ PanelWindow {
             if (root.visible && root.windowPhase !== "closing")
                 searchInput.forceActiveFocus();
         });
-    }
-
-    function animateReveal(target: real): void {
-        root._animTarget = target;
-        revealAnim.stop();
-        revealAnim.from = root.revealProgress;
-        revealAnim.to = target;
-        revealAnim.restart();
     }
 
     function resetActionState(): void {
@@ -643,24 +632,25 @@ PanelWindow {
         }
     }
 
-    NumberAnimation {
-        id: revealAnim
-        target: root
-        property: "revealProgress"
-        duration: root._animTarget >= 1 ? Appearance.animation.expressiveDefaultSpatial.duration : Animations.durations.small
-        easing.type: root._animTarget >= 1 ? Appearance.animation.expressiveDefaultSpatial.type : Appearance.animation.emphasizedAccel.type
-        easing.bezierCurve: root._animTarget >= 1 ? Appearance.animation.expressiveDefaultSpatial.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
-        onFinished: {
-            if (root._animTarget >= 1) {
-                root.revealProgress = 1;
+    M3RevealContainer {
+        id: panelReveal
+        controllerOnly: true
+        open: root.windowPhase === "opening" || root.windowPhase === "open"
+        originEdge: "top"
+        revealMode: "grow"
+        speed: M3Motion.normal
+        onOpened: {
+            if (root.windowPhase === "opening") {
                 root.windowPhase = "open";
                 root.focusInput();
-            } else {
+            }
+        }
+        onClosed: {
+            if (root.windowPhase === "closing") {
                 const pendingPasteId = root._pendingPasteAfterCloseId;
                 const pendingPasteShortcut = root._pendingPasteShortcut;
                 root._pendingPasteAfterCloseId = "";
                 root._pendingPasteShortcut = "";
-                root.revealProgress = 0;
                 root.windowPhase = "hidden";
                 root.visible = false;
                 root.resetActionState();
@@ -675,13 +665,13 @@ PanelWindow {
         id: blurRegion
         targetWindow: root
         backgroundItem: panelBlurAnchor
-        blurEnabled: root.visible && root.revealProgress >= 0.99 && PersonalizationConfig.spotlightBlurEnabled
+        blurEnabled: root.visible && panelReveal.settled && PersonalizationConfig.spotlightBlurEnabled
     }
 
     // Soft scrim + click outside to close
     Rectangle {
         anchors.fill: parent
-        color: Appearance.applyAlpha(Appearance.m3colors.m3scrim, Math.max(0, Math.min(1, root.revealProgress)) * 0.24)
+        color: Appearance.applyAlpha(Appearance.m3colors.m3scrim, Math.max(0, Math.min(1, panelReveal.effectsProgress)) * 0.24)
 
         MouseArea {
             anchors.fill: parent
@@ -698,25 +688,21 @@ PanelWindow {
         anchors.centerIn: parent
 
         Behavior on width {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
 
         Behavior on height {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
 
-        opacity: Math.max(0, Math.min(1, root.revealProgress))
-        scale: 0.95 + 0.05 * opacity
+        opacity: Math.max(0, Math.min(1, panelReveal.effectsProgress))
+        scale: M3Motion.reducedMotion ? 1 : (0.95 + 0.05 * panelReveal.spatialProgress)
         transform: Translate {
-            y: (1 - panelContainer.opacity) * 22
+            y: M3Motion.reducedMotion ? 0 : ((1 - panelReveal.spatialProgress) * -16)
         }
 
         Keys.priority: Keys.BeforeItem
@@ -772,10 +758,8 @@ PanelWindow {
                         border.color: searchInput.activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
 
                         Behavior on border.color {
-                            ColorAnimation {
-                                duration: Appearance.animation.expressiveFastEffects.duration
-                                easing.type: Appearance.animation.expressiveFastEffects.type
-                                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                            M3ColorAnim {
+                                speed: M3Motion.fast
                             }
                         }
 
@@ -999,18 +983,14 @@ PanelWindow {
                                     visible: listView.currentItem !== null
 
                                     Behavior on y {
-                                        NumberAnimation {
-                                            duration: Appearance.animation.expressiveDefaultSpatial.duration
-                                            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                                            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+                                        M3SpatialAnim {
+                                            speed: M3Motion.normal
                                         }
                                     }
 
                                     Behavior on height {
-                                        NumberAnimation {
-                                            duration: Appearance.animation.expressiveFastSpatial.duration
-                                            easing.type: Appearance.animation.expressiveFastSpatial.type
-                                            easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                                        M3SpatialAnim {
+                                            speed: M3Motion.fast
                                         }
                                     }
                                 }

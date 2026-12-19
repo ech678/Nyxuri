@@ -198,16 +198,14 @@ Singleton {
             readonly property string analysisKey: sourcePath + "|revision=" + serviceRevision + "|" + fillModeName + "|" + Math.round(canvasWidth) + "x" + Math.round(canvasHeight) + "|" + Math.round(imagePixelWidth) + "x" + Math.round(imagePixelHeight) + "|" + (externalBackend ? "external" : "nyxuri")
 
             Behavior on animatedOffsetX {
-                NumberAnimation {
-                    duration: Appearance.animation.wallpaperParallax.duration
-                    easing.type: Appearance.animation.wallpaperParallax.type
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
 
             Behavior on animatedOffsetY {
-                NumberAnimation {
-                    duration: Appearance.animation.wallpaperParallax.duration
-                    easing.type: Appearance.animation.wallpaperParallax.type
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
 

@@ -35,7 +35,9 @@ RippleButton {
         color: root.enabled ? root.colEnabled : root.colDisabled
 
         Behavior on color {
-            animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+            M3ColorAnim {
+                speed: M3Motion.fast
+            }
         }
     }
 }

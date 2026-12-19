@@ -129,18 +129,14 @@ StyledFlickable {
             clip: true
 
             Behavior on Layout.preferredHeight {
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
 
             Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
 

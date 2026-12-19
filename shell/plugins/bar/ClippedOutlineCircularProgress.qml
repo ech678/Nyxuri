@@ -2,6 +2,7 @@
 // at b881970bfc25ff92b0f72b751c810a178c5fc677 (GPL-3.0-or-later).
 // Nyxuri adaptation: shell commons/ui import paths.
 import qs.commons
+import qs.ui
 import QtQuick
 import QtQuick.Shapes
 
@@ -30,9 +31,9 @@ Item {
 
     Behavior on degree {
         enabled: root.enableAnimation
-        NumberAnimation {
-            duration: root.animationDuration
-            easing.type: root.easingType
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 

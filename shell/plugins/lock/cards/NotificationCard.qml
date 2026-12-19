@@ -91,18 +91,14 @@ Rectangle {
                 }
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.animation.standardExtraLarge.duration
-                        easing.type: Appearance.animation.standardExtraLarge.type
-                        easing.bezierCurve: Appearance.animation.standardExtraLarge.bezierCurve
+                    M3EffectsAnim {
+                        speed: M3Motion.slow
                     }
                 }
 
                 Behavior on scale {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveDefaultSpatial.duration
-                        easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                        easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
@@ -210,52 +206,42 @@ Rectangle {
 
                 add: Transition {
                     ParallelAnimation {
-                        NumberAnimation {
+                        M3EffectsAnim {
+                            speed: M3Motion.fast
                             property: "opacity"
                             from: 0
                             to: 1
-                            duration: Appearance.animation.expressiveEffects.duration
-                            easing.type: Appearance.animation.expressiveEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                         }
 
-                        NumberAnimation {
+                        M3SpatialAnim {
+                            speed: M3Motion.normal
                             property: "scale"
                             from: 0.92
                             to: 1
-                            duration: Appearance.animation.expressiveDefaultSpatial.duration
-                            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
                         }
                     }
                 }
 
                 remove: Transition {
                     ParallelAnimation {
-                        NumberAnimation {
+                        M3EffectsAnim {
+                            speed: M3Motion.fast
                             property: "opacity"
                             to: 0
-                            duration: Appearance.animation.expressiveEffects.duration
-                            easing.type: Appearance.animation.expressiveEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                         }
 
-                        NumberAnimation {
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                             property: "scale"
                             to: 0.6
-                            duration: Appearance.animation.expressiveEffects.duration
-                            easing.type: Appearance.animation.expressiveEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                         }
                     }
                 }
 
                 displaced: Transition {
-                    NumberAnimation {
+                    M3SpatialAnim {
+                        speed: M3Motion.normal
                         property: "y"
-                        duration: Appearance.animation.expressiveDefaultSpatial.duration
-                        easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                        easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
                     }
                 }
             }

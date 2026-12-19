@@ -317,10 +317,8 @@ FocusScope {
         clip: true
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -379,10 +377,8 @@ FocusScope {
             rotation: root.expanded ? 180 : 0
 
             Behavior on rotation {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveFastSpatial.duration
-                    easing.type: Appearance.animation.expressiveFastSpatial.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
         }
@@ -396,18 +392,14 @@ FocusScope {
             visible: root.showActiveIndicator
 
             Behavior on height {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveFastEffects.duration
-                    easing.type: Appearance.animation.expressiveFastEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
 
             Behavior on color {
-                ColorAnimation {
-                    duration: Appearance.animation.expressiveFastEffects.duration
-                    easing.type: Appearance.animation.expressiveFastEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                M3ColorAnim {
+                    speed: M3Motion.fast
                 }
             }
         }
@@ -475,45 +467,35 @@ FocusScope {
                 }
 
                 enter: Transition {
-                    NumberAnimation {
+                    M3EffectsAnim {
+                        speed: M3Motion.fast
                         property: "opacity"
                         from: 0
                         to: 1
-                        duration: Appearance.animation.standardDecel.duration
-                        easing.type: Appearance.animation.standardDecel.type
-                        easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
                     }
-                    NumberAnimation {
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                         property: "y"
                         from: optionsPopup.y - 4
-                        duration: Appearance.animation.standardDecel.duration
-                        easing.type: Appearance.animation.standardDecel.type
-                        easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
                     }
                 }
 
                 exit: Transition {
-                    NumberAnimation {
+                    M3EffectsAnim {
+                        speed: M3Motion.fast
                         property: "opacity"
                         to: 0
-                        duration: Appearance.animation.expressiveFastEffects.duration
-                        easing.type: Appearance.animation.expressiveFastEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
                     }
-                    NumberAnimation {
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                         property: "y"
                         to: optionsPopup.y - 4
-                        duration: Appearance.animation.expressiveFastEffects.duration
-                        easing.type: Appearance.animation.expressiveFastEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
                     }
                 }
 
                 Behavior on revealProgress {
-                    NumberAnimation {
-                        duration: Appearance.animation.standardDecel.duration
-                        easing.type: Appearance.animation.standardDecel.type
-                        easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
@@ -596,10 +578,8 @@ FocusScope {
                                         opacity: optionItem.itemEnabled ? 1 : 0.5
 
                                         Behavior on color {
-                                            ColorAnimation {
-                                                duration: Appearance.animation.expressiveFastEffects.duration
-                                                easing.type: Appearance.animation.expressiveFastEffects.type
-                                                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                                            M3ColorAnim {
+                                                speed: M3Motion.fast
                                             }
                                         }
                                     }
@@ -618,10 +598,8 @@ FocusScope {
                                             transformOrigin: Item.Left
 
                                             Behavior on scale {
-                                                NumberAnimation {
-                                                    duration: Appearance.animation.clickBounce.duration
-                                                    easing.type: Appearance.animation.clickBounce.type
-                                                    easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
+                                                M3SpatialAnim {
+                                                    speed: M3Motion.normal
                                                 }
                                             }
 
@@ -636,18 +614,14 @@ FocusScope {
                                                 scale: optionItem.selected && optionItem.itemEnabled ? 1 : 0.6
 
                                                 Behavior on opacity {
-                                                    NumberAnimation {
-                                                        duration: Appearance.animation.expressiveFastEffects.duration
-                                                        easing.type: Appearance.animation.expressiveFastEffects.type
-                                                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                                                    M3EffectsAnim {
+                                                        speed: M3Motion.fast
                                                     }
                                                 }
 
                                                 Behavior on scale {
-                                                    NumberAnimation {
-                                                        duration: Appearance.animation.clickBounce.duration
-                                                        easing.type: Appearance.animation.clickBounce.type
-                                                        easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
+                                                    M3SpatialAnim {
+                                                        speed: M3Motion.normal
                                                     }
                                                 }
                                             }
@@ -663,10 +637,8 @@ FocusScope {
                                             active: root.leadingDelegate !== null
                                             sourceComponent: root.leadingDelegate
                                             Behavior on x {
-                                                NumberAnimation {
-                                                    duration: Appearance.animation.expressiveFastSpatial.duration
-                                                    easing.type: Appearance.animation.expressiveFastSpatial.type
-                                                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                                                M3SpatialAnim {
+                                                    speed: M3Motion.fast
                                                 }
                                             }
                                             onLoaded: {
@@ -688,18 +660,14 @@ FocusScope {
                                             verticalAlignment: Text.AlignVCenter
 
                                             Behavior on x {
-                                                NumberAnimation {
-                                                    duration: Appearance.animation.expressiveFastSpatial.duration
-                                                    easing.type: Appearance.animation.expressiveFastSpatial.type
-                                                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                                                M3SpatialAnim {
+                                                    speed: M3Motion.fast
                                                 }
                                             }
 
                                             Behavior on color {
-                                                ColorAnimation {
-                                                    duration: Appearance.animation.expressiveFastEffects.duration
-                                                    easing.type: Appearance.animation.expressiveFastEffects.type
-                                                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                                                M3ColorAnim {
+                                                    speed: M3Motion.fast
                                                 }
                                             }
                                         }

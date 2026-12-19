@@ -72,7 +72,9 @@ Slider {
     }
 
     Behavior on handleMargins {
-        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+        M3SpatialAnim {
+            speed: M3Motion.fast
+        }
     }
 
     component TrackDot: Rectangle {
@@ -86,7 +88,9 @@ Slider {
         color: normalizedValue > root.visualPosition ? root.dotColor : root.dotColorHighlighted
 
         Behavior on color {
-            animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+            M3ColorAnim {
+                speed: M3Motion.fast
+            }
         }
     }
 
@@ -173,7 +177,9 @@ Slider {
         color: root.handleColor
 
         Behavior on implicitWidth {
-            animation: Appearance?.animation.elementMoveFast.numberAnimation.createObject(this)
+            M3SpatialAnim {
+                speed: M3Motion.fast
+            }
         }
 
         PopupToolTip {

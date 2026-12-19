@@ -151,10 +151,8 @@ Item {
     }
 
     Behavior on scale {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveEffects.duration
-            easing.type: Appearance.animation.expressiveEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 }

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import qs.commons
+import qs.ui
 
 // Vertical flickable whose content fades out at the top and bottom edges
 // (Caelestia VerticalFadeFlickable): a gradient mask layered over the whole
@@ -66,18 +67,14 @@ StyledFlickable {
     }
 
     Behavior on topFadeOpacity {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveSlowEffects.duration
-            easing.type: Appearance.animation.expressiveSlowEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveSlowEffects.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.slow
         }
     }
 
     Behavior on bottomFadeOpacity {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveSlowEffects.duration
-            easing.type: Appearance.animation.expressiveSlowEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveSlowEffects.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.slow
         }
     }
 }

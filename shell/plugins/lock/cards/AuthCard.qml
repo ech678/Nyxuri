@@ -84,10 +84,8 @@ FocusScope {
                         Material.accent: Appearance.colors.colSecondary
 
                         Behavior on opacity {
-                            NumberAnimation {
-                                duration: Appearance.animation.expressiveEffects.duration
-                                easing.type: Appearance.animation.expressiveEffects.type
-                                easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                            M3EffectsAnim {
+                                speed: M3Motion.fast
                             }
                         }
                     }
@@ -105,10 +103,8 @@ FocusScope {
                         opacity: root.busy ? 0 : 1
 
                         Behavior on opacity {
-                            NumberAnimation {
-                                duration: Appearance.animation.expressiveEffects.duration
-                                easing.type: Appearance.animation.expressiveEffects.type
-                                easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                            M3EffectsAnim {
+                                speed: M3Motion.fast
                             }
                         }
                     }
@@ -168,18 +164,14 @@ FocusScope {
                     Behavior on opacity {
                         enabled: placeholder.animateOnNextShow
 
-                        NumberAnimation {
-                            duration: Appearance.animation.expressiveEffects.duration
-                            easing.type: Appearance.animation.expressiveEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                        M3EffectsAnim {
+                            speed: M3Motion.fast
                         }
                     }
 
                     Behavior on scale {
-                        NumberAnimation {
-                            duration: Appearance.animation.expressiveFastSpatial.duration
-                            easing.type: Appearance.animation.expressiveFastSpatial.type
-                            easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                         }
                     }
                 }
@@ -224,10 +216,8 @@ FocusScope {
                     Behavior on implicitWidth {
                         id: implicitWidthBehavior
 
-                        NumberAnimation {
-                            duration: Appearance.animation.standard.duration
-                            easing.type: Appearance.animation.standard.type
-                            easing.bezierCurve: Appearance.animation.standard.bezierCurve
+                        M3SpatialAnim {
+                            speed: M3Motion.normal
                         }
                     }
 
@@ -260,34 +250,28 @@ FocusScope {
                                 running: true
 
                                 ParallelAnimation {
-                                    NumberAnimation {
+                                    M3EffectsAnim {
+                                        speed: M3Motion.fast
                                         target: characterShape
                                         property: "opacity"
                                         from: 0
                                         to: 1
-                                        duration: Appearance.animation.expressiveEffects.duration
-                                        easing.type: Appearance.animation.expressiveEffects.type
-                                        easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                                     }
 
-                                    NumberAnimation {
+                                    M3SpatialAnim {
+                                        speed: M3Motion.fast
                                         target: characterShape
                                         property: "scale"
                                         from: 0
                                         to: 1
-                                        duration: Appearance.animation.expressiveFastSpatial.duration
-                                        easing.type: Appearance.animation.expressiveFastSpatial.type
-                                        easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
                                     }
 
-                                    NumberAnimation {
+                                    M3SpatialAnim {
+                                        speed: M3Motion.normal
                                         target: character
                                         property: "implicitWidth"
                                         from: dotsList.dotSize
                                         to: dotsList.dotSize * 1.3
-                                        duration: Appearance.animation.expressiveDefaultSpatial.duration
-                                        easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                                        easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
                                     }
 
                                     PropertyAction {
@@ -302,22 +286,18 @@ FocusScope {
                                 }
 
                                 ParallelAnimation {
-                                    NumberAnimation {
+                                    M3SpatialAnim {
+                                        speed: M3Motion.fast
                                         target: characterShape
                                         property: "scale"
                                         to: 2 / 3
-                                        duration: Appearance.animation.expressiveFastSpatial.duration
-                                        easing.type: Appearance.animation.expressiveFastSpatial.type
-                                        easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
                                     }
 
-                                    NumberAnimation {
+                                    M3SpatialAnim {
+                                        speed: M3Motion.normal
                                         target: character
                                         property: "implicitWidth"
                                         to: dotsList.dotSize
-                                        duration: Appearance.animation.expressiveDefaultSpatial.duration
-                                        easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                                        easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
                                     }
 
                                     PropertyAction {
@@ -338,22 +318,18 @@ FocusScope {
                                 }
 
                                 ParallelAnimation {
-                                    NumberAnimation {
+                                    M3EffectsAnim {
+                                        speed: M3Motion.fast
                                         target: characterShape
                                         property: "opacity"
                                         to: 0
-                                        duration: Appearance.animation.expressiveEffects.duration
-                                        easing.type: Appearance.animation.expressiveEffects.type
-                                        easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
                                     }
 
-                                    NumberAnimation {
+                                    M3SpatialAnim {
+                                        speed: M3Motion.fast
                                         target: characterShape
                                         property: "scale"
                                         to: 0.5
-                                        duration: Appearance.animation.expressiveFastSpatial.duration
-                                        easing.type: Appearance.animation.expressiveFastSpatial.type
-                                        easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
                                     }
                                 }
 
@@ -365,10 +341,8 @@ FocusScope {
                             }
 
                             Behavior on color {
-                                ColorAnimation {
-                                    duration: Appearance.animation.expressiveSlowEffects.duration
-                                    easing.type: Appearance.animation.expressiveSlowEffects.type
-                                    easing.bezierCurve: Appearance.animation.expressiveSlowEffects.bezierCurve
+                                M3ColorAnim {
+                                    speed: M3Motion.normal
                                 }
                             }
                         }
@@ -393,10 +367,8 @@ FocusScope {
                     opacity: root.enterPressed ? 0.2 : root.enterHovered ? 0.12 : 0
 
                     Behavior on opacity {
-                        NumberAnimation {
-                            duration: Appearance.animation.expressiveEffects.duration
-                            easing.type: Appearance.animation.expressiveEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                        M3EffectsAnim {
+                            speed: M3Motion.fast
                         }
                     }
                 }
@@ -415,26 +387,20 @@ FocusScope {
                 }
 
                 Behavior on Layout.preferredWidth {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveFastSpatial.duration
-                        easing.type: Appearance.animation.expressiveFastSpatial.type
-                        easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
                 Behavior on radius {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveFastSpatial.duration
-                        easing.type: Appearance.animation.expressiveFastSpatial.type
-                        easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Appearance.animation.standard.duration
-                        easing.type: Appearance.animation.standard.type
-                        easing.bezierCurve: Appearance.animation.standard.bezierCurve
+                    M3ColorAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }

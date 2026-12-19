@@ -196,11 +196,11 @@ WidgetPanel {
             Material.accent: Appearance.colors.colPrimary
 
             Behavior on Layout.preferredHeight {
-                ElementMoveAnimation {}
+                M3SpatialAnim {}
             }
 
             Behavior on opacity {
-                ElementMoveAnimation {}
+                M3EffectsAnim {}
             }
         }
 
@@ -404,11 +404,11 @@ WidgetPanel {
                         }
 
                         Behavior on Layout.preferredHeight {
-                            ElementMoveAnimation {}
+                            M3SpatialAnim {}
                         }
 
                         Behavior on opacity {
-                            ElementMoveAnimation {}
+                            M3EffectsAnim {}
                         }
                     }
 
@@ -761,21 +761,21 @@ WidgetPanel {
             }
 
             Behavior on height {
-                ElementMoveAnimation {}
+                M3SpatialAnim {}
             }
 
             Behavior on opacity {
-                ElementMoveAnimation {}
+                M3EffectsAnim {}
             }
         }
 
         Behavior on height {
-            ElementMoveAnimation {}
+            M3SpatialAnim {}
         }
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveFastEffects.duration
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }

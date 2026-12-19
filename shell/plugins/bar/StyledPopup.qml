@@ -66,11 +66,20 @@ LazyLoader {
         onTriggered: root._hoverHold = false
     }
 
-    active: root._hoverHold || root.pinnedOpen
+    active: root.wantOpen || root._keepMounted
+    readonly property bool wantOpen: root._hoverHold || root.pinnedOpen
+    property bool _keepMounted: false
+
+    onWantOpenChanged: {
+        if (root.wantOpen)
+            root._keepMounted = true;
+    }
 
     onActiveChanged: {
-        if (!root.active)
+        if (!root.active) {
             root.popupHovered = false;
+            root._keepMounted = false;
+        }
     }
 
     // B9.4: the bar edge is the single truth (end4 derived "right" from a
@@ -85,7 +94,7 @@ LazyLoader {
 
     PanelWindow {
         id: clickOutsideBackdrop
-        visible: root.active && root.closeOnOutsideClick
+        visible: root.wantOpen && root.closeOnOutsideClick
         color: Qt.rgba(0, 0, 0, 1 / 255)
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Overlay
@@ -165,15 +174,8 @@ LazyLoader {
             onHoveredChanged: root.popupHovered = hovered
         }
 
-        StyledRectangularShadow {
-            target: popupBackground
-        }
-
-        Rectangle {
-            id: popupBackground
-            readonly property real margin: 8
-            property bool shown: false
-
+        M3RevealContainer {
+            id: popupReveal
             anchors {
                 fill: parent
                 leftMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.left)
@@ -181,41 +183,40 @@ LazyLoader {
                 topMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.top)
                 bottomMargin: Appearance.sizes.elevationMargin + root.popupBackgroundMargin * (!popupWindow.anchors.bottom)
             }
-
-            implicitWidth: (popupWindow.innerContent?.implicitWidth ?? 0) + margin * 2
-            implicitHeight: (popupWindow.innerContent?.implicitHeight ?? 0) + margin * 2
-
-            color: Appearance.colors.colLayer1Base
-            radius: Appearance.rounding.large + 5
-            border.width: 1
-            border.color: Appearance.colors.colLayer0Border
-            opacity: shown ? 1 : 0
-            scale: shown ? 1 : 0.94
-            transformOrigin: root.barEdge === "bottom" ? Item.Bottom : root.barEdge === "left" ? Item.Left : root.barEdge === "right" ? Item.Right : Item.Top
-
-            Behavior on opacity {
-                enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
-                }
-            }
-            Behavior on scale {
-                enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
-                }
+            open: root.wantOpen
+            originEdge: root.barEdge
+            revealMode: "grow"
+            speed: M3Motion.fast
+            collapsedScale: 0.94
+            onClosed: {
+                if (!root.wantOpen)
+                    root._keepMounted = false;
             }
 
-            Component.onCompleted: {
-                if (popupWindow.innerContent) {
-                    popupWindow.innerContent.parent = popupBackground;
-                    popupWindow.innerContent.anchors.centerIn = popupBackground;
+            StyledRectangularShadow {
+                target: popupBackground
+            }
+
+            Rectangle {
+                id: popupBackground
+                readonly property real margin: 8
+
+                anchors.fill: parent
+
+                implicitWidth: (popupWindow.innerContent?.implicitWidth ?? 0) + margin * 2
+                implicitHeight: (popupWindow.innerContent?.implicitHeight ?? 0) + margin * 2
+
+                color: Appearance.colors.colLayer1Base
+                radius: Appearance.rounding.large + 5
+                border.width: 1
+                border.color: Appearance.colors.colLayer0Border
+
+                Component.onCompleted: {
+                    if (popupWindow.innerContent) {
+                        popupWindow.innerContent.parent = popupBackground;
+                        popupWindow.innerContent.anchors.centerIn = popupBackground;
+                    }
                 }
-                shown = true;
             }
         }
     }

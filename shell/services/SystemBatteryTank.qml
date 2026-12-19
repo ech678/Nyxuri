@@ -243,17 +243,16 @@ Item {
         }
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveEffects.duration
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }
 
     Behavior on animatedLevel {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveSlowSpatial.duration
-            easing.type: Appearance.animation.expressiveSlowSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveSlowSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.slow
+            schemeOverride: "standard"
         }
     }
 

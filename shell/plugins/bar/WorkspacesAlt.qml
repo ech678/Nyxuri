@@ -141,22 +141,18 @@ Item {
                 implicitHeight: root.vertical ? Math.max(root.pillBaseSize, targetLen) : root.pillBaseSize
 
                 Behavior on implicitWidth {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on implicitHeight {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
@@ -209,18 +205,14 @@ Item {
 
             Behavior on cellStart {
                 enabled: root.style === "gnome"
-                NumberAnimation {
-                    duration: 340
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.8
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
             Behavior on cellLength {
                 enabled: root.style === "gnome"
-                NumberAnimation {
-                    duration: 340
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.8
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
 
@@ -240,13 +232,13 @@ Item {
                 opacity: cell.active ? 1 : (cell.isOccupied ? 0.72 : (cell.hovered ? 0.65 : 0.4))
 
                 Behavior on color {
-                    ColorAnimation {
-                        duration: 180
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 150
+                    M3EffectsAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -265,20 +257,18 @@ Item {
                 opacity: cell.active ? 1 : (cell.isOccupied ? 0.75 : (cell.hovered ? 0.7 : 0.42))
 
                 Behavior on width {
-                    NumberAnimation {
-                        duration: 200
-                        easing.type: Easing.OutCubic
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on height {
-                    NumberAnimation {
-                        duration: 200
-                        easing.type: Easing.OutCubic
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
-                    ColorAnimation {
-                        duration: 160
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -293,15 +283,13 @@ Item {
                 opacity: cell.active ? 0 : (cell.isOccupied ? 0.8 : (cell.hovered ? 0.85 : 0.45))
 
                 Behavior on popScale {
-                    NumberAnimation {
-                        duration: 160
-                        easing.type: Easing.OutCubic
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on diameter {
-                    NumberAnimation {
-                        duration: 180
-                        easing.type: Easing.OutCubic
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -337,9 +325,8 @@ Item {
             }
 
             Behavior on pop {
-                NumberAnimation {
-                    duration: 280
-                    easing.type: Easing.OutCubic
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
 

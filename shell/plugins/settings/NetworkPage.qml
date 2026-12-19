@@ -469,7 +469,7 @@ NexusPageBase {
                             delegate: WifiListRow {}
 
                             Behavior on opacity {
-                                ElementMoveAnimation {}
+                                M3EffectsAnim {}
                             }
                         }
 
@@ -493,7 +493,7 @@ NexusPageBase {
                             }
 
                             Behavior on opacity {
-                                ElementMoveAnimation {}
+                                M3EffectsAnim {}
                             }
                         }
 
@@ -563,7 +563,7 @@ NexusPageBase {
                 }
 
                 Behavior on opacity {
-                    ElementMoveAnimation {}
+                    M3EffectsAnim {}
                 }
             }
 

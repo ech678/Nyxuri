@@ -5,6 +5,7 @@
 // expressiveFastEffects token).
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -23,18 +24,16 @@ Item {
 
     Behavior on implicitWidth {
         enabled: !vertical
-        NumberAnimation {
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            exiting: !root.reveal
         }
     }
     Behavior on implicitHeight {
         enabled: vertical
-        NumberAnimation {
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            exiting: !root.reveal
         }
     }
 }

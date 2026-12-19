@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 import qs.services
 import "../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons.i18n
@@ -504,22 +505,18 @@ Item {
         onTriggered: transitionAnimation.restart()
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: transitionAnimation
-
+        speed: M3Motion.fast
         target: root
         property: "transitionProgress"
         from: 0
         to: 1
-        duration: root.activeTransitionDurationMs
-        easing.type: root.activeTransitionEasingType
-        easing.bezierCurve: root.activeTransitionBezierCurve
         onFinished: {
             root.currentViewportIndex = root.currentViewportIndex === 0 ? 1 : 0;
             root.nextViewport.sourcePath = "";
             root.transitionProgress = 0;
             root.effectActive = false;
-
             if (root.pendingSource !== "") {
                 const pending = root.pendingSource;
                 root.pendingSource = "";

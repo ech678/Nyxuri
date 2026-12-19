@@ -493,8 +493,16 @@ class TrayContractTest(unittest.TestCase):
     def test_overflow_closes_on_outside_click(self):
         content = read_bar_file("SysTray.qml")
         self.assertIn("closeOnOutsideClick: true", content)
+        self.assertIn("pinnedOpen: root.trayOverflowOpen && root.popupItems.length > 0", content)
+        self.assertNotIn("active: root.trayOverflowOpen", content)
         self.assertIn("onRequestClose: root.closeOverflowMenu()", content)
         self.assertIn("root.trayOverflowOpen = false", content)
+        popup = read_bar_file("StyledPopup.qml")
+        self.assertGreater(
+            popup.index("StyledRectangularShadow {"),
+            popup.index("M3RevealContainer {"),
+            "StyledRectangularShadow must stay a sibling of popupBackground inside M3RevealContainer",
+        )
 
     def test_store_round_trips_the_tray_block(self):
         content = read_services_file("PersonalizationConfig.qml")

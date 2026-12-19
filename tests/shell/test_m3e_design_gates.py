@@ -35,18 +35,21 @@ M3_FOUNDATION_FILES = (
     SHELL / "ui" / "M3ColorAnim.qml",
     SHELL / "ui" / "M3Surface.qml",
     SHELL / "ui" / "M3StateLayer.qml",
+    SHELL / "ui" / "M3RevealContainer.qml",
 ) + M3_PHASE2_CONTROLS
 
-# Measured 2026-12-19 baseline caps. Lower these after each Phase 2-4 cleanup;
-# never raise them.
+# Measured 2026-12-19 baseline caps (tightened after Phase 3 motion &
+# birth-law unification). Lower these after each Phase 4 cleanup; never raise.
 BASELINE_CAPS = {
     "metrics_refs": (r"\bMetrics\.", 240),
     "sizes_refs": (r"\bSizes\.", 39),
     "appearance_rounding": (r"\bAppearance\.rounding\b", 171),
     "appearance_spacing": (r"\bAppearance\.spacing\b", 71),
-    "number_animation": (r"\bNumberAnimation\b", 419),
-    "color_animation": (r"\bColorAnimation\b", 72),
-    "hardcoded_duration": (r"\bduration\s*:\s*\d+", 108),
+    "number_animation": (r"\bNumberAnimation\b", 27),
+    "color_animation": (r"\bColorAnimation\b", 0),
+    "hardcoded_duration": (r"\bduration\s*:\s*\d+", 25),
+    "legacy_anim_factory": (r"\.(?:numberAnimation|colorAnimation)\.createObject\b", 0),
+    "element_move_anim": (r"\bElementMoveAnimation\b", 0),
     "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 47),
     "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 232),
 }
@@ -217,6 +220,15 @@ class TestM3MotionContract(unittest.TestCase):
         }
         self.assertIn("loadingMorphInterval: 650", self.src)
         self.assertIn("loadingRotationDuration: 4666", self.src)
+        self.assertIn("readonly property bool reducedMotion: Appearance.reducedMotion === true", self.src)
+        self.assertIn("readonly property int shakeStepDuration: 45", self.src)
+        self.assertIn("readonly property QtObject exitSpatial:", self.src)
+        exit_block = self.src.split("readonly property QtObject exitSpatial:", 1)[1].split("}", 1)[0]
+        self.assertIn("duration: 200", exit_block)
+        self.assertIn("[0.3, 0, 0.8, 0.15, 1, 1]", exit_block)
+        spatial_anim_src = (SHELL / "ui" / "M3SpatialAnim.qml").read_text(encoding="utf-8")
+        self.assertIn("property bool exiting: false", spatial_anim_src)
+        self.assertIn("M3Motion.exitSpatial", spatial_anim_src)
         for scheme, tokens in expected.items():
             block = self._scheme_block(scheme)
             for name, (zeta, k, dur, bez) in tokens.items():

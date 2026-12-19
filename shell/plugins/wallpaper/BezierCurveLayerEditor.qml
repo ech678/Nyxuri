@@ -432,40 +432,36 @@ FloatingWindow {
     ParallelAnimation {
         id: curveAnimation
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderX1"
             to: root.animationTargetCurve[0]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderY1"
             to: root.animationTargetCurve[1]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderX2"
             to: root.animationTargetCurve[2]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderY2"
             to: root.animationTargetCurve[3]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
         onStopped: root.workingCurve = root.animationTargetCurve
@@ -800,18 +796,14 @@ FloatingWindow {
             scale: root.manualInputVisible ? 1 : 0.96
 
             Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveEffects.duration
-                    easing.type: Appearance.animation.expressiveEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
 
             Behavior on scale {
-                NumberAnimation {
-                    duration: Appearance.animation.standard.duration
-                    easing.type: Appearance.animation.standard.type
-                    easing.bezierCurve: Appearance.animation.standard.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
         }
@@ -931,10 +923,8 @@ FloatingWindow {
         height: currentSize
 
         Behavior on morphProgress {
-            NumberAnimation {
-                duration: fab.spatialMotion.duration
-                easing.type: fab.spatialMotion.type
-                easing.bezierCurve: fab.spatialMotion.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -993,10 +983,8 @@ FloatingWindow {
                 PauseAnimation {
                     duration: miniFab.motionDelay
                 }
-                NumberAnimation {
-                    duration: miniFab.spatialMotion.duration
-                    easing.type: miniFab.spatialMotion.type
-                    easing.bezierCurve: miniFab.spatialMotion.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
         }

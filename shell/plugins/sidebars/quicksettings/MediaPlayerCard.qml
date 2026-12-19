@@ -52,10 +52,8 @@ Item {
 
     Behavior on implicitHeight {
         enabled: root.animationsEnabled && root.activeTracking
-        NumberAnimation {
-            duration: Animations.durations.expressiveFastSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveFastSpatial
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -160,10 +158,8 @@ Item {
 
             Behavior on color {
                 enabled: root.animationsEnabled
-                ColorAnimation {
-                    duration: Animations.durations.expressiveDefaultEffects
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+                M3ColorAnim {
+                    speed: M3Motion.normal
                 }
             }
         }
@@ -201,10 +197,8 @@ Item {
 
                 Behavior on opacity {
                     enabled: root.animationsEnabled
-                    NumberAnimation {
-                        duration: Animations.durations.expressiveDefaultEffects
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+                    M3EffectsAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
@@ -272,10 +266,8 @@ Item {
 
         Behavior on containerColor {
             enabled: root.animationsEnabled
-            ColorAnimation {
-                duration: Animations.durations.expressiveDefaultEffects
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+            M3ColorAnim {
+                speed: M3Motion.normal
             }
         }
 
@@ -344,10 +336,8 @@ Item {
 
         Behavior on width {
             enabled: root.animationsEnabled && root.activeTracking
-            NumberAnimation {
-                duration: Animations.durations.expressiveFastSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.expressiveFastSpatial
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -400,19 +390,15 @@ Item {
 
             Behavior on morphRadius {
                 enabled: root.animationsEnabled
-                NumberAnimation {
-                    duration: Animations.durations.expressiveFastSpatial
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Animations.curves.expressiveFastSpatial
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
 
             Behavior on containerColor {
                 enabled: root.animationsEnabled
-                ColorAnimation {
-                    duration: Animations.durations.expressiveDefaultEffects
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+                M3ColorAnim {
+                    speed: M3Motion.normal
                 }
             }
 
@@ -446,19 +432,15 @@ Item {
 
         Behavior on x {
             enabled: root.animationsEnabled && root.activeTracking
-            NumberAnimation {
-                duration: Animations.durations.expressiveFastSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.expressiveFastSpatial
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on width {
             enabled: root.animationsEnabled && root.activeTracking
-            NumberAnimation {
-                duration: Animations.durations.expressiveFastSpatial
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.expressiveFastSpatial
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -513,10 +495,8 @@ Item {
 
             Behavior on opacity {
                 enabled: root.animationsEnabled && root.activeTracking
-                NumberAnimation {
-                    duration: Animations.durations.expressiveDefaultEffects
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+                M3EffectsAnim {
+                    speed: M3Motion.normal
                 }
             }
         }

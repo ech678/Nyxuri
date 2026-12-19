@@ -312,13 +312,19 @@ ButtonMouseArea {
                         implicitHeight: root.vertical ? undirectionalLength : undirectionalWidth
 
                         Behavior on undirectionalWidth {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                            M3SpatialAnim {
+                                speed: M3Motion.fast
+                            }
                         }
                         Behavior on undirectionalLength {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                            M3SpatialAnim {
+                                speed: M3Motion.fast
+                            }
                         }
                         Behavior on undirectionalOffset {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                            M3SpatialAnim {
+                                speed: M3Motion.fast
+                            }
                         }
                     }
                 }
@@ -416,10 +422,14 @@ ButtonMouseArea {
                         implicitSize: Math.round(root.workspaceIconSize / 2) * 2
 
                         Behavior on opacity {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                            M3EffectsAnim {
+                                speed: M3Motion.fast
+                            }
                         }
                         Behavior on cornerMargin {
-                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                            M3SpatialAnim {
+                                speed: M3Motion.fast
+                            }
                         }
                     }
 
@@ -446,10 +456,14 @@ ButtonMouseArea {
                             scale: ((!root.superPressAndHeld && root.showAppIcons) ? root.workspaceIconSize : root.workspaceIconSizeShrinked) / root.workspaceIconSize
 
                             Behavior on opacity {
-                                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                                M3EffectsAnim {
+                                    speed: M3Motion.fast
+                                }
                             }
                             Behavior on scale {
-                                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                                M3SpatialAnim {
+                                    speed: M3Motion.fast
+                                }
                             }
 
                             maskEnabled: true

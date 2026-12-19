@@ -180,10 +180,14 @@ Item {
             implicitHeight: root.isMaterial && root.vertical ? flow.implicitHeight + Math.round(root.btnSize * 0.36) : root.isMaterial ? root.btnSize + 6 : root.vertical ? flow.implicitHeight + 4 : PersonalizationConfig.resolvedBarHeight(root.barAxes)
 
             Behavior on implicitWidth {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                M3SpatialAnim {
+                    speed: M3Motion.fast
+                }
             }
             Behavior on implicitHeight {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                M3SpatialAnim {
+                    speed: M3Motion.fast
+                }
             }
 
             Flow {
@@ -211,8 +215,8 @@ Item {
 
                         opacity: 1
                         Behavior on opacity {
-                            NumberAnimation {
-                                duration: 110
+                            M3EffectsAnim {
+                                speed: M3Motion.fast
                             }
                         }
 

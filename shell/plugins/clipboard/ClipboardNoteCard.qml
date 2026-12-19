@@ -133,10 +133,8 @@ Item {
     z: selected ? 3 : (cardMouse.containsMouse ? 2 : 1)
 
     Behavior on scale {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveFastSpatial.duration
-            easing.type: Appearance.animation.expressiveFastSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -151,18 +149,14 @@ Item {
         antialiasing: true
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on border.color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveFastEffects.duration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -232,10 +226,8 @@ Item {
                     opacity: status === Image.Ready ? 1 : 0
 
                     Behavior on opacity {
-                        NumberAnimation {
-                            duration: Appearance.animation.expressiveDefaultEffects.duration
-                            easing.type: Appearance.animation.expressiveDefaultEffects.type
-                            easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                        M3EffectsAnim {
+                            speed: M3Motion.normal
                         }
                     }
                 }

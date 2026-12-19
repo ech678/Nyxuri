@@ -89,15 +89,13 @@ Item {
                 }
             }
             Behavior on leftSlow {
-                NumberAnimation {
-                    duration: 220
-                    easing.type: Easing.OutSine
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
             Behavior on rightSlow {
-                NumberAnimation {
-                    duration: 220
-                    easing.type: Easing.OutSine
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
 

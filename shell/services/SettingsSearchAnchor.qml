@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
+import qs.ui
 import qs.services
 
 // The runtime half of a manifest-declared search anchor: the section it is
@@ -99,8 +100,8 @@ Item {
             opacity: root.highlightOpacity
             visible: opacity > 0
             Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveDefaultEffects.duration
+                M3EffectsAnim {
+                    speed: M3Motion.normal
                 }
             }
         }

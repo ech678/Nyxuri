@@ -23,12 +23,18 @@ def _setup_mock_qs_imports(root: Path) -> Path:
     i18n.mkdir(parents=True)
     (imports / "qs" / "qmldir").write_text("module qs\n", encoding="utf-8")
     (commons / "qmldir").write_text(
-        "module qs.commons\nsingleton Appearance 1.0 Appearance.qml\n",
+        "module qs.commons\n"
+        "singleton Appearance 1.0 Appearance.qml\n"
+        "singleton M3Motion 1.0 M3Motion.qml\n",
         encoding="utf-8",
     )
+    os.symlink(SHELL / "commons" / "M3Motion.qml", commons / "M3Motion.qml")
     (commons / "Appearance.qml").write_text(
         "pragma Singleton\nimport QtQuick\nQtObject {\n"
         "  readonly property bool animationsEnabled: true\n"
+        "  readonly property string motionScheme: 'expressive'\n"
+        "  readonly property real motionSpeedScale: 1.0\n"
+        "  readonly property bool reducedMotion: false\n"
         "  readonly property QtObject colors: QtObject {\n"
         "    readonly property color colPrimary: '#88d0ec'\n"
         "  }\n"
@@ -39,6 +45,16 @@ def _setup_mock_qs_imports(root: Path) -> Path:
         "}\n",
         encoding="utf-8",
     )
+    ui = imports / "qs" / "ui"
+    ui.mkdir(parents=True)
+    (ui / "qmldir").write_text(
+        "module qs.ui\n"
+        "M3SpatialAnim 1.0 M3SpatialAnim.qml\n"
+        "M3EffectsAnim 1.0 M3EffectsAnim.qml\n",
+        encoding="utf-8",
+    )
+    os.symlink(SHELL / "ui" / "M3SpatialAnim.qml", ui / "M3SpatialAnim.qml")
+    os.symlink(SHELL / "ui" / "M3EffectsAnim.qml", ui / "M3EffectsAnim.qml")
     (i18n / "qmldir").write_text(
         "module qs.commons.i18n\nsingleton I18n 1.0 I18n.qml\n",
         encoding="utf-8",

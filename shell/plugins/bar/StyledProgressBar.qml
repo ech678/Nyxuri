@@ -24,11 +24,15 @@ ProgressBar {
     property real waveFps: 60
 
     Behavior on waveAmplitudeMultiplier {
-        animation: Appearance?.animation.elementMoveFast.numberAnimation.createObject(this)
+        M3SpatialAnim {
+            speed: M3Motion.fast
+        }
     }
 
     Behavior on value {
-        animation: Appearance?.animation.elementMoveEnter.numberAnimation.createObject(this)
+        M3SpatialAnim {
+            speed: M3Motion.fast
+        }
     }
 
     background: Item {

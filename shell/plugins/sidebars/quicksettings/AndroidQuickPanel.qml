@@ -257,10 +257,8 @@ Rectangle {
 
     Behavior on implicitHeight {
         enabled: Appearance.animationsEnabled && root.pullExpansion === 0
-        NumberAnimation {
-            duration: Animations.durations.expressiveDefaultSpatial
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveDefaultSpatial
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 

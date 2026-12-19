@@ -44,9 +44,9 @@ Item {
 
     Behavior on degree {
         enabled: root.enableAnimation
-        NumberAnimation {
-            duration: root.animationDuration
-            easing.type: root.easingType
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 

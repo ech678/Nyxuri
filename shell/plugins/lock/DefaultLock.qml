@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell.Wayland
 import qs.commons
+import qs.ui
 import qs.services
 
 Item {
@@ -175,25 +176,21 @@ Item {
         }
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: entrance
+        speed: M3Motion.slow
         target: root
         property: "reveal"
         from: 0
         to: 1
-        duration: 850
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: [0.2, 0, 0, 1, 1, 1]
     }
 
-    NumberAnimation {
+    M3EffectsAnim {
         id: exitAnimation
+        speed: M3Motion.normal
         target: root
         property: "sceneOpacity"
         to: 0
-        duration: 300
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: [0.3, 0, 1, 1, 1, 1]
         onFinished: root.context.finishUnlock()
     }
 }

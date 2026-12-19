@@ -9,8 +9,11 @@ NumberAnimation {
 
     property int speed: M3Motion.normal
     property string schemeOverride: ""
+    property bool exiting: false
 
-    readonly property var _spec: M3Motion.spatialSpec(root.speed, root.schemeOverride)
+    readonly property var _spec: root.exiting
+        ? M3Motion.exitSpatial
+        : M3Motion.spatialSpec(root.speed, root.schemeOverride)
 
     duration: M3Motion.scaledDuration(root._spec.duration)
     easing.type: Easing.BezierSpline

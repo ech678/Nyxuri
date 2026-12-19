@@ -1,4 +1,5 @@
 import QtQuick
+import qs.ui
 import QtQuick.Controls
 
 ListView {
@@ -31,7 +32,7 @@ ListView {
     Component {
         id: elementMoveAnimation
 
-        ElementMoveAnimation {}
+        M3SpatialAnim {}
     }
 
     add: Transition {

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 QtObject {
     id: root
@@ -14,11 +15,10 @@ QtObject {
     property real currentValue: valid && !enabled ? targetValue : (valid ? 0 : NaN)
     property bool hasAnimated: false
 
-    property NumberAnimation valueAnimation: NumberAnimation {
+    property M3SpatialAnim valueAnimation: M3SpatialAnim {
+        speed: M3Motion.fast
         target: root
         property: "currentValue"
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Animations.curves.emphasizedDecel
     }
 
     function animateToTarget(duration) {

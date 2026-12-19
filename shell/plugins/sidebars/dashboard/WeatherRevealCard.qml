@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -112,34 +113,28 @@ Item {
         }
 
         ParallelAnimation {
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.normal
                 target: root
                 property: "visualOpacity"
                 from: 0
                 to: 1
-                duration: root.entryDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.expressiveDefaultEffects
             }
 
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.normal
                 target: root
                 property: "entryOffset"
                 from: root.entryTravel
                 to: 0
-                duration: root.entryDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.expressiveDefaultSpatial
             }
 
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.fast
                 target: root
                 property: "entryScale"
                 from: 1.025
                 to: 1
-                duration: root.entryDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Animations.curves.standardDecel
             }
         }
 

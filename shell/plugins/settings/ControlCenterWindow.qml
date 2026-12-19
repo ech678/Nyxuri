@@ -535,14 +535,12 @@ FloatingWindow {
         }
     }
 
-    NumberAnimation {
+    M3EffectsAnim {
         id: fadeOutAnim
-
+        speed: M3Motion.fast
         target: pageContainer
         property: "opacity"
         to: 0
-        duration: 80
-        easing.type: Easing.OutCubic
         onFinished: {
             pageLoader.holdPresentation = false;
             root.updatePageSource();
@@ -555,19 +553,17 @@ FloatingWindow {
 
         alwaysRunToEnd: false
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.fast
             target: pageContainer
             property: "opacity"
             to: 1
-            duration: 140
-            easing.type: Easing.OutCubic
         }
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.fast
             target: pageSlideTranslate
             property: "y"
             to: 0
-            duration: 140
-            easing.type: Easing.OutCubic
         }
     }
 }

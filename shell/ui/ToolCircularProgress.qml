@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -25,9 +26,9 @@ Item {
     Behavior on degree {
         enabled: root.enableAnimation
 
-        NumberAnimation {
-            duration: root.animationDuration
-            easing.type: Easing.OutCubic
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 

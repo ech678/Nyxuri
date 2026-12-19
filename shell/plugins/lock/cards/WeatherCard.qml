@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 import qs.commons
+import qs.ui
 import qs.commons.i18n
 
 Rectangle {
@@ -244,18 +245,14 @@ Rectangle {
         }
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveEffects.duration
-                easing.type: Appearance.animation.expressiveEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on scale {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
     }
@@ -377,18 +374,14 @@ Rectangle {
         }
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveEffects.duration
-                easing.type: Appearance.animation.expressiveEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on scale {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
     }
@@ -400,18 +393,14 @@ Rectangle {
         running: root.loadingState
         loops: Animation.Infinite
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.fast
             to: 1
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.fast
             to: 0
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
     }
 

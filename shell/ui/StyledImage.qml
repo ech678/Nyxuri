@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 // Fork & Trim: iNiR modules/common/widgets/StyledImage.qml
 // Asynchronous image with fade-in and fallbacks
@@ -9,10 +10,8 @@ Image {
     visible: opacity > 0
     opacity: (status === Image.Ready) ? 1 : 0
     Behavior on opacity {
-        NumberAnimation {
-            duration: Appearance.animation.elementMoveEnter.duration
-            easing.type: Appearance.animation.elementMoveEnter.type
-            easing.bezierCurve: Appearance.animation.elementMoveEnter.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.fast
         }
     }
 

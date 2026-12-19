@@ -248,9 +248,8 @@ PanelWindow {
 
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            NumberAnimation {
-                duration: dockRoot.reveal ? 180 : 150
-                easing.type: dockRoot.reveal ? Easing.OutCubic : Easing.InQuad
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -261,16 +260,14 @@ PanelWindow {
 
             Behavior on x {
                 enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: dockRoot.reveal ? 200 : 180
-                    easing.type: dockRoot.reveal ? Easing.OutCubic : Easing.InQuad
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
             Behavior on y {
                 enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: dockRoot.reveal ? 200 : 180
-                    easing.type: dockRoot.reveal ? Easing.OutCubic : Easing.InQuad
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
         }

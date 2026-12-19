@@ -143,9 +143,8 @@ NexusPageBase {
         scale: cardMouse.pressed ? 0.985 : 1
 
         Behavior on scale {
-            NumberAnimation {
-                duration: 120
-                easing.type: Easing.OutSine
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 

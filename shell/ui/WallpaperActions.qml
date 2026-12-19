@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 import qs.commons.i18n
 
 Item {
@@ -42,9 +43,8 @@ Item {
         opacity: overlayHover.hovered ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: 160
-                easing.type: Easing.OutSine
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
 

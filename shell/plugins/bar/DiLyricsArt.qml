@@ -46,9 +46,8 @@ Item {
             }
 
             Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Easing.OutCubic
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
         }

@@ -95,10 +95,8 @@ ColumnLayout {
                 rotation: root.expanded ? 180 : 0
 
                 Behavior on rotation {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveFastEffects.duration
-                        easing.type: Appearance.animation.expressiveFastEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -115,10 +113,8 @@ ColumnLayout {
         visible: height > 0 || root.expanded
 
         Behavior on implicitHeight {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
 

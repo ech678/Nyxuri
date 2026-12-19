@@ -92,14 +92,14 @@ Item {
             colSymbol: actionDelegate.isFocused ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
 
             Behavior on color {
-                ColorAnimation {
-                    duration: 150
+                M3ColorAnim {
+                    speed: M3Motion.fast
                 }
             }
 
             Behavior on colSymbol {
-                ColorAnimation {
-                    duration: 150
+                M3ColorAnim {
+                    speed: M3Motion.fast
                 }
             }
         }

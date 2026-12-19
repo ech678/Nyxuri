@@ -85,10 +85,8 @@ GridView {
             color: wallpaperDelegate.selected ? Appearance.colors.colSecondaryContainer : "transparent"
 
             Behavior on color {
-                ColorAnimation {
-                    duration: Animations.durations.expressiveFastEffects
-                    easing.type: Appearance.animation.expressiveFastEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                M3ColorAnim {
+                    speed: M3Motion.fast
                 }
             }
 
@@ -142,10 +140,8 @@ GridView {
                     scale: wallpaperMouse.containsMouse || wallpaperDelegate.selected ? root.style.wallpaperHoverScale : 1
 
                     Behavior on scale {
-                        NumberAnimation {
-                            duration: root.style.wallpaperHoverDuration
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: root.style.wallpaperHoverCurve
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                         }
                     }
                 }

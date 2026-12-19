@@ -201,24 +201,20 @@ Rectangle {
     ParallelAnimation {
         id: pathEntryAnimation
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.fast
             target: root
             property: "displayProgress"
             from: 0
             to: root.progressTarget
-            duration: root.pathAnimationDuration()
-            easing.type: Easing.OutBack
-            easing.overshoot: 1
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.fast
             target: root
             property: "iconRotation"
             from: 0
             to: root.targetIconRotation()
-            duration: root.pathAnimationDuration()
-            easing.type: Easing.OutBack
-            easing.overshoot: 1
         }
 
         onFinished: {
@@ -227,46 +223,38 @@ Rectangle {
         }
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: phaseEntryAnimation
+        speed: M3Motion.fast
         target: root
         property: "animatedPhaseAngle"
         from: 0
         to: root.phaseAngle
-        duration: root.phaseAnimationDuration()
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Animations.curves.emphasizedDecel
         onFinished: root.animatedPhaseAngle = root.phaseAngle
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: progressUpdateAnimation
+        speed: M3Motion.slow
         target: root
         property: "displayProgress"
         to: root.progressTarget
-        duration: 500
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Animations.curves.emphasizedDecel
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: phaseUpdateAnimation
+        speed: M3Motion.slow
         target: root
         property: "animatedPhaseAngle"
         to: root.phaseAngle
-        duration: 500
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Animations.curves.emphasizedDecel
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: iconRotationUpdateAnimation
+        speed: M3Motion.slow
         target: root
         property: "iconRotation"
         to: root.targetIconRotation()
-        duration: 500
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Animations.curves.emphasizedDecel
     }
 
     Row {

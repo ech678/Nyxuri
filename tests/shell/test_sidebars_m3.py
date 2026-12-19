@@ -56,9 +56,13 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "singleton NexusStyle 1.0 NexusStyle.qml\n"
         "singleton Appearance 1.0 Appearance.qml\n"
         "singleton Animations 1.0 Animations.qml\n"
-        "singleton Fonts 1.0 Fonts.qml\n",
+        "singleton Fonts 1.0 Fonts.qml\n"
+        "singleton M3Motion 1.0 M3Motion.qml\n"
+        "singleton M3Tokens 1.0 M3Tokens.qml\n",
         encoding="utf-8",
     )
+    for name in ("M3Motion.qml", "M3Tokens.qml"):
+        os.symlink(SHELL / "commons" / name, commons / name)
     (commons / "NexusStyle.qml").write_text(
         "pragma Singleton\nimport QtQuick\nQtObject {\n"
         "  readonly property QtObject rounding: QtObject {\n"
@@ -122,6 +126,12 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
     (commons / "Appearance.qml").write_text(
         "pragma Singleton\nimport QtQuick\nQtObject {\n"
         "  readonly property bool animationsEnabled: false\n"
+        "  readonly property string motionScheme: 'expressive'\n"
+        "  readonly property real motionSpeedScale: 1.0\n"
+        "  readonly property bool reducedMotion: false\n"
+        "  readonly property real densityScale: 1.0\n"
+        "  readonly property real cornerRadiusScale: 1.0\n"
+        "  readonly property real uiFontScale: 1.0\n"
         "  readonly property QtObject interaction: QtObject {\n"
         "    readonly property real hoverStateLayerOpacity: 0.08\n"
         "    readonly property real focusStateLayerOpacity: 0.10\n"
@@ -137,6 +147,7 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "    }\n"
         "  }\n"
         "  readonly property QtObject m3colors: QtObject {\n"
+        "    readonly property bool darkmode: true\n"
         "    readonly property color m3primary: '#88d0ec'\n"
         "    readonly property color m3onPrimary: '#003544'\n"
         "    readonly property color m3primaryContainer: '#004d61'\n"
@@ -178,9 +189,15 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "StateLayer 1.0 StateLayer.qml\n"
         "MaterialSymbol 1.0 MaterialSymbol.qml\n"
         "PopupToolTip 1.0 PopupToolTip.qml\n"
-        "StyledRectangularShadow 1.0 StyledRectangularShadow.qml\n",
+        "StyledRectangularShadow 1.0 StyledRectangularShadow.qml\n"
+        "M3SpatialAnim 1.0 M3SpatialAnim.qml\n"
+        "M3EffectsAnim 1.0 M3EffectsAnim.qml\n"
+        "M3ColorAnim 1.0 M3ColorAnim.qml\n"
+        "M3RevealContainer 1.0 M3RevealContainer.qml\n",
         encoding="utf-8",
     )
+    for name in ("M3SpatialAnim.qml", "M3EffectsAnim.qml", "M3ColorAnim.qml", "M3RevealContainer.qml"):
+        os.symlink(SHELL / "ui" / name, ui / name)
     for name in ("StateLayer.qml", "MaterialSymbol.qml"):
         (ui / name).write_text((SHELL / "ui" / name).read_text(encoding="utf-8"), encoding="utf-8")
     (ui / "StyledRectangularShadow.qml").write_text(

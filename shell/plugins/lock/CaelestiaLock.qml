@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell.Wayland
 import qs.commons
+import qs.ui
 import qs.services
 
 Item {
@@ -163,80 +164,64 @@ Item {
         running: false
         onFinished: root.focusAuth()
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.slow
             target: root
             property: "backgroundBlur"
             to: 1
-            duration: Appearance.animation.standardLarge.duration
-            easing.type: Appearance.animation.standardLarge.type
-            easing.bezierCurve: Appearance.animation.standardLarge.bezierCurve
         }
 
         SequentialAnimation {
             ParallelAnimation {
-                NumberAnimation {
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                     target: root
                     property: "containerScale"
                     to: 1
-                    duration: Appearance.animation.expressiveFastSpatial.duration
-                    easing.type: Appearance.animation.expressiveFastSpatial.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
                 }
 
-                NumberAnimation {
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                     target: root
                     property: "containerRotation"
                     to: 360
-                    duration: Appearance.animation.expressiveFastSpatial.duration
-                    easing.type: Appearance.animation.standardAccel.type
-                    easing.bezierCurve: Appearance.animation.standardAccel.bezierCurve
                 }
             }
 
             ParallelAnimation {
-                NumberAnimation {
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                     target: root
                     property: "morphProgress"
                     to: 1
-                    duration: Appearance.animation.expressiveDefaultSpatial.duration
-                    easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
                 }
 
-                NumberAnimation {
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                     target: lockIcon
                     property: "rotation"
                     to: 360
-                    duration: Appearance.animation.standard.duration
-                    easing.type: Appearance.animation.standardDecel.type
-                    easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
                 }
 
-                NumberAnimation {
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                     target: lockIcon
                     property: "opacity"
                     to: 0
-                    duration: Appearance.animation.standard.duration
-                    easing.type: Appearance.animation.standard.type
-                    easing.bezierCurve: Appearance.animation.standard.bezierCurve
                 }
 
-                NumberAnimation {
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                     target: root
                     property: "contentOpacity"
                     to: 1
-                    duration: Appearance.animation.standard.duration
-                    easing.type: Appearance.animation.standard.type
-                    easing.bezierCurve: Appearance.animation.standard.bezierCurve
                 }
 
-                NumberAnimation {
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                     target: root
                     property: "contentScale"
                     to: 1
-                    duration: Appearance.animation.expressiveDefaultSpatial.duration
-                    easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
                 }
             }
         }
@@ -302,58 +287,46 @@ Item {
         }
 
         ParallelAnimation {
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.normal
                 target: root
                 property: "morphProgress"
                 to: 0
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
             }
 
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.normal
                 target: root
                 property: "contentScale"
                 to: 0
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
             }
 
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.fast
                 target: root
                 property: "contentOpacity"
                 to: 0
-                duration: Appearance.animation.standardSmall.duration
-                easing.type: Appearance.animation.standardSmall.type
-                easing.bezierCurve: Appearance.animation.standardSmall.bezierCurve
             }
 
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.slow
                 target: lockIcon
                 property: "opacity"
                 to: 1
-                duration: Appearance.animation.standardLarge.duration
-                easing.type: Appearance.animation.standardLarge.type
-                easing.bezierCurve: Appearance.animation.standardLarge.bezierCurve
             }
 
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.fast
                 target: lockIcon
                 property: "rotation"
                 to: 360
-                duration: Appearance.animation.standard.duration
-                easing.type: Appearance.animation.standardDecel.type
-                easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
             }
 
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.slow
                 target: root
                 property: "backgroundBlur"
                 to: 0
-                duration: Appearance.animation.standardLarge.duration
-                easing.type: Appearance.animation.standardLarge.type
-                easing.bezierCurve: Appearance.animation.standardLarge.bezierCurve
             }
         }
 
@@ -362,13 +335,11 @@ Item {
                 duration: Animations.durations.small
             }
 
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.fast
                 target: morphContainer
                 property: "opacity"
                 to: 0
-                duration: Appearance.animation.standard.duration
-                easing.type: Appearance.animation.standard.type
-                easing.bezierCurve: Appearance.animation.standard.bezierCurve
             }
         }
     }

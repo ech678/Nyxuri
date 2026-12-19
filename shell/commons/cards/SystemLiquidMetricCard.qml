@@ -30,10 +30,9 @@ Item {
     Accessible.name: root.accessibilityName
 
     Behavior on animatedLevel {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveSlowSpatial.duration
-            easing.type: Appearance.animation.expressiveSlowSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveSlowSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.slow
+            schemeOverride: "standard"
         }
     }
 

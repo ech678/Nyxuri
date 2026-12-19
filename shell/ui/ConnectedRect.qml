@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 // Connected group base (Caelestia Nexus ConnectedRect). The first row of a
 // group rounds only its top corners, the last row only its bottom corners,
@@ -25,34 +26,26 @@ Rectangle {
     bottomRightRadius: root.uniformRadius >= 0 ? root.uniformRadius : root.groupBottomRadius
 
     Behavior on topLeftRadius {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
     Behavior on topRightRadius {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
     Behavior on bottomLeftRadius {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
     Behavior on bottomRightRadius {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 }

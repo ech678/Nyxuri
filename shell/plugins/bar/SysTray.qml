@@ -104,8 +104,8 @@ Item {
                 color: root.iconColorOverridden ? root.iconColor : root.contentColor
                 rotation: root.configuredIcon !== "" ? 0 : ((root.trayOverflowOpen ? 180 : 0) - (90 * root.vertical) + (180 * root.invertSide))
                 Behavior on rotation {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -124,7 +124,7 @@ Item {
                 hoverTarget: trayOverflowButton
                 hoverActivates: false
                 closeOnOutsideClick: true
-                active: root.trayOverflowOpen && root.popupItems.length > 0
+                pinnedOpen: root.trayOverflowOpen && root.popupItems.length > 0
                 onRequestClose: root.closeOverflowMenu()
 
                 GridLayout {

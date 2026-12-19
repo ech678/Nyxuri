@@ -223,10 +223,8 @@ Item {
             font.weight: dayButton.bold ? Font.DemiBold : Font.Normal
 
             Behavior on color {
-                ColorAnimation {
-                    duration: Appearance.animation.expressiveDefaultEffects.duration
-                    easing.type: Appearance.animation.expressiveDefaultEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                M3ColorAnim {
+                    speed: M3Motion.normal
                 }
             }
         }

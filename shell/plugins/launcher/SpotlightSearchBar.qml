@@ -33,21 +33,21 @@ Item {
     }
     SequentialAnimation {
         id: errorPulse
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.fast
             target: root
             property: "errorStrength"
             from: 0
             to: 1
-            duration: 90
         }
         PauseAnimation {
             duration: 500
         }
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.fast
             target: root
             property: "errorStrength"
             to: 0
-            duration: 240
         }
     }
     readonly property real pillWidth: Math.min(220, Math.max(64, root.mainWidth - 180), pillLabel.implicitWidth + pillLabel.anchors.leftMargin + pillLabel.anchors.rightMargin)

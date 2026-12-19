@@ -35,8 +35,7 @@ PanelWindow {
     Material.accent: Appearance.colors.colPrimary
 
     property string windowPhase: "hidden"
-    property real offsetScale: 1
-    property real _animTarget: 1
+    property real offsetScale: 1 - drawerReveal.spatialProgress
     property string mode: "apps"
     property string query: ""
     property int selectedResultIndex: 0
@@ -154,7 +153,6 @@ PanelWindow {
         root.windowPhase = "opening";
         if (target === "wallpapers")
             wallpaperProvider.refresh();
-        animateDrawer(0);
         Qt.callLater(() => {
             if (contentLoader.item)
                 contentLoader.item.focusInput();
@@ -170,7 +168,6 @@ PanelWindow {
         if (root.windowPhase === "hidden" || root.windowPhase === "closing")
             return false;
         root.windowPhase = "closing";
-        animateDrawer(1);
         return true;
     }
 
@@ -247,29 +244,23 @@ PanelWindow {
         }
     }
 
-    function animateDrawer(target) {
-        root._animTarget = target;
-        drawerAnim.stop();
-        drawerAnim.from = root.offsetScale;
-        drawerAnim.to = target;
-        drawerAnim.restart();
-    }
-
-    NumberAnimation {
-        id: drawerAnim
-        target: root
-        property: "offsetScale"
-        duration: root._animTarget === 0 ? Appearance.animation.expressiveDefaultSpatial.duration : Animations.durations.small
-        easing.type: root._animTarget === 0 ? Appearance.animation.expressiveDefaultSpatial.type : Appearance.animation.emphasizedAccel.type
-        easing.bezierCurve: root._animTarget === 0 ? Appearance.animation.expressiveDefaultSpatial.bezierCurve : Appearance.animation.emphasizedAccel.bezierCurve
-        onFinished: {
-            if (root._animTarget === 0) {
-                root.offsetScale = 0;
+    M3RevealContainer {
+        id: drawerReveal
+        controllerOnly: true
+        open: root.windowPhase === "opening" || root.windowPhase === "open"
+        originEdge: "bottom"
+        revealMode: "slide"
+        fadeOnSlide: false
+        speed: M3Motion.normal
+        onOpened: {
+            if (root.windowPhase === "opening") {
                 root.windowPhase = "open";
                 if (contentLoader.item)
                     contentLoader.item.focusInput();
-            } else {
-                root.offsetScale = 1;
+            }
+        }
+        onClosed: {
+            if (root.windowPhase === "closing") {
                 root.windowPhase = "hidden";
                 root.visible = false;
                 root.query = "";
@@ -283,7 +274,7 @@ PanelWindow {
     CompositorBlurRegion {
         targetWindow: root
         backgroundItem: drawerBlurAnchor
-        blurEnabled: root.showing && root.offsetScale <= 0.01 && PersonalizationConfig.spotlightBlurEnabled
+        blurEnabled: root.showing && drawerReveal.settled && PersonalizationConfig.spotlightBlurEnabled
     }
 
     // Click outside drawer to close
@@ -301,7 +292,7 @@ PanelWindow {
         anchors.bottomMargin: -(height + 8) * root.offsetScale
         width: (contentLoader.item ? contentLoader.item.implicitWidth : 632) + root.skirtRadius * 2
         height: contentLoader.item ? contentLoader.item.implicitHeight : 94
-        opacity: 1 - root.offsetScale
+        opacity: M3Motion.reducedMotion ? drawerReveal.effectsProgress : 1
 
         Item {
             id: drawerBlurAnchor

@@ -28,10 +28,8 @@ RippleButton {
 
     Behavior on implicitWidth {
         enabled: Appearance.animationsEnabled
-        NumberAnimation {
-            duration: Animations.durations.small
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Animations.curves.expressiveFastSpatial
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 

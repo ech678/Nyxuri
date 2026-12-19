@@ -23,6 +23,46 @@ Rectangle {
     radius: NexusStyle.rounding.largeIncreased
     color: Appearance.m3colors.m3surfaceContainer
 
+    component SliderShake: SequentialAnimation {
+        id: shakeSeq
+        required property Item targetItem
+        NumberAnimation {
+            target: shakeSeq.targetItem
+            property: "shakeOffset"
+            to: -5
+            duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
+            easing.type: Easing.OutQuad
+        }
+        NumberAnimation {
+            target: shakeSeq.targetItem
+            property: "shakeOffset"
+            to: 5
+            duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
+            easing.type: Easing.InOutQuad
+        }
+        NumberAnimation {
+            target: shakeSeq.targetItem
+            property: "shakeOffset"
+            to: -4
+            duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
+            easing.type: Easing.InOutQuad
+        }
+        NumberAnimation {
+            target: shakeSeq.targetItem
+            property: "shakeOffset"
+            to: 3
+            duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
+            easing.type: Easing.InOutQuad
+        }
+        NumberAnimation {
+            target: shakeSeq.targetItem
+            property: "shakeOffset"
+            to: 0
+            duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
+            easing.type: Easing.OutQuad
+        }
+    }
+
     ColumnLayout {
         id: contentItem
 
@@ -52,43 +92,9 @@ Rectangle {
                 x: brightnessWrap.shakeOffset
             }
 
-            SequentialAnimation {
+            SliderShake {
                 id: brightnessShake
-                NumberAnimation {
-                    target: brightnessWrap
-                    property: "shakeOffset"
-                    to: -5
-                    duration: 40
-                    easing.type: Easing.OutQuad
-                }
-                NumberAnimation {
-                    target: brightnessWrap
-                    property: "shakeOffset"
-                    to: 5
-                    duration: 50
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: brightnessWrap
-                    property: "shakeOffset"
-                    to: -4
-                    duration: 45
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: brightnessWrap
-                    property: "shakeOffset"
-                    to: 3
-                    duration: 40
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: brightnessWrap
-                    property: "shakeOffset"
-                    to: 0
-                    duration: 40
-                    easing.type: Easing.OutQuad
-                }
+                targetItem: brightnessWrap
             }
 
             QuickMaterialSlider {
@@ -200,43 +206,9 @@ Rectangle {
                 x: soundWrap.shakeOffset
             }
 
-            SequentialAnimation {
+            SliderShake {
                 id: soundShake
-                NumberAnimation {
-                    target: soundWrap
-                    property: "shakeOffset"
-                    to: -5
-                    duration: 40
-                    easing.type: Easing.OutQuad
-                }
-                NumberAnimation {
-                    target: soundWrap
-                    property: "shakeOffset"
-                    to: 5
-                    duration: 50
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: soundWrap
-                    property: "shakeOffset"
-                    to: -4
-                    duration: 45
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: soundWrap
-                    property: "shakeOffset"
-                    to: 3
-                    duration: 40
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: soundWrap
-                    property: "shakeOffset"
-                    to: 0
-                    duration: 40
-                    easing.type: Easing.OutQuad
-                }
+                targetItem: soundWrap
             }
 
             Connections {
@@ -316,43 +288,9 @@ Rectangle {
                 x: micWrap.shakeOffset
             }
 
-            SequentialAnimation {
+            SliderShake {
                 id: micShake
-                NumberAnimation {
-                    target: micWrap
-                    property: "shakeOffset"
-                    to: -5
-                    duration: 40
-                    easing.type: Easing.OutQuad
-                }
-                NumberAnimation {
-                    target: micWrap
-                    property: "shakeOffset"
-                    to: 5
-                    duration: 50
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: micWrap
-                    property: "shakeOffset"
-                    to: -4
-                    duration: 45
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: micWrap
-                    property: "shakeOffset"
-                    to: 3
-                    duration: 40
-                    easing.type: Easing.InOutQuad
-                }
-                NumberAnimation {
-                    target: micWrap
-                    property: "shakeOffset"
-                    to: 0
-                    duration: 40
-                    easing.type: Easing.OutQuad
-                }
+                targetItem: micWrap
             }
 
             QuickMaterialSlider {

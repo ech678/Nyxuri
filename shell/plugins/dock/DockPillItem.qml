@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 import "."
 
 // Pill-style background for a single dock icon: translucent capsule on focused/active app.
@@ -30,18 +31,14 @@ Item {
 
         Behavior on color {
             enabled: Appearance.animationsEnabled
-            ColorAnimation {
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Appearance.animation.elementMoveFast.type
-                easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
         Behavior on border.color {
             enabled: Appearance.animationsEnabled
-            ColorAnimation {
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Appearance.animation.elementMoveFast.type
-                easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }
@@ -59,9 +56,8 @@ Item {
 
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            NumberAnimation {
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Easing.OutCubic
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -92,26 +88,20 @@ Item {
 
                 Behavior on implicitWidth {
                     enabled: Appearance.animationsEnabled
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on implicitHeight {
                     enabled: Appearance.animationsEnabled
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
                     enabled: Appearance.animationsEnabled
-                    ColorAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -127,10 +117,8 @@ Item {
 
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
         }

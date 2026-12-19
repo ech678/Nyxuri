@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 import "."
 
 // Floating dock icon overlay:
@@ -41,10 +42,8 @@ Item {
 
     Behavior on _magnifyScale {
         enabled: Appearance.animationsEnabled
-        NumberAnimation {
-            duration: root._magnifyScale >= 1.0 ? 300 : 220
-            easing.type: root._magnifyScale >= 1.0 ? Easing.OutBack : Easing.OutCubic
-            easing.overshoot: 0.55
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -52,21 +51,17 @@ Item {
 
     SequentialAnimation {
         id: pulseAnim
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.fast
             target: root
             property: "_pulseScale"
             to: 0.88
-            duration: Appearance.animation.elementMoveFast.duration
-            easing.type: Appearance.animation.elementMoveFast.type
-            easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
         }
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
             target: root
             property: "_pulseScale"
             to: 1.0
-            duration: Appearance.animation.clickBounce.duration
-            easing.type: Appearance.animation.clickBounce.type
-            easing.bezierCurve: Appearance.animation.clickBounce.bezierCurve
         }
     }
 
@@ -84,18 +79,14 @@ Item {
 
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            NumberAnimation {
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Appearance.animation.elementMoveFast.type
-                easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
         Behavior on scale {
             enabled: Appearance.animationsEnabled
-            NumberAnimation {
-                duration: Appearance.animation.elementMoveFast.duration
-                easing.type: Appearance.animation.elementMoveFast.type
-                easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
@@ -126,18 +117,14 @@ Item {
 
                 Behavior on implicitWidth {
                     enabled: Appearance.animationsEnabled
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
                     enabled: Appearance.animationsEnabled
-                    ColorAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
-                        easing.type: Appearance.animation.elementMoveFast.type
-                        easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -153,10 +140,8 @@ Item {
 
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
-                NumberAnimation {
-                    duration: Appearance.animation.elementMoveFast.duration
-                    easing.type: Appearance.animation.elementMoveFast.type
-                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
         }

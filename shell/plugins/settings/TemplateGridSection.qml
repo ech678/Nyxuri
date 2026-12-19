@@ -562,16 +562,14 @@ ColumnLayout {
                         : Appearance.applyAlpha(Appearance.m3colors.m3outlineVariant, 0.45)
 
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Appearance.animation.expressiveFastEffects.duration
-                        easing.type: Appearance.animation.expressiveFastEffects.type
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
 
                 Behavior on border.color {
-                    ColorAnimation {
-                        duration: Appearance.animation.expressiveFastEffects.duration
-                        easing.type: Appearance.animation.expressiveFastEffects.type
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
 

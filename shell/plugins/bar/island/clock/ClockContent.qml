@@ -384,12 +384,9 @@ Item {
             // 计算 y 轴偏移量
             y: -digitContainer.targetDigit * digitContainer.lineHeight
 
-            // 弹性动画，带来带有惯性回弹的机械翻页感
             Behavior on y {
-                SpringAnimation {
-                    spring: 3.5
-                    damping: 0.75
-                    mass: 1
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
         }

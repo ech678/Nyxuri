@@ -1,6 +1,7 @@
 // Adapted from QmlMaterial (MIT) example/compositions/MediaSeekBar.qml.
 import QtQuick
 import qs.commons
+import qs.ui
 import qs.commons.i18n
 
 FocusScope {
@@ -147,9 +148,8 @@ FocusScope {
 
         Behavior on height {
             enabled: root.animationsEnabled
-            NumberAnimation {
-                duration: 150
-                easing.type: Easing.OutCubic
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
     }

@@ -23,7 +23,6 @@ PanelWindow {
         if (root.closing)
             return;
         root.closing = true;
-        exitAnimation.start();
     }
 
     function trigger(action) {
@@ -52,54 +51,6 @@ PanelWindow {
     Component.onCompleted: {
         root.selectedIndex = 0;
         interactionArea.forceActiveFocus(Qt.OtherFocusReason);
-        enterAnimation.start();
-    }
-
-    ParallelAnimation {
-        id: enterAnimation
-        NumberAnimation {
-            target: menuBackground
-            property: "opacity"
-            from: 0.0
-            to: 1.0
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
-        }
-        NumberAnimation {
-            target: menuBackground
-            property: "scale"
-            from: 0.92
-            to: 1.0
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
-        }
-    }
-
-    ParallelAnimation {
-        id: exitAnimation
-        NumberAnimation {
-            target: menuBackground
-            property: "opacity"
-            from: 1.0
-            to: 0.0
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
-        }
-        NumberAnimation {
-            target: menuBackground
-            property: "scale"
-            from: 1.0
-            to: 0.95
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
-        }
-        onFinished: {
-            root.dismissFinished();
-        }
     }
 
     Item {
@@ -153,14 +104,30 @@ PanelWindow {
             onClicked: root.requestDismiss()
         }
 
-        Rectangle {
-            id: menuBackground
-
+        M3RevealContainer {
+            id: menuReveal
             anchors.centerIn: parent
-            width: actionRow.implicitWidth + 56
-            height: actionRow.implicitHeight + 56
-            radius: Appearance.rounding.extraLarge
-            color: Appearance.colors.colLayer0
+            width: menuBackground.width
+            height: menuBackground.height
+            open: !root.closing
+            originEdge: "center"
+            revealMode: "grow"
+            speed: M3Motion.fast
+            collapsedScale: 0.92
+            slideDistance: 0
+            onClosed: {
+                if (root.closing)
+                    root.dismissFinished();
+            }
+
+            Rectangle {
+                id: menuBackground
+
+                anchors.centerIn: parent
+                width: actionRow.implicitWidth + 56
+                height: actionRow.implicitHeight + 56
+                radius: Appearance.rounding.extraLarge
+                color: Appearance.colors.colLayer0
 
             MouseArea {
                 anchors.fill: parent
@@ -268,18 +235,14 @@ PanelWindow {
                                     layer.mipmap: true
 
                                     Behavior on scale {
-                                        NumberAnimation {
-                                            duration: Appearance.animation.expressiveSlowEffects.duration
-                                            easing.type: Appearance.animation.expressiveSlowEffects.type
-                                            easing.bezierCurve: Appearance.animation.expressiveSlowEffects.bezierCurve
+                                        M3SpatialAnim {
+                                            speed: M3Motion.fast
                                         }
                                     }
 
                                     Behavior on color {
-                                        ColorAnimation {
-                                            duration: Appearance.animation.expressiveFastEffects.duration
-                                            easing.type: Appearance.animation.expressiveFastEffects.type
-                                            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                                        M3ColorAnim {
+                                            speed: M3Motion.fast
                                         }
                                     }
                                 }
@@ -306,15 +269,14 @@ PanelWindow {
                         }
 
                         Behavior on color {
-                            ColorAnimation {
-                                duration: Appearance.animation.expressiveFastEffects.duration
-                                easing.type: Appearance.animation.expressiveFastEffects.type
-                                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                            M3ColorAnim {
+                                speed: M3Motion.fast
                             }
                         }
                     }
                 }
             }
+        }
         }
 
         CompositorBlurRegion {

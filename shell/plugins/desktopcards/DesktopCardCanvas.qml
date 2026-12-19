@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.commons
+import qs.ui
 import qs.services
 import "./DesktopCardLayout.js" as DesktopCardLayout
 import "../../commons/cards/SystemCardPlacement.js" as Placement
@@ -589,69 +590,55 @@ Item {
                 }
             }
 
-            NumberAnimation {
+            M3SpatialAnim {
                 id: wallpaperTransition
-
+                speed: M3Motion.normal
                 target: slot
                 property: "wallpaperTransitionProgress"
                 from: 0
                 to: 1
-                duration: Appearance.animation.desktopCardReflow.duration
-                easing.type: Appearance.animation.desktopCardReflow.type
-                easing.bezierCurve: Appearance.animation.desktopCardReflow.bezierCurve
                 onStopped: slot.finishWallpaperTransition()
             }
 
-            NumberAnimation {
+            M3SpatialAnim {
                 id: screenTransition
-
+                speed: M3Motion.normal
                 target: slot
                 property: "screenTransitionProgress"
                 from: 0
                 to: 1
-                duration: Appearance.animation.desktopCardReflow.duration
-                easing.type: Appearance.animation.desktopCardReflow.type
-                easing.bezierCurve: Appearance.animation.desktopCardReflow.bezierCurve
                 onStopped: slot.finishScreenTransition()
             }
 
             Behavior on x {
                 enabled: slot.positionInitialized && slot.active && !slot.dragging && slot.collisionPreviewPosition !== null
 
-                NumberAnimation {
-                    duration: Appearance.animation.desktopCardReflow.duration
-                    easing.type: Appearance.animation.desktopCardReflow.type
-                    easing.bezierCurve: Appearance.animation.desktopCardReflow.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
 
             Behavior on y {
                 enabled: slot.positionInitialized && slot.active && !slot.dragging && slot.collisionPreviewPosition !== null
 
-                NumberAnimation {
-                    duration: Appearance.animation.desktopCardReflow.duration
-                    easing.type: Appearance.animation.desktopCardReflow.type
-                    easing.bezierCurve: Appearance.animation.desktopCardReflow.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
 
             Behavior on layoutWallpaperX {
                 enabled: slot.positionInitialized && slot.active && slot.placementSpace === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
 
-                NumberAnimation {
-                    duration: Appearance.animation.desktopCardReflow.duration
-                    easing.type: Appearance.animation.desktopCardReflow.type
-                    easing.bezierCurve: Appearance.animation.desktopCardReflow.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
 
             Behavior on layoutWallpaperY {
                 enabled: slot.positionInitialized && slot.active && slot.placementSpace === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
 
-                NumberAnimation {
-                    duration: Appearance.animation.desktopCardReflow.duration
-                    easing.type: Appearance.animation.desktopCardReflow.type
-                    easing.bezierCurve: Appearance.animation.desktopCardReflow.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
         }

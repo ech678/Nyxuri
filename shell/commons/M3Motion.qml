@@ -22,7 +22,10 @@ QtObject {
     readonly property string scheme: Appearance.motionScheme === "standard" ? "standard" : "expressive"
     readonly property bool isExpressive: root.scheme === "expressive"
     readonly property bool enabled: Appearance.animationsEnabled
+    readonly property bool reducedMotion: Appearance.reducedMotion === true
     readonly property real speedScale: Math.max(0.25, Math.min(3.0, Appearance.motionSpeedScale))
+    // Nyxuri Variant: step duration for slider/input boundary rejection shake.
+    readonly property int shakeStepDuration: 45
 
     // Expressive scheme (M3 recommended default: spatial bounces, effects never overshoot).
     readonly property QtObject expressive: QtObject {
@@ -105,9 +108,9 @@ QtObject {
     }
 
     function spatialSpec(speed, schemeOverride) {
-        const active = (schemeOverride === "standard" || schemeOverride === "expressive")
-            ? (schemeOverride === "standard" ? root.standard : root.expressive)
-            : (root.isExpressive ? root.expressive : root.standard);
+        const useStandard = (schemeOverride === "standard")
+            || (schemeOverride !== "expressive" && (root.reducedMotion || !root.isExpressive));
+        const active = useStandard ? root.standard : root.expressive;
         if (speed === root.fast)
             return active.fastSpatial;
         if (speed === root.slow)
@@ -130,6 +133,15 @@ QtObject {
         if (!root.enabled)
             return 0;
         return Math.max(1, Math.round(ms / root.speedScale));
+    }
+
+    // From M3 transitions.md §3 ("Exit the screen"): Emphasized accelerate, short4 (200ms).
+    // Zero overshoot so dismissing popups/drawers retract crisply back to origin.
+    readonly property QtObject exitSpatial: QtObject {
+        readonly property real dampingRatio: 1.0
+        readonly property real stiffness: 0
+        readonly property int duration: 200
+        readonly property var bezierCurve: [0.3, 0, 0.8, 0.15, 1, 1]
     }
 
     // Note: Qt6 SpringAnimation diverged (>1e25..1e80) under raw Compose

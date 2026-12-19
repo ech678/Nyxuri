@@ -113,8 +113,8 @@ Item {
                 color: Appearance.colors.colOnLayer1
 
                 Behavior on fill {
-                    NumberAnimation {
-                        duration: Appearance.animation.elementMoveFast.duration
+                    M3EffectsAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }

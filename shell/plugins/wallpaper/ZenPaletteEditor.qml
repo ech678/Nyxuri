@@ -117,18 +117,14 @@ ColumnLayout {
                     Component.onCompleted: initialized = true
                     Behavior on displayX {
                         enabled: dot.initialized && !root.draggingPoints
-                        NumberAnimation {
-                            duration: Animations.animation.expressiveFastSpatial.duration
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Animations.animation.expressiveFastSpatial.bezierCurve
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                         }
                     }
                     Behavior on displayY {
                         enabled: dot.initialized && !root.draggingPoints
-                        NumberAnimation {
-                            duration: Animations.animation.expressiveFastSpatial.duration
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Animations.animation.expressiveFastSpatial.bezierCurve
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                         }
                     }
                     color: Zen.hex(root.colors[index])
@@ -136,8 +132,8 @@ ColumnLayout {
                     border.color: "#ffffff"
                     scale: drag.pressed ? 1.15 : 1
                     Behavior on scale {
-                        NumberAnimation {
-                            duration: 120
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                         }
                     }
                     Accessible.name: index === 0 ? I18n.tr("Primary color") : I18n.tr("Color %1").arg(index + 1)
@@ -228,10 +224,9 @@ ColumnLayout {
             // Animate page units so resizing never adds a second scrolling motion.
             property real displayedPage: root.page
             Behavior on displayedPage {
-                NumberAnimation {
-                    duration: Animations.animation.standard.duration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Animations.animation.standard.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
+                    schemeOverride: "standard"
                 }
             }
             Row {
@@ -262,10 +257,8 @@ ColumnLayout {
                                     onColorsChanged: requestPaint()
                                     scale: presetMouse.pressed ? 0.95 : presetMouse.containsMouse ? 1.05 : 1
                                     Behavior on scale {
-                                        NumberAnimation {
-                                            duration: 100
-                                            easing.type: Easing.BezierSpline
-                                            easing.bezierCurve: Animations.curves.standard
+                                        M3SpatialAnim {
+                                            speed: M3Motion.fast
                                         }
                                     }
                                     onPaint: {
@@ -410,8 +403,8 @@ ColumnLayout {
                 color: UiPreferences.darkMode ? "#ffffff" : "#000000"
                 scale: opacitySlider.pressed ? 1.06 : 1
                 Behavior on scale {
-                    NumberAnimation {
-                        duration: 120
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }
@@ -442,8 +435,8 @@ ColumnLayout {
                     color: UiPreferences.darkMode ? "#4dffffff" : "#4d000000"
                     opacity: index <= root.paletteState.grain * 16 ? 1 : 0.4
                     Behavior on opacity {
-                        NumberAnimation {
-                            duration: 200
+                        M3EffectsAnim {
+                            speed: M3Motion.fast
                         }
                     }
                 }
@@ -500,8 +493,8 @@ ColumnLayout {
                 rotation: root.paletteState.grain * 360
                 color: UiPreferences.darkMode ? "#d1d1d1" : "#757575"
                 Behavior on height {
-                    NumberAnimation {
-                        duration: 100
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
                 HoverHandler {

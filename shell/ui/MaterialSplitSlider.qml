@@ -60,11 +60,9 @@ Slider {
     }
 
     Behavior on handleMargins {
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.fast
             alwaysRunToEnd: true
-            duration: root.fastAnimation.duration
-            easing.type: root.fastAnimation.type
-            easing.bezierCurve: root.fastAnimation.bezierCurve
         }
     }
 
@@ -80,10 +78,8 @@ Slider {
         color: normalizedValue > root.visualPosition ? root.dotColor : root.dotColorHighlighted
 
         Behavior on color {
-            ColorAnimation {
-                duration: root.fastAnimation.duration
-                easing.type: root.fastAnimation.type
-                easing.bezierCurve: root.fastAnimation.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }
@@ -219,11 +215,9 @@ Slider {
         color: root.handleColor
 
         Behavior on implicitWidth {
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.fast
                 alwaysRunToEnd: true
-                duration: root.fastAnimation.duration
-                easing.type: root.fastAnimation.type
-                easing.bezierCurve: root.fastAnimation.bezierCurve
             }
         }
 

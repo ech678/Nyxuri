@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import qs.commons
+import qs.ui
 import QtQuick.Shapes
 
 Switch {
@@ -22,18 +23,14 @@ Switch {
         border.color: root.checked ? root.activeColor : Appearance.colors.colOutline
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveEffects.duration
-                easing.type: Appearance.animation.expressiveEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on border.color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveEffects.duration
-                easing.type: Appearance.animation.expressiveEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }
@@ -66,43 +63,33 @@ Switch {
             }
 
             Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveEffects.duration
-                    easing.type: Appearance.animation.expressiveEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.fast
                 }
             }
         }
 
         Behavior on anchors.leftMargin {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveFastSpatial.duration
-                easing.type: Appearance.animation.expressiveFastSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on width {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveFastSpatial.duration
-                easing.type: Appearance.animation.expressiveFastSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on height {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveFastSpatial.duration
-                easing.type: Appearance.animation.expressiveFastSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
 
         Behavior on color {
-            ColorAnimation {
-                duration: Appearance.animation.expressiveEffects.duration
-                easing.type: Appearance.animation.expressiveEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+            M3ColorAnim {
+                speed: M3Motion.fast
             }
         }
     }

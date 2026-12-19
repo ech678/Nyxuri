@@ -108,10 +108,8 @@ Item {
         opacity: root.taskList.length === 0 ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.normal
             }
         }
 

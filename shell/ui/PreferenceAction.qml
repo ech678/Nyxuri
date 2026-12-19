@@ -23,10 +23,8 @@ ConnectedRect {
     opacity: enabled ? 1 : 0.5
 
     Behavior on opacity {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveFastEffects.duration
-            easing.type: Appearance.animation.expressiveFastEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.fast
         }
     }
 

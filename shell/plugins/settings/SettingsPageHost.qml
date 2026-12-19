@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -115,19 +116,15 @@ Item {
 
             Behavior on opacity {
                 enabled: root.presentationActive && pageLayer.animate
-                NumberAnimation {
-                    duration: pageLayer.active ? Appearance.animation.expressiveDefaultEffects.duration : Appearance.animation.expressiveFastEffects.duration
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: pageLayer.active ? Animations.curves.standardDecel : Animations.curves.standardAccel
+                M3EffectsAnim {
+                    speed: M3Motion.normal
                 }
             }
 
             Behavior on x {
                 enabled: root.presentationActive && pageLayer.animate
-                NumberAnimation {
-                    duration: Appearance.animation.elementResize.duration
-                    easing.type: Appearance.animation.elementResize.type
-                    easing.bezierCurve: Appearance.animation.elementResize.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
             onVisibleChanged: {

@@ -41,10 +41,8 @@ Rectangle {
     focus: active
 
     Behavior on implicitHeight {
-        NumberAnimation {
-            duration: Appearance.animation.expressiveDefaultSpatial.duration
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
@@ -253,10 +251,8 @@ Rectangle {
                     color: Appearance.m3colors.m3secondaryContainer
 
                     Behavior on y {
-                        NumberAnimation {
-                            duration: Animations.durations.expressiveFastSpatial
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Animations.curves.expressiveFastSpatial
+                        M3SpatialAnim {
+                            speed: M3Motion.fast
                         }
                     }
                 }
@@ -298,10 +294,8 @@ Rectangle {
                                     color: tabButton.toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurfaceVariant
 
                                     Behavior on color {
-                                        ColorAnimation {
-                                            duration: Animations.durations.expressiveDefaultEffects
-                                            easing.type: Easing.BezierSpline
-                                            easing.bezierCurve: Animations.curves.expressiveDefaultEffects
+                                        M3ColorAnim {
+                                            speed: M3Motion.normal
                                         }
                                     }
                                 }
@@ -342,22 +336,18 @@ Rectangle {
     SequentialAnimation {
         id: collapseTransition
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.normal
             target: expandedRow
             property: "opacity"
             to: 0
-            duration: Appearance.animation.expressiveDefaultSpatial.duration / 2
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
         }
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.normal
             target: collapsedRow
             property: "opacity"
             to: 1
-            duration: Appearance.animation.expressiveDefaultSpatial.duration / 2
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
         }
 
         ScriptAction {
@@ -371,22 +361,18 @@ Rectangle {
     SequentialAnimation {
         id: expandTransition
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.normal
             target: collapsedRow
             property: "opacity"
             to: 0
-            duration: Appearance.animation.expressiveDefaultSpatial.duration / 2
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
         }
 
-        NumberAnimation {
+        M3EffectsAnim {
+            speed: M3Motion.normal
             target: expandedRow
             property: "opacity"
             to: 1
-            duration: Appearance.animation.expressiveDefaultSpatial.duration / 2
-            easing.type: Appearance.animation.expressiveDefaultSpatial.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
         }
 
         ScriptAction {
@@ -403,22 +389,18 @@ Rectangle {
         property bool down: true
 
         ParallelAnimation {
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.normal
                 target: pageLoader
                 property: "opacity"
                 to: 0
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
             }
 
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.normal
                 target: pageLoader.anchors
                 property: "topMargin"
                 to: pageSwitchAnimation.down ? -10 : 10
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
             }
         }
 
@@ -433,22 +415,18 @@ Rectangle {
         }
 
         ParallelAnimation {
-            NumberAnimation {
+            M3SpatialAnim {
+                speed: M3Motion.normal
                 target: pageLoader.anchors
                 property: "topMargin"
                 to: 0
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
             }
 
-            NumberAnimation {
+            M3EffectsAnim {
+                speed: M3Motion.normal
                 target: pageLoader
                 property: "opacity"
                 to: 1
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
             }
         }
 

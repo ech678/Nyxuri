@@ -524,19 +524,15 @@ Item {
 
     Behavior on implicitWidth {
         enabled: !root.vertical
-        NumberAnimation {
-            duration: 350
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
     Behavior on implicitHeight {
         enabled: root.vertical
-        NumberAnimation {
-            duration: 350
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
@@ -559,19 +555,15 @@ Item {
 
         Behavior on width {
             enabled: !root.vertical
-            NumberAnimation {
-                duration: 350
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
 
         Behavior on height {
             enabled: root.vertical
-            NumberAnimation {
-                duration: 350
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -37,10 +38,8 @@ Item {
         opacity: root.active ? root.activeOpacity : 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.interaction.stateLayerTransitionDuration
-                easing.type: Appearance.animation.expressiveFastEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.fast
             }
         }
     }

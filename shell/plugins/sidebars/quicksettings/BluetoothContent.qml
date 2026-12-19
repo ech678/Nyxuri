@@ -163,11 +163,11 @@ WidgetPanel {
             Material.accent: Appearance.colors.colPrimary
 
             Behavior on Layout.preferredHeight {
-                ElementMoveAnimation {}
+                M3SpatialAnim {}
             }
 
             Behavior on opacity {
-                ElementMoveAnimation {}
+                M3EffectsAnim {}
             }
         }
 
@@ -250,11 +250,11 @@ WidgetPanel {
                         }
 
                         Behavior on Layout.preferredHeight {
-                            ElementMoveAnimation {}
+                            M3SpatialAnim {}
                         }
 
                         Behavior on opacity {
-                            ElementMoveAnimation {}
+                            M3EffectsAnim {}
                         }
                     }
 

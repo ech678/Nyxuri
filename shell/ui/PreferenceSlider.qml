@@ -224,10 +224,8 @@ ConnectedRect {
 
                             Behavior on width {
                                 enabled: !dragArea.pressed
-                                NumberAnimation {
-                                    duration: Appearance.animation.expressiveFastEffects.duration
-                                    easing.type: Appearance.animation.expressiveFastEffects.type
-                                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                                M3SpatialAnim {
+                                    speed: M3Motion.fast
                                 }
                             }
                         }
@@ -244,10 +242,8 @@ ConnectedRect {
                             color: filled.color
 
                             Behavior on height {
-                                NumberAnimation {
-                                    duration: Appearance.animation.expressiveFastSpatial.duration
-                                    easing.type: Appearance.animation.expressiveFastSpatial.type
-                                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                                M3SpatialAnim {
+                                    speed: M3Motion.fast
                                 }
                             }
                         }

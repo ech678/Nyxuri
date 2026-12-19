@@ -438,40 +438,36 @@ Item {
     ParallelAnimation {
         id: controlPointAnimation
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderX1"
             to: root.animationTargetCurve[0]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderY1"
             to: root.animationTargetCurve[1]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderX2"
             to: root.animationTargetCurve[2]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
-        NumberAnimation {
+        M3SpatialAnim {
+            speed: M3Motion.normal
+            schemeOverride: "standard"
             target: root
             property: "renderY2"
             to: root.animationTargetCurve[3]
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
         }
 
         onStopped: {

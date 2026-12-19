@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
 import qs.commons
+import qs.ui
 import qs.services
 
 Rectangle {
@@ -121,10 +122,8 @@ Rectangle {
         }
 
         Behavior on animatedValue {
-            NumberAnimation {
-                duration: Appearance.animation.standardLarge.duration
-                easing.type: Appearance.animation.standardLarge.type
-                easing.bezierCurve: Appearance.animation.standardLarge.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
     }

@@ -54,18 +54,14 @@ GridView {
             scale: tileMouse.pressed ? root.style.appGridPressedScale : 1
 
             Behavior on color {
-                ColorAnimation {
-                    duration: Animations.durations.expressiveFastEffects
-                    easing.type: Appearance.animation.expressiveFastEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                M3ColorAnim {
+                    speed: M3Motion.fast
                 }
             }
 
             Behavior on scale {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveFastSpatial.duration
-                    easing.type: Appearance.animation.expressiveFastSpatial.type
-                    easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                M3SpatialAnim {
+                    speed: M3Motion.fast
                 }
             }
 
@@ -94,10 +90,8 @@ GridView {
                 scale: tile.selected || tileMouse.containsMouse ? root.style.appGridHoverScale : 1
 
                 Behavior on scale {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveFastSpatial.duration
-                        easing.type: Appearance.animation.expressiveFastSpatial.type
-                        easing.bezierCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }

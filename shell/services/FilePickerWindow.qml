@@ -350,10 +350,8 @@ FloatingWindow {
         scale: 0.97 + revealProgress * 0.03
 
         Behavior on revealProgress {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultSpatial.duration
-                easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.normal
             }
         }
 
@@ -846,22 +844,18 @@ FloatingWindow {
                                 }
 
                                 Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: 190
+                                    M3EffectsAnim {
+                                        speed: M3Motion.fast
                                     }
                                 }
                                 Behavior on scale {
-                                    NumberAnimation {
-                                        duration: Appearance.animation.expressiveDefaultSpatial.duration
-                                        easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                                        easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+                                    M3SpatialAnim {
+                                        speed: M3Motion.normal
                                     }
                                 }
                                 Behavior on rotation {
-                                    NumberAnimation {
-                                        duration: Appearance.animation.expressiveDefaultSpatial.duration
-                                        easing.type: Appearance.animation.expressiveDefaultSpatial.type
-                                        easing.bezierCurve: Appearance.animation.expressiveDefaultSpatial.bezierCurve
+                                    M3SpatialAnim {
+                                        speed: M3Motion.normal
                                     }
                                 }
 

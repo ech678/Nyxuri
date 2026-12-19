@@ -73,28 +73,22 @@ Item {
 
     Behavior on width {
         enabled: root.animationsEnabled
-        NumberAnimation {
-            duration: root.style.panelDuration
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.style.panelCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 
     Behavior on height {
         enabled: root.animationsEnabled
-        NumberAnimation {
-            duration: root.style.panelDuration
-            easing.type: Easing.BezierSpline
-            easing.bezierCurve: root.style.panelCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
         }
     }
 
     Behavior on opacity {
         enabled: root.animationsEnabled
-        NumberAnimation {
-            duration: Animations.durations.expressiveDefaultEffects
-            easing.type: Appearance.animation.expressiveDefaultEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+        M3EffectsAnim {
+            speed: M3Motion.normal
         }
     }
 
@@ -119,15 +113,13 @@ Item {
         return searchResults.navigationIndex(direction);
     }
 
-    NumberAnimation {
+    M3EffectsAnim {
         id: contentFade
+        speed: M3Motion.normal
         target: root
         property: "contentOpacity"
         from: 0
         to: 1
-        duration: Animations.durations.expressiveDefaultEffects
-        easing.type: Appearance.animation.expressiveDefaultEffects.type
-        easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
     }
 
     Item {

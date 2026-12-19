@@ -325,19 +325,18 @@ Item {
         onTriggered: root.place()
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: slideAnim
+        speed: M3Motion.fast
         target: root
         property: "_shift"
         to: 0
-        duration: 220
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Appearance.animationCurves.expressiveFastEffects
         onFinished: outgoingFace.text = ""
     }
 
-    NumberAnimation {
+    M3EffectsAnim {
         id: sweepMotion
+        speed: M3Motion.fast
         target: currentFace
         property: "fill"
     }

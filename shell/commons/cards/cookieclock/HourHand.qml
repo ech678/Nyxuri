@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -26,10 +27,8 @@ Item {
         border.width: 4
 
         Behavior on x {
-            NumberAnimation {
-                duration: Appearance.animation.standardSmall.duration
-                easing.type: Appearance.animation.standardSmall.type
-                easing.bezierCurve: Appearance.animation.standardSmall.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.fast
             }
         }
     }

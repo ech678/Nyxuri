@@ -171,10 +171,8 @@ Item {
         opacity: root.showAddDialog ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveDefaultEffects.duration
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.normal
             }
         }
 

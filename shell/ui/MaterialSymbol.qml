@@ -1,4 +1,6 @@
 import QtQuick
+import qs.commons
+import qs.ui
 
 Text {
     id: root
@@ -47,9 +49,8 @@ Text {
 
     Behavior on fill {
         enabled: root.animateFill
-        NumberAnimation {
-            duration: 150
-            easing.type: Easing.OutCubic
+        M3EffectsAnim {
+            speed: M3Motion.fast
         }
     }
 }

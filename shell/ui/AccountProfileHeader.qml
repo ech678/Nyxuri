@@ -106,10 +106,8 @@ Rectangle {
             }
             opacity: ready ? 1 : 0
             Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.animation.expressiveDefaultEffects.duration
-                    easing.type: Appearance.animation.expressiveDefaultEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                M3EffectsAnim {
+                    speed: M3Motion.normal
                 }
             }
             readonly property bool ready: coverLoader.item !== null && coverLoader.item.ready === true
@@ -221,8 +219,8 @@ Rectangle {
                 opacity: avatarButton.pointerHovered ? 1 : 0
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 160
+                    M3EffectsAnim {
+                        speed: M3Motion.fast
                     }
                 }
 

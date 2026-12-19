@@ -110,10 +110,8 @@ Item {
         opacity: input.text.length > 0 ? 0 : 1
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Animations.durations.expressiveDefaultEffects
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.normal
             }
         }
     }
@@ -158,10 +156,8 @@ Item {
         onClicked: root.clear()
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: Animations.durations.expressiveDefaultEffects
-                easing.type: Appearance.animation.expressiveDefaultEffects.type
-                easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+            M3EffectsAnim {
+                speed: M3Motion.normal
             }
         }
     }

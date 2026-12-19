@@ -276,7 +276,8 @@ class HoverPopoutsTest(unittest.TestCase):
     def test_styled_popup_pinned_open_and_axis_delay(self):
         popup = read(os.path.join(BAR_DIR, "StyledPopup.qml"))
         self.assertIn("property bool pinnedOpen: false", popup)
-        self.assertIn("active: root._hoverHold || root.pinnedOpen", popup)
+        self.assertIn("readonly property bool wantOpen: root._hoverHold || root.pinnedOpen", popup)
+        self.assertIn("active: root.wantOpen || root._keepMounted", popup)
         self.assertIn("property var widgetBar: null", popup)
         self.assertIn("readonly property var barAxes: widgetBar ? widgetBar.axes : PersonalizationConfig.barAxes", popup)
         self.assertIn("property int hoverOpenDelay: root.barAxes.hoverPopoutDelay", popup)

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -91,15 +92,13 @@ Item {
         }
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: rippleAnimation
-
+        speed: M3Motion.fast
         onFinished: root.clear()
         target: ripple
         property: "progress"
         from: 0
         to: 1
-        duration: root.duration
-        easing.type: root.easingType
     }
 }

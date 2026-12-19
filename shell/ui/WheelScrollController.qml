@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 MouseArea {
     id: root
@@ -106,14 +107,12 @@ MouseArea {
         writingPosition = false;
     }
 
-    NumberAnimation {
+    M3SpatialAnim {
         id: scrollAnimation
+        speed: M3Motion.fast
         target: root
         property: "position"
         alwaysRunToEnd: false
-        duration: Appearance.animation.scroll.duration
-        easing.type: Appearance.animation.scroll.type
-        easing.bezierCurve: Appearance.animation.scroll.bezierCurve
     }
 
     // Observe Flickable state through bindings. In Qt 6.11.2, asynchronous page

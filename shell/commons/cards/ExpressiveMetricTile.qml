@@ -57,10 +57,8 @@ Rectangle {
     }).join("，")
 
     Behavior on color {
-        ColorAnimation {
-            duration: Appearance.animation.expressiveEffects.duration
-            easing.type: Appearance.animation.expressiveEffects.type
-            easing.bezierCurve: Appearance.animation.expressiveEffects.bezierCurve
+        M3ColorAnim {
+            speed: M3Motion.fast
         }
     }
 
@@ -83,10 +81,8 @@ Rectangle {
         Accessible.name: root.label + I18n.tr(" icon")
 
         Behavior on implicitSize {
-            NumberAnimation {
-                duration: Appearance.animation.expressiveSlowSpatial.duration
-                easing.type: Appearance.animation.expressiveSlowSpatial.type
-                easing.bezierCurve: Appearance.animation.expressiveSlowSpatial.bezierCurve
+            M3SpatialAnim {
+                speed: M3Motion.slow
             }
         }
 
@@ -210,8 +206,8 @@ Rectangle {
                 elide: Text.ElideRight
 
                 Behavior on color {
-                    ColorAnimation {
-                        duration: Appearance.animation.expressiveEffects.duration
+                    M3ColorAnim {
+                        speed: M3Motion.fast
                     }
                 }
             }

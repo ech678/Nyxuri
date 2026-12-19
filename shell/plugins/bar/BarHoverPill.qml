@@ -62,18 +62,16 @@ Item {
     property real animVertTextH: root.textTargetH
 
     Behavior on animHorizTextW {
-        NumberAnimation {
-            duration: Appearance.animation.standardDecel.duration
-            easing.type: Appearance.animation.standardDecel.type
-            easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 
     Behavior on animVertTextH {
-        NumberAnimation {
-            duration: Appearance.animation.standardDecel.duration
-            easing.type: Appearance.animation.standardDecel.type
-            easing.bezierCurve: Appearance.animation.standardDecel.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: "standard"
         }
     }
 

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -11,7 +12,6 @@ Item {
     property real verticalPadding: 5
     property alias font: tooltipText.font
     readonly property alias blurBackgroundItem: backgroundRectangle
-    readonly property QtObject revealAnimation: Appearance.animation.expressiveEffects
 
     implicitWidth: tooltipText.implicitWidth + root.horizontalPadding * 2
     implicitHeight: tooltipText.implicitHeight + root.verticalPadding * 2
@@ -36,29 +36,25 @@ Item {
         clip: true
 
         Behavior on width {
-            NumberAnimation {
+            M3SpatialAnim {
                 alwaysRunToEnd: true
-                duration: root.revealAnimation.duration
-                easing.type: root.revealAnimation.type
-                easing.bezierCurve: root.revealAnimation.bezierCurve
+                speed: M3Motion.fast
+                exiting: !root.shown
             }
         }
 
         Behavior on height {
-            NumberAnimation {
+            M3SpatialAnim {
                 alwaysRunToEnd: true
-                duration: root.revealAnimation.duration
-                easing.type: root.revealAnimation.type
-                easing.bezierCurve: root.revealAnimation.bezierCurve
+                speed: M3Motion.fast
+                exiting: !root.shown
             }
         }
 
         Behavior on opacity {
-            NumberAnimation {
+            M3EffectsAnim {
                 alwaysRunToEnd: true
-                duration: root.revealAnimation.duration
-                easing.type: root.revealAnimation.type
-                easing.bezierCurve: root.revealAnimation.bezierCurve
+                speed: M3Motion.fast
             }
         }
 

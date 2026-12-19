@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -43,19 +44,15 @@ Item {
 
     Behavior on implicitWidth {
         enabled: root.resizeAnimationReady && root.animateResize
-        NumberAnimation {
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 
     Behavior on implicitHeight {
         enabled: root.resizeAnimationReady && root.animateResize
-        NumberAnimation {
-            duration: Appearance.animation.standard.duration
-            easing.type: Appearance.animation.standard.type
-            easing.bezierCurve: Appearance.animation.standard.bezierCurve
+        M3SpatialAnim {
+            speed: M3Motion.normal
         }
     }
 }

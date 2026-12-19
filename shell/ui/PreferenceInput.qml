@@ -138,18 +138,14 @@ ConnectedRect {
 
                 // The breathing focus border.
                 Behavior on border.color {
-                    ColorAnimation {
-                        duration: Appearance.animation.expressiveDefaultEffects.duration
-                        easing.type: Appearance.animation.expressiveDefaultEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                    M3ColorAnim {
+                        speed: M3Motion.normal
                     }
                 }
 
                 Behavior on border.width {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveDefaultEffects.duration
-                        easing.type: Appearance.animation.expressiveDefaultEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                    M3SpatialAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
@@ -172,10 +168,8 @@ ConnectedRect {
                 opacity: visible ? 1 : 0
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.animation.expressiveFastEffects.duration
-                        easing.type: Appearance.animation.expressiveFastEffects.type
-                        easing.bezierCurve: Appearance.animation.expressiveFastEffects.bezierCurve
+                    M3EffectsAnim {
+                        speed: M3Motion.fast
                     }
                 }
 

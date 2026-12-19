@@ -45,6 +45,7 @@ class TestPlanCommands(unittest.TestCase):
                     "tests/shell/test_plugin_manifests.py",
                     "tests/shell/test_m3e_design_gates.py",
                     "tests/shell/test_m3e_controls.py",
+                    "tests/shell/test_m3e_motion.py",
                     "tests/shell/test_type_scale.py",
                 ]
             ],

@@ -86,8 +86,8 @@ Item {
                     }
                 }
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 300
+                    M3EffectsAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
@@ -125,8 +125,8 @@ Item {
                     }
                 }
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 300
+                    M3EffectsAnim {
+                        speed: M3Motion.normal
                     }
                 }
             }
