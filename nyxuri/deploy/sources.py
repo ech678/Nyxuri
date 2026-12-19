@@ -7,6 +7,7 @@ validation uses ``catalog.load_plugin``, so add and update stay consistent
 with what the running engine accepts.
 """
 
+import os
 import shutil
 import tomllib
 from datetime import datetime, timezone
@@ -42,11 +43,18 @@ def is_valid_plugin_id(name: str) -> bool:
 is_reverse_dns = is_valid_plugin_id
 
 
+def _git_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
 def _git(dir_: Path, *args: str, timeout: float = 60):
     """Run a git command inside ``dir_``; None on timeout (timed_run 契约)."""
     return timed_run(
         ["git", "-C", str(dir_), *args],
-        timeout, capture_output=True, text=True, check=False,
+        timeout, capture_output=True, text=True, check=False, env=_git_env(),
     )
 
 
@@ -170,7 +178,7 @@ def _resolve_safe_subpath(root: Path, subpath: str) -> Path:
     return resolved
 
 
-def add(source: str, *, subpath: str = "") -> dict[str, str]:
+def add(source: str, *, subpath: str = "", ref: str = "") -> dict[str, str]:
     """Install a third-party plugin from a git URL (or ``url#subpath``) or local directory.
 
     clone/copy → staging → pre-read id → conflict check → land under
@@ -181,10 +189,11 @@ def add(source: str, *, subpath: str = "") -> dict[str, str]:
     (``on`` / ``--enable``) business.
     """
     source_url, norm_subpath = _split_source_spec(source, subpath)
+    req_ref = str(ref or "").strip()
     local = Path(source_url).expanduser()
     staged: Path | None = None
     try:
-        ref = ""
+        resolved_ref = req_ref
         commit = ""
         if local.is_dir():
             origin_root = local.resolve()
@@ -196,16 +205,21 @@ def add(source: str, *, subpath: str = "") -> dict[str, str]:
             origin_url = source_url
             stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")
             staged = _stage_dir(f"add-{stamp}")
+            clone_cmd = ["git", "clone", "--quiet"]
+            if req_ref:
+                clone_cmd.extend(["--branch", req_ref])
+            clone_cmd.extend([origin_url, str(staged)])
             res = timed_run(
-                ["git", "clone", "--quiet", origin_url, str(staged)],
-                120, capture_output=True, text=True, check=False,
+                clone_cmd,
+                120, capture_output=True, text=True, check=False, env=_git_env(),
             )
             if res is None or res.returncode != 0:
                 detail = (res.stderr or "").strip().splitlines()[-1:] if res else ["timed out"]
                 raise ValueError(
                     f"git clone failed: {detail[0] if detail else 'unknown error'}"
                 )
-            ref, commit = _origin_probe(staged)
+            probed_ref, commit = _origin_probe(staged)
+            resolved_ref = req_ref or probed_ref
             origin_src = _resolve_safe_subpath(staged, norm_subpath) if norm_subpath else staged
 
         pid = _read_manifest_id(origin_src)
@@ -233,9 +247,10 @@ def add(source: str, *, subpath: str = "") -> dict[str, str]:
             shutil.rmtree(target, ignore_errors=True)
             _invalidate()
             raise ValueError(f"validation failed (the loader refused): {exc}") from exc
-        if staged is None and not norm_subpath:
-            ref, commit = _origin_probe(target)
-        store.set_source(pid, url=origin_url, ref=ref, commit=commit, subpath=norm_subpath)
+        if staged is None and not norm_subpath and not commit:
+            probed_ref, commit = _origin_probe(target)
+            resolved_ref = resolved_ref or probed_ref
+        store.set_source(pid, url=origin_url, ref=resolved_ref, commit=commit, subpath=norm_subpath)
         _invalidate()
         return {"id": pid, "dir": str(target)}
     finally:
@@ -312,7 +327,9 @@ def update(plugin_id: str) -> dict[str, Any]:
             if ref:
                 clone_cmd.extend(["--branch", ref])
             clone_cmd.extend([url, str(staged_repo)])
-            res = timed_run(clone_cmd, 120, capture_output=True, text=True, check=False)
+            res = timed_run(
+                clone_cmd, 120, capture_output=True, text=True, check=False, env=_git_env()
+            )
             if res is None or res.returncode != 0:
                 detail = (res.stderr or "").strip().splitlines()[-1:] if res else ["timed out"]
                 raise ValueError(
@@ -364,8 +381,9 @@ def update(plugin_id: str) -> dict[str, Any]:
             "refusing; remove and re-add if you trust the new history"
         )
     diff = _git_out(src, "--no-pager", "diff", "--name-status", "HEAD", remote)
+    new_commit = _git_out(src, "rev-parse", remote)
     return {"id": plugin_id, "dir": src, "ref": ref, "old_commit": old_commit,
-            "diff": diff, "remote": remote}
+            "new_commit": new_commit, "diff": diff, "remote": remote}
 
 
 def update_apply(plugin_id: str, preview: dict[str, Any]) -> dict[str, Any]:
@@ -447,3 +465,173 @@ def update_apply(plugin_id: str, preview: dict[str, Any]) -> dict[str, Any]:
         )
         redeployed = True
     return {"id": plugin_id, "applied": True, "redeployed": redeployed}
+
+
+# --- inspection & batch operations --------------------------------------------
+
+
+def third_party_ids() -> list[str]:
+    """Sorted list of installed third-party plugin ids."""
+    return [
+        pid for pid in catalog.plugin_ids()
+        if catalog.plugin_origin(pid) == "third-party"
+    ]
+
+
+def describe_sources() -> dict[str, dict[str, Any]]:
+    """Return enriched origin metadata for every installed third-party plugin."""
+    raw_sources = store.all_sources()
+    repo_by_url: dict[str, str] = {}
+    try:
+        from nyxuri.deploy import repos
+
+        for r in repos.list_repos(include_disabled=True):
+            u = str(r.get("url") or "").strip().rstrip("/")
+            if u and u not in repo_by_url:
+                repo_by_url[u] = r["slug"]
+    except Exception:
+        pass
+
+    out: dict[str, dict[str, Any]] = {}
+    for pid in third_party_ids():
+        src = catalog.plugin_dir(pid)
+        rec = dict(raw_sources.get(pid) or {})
+        url = str(rec.get("url") or "")
+        subpath = str(rec.get("subpath") or "")
+        is_git = bool(src is not None and (src / ".git").exists())
+        dirty = bool(is_git and _git_out(src, "status", "--porcelain"))
+        commit = str(rec.get("commit") or "")
+        if not commit and is_git and src is not None:
+            commit = _git_out(src, "rev-parse", "HEAD")
+        norm_url = url.strip().rstrip("/")
+        is_subpath_git = bool(subpath and commit)
+        out[pid] = {
+            "id": pid,
+            "url": url,
+            "ref": str(rec.get("ref") or ""),
+            "commit": commit,
+            "subpath": subpath,
+            "added": str(rec.get("added") or ""),
+            "is_git": is_git or is_subpath_git,
+            "dirty": dirty,
+            "local_only": not (is_git or is_subpath_git),
+            "repo_slug": repo_by_url.get(norm_url, ""),
+        }
+    return out
+
+
+def check_updates(plugin_id: str = "") -> list[dict[str, Any]]:
+    """Non-mutating update check for one or all installed third-party plugins."""
+    if plugin_id:
+        require_third_party(plugin_id)
+        targets = [plugin_id]
+    else:
+        targets = third_party_ids()
+
+    results: list[dict[str, Any]] = []
+    for pid in targets:
+        origin = store.get_source(pid) or {}
+        src = catalog.plugin_dir(pid)
+        subpath = str(origin.get("subpath") or "")
+        is_git = bool(src is not None and (src / ".git").exists())
+        is_subpath_git = bool(subpath and origin.get("commit") and origin.get("url"))
+        if not (is_git or is_subpath_git):
+            results.append(
+                {
+                    "id": pid,
+                    "has_update": False,
+                    "local_only": True,
+                    "old_commit": str(origin.get("commit") or ""),
+                    "new_commit": "",
+                    "ref": str(origin.get("ref") or ""),
+                    "subpath": subpath,
+                    "url": str(origin.get("url") or ""),
+                    "diff_files": [],
+                    "error": "",
+                }
+            )
+            continue
+
+        preview: dict[str, Any] | None = None
+        try:
+            preview = update(pid)
+            diff_text = str(preview.get("diff") or "").strip()
+            diff_files = [ln for ln in diff_text.splitlines() if ln.strip()]
+            results.append(
+                {
+                    "id": pid,
+                    "has_update": bool(diff_files),
+                    "local_only": False,
+                    "old_commit": str(preview.get("old_commit") or ""),
+                    "new_commit": str(preview.get("new_commit") or ""),
+                    "ref": str(preview.get("ref") or ""),
+                    "subpath": str(preview.get("subpath") or ""),
+                    "url": str(origin.get("url") or ""),
+                    "diff_files": diff_files,
+                    "error": "",
+                }
+            )
+        except (KeyError, ValueError, OSError) as exc:
+            results.append(
+                {
+                    "id": pid,
+                    "has_update": False,
+                    "local_only": False,
+                    "old_commit": str(origin.get("commit") or ""),
+                    "new_commit": "",
+                    "ref": str(origin.get("ref") or ""),
+                    "subpath": subpath,
+                    "url": str(origin.get("url") or ""),
+                    "diff_files": [],
+                    "error": str(exc),
+                }
+            )
+        finally:
+            if preview is not None:
+                staged_repo = preview.get("staged_repo")
+                if isinstance(staged_repo, Path) and staged_repo.exists():
+                    shutil.rmtree(staged_repo, ignore_errors=True)
+    return results
+
+
+def update_all(*, only_ids: list[str] | None = None) -> list[dict[str, Any]]:
+    """Update all git-managed third-party plugins; failures never block peers."""
+    targets = list(only_ids) if only_ids is not None else third_party_ids()
+    results: list[dict[str, Any]] = []
+    for pid in targets:
+        origin = store.get_source(pid) or {}
+        src = catalog.plugin_dir(pid)
+        subpath = str(origin.get("subpath") or "")
+        is_git = bool(src is not None and (src / ".git").exists())
+        is_subpath_git = bool(subpath and origin.get("commit") and origin.get("url"))
+        if not (is_git or is_subpath_git):
+            results.append({"id": pid, "status": "skipped", "reason": "local-only"})
+            continue
+        preview: dict[str, Any] | None = None
+        try:
+            preview = update(pid)
+            diff_text = str(preview.get("diff") or "").strip()
+            if not diff_text:
+                staged_repo = preview.get("staged_repo")
+                if isinstance(staged_repo, Path) and staged_repo.exists():
+                    shutil.rmtree(staged_repo, ignore_errors=True)
+                results.append({"id": pid, "status": "up-to-date", "ref": preview.get("ref", "")})
+                continue
+            preview_ref = str(preview.get("ref") or "")
+            applied = update_apply(pid, preview)
+            preview = None  # consumed (and cleaned) by update_apply
+            results.append(
+                {
+                    "id": pid,
+                    "status": "updated",
+                    "ref": preview_ref,
+                    "redeployed": bool(applied.get("redeployed", False)),
+                }
+            )
+        except (KeyError, ValueError, OSError) as exc:
+            if preview is not None:
+                staged_repo = preview.get("staged_repo")
+                if isinstance(staged_repo, Path) and staged_repo.exists():
+                    shutil.rmtree(staged_repo, ignore_errors=True)
+            results.append({"id": pid, "status": "error", "error": str(exc)})
+    return results

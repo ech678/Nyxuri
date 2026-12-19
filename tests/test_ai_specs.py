@@ -454,7 +454,7 @@ class TestAISpecs(unittest.TestCase):
         self.assertFalse((root / "nyxuri" / "core.py").exists(), "4-pillar: core.py liquidated")
         self.assertFalse((root / "nyxuri" / "constants.py").exists(), "merged into core")
         self.assertFalse((root / "nyxuri" / "i18n.py").exists(), "merged into system/i18n.py")
-        for sub in ("deploy", "state", "system", "ui"):
+        for sub in ("deploy", "state", "system", "tui"):
             self.assertTrue((root / "nyxuri" / sub).is_dir(), sub)
         for dead in ("desktop", "installer", "pkg", "kernel", "core.py"):
             self.assertFalse((root / "nyxuri" / dead).exists())

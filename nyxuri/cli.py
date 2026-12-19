@@ -1,5 +1,6 @@
 """Command routing and process entry point."""
 
+import json
 import os
 import subprocess
 import sys
@@ -27,6 +28,7 @@ from nyxuri.deploy.forms import (
     list_forms,
     save_form,
 )
+from nyxuri.deploy import repos as repo_mgr
 from nyxuri.deploy import sources as lifecycle
 from nyxuri.system.pkg import run_dep_menu_loop
 from nyxuri.system.doctor import generate_bug_report, run_doctor
@@ -171,12 +173,13 @@ def _cmd_off(sub_args: List[str]) -> int:
 
 
 def _cmd_add(sub_args: List[str]) -> int:
-    """nyxuri add <git-url[#subpath]|local-dir> [--path <subpath>] [--enable] — install a third-party plugin."""
-    usage = f"{CLI_CMD} add <git-url[#subpath]|local-dir> [--path <subpath>] [--enable]"
+    """nyxuri add <git-url[#subpath]|local-dir|repo/plugin> [--path <subpath>] [--ref <branch>] [--enable] — install a third-party plugin."""
+    usage = f"{CLI_CMD} add <git-url[#subpath]|local-dir|repo/plugin> [--path <subpath>] [--ref <branch>] [--enable]"
     rest = list(sub_args)
     source = rest.pop(0) if rest and not rest[0].startswith("-") else ""
     enable = False
     subpath = ""
+    ref = ""
     while rest:
         cur = rest.pop(0)
         if cur == "--enable":
@@ -185,12 +188,26 @@ def _cmd_add(sub_args: List[str]) -> int:
             subpath = rest.pop(0) if rest else ""
             if not subpath:
                 exit_usage(usage)
+        elif cur == "--ref":
+            ref = rest.pop(0) if rest else ""
+            if not ref:
+                exit_usage(usage)
         else:
             exit_usage(usage)
     if not source:
         exit_usage(usage)
+    if not subpath:
+        try:
+            resolved = repo_mgr.resolve_install_spec(source)
+        except ValueError as exc:
+            print(msg("cli_add_refused", source, str(exc)), file=sys.stderr)
+            return 2
+        if resolved is not None:
+            source = resolved["url"]
+            subpath = resolved["subpath"]
+            ref = ref or resolved["ref"]
     try:
-        result = lifecycle.add(source, subpath=subpath)
+        result = lifecycle.add(source, subpath=subpath, ref=ref)
     except ValueError as exc:
         print(msg("cli_add_refused", source, str(exc)), file=sys.stderr)
         return 2
@@ -250,11 +267,54 @@ def _state_cell(state: str, width: int) -> str:
 
 
 def _cmd_list(sub_args: List[str]) -> int:
-    """nyxuri list [plugin] — the whole blueprint, or one plugin in detail."""
-    if len(sub_args) > 1:
-        exit_usage(f"{CLI_CMD} list [plugin]")
-    if sub_args:
-        return _show_plugin_detail(sub_args[0])
+    """nyxuri list [plugin] [--json] — the whole blueprint, or one plugin in detail."""
+    usage = f"{CLI_CMD} list [plugin] [--json]"
+    as_json = False
+    positional: List[str] = []
+    for cur in sub_args:
+        if cur == "--json":
+            as_json = True
+        elif cur.startswith("-"):
+            exit_usage(usage)
+        else:
+            positional.append(cur)
+    if len(positional) > 1:
+        exit_usage(usage)
+    if as_json:
+        recs = store.all_plugins()
+        tp_sources = lifecycle.describe_sources()
+        ids = [positional[0]] if positional else sorted(set(catalog.plugin_ids()) | set(recs))
+        if positional and positional[0] not in catalog.plugin_ids() and positional[0] not in recs:
+            print(msg("cli_unknown_plugin", positional[0]), file=sys.stderr)
+            return 2
+        items = []
+        for uid in ids:
+            rec = recs.get(uid) or {}
+            origin = catalog.plugin_origin(uid)
+            pdir = catalog.plugin_dir(uid)
+            label = uid
+            category = ""
+            if pdir is not None:
+                try:
+                    m = catalog.load_plugin(uid)
+                    label = m.label or uid
+                    category = m.category or ""
+                except (KeyError, ValueError, OSError):
+                    pass
+            items.append({
+                "id": uid,
+                "origin": origin,
+                "state": rec.get("state", ""),
+                "form": rec.get("form", ""),
+                "label": label,
+                "category": category,
+                "dir": str(pdir) if pdir is not None else "",
+                "source": tp_sources.get(uid),
+            })
+        print(json.dumps({"plugins": items}, ensure_ascii=False, indent=2))
+        return 0
+    if positional:
+        return _show_plugin_detail(positional[0])
     recs = store.all_plugins()
     ids = sorted(set(catalog.plugin_ids()) | set(recs))
     if not ids:
@@ -733,7 +793,315 @@ def _cmd_update_plugin(sub_args: List[str]) -> int:
     return 0
 
 
+def _cmd_repo(sub_args: List[str]) -> int:
+    """nyxuri repo <list|add|edit|remove|enable|disable|refresh|browse> — manage plugin repositories."""
+    usage = (
+        f"{CLI_CMD} repo <list [--json] | "
+        "add <slug> [<git-url|local-dir>] [--name <label>] [--ref <branch>] [--disabled] | "
+        "edit <slug> [--name <label>] [--url <url>] [--ref <branch>] | "
+        "remove <slug> | enable <slug> | disable <slug> | "
+        "refresh [slug] [--force] [--json] | "
+        "browse [query] [--repo <slug>] [--refresh] [--force] [--json]>"
+    )
+    if not sub_args:
+        exit_usage(usage)
+    sub = sub_args[0].lower()
+    rest = list(sub_args[1:])
+
+    if sub == "list":
+        as_json = False
+        for cur in rest:
+            if cur == "--json":
+                as_json = True
+            else:
+                exit_usage(f"{CLI_CMD} repo list [--json]")
+        items = repo_mgr.list_repos(include_disabled=True)
+        if as_json:
+            print(json.dumps({
+                "repos": items,
+                "official_available": repo_mgr.official_repo_available(),
+            }, ensure_ascii=False, indent=2))
+            return 0
+        if not items:
+            print(msg("cli_repo_none"))
+            return 0
+        for r in items:
+            state = msg("cli_repo_state_enabled") if r["enabled"] else msg("cli_repo_state_disabled")
+            tag = f" [{msg('cli_repo_official_badge')}]" if r["official"] else ""
+            ref = f" ({r['ref']})" if r.get("ref") else ""
+            cached = f" · {r['plugin_count']} plugins" if r["cached"] else ""
+            print(f"  {r['slug']:<16} {state:<10} {r['kind']:<5} {r['url']}{ref}{tag}{cached}")
+        return 0
+
+    if sub == "add":
+        add_usage = f"{CLI_CMD} repo add <slug> [<git-url|local-dir>] [--name <label>] [--ref <branch>] [--disabled]"
+        slug = rest.pop(0) if rest and not rest[0].startswith("-") else ""
+        url = rest.pop(0) if rest and not rest[0].startswith("-") else ""
+        name = ""
+        ref = ""
+        enabled = True
+        while rest:
+            cur = rest.pop(0)
+            if cur == "--name":
+                name = rest.pop(0) if rest else ""
+                if not name:
+                    exit_usage(add_usage)
+            elif cur == "--ref":
+                ref = rest.pop(0) if rest else ""
+                if not ref:
+                    exit_usage(add_usage)
+            elif cur == "--disabled":
+                enabled = False
+            else:
+                exit_usage(add_usage)
+        if not slug:
+            exit_usage(add_usage)
+        try:
+            rec = repo_mgr.add_repo(slug, url, name=name, ref=ref, enabled=enabled)
+        except ValueError as exc:
+            print(msg("cli_repo_error", str(exc)), file=sys.stderr)
+            return 2
+        print(msg("cli_repo_added", rec["slug"], rec["url"]))
+        return 0
+
+    if sub == "edit":
+        edit_usage = f"{CLI_CMD} repo edit <slug> [--name <label>] [--url <url>] [--ref <branch>]"
+        slug = rest.pop(0) if rest and not rest[0].startswith("-") else ""
+        name = None
+        url = None
+        ref = None
+        while rest:
+            cur = rest.pop(0)
+            if cur == "--name":
+                if not rest:
+                    exit_usage(edit_usage)
+                name = rest.pop(0)
+            elif cur == "--url":
+                if not rest:
+                    exit_usage(edit_usage)
+                url = rest.pop(0)
+            elif cur == "--ref":
+                if not rest:
+                    exit_usage(edit_usage)
+                ref = rest.pop(0)
+            else:
+                exit_usage(edit_usage)
+        if not slug or (name is None and url is None and ref is None):
+            exit_usage(edit_usage)
+        try:
+            rec = repo_mgr.edit_repo(slug, name=name, url=url, ref=ref)
+        except KeyError:
+            print(msg("cli_repo_unknown", slug), file=sys.stderr)
+            return 2
+        except ValueError as exc:
+            print(msg("cli_repo_error", str(exc)), file=sys.stderr)
+            return 2
+        print(msg("cli_repo_updated", rec["slug"]))
+        return 0
+
+    if sub == "remove":
+        if len(rest) != 1 or rest[0].startswith("-"):
+            exit_usage(f"{CLI_CMD} repo remove <slug>")
+        slug = rest[0]
+        try:
+            repo_mgr.remove_repo(slug)
+        except KeyError:
+            print(msg("cli_repo_unknown", slug), file=sys.stderr)
+            return 2
+        print(msg("cli_repo_removed", slug))
+        return 0
+
+    if sub in ("enable", "disable"):
+        if len(rest) != 1 or rest[0].startswith("-"):
+            exit_usage(f"{CLI_CMD} repo {sub} <slug>")
+        slug = rest[0]
+        enabled = sub == "enable"
+        try:
+            repo_mgr.set_repo_enabled(slug, enabled)
+        except KeyError:
+            print(msg("cli_repo_unknown", slug), file=sys.stderr)
+            return 2
+        print(msg("cli_repo_enabled" if enabled else "cli_repo_disabled", slug))
+        return 0
+
+    if sub == "refresh":
+        ref_usage = f"{CLI_CMD} repo refresh [slug] [--force] [--json]"
+        slug = ""
+        force = False
+        as_json = False
+        while rest:
+            cur = rest.pop(0)
+            if cur == "--force":
+                force = True
+            elif cur == "--json":
+                as_json = True
+            elif not cur.startswith("-") and not slug:
+                slug = cur
+            else:
+                exit_usage(ref_usage)
+        if slug:
+            try:
+                results = [repo_mgr.refresh_repo(slug, force=force)]
+            except KeyError:
+                print(msg("cli_repo_unknown", slug), file=sys.stderr)
+                return 2
+            except (ValueError, OSError) as exc:
+                results = [{"slug": slug, "ok": False, "error": str(exc)}]
+        else:
+            results = repo_mgr.refresh_all(force=force)
+        ok = all(r.get("ok") for r in results)
+        if as_json:
+            print(json.dumps({"results": results}, ensure_ascii=False, indent=2))
+            return 0 if ok else 1
+        if not results:
+            print(msg("cli_repo_none_enabled"))
+            return 0
+        for r in results:
+            if r.get("ok"):
+                if r.get("skipped"):
+                    print(msg("cli_repo_refresh_fresh", r["slug"]))
+                else:
+                    print(msg("cli_repo_refresh_done", r["slug"]))
+            else:
+                print(msg("cli_repo_refresh_failed", r["slug"], r.get("error", "")), file=sys.stderr)
+        return 0 if ok else 1
+
+    if sub == "browse":
+        br_usage = f"{CLI_CMD} repo browse [query] [--repo <slug>] [--refresh] [--force] [--json]"
+        query = ""
+        repo_slug = ""
+        do_refresh = False
+        force = False
+        as_json = False
+        while rest:
+            cur = rest.pop(0)
+            if cur == "--repo":
+                repo_slug = rest.pop(0) if rest else ""
+                if not repo_slug:
+                    exit_usage(br_usage)
+            elif cur == "--refresh":
+                do_refresh = True
+            elif cur == "--force":
+                force = True
+            elif cur == "--json":
+                as_json = True
+            elif not cur.startswith("-") and not query:
+                query = cur
+            else:
+                exit_usage(br_usage)
+        try:
+            payload = repo_mgr.browse_catalog(
+                repo_slug=repo_slug, query=query, refresh=do_refresh, force=force
+            )
+        except KeyError:
+            print(msg("cli_repo_unknown", repo_slug), file=sys.stderr)
+            return 2
+        if as_json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 0
+        for err in payload.get("errors") or []:
+            print(msg("cli_repo_refresh_failed", err["slug"], err["error"]), file=sys.stderr)
+        entries = payload.get("entries") or []
+        if not entries:
+            print(msg("cli_repo_browse_empty"))
+            return 0
+        for e in entries:
+            mark = "[✓]" if e.get("installed") else ("[!]" if not e.get("compatible", True) else "[ ]")
+            ver = f" v{e['version']}" if e.get("version") else ""
+            sub_info = f" ({e['repo_slug']}{'/' + e['subpath'] if e.get('subpath') else ''})"
+            print(f"  {mark} {e['id']}{ver}{sub_info} — {e.get('name', e['id'])}")
+        return 0
+
+    exit_usage(usage)
+
+
+def _cmd_update_check(sub_args: List[str]) -> int:
+    """nyxuri update --check [plugin] [--json] — non-mutating update check."""
+    usage = f"{CLI_CMD} update --check [<plugin>] [--json]"
+    plugin = ""
+    as_json = False
+    for cur in sub_args:
+        if cur == "--check":
+            continue
+        elif cur == "--json":
+            as_json = True
+        elif not cur.startswith("-") and not plugin:
+            plugin = cur
+        else:
+            exit_usage(usage)
+    try:
+        results = lifecycle.check_updates(plugin)
+    except KeyError:
+        print(msg("cli_unknown_plugin", plugin), file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print(msg("cli_update_refused", plugin, str(exc)), file=sys.stderr)
+        return 1
+    if as_json:
+        print(json.dumps({"updates": results}, ensure_ascii=False, indent=2))
+        return 0
+    if not results:
+        print(msg("cli_update_none_third_party"))
+        return 0
+    for r in results:
+        if r.get("error"):
+            print(f"  [!] {r['id']}: {r['error']}", file=sys.stderr)
+        elif r.get("local_only"):
+            print(f"  [-] {r['id']}: {msg('cli_update_local_only')}")
+        elif r.get("has_update"):
+            old_c = (r.get("old_commit") or "")[:7]
+            new_c = (r.get("new_commit") or "")[:7]
+            span = f"{old_c}..{new_c}" if old_c and new_c else f"{len(r.get('diff_files') or [])} files"
+            print(f"  [↑] {r['id']}: {msg('cli_update_available', span)}")
+        else:
+            print(f"  [✓] {r['id']}: {msg('cli_update_no_diff')}")
+    return 0
+
+
+def _cmd_update_all(sub_args: List[str]) -> int:
+    """nyxuri update --all [-y] [--json] — update all git-managed third-party plugins."""
+    usage = f"{CLI_CMD} update --all [-y] [--json]"
+    yes = False
+    as_json = False
+    for cur in sub_args:
+        if cur == "--all":
+            continue
+        elif cur in ("-y", "--yes"):
+            yes = True
+        elif cur == "--json":
+            as_json = True
+        else:
+            exit_usage(usage)
+    if not yes and not as_json and sys.stdin.isatty():
+        if not prompt_confirm("cli_confirm_update_all", "y"):
+            print(msg("cli_aborted"), file=sys.stderr)
+            return 1
+    results = lifecycle.update_all()
+    has_err = any(r.get("status") == "error" for r in results)
+    if as_json:
+        print(json.dumps({"results": results}, ensure_ascii=False, indent=2))
+        return 1 if has_err else 0
+    if not results:
+        print(msg("cli_update_none_third_party"))
+        return 0
+    for r in results:
+        st = r.get("status")
+        if st == "updated":
+            print(f"  [✓] {r['id']}: {msg('cli_update_done', r['id'])}")
+        elif st == "up-to-date":
+            print(f"  [=] {r['id']}: {msg('cli_update_no_diff')}")
+        elif st == "skipped":
+            print(f"  [-] {r['id']}: {msg('cli_update_local_only')}")
+        else:
+            print(f"  [✗] {r['id']}: {r.get('error', '')}", file=sys.stderr)
+    return 1 if has_err else 0
+
+
 def _cmd_update(sub_args: List[str]) -> int:
+    if "--check" in sub_args:
+        return _cmd_update_check(sub_args)
+    if "--all" in sub_args:
+        return _cmd_update_all(sub_args)
     # 参数分派（S1-0 裁决）: a positional token that names a REGISTERED
     # plugin routes to the third-party lifecycle; anything else (bare
     # flags, --to values, unknown tokens) keeps the engine self-update
@@ -812,9 +1180,10 @@ COMMANDS = {
     "off":       (_cmd_off,       f"{CLI_CMD} off <plugin> [--cascade]"),
     "disable":   (_cmd_off,       f"{CLI_CMD} off <plugin> [--cascade]"),
     "use":       (_cmd_use,       f"{CLI_CMD} use <plugin> [list|<name>|save <name>|edit <name>|delete <name>|slots|slot <axis> <name>]"),
-    "add":       (_cmd_add,       f"{CLI_CMD} add <git-url|local-dir> [--enable]"),
+    "add":       (_cmd_add,       f"{CLI_CMD} add <git-url[#subpath]|local-dir|repo/plugin> [--path <subpath>] [--ref <branch>] [--enable]"),
     "remove":    (_cmd_remove,    f"{CLI_CMD} remove <plugin> [-y]"),
-    "list":      (_cmd_list,      f"{CLI_CMD} list [plugin]"),
+    "repo":      (_cmd_repo,      f"{CLI_CMD} repo <list|add|edit|remove|enable|disable|refresh|browse>"),
+    "list":      (_cmd_list,      f"{CLI_CMD} list [plugin] [--json]"),
     "pkg":       (_cmd_pkg,       f"{CLI_CMD} pkg <install|upgrade|remove|search|info|installed>"),
     "clean":     (_cmd_clean,     f"{CLI_CMD} clean [-n] [--only <tasks>]"),
     "install":   (_cmd_install,   f"{CLI_CMD} install [full|config]"),
@@ -827,7 +1196,7 @@ COMMANDS = {
     "test":      (_cmd_test,      f"{CLI_CMD} test"),
     "theme":     (_cmd_theme,     f"{CLI_CMD} theme [toggle|dark|light|sync|status]"),
     "shell":     (_cmd_shell,     f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|status] [EXPERIMENTAL]"),
-    "update":    (_cmd_update,    f"{CLI_CMD} update [<plugin> [-y] | --force|--no-deploy] [--to <tag|commit>]"),
+    "update":    (_cmd_update,    f"{CLI_CMD} update [<plugin> [-y] | --check [<plugin>] | --all [-y] | --force|--no-deploy] [--to <tag|commit>]"),
     "help":      (_cmd_help,      f"{CLI_CMD} help"),
 }
 
@@ -838,9 +1207,22 @@ def main() -> None:
         print(msg("err_root_denied"), file=sys.stderr)
         sys.exit(1)
 
-    # These tools own no deployment state; fzf probes and clean previews stay read-only.
+    # These tools own no deployment state; fzf probes, clean previews, and
+    # read-only JSON queries stay lock-free so Shell UI queries never collide
+    # with concurrent mutations.
     args = sys.argv[1:]
-    if args and args[0] in ("pkg", "clean"):
+    readonly_query = bool(args) and (
+        args[0] in ("pkg", "clean")
+        or (args[0] == "list" and "--json" in args[1:])
+        or (args[0] == "update" and "--check" in args[1:])
+        or (
+            args[0] == "repo"
+            and len(args) >= 2
+            and args[1] in ("list", "browse")
+            and "--refresh" not in args[2:]
+        )
+    )
+    if readonly_query:
         sys.exit(COMMANDS[args[0]][0](args[1:]))
 
     acquire_lock()

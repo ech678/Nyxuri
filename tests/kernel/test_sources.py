@@ -461,5 +461,54 @@ class TestCollectionRepoAndPayload(unittest.TestCase):
             self.assertFalse(any(k.startswith("tests/") for k in rec["files"]))
 
 
+class TestBatchAndInspection(SourceFixtureMixin, unittest.TestCase):
+    """check_updates, update_all, add(ref=...), and describe_sources."""
+
+    def test_add_with_explicit_ref(self):
+        with TempEnv() as ctx:
+            upstream = self._make_upstream(ctx, pid="branch-plugin")
+            _git(upstream, "checkout", "-q", "-b", "v2")
+            self._commit_upstream(upstream, "marker.txt", "from-v2\n")
+            _git(upstream, "checkout", "-q", "main")
+
+            res = sources.add(f"file://{upstream}", ref="v2")
+            self.assertEqual(res["id"], "branch-plugin")
+            self.assertEqual(store.get_source("branch-plugin")["ref"], "v2")
+            self.assertTrue((self._landed(ctx, "branch-plugin") / "marker.txt").is_file())
+
+    def test_check_updates_non_mutating_and_update_all(self):
+        with TempEnv() as ctx:
+            up1 = self._make_upstream(ctx, pid="plug-one")
+            up2 = self._make_upstream(ctx, pid="plug-two")
+            local_dir = ctx.home / "local-only"
+            local_dir.mkdir()
+            (local_dir / "manifest.toml").write_text(
+                'schemaVersion = 1\nid = "plug-local"\nkinds = ["config"]\n',
+                encoding="utf-8",
+            )
+            (local_dir / "a.txt").write_text("hi\n", encoding="utf-8")
+
+            self._add_git(ctx, up1)
+            self._add_git(ctx, up2)
+            sources.add(str(local_dir))
+
+            self._commit_upstream(up1, "payload.txt", "v2\n")
+            checks = {r["id"]: r for r in sources.check_updates()}
+            self.assertTrue(checks["plug-one"]["has_update"])
+            self.assertFalse(checks["plug-two"]["has_update"])
+            self.assertTrue(checks["plug-local"]["local_only"])
+            self.assertEqual((self._landed(ctx, "plug-one") / "payload.txt").read_text(), "v1\n")
+
+            meta = sources.describe_sources()
+            self.assertTrue(meta["plug-one"]["is_git"])
+            self.assertTrue(meta["plug-local"]["local_only"])
+
+            results = {r["id"]: r for r in sources.update_all()}
+            self.assertEqual(results["plug-one"]["status"], "updated")
+            self.assertEqual(results["plug-two"]["status"], "up-to-date")
+            self.assertEqual(results["plug-local"]["status"], "skipped")
+            self.assertEqual((self._landed(ctx, "plug-one") / "payload.txt").read_text(), "v2\n")
+
+
 if __name__ == "__main__":
     unittest.main()

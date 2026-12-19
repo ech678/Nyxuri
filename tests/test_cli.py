@@ -797,3 +797,80 @@ class TestShellRestartDispatch(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             self._run("restart", "noctalia")
         self.assertEqual(caught.exception.code, 2)
+
+
+class TestRepoAndUpdateCLI(unittest.TestCase):
+    """CLI surface for repo management, list --json, and update --check/--all."""
+
+    def setUp(self):
+        self._ctx = TempEnv()
+        self._ctx.__enter__()
+
+    def tearDown(self):
+        self._ctx.__exit__()
+
+    def _run_fn(self, fn, *argv):
+        import contextlib
+        import io
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = fn(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def test_repo_lifecycle_json_and_list_json(self):
+        import json
+        from nyxuri.cli import _cmd_add, _cmd_list, _cmd_repo, _cmd_update
+
+        code, out, _ = self._run_fn(_cmd_repo, "list", "--json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertEqual(data["repos"][0]["slug"], "official")
+        self.assertFalse(data["repos"][0]["enabled"])
+
+        code, _, _ = self._run_fn(_cmd_repo, "remove", "official")
+        self.assertEqual(code, 0)
+        code, out, _ = self._run_fn(_cmd_repo, "list", "--json")
+        self.assertEqual(code, 0)
+        data = json.loads(out)
+        self.assertEqual(data["repos"], [])
+        self.assertTrue(data["official_available"])
+
+        code, _, _ = self._run_fn(_cmd_repo, "add", "official", "--disabled")
+        self.assertEqual(code, 0)
+
+        local_repo = self._ctx.home / "my-plugins"
+        plug = local_repo / "demo-plug"
+        plug.mkdir(parents=True)
+        (plug / "manifest.toml").write_text(
+            'schemaVersion = 1\nid = "demo-plug"\nkinds = ["config"]\nlabel = "Demo"\n',
+            encoding="utf-8",
+        )
+        (plug / "cfg.txt").write_text("ok\n", encoding="utf-8")
+
+        code, _, _ = self._run_fn(_cmd_repo, "add", "localdev", str(local_repo))
+        self.assertEqual(code, 0)
+        code, out, _ = self._run_fn(_cmd_repo, "browse", "--repo", "localdev", "--json")
+        self.assertEqual(code, 0)
+        br = json.loads(out)
+        self.assertEqual([e["id"] for e in br["entries"]], ["demo-plug"])
+
+        code, _, _ = self._run_fn(_cmd_add, "localdev/demo-plug")
+        self.assertEqual(code, 0)
+
+        code, out, _ = self._run_fn(_cmd_list, "--json")
+        self.assertEqual(code, 0)
+        listed = json.loads(out)
+        item = next(p for p in listed["plugins"] if p["id"] == "demo-plug")
+        self.assertEqual(item["origin"], "third-party")
+        self.assertTrue(item["source"]["local_only"])
+
+        code, out, _ = self._run_fn(_cmd_update, "--check", "--json")
+        self.assertEqual(code, 0)
+        upd = json.loads(out)
+        self.assertEqual(upd["updates"][0]["id"], "demo-plug")
+        self.assertTrue(upd["updates"][0]["local_only"])
+
+        code, out, _ = self._run_fn(_cmd_update, "--all", "-y", "--json")
+        self.assertEqual(code, 0)
+        res = json.loads(out)
+        self.assertEqual(res["results"][0]["status"], "skipped")

@@ -20,6 +20,8 @@ PLUGIN_STATES = ("enabled", "disabled")
 PLUGINS_KEY = "plugins"
 FORMS_KEY = "forms"
 SOURCES_KEY = "sources"
+REPOS_KEY = "repos"
+OFFICIAL_REPO_REMOVED_KEY = "official_repo_removed"
 _FORM_FIELD = "form"
 
 
@@ -304,6 +306,14 @@ def set_source(
     return dict(data[SOURCES_KEY][plugin_id])
 
 
+def all_sources() -> dict[str, dict[str, Any]]:
+    """Return every third-party plugin origin record keyed by plugin id."""
+    sources = read_state().get(SOURCES_KEY)
+    if not isinstance(sources, dict):
+        return {}
+    return {pid: dict(rec) for pid, rec in sources.items() if isinstance(rec, dict)}
+
+
 def forget_plugin(plugin_id: str) -> None:
     """Erase every trace of a third-party plugin from state."""
     path = store_path()
@@ -318,3 +328,76 @@ def forget_plugin(plugin_id: str) -> None:
                 changed = True
         if changed:
             _write_locked(path, data)
+
+
+# --- Plugin Repositories ---
+
+
+def all_repos() -> dict[str, dict[str, Any]]:
+    """Return every persisted plugin repository record keyed by slug."""
+    repos = read_state().get(REPOS_KEY)
+    if not isinstance(repos, dict):
+        return {}
+    return {slug: dict(rec) for slug, rec in repos.items() if isinstance(rec, dict)}
+
+
+def get_repo(slug: str) -> dict[str, Any] | None:
+    return all_repos().get(slug)
+
+
+def set_repo(
+    slug: str,
+    *,
+    url: str,
+    name: str = "",
+    kind: str = "git",
+    ref: str = "",
+    enabled: bool = True,
+    updated: str | None = None,
+    added: str | None = None,
+) -> dict[str, Any]:
+    if not slug or not isinstance(slug, str):
+        raise ValueError("repo slug must be a non-empty string")
+    for field, val in (("url", url), ("name", name), ("kind", kind), ("ref", ref)):
+        if not isinstance(val, str):
+            raise ValueError(f"repo {field} must be a string")
+    if not isinstance(enabled, bool):
+        raise ValueError("repo enabled must be a boolean")
+    existing = get_repo(slug) or {}
+    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    rec: dict[str, Any] = {
+        "url": url,
+        "name": name or slug,
+        "kind": kind,
+        "ref": ref,
+        "enabled": enabled,
+        "added": added or existing.get("added") or stamp,
+    }
+    if updated is not None:
+        rec["updated"] = updated
+    elif existing.get("updated"):
+        rec["updated"] = existing["updated"]
+    data = update_state(**{REPOS_KEY: {slug: rec}})
+    return dict(data[REPOS_KEY][slug])
+
+
+def remove_repo(slug: str) -> bool:
+    """Remove a persisted repository entry from state.json; True if removed."""
+    path = store_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with _store_lock(path):
+        data = _read_raw()
+        section = data.get(REPOS_KEY)
+        if not isinstance(section, dict) or slug not in section:
+            return False
+        section.pop(slug)
+        _write_locked(path, data)
+        return True
+
+
+def is_official_repo_removed() -> bool:
+    return bool(read_state().get(OFFICIAL_REPO_REMOVED_KEY, False))
+
+
+def set_official_repo_removed(removed: bool) -> None:
+    update_state(**{OFFICIAL_REPO_REMOVED_KEY: bool(removed)})

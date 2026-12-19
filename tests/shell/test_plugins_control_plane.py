@@ -51,9 +51,21 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
             "pragma Singleton",
             "function installPlugin(",
             "function updatePlugin(",
+            "function updateAllPlugins(",
             "function removePlugin(",
             "function resetPlugin(",
             "function openPluginDir(",
+            "function addRepo(",
+            "function editRepo(",
+            "function removeRepo(",
+            "function setRepoEnabled(",
+            "function refreshRepos(",
+            "function loadRepos(",
+            "function loadCatalog(",
+            "function checkUpdates(",
+            "function loadInstalledMetadata(",
+            "id: queryProc",
+            "function _stripAnsi(",
             "signal operationFinished(",
             "Component.onDestruction:",
         ):
@@ -77,6 +89,22 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
         self.assertIn("PluginManagerService.updatePlugin(", source)
         self.assertIn("PluginManagerService.removePlugin(", source)
         self.assertIn("PluginManagerService.openPluginDir(", source)
+        for token in (
+            "StyledButtonGroup {",
+            '"installed"',
+            '"browse"',
+            '"repos"',
+            "PluginManagerService.loadCatalog(false)",
+            "PluginManagerService.checkUpdates(",
+            "PluginManagerService.updateAllPlugins(",
+            "PluginManagerService.addRepo(",
+            "PluginManagerService.editRepo(",
+            "PluginManagerService.removeRepo(",
+            "PluginManagerService.setRepoEnabled(",
+            "PluginManagerService.refreshRepos(",
+            "PluginManagerService.officialRepoAvailable",
+        ):
+            self.assertIn(token, source, f"missing repo management token in PluginsPage: {token}")
 
     def test_t4_circuit_breaker_and_diagnostics_transparency(self):
         shell_root = (SHELL / "shell.qml").read_text(encoding="utf-8")

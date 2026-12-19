@@ -228,17 +228,20 @@ nyxuri off <plugin> [--cascade]       # 等价: disable
 # 4. 形态轴切换（整型轴 + 槽位轴，机制见 forms.md）
 nyxuri use <plugin> [list|<name>|save <name>|...]
 
-# 5. 安装第三方插件（独立仓 git URL、合集仓 #subpath 或 --path；本地目录顺带支持）
-nyxuri add <git-url[#subpath]> [--path <subpath>] [--enable]
+# 5. 安装第三方插件（独立仓 git URL、合集仓 #subpath/--path、本地目录或已缓存仓库 <repo>/<plugin>）
+nyxuri add <git-url[#subpath]|local-dir|repo/plugin> [--path <subpath>] [--ref <branch>] [--enable]
 
 # 6. 移除第三方插件（停用 → 按所有权账本撤回 → 非管辖区时间戳备份）
 nyxuri remove <plugin>
 
-# 7. 更新第三方插件（diff 预览、拒绝非 fast-forward、校验失败自动回退）
+# 7. 更新第三方插件（diff 预览、拒绝非 fast-forward、校验失败自动回退；支持 --check / --all）
 nyxuri update <plugin>                # 无参 update = 引擎自更新（参数分派，撞名裁决 S1-0）
 
 # 8. 对账检查（实机文件 vs 账本三态审计）
 nyxuri doctor [plugin]
+
+# 9. 插件仓库管理（分组动词：list / add / edit / remove / enable / disable / refresh / browse）
+nyxuri repo <subcommand> ...
 ```
 
 安装语义（S1 契约）：`add` 绝不执行包内代码、无 install hook、无 sudo——clone 到
@@ -248,7 +251,13 @@ off（`--enable` 顺带启用）。`remove` 撤回只认所有权记录；非管
 来源不明）内容时间戳备份，绝不抹白。第三方落位、id 规则（简洁裸名或 reverse-DNS）与禁软链词表见
 [manifest-schema](manifest-schema.md) 第三方章。
 
-单源阶段**不设独立 `refresh` 动词**：账本即真相，无缓存可刷。
+仓库订阅语义：插件仓库配置保存在账本顶层 `repos` 键（与记录已装插件来源的 `sources`
+键相互独立），镜像缓存位于 `~/.local/share/nyxuri/repos/<slug>/`（避开 standalone
+模式下 `env.cache_dir == env.repo_dir` 的冲突），采用 `flock` 并发锁与 5 分钟 TTL 戳；
+仓库刷新只更新镜像缓存，不触碰已装插件，移除仓库也不删除已装插件。内置官方社区仓库
+`official`（`https://github.com/ech678/nyxuri-plugins`）仅作为**可选预设**（默认禁用、
+不自动拉取、可禁用、可编辑、可删除；删除后记 `official_repo_removed = true` 防复活，
+可经 `nyxuri repo add official` 或 UI 按钮恢复）。
 
 ---
 

@@ -2814,3 +2814,83 @@ en = "mode / info / upgrade"
 [tui_km_clean_bug]
 zh = "干跑预览 / 导出报告"
 en = "dry run / bug report"
+
+[cli_repo_none]
+zh = "当前未配置任何插件仓库"
+en = "No plugin repositories configured"
+
+[cli_repo_none_enabled]
+zh = "当前没有已启用的插件仓库（可执行 nyxuri repo enable <slug>）"
+en = "No plugin repositories are enabled (run nyxuri repo enable <slug>)"
+
+[cli_repo_state_enabled]
+zh = "enabled"
+en = "enabled"
+
+[cli_repo_state_disabled]
+zh = "disabled"
+en = "disabled"
+
+[cli_repo_official_badge]
+zh = "官方可选"
+en = "official preset"
+
+[cli_repo_added]
+zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} 已添加插件仓库: {0}（{1}）"
+en = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} Repository added: {0} ({1})"
+
+[cli_repo_updated]
+zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} 已更新插件仓库: {0}"
+en = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} Repository updated: {0}"
+
+[cli_repo_removed]
+zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} 已移除插件仓库: {0}（已安装插件保留）"
+en = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} Repository removed: {0} (installed plugins kept)"
+
+[cli_repo_enabled]
+zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} 已启用插件仓库: {0}"
+en = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} Repository enabled: {0}"
+
+[cli_repo_disabled]
+zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} 已禁用插件仓库: {0}"
+en = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} Repository disabled: {0}"
+
+[cli_repo_unknown]
+zh = "{Colors.BOLD_RED}[✗]{Colors.RESET} 未知插件仓库: {0}"
+en = "{Colors.BOLD_RED}[✗]{Colors.RESET} Unknown repository: {0}"
+
+[cli_repo_error]
+zh = "{Colors.BOLD_RED}[✗]{Colors.RESET} 仓库操作失败: {0}"
+en = "{Colors.BOLD_RED}[✗]{Colors.RESET} Repository error: {0}"
+
+[cli_repo_refresh_done]
+zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} 已同步仓库: {0}"
+en = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} Synced repository: {0}"
+
+[cli_repo_refresh_fresh]
+zh = "{Colors.DIM}[=]{Colors.RESET} 仓库缓存仍新鲜: {0}（加 --force 强制刷新）"
+en = "{Colors.DIM}[=]{Colors.RESET} Repository cache still fresh: {0} (pass --force to refresh)"
+
+[cli_repo_refresh_failed]
+zh = "{Colors.BOLD_RED}[✗]{Colors.RESET} 同步仓库 {0} 失败: {1}"
+en = "{Colors.BOLD_RED}[✗]{Colors.RESET} Failed to sync repository {0}: {1}"
+
+[cli_repo_browse_empty]
+zh = "当前筛选下未找到可用插件（若仓库尚未缓存，请先执行 nyxuri repo refresh）"
+en = "No plugins found in cached repositories (run nyxuri repo refresh if not synced yet)"
+
+[cli_update_none_third_party]
+zh = "当前未安装任何第三方插件"
+en = "No third-party plugins installed"
+
+[cli_update_local_only]
+zh = "本地目录安装（无 git 传输），需移除后重新添加"
+en = "local directory install (no git transport); remove and re-add to refresh"
+
+[cli_update_available]
+zh = "有可用更新 ({0})"
+en = "update available ({0})"
+
+[cli_confirm_update_all]
+zh = "确认更新所有受 git 管理的第三方插件吗？"
+en = "Update all git-managed third-party plugins?"
