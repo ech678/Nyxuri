@@ -615,6 +615,73 @@ def _run_cmd(cmd: List[str], timeout: int = 15):
         return None
 
 
+def _read_log_tail(path: Path, max_lines: int, missing_text: str, error_text: str = "") -> str:
+    if not path.is_file():
+        return missing_text
+    try:
+        return "\n".join(path.read_text(encoding="utf-8", errors="ignore").splitlines()[-max_lines:])
+    except Exception:
+        return error_text or missing_text
+
+
+def _read_os_pretty_name() -> str:
+    os_release = Path("/etc/os-release")
+    if not os_release.is_file():
+        return "Linux"
+    for line in os_release.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if line.startswith("PRETTY_NAME="):
+            return line.split("=", 1)[1].strip('"\'')
+    return "Linux"
+
+
+def _format_tool_versions(tools_to_check: set, version_results: dict) -> str:
+    tool_lines = []
+    for cmd in sorted(tools_to_check):
+        res = version_results.get(cmd) if shutil.which(cmd) else None
+        if not res:
+            tool_lines.append(f"{cmd}: NOT INSTALLED")
+            continue
+        if cmd == "wpctl":
+            ver = next((l for l in res.stdout.splitlines() if "libwireplumber" in l.lower()), "")
+            if not ver:
+                wp_fallback = _run_cmd(["pacman", "-Q", "wireplumber"])
+                ver = wp_fallback.stdout.strip() if wp_fallback else "installed"
+        elif cmd == "mpvpaper":
+            ver = res.stdout.splitlines()[0] if res.stdout.strip() else "installed"
+        else:
+            ver = res.stdout.splitlines()[0] if res.stdout.strip() else (res.stderr.splitlines()[0] if res.stderr.strip() else "installed")
+        tool_lines.append(f"{cmd}: {ver}")
+    return "\n".join(tool_lines)
+
+
+def _format_daemon_status(results: dict) -> str:
+    daemon_lines = []
+    noct_res = results.get("noctalia_status")
+    if noct_res:
+        daemon_lines.append(f"--- {THEME_ENGINE} status ---")
+        daemon_lines.append(noct_res.stdout.strip() if noct_res.returncode == 0 else f"{THEME_ENGINE} daemon not responding")
+    portal_res = results.get("portal_status")
+    if portal_res:
+        daemon_lines.append("\n--- Desktop portal status ---")
+        daemon_lines.append("\n".join(portal_res.stdout.splitlines()[:10]) if portal_res.stdout.strip() else "xdg-desktop-portal service check failed")
+    return "\n".join(daemon_lines)
+
+
+def _format_health_checks(env, results: dict) -> str:
+    health_lines = []
+    portal_gtk_res = results.get("portal_gtk")
+    if portal_gtk_res:
+        health_lines.append(f"xdg-desktop-portal-gtk: {'installed' if portal_gtk_res.returncode == 0 else 'NOT INSTALLED'}")
+    df_res = results.get("df_home")
+    if df_res:
+        lines = df_res.stdout.strip().splitlines()
+        if len(lines) >= 2:
+            health_lines.append(f"home free space: {lines[1].split()[3]}")
+    if shutil.which("fcitx5") or (env.config_dir / "fcitx5" / "conf" / "classicui.conf").is_file():
+        health_lines.append(f"fcitx5 nyxmellow: {'enabled' if _plugin_state('fcitx5-rime') == 'enabled' else 'NOT enabled'}")
+    return "\n".join(health_lines)
+
+
 def generate_bug_report() -> Optional[Path]:
     """Generate a clean, standardized Markdown bug report aggregating system state."""
     print(msg("generating_report"))
@@ -626,7 +693,6 @@ def generate_bug_report() -> Optional[Path]:
     active_comp = get_compositor()
     outputs_cmd = list(active_comp.doctor_outputs_cmd) if active_comp.doctor_outputs_cmd else None
 
-    # Parallel collection of all subprocess-based info
     version_cmds = {}
     tools_to_check = set((MAIN_WM, THEME_ENGINE, "fish", "starship", "kitty", "mpvpaper", "wpctl", "ddcutil", "brightnessctl", active_comp.id))
     for cmd in tools_to_check:
@@ -654,21 +720,10 @@ def generate_bug_report() -> Optional[Path]:
         results = {key: fut.result() for key, fut in futures.items()}
         version_results = {cmd: fut.result() for cmd, fut in version_futures.items()}
 
-    # OS Info
-    os_name = "Linux"
-    if Path("/etc/os-release").is_file():
-        for line in Path("/etc/os-release").read_text(encoding="utf-8", errors="ignore").splitlines():
-            if line.startswith("PRETTY_NAME="):
-                os_name = line.split("=", 1)[1].strip('"\'')
-                break
-
-    # Compositor & Shell
+    os_name = _read_os_pretty_name()
     compositor = os.environ.get("XDG_CURRENT_DESKTOP", "Unknown")
     session_type = os.environ.get("XDG_SESSION_TYPE", "Unknown")
     shell = os.environ.get("SHELL", "Unknown")
-
-    # GPU
-    # classify_gpu_devices inlined
 
     gpu_info = "Unknown"
     gpu_devices = "Unknown"
@@ -679,7 +734,6 @@ def generate_bug_report() -> Optional[Path]:
         if gpu_lines:
             gpu_info = "\n".join(gpu_lines)
 
-    # Connected Displays
     displays = "Unknown"
     if outputs_cmd and "compositor_outputs" in results:
         comp_res = results.get("compositor_outputs")
@@ -688,79 +742,21 @@ def generate_bug_report() -> Optional[Path]:
     elif not outputs_cmd:
         displays = f"{active_comp.display_name} (outputs probe not defined)"
 
-    # Tool Versions
-    tool_lines = []
-    for cmd in sorted(tools_to_check):
-        if not shutil.which(cmd):
-            tool_lines.append(f"{cmd}: NOT INSTALLED")
-            continue
-        res = version_results.get(cmd)
-        if not res:
-            tool_lines.append(f"{cmd}: NOT INSTALLED")
-            continue
-        if cmd == "wpctl":
-            ver = next((l for l in res.stdout.splitlines() if "libwireplumber" in l.lower()), "")
-            if not ver:
-                wp_fallback = _run_cmd(["pacman", "-Q", "wireplumber"])
-                ver = wp_fallback.stdout.strip() if wp_fallback else "installed"
-        elif cmd == "mpvpaper":
-            ver = res.stdout.splitlines()[0] if res.stdout.strip() else "installed"
-        else:
-            ver = res.stdout.splitlines()[0] if res.stdout.strip() else (res.stderr.splitlines()[0] if res.stderr.strip() else "installed")
-        tool_lines.append(f"{cmd}: {ver}")
-    tool_versions = "\n".join(tool_lines)
+    tool_versions = _format_tool_versions(tools_to_check, version_results)
+    daemon_status = _format_daemon_status(results)
+    health_checks = _format_health_checks(env, results)
 
-    # Daemon & Service Status
-    daemon_lines = []
-    noct_res = results.get("noctalia_status")
-    if noct_res:
-        daemon_lines.append(f"--- {THEME_ENGINE} status ---")
-        daemon_lines.append(noct_res.stdout.strip() if noct_res.returncode == 0 else f"{THEME_ENGINE} daemon not responding")
-    portal_res = results.get("portal_status")
-    if portal_res:
-        daemon_lines.append("\n--- Desktop portal status ---")
-        daemon_lines.append("\n".join(portal_res.stdout.splitlines()[:10]) if portal_res.stdout.strip() else "xdg-desktop-portal service check failed")
-    daemon_status = "\n".join(daemon_lines)
-
-    # Health Checks
-    health_lines = []
-    portal_gtk_res = results.get("portal_gtk")
-    if portal_gtk_res:
-        health_lines.append(f"xdg-desktop-portal-gtk: {'installed' if portal_gtk_res.returncode == 0 else 'NOT INSTALLED'}")
-    df_res = results.get("df_home")
-    if df_res:
-        lines = df_res.stdout.strip().splitlines()
-        if len(lines) >= 2:
-            health_lines.append(f"home free space: {lines[1].split()[3]}")
-    if shutil.which("fcitx5") or (env.config_dir / "fcitx5" / "conf" / "classicui.conf").is_file():
-        health_lines.append(f"fcitx5 nyxmellow: {'enabled' if _plugin_state('fcitx5-rime') == 'enabled' else 'NOT enabled'}")
-    health_checks = "\n".join(health_lines)
-
-    # Noctalia Hook Log
     hook_log_path = Path(os.environ.get("XDG_STATE_HOME", str(env.home / ".local" / "state"))) / THEME_ENGINE / "hook.log"
-    if hook_log_path.is_file():
-        try:
-            hook_log = "\n".join(hook_log_path.read_text(encoding="utf-8", errors="ignore").splitlines()[-20:])
-        except Exception:
-            hook_log = f"Failed to read {hook_log_path}"
-    else:
-        hook_log = f"No hook.log found at {hook_log_path}"
-
-    # Systemd Journal
+    hook_log = _read_log_tail(
+        hook_log_path, 20,
+        missing_text=f"No hook.log found at {hook_log_path}",
+        error_text=f"Failed to read {hook_log_path}",
+    )
     journal_res = results.get("journalctl")
     journal = "journalctl not available"
     if journal_res:
         journal = journal_res.stdout.strip() if journal_res.stdout.strip() else "journalctl log access unavailable"
-
-    # Recent install log (last 30 lines)
-    recent_log = "No log found."
-    log_path = env.state_dir / "install.log"
-    if log_path.is_file():
-        try:
-            lines = log_path.read_text(encoding="utf-8", errors="ignore").splitlines()
-            recent_log = "\n".join(lines[-30:])
-        except Exception:
-            pass
+    recent_log = _read_log_tail(env.state_dir / "install.log", 30, missing_text="No log found.")
 
     report = (
         f"# {PROJECT_NAME} Diagnostic Bug Report\n\n"

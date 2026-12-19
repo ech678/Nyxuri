@@ -595,6 +595,55 @@ def _ensure_nyxuri_shell_deps_cli(yes: bool, *, include_optional: bool = False) 
     return True
 
 
+def _print_shell_status(
+    current: str,
+    cbin: str,
+    effective_bin: str,
+    running_name: str,
+    running_pid,
+    runtime,
+    tui_mode: bool,
+    read_log_tail,
+    log_path_fn,
+) -> None:
+    def _lbl(zh: str, en: str) -> str:
+        return text(zh, en) if tui_mode else en
+
+    print(f"{_lbl('当前外壳', 'Active Shell')}: {current}")
+    if tui_mode:
+        run_desc = f"PID {running_pid}" if running_pid else text("未运行", "not running")
+        print(f"{text('运行实例', 'Running Instance')}: {running_name} ({run_desc})")
+    else:
+        run_desc = f" (PID: {running_pid})" if running_pid else " (not running)"
+        print(f"Running Instance: {running_name}{run_desc}")
+
+    if current in ("nyxuri-shell", "custom") or cbin:
+        unset = _lbl("<未设置>", "<unset>")
+        print(f"{_lbl('Nyxuri Shell 程序', 'Nyxuri Shell Binary')}: {cbin or effective_bin or unset}")
+        if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
+            status_val = _lbl("就绪", "Ready")
+        else:
+            status_val = _lbl("不可执行（将回退到 Noctalia）", "Not executable (will fallback to Noctalia)")
+        print(f"{_lbl('Nyxuri Shell 状态', 'Nyxuri Shell Status')}: {status_val}")
+
+    if runtime:
+        print(f"{_lbl('启动阶段', 'Startup Stage')}: {runtime.get('stage', 'unknown')}")
+        failure_reason = str(runtime.get("failure_reason") or "").strip()
+        if failure_reason:
+            print(f"{_lbl('启动失败原因', 'Failure Reason')}: {failure_reason}")
+        units = runtime.get("units") or {}
+        if "loaded" in units and "declared" in units:
+            print(f"{_lbl('已装载单元', 'Loaded Units')}: {units['loaded']}/{units['declared']}")
+        tripped = runtime.get("tripped_units") or []
+        if tripped:
+            summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
+            print(f"{_lbl('熔断单元', 'Tripped Units')}: {summary}")
+    elif current in ("nyxuri-shell", "custom") and running_name == "none":
+        tail = read_log_tail("nyxuri-shell", max_lines=3)
+        if tail:
+            print(f"{_lbl('最近会话日志', 'Last Session Log')} ({log_path_fn('nyxuri-shell')}): {tail[-1]}")
+
+
 def _cmd_shell(sub_args: List[str]) -> int:
     yes = False
     cleaned_args: List[str] = []
@@ -631,62 +680,10 @@ def _cmd_shell(sub_args: List[str]) -> int:
         effective_bin = resolve_custom_bin(cbin)
         running_name, running_pid = probe_running_shell()
         runtime = probe_nyxuri_shell_runtime(running_pid) if running_name == "nyxuri-shell" and running_pid else None
-        if tui_mode:
-            print(text(f"当前外壳: {current}", f"Active Shell: {current}"))
-            run_desc = (f"PID {running_pid}" if running_pid else text("未运行", "not running"))
-            print(text(f"运行实例: {running_name} ({run_desc})", f"Running Instance: {running_name} ({run_desc})"))
-            if current in ("nyxuri-shell", "custom") or cbin:
-                print(text(f"Nyxuri Shell 程序: {cbin or effective_bin or '<未设置>'}",
-                           f"Nyxuri Shell Binary: {cbin or effective_bin or '<unset>'}"))
-                if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
-                    print(text("Nyxuri Shell 状态: 就绪", "Nyxuri Shell Status: Ready"))
-                else:
-                    print(text("Nyxuri Shell 状态: 不可执行（将回退到 Noctalia）",
-                               "Nyxuri Shell Status: Not executable (will fallback to Noctalia)"))
-            if runtime:
-                stage = runtime.get("stage", "unknown")
-                print(text(f"启动阶段: {stage}", f"Startup Stage: {stage}"))
-                failure_reason = str(runtime.get("failure_reason") or "").strip()
-                if failure_reason:
-                    print(text(f"启动失败原因: {failure_reason}", f"Failure Reason: {failure_reason}"))
-                units = runtime.get("units") or {}
-                if "loaded" in units and "declared" in units:
-                    print(text(f"已装载单元: {units['loaded']}/{units['declared']}",
-                               f"Loaded Units: {units['loaded']}/{units['declared']}"))
-                tripped = runtime.get("tripped_units") or []
-                if tripped:
-                    summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
-                    print(text(f"熔断单元: {summary}", f"Tripped Units: {summary}"))
-            elif current in ("nyxuri-shell", "custom") and running_name == "none":
-                tail = read_shell_log_tail("nyxuri-shell", max_lines=3)
-                if tail:
-                    print(text(f"最近会话日志 ({shell_log_path('nyxuri-shell')}): {tail[-1]}",
-                               f"Last Session Log ({shell_log_path('nyxuri-shell')}): {tail[-1]}"))
-        else:
-            print(f"Active Shell: {current}")
-            print(f"Running Instance: {running_name}" + (f" (PID: {running_pid})" if running_pid else " (not running)"))
-            if current in ("nyxuri-shell", "custom") or cbin:
-                print(f"Nyxuri Shell Binary: {cbin or effective_bin or '<unset>'}")
-                if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
-                    print("Nyxuri Shell Status: Ready")
-                else:
-                    print("Nyxuri Shell Status: Not executable (will fallback to Noctalia)")
-            if runtime:
-                print(f"Startup Stage: {runtime.get('stage', 'unknown')}")
-                failure_reason = str(runtime.get("failure_reason") or "").strip()
-                if failure_reason:
-                    print(f"Failure Reason: {failure_reason}")
-                units = runtime.get("units") or {}
-                if "loaded" in units and "declared" in units:
-                    print(f"Loaded Units: {units['loaded']}/{units['declared']}")
-                tripped = runtime.get("tripped_units") or []
-                if tripped:
-                    summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
-                    print(f"Tripped Units: {summary}")
-            elif current in ("nyxuri-shell", "custom") and running_name == "none":
-                tail = read_shell_log_tail("nyxuri-shell", max_lines=3)
-                if tail:
-                    print(f"Last Session Log ({shell_log_path('nyxuri-shell')}): {tail[-1]}")
+        _print_shell_status(
+            current, cbin, effective_bin, running_name, running_pid, runtime,
+            tui_mode, read_shell_log_tail, shell_log_path,
+        )
         return 0
     elif sub == "deps":
         if len(sub_args) > 1:
@@ -793,6 +790,215 @@ def _cmd_update_plugin(sub_args: List[str]) -> int:
     return 0
 
 
+def _repo_flag_value(rest: List[str], usage: str) -> str:
+    if not rest:
+        exit_usage(usage)
+    return rest.pop(0)
+
+
+def _repo_list(rest: List[str]) -> int:
+    as_json = False
+    for cur in rest:
+        if cur == "--json":
+            as_json = True
+        else:
+            exit_usage(f"{CLI_CMD} repo list [--json]")
+    items = repo_mgr.list_repos(include_disabled=True)
+    if as_json:
+        print(json.dumps({
+            "repos": items,
+            "official_available": repo_mgr.official_repo_available(),
+        }, ensure_ascii=False, indent=2))
+        return 0
+    if not items:
+        print(msg("cli_repo_none"))
+        return 0
+    for r in items:
+        state = msg("cli_repo_state_enabled") if r["enabled"] else msg("cli_repo_state_disabled")
+        tag = f" [{msg('cli_repo_official_badge')}]" if r["official"] else ""
+        ref = f" ({r['ref']})" if r.get("ref") else ""
+        cached = f" · {r['plugin_count']} plugins" if r["cached"] else ""
+        print(f"  {r['slug']:<16} {state:<10} {r['kind']:<5} {r['url']}{ref}{tag}{cached}")
+    return 0
+
+
+def _repo_add(rest: List[str]) -> int:
+    add_usage = f"{CLI_CMD} repo add <slug> [<git-url|local-dir>] [--name <label>] [--ref <branch>] [--disabled]"
+    slug = rest.pop(0) if rest and not rest[0].startswith("-") else ""
+    url = rest.pop(0) if rest and not rest[0].startswith("-") else ""
+    name = ""
+    ref = ""
+    enabled = True
+    while rest:
+        cur = rest.pop(0)
+        if cur == "--name":
+            name = _repo_flag_value(rest, add_usage)
+            if not name:
+                exit_usage(add_usage)
+        elif cur == "--ref":
+            ref = _repo_flag_value(rest, add_usage)
+            if not ref:
+                exit_usage(add_usage)
+        elif cur == "--disabled":
+            enabled = False
+        else:
+            exit_usage(add_usage)
+    if not slug:
+        exit_usage(add_usage)
+    try:
+        rec = repo_mgr.add_repo(slug, url, name=name, ref=ref, enabled=enabled)
+    except ValueError as exc:
+        print(msg("cli_repo_error", str(exc)), file=sys.stderr)
+        return 2
+    print(msg("cli_repo_added", rec["slug"], rec["url"]))
+    return 0
+
+
+def _repo_edit(rest: List[str]) -> int:
+    edit_usage = f"{CLI_CMD} repo edit <slug> [--name <label>] [--url <url>] [--ref <branch>]"
+    slug = rest.pop(0) if rest and not rest[0].startswith("-") else ""
+    name = None
+    url = None
+    ref = None
+    while rest:
+        cur = rest.pop(0)
+        if cur == "--name":
+            name = _repo_flag_value(rest, edit_usage)
+        elif cur == "--url":
+            url = _repo_flag_value(rest, edit_usage)
+        elif cur == "--ref":
+            ref = _repo_flag_value(rest, edit_usage)
+        else:
+            exit_usage(edit_usage)
+    if not slug or (name is None and url is None and ref is None):
+        exit_usage(edit_usage)
+    try:
+        rec = repo_mgr.edit_repo(slug, name=name, url=url, ref=ref)
+    except KeyError:
+        print(msg("cli_repo_unknown", slug), file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        print(msg("cli_repo_error", str(exc)), file=sys.stderr)
+        return 2
+    print(msg("cli_repo_updated", rec["slug"]))
+    return 0
+
+
+def _repo_remove(rest: List[str]) -> int:
+    if len(rest) != 1 or rest[0].startswith("-"):
+        exit_usage(f"{CLI_CMD} repo remove <slug>")
+    slug = rest[0]
+    try:
+        repo_mgr.remove_repo(slug)
+    except KeyError:
+        print(msg("cli_repo_unknown", slug), file=sys.stderr)
+        return 2
+    print(msg("cli_repo_removed", slug))
+    return 0
+
+
+def _repo_set_enabled(rest: List[str], sub: str) -> int:
+    if len(rest) != 1 or rest[0].startswith("-"):
+        exit_usage(f"{CLI_CMD} repo {sub} <slug>")
+    slug = rest[0]
+    enabled = sub == "enable"
+    try:
+        repo_mgr.set_repo_enabled(slug, enabled)
+    except KeyError:
+        print(msg("cli_repo_unknown", slug), file=sys.stderr)
+        return 2
+    print(msg("cli_repo_enabled" if enabled else "cli_repo_disabled", slug))
+    return 0
+
+
+def _repo_refresh(rest: List[str]) -> int:
+    ref_usage = f"{CLI_CMD} repo refresh [slug] [--force] [--json]"
+    slug = ""
+    force = False
+    as_json = False
+    while rest:
+        cur = rest.pop(0)
+        if cur == "--force":
+            force = True
+        elif cur == "--json":
+            as_json = True
+        elif not cur.startswith("-") and not slug:
+            slug = cur
+        else:
+            exit_usage(ref_usage)
+    if slug:
+        try:
+            results = [repo_mgr.refresh_repo(slug, force=force)]
+        except KeyError:
+            print(msg("cli_repo_unknown", slug), file=sys.stderr)
+            return 2
+        except (ValueError, OSError) as exc:
+            results = [{"slug": slug, "ok": False, "error": str(exc)}]
+    else:
+        results = repo_mgr.refresh_all(force=force)
+    ok = all(r.get("ok") for r in results)
+    if as_json:
+        print(json.dumps({"results": results}, ensure_ascii=False, indent=2))
+        return 0 if ok else 1
+    if not results:
+        print(msg("cli_repo_none_enabled"))
+        return 0
+    for r in results:
+        if r.get("ok"):
+            key = "cli_repo_refresh_fresh" if r.get("skipped") else "cli_repo_refresh_done"
+            print(msg(key, r["slug"]))
+        else:
+            print(msg("cli_repo_refresh_failed", r["slug"], r.get("error", "")), file=sys.stderr)
+    return 0 if ok else 1
+
+
+def _repo_browse(rest: List[str]) -> int:
+    br_usage = f"{CLI_CMD} repo browse [query] [--repo <slug>] [--refresh] [--force] [--json]"
+    query = ""
+    repo_slug = ""
+    do_refresh = False
+    force = False
+    as_json = False
+    while rest:
+        cur = rest.pop(0)
+        if cur == "--repo":
+            repo_slug = _repo_flag_value(rest, br_usage)
+            if not repo_slug:
+                exit_usage(br_usage)
+        elif cur == "--refresh":
+            do_refresh = True
+        elif cur == "--force":
+            force = True
+        elif cur == "--json":
+            as_json = True
+        elif not cur.startswith("-") and not query:
+            query = cur
+        else:
+            exit_usage(br_usage)
+    try:
+        payload = repo_mgr.browse_catalog(
+            repo_slug=repo_slug, query=query, refresh=do_refresh, force=force
+        )
+    except KeyError:
+        print(msg("cli_repo_unknown", repo_slug), file=sys.stderr)
+        return 2
+    if as_json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0
+    for err in payload.get("errors") or []:
+        print(msg("cli_repo_refresh_failed", err["slug"], err["error"]), file=sys.stderr)
+    entries = payload.get("entries") or []
+    if not entries:
+        print(msg("cli_repo_browse_empty"))
+        return 0
+    for e in entries:
+        mark = "[✓]" if e.get("installed") else ("[!]" if not e.get("compatible", True) else "[ ]")
+        ver = f" v{e['version']}" if e.get("version") else ""
+        sub_info = f" ({e['repo_slug']}{'/' + e['subpath'] if e.get('subpath') else ''})"
+        print(f"  {mark} {e['id']}{ver}{sub_info} — {e.get('name', e['id'])}")
+    return 0
+
+
 def _cmd_repo(sub_args: List[str]) -> int:
     """nyxuri repo <list|add|edit|remove|enable|disable|refresh|browse> — manage plugin repositories."""
     usage = (
@@ -807,212 +1013,20 @@ def _cmd_repo(sub_args: List[str]) -> int:
         exit_usage(usage)
     sub = sub_args[0].lower()
     rest = list(sub_args[1:])
-
-    if sub == "list":
-        as_json = False
-        for cur in rest:
-            if cur == "--json":
-                as_json = True
-            else:
-                exit_usage(f"{CLI_CMD} repo list [--json]")
-        items = repo_mgr.list_repos(include_disabled=True)
-        if as_json:
-            print(json.dumps({
-                "repos": items,
-                "official_available": repo_mgr.official_repo_available(),
-            }, ensure_ascii=False, indent=2))
-            return 0
-        if not items:
-            print(msg("cli_repo_none"))
-            return 0
-        for r in items:
-            state = msg("cli_repo_state_enabled") if r["enabled"] else msg("cli_repo_state_disabled")
-            tag = f" [{msg('cli_repo_official_badge')}]" if r["official"] else ""
-            ref = f" ({r['ref']})" if r.get("ref") else ""
-            cached = f" · {r['plugin_count']} plugins" if r["cached"] else ""
-            print(f"  {r['slug']:<16} {state:<10} {r['kind']:<5} {r['url']}{ref}{tag}{cached}")
-        return 0
-
-    if sub == "add":
-        add_usage = f"{CLI_CMD} repo add <slug> [<git-url|local-dir>] [--name <label>] [--ref <branch>] [--disabled]"
-        slug = rest.pop(0) if rest and not rest[0].startswith("-") else ""
-        url = rest.pop(0) if rest and not rest[0].startswith("-") else ""
-        name = ""
-        ref = ""
-        enabled = True
-        while rest:
-            cur = rest.pop(0)
-            if cur == "--name":
-                name = rest.pop(0) if rest else ""
-                if not name:
-                    exit_usage(add_usage)
-            elif cur == "--ref":
-                ref = rest.pop(0) if rest else ""
-                if not ref:
-                    exit_usage(add_usage)
-            elif cur == "--disabled":
-                enabled = False
-            else:
-                exit_usage(add_usage)
-        if not slug:
-            exit_usage(add_usage)
-        try:
-            rec = repo_mgr.add_repo(slug, url, name=name, ref=ref, enabled=enabled)
-        except ValueError as exc:
-            print(msg("cli_repo_error", str(exc)), file=sys.stderr)
-            return 2
-        print(msg("cli_repo_added", rec["slug"], rec["url"]))
-        return 0
-
-    if sub == "edit":
-        edit_usage = f"{CLI_CMD} repo edit <slug> [--name <label>] [--url <url>] [--ref <branch>]"
-        slug = rest.pop(0) if rest and not rest[0].startswith("-") else ""
-        name = None
-        url = None
-        ref = None
-        while rest:
-            cur = rest.pop(0)
-            if cur == "--name":
-                if not rest:
-                    exit_usage(edit_usage)
-                name = rest.pop(0)
-            elif cur == "--url":
-                if not rest:
-                    exit_usage(edit_usage)
-                url = rest.pop(0)
-            elif cur == "--ref":
-                if not rest:
-                    exit_usage(edit_usage)
-                ref = rest.pop(0)
-            else:
-                exit_usage(edit_usage)
-        if not slug or (name is None and url is None and ref is None):
-            exit_usage(edit_usage)
-        try:
-            rec = repo_mgr.edit_repo(slug, name=name, url=url, ref=ref)
-        except KeyError:
-            print(msg("cli_repo_unknown", slug), file=sys.stderr)
-            return 2
-        except ValueError as exc:
-            print(msg("cli_repo_error", str(exc)), file=sys.stderr)
-            return 2
-        print(msg("cli_repo_updated", rec["slug"]))
-        return 0
-
-    if sub == "remove":
-        if len(rest) != 1 or rest[0].startswith("-"):
-            exit_usage(f"{CLI_CMD} repo remove <slug>")
-        slug = rest[0]
-        try:
-            repo_mgr.remove_repo(slug)
-        except KeyError:
-            print(msg("cli_repo_unknown", slug), file=sys.stderr)
-            return 2
-        print(msg("cli_repo_removed", slug))
-        return 0
-
-    if sub in ("enable", "disable"):
-        if len(rest) != 1 or rest[0].startswith("-"):
-            exit_usage(f"{CLI_CMD} repo {sub} <slug>")
-        slug = rest[0]
-        enabled = sub == "enable"
-        try:
-            repo_mgr.set_repo_enabled(slug, enabled)
-        except KeyError:
-            print(msg("cli_repo_unknown", slug), file=sys.stderr)
-            return 2
-        print(msg("cli_repo_enabled" if enabled else "cli_repo_disabled", slug))
-        return 0
-
-    if sub == "refresh":
-        ref_usage = f"{CLI_CMD} repo refresh [slug] [--force] [--json]"
-        slug = ""
-        force = False
-        as_json = False
-        while rest:
-            cur = rest.pop(0)
-            if cur == "--force":
-                force = True
-            elif cur == "--json":
-                as_json = True
-            elif not cur.startswith("-") and not slug:
-                slug = cur
-            else:
-                exit_usage(ref_usage)
-        if slug:
-            try:
-                results = [repo_mgr.refresh_repo(slug, force=force)]
-            except KeyError:
-                print(msg("cli_repo_unknown", slug), file=sys.stderr)
-                return 2
-            except (ValueError, OSError) as exc:
-                results = [{"slug": slug, "ok": False, "error": str(exc)}]
-        else:
-            results = repo_mgr.refresh_all(force=force)
-        ok = all(r.get("ok") for r in results)
-        if as_json:
-            print(json.dumps({"results": results}, ensure_ascii=False, indent=2))
-            return 0 if ok else 1
-        if not results:
-            print(msg("cli_repo_none_enabled"))
-            return 0
-        for r in results:
-            if r.get("ok"):
-                if r.get("skipped"):
-                    print(msg("cli_repo_refresh_fresh", r["slug"]))
-                else:
-                    print(msg("cli_repo_refresh_done", r["slug"]))
-            else:
-                print(msg("cli_repo_refresh_failed", r["slug"], r.get("error", "")), file=sys.stderr)
-        return 0 if ok else 1
-
-    if sub == "browse":
-        br_usage = f"{CLI_CMD} repo browse [query] [--repo <slug>] [--refresh] [--force] [--json]"
-        query = ""
-        repo_slug = ""
-        do_refresh = False
-        force = False
-        as_json = False
-        while rest:
-            cur = rest.pop(0)
-            if cur == "--repo":
-                repo_slug = rest.pop(0) if rest else ""
-                if not repo_slug:
-                    exit_usage(br_usage)
-            elif cur == "--refresh":
-                do_refresh = True
-            elif cur == "--force":
-                force = True
-            elif cur == "--json":
-                as_json = True
-            elif not cur.startswith("-") and not query:
-                query = cur
-            else:
-                exit_usage(br_usage)
-        try:
-            payload = repo_mgr.browse_catalog(
-                repo_slug=repo_slug, query=query, refresh=do_refresh, force=force
-            )
-        except KeyError:
-            print(msg("cli_repo_unknown", repo_slug), file=sys.stderr)
-            return 2
-        if as_json:
-            print(json.dumps(payload, ensure_ascii=False, indent=2))
-            return 0
-        for err in payload.get("errors") or []:
-            print(msg("cli_repo_refresh_failed", err["slug"], err["error"]), file=sys.stderr)
-        entries = payload.get("entries") or []
-        if not entries:
-            print(msg("cli_repo_browse_empty"))
-            return 0
-        for e in entries:
-            mark = "[✓]" if e.get("installed") else ("[!]" if not e.get("compatible", True) else "[ ]")
-            ver = f" v{e['version']}" if e.get("version") else ""
-            sub_info = f" ({e['repo_slug']}{'/' + e['subpath'] if e.get('subpath') else ''})"
-            print(f"  {mark} {e['id']}{ver}{sub_info} — {e.get('name', e['id'])}")
-        return 0
-
-    exit_usage(usage)
+    handlers = {
+        "list": _repo_list,
+        "add": _repo_add,
+        "edit": _repo_edit,
+        "remove": _repo_remove,
+        "enable": lambda args: _repo_set_enabled(args, "enable"),
+        "disable": lambda args: _repo_set_enabled(args, "disable"),
+        "refresh": _repo_refresh,
+        "browse": _repo_browse,
+    }
+    handler = handlers.get(sub)
+    if handler is None:
+        exit_usage(usage)
+    return handler(rest)
 
 
 def _cmd_update_check(sub_args: List[str]) -> int:
