@@ -90,6 +90,12 @@ ColumnLayout {
             return I18n.tr("All");
         case "terminal":
             return I18n.tr("Terminal");
+        case "audio":
+            return I18n.tr("Audio");
+        case "editor":
+            return I18n.tr("Editor");
+        case "launcher":
+            return I18n.tr("Launcher");
         case "system":
             return I18n.tr("System");
         case "compositor":
@@ -175,7 +181,7 @@ ColumnLayout {
 
     readonly property var availableCategories: {
         const seen = {};
-        const order = ["terminal", "system", "compositor", "input", "user", "misc"];
+        const order = ["terminal", "editor", "audio", "launcher", "system", "compositor", "input", "user", "misc"];
         const out = [];
         for (let i = 0; i < root.availableEntries.length; i += 1) {
             const cat = root.availableEntries[i].category || "misc";

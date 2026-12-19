@@ -1515,7 +1515,7 @@ Singleton {
             return false;
         if (Object.prototype.hasOwnProperty.call(root.matugenTemplates, id))
             return root.matugenTemplates[id] === true;
-        return template.origin === "builtin";
+        return false;
     }
 
     function setMatugenTemplateEnabled(id, enabled) {
@@ -1542,7 +1542,7 @@ Singleton {
             if (required !== "" && CompositorDriver.sessionCompositor !== "" && required !== CompositorDriver.sessionCompositor)
                 continue;
             if (!Object.prototype.hasOwnProperty.call(next, template.id)) {
-                next[template.id] = template.origin === "builtin";
+                next[template.id] = false;
                 changed = true;
             }
         }

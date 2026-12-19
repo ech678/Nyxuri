@@ -34,6 +34,7 @@
 - **Hook 执行环境隔离与原始缓存路径透传**：`shell/nyxuri-shell` 启动时将 `XDG_CACHE_HOME` 定向至 `$HOME/.cache/nyxuri-shell` 以隔离 Quickshell QML 磁盘缓存，同时导出 `NYXURI_ORIGINAL_CACHE_HOME`。`TemplateService` 创建 hook 子进程时必须显式注入宿主真实用户目录（`XDG_CACHE_HOME: Paths.xdgCacheHome` 即 `$HOME/.cache`），确保外部脚本（如 `starship-apply.sh`）准确寻址到 `~/.cache/nyxuri/` 下的色板中间件，不被 Shell 私有缓存污染。
 - **渲染队列独立推进**：模板渲染队列与取色服务（`ColorExtractionService`）解耦；`ColorExtractionService` 负责 `colors.json` 热载、受控 `generate-matugen-previews.sh` 预览进程（主脚本传 `--no-previews`）与 `scheme-previews.json`；图标与光标主题独立归 `IconThemeService`；`ThemeService` 仅保留主题模式切换与 `Appearance` 属性桥接。
 - **元数据与渲染条目分离**：内置注册表 `shell/commons/assets/templates/config.toml` 采用 Noctalia v5 风格的 `[catalog.*]`（`name`/`category`/`icon`/`description`/`group`/`compositor`）与 `[templates.*]` 分离结构，由 `matugen-registry.jq` 合并透出，消除 QML 与 `PersonalizationConfig` 中对 `fcitx5` 及 `niri`/`umbriel` 的硬编码判断。
+- **全部模板默认关闭**：无论是内置模板（含原有条目与自 `references/` Fork & Trim 迁入的模板）还是用户模板，`PersonalizationConfig.isMatugenTemplateEnabled()` 与 `discoverMatugenTemplates()` 一律默认为 `false`，必须经用户在设置页显式启用后才会渲染或执行 hook。
 - 空渲染结果按失败处理，不进入写入门控。
 
 ## Quickshell 0.3.1 平台约束（原因记录）

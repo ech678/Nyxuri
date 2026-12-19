@@ -1,0 +1,71 @@
+# Vendored from Noctalia builtin templates (MIT), brand-adapted to nyxuri.
+# Rendered by Nyxuri Shell TemplateService (expression subset).
+
+[colors.primary]
+background = '{{colors.terminal_background.default.hex}}'
+foreground = '{{colors.terminal_foreground.default.hex}}'
+
+[colors.cursor]
+text = '{{colors.terminal_cursor_text.default.hex}}'
+cursor = '{{colors.terminal_cursor.default.hex}}'
+
+[colors.vi_mode_cursor]
+text = '{{colors.background.default.hex}}'
+cursor = '{{colors.primary.default.hex}}'
+
+[colors.search.matches]
+foreground = '{{colors.surface_variant.default.hex}}'
+background = '{{colors.tertiary.default.hex}}'
+
+[colors.search.focused_match]
+foreground = '{{colors.surface_variant.default.hex}}'
+background = '{{colors.primary.default.hex}}'
+
+[colors.footer_bar]
+foreground = '{{colors.surface_variant.default.hex}}'
+background = '{{colors.inverse_surface.default.hex}}'
+
+[colors.hints.start]
+foreground = '{{colors.surface_variant.default.hex}}'
+background = '{{colors.secondary.default.hex}}'
+
+[colors.hints.end]
+foreground = '{{colors.surface_variant.default.hex}}'
+background = '{{colors.secondary.default.hex}}'
+
+[colors.selection]
+text = '{{colors.terminal_selection_fg.default.hex}}'
+background = '{{colors.terminal_selection_bg.default.hex}}'
+
+
+[colors.normal]
+black   = '{{colors.terminal_normal_black.default.hex}}'
+red     = '{{colors.terminal_normal_red.default.hex}}'
+green   = '{{colors.terminal_normal_green.default.hex}}'
+yellow  = '{{colors.terminal_normal_yellow.default.hex}}'
+blue    = '{{colors.terminal_normal_blue.default.hex}}'
+magenta = '{{colors.terminal_normal_magenta.default.hex}}'
+cyan    = '{{colors.terminal_normal_cyan.default.hex}}'
+white   = '{{colors.terminal_normal_white.default.hex}}'
+
+
+[colors.bright]
+black   = '{{colors.terminal_bright_black.default.hex}}'
+red     = '{{colors.terminal_bright_red.default.hex}}'
+green   = '{{colors.terminal_bright_green.default.hex}}'
+yellow  = '{{colors.terminal_bright_yellow.default.hex}}'
+blue    = '{{colors.terminal_bright_blue.default.hex}}'
+magenta = '{{colors.terminal_bright_magenta.default.hex}}'
+cyan    = '{{colors.terminal_bright_cyan.default.hex}}'
+white   = '{{colors.terminal_bright_white.default.hex}}'
+
+
+[colors.dim]
+black   = '{{colors.terminal_normal_black.default.hex}}'
+red     = '{{colors.terminal_normal_red.default.hex}}'
+green   = '{{colors.terminal_normal_green.default.hex}}'
+yellow  = '{{colors.terminal_normal_yellow.default.hex}}'
+blue    = '{{colors.terminal_normal_blue.default.hex}}'
+magenta = '{{colors.terminal_normal_magenta.default.hex}}'
+cyan    = '{{colors.terminal_normal_cyan.default.hex}}'
+white   = '{{colors.terminal_normal_white.default.hex}}'

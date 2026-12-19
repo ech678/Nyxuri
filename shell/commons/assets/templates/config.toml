@@ -36,6 +36,74 @@ category = "terminal"
 icon = "code"
 description = "Shell prompt palette"
 
+[catalog.alacritty]
+name = "Alacritty"
+category = "terminal"
+icon = "terminal"
+description = "Terminal color scheme"
+
+[catalog.foot]
+name = "Foot"
+category = "terminal"
+icon = "terminal"
+description = "Terminal color scheme"
+
+[catalog.ghostty]
+name = "Ghostty"
+category = "terminal"
+icon = "terminal"
+description = "Terminal color scheme"
+
+[catalog.wezterm]
+name = "WezTerm"
+category = "terminal"
+icon = "terminal"
+description = "Terminal color scheme"
+
+[catalog.cava]
+name = "Cava"
+category = "audio"
+icon = "graphic_eq"
+description = "Audio visualizer colors"
+
+[catalog.helix]
+name = "Helix"
+category = "editor"
+icon = "code"
+description = "Editor color scheme"
+
+[catalog.qt5ct]
+name = "Qt"
+category = "system"
+icon = "layers"
+description = "Qt5/Qt6 color scheme"
+group = "qt"
+
+[catalog.qt6ct]
+name = "Qt"
+category = "system"
+icon = "layers"
+description = "Qt5/Qt6 color scheme"
+group = "qt"
+
+[catalog.kcolorscheme]
+name = "KColorScheme"
+category = "system"
+icon = "palette"
+description = "KDE color scheme"
+
+[catalog.fuzzel]
+name = "Fuzzel"
+category = "launcher"
+icon = "search"
+description = "Launcher color scheme"
+
+[catalog.walker]
+name = "Walker"
+category = "launcher"
+icon = "search"
+description = "Launcher stylesheet"
+
 [catalog.gtk3]
 name = "GTK 3"
 category = "system"
@@ -103,6 +171,52 @@ post_hook = "bash \"$TEMPLATE_DIR/btop-apply.sh\""
 input_path = "starship/starship.toml"
 output_path = "~/.cache/nyxuri/starship-palette.toml"
 post_hook = "bash \"$TEMPLATE_DIR/starship-apply.sh\""
+
+# Vendored opt-in templates (all templates stay disabled until explicitly enabled).
+[templates.alacritty]
+input_path = "alacritty/alacritty.toml"
+output_path = "~/.config/alacritty/themes/nyxuri.toml"
+
+[templates.foot]
+input_path = "foot/foot"
+output_path = "~/.config/foot/themes/nyxuri"
+
+[templates.ghostty]
+input_path = "ghostty/ghostty"
+output_path = "~/.config/ghostty/themes/nyxuri"
+
+[templates.wezterm]
+input_path = "wezterm/wezterm.toml"
+output_path = "~/.config/wezterm/colors/Nyxuri.toml"
+
+[templates.cava]
+input_path = "cava/cava.ini"
+output_path = "~/.config/cava/themes/nyxuri"
+
+[templates.helix]
+input_path = "helix/helix.toml"
+output_path = "~/.config/helix/themes/nyxuri.toml"
+post_hook = "pkill -USR1 -x 'hx|helix' || true"
+
+[templates.qt5ct]
+input_path = "qt/qtct.conf"
+output_path = "~/.config/qt5ct/colors/nyxuri.conf"
+
+[templates.qt6ct]
+input_path = "qt/qtct.conf"
+output_path = "~/.config/qt6ct/colors/nyxuri.conf"
+
+[templates.kcolorscheme]
+input_path = "kde/kcolorscheme.colors"
+output_path = "~/.local/share/color-schemes/nyxuri.colors"
+
+[templates.fuzzel]
+input_path = "fuzzel/fuzzel.conf"
+output_path = "~/.config/fuzzel/themes/nyxuri.conf"
+
+[templates.walker]
+input_path = "walker/walker.css"
+output_path = "~/.config/walker/themes/nyxuri.css"
 
 # Shared template pool (rendered for whichever shell is active).
 [templates.gtk3]

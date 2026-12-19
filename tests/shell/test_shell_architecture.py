@@ -1298,7 +1298,7 @@ class TestShellManagement(unittest.TestCase):
                          "cava-colors.ini template must stay deleted")
         with open(os.path.join(shell_dir, "commons", "assets", "templates", "config.toml"), "r", encoding="utf-8") as f:
             registry_content = f.read()
-        self.assertNotIn("cava", registry_content)
+        self.assertNotIn("cava-colors.ini", registry_content)
         self.assertNotIn("yazi", registry_content)
 
         # 4. AudioSpectrum and WindowPreviewService stubs deleted

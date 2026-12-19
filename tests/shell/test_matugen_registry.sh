@@ -44,9 +44,18 @@ reject() {
 }
 
 manage list > "$test_root/list.json"
-jq -e '.errors == [] and ([.templates[] | select(.origin == "builtin")] | length == 11)
+jq -e '.errors == [] and ([.templates[] | select(.origin == "builtin")] | length == 22)
     and all(.templates[]; .valid)
     and any(.templates[]; .id == "kitty" and (.inputPath | test("kitty/kitty\\.conf$")))
+    and any(.templates[]; .id == "alacritty" and .category == "terminal" and (.inputPath | test("alacritty/alacritty\\.toml$")))
+    and any(.templates[]; .id == "wezterm" and .category == "terminal" and (.inputPath | test("wezterm/wezterm\\.toml$")))
+    and any(.templates[]; .id == "cava" and .category == "audio" and (.inputPath | test("cava/cava\\.ini$")))
+    and any(.templates[]; .id == "helix" and .category == "editor" and .hasPostHook)
+    and any(.templates[]; .id == "qt5ct" and .group == "qt")
+    and any(.templates[]; .id == "qt6ct" and .group == "qt")
+    and any(.templates[]; .id == "kcolorscheme" and .category == "system")
+    and any(.templates[]; .id == "fuzzel" and .category == "launcher")
+    and any(.templates[]; .id == "walker" and .category == "launcher")
     and any(.templates[]; .id == "fcitx5_theme" and (.inputPath | test("fcitx5/themes/nyxmellow/templates/theme\\.conf$")))
     and any(.templates[]; .id == "gtk3" and (.inputPath | test("nyxuri/templates/gtk-3\\.0\\.css$")))' \
     "$test_root/list.json" >/dev/null
@@ -67,32 +76,32 @@ jq -e '.schemaVersion == 1 and .mode == "dark" and (.dark.primary | length == 7)
 
 # Registration is structural; rendering belongs to the shell. The generator
 # must therefore never execute hooks or write template outputs.
-printf 'background = {{colors.primary.default.hex}}\n' > "$test_root/ghostty.conf"
+printf 'background = {{colors.primary.default.hex}}\n' > "$test_root/custom-term.conf"
 hook='printf "hook ran\n" >> "$HOME/hook-ran"'
-manage validate ghostty "$test_root/ghostty.conf" '~/ghostty/theme' "$hook" > /dev/null
+manage validate custom-term "$test_root/custom-term.conf" '~/custom-term/theme' "$hook" > /dev/null
 assert test ! -e "$NYXURI_SHELL_CONFIG_HOME/matugen"
 assert test ! -e "$HOME/hook-ran"
-manage add ghostty "$test_root/ghostty.conf" '~/ghostty/theme' "$hook" > /dev/null
-assert cmp "$test_root/ghostty.conf" "$NYXURI_SHELL_CONFIG_HOME/matugen/templates/ghostty.conf"
-manage list | jq -e '.templates[] | select(.id == "ghostty") | .origin == "user" and .valid and .hasPostHook' >/dev/null
-assert test ! -e "$HOME/ghostty/theme"
+manage add custom-term "$test_root/custom-term.conf" '~/custom-term/theme' "$hook" > /dev/null
+assert cmp "$test_root/custom-term.conf" "$NYXURI_SHELL_CONFIG_HOME/matugen/templates/custom-term.conf"
+manage list | jq -e '.templates[] | select(.id == "custom-term") | .origin == "user" and .valid and .hasPostHook' >/dev/null
+assert test ! -e "$HOME/custom-term/theme"
 generate > /dev/null
-assert test ! -e "$HOME/ghostty/theme"
+assert test ! -e "$HOME/custom-term/theme"
 assert test ! -e "$HOME/hook-ran"
 # The mode flip changes the active palette, not any template output.
 generate --mode light --scheme scheme-expressive > /dev/null
 jq -e '.mode == "light" and .scheme == "scheme-expressive"' \
     "$NYXURI_SHELL_GENERATED_HOME/nyxuri/palette-modes.json" >/dev/null
 
-reject add kitty "$test_root/ghostty.conf" '~/another' ''
-reject add ghostty "$test_root/ghostty.conf" '~/another' ''
-reject add '../escape' "$test_root/ghostty.conf" '~/another' ''
-reject add injection "$test_root/ghostty.conf" '$(touch /tmp/nyxuri-should-not-exist)' ''
-reject add injection "$test_root/ghostty.conf" '$OTHER/target' ''
+reject add kitty "$test_root/custom-term.conf" '~/another' ''
+reject add custom-term "$test_root/custom-term.conf" '~/another' ''
+reject add '../escape' "$test_root/custom-term.conf" '~/another' ''
+reject add injection "$test_root/custom-term.conf" '$(touch /tmp/nyxuri-should-not-exist)' ''
+reject add injection "$test_root/custom-term.conf" '$OTHER/target' ''
 reject add directory "$test_root" '~/another' ''
 
 # Dotted IDs are emitted as one quoted TOML key, not a nested table.
-manage add editor.custom "$test_root/ghostty.conf" '$HOME/editor/theme' '' > /dev/null
+manage add editor.custom "$test_root/custom-term.conf" '$HOME/editor/theme' '' > /dev/null
 manage list | jq -e '.templates[] | select(.id == "editor.custom") | .valid' >/dev/null
 
 cat >> "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml" <<'TOML'
@@ -104,7 +113,7 @@ manage list | jq -e '.templates[] | select(.id == "missing") | .valid == false a
 # A fresh process sees a manually added registration immediately.
 cat >> "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml" <<'TOML'
 [templates.manual]
-input_path = "templates/ghostty.conf"
+input_path = "templates/custom-term.conf"
 output_path = "~/manual/theme"
 TOML
 manage list | jq -e '.templates[] | select(.id == "manual") | .valid and .origin == "user"' >/dev/null
@@ -113,18 +122,18 @@ manage list | jq -e '.templates[] | select(.id == "manual") | .valid and .origin
 cp "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml" "$test_root/before"
 cat >> "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml" <<'TOML'
 [templates.inline]
-foo = { input_path = "templates/ghostty.conf", output_path = "~/bad" }
+foo = { input_path = "templates/custom-term.conf", output_path = "~/bad" }
 TOML
 manage list | jq -e '(.errors | length > 0) and any(.templates[]; .id == "inline" and .valid == false)' >/dev/null
 cp "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml" "$test_root/invalid"
-reject add cannot-add "$test_root/ghostty.conf" '~/another' ''
+reject add cannot-add "$test_root/custom-term.conf" '~/another' ''
 assert cmp "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml" "$test_root/invalid"
 cp "$test_root/before" "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml"
 
 manage remove manual > /dev/null
-manage remove ghostty > /dev/null
-assert test ! -e "$NYXURI_SHELL_CONFIG_HOME/matugen/templates/ghostty.conf"
-manage list | jq -e 'all(.templates[]; .id != "ghostty" and .id != "manual")' >/dev/null
+manage remove custom-term > /dev/null
+assert test ! -e "$NYXURI_SHELL_CONFIG_HOME/matugen/templates/custom-term.conf"
+manage list | jq -e 'all(.templates[]; .id != "custom-term" and .id != "manual")' >/dev/null
 reject remove kitty
 # An installed-style shell root locates its own package resources, independent
 # of the source checkout. This does not install anything on the host.
@@ -133,13 +142,13 @@ mkdir -p "$installed/scripts"
 cp -r "$shell_root/scripts/lib" "$shell_root/scripts/theme" "$installed/scripts/"
 mkdir -p "$installed/commons/assets"
 cp -r "$shell_root/commons/assets/templates" "$installed/commons/assets/templates"
-bash "$installed/scripts/theme/manage-matugen-templates.sh" list | jq -e --arg prefix "$installed/commons/assets/templates/" 'all(.templates[] | select(.origin == "builtin" and (.id == "kitty" or .id == "btop" or .id == "starship")); .inputPath | startswith($prefix))' >/dev/null
+bash "$installed/scripts/theme/manage-matugen-templates.sh" list | jq -e --arg prefix "$installed/commons/assets/templates/" 'all(.templates[] | select(.origin == "builtin" and (.id == "kitty" or .id == "btop" or .id == "starship" or .id == "alacritty" or .id == "foot" or .id == "ghostty" or .id == "wezterm" or .id == "cava" or .id == "helix" or .id == "qt5ct" or .id == "qt6ct" or .id == "kcolorscheme" or .id == "fuzzel" or .id == "walker")); .inputPath | startswith($prefix))' >/dev/null
 bash "$installed/scripts/theme/generate-matugen-colors.sh" --color '#aabbcc' --mode light > /dev/null
 assert test -s "$NYXURI_SHELL_GENERATED_HOME/nyxuri/colors.json"
 
 # Arbitrary newly registered IDs scale without app-specific code paths.
 for number in $(seq 1 100); do
-    printf '\n[templates.application-%s]\ninput_path = "%s"\noutput_path = "~/application-%s/theme"\n' "$number" "$test_root/ghostty.conf" "$number" >> "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml"
+    printf '\n[templates.application-%s]\ninput_path = "%s"\noutput_path = "~/application-%s/theme"\n' "$number" "$test_root/custom-term.conf" "$number" >> "$NYXURI_SHELL_CONFIG_HOME/matugen/config.toml"
 done
 manage list | jq -e '[.templates[] | select(.id | startswith("application-"))] | length == 100 and all(.[]; .valid)' >/dev/null
 
