@@ -73,5 +73,142 @@ NexusPageBase {
             trailingIcon: "open_in_new"
             onClicked: ShortcutMapService.open()
         }
+
+        PreferenceHeader {
+            text: I18n.tr("Overview")
+        }
+
+        PreferenceToggle {
+            first: true
+            icon: "title"
+            text: I18n.tr("Titles")
+            checked: CompositorDriver.umbrielOverview.titles
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.titles", checked)
+        }
+
+        PreferenceToggle {
+            icon: "close"
+            text: I18n.tr("Close buttons")
+            checked: CompositorDriver.umbrielOverview.close_buttons
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.close_buttons", checked)
+        }
+
+        PreferenceToggle {
+            icon: "keyboard"
+            text: I18n.tr("Shortcuts")
+            checked: CompositorDriver.umbrielOverview.shortcuts
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.shortcuts", checked)
+        }
+
+        PreferenceToggle {
+            icon: "blur_on"
+            text: I18n.tr("Background blur")
+            checked: CompositorDriver.umbrielOverview.background_blur
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.background_blur", checked)
+        }
+
+        PreferenceToggle {
+            icon: "wallpaper"
+            text: I18n.tr("Workspace wallpaper")
+            checked: CompositorDriver.umbrielOverview.workspace_wallpaper
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.workspace_wallpaper", checked)
+        }
+
+        PreferenceToggle {
+            icon: "layers"
+            text: I18n.tr("Workspace shadow")
+            checked: CompositorDriver.umbrielOverview.workspace_shadow
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.workspace_shadow", checked)
+        }
+
+        PreferenceToggle {
+            last: true
+            icon: "pan_tool"
+            text: I18n.tr("Right button pan")
+            checked: CompositorDriver.umbrielOverview.right_button_pan
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.right_button_pan", checked)
+        }
+
+        PreferenceHeader {
+            text: I18n.tr("Spread")
+        }
+
+        PreferenceToggle {
+            first: true
+            icon: "workspaces"
+            text: I18n.tr("All workspaces")
+            checked: CompositorDriver.umbrielOverview.spread.all_workspaces
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.spread.all_workspaces", checked)
+        }
+
+        PreferenceToggle {
+            icon: "monitor"
+            text: I18n.tr("All outputs")
+            checked: CompositorDriver.umbrielOverview.spread.all_outputs
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.spread.all_outputs", checked)
+        }
+
+        PreferenceToggle {
+            last: true
+            icon: "view_week"
+            text: I18n.tr("Workspace strip")
+            checked: CompositorDriver.umbrielOverview.spread.workspace_strip
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.spread.workspace_strip", checked)
+        }
+
+        PreferenceHeader {
+            text: I18n.tr("Integration")
+        }
+
+        CompositorSetupPrompt {
+            Layout.fillWidth: true
+            visible: CompositorDriver.hasConfigFeature("hot-corners") && CompositorDriver.configState("hot-corners") !== "ready" && (CompositorDriver.configState("hot-corners") !== "loading" || CompositorDriver.configFeatureError.length > 0)
+            title: I18n.tr("Hot corners integration")
+            description: I18n.tr("Disable Umbriel's built-in hot corners so Nyxuri Shell hot corners can take over.")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("hot-corners")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "hot-corners"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("hot-corners")
+        }
+
+        CompositorSetupPrompt {
+            Layout.fillWidth: true
+            visible: CompositorDriver.configState("overview") !== "unsupported" && CompositorDriver.configState("overview") !== "ready" && (CompositorDriver.configState("overview") !== "loading" || CompositorDriver.configFeatureError.length > 0)
+            title: I18n.tr("Overview integration")
+            description: I18n.tr("Make the overview background transparent for Nyxuri's overview wallpaper.")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("overview")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "overview"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("overview")
+        }
+
+        CompositorSetupPrompt {
+            Layout.fillWidth: true
+            visible: CompositorDriver.hasConfigFeature("cursor") && CompositorDriver.configState("cursor") !== "ready" && (CompositorDriver.configState("cursor") !== "loading" || CompositorDriver.configFeatureError.length > 0)
+            title: I18n.tr("Cursor integration")
+            description: I18n.tr("Create or connect the Nyxuri cursor configuration.")
+            compositorLabel: CompositorDriver.compositorLabel
+            integrationState: CompositorDriver.configState("cursor")
+            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "cursor"
+            blocked: CompositorDriver.configBusy
+            error: CompositorDriver.configFeatureError
+            onSetupRequested: CompositorDriver.setupConfig("cursor")
+        }
+
+        PreferenceInfo {
+            first: true
+            last: true
+            icon: "check_circle"
+            label: I18n.tr("Integration status")
+            subtext: [
+                I18n.tr("Hot corners: %1").arg(CompositorDriver.configState("hot-corners")),
+                I18n.tr("Overview: %1").arg(CompositorDriver.configState("overview")),
+                I18n.tr("Cursor: %1").arg(CompositorDriver.configState("cursor"))
+            ].join(" · ")
+        }
     }
 }

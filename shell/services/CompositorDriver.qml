@@ -129,6 +129,13 @@ Singleton {
     readonly property bool supportsLayerRulesConfig: _driver ? !!_driver.supportsLayerRulesConfig : false
     readonly property bool supportsShortcutMap: _driver ? !!_driver.supportsShortcutMap : false
     readonly property bool supportsEyecareEffects: _driver ? !!_driver.supportsEyecareEffects : false
+    readonly property var umbrielOverview: _driver && _driver.umbrielOverview ? _driver.umbrielOverview : ({
+            spread: {
+                all_workspaces: true,
+                all_outputs: true,
+                workspace_strip: true
+            }
+        })
 
     // --- Mirrored state ---
     readonly property var workspaces: _driver && _driver.workspaces ? _driver.workspaces : emptyWorkspacesModel
@@ -197,6 +204,11 @@ Singleton {
     function updateConfig(feature) {
         if (_driver && typeof _driver.updateConfig === "function")
             _driver.updateConfig(feature);
+    }
+
+    function setUmbrielOverview(path, value) {
+        if (_driver && typeof _driver.setUmbrielOverview === "function")
+            _driver.setUmbrielOverview(path, value);
     }
 
     function syncCursorConfig() {

@@ -78,10 +78,11 @@ Scope {
     // Umbriel applies blur via [[layer_rule]] rather than ext-background-effect-v1.
     readonly property bool supportsBlurRegions: false
     // Umbriel owns [hot_corners] / [overview] / [input.cursor] in TOML directly.
-    readonly property bool supportsHotCornersConfig: false
-    readonly property bool supportsCursorConfig: false
+    readonly property bool supportsHotCornersConfig: true
+    readonly property bool supportsCursorConfig: true
     readonly property bool supportsEffectsConfig: false
     readonly property bool supportsLayerRulesConfig: false
+    readonly property bool supportsOverviewConfig: true
     readonly property bool supportsShortcutMap: true
     readonly property bool supportsEyecareEffects: true
 
@@ -92,17 +93,18 @@ Scope {
     property bool compositorVersionReady: true
     property string compositorVersionError: ""
 
-    readonly property bool hotCornersReady: true
+    readonly property bool hotCornersReady: configBackend.ready("hot-corners")
     readonly property bool overviewBackdropDetected: true
     readonly property bool overviewTransparentDetected: true
     readonly property bool overviewBackdropProbeComplete: true
-    readonly property bool cursorIntegrationReady: false
-    readonly property bool cursorSyncBusy: false
-    readonly property string cursorLastError: ""
+    readonly property bool cursorIntegrationReady: configBackend.ready("cursor")
+    readonly property bool cursorSyncBusy: configBackend.busy && configBackend.activeFeature === "cursor"
+    readonly property string cursorLastError: configBackend.error
     readonly property bool effectsIntegrationReady: false
-    readonly property bool configBusy: false
-    readonly property string activeConfigFeature: ""
-    readonly property string configFeatureError: ""
+    readonly property bool configBusy: configBackend.busy
+    readonly property string activeConfigFeature: configBackend.activeFeature
+    readonly property string configFeatureError: configBackend.error
+    readonly property var umbrielOverview: configBackend.overview
     property bool eyecareActive: false
     readonly property bool eyecareManagedByDriver: true
 
@@ -130,20 +132,34 @@ Scope {
     property var _latestFocusedWindowId: null
 
     function configState(feature) {
-        return "unsupported";
+        return configBackend.state(feature);
     }
 
     function configReady(feature) {
-        return feature === "hot-corners";
+        return configBackend.ready(feature);
     }
 
     function refreshConfig() {
         mainConfigFile.reload();
+        configBackend.refresh();
     }
 
-    function setupConfig(feature) {}
-    function updateConfig(feature) {}
-    function syncCursorConfig() {}
+    function setupConfig(feature) {
+        configBackend.setup(feature);
+    }
+
+    function updateConfig(feature) {
+        configBackend.update(feature);
+    }
+
+    function syncCursorConfig() {
+        if (PersonalizationConfig.ready)
+            configBackend.update("cursor");
+    }
+
+    function setUmbrielOverview(path, value) {
+        configBackend.setOverview(path, value);
+    }
     function setEyecareEnabled(enabled) {
         eyecareToggleProc.command = [root.umbrielConfigDir + "/scripts/toggle-eyecare.sh", enabled ? "on" : "off"];
         eyecareToggleProc.running = true;
@@ -173,6 +189,20 @@ Scope {
         onFileChanged: reload()
         onLoaded: root.eyecareActive = /(?:^|\n)\s*enabled\s*=\s*false\b/.test(eyecareFile.text() || "")
         onLoadFailed: root.eyecareActive = false
+    }
+
+    UmbrielConfigBackend {
+        id: configBackend
+
+        supported: root.isUmbriel
+    }
+
+    Connections {
+        target: configBackend
+
+        function onRefreshRequested() {
+            mainConfigFile.reload();
+        }
     }
 
     function _resolveConfigPath(raw, baseDir) {
@@ -232,6 +262,7 @@ Scope {
                 texts.push(root._includeTexts[p]);
         }
         root.shortcutEntries = UmbrielModel.shortcutEntries(texts);
+        root.configBackend.setConfigTexts(mainConfigFile.text() || "", root._includePaths, root._includeTexts);
     }
 
     FileView {
