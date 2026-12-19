@@ -149,6 +149,21 @@ Singleton {
     readonly property bool overviewBackdropDetected: _driver ? !!_driver.overviewBackdropDetected : false
     readonly property bool overviewTransparentDetected: _driver ? !!_driver.overviewTransparentDetected : false
     readonly property bool overviewBackdropProbeComplete: _driver ? !!_driver.overviewBackdropProbeComplete : true
+    readonly property string overviewMode: _driver ? (_driver.overviewMode || "") : ""
+    readonly property string keyboardSubmap: _driver ? (_driver.keyboardSubmap || "") : ""
+    readonly property var screencastState: _driver && _driver.screencastState ? _driver.screencastState : ({
+            active: false,
+            kind: "",
+            target: "",
+            following: false,
+            serial: 0
+        })
+    readonly property bool screencastActive: _driver ? !!_driver.screencastActive : false
+    readonly property string screencastKind: _driver ? (_driver.screencastKind || "") : ""
+    readonly property string screencastTarget: _driver ? (_driver.screencastTarget || "") : ""
+    readonly property bool screencastFollowing: _driver ? !!_driver.screencastFollowing : false
+    readonly property var compositorTheme: _driver && _driver.compositorTheme ? _driver.compositorTheme : ({})
+    readonly property var layerSurfaces: _driver && _driver.layerSurfaces ? _driver.layerSurfaces : []
     readonly property bool cursorIntegrationReady: _driver ? !!_driver.cursorIntegrationReady : false
     readonly property bool cursorSyncBusy: _driver ? !!_driver.cursorSyncBusy : false
     readonly property string cursorLastError: _driver ? (_driver.cursorLastError || "") : ""
@@ -219,6 +234,10 @@ Singleton {
     // --- Session verbs ---
     function toggleOverview() {
         return _driver && typeof _driver.toggleOverview === "function" ? _driver.toggleOverview() : false;
+    }
+
+    function stopScreencast() {
+        return _driver && typeof _driver.stopScreencast === "function" ? _driver.stopScreencast() : false;
     }
 
     function reconnect() {

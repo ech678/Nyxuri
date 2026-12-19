@@ -487,3 +487,76 @@ function shortcutEntries(texts, names) {
         name: _humanize(bind.action, names)
     }))
 }
+
+function submapName(data) {
+    if (typeof data === "string")
+        return data
+    if (data && typeof data === "object" && typeof data.ok === "string")
+        return data.ok
+    return ""
+}
+
+function overviewState(data) {
+    const raw = data && typeof data === "object" ? data : {}
+    const mode = raw.mode === "spread" ? "spread" : raw.mode === "workspaces" ? "workspaces" : ""
+    return { open: raw.open === true, mode: mode }
+}
+
+function screencastState(data, previous) {
+    const prev = previous && typeof previous === "object" ? previous : {}
+    const raw = data && typeof data === "object" ? data : {}
+    const kind = typeof raw.kind === "string" ? raw.kind : ""
+    const serial = Number.isFinite(Number(raw.serial)) ? Number(raw.serial) : Number(prev.serial) || 0
+    if (kind === "clear")
+        return { serial: serial, active: false, kind: "clear", target: "", following: false }
+    if (kind === "output")
+        return { serial: serial, active: true, kind: "output", target: raw.output ? String(raw.output) : "", following: false }
+    if (kind === "window")
+        return { serial: serial, active: true, kind: "window", target: raw.identifier ? String(raw.identifier) : "", following: false }
+    if (kind === "follow_window" || kind === "follow_output")
+        return { serial: serial, active: true, kind: kind, target: "", following: true }
+    if (kind === "follow_stop") {
+        const target = prev.kind === "output" || prev.kind === "window" || prev.kind === "follow_stop" ? String(prev.target || "") : ""
+        return { serial: serial, active: true, kind: "follow_stop", target: target, following: false }
+    }
+    return {
+        serial: serial,
+        active: prev.active === true,
+        kind: typeof prev.kind === "string" ? prev.kind : "",
+        target: typeof prev.target === "string" ? prev.target : "",
+        following: prev.following === true
+    }
+}
+
+function parseTheme(data) {
+    if (!data || typeof data !== "object" || Array.isArray(data))
+        return {}
+    const theme = Object.assign({}, data)
+    if (theme.border && typeof theme.border === "object")
+        theme.border = Object.assign({}, theme.border)
+    if (theme.overview && typeof theme.overview === "object")
+        theme.overview = Object.assign({}, theme.overview)
+    const radius = Number(theme.corner_radius)
+    theme.corner_radius = Number.isFinite(radius) ? radius : 0
+    return theme
+}
+
+function parseLayers(list) {
+    if (!Array.isArray(list))
+        return []
+    return list.filter(item => item && typeof item === "object").map(item => ({
+        layer: String(item.layer || ""),
+        namespace: String(item.namespace || ""),
+        output: String(item.output || ""),
+        mapped: item.mapped === true,
+        pid: Number.isFinite(Number(item.pid)) ? Number(item.pid) : 0,
+        keyboardInteractivity: String(item.keyboard_interactivity || ""),
+        focused: item.focused === true,
+        exclusiveZone: Number.isFinite(Number(item.exclusive_zone)) ? Number(item.exclusive_zone) : 0,
+        anchor: Array.isArray(item.anchor) ? item.anchor.map(String) : [],
+        x: Number.isFinite(Number(item.x)) ? Number(item.x) : 0,
+        y: Number.isFinite(Number(item.y)) ? Number(item.y) : 0,
+        w: Number.isFinite(Number(item.w)) ? Number(item.w) : 0,
+        h: Number.isFinite(Number(item.h)) ? Number(item.h) : 0
+    }))
+}

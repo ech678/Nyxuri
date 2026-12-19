@@ -58,6 +58,14 @@ Loader {
                 font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(root.widgetBar)
                 color: root.color
             }
+
+            StyledText {
+                visible: KeyboardIndicators.submapVisible
+                horizontalAlignment: Text.AlignHCenter
+                text: KeyboardIndicators.submap
+                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
+                color: root.color
+            }
         }
 
         Column {
@@ -90,6 +98,14 @@ Loader {
                 horizontalAlignment: Text.AlignHCenter
                 text: KeyboardIndicators.currentLayoutCodeMultiline
                 font.pixelSize: (text.includes("\n") ? NexusStyle.font.bodySmall : NexusStyle.font.bodyMedium) * BarScale.fontFor(root.widgetBar)
+                color: root.color
+            }
+
+            StyledText {
+                visible: KeyboardIndicators.submapVisible
+                horizontalAlignment: Text.AlignHCenter
+                text: KeyboardIndicators.submap
+                font.pixelSize: NexusStyle.font.bodySmall * BarScale.fontFor(root.widgetBar)
                 color: root.color
             }
         }
