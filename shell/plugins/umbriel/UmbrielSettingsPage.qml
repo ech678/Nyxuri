@@ -75,6 +75,88 @@ NexusPageBase {
         }
 
         PreferenceHeader {
+            text: I18n.tr("Overview")
+        }
+
+        PreferenceToggle {
+            first: true
+            icon: "title"
+            text: I18n.tr("Titles")
+            checked: CompositorDriver.umbrielOverview.titles
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.titles", checked)
+        }
+
+        PreferenceToggle {
+            icon: "close"
+            text: I18n.tr("Close buttons")
+            checked: CompositorDriver.umbrielOverview.close_buttons
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.close_buttons", checked)
+        }
+
+        PreferenceToggle {
+            icon: "keyboard"
+            text: I18n.tr("Shortcuts")
+            checked: CompositorDriver.umbrielOverview.shortcuts
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.shortcuts", checked)
+        }
+
+        PreferenceToggle {
+            icon: "blur_on"
+            text: I18n.tr("Background blur")
+            checked: CompositorDriver.umbrielOverview.background_blur
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.background_blur", checked)
+        }
+
+        PreferenceToggle {
+            icon: "wallpaper"
+            text: I18n.tr("Workspace wallpaper")
+            checked: CompositorDriver.umbrielOverview.workspace_wallpaper
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.workspace_wallpaper", checked)
+        }
+
+        PreferenceToggle {
+            icon: "layers"
+            text: I18n.tr("Workspace shadow")
+            checked: CompositorDriver.umbrielOverview.workspace_shadow
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.workspace_shadow", checked)
+        }
+
+        PreferenceToggle {
+            last: true
+            icon: "pan_tool"
+            text: I18n.tr("Right button pan")
+            checked: CompositorDriver.umbrielOverview.right_button_pan
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.right_button_pan", checked)
+        }
+
+        PreferenceHeader {
+            text: I18n.tr("Spread")
+        }
+
+        PreferenceToggle {
+            first: true
+            icon: "workspaces"
+            text: I18n.tr("All workspaces")
+            checked: CompositorDriver.umbrielOverview.spread.all_workspaces
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.spread.all_workspaces", checked)
+        }
+
+        PreferenceToggle {
+            icon: "monitor"
+            text: I18n.tr("All outputs")
+            checked: CompositorDriver.umbrielOverview.spread.all_outputs
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.spread.all_outputs", checked)
+        }
+
+        PreferenceToggle {
+            last: true
+            icon: "view_week"
+            text: I18n.tr("Workspace strip")
+            checked: CompositorDriver.umbrielOverview.spread.workspace_strip
+            onToggled: checked => CompositorDriver.setUmbrielOverview("overview.spread.workspace_strip", checked)
+        }
+
+        PreferenceHeader {
             text: I18n.tr("Integration")
         }
 

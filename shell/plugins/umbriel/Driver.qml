@@ -105,6 +105,7 @@ Scope {
     readonly property string activeConfigFeature: configBackend.activeFeature
     readonly property string configFeatureError: configBackend.error
     readonly property var umbrielDisplays: configBackend.displays
+    readonly property var umbrielOverview: configBackend.overview
     property bool eyecareActive: false
     readonly property bool eyecareManagedByDriver: true
 
@@ -159,6 +160,10 @@ Scope {
 
     function setUmbrielDisplay(outputKey, key, value) {
         configBackend.setDisplay(outputKey, key, value);
+    }
+
+    function setUmbrielOverview(path, value) {
+        configBackend.setOverview(path, value);
     }
     function setEyecareEnabled(enabled) {
         eyecareToggleProc.command = [root.umbrielConfigDir + "/scripts/toggle-eyecare.sh", enabled ? "on" : "off"];
