@@ -149,7 +149,7 @@ class TestConfigStoreFailureHandling(unittest.TestCase):
 
     STATEFUL_STORES = (
         "plugins/sidebars/dashboard/infotools/InfoDrawerState.qml",
-        "plugins/sidebars/dashboard/infotools/TodoService.qml",
+        "services/TodoService.qml",
     )
 
     def test_stateful_stores_only_seed_a_missing_file(self):

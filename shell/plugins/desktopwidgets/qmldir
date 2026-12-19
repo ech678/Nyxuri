@@ -1,0 +1,2 @@
+singleton DesktopWidgetState 1.0 DesktopWidgetState.qml
+singleton NotesState 1.0 NotesState.qml

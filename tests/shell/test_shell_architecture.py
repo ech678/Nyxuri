@@ -1225,7 +1225,7 @@ class TestShellManagement(unittest.TestCase):
             # SpotlightToolService.qml was retired when heavy external launcher tools were removed.
             "services/MediaPalette.qml",
             "plugins/sidebars/quicksettings/QuickToggleConfig.qml",
-            "plugins/sidebars/dashboard/infotools/TodoService.qml",
+            "services/TodoService.qml",
             "archive/settings/autostart/AutostartService.qml",
             "archive/settings/displays/DisplayConfigService.qml",
         ]
@@ -1245,7 +1245,6 @@ class TestShellManagement(unittest.TestCase):
             "SpotlightToolService.qml",
             "TrayService.qml",
             "QuickToggleConfig.qml",
-            "TodoService.qml",
             "AutostartService.qml",
             "DisplayConfigService.qml",
         ]

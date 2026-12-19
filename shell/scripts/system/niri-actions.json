@@ -1528,5 +1528,14 @@
     "parameters": false,
     "target": "clipboard",
     "method": "toggle"
+  },
+  {
+    "id": "nyxuri:desktop-widgets:edit",
+    "category": "nyxuri",
+    "name": "Desktop widgets: edit",
+    "expression": "spawn \"nyxuri-shell\" \"--ipc\" \"desktop-widgets\" \"edit\"",
+    "parameters": false,
+    "target": "desktop-widgets",
+    "method": "edit"
   }
 ]

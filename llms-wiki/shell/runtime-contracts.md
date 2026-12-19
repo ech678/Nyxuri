@@ -12,7 +12,7 @@ Shell 宿主（`shell/shell.qml`）保持极致精简，只承担：装配（`Sl
   - `edge`：bar / dock
   - `overlay`：launcher / lock / session / settings / regionselector
   - `drawer`：sidebars
-  - `surface:desktop`：desktopcards / wallpaper
+  - `surface:desktop`：desktopcards / desktopwidgets / wallpaper
   - `popup:notification`：notifications
   - 岛（island）并入 `shell.bar` 作为布局部件（`plugins/bar/island/`，门控 `islandEnabled`），不再是独立单元。
 - **插件注册表**：插槽归属声明在插件自己的 `manifest.toml`（`kinds` + `[entryPoints]`），由 `services/PluginRegistry.qml` 运行时读取聚合（Fork & Trim 自 Omarchy，保留守护三件套与分段流解析，删除 `shell.json` 开关逻辑）。三方 id 须为合法叶名（裸名或 reverse-DNS，`shell.` / `nyxuri.` 保留），同步由 `tests/shell/test_plugin_manifests.py` 强校验。

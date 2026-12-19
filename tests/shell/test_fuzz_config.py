@@ -25,7 +25,7 @@ class ConfigStateRegressionTest(unittest.TestCase):
         self.assertIn("root.primed = true;\n            root.unitsChanged();", state)
         dock = self.read("services/DockPinned.qml")
         self.assertIn("if (!Array.isArray(value))", dock)
-        todo = self.read("plugins/sidebars/dashboard/infotools/TodoService.qml")
+        todo = self.read("services/TodoService.qml")
         self.assertIn("loadCorrupt", todo)
         self.assertIn("if (!root.storeReady || !root.ready || root.loadCorrupt)", todo)
 
