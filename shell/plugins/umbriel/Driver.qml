@@ -680,6 +680,14 @@ Scope {
         return root._umbrielSend([{ cmd: "action", action: "workspace-next" }]);
     }
 
+    function toggleSpreadOverview() {
+        return root._umbrielSend([{ cmd: "action", action: "overview-toggle", mode: "spread" }]);
+    }
+
+    function openSpreadOverview() {
+        return root._umbrielSend([{ cmd: "action", action: "overview-open", mode: "spread" }]);
+    }
+
     function scrollWorkspaceContent(direction) {
         return root._umbrielSend([{ cmd: "action", action: direction < 0 ? "window-focus-left" : "window-focus-right" }]);
     }

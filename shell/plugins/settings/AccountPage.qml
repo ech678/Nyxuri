@@ -58,6 +58,10 @@ NexusPageBase {
             "label": I18n.tr("Overview")
         },
         {
+            "value": "spread",
+            "label": I18n.tr("Window spread")
+        },
+        {
             "value": "dashboard:info",
             "label": I18n.tr("Dashboard · Info")
         },
