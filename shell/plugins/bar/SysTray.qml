@@ -93,8 +93,8 @@ Item {
             id: trayOverflowButton
             visible: root.showDrawerButton
             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-            implicitWidth: root.vertical ? 20 : 16
-            implicitHeight: root.vertical ? 16 : 20
+            implicitWidth: Math.round(20 * BarScale.iconFor(root.widgetBar, root.widgetEntry))
+            implicitHeight: Math.round(20 * BarScale.iconFor(root.widgetBar, root.widgetEntry))
 
             MaterialSymbol {
                 anchors.centerIn: parent

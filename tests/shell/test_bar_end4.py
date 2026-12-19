@@ -528,8 +528,9 @@ class TrayContractTest(unittest.TestCase):
         self.assertIn("iconScale: root.iconSizeScale", systray)
         self.assertIn("widgetEntry: root.widgetEntry", systray)
         self.assertIn("BarScale.iconFor(root.widgetBar, root.widgetEntry)", item)
-        self.assertIn("Math.round(16 * root.effectiveScale)", item)
+        self.assertIn("Math.round(18 * root.effectiveScale)", item)
         self.assertIn("Math.round(20 * root.effectiveScale)", item)
+        self.assertIn("Math.round(20 * BarScale.iconFor(root.widgetBar, root.widgetEntry))", systray)
 
     def test_settings_page_exposes_the_tray_controls(self):
         # D4b: the tray rows moved to the per-instance options page.
