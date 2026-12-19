@@ -695,6 +695,17 @@ def handoff_theme_state(target: str, mode: Optional[str], wallpaper: Optional[st
         pass
 
 
+def _terminate_spawned_proc(proc) -> None:
+    try:
+        proc.terminate()
+        time.sleep(0.2)
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=1.0)
+    except Exception:
+        pass
+
+
 def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> Tuple[bool, str]:
     """Execute end-to-end atomic hot-switch state machine between shells.
 
@@ -795,14 +806,7 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
         # Target failed to report ready or crashed: cleanup the whole field —
         # this spawn AND any residue from earlier switches — so the rollback
         # revives into a clean single-shell state.
-        try:
-            new_proc.terminate()
-            time.sleep(0.2)
-            if new_proc.poll() is None:
-                new_proc.kill()
-                new_proc.wait(timeout=1.0)
-        except Exception:
-            pass
+        _terminate_spawned_proc(new_proc)
         stop_all_shell_instances("nyxuri-shell", "", timeout=1.5)
         stop_all_shell_instances("noctalia", timeout=1.5)
 
@@ -876,14 +880,7 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
     if not wait_shell_ready(target, new_proc, target_bin, timeout=timeout):
         # A shell that never reported ready did not restart. Sweep the field so
         # the next attempt does not inherit a half-dead instance.
-        try:
-            new_proc.terminate()
-            time.sleep(0.2)
-            if new_proc.poll() is None:
-                new_proc.kill()
-                new_proc.wait(timeout=1.0)
-        except Exception:
-            pass
+        _terminate_spawned_proc(new_proc)
         stop_all_shell_instances(target, target_bin, timeout=1.5)
         log_path = shell_log_path(target)
         tail = read_shell_log_tail(target, max_lines=5)

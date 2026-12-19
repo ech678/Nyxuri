@@ -150,6 +150,31 @@ def _is_fresh(slug: str, ttl: float = REPO_TTL_SECONDS) -> bool:
     return 0 <= age < ttl
 
 
+def _record_git_refresh(slug: str, repo: dict[str, Any], url: str, kind: str, ref: str, cdir: Path) -> dict[str, Any]:
+    _touch_stamp(slug)
+    now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    if store.get_repo(slug) is not None:
+        store.set_repo(
+            slug,
+            url=url,
+            name=repo.get("name", slug),
+            kind=kind,
+            ref=ref,
+            enabled=bool(repo.get("enabled", False)),
+            updated=now_iso,
+            added=repo.get("added") or None,
+        )
+    return {
+        "slug": slug,
+        "ok": True,
+        "kind": "git",
+        "skipped": False,
+        "fresh": False,
+        "commit": _git_out(cdir, "rev-parse", "HEAD"),
+        "cache_dir": str(cdir),
+    }
+
+
 def _touch_stamp(slug: str) -> None:
     stamp = _stamp_path(slug)
     try:
@@ -445,28 +470,7 @@ def refresh_repo(slug: str, *, force: bool = False, ttl: float = REPO_TTL_SECOND
                 reset_res = _git(cdir, "reset", "--hard", "FETCH_HEAD")
                 if reset_res is None or reset_res.returncode != 0:
                     raise ValueError(f"failed to advance repo '{slug}': {_git_err(reset_res)}")
-            _touch_stamp(slug)
-            now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            if store.get_repo(slug) is not None:
-                store.set_repo(
-                    slug,
-                    url=url,
-                    name=repo.get("name", slug),
-                    kind=kind,
-                    ref=ref,
-                    enabled=bool(repo.get("enabled", False)),
-                    updated=now_iso,
-                    added=repo.get("added") or None,
-                )
-            return {
-                "slug": slug,
-                "ok": True,
-                "kind": "git",
-                "skipped": False,
-                "fresh": False,
-                "commit": _git_out(cdir, "rev-parse", "HEAD"),
-                "cache_dir": str(cdir),
-            }
+            return _record_git_refresh(slug, repo, url, kind, ref, cdir)
 
         # Initial clone into staging directory then atomic move.
         repos_root().mkdir(parents=True, exist_ok=True)
@@ -485,28 +489,7 @@ def refresh_repo(slug: str, *, force: bool = False, ttl: float = REPO_TTL_SECOND
             _safe_rmtree(cdir)
             shutil.move(str(staging), str(cdir))
             staging = None  # moved — never touch in finally
-            _touch_stamp(slug)
-            now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            if store.get_repo(slug) is not None:
-                store.set_repo(
-                    slug,
-                    url=url,
-                    name=repo.get("name", slug),
-                    kind=kind,
-                    ref=ref,
-                    enabled=bool(repo.get("enabled", False)),
-                    updated=now_iso,
-                    added=repo.get("added") or None,
-                )
-            return {
-                "slug": slug,
-                "ok": True,
-                "kind": "git",
-                "skipped": False,
-                "fresh": False,
-                "commit": _git_out(cdir, "rev-parse", "HEAD"),
-                "cache_dir": str(cdir),
-            }
+            return _record_git_refresh(slug, repo, url, kind, ref, cdir)
         finally:
             _safe_rmtree(staging)
 

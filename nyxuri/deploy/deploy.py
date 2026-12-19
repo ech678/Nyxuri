@@ -201,16 +201,7 @@ def _phase_atomic_deployment(
             print(msg("log_deploy_config_failed", item), file=sys.stderr)
             continue
 
-        # Executable permissions — manifest chmod globs, relative to app dir
-        for pattern in manifest.chmod:
-            if not pattern or os.path.isabs(pattern) or ".." in pattern.replace("\\", "/").split("/"):
-                continue
-            for p in dest.glob(pattern):
-                if p.is_file():
-                    try:
-                        p.chmod(0o755)
-                    except OSError:
-                        pass
+        _apply_manifest_chmod(dest, manifest)
 
         replay_failures = replay_active_forms(item, manifest)
         if replay_failures:
@@ -226,6 +217,19 @@ def _phase_atomic_deployment(
         log_msg("INFO", f"Deployed config {log_rel} (plugin {item})")
 
     return failed_items
+
+
+def _apply_manifest_chmod(dest: Path, manifest: ModuleManifest) -> None:
+    """Apply executable permissions for manifest chmod globs relative to dest."""
+    for pattern in manifest.chmod:
+        if not pattern or os.path.isabs(pattern) or ".." in pattern.replace("\\", "/").split("/"):
+            continue
+        for p in dest.glob(pattern):
+            if p.is_file():
+                try:
+                    p.chmod(0o755)
+                except OSError:
+                    pass
 
 
 def merge_deploy_plugin(item: str, manifest: ModuleManifest) -> Optional[List[str]]:
@@ -257,15 +261,7 @@ def merge_deploy_plugin(item: str, manifest: ModuleManifest) -> Optional[List[st
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target, follow_symlinks=False)
             laid.append(rel_posix)
-        for pattern in manifest.chmod:
-            if not pattern or os.path.isabs(pattern) or ".." in pattern.replace("\\", "/").split("/"):
-                continue
-            for p in dest.glob(pattern):
-                if p.is_file():
-                    try:
-                        p.chmod(0o755)
-                    except OSError:
-                        pass
+        _apply_manifest_chmod(dest, manifest)
     except OSError as exc:
         log_msg("ERROR", f"Merge deploy failed for '{item}': {exc}")
         return None

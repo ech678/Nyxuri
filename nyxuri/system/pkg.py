@@ -234,22 +234,17 @@ def ensure_aur_helper(*, auto_confirm: Optional[bool] = None) -> Optional[str]:
     return None
 
 
-def probe_mpvpaper_leak() -> Optional[str]:
-    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
-    if not shutil.which("pacman"):
+def _pacman_pkg_version(pkg_name: str) -> Optional[str]:
+    res = run(["pacman", "-Qi", pkg_name], capture=True, timeout=QUERY_TIMEOUT)
+    if res.returncode != 0:
         return None
-    if run(["pacman", "-Qi", "mpvpaper-git"], capture=True, timeout=QUERY_TIMEOUT).returncode == 0:
-        return None
-    if not shutil.which("mpvpaper"):
-        return None
-    res = run(["pacman", "-Qi", "mpvpaper"], capture=True, timeout=QUERY_TIMEOUT)
-    version = ""
     for line in res.stdout.splitlines():
         if line.startswith("Version"):
-            version = line.split(":", 1)[1].strip()
-            break
-    if not version:
-        return None
+            return line.split(":", 1)[1].strip()
+    return ""
+
+
+def _parse_major_minor(version: str) -> Optional[tuple[int, int]]:
     clean_ver = re.sub(r'^[0-9]+:', '', version)
     clean_ver = re.sub(r'-.*$', '', clean_ver)
     clean_ver = re.sub(r'[^0-9.]', '', clean_ver)
@@ -259,6 +254,24 @@ def probe_mpvpaper_leak() -> Optional[str]:
         minor = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
     except ValueError:
         return None
+    return major, minor
+
+
+def probe_mpvpaper_leak() -> Optional[str]:
+    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
+    if not shutil.which("pacman"):
+        return None
+    if _pacman_pkg_version("mpvpaper-git") is not None:
+        return None
+    if not shutil.which("mpvpaper"):
+        return None
+    version = _pacman_pkg_version("mpvpaper")
+    if not version:
+        return None
+    parsed = _parse_major_minor(version)
+    if parsed is None:
+        return None
+    major, minor = parsed
     if major > 1 or (major == 1 and minor >= 9):
         return None
     return version
@@ -268,13 +281,8 @@ def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Opti
     """Check mpvpaper version for the OpenGL memory leak bug (< 1.9) and offer upgrade."""
     if not shutil.which("pacman"):
         return
-    res_git = run(["pacman", "-Qi", "mpvpaper-git"], capture=True, timeout=QUERY_TIMEOUT)
-    if res_git.returncode == 0:
-        git_ver = ""
-        for line in res_git.stdout.splitlines():
-            if line.startswith("Version"):
-                git_ver = line.split(":", 1)[1].strip()
-                break
+    git_ver = _pacman_pkg_version("mpvpaper-git")
+    if git_ver is not None:
         print(msg("mpvpaper_version_ok", f"git ({git_ver or 'unknown'})"))
         return
 
@@ -282,24 +290,13 @@ def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Opti
         return
 
     print(msg("checking_mpvpaper"))
-    res = run(["pacman", "-Qi", "mpvpaper"], capture=True, timeout=QUERY_TIMEOUT)
-    version = ""
-    for line in res.stdout.splitlines():
-        if line.startswith("Version"):
-            version = line.split(":", 1)[1].strip()
-            break
+    version = _pacman_pkg_version("mpvpaper")
     if not version:
         return
-
-    clean_ver = re.sub(r'^[0-9]+:', '', version)
-    clean_ver = re.sub(r'-.*$', '', clean_ver)
-    clean_ver = re.sub(r'[^0-9.]', '', clean_ver)
-    parts = clean_ver.split(".")
-    try:
-        major = int(parts[0]) if parts and parts[0].isdigit() else 0
-        minor = int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 0
-    except ValueError:
+    parsed = _parse_major_minor(version)
+    if parsed is None:
         return
+    major, minor = parsed
 
     if major > 1 or (major == 1 and minor >= 9):
         print(msg("mpvpaper_version_ok", version))
