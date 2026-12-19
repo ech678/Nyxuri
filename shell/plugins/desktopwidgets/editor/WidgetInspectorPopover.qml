@@ -219,6 +219,7 @@ Rectangle {
                             id: spinComp
                             PreferenceStepper {
                                 label: I18n.tr(optLoader.modelData.title)
+                                stepperWidth: 128
                                 from: Number(optLoader.modelData.min)
                                 to: Number(optLoader.modelData.max)
                                 stepSize: Number(optLoader.modelData.step || 1)

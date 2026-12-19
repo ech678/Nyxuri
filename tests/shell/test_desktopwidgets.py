@@ -130,6 +130,30 @@ class TestDesktopWidgetsPlugin(unittest.TestCase):
         self.assertIn("ScriptModel {", host)
         self.assertIn('objectProp: "id"', host)
 
+    def test_cookie_clock_and_custom_image_use_pure_qml_shapes(self):
+        cookie_face = _read(REPO_ROOT / "shell" / "commons" / "cards" / "cookieclock" / "CookieFace.qml")
+        bubble_date = _read(REPO_ROOT / "shell" / "commons" / "cards" / "cookieclock" / "BubbleDate.qml")
+        cookie_body = _read(REPO_ROOT / "shell" / "commons" / "cards" / "cookieclock" / "CookieBody.qml")
+        custom_image = _read(PLUGIN_DIR / "widgets" / "images" / "CustomImage.qml")
+
+        for name, src in (
+            ("CookieFace.qml", cookie_face),
+            ("BubbleDate.qml", bubble_date),
+            ("CustomImage.qml", custom_image),
+        ):
+            with self.subTest(file=name):
+                self.assertNotIn("import M3Shapes", src)
+
+        self.assertIn("ShapeCanvas {", cookie_face)
+        self.assertIn("RoundedPolygon.RoundedPolygon.star(", cookie_face)
+        self.assertIn("MaterialShapeCanvas {", bubble_date)
+        self.assertIn("MaterialShapeCanvas {", custom_image)
+        self.assertIn("MaterialShapeCanvas.Shape.Clover4Leaf", custom_image)
+        self.assertIn("root.rotation = 0;", cookie_body)
+
+        inspector = _read(PLUGIN_DIR / "editor" / "WidgetInspectorPopover.qml")
+        self.assertIn("stepperWidth:", inspector)
+
 
 if __name__ == "__main__":
     unittest.main()

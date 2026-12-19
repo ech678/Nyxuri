@@ -1,6 +1,6 @@
 import QtQuick
-import M3Shapes
 import qs.commons
+import qs.ui
 
 Item {
     id: root
@@ -13,10 +13,10 @@ Item {
     width: root.targetSize
     height: width
 
-    MaterialShape {
+    MaterialShapeCanvas {
         anchors.centerIn: parent
         implicitSize: root.targetSize
-        shape: root.month ? MaterialShape.Pill : MaterialShape.Pentagon
+        shape: root.month ? MaterialShapeCanvas.Shape.Pill : MaterialShapeCanvas.Shape.Pentagon
         color: root.month ? Appearance.colors.colSecondaryContainer : Appearance.colors.colTertiaryContainer
     }
 

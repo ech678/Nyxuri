@@ -1,47 +1,42 @@
 import QtQuick
-import M3Shapes
+import "../../../ui/shapes"
+import "../../../ui/shapes/MaterialShapes.js" as MaterialShapes
+import "../../../ui/shapes/shapes/RoundedPolygon.js" as RoundedPolygon
+import "../../../ui/shapes/shapes/CornerRounding.js" as CornerRounding
 
 // Geometry adapted from end-4/dots-hyprland's ii Cookie Clock (GPL-3.0).
-// The external M3Shapes module owns every cookie contour, including the
-// arbitrary-side fallback.
-MaterialShape {
+// Renders through Nyxuri's bundled pure-QML ShapeCanvas + RoundedPolygon so
+// Cookie Clock works with zero external C++ modules.
+ShapeCanvas {
     id: root
 
     property int sides: 14
     property color fillColor: "transparent"
-    readonly property bool genericShape: root.sides !== 0 && root.sides !== 1 && root.sides !== 4 && root.sides !== 6 && root.sides !== 7 && root.sides !== 9 && root.sides !== 12
-    readonly property int genericPoints: Math.max(3, root.sides)
-    readonly property real genericCornerRadius: (root.sides < 17 ? 1.5 : 1.1) / Math.max(root.sides, 1)
 
     anchors.fill: parent
-    shape: {
-        switch (root.sides) {
+    color: root.fillColor
+    polygonIsNormalized: true
+    roundedPolygon: {
+        const s = Math.max(0, Math.round(root.sides));
+        switch (s) {
         case 0:
         case 1:
-            return MaterialShape.Circle;
+            return MaterialShapes.getCircle();
         case 4:
-            return MaterialShape.Cookie4Sided;
+            return MaterialShapes.getCookie4Sided();
         case 6:
-            return MaterialShape.Cookie6Sided;
+            return MaterialShapes.getCookie6Sided();
         case 7:
-            return MaterialShape.Cookie7Sided;
+            return MaterialShapes.getCookie7Sided();
         case 9:
-            return MaterialShape.Cookie9Sided;
+            return MaterialShapes.getCookie9Sided();
         case 12:
-            return MaterialShape.Cookie12Sided;
-        default:
-            return MaterialShape.Custom;
+            return MaterialShapes.getCookie12Sided();
+        default: {
+            const pts = Math.max(3, s);
+            const inner = pts <= 7 ? 0.75 : 0.8;
+            return RoundedPolygon.RoundedPolygon.star(pts, 1, inner, new CornerRounding.CornerRounding(0.5)).normalized();
         }
-    }
-    customShape: root.genericShape ? shapeFactory.star(root.genericPoints, 0.8, root.genericCornerRadius, 0) : shapeFactory.regularPolygon(3)
-    rotation: root.genericShape ? 30 : 0
-    color: root.fillColor
-
-    // The installed M3Shapes module exposes Q_INVOKABLE factories on an
-    // instance rather than on the QML type object.
-    MaterialShape {
-        id: shapeFactory
-
-        visible: false
+        }
     }
 }

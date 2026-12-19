@@ -12,15 +12,18 @@ Item {
 
     anchors.fill: parent
 
-    CookieFace {
-        id: cookieFace
+    onConstantlyRotateChanged: {
+        if (!root.constantlyRotate)
+            root.rotation = 0;
+    }
 
-        sides: root.sides
-        fillColor: root.faceColor
-        // The effect receives this exact M3Shapes render layer, so the face
-        // and its shadow share one geometry, rotation, and morph lifecycle.
+    // Wrap Canvas in an Item before attaching layer.effect: Qt 6 fails to
+    // render a bare Canvas directly through layer.enabled + MultiEffect.
+    Item {
+        id: faceLayer
+
+        anchors.fill: parent
         layer.enabled: true
-
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: Appearance.applyAlpha(Appearance.colors.colShadow, 0.4)
@@ -28,6 +31,13 @@ Item {
             shadowVerticalOffset: 4
             shadowHorizontalOffset: 0
             autoPaddingEnabled: true
+        }
+
+        CookieFace {
+            id: cookieFace
+
+            sides: root.sides
+            fillColor: root.faceColor
         }
     }
 

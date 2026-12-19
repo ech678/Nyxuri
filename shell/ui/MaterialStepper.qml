@@ -55,7 +55,7 @@ Rectangle {
         required property bool increase
         readonly property bool canChange: increase ? root.value < root.to : root.value > root.from
 
-        width: 54
+        width: Math.min(54, Math.max(32, Math.floor(root.width * 0.3)))
         height: root.height
         topLeftRadius: !button.increase ? root.radius : 0
         bottomLeftRadius: !button.increase ? root.radius : 0

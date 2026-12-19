@@ -16,6 +16,7 @@ ConnectedRect {
     property alias to: stepper.to
     property alias stepSize: stepper.stepSize
     property alias busy: stepper.busy
+    property alias stepperWidth: stepper.implicitWidth
 
     signal moved(int value)
 

@@ -1,8 +1,7 @@
 // Fork & Trim: end4-pC modules/ii/background/widgets/images/CustomImage.qml
-// Uses Qt 6 MultiEffect mask + M3Shapes (zero Qt5Compat).
+// Uses Qt 6 MultiEffect mask + bundled pure-QML MaterialShapeCanvas (zero Qt5Compat / C++ modules).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import M3Shapes
 import QtQuick
 import QtQuick.Effects
 import qs.commons
@@ -25,24 +24,25 @@ Item {
     readonly property real imgSize: Math.max(96, Number(widgetConfig.size) || 200)
     readonly property int shapeEnum: {
         switch (String(widgetConfig.shape || "Cookie4Sided")) {
-        case "Circle": return MaterialShape.Circle;
-        case "Square": return MaterialShape.Square;
-        case "Cookie6Sided": return MaterialShape.Cookie6Sided;
-        case "Cookie9Sided": return MaterialShape.Cookie9Sided;
-        case "Clover4Leaf": return MaterialShape.Clover4Leaf;
-        case "Pill": return MaterialShape.Pill;
-        case "Pentagon": return MaterialShape.Pentagon;
-        default: return MaterialShape.Cookie4Sided;
+        case "Circle": return MaterialShapeCanvas.Shape.Circle;
+        case "Square": return MaterialShapeCanvas.Shape.Square;
+        case "Cookie6Sided": return MaterialShapeCanvas.Shape.Cookie6Sided;
+        case "Cookie9Sided": return MaterialShapeCanvas.Shape.Cookie9Sided;
+        case "Clover4Leaf": return MaterialShapeCanvas.Shape.Clover4Leaf;
+        case "Pill": return MaterialShapeCanvas.Shape.Pill;
+        case "Pentagon": return MaterialShapeCanvas.Shape.Pentagon;
+        default: return MaterialShapeCanvas.Shape.Cookie4Sided;
         }
     }
 
     implicitWidth: root.imgSize
     implicitHeight: root.imgSize
 
-    MaterialShape {
+    MaterialShapeCanvas {
         id: maskShape
 
         anchors.fill: parent
+        implicitSize: root.imgSize
         shape: root.shapeEnum
         color: Appearance.m3colors.m3surfaceContainerHigh
         layer.enabled: true
