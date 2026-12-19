@@ -26,6 +26,11 @@ The original project is licensed under MIT. The complete license and
 copyright notice below preserves the downloaded CodePen project's
 `LICENSE.txt` verbatim.
 
+## dux-shell WeatherVisuals & SunCalc
+
+- `shell/commons/WeatherVisuals.js`: adapted from `duxlabs-dev/dux-shell` (`6933f9893334cfd742656950540aa0e6bd3940ff`, MIT License, Copyright (c) 2025 Avenge Media LLC).
+- `shell/commons/SunCalc.js`: copied from `duxlabs-dev/dux-shell` (`quickshell/Common/suncalc.js`, BSD-2-Clause License, Copyright (c) 2025 Vladimir Agafonkin; full notice preserved at file header).
+
 ## Zen Browser
 
 Source: [Zen Browser / zen-browser/desktop](https://github.com/zen-browser/desktop),

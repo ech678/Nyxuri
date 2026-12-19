@@ -260,7 +260,7 @@ Item {
                         "tnum": 1
                     }
                     color: Appearance.colors.colOnLayer0
-                    text: WeatherService.hasValidData ? (Math.round(WeatherService.currentTemperatureC) + "°") : "--°"
+                    text: WeatherService.hasValidData ? (Math.round(UiPreferences.weatherTemperature(WeatherService.currentTemperatureC)) + "°") : "--°"
                     Layout.alignment: Qt.AlignHCenter
                 }
             }
@@ -286,7 +286,7 @@ Item {
                         "tnum": 1
                     }
                     color: Appearance.colors.colOnLayer0
-                    text: WeatherService.hasValidData ? (Math.round(WeatherService.currentTemperatureC) + "°") : "--°"
+                    text: WeatherService.hasValidData ? (Math.round(UiPreferences.weatherTemperature(WeatherService.currentTemperatureC)) + "°") : "--°"
                     Layout.alignment: Qt.AlignVCenter
                 }
             }

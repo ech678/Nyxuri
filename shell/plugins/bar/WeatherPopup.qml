@@ -17,7 +17,7 @@ StyledPopup {
 
     readonly property var todayDaily: WeatherService.hasValidData && WeatherService.dailyForecast.length > 0 ? WeatherService.dailyForecast[0] : null
     readonly property var nowHourly: WeatherService.hasValidData && WeatherService.hourlyForecast.length > 0 ? WeatherService.hourlyForecast[0] : null
-    readonly property string tempText: WeatherService.hasValidData ? (Math.round(WeatherService.currentTemperatureC) + "°") : "--°"
+    readonly property string tempText: WeatherService.hasValidData ? (Math.round(UiPreferences.weatherTemperature(WeatherService.currentTemperatureC)) + "°") : "--°"
 
     function epochToClock(seconds): string {
         if (!seconds || isNaN(seconds))

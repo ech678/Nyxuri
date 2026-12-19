@@ -69,10 +69,12 @@ WeatherInsightCard {
         if (label.indexOf("·") >= 0)
             label = label.split("·")[0].trim();
 
-        if (label.startsWith(I18n.tr("Gusts "))) {
-            label = I18n.tr("Gusts:") + label.slice(2).trim();
-        } else if (label.startsWith(I18n.tr("Gusts:"))) {
-            label = I18n.tr("Gusts:") + label.slice(3).trim();
+        const gustsSpacePrefix = I18n.tr("Gusts ");
+        const gustsColonPrefix = I18n.tr("Gusts:");
+        if (gustsSpacePrefix.length > 0 && label.startsWith(gustsSpacePrefix)) {
+            label = gustsColonPrefix + " " + label.slice(gustsSpacePrefix.length).trim();
+        } else if (gustsColonPrefix.length > 0 && label.startsWith(gustsColonPrefix)) {
+            label = gustsColonPrefix + " " + label.slice(gustsColonPrefix.length).trim();
         }
 
         label = label.replace(/(\d)\.0(\s|$)/g, "$1$2");

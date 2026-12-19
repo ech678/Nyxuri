@@ -88,7 +88,9 @@ Item {
 
         if (root.weatherSource.status === "fresh" || root.weatherSource.status === "partial") {
             const date = new Date(root.weatherSource.lastUpdated);
-            return I18n.tr("Updated ") + UiPreferences.shortTime(date);
+            if (!isNaN(date.getTime()))
+                return I18n.tr("Updated ") + UiPreferences.shortTime(date);
+            return I18n.tr("Update pending");
         }
         if (root.weatherSource.status === "stale")
             return I18n.tr("Data is old");
@@ -486,7 +488,7 @@ Item {
                         accessibleName: I18n.tr("Edit weather location")
                         hoverStateLayerColor: Qt.rgba(root.headerInkMuted.r, root.headerInkMuted.g, root.headerInkMuted.b, 0.1)
                         pressedStateLayerColor: Qt.rgba(root.headerInkMuted.r, root.headerInkMuted.g, root.headerInkMuted.b, 0.18)
-                        onClicked: ActionGateway.requestSettingsOpen("language-region")
+                        onClicked: ActionGateway.requestSettingsOpen("language-region.section.region-weather-location")
                     }
 
                     IconButton {
@@ -578,7 +580,7 @@ Item {
                             text: root.weatherSource.currentWeatherText || I18n.tr("Unknown")
                             renderType: Fonts.renderType
                             font.hintingPreference: Fonts.hintingPreference
-                            color: Appearance.colors.colOnImage
+                            color: root.headerInk
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.headlineSmall
                             font.bold: true
@@ -601,7 +603,7 @@ Item {
                                 anchors.left: parent.left
                                 anchors.bottom: parent.bottom
                                 text: fmtTempPlain(root.weatherSource.currentTemperatureC)
-                                color: Appearance.colors.colOnImage
+                                color: root.headerInk
                                 font.family: Fonts.numeric
                                 font.pixelSize: Math.min(132, currentSummary.width * 0.3)
                                 font.bold: true
@@ -618,7 +620,7 @@ Item {
                                 weatherCode: root.weatherSource.currentWeatherCode
                                 iconName: root.weatherSource.currentIconName
                                 night: root.currentIsNight()
-                                color: Appearance.colors.colOnImage
+                                color: root.headerInk
                                 playing: root.presentationActive && currentSummary.y + currentSummary.height >= flick.contentY && currentSummary.y <= flick.contentY + flick.height
                             }
                         }
@@ -628,7 +630,7 @@ Item {
                             text: I18n.tr("Feels like: ") + fmtTemp(root.weatherSource.currentFeelsLikeC)
                             renderType: Fonts.renderType
                             font.hintingPreference: Fonts.hintingPreference
-                            color: Appearance.colors.colOnImage
+                            color: root.headerInk
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.bodyLarge
                             horizontalAlignment: Text.AlignHCenter
@@ -640,7 +642,7 @@ Item {
                             text: I18n.tr("High ") + fmtTemp(today().temperatureMaxC) + I18n.tr(" · Low ") + fmtTemp(today().temperatureMinC)
                             renderType: Fonts.renderType
                             font.hintingPreference: Fonts.hintingPreference
-                            color: Appearance.colors.colOnImage
+                            color: root.headerInk
                             font.family: Fonts.ui
                             font.pixelSize: NexusStyle.font.bodyLarge
                             horizontalAlignment: Text.AlignHCenter

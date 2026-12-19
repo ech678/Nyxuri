@@ -211,14 +211,11 @@ Item {
             Loader {
                 id: weatherLoader
 
-                property bool loadedOnce: false
-
                 anchors.fill: parent
-                active: root.activeView === "weather" || loadedOnce
-                visible: active && root.activeView === "weather"
+                active: root.activeView === "weather"
+                visible: active
                 asynchronous: true
                 sourceComponent: weatherComponent
-                onLoaded: loadedOnce = true
             }
 
             Component {

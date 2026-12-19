@@ -28,7 +28,7 @@ MouseArea {
     readonly property bool consumesRightClick: true
 
     readonly property bool hasData: WeatherService.hasValidData
-    readonly property string tempText: root.hasData ? (Math.round(WeatherService.currentTemperatureC) + "°") : "--°"
+    readonly property string tempText: root.hasData ? (Math.round(UiPreferences.weatherTemperature(WeatherService.currentTemperatureC)) + "°") : "--°"
     readonly property string iconName: root.hasData ? WeatherService.currentIconName : "cloud"
 
     implicitWidth: root.vertical ? Math.max(24, contentLoader.implicitWidth) : (contentLoader.item?.implicitWidth ?? 0)

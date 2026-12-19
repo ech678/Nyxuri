@@ -56,6 +56,10 @@ Singleton {
     signal systemThemeModeObserved(string mode)
     property string language: root.systemLanguage
     property string weatherTemperatureUnit: "celsius"
+    property string weatherLocationMode: "auto"
+    property real weatherManualLatitude: 0.0
+    property real weatherManualLongitude: 0.0
+    property string weatherManualLocationName: ""
     property string systemTemperatureUnit: "celsius"
     property string systemMonitorGpuId: "auto"
     property string systemMonitorDiskDevice: ""
@@ -194,6 +198,40 @@ Singleton {
 
         root.weatherTemperatureUnit = normalized;
         root.save();
+    }
+
+    function normalizedWeatherLocationMode(value) {
+        return String(value || "").toLowerCase() === "manual" ? "manual" : "auto";
+    }
+
+    function setWeatherManualLocation(lat, lon, name) {
+        const latNum = Number(lat);
+        const lonNum = Number(lon);
+        if (!isFinite(latNum) || !isFinite(lonNum) || latNum < -90 || latNum > 90 || lonNum < -180 || lonNum > 180)
+            return false;
+
+        const cleanName = String(name || "").trim() || (latNum.toFixed(4) + ", " + lonNum.toFixed(4));
+        if (root.weatherLocationMode === "manual" && Math.abs(root.weatherManualLatitude - latNum) < 1e-6 && Math.abs(root.weatherManualLongitude - lonNum) < 1e-6 && root.weatherManualLocationName === cleanName)
+            return true;
+
+        root.weatherLocationMode = "manual";
+        root.weatherManualLatitude = latNum;
+        root.weatherManualLongitude = lonNum;
+        root.weatherManualLocationName = cleanName;
+        root.save();
+        return true;
+    }
+
+    function clearWeatherManualLocation() {
+        if (root.weatherLocationMode === "auto" && root.weatherManualLatitude === 0.0 && root.weatherManualLongitude === 0.0 && root.weatherManualLocationName === "")
+            return true;
+
+        root.weatherLocationMode = "auto";
+        root.weatherManualLatitude = 0.0;
+        root.weatherManualLongitude = 0.0;
+        root.weatherManualLocationName = "";
+        root.save();
+        return true;
     }
 
     function setSystemTemperatureUnit(value) {
@@ -506,6 +544,10 @@ Singleton {
         return {
             language: root.language,
             weatherTemperatureUnit: root.weatherTemperatureUnit,
+            weatherLocationMode: root.weatherLocationMode,
+            weatherManualLatitude: root.weatherManualLatitude,
+            weatherManualLongitude: root.weatherManualLongitude,
+            weatherManualLocationName: root.weatherManualLocationName,
             systemTemperatureUnit: root.systemTemperatureUnit,
             launcherStyle: root.launcherStyle,
             spotlightSearchEngine: root.spotlightSearchEngine,
@@ -565,6 +607,20 @@ Singleton {
 
         root.language = root.normalizedLanguage(parsed.language || root.systemLanguage);
         root.weatherTemperatureUnit = root.normalizedTemperatureUnit(parsed.weatherTemperatureUnit);
+        const parsedMode = root.normalizedWeatherLocationMode(parsed.weatherLocationMode);
+        const parsedLat = Number(parsed.weatherManualLatitude);
+        const parsedLon = Number(parsed.weatherManualLongitude);
+        if (parsedMode === "manual" && isFinite(parsedLat) && isFinite(parsedLon) && parsedLat >= -90 && parsedLat <= 90 && parsedLon >= -180 && parsedLon <= 180) {
+            root.weatherLocationMode = "manual";
+            root.weatherManualLatitude = parsedLat;
+            root.weatherManualLongitude = parsedLon;
+            root.weatherManualLocationName = String(parsed.weatherManualLocationName || "").trim();
+        } else {
+            root.weatherLocationMode = "auto";
+            root.weatherManualLatitude = 0.0;
+            root.weatherManualLongitude = 0.0;
+            root.weatherManualLocationName = "";
+        }
         root.systemTemperatureUnit = root.normalizedTemperatureUnit(parsed.systemTemperatureUnit);
         root.spotlightClipboardStyle = root.allowedValue(parsed.spotlightClipboardStyle, ["notes", "details", "default"], "notes");
         root.clipboardAutoPasteMode = root.allowedValue(parsed.clipboardAutoPasteMode, ["auto", "ctrl_v", "ctrl_shift_v", "shift_insert"], "auto");
