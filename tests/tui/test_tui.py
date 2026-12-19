@@ -123,8 +123,11 @@ class TestPilot(unittest.TestCase):
         return asyncio.run(drive())
 
     def test_screens_are_horizontally_and_vertically_centered(self):
+        from nyxuri.state import store
         from nyxuri.tui.app import ChooseScreen, NyxuriApp
         from nyxuri.tui.workshop import WorkshopScreen
+
+        store.mark_onboarded()
 
         async def measure(factory, selector, size=(100, 40)):
             app = NyxuriApp(initial_screen_factory=factory)
@@ -135,38 +138,39 @@ class TestPilot(unittest.TestCase):
                 return col, hint, len(app.screen.query("Footer"))
 
         col, hint, footers = asyncio.run(
-            measure(lambda: ChooseScreen("Title", [("Item A", None), ("Item B", None)]), "#column", (100, 40))
+            measure(lambda: ChooseScreen("Title", [("Item A", None), ("Item B", None)]), "#modal-column", (100, 40))
         )
         self.assertEqual(footers, 0)
-        self.assertEqual((col.x, col.width), (12, 76))
+        self.assertEqual((col.x, col.width), (14, 72))
         self.assertEqual(hint.x, col.x)
         self.assertGreater(col.y, 0)
 
-        ws_col, ws_hint, ws_footers = asyncio.run(measure(lambda: WorkshopScreen(), "#workshop-column", (120, 40)))
+        ws_col, ws_hint, ws_footers = asyncio.run(measure(lambda: WorkshopScreen(), "#stage", (120, 40)))
         self.assertEqual(ws_footers, 0)
-        self.assertEqual((ws_col.x, ws_col.width), (12, 96))
+        self.assertEqual((ws_col.x, ws_col.width), (14, 92))
         self.assertEqual(ws_hint.x, ws_col.x)
         self.assertGreater(ws_col.y, 0)
 
         for sz in ((80, 24), (100, 36)):
-            c, h, _ = asyncio.run(measure(lambda: WorkshopScreen(), "#workshop-column", sz))
+            c, h, _ = asyncio.run(measure(lambda: WorkshopScreen(), "#stage", sz))
             self.assertLessEqual(h.bottom, sz[1], sz)
 
         async def measure_root(size=(100, 40)):
-            app = NyxuriApp()
-            async with app.run_test(size=size) as pilot:
-                await pilot.pause()
-                return (
-                    app.screen.query_one("#column").region,
-                    app.screen.query_one("#menu-hint").region,
-                    len(app.screen.query("Footer")),
-                )
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=size) as pilot:
+                    await pilot.pause()
+                    return (
+                        app.screen.query_one("#stage").region,
+                        app.screen.query_one("#toast-footer").region,
+                        len(app.screen.query("Footer")),
+                    )
 
         root_col, root_hint, root_footers = asyncio.run(measure_root((100, 40)))
         self.assertEqual(root_footers, 0)
-        self.assertEqual((root_col.x, root_col.width), (12, 76))
+        self.assertEqual((root_col.x, root_col.width), (4, 92))
         self.assertEqual(root_hint.x, root_col.x)
-        self.assertGreater(root_col.y, 0)
+        self.assertLessEqual(root_hint.bottom, 40)
 
     def test_wordmark_responsive_breakpoints(self):
         from nyxuri.tui.app import WORDMARK, NyxuriApp
@@ -178,7 +182,7 @@ class TestPilot(unittest.TestCase):
             async with app.run_test(size=size) as pilot:
                 await pilot.pause()
                 art = app.screen.query_one("#wordmark-art")
-                return art.display, art.content_region, app.screen.query_one("#column").region
+                return art.display, art.content_region, app.screen.query_one("#welcome-stage").region
 
         shown, art, col = asyncio.run(drive((100, 40)))
         self.assertTrue(shown)
@@ -364,11 +368,9 @@ class TestPilot(unittest.TestCase):
         from nyxuri.state import store
         from nyxuri.system.ask import CheckboxEntry
         from nyxuri.tui.app import ChecklistScreen, ChooseScreen, ConfirmScreen, NyxuriApp, TaskScreen
-        from nyxuri.tui.flow import install, menu_items
+        from nyxuri.tui.widgets import SpineList
 
         store.mark_onboarded()
-        _, actions = menu_items()
-        install_idx = actions.index(install)
         entries = [
             CheckboxEntry("config_niri", "Config: niri  [Installed]", checked=True, radio_group="wm"),
             CheckboxEntry("config_kitty", "Config: kitty  [Installed]", checked=True),
@@ -377,12 +379,14 @@ class TestPilot(unittest.TestCase):
 
         async def drive():
             app = NyxuriApp()
-            with patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
                     patch("nyxuri.deploy.workflows.install_configs_workflow", return_value=True) as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
-                    await pilot.pause()
-                    opts = app.screen.query_one("PointerList")
-                    opts.highlighted = app.screen.index_of.index(install_idx)
+                    await pilot.pause(0.1)
+                    opts = app.screen.query_one("#overview-list", SpineList)
+                    install_idx = next(i for i, act in enumerate(app.screen.query_one("#tab-overview")._actions) if act and act[0] == "install")
+                    opts.highlighted = install_idx
                     await pilot.pause()
                     await pilot.press("enter")
                     for _ in range(30):
@@ -411,7 +415,7 @@ class TestPilot(unittest.TestCase):
                     self.assertTrue(app.screen.finished)
                     await pilot.press("enter")
                     await pilot.pause(0.05)
-                    self.assertIs(app.screen, app._menu_screen)
+                    self.assertIs(app.screen, app._workspace_screen)
                 wf.assert_called_once()
                 self.assertEqual(wf.call_args.args, ("config",))
                 self.assertEqual(
@@ -425,21 +429,21 @@ class TestPilot(unittest.TestCase):
         from nyxuri.state import store
         from nyxuri.system.ask import CheckboxEntry
         from nyxuri.tui.app import ChecklistScreen, ChooseScreen, NyxuriApp, TaskScreen
-        from nyxuri.tui.flow import install, menu_items
+        from nyxuri.tui.widgets import SpineList
 
         store.mark_onboarded()
-        _, actions = menu_items()
-        install_idx = actions.index(install)
         entries = [CheckboxEntry("config_kitty", "Config: kitty", checked=True)]
 
         async def drive():
             app = NyxuriApp()
-            with patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
                     patch("nyxuri.deploy.workflows.install_configs_workflow") as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
-                    await pilot.pause()
-                    opts = app.screen.query_one("PointerList")
-                    opts.highlighted = app.screen.index_of.index(install_idx)
+                    await pilot.pause(0.1)
+                    opts = app.screen.query_one("#overview-list", SpineList)
+                    install_idx = next(i for i, act in enumerate(app.screen.query_one("#tab-overview")._actions) if act and act[0] == "install")
+                    opts.highlighted = install_idx
                     await pilot.pause()
                     await pilot.press("enter")
                     for _ in range(30):
@@ -454,9 +458,9 @@ class TestPilot(unittest.TestCase):
                     await pilot.press("escape")
                     for _ in range(30):
                         await pilot.pause(0.02)
-                        if app.screen is app._menu_screen and not app._menu_screen.busy:
+                        if app.screen is app._workspace_screen:
                             break
-                    self.assertIs(app.screen, app._menu_screen)
+                    self.assertIs(app.screen, app._workspace_screen)
                     self.assertNotIsInstance(app.screen, TaskScreen)
                 wf.assert_not_called()
 
@@ -525,7 +529,7 @@ class TestPilot(unittest.TestCase):
                 patch("nyxuri.deploy.engine.plan_off", return_value=["shell.sidebars"]), \
                 patch.object(s, "confirm", side_effect=fake_confirm):
             flow._switch_off(s, "shell.sidebars")
-        self.assertIn("No local config files are removed", seen["body"][0])
+        self.assertIn("Disable shell.sidebars?", seen["body"][0])
 
 
 class TestBackend(unittest.TestCase):
@@ -861,10 +865,9 @@ class TestFlow(unittest.TestCase):
         run_mock.assert_called_once_with(inline=False, mouse=True)
 
     def test_workshop_tabs_filter_and_in_place_action(self):
-        from textual.widgets import DataTable, Tabs
         from nyxuri.deploy import catalog
         from nyxuri.tui.app import NyxuriApp
-        from nyxuri.tui.workshop import WorkshopScreen
+        from nyxuri.tui.workshop import PluginsPane, WorkshopScreen
 
         ids = sorted(catalog.plugin_ids())
         actions = []
@@ -878,28 +881,27 @@ class TestFlow(unittest.TestCase):
             )
             async with app.run_test(size=(100, 36)) as pilot:
                 await pilot.pause(0.1)
-                tbl = app.screen.query_one("#workshop-table", DataTable)
-                self.assertEqual(tbl.max_scroll_x, 0)
-                self.assertEqual(len(tbl.columns), 5)
-                # Switch to Attention tab -> only drifted item(s) remain
-                tabs = app.screen.query_one("#workshop-tabs", Tabs)
-                tabs.active = "ws-attention"
+                pane = app.screen.query_one("#plugins-pane", PluginsPane)
+                # Switch to Drift filter -> only drifted item remains
+                pane._active_tab = "attention"
+                pane._populate_list(pane._focus_uid)
                 await pilot.pause(0.1)
-                self.assertEqual(app.screen._visible_ids, [ids[0]])
+                self.assertEqual(pane._visible_ids, [ids[0]])
                 # Trigger action in-place -> WorkshopScreen stays mounted
                 await pilot.press("o")
                 await pilot.pause(0.1)
                 self.assertIsInstance(app.screen, WorkshopScreen)
-                self.assertEqual(app.screen._active_tab, "ws-attention")
+                self.assertEqual(pane._active_tab, "attention")
                 # Filter via slash and clear with escape
-                tabs.active = "ws-all"
+                pane._active_tab = "all"
+                pane._populate_list(pane._focus_uid)
                 await pilot.pause(0.1)
                 await pilot.press("slash", *list("kitty"), "enter")
                 await pilot.pause(0.1)
-                self.assertEqual(app.screen._visible_ids, ["kitty"])
+                self.assertEqual(pane._visible_ids, ["kitty"])
                 await pilot.press("escape")
                 await pilot.pause(0.1)
-                self.assertEqual(app.screen._visible_ids, ids)
+                self.assertEqual(pane._visible_ids, ids)
                 await pilot.press("escape")
 
         asyncio.run(drive())
@@ -907,29 +909,29 @@ class TestFlow(unittest.TestCase):
 
     def test_main_menu_clean_no_scrollbar(self):
         from nyxuri.state import store
-        from nyxuri.tui.app import NyxuriApp, PointerList
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.widgets import SpineList
 
         store.mark_onboarded()
 
         async def drive(size):
-            with patch("nyxuri.deploy.engine.audit_plugins") as audit:
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=size) as pilot:
                     await pilot.pause(0.1)
                     self.assertEqual(len(app.screen.query("Tabs")), 0)
                     self.assertEqual(len(app.screen.query("Footer")), 0)
-                    self.assertEqual(len(app.screen.query("#menu-status")), 0)
-                    pl = app.screen.query_one("#menu-list", PointerList)
+                    pl = app.screen.query_one("#overview-list", SpineList)
                     self.assertEqual(pl.styles.scrollbar_size_vertical, 0)
                     self.assertEqual(pl.max_scroll_y, 0)
-                audit.assert_not_called()
 
         asyncio.run(drive((100, 36)))
         asyncio.run(drive((80, 24)))
 
     def test_forms_screen_dual_pane_and_slots(self):
-        from nyxuri.tui.app import NyxuriApp, PointerList
-        from nyxuri.tui.forms import FormsScreen
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.forms import FormsPane, FormsScreen
+        from nyxuri.tui.widgets import SpineList
 
         actions = []
 
@@ -942,30 +944,29 @@ class TestFlow(unittest.TestCase):
             )
             async with app.run_test(size=(110, 38)) as pilot:
                 await pilot.pause(0.05)
-                self.assertEqual(app.screen._active_pane, "items")
-                self.assertEqual(app.screen._current_app, "niri")
+                pane = app.screen.query_one("#forms-pane", FormsPane)
+                self.assertEqual(pane._active_pane, "items")
+                self.assertEqual(pane._current_app, "niri")
                 self.assertEqual(len(app.screen.query("#forms-apps")), 1)
                 self.assertEqual(len(app.screen.query("#forms-items")), 1)
-                # Switch to apps pane with tab and back
                 await pilot.press("tab")
                 await pilot.pause(0.05)
-                self.assertEqual(app.screen._active_pane, "apps")
+                self.assertEqual(pane._active_pane, "apps")
                 await pilot.press("tab")
                 await pilot.pause(0.05)
-                self.assertEqual(app.screen._active_pane, "items")
-                # Expand slot row if present, then save
+                self.assertEqual(pane._active_pane, "items")
                 slot_idx = next(
-                    (i for i, e in enumerate(app.screen._right_entries) if e.get("kind") == "slot"),
+                    (i for i, e in enumerate(pane._right_entries) if e.get("kind") == "slot"),
                     None,
                 )
                 if slot_idx is not None:
-                    items_list = app.screen.query_one("#forms-items", PointerList)
+                    items_list = app.screen.query_one("#forms-items", SpineList)
                     items_list.highlighted = slot_idx
                     await pilot.pause(0.02)
-                    before = len(app.screen._right_entries)
+                    before = len(pane._right_entries)
                     await pilot.press("enter")
                     await pilot.pause(0.05)
-                    self.assertGreater(len(app.screen._right_entries), before)
+                    self.assertGreater(len(pane._right_entries), before)
                 await pilot.press("s")
                 await pilot.pause(0.05)
                 await pilot.press("escape")
@@ -976,7 +977,8 @@ class TestFlow(unittest.TestCase):
     def test_confirm_destructive_and_checklist_click_toggle(self):
         from nyxuri.system import i18n
         from nyxuri.system.ask import CheckboxEntry
-        from nyxuri.tui.app import ChecklistScreen, ConfirmScreen, NyxuriApp, PointerList
+        from nyxuri.tui.app import ChecklistScreen, ConfirmScreen, NyxuriApp
+        from nyxuri.tui.widgets import SpineList
 
         self.addCleanup(i18n.set_lang, i18n.get_lang())
         i18n.set_lang("en")
@@ -988,24 +990,35 @@ class TestFlow(unittest.TestCase):
             async with app.run_test(size=(80, 24)) as pilot:
                 await pilot.pause()
                 self.assertTrue(app.screen.query_one("#box").has_class("is-destructive"))
-                self.assertEqual(app.screen.query_one(PointerList).highlighted, 0)
-                await pilot.press("down", "enter")
+                self.assertEqual(app.screen.selected, 0)
+                await pilot.press("right", "enter")
                 await pilot.pause()
             return app.return_value
 
         self.assertEqual(asyncio.run(drive_confirm()), 1)
+
+        async def drive_confirm_shortcuts():
+            cancel = i18n.msg("tui_choice_cancel")
+            off = i18n.msg("tui_choice_off")
+            app = NyxuriApp(initial_screen_factory=lambda: ConfirmScreen(["Disable?"], [cancel, off], default=0))
+            async with app.run_test(size=(80, 24)) as pilot:
+                await pilot.pause()
+                await pilot.press("n")
+                await pilot.pause()
+            return app.return_value
+
+        self.assertEqual(asyncio.run(drive_confirm_shortcuts()), 0)
 
         async def drive_checklist_click():
             entries = [CheckboxEntry("a", "Alpha"), CheckboxEntry("b", "Beta")]
             app = NyxuriApp(initial_screen_factory=lambda: ChecklistScreen("Pick", entries))
             async with app.run_test(size=(80, 24)) as pilot:
                 await pilot.pause()
-                pl = app.screen.query_one(PointerList)
+                pl = app.screen.query_one(SpineList)
                 await pilot.click(pl, offset=(4, 0))
                 await pilot.pause()
-                # Clicking toggled "a" without immediately submitting the screen
                 self.assertIsNone(app.return_value)
-                self.assertIn("1", str(app.screen.query_one("#check-count").content))
+                self.assertIn("1", str(app.screen.query_one("#box").border_subtitle))
                 await pilot.press("enter")
                 await pilot.pause()
             return app.return_value
@@ -1014,63 +1027,61 @@ class TestFlow(unittest.TestCase):
 
     def test_main_menu_number_key_syncs_highlight(self):
         from nyxuri.state import store
-        from nyxuri.tui import flow
-        from nyxuri.tui.app import NyxuriApp, PointerList
+        from nyxuri.tui.app import NyxuriApp
 
         store.mark_onboarded()
-        seen = []
-        patched_menu = tuple(
-            (g, tuple((k, (lambda s, a=a: seen.append(a)) if a is flow.forms else a) for k, a in e))
-            for g, e in flow.MENU
-        )
 
         async def drive():
-            app = NyxuriApp()
-            with patch.object(flow, "MENU", patched_menu):
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
-                    await pilot.pause()
+                    await pilot.pause(0.1)
                     await pilot.press("2")
-                    for _ in range(20):
-                        await pilot.pause(0.02)
-                        if not app._menu_screen.busy:
-                            break
-                    pl = app._menu_screen.query_one(PointerList)
-                    return pl.highlighted, app._menu_screen.index_of.index(1)
+                    await pilot.pause(0.05)
+                    t2 = app.screen.active_tab
+                    await pilot.press("3")
+                    await pilot.pause(0.05)
+                    t3 = app.screen.active_tab
+                    await pilot.press("4")
+                    await pilot.pause(0.05)
+                    t4 = app.screen.active_tab
+                    await pilot.press("bracketleft")
+                    await pilot.pause(0.05)
+                    tl = app.screen.active_tab
+                    return t2, t3, t4, tl
 
-        highlighted, expected = asyncio.run(drive())
-        self.assertEqual(seen, [flow.forms])
-        self.assertEqual(highlighted, expected)
+        self.assertEqual(asyncio.run(drive()), ("plugins", "forms", "system", "forms"))
 
     def test_first_run_welcome_language_toggle_and_skip(self):
         from nyxuri.state import store
         from nyxuri.system import i18n
-        from nyxuri.tui.app import MainMenuScreen, NyxuriApp, WelcomeScreen
+        from nyxuri.tui.app import NyxuriApp, WelcomeScreen
+        from nyxuri.tui.workspace import WorkspaceScreen
 
         self.addCleanup(i18n.set_lang, i18n.get_lang())
         i18n.set_lang("en")
 
         async def drive():
-            app = NyxuriApp()
-            async with app.run_test(size=(100, 36)) as pilot:
-                await pilot.pause(0.05)
-                self.assertIsInstance(app.screen, WelcomeScreen)
-                meta_box = app.screen.query_one("#welcome-meta-box")
-                wlist = app.screen.query_one("#welcome-list")
-                hint = app.screen.query_one("#menu-hint")
-                self.assertGreater(wlist.region.height, 0)
-                self.assertLess(meta_box.region.height, 6)
-                self.assertLessEqual(hint.region.y + hint.region.height, 36)
-                await pilot.press("l")
-                await pilot.pause(0.05)
-                self.assertEqual(i18n.get_lang(), "zh")
-                self.assertEqual(store.saved_lang(), "zh")
-                await pilot.press("down", "down", "enter")
-                for _ in range(30):
-                    await pilot.pause(0.02)
-                    if isinstance(app.screen, MainMenuScreen):
-                        break
-                self.assertIsInstance(app.screen, MainMenuScreen)
-                self.assertTrue(store.is_onboarded())
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.05)
+                    self.assertIsInstance(app.screen, WelcomeScreen)
+                    wlist = app.screen.query_one("#welcome-list")
+                    hint = app.screen.query_one("#welcome-footer-hint")
+                    self.assertGreater(wlist.region.height, 0)
+                    self.assertLessEqual(hint.region.y + hint.region.height, 36)
+                    await pilot.press("l")
+                    await pilot.pause(0.05)
+                    self.assertEqual(i18n.get_lang(), "zh")
+                    self.assertEqual(store.saved_lang(), "zh")
+                    await pilot.press("down", "down", "enter")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, WorkspaceScreen):
+                            break
+                    self.assertIsInstance(app.screen, WorkspaceScreen)
+                    self.assertTrue(store.is_onboarded())
 
         asyncio.run(drive())
 
@@ -1107,7 +1118,7 @@ class TestFlow(unittest.TestCase):
     def test_workshop_u_on_non_form_warns_and_forms_excludes_target(self):
         from textual.widgets import Static
         from nyxuri.tui.app import NyxuriApp
-        from nyxuri.tui.forms import FormsScreen
+        from nyxuri.tui.forms import FormsPane
         from nyxuri.tui.workshop import WorkshopScreen
 
         async def drive_ws():
@@ -1116,14 +1127,43 @@ class TestFlow(unittest.TestCase):
                 await pilot.pause(0.05)
                 await pilot.press("u")
                 await pilot.pause()
-                extra = app.screen.query_one("#detail-extra", Static)
-                self.assertTrue(extra.display)
-                self.assertIn("starship", str(extra.content))
+                state_w = app.screen.query_one("#insp-state", Static)
+                self.assertIn("starship", str(state_w.content))
                 self.assertIsNone(app.return_value)
 
         asyncio.run(drive_ws())
-        fs = FormsScreen()
-        self.assertNotIn("starship", fs.apps)
+        fp = FormsPane()
+        self.assertNotIn("starship", fp.apps)
+
+    def test_workspace_multi_size_no_clipping_or_raw_keys(self):
+        """All 4 workspaces render cleanly at 4 terminal sizes with zero clipping or raw i18n keys."""
+        from nyxuri.state import store
+        from nyxuri.tui.app import NyxuriApp
+
+        store.mark_onboarded()
+        store.set_plugin("niri", state="enabled", form="default")
+        fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": True, "issues": []}
+        fake_audit = {"niri": "Synced"}
+
+        async def check_size(size):
+            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value=fake_audit):
+                app = NyxuriApp()
+                async with app.run_test(size=size) as pilot:
+                    for tab in ("overview", "plugins", "forms", "system"):
+                        app.screen.switch_to(tab)
+                        await pilot.pause(0.1)
+                        footer = app.screen.query_one("#toast-footer").region
+                        self.assertLessEqual(footer.bottom, size[1], (size, tab, footer))
+                        strips = app.screen._compositor.render_strips(app.screen.size)
+                        full_text = "\n".join("".join(seg.text for seg in s) for s in strips)
+                        self.assertNotIn("preset_src_", full_text, (size, tab))
+                        self.assertNotIn("tui_", full_text, (size, tab))
+                        self.assertNotIn("──────────", full_text, (size, tab))
+                        self.assertNotIn("1. 取消", full_text, (size, tab))
+
+        for sz in ((80, 24), (104, 34), (160, 45), (56, 30)):
+            asyncio.run(check_size(sz))
 
     def test_clean_cancel_never_opens_task_screen(self):
         from nyxuri.state import store

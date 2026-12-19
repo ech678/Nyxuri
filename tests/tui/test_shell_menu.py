@@ -136,7 +136,8 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
         return ""
 
     async def test_look_desktop_shell_status_dispatch(self):
-        from nyxuri.tui.app import NyxuriApp, PointerList
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.widgets import SpineList
 
         calls = []
 
@@ -145,30 +146,25 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
             return True
 
         with TempEnv():
-            with patch.object(flow, "_run_outcome_task", side_effect=fake_task):
+            with patch.object(flow, "_run_outcome_task", side_effect=fake_task), \
+                 patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause()
                     if type(app.screen).__name__ == "WelcomeScreen":
-                        welcome = app.screen.query_one(PointerList)
+                        welcome = app.screen.query_one(SpineList)
                         highlighted = await self._highlight_containing(pilot, welcome, ("Skip", "跳过"))
                         self.assertTrue(highlighted, "welcome skip not reachable")
                         await pilot.press("enter")
-                        self.assertTrue(await self._wait_for_screen(pilot, app, "MainMenuScreen"))
+                        self.assertTrue(await self._wait_for_screen(pilot, app, "WorkspaceScreen"))
 
-                    menu = app.screen.query_one(PointerList)
-                    highlighted = await self._highlight_containing(pilot, menu, ("Look", "外观"))
-                    self.assertTrue(highlighted, "Look entry not reachable")
+                    ov_list = app.screen.query_one("#overview-list", SpineList)
+                    highlighted = await self._highlight_containing(pilot, ov_list, ("Shell", "外壳"))
+                    self.assertTrue(highlighted, "Shell entry not reachable")
                     await pilot.press("enter")
                     self.assertTrue(await self._wait_for_screen(pilot, app, "ChooseScreen"))
 
-                    look_menu = app.screen.query_one(PointerList)
-                    highlighted = await self._highlight_containing(pilot, look_menu, ("Desktop shell", "桌面外壳"))
-                    self.assertTrue(highlighted, "Desktop shell entry not reachable")
-                    await pilot.press("enter")
-                    self.assertTrue(await self._wait_for_screen(pilot, app, "ChooseScreen"))
-
-                    shell_menu = app.screen.query_one(PointerList)
+                    shell_menu = app.screen.query_one(SpineList)
                     highlighted = await self._highlight_containing(pilot, shell_menu, ("Status", "查看状态"))
                     self.assertTrue(highlighted, "Shell status entry not reachable")
                     await pilot.press("enter")

@@ -1403,58 +1403,6 @@ en = "Disable"
 zh = "插件工坊"
 en = "Plugin workshop"
 
-[tui_workshop_summary]
-zh = "{0} 插件 · {1} 启用 · {2} 偏离"
-en = "{0} plugins · {1} on · {2} attention"
-
-[tui_workshop_auditing]
-zh = "{0} 插件 · {1} 启用 · 校验中…"
-en = "{0} plugins · {1} on · auditing…"
-
-[tui_ws_tab_all]
-zh = "全部 ({0})"
-en = "All ({0})"
-
-[tui_ws_tab_enabled]
-zh = "已启用 ({0})"
-en = "Enabled ({0})"
-
-[tui_ws_tab_attention]
-zh = "需处理 ({0})"
-en = "Attention ({0})"
-
-[tui_ws_tab_shell]
-zh = "Shell ({0})"
-en = "Shell ({0})"
-
-[tui_ws_col_state]
-zh = "状态"
-en = "State"
-
-[tui_ws_col_plugin]
-zh = "插件"
-en = "Plugin"
-
-[tui_ws_col_form]
-zh = "形态"
-en = "Form"
-
-[tui_ws_col_audit]
-zh = "校验"
-en = "Audit"
-
-[tui_ws_col_origin]
-zh = "来源"
-en = "Origin"
-
-[tui_ws_state_on]
-zh = "启用"
-en = "on"
-
-[tui_ws_state_off]
-zh = "停用"
-en = "off"
-
 [tui_ws_audit_synced]
 zh = "同步"
 en = "synced"
@@ -1480,32 +1428,20 @@ zh = "第三方"
 en = "3rd-party"
 
 [tui_ws_empty]
-zh = "当前筛选下没有匹配的插件"
-en = "No plugins match the current view"
-
-[tui_ws_detail_target]
-zh = "目标 {0}"
-en = "target {0}"
+zh = "无匹配插件"
+en = "No matching plugins"
 
 [tui_ws_detail_runtime]
-zh = "运行时单元"
-en = "runtime unit"
-
-[tui_ws_detail_forms]
-zh = "{0} 个形态"
-en = "{0} forms"
+zh = "运行时"
+en = "runtime"
 
 [tui_ws_detail_drifted]
-zh = "存在本地改动（更新保留）"
-en = "local edits present (kept on update)"
+zh = "本地有改动"
+en = "local edits"
 
 [tui_ws_detail_ghost]
-zh = "已有本地目录（按 o 启用即可纳入管理）"
-en = "existing local dir (press o to adopt)"
-
-[tui_bind_back]
-zh = "返回"
-en = "Back"
+zh = "已有未纳管目录"
+en = "untracked dir"
 
 [tui_keymap_title]
 zh = "快捷键"
@@ -1518,10 +1454,6 @@ en = "select"
 [tui_km_jump]
 zh = "直选"
 en = "jump to item"
-
-[tui_km_open]
-zh = "进入"
-en = "open"
 
 [tui_km_confirm]
 zh = "确认"
@@ -1603,18 +1535,6 @@ en = "edit"
 zh = "删除"
 en = "delete"
 
-[tui_bind_filter]
-zh = "筛选"
-en = "Filter"
-
-[tui_bind_on]
-zh = "启用"
-en = "Enable"
-
-[tui_bind_off]
-zh = "停用"
-en = "Disable"
-
 [tui_bind_form]
 zh = "形态"
 en = "Form"
@@ -1623,101 +1543,65 @@ en = "Form"
 zh = "详情"
 en = "Info"
 
-[tui_bind_refresh]
-zh = "刷新"
-en = "Refresh"
-
 [tui_check_count]
-zh = "已选 {0} 项"
+zh = "已选 {0}"
 en = "{0} selected"
 
-[tui_task_elapsed]
-zh = "耗时 {0:.1f}s"
-en = "{0:.1f}s"
-
-[tui_menu_hint]
-zh = "↑↓|选择 · ↵|进入 · ?|快捷键 · q|退出"
-en = "↑↓|select · ↵|open · ?|keys · q|quit"
-
 [tui_confirm_hint]
-zh = "↑↓|选择 · ↵|确认 · esc|返回"
-en = "↑↓|select · ↵|confirm · esc|back"
+zh = "←→|切换   ↵|确认   esc|返回"
+en = "←→|select   ↵|confirm   esc|back"
 
 [tui_choose_filter_hint]
-zh = "↑↓|选择 · ↵|确认 · ?|快捷键 · esc|返回"
-en = "↑↓|select · ↵|confirm · ?|keys · esc|back"
+zh = "/|筛选   ↵|确认   esc|返回"
+en = "/|filter   ↵|confirm   esc|back"
 
 [tui_check_hint]
-zh = "space|勾选 · ↵|确认 · ?|快捷键 · esc|返回"
-en = "space|toggle · ↵|confirm · ?|keys · esc|back"
+zh = "space|勾选   ↵|确认   esc|返回"
+en = "space|toggle   ↵|confirm   esc|back"
 
 [tui_check_radio_hint]
-zh = "space|勾选 · ↵|确认 · esc|返回"
-en = "space|toggle · ↵|confirm · esc|back"
+zh = "space|选择   ↵|确认   esc|返回"
+en = "space|pick   ↵|confirm   esc|back"
 
 [tui_text_hint]
-zh = "↵|提交 · esc|返回"
-en = "↵|submit · esc|back"
+zh = "↵|提交   esc|返回"
+en = "↵|submit   esc|back"
 
 [tui_password_hint]
-zh = "↵|验证 · esc|返回"
-en = "↵|verify · esc|back"
+zh = "↵|验证   esc|返回"
+en = "↵|verify   esc|back"
 
 [tui_loading_hint]
 zh = "ctrl+c|中止"
 en = "ctrl+c|abort"
 
 [tui_workshop_hint]
-zh = "↑↓|选择 · ↵|开关 · ?|快捷键 · esc|返回"
-en = "↑↓|select · ↵|toggle · ?|keys · esc|back"
+zh = "/|筛选   ?"
+en = "/|filter   ?"
 
 [tui_task_running_hint]
 zh = "ctrl+c|中止"
 en = "ctrl+c|abort"
 
 [tui_task_done_hint]
-zh = "↑↓|滚动 · ↵|返回"
-en = "↑↓|scroll · ↵|back"
+zh = "↑↓|滚动   ↵|返回"
+en = "↑↓|scroll   ↵|back"
 
 [tui_task_done_short_hint]
 zh = "↵|返回"
 en = "↵|back"
 
-[tui_forms_pane_apps]
-zh = "插件"
-en = "Plugins"
-
-[tui_forms_pane_items]
-zh = "形态"
-en = "Forms"
-
-[tui_forms_slots_group]
-zh = "槽位"
-en = "Slots"
-
 [tui_forms_hint]
-zh = "↑↓|选择 · tab|切栏 · ↵|应用 · ?|快捷键 · esc|返回"
-en = "↑↓|select · tab|pane · ↵|apply · ?|keys · esc|back"
+zh = "s|另存   ?"
+en = "s|save   ?"
 
 [tui_forms_meta_files]
-zh = "{0} · {1} 文件"
-en = "{0} · {1} files"
-
-[tui_forms_meta_slot]
-zh = "槽位 {0} · 目标 {1}"
-en = "slot {0} · target {1}"
+zh = "{0}   {1} 文件"
+en = "{0}   {1} files"
 
 [tui_forms_need_user]
-zh = "仅用户形态可编辑或删除"
-en = "Only user forms can be edited or deleted"
-
-[tui_detail_packages]
-zh = "包 {0}"
-en = "pkg {0}"
-
-[tui_detail_depends]
-zh = "依赖 {0}"
-en = "needs {0}"
+zh = "官方形态只读"
+en = "Official forms are read-only"
 
 [tui_step_on]
 zh = "启用 {0}"
@@ -1764,16 +1648,16 @@ zh = "没成功，原因见上面"
 en = "failed, see above"
 
 [tui_sudo_title]
-zh = "sudo 提权验证"
-en = "sudo authentication"
+zh = "sudo"
+en = "sudo"
 
 [tui_sudo_prompt]
-zh = "请输入 sudo 密码："
-en = "Enter your sudo password:"
+zh = "输入密码"
+en = "Password"
 
 [tui_sudo_wrong]
-zh = "密码错误，请重试（剩余 {0} 次）"
-en = "Incorrect password, try again ({0} left)"
+zh = "密码不对（剩 {0} 次）"
+en = "Wrong password ({0} left)"
 
 [tui_tail_failed]
 zh = "{0} 退出码 {1}"
@@ -2168,8 +2052,8 @@ zh = "sudo 提权已取消或失败"
 en = "sudo authentication cancelled or failed"
 
 [tui_text_empty]
-zh = "内容不能为空"
-en = "Input cannot be empty"
+zh = "不能为空"
+en = "Required"
 
 [tui_detail_privilege]
 zh = "需 root"
@@ -2200,8 +2084,8 @@ zh = "当前已是最新版本"
 en = "Already up to date"
 
 [tui_filter_placeholder]
-zh = "输入关键词过滤…"
-en = "Type to filter…"
+zh = "筛选…"
+en = "Filter…"
 
 [tui_pkg_found]
 zh = "{0}：找到 {1} 个包（/ 过滤）"
@@ -2324,20 +2208,20 @@ zh = "部分用户钩子需要注意"
 en = "Some user hooks reported notices"
 
 [tui_off_runtime_body]
-zh = "停用运行时单元 {0}？（不涉及本地配置文件改动）"
-en = "Disable runtime unit {0}? (No local config files are removed)"
+zh = "停用 {0}？"
+en = "Disable {0}?"
 
 [tui_off_hook_only_body]
-zh = "停用 {0}？（仅运行停用钩子，无配置目录）"
-en = "Disable {0}? (Runs deactivation hook; no config directory)"
+zh = "停用 {0}？"
+en = "Disable {0}?"
 
 [tui_off_merge_body]
-zh = "从 {1} 撤回 {0} 托管的文件？（你的自有文件会保留）"
-en = "Withdraw {0} managed files from {1}? (Your own files stay)"
+zh = "从 {1} 撤回 {0} 的受管文件？"
+en = "Withdraw {0} files from {1}?"
 
 [tui_off_config_body]
-zh = "将 {0} 自定义收进存档并清空 {1}？（__custom__ 文件保留）"
-en = "Archive customs and wipe {1} for {0}? (__custom__ files stay)"
+zh = "停用 {0} 并清理 {1}？（__custom__ 保留）"
+en = "Disable {0} and clear {1}? (__custom__ kept)"
 
 [tui_kv_type]
 zh = "单元类型"
@@ -2354,14 +2238,6 @@ en = "Form"
 [tui_kv_vault]
 zh = "存档位置"
 en = "Vault"
-
-[tui_kv_ledger]
-zh = "状态账本"
-en = "Ledger"
-
-[tui_kv_event]
-zh = "事件通知"
-en = "Event"
 
 [tui_kv_configs]
 zh = "配置插件"
@@ -2394,18 +2270,6 @@ en = "merge unit (shared living area)"
 [tui_type_config]
 zh = "配置目录单元"
 en = "config unit"
-
-[tui_ledger_synced]
-zh = "state.json 已更新 · Synced"
-en = "state.json updated · Synced"
-
-[tui_ledger_disabled]
-zh = "state.json 已标记停用"
-en = "state.json updated · disabled"
-
-[tui_event_shell]
-zh = "已通知桌面外壳热重载"
-en = "notified active shell"
 
 [tui_deployed_files]
 zh = "{0} 个受管文件"
@@ -2483,77 +2347,45 @@ en = "experimental"
 zh = "写入前自动给当前 ~/.config 留一份快照"
 en = "Saves a snapshot of your current ~/.config before writing"
 
-[tui_sig_fresh]
-zh = "尚未部署"
-en = "not set up yet"
-
-[tui_sig_enabled]
-zh = "{0} 启用"
-en = "{0} on"
-
 [tui_check_mixed_hint]
-zh = "space|勾选 · ↵|确认 · ?|快捷键 · esc|返回"
-en = "space|toggle · ↵|confirm · ?|keys · esc|back"
-
-[tui_welcome_lead]
-zh = "初次见面，先选个起点"
-en = "First time here — pick how to start"
+zh = "space|勾选   ↵|确认   esc|返回"
+en = "space|toggle   ↵|confirm   esc|back"
 
 [tui_welcome_express]
-zh = "一键推荐安装（Niri + Noctalia 完整桌面）"
-en = "Express setup (Niri + Noctalia full desktop)"
+zh = "推荐安装"
+en = "Recommended"
 
 [tui_welcome_custom]
-zh = "自定义选择组件…"
-en = "Choose components manually…"
+zh = "自选组件"
+en = "Custom"
 
 [tui_welcome_skip]
-zh = "跳过，直接进入控制台"
-en = "Skip to control panel"
+zh = "跳过"
+en = "Skip"
 
 [tui_welcome_hint]
-zh = "↑↓|选择 · ↵|确认 · l|语言 · ?|快捷键 · q|退出"
-en = "↑↓|select · ↵|confirm · l|language · ?|keys · q|quit"
-
-[tui_welcome_env_arch]
-zh = "系统：Arch Linux · AUR 助手 {0}"
-en = "System: Arch Linux · AUR helper {0}"
-
-[tui_welcome_env_nonarch]
-zh = "系统：非 Arch（仅可部署配置，跳过装包）"
-en = "System: non-Arch (configs only; packages skipped)"
-
-[tui_welcome_aur_auto]
-zh = "未安装（部署时自动装 paru）"
-en = "none (will install paru)"
-
-[tui_welcome_existing]
-zh = "已有配置：{0}（安装前自动快照并保留 __custom__）"
-en = "Existing configs: {0} (auto-snapshot + __custom__ kept)"
-
-[tui_welcome_clean]
-zh = "环境：未检测到既有桌面配置，可放心安装"
-en = "Environment: clean ~/.config, ready for setup"
+zh = "L|中文   q|退出"
+en = "L|EN   q|quit"
 
 [tui_welcome_done_title]
 zh = "准备就绪"
 en = "All set"
 
 [tui_welcome_done_body]
-zh = "桌面配置已落地。接下来去启动桌面，或进控制台微调："
-en = "Desktop configs are in place. Launch your session or open the panel:"
+zh = "配置已就绪。"
+en = "Configs are ready."
 
 [tui_welcome_go_panel]
-zh = "进入控制台"
-en = "Open control panel"
+zh = "进入面板"
+en = "Open panel"
 
 [tui_welcome_exit]
-zh = "退出去启动桌面"
-en = "Exit to launch desktop"
+zh = "退出"
+en = "Exit"
 
 [tui_install_body]
-zh = "「全部」会补齐依赖与插件软件；「只部署配置」只写配置文件，跳过装包。"
-en = "'Everything' installs packages too; 'Configs only' writes dotfiles without running pacman."
+zh = "全部会同时装包；仅配置跳过 pacman。"
+en = "Full installs packages too; configs only skips pacman."
 
 [tui_preflight_aur]
 zh = "AUR 助手：将从官方源引导安装 paru"
@@ -2596,8 +2428,8 @@ zh = "补装 / 重部署"
 en = "Reinstall / repair"
 
 [tui_shell_body]
-zh = "Noctalia 为主力桌面外壳；Nyxuri Shell 为自研实验预览，界面与功能仍在快速变动。"
-en = "Noctalia is the stable default shell; Nyxuri Shell is an early experimental prototype."
+zh = "Noctalia 为主力外壳；Nyxuri Shell 为实验版。"
+en = "Noctalia is default; Nyxuri Shell is experimental."
 
 [tui_update_system_title]
 zh = "系统包管理更新"
@@ -2683,6 +2515,250 @@ en = "Select plugins to sync"
 zh = "{0} 没有可切换的形态轴"
 en = "{0} has no switchable form axes"
 
-[tui_forms_explain]
-zh = "形态 = 整套风格；槽位 = 局部热插拔"
-en = "Form = full preset · Slot = partial hot-swap"
+[preset_src_official]
+zh = "官方"
+en = "official"
+
+[preset_src_user]
+zh = "用户"
+en = "user"
+
+[tui_nav_overview]
+zh = "概览"
+en = "Home"
+
+[tui_nav_plugins]
+zh = "插件"
+en = "Plugins"
+
+[tui_nav_forms]
+zh = "形态"
+en = "Forms"
+
+[tui_nav_system]
+zh = "系统"
+en = "System"
+
+[tui_foot_plugins]
+zh = "/ 筛选   ?"
+en = "/ filter   ?"
+
+[tui_foot_forms]
+zh = "s 另存   ?"
+en = "s save   ?"
+
+[tui_foot_system]
+zh = "c 新建   r 回滚   x 删除   ?"
+en = "c new   r restore   x delete   ?"
+
+[tui_ov_theme]
+zh = "主题"
+en = "Theme"
+
+[tui_ov_shell]
+zh = "外壳"
+en = "Shell"
+
+[tui_ov_lang]
+zh = "语言"
+en = "Lang"
+
+[tui_ov_update]
+zh = "更新"
+en = "Update"
+
+[tui_ov_install]
+zh = "安装"
+en = "Install"
+
+[tui_ov_doctor]
+zh = "诊断"
+en = "Doctor"
+
+[tui_theme_val_dark]
+zh = "暗"
+en = "dark"
+
+[tui_theme_val_light]
+zh = "亮"
+en = "light"
+
+[tui_switching]
+zh = "切换中"
+en = "switching"
+
+[tui_auditing]
+zh = "校验中"
+en = "checking"
+
+[tui_toast_on]
+zh = "{0} 已启用"
+en = "{0} on"
+
+[tui_env_nonarch]
+zh = "非 Arch"
+en = "non-Arch"
+
+[tui_env_existing]
+zh = "已有 {0}"
+en = "found {0}"
+
+[tui_flt_all]
+zh = "全部"
+en = "All"
+
+[tui_flt_on]
+zh = "启用"
+en = "On"
+
+[tui_flt_attention]
+zh = "偏离"
+en = "Drift"
+
+[tui_flt_third]
+zh = "第三方"
+en = "3rd"
+
+[tui_insp_path]
+zh = "路径"
+en = "path"
+
+[tui_insp_form]
+zh = "形态"
+en = "form"
+
+[tui_insp_pkg]
+zh = "软件"
+en = "pkg"
+
+[tui_insp_dep]
+zh = "依赖"
+en = "needs"
+
+[tui_insp_state]
+zh = "状态"
+en = "state"
+
+[tui_ws_act_on]
+zh = "启用"
+en = "on"
+
+[tui_ws_act_off]
+zh = "停用"
+en = "off"
+
+[tui_ws_act_add]
+zh = "添加"
+en = "add"
+
+[tui_ws_act_update]
+zh = "更新"
+en = "update"
+
+[tui_ws_act_remove]
+zh = "移除"
+en = "remove"
+
+[tui_ws_not_third_party]
+zh = "仅第三方插件支持"
+en = "Third-party plugins only"
+
+[tui_sys_snap]
+zh = "快照"
+en = "Snapshots"
+
+[tui_sys_deps]
+zh = "依赖"
+en = "Deps"
+
+[tui_sys_pkg]
+zh = "软件"
+en = "Packages"
+
+[tui_sys_clean]
+zh = "清理"
+en = "Clean"
+
+[tui_sys_doctor]
+zh = "诊断"
+en = "Doctor"
+
+[tui_sys_uninstall]
+zh = "卸载"
+en = "Uninstall"
+
+[tui_snap_count]
+zh = "{0} 项"
+en = "{0} items"
+
+[tui_dep_ok]
+zh = "已装"
+en = "ok"
+
+[tui_dep_missing]
+zh = "缺失"
+en = "missing"
+
+[tui_deps_meta]
+zh = "缺失 {0}   已选 {1}   space 勾选   ↵ 安装"
+en = "{0} missing   {1} selected   space toggle   ↵ install"
+
+[tui_pkg_mode_search]
+zh = "搜索"
+en = "Search"
+
+[tui_pkg_mode_installed]
+zh = "已装"
+en = "Installed"
+
+[tui_pkg_search_ph]
+zh = "搜索软件包…"
+en = "Search packages…"
+
+[tui_pkg_search_idle]
+zh = "输入关键词回车搜索"
+en = "Type a query and press Enter"
+
+[tui_pkg_count_meta]
+zh = "{0} 项   i 详情   v 切换   U 升级"
+en = "{0} items   i info   v mode   U upgrade"
+
+[tui_clean_empty]
+zh = "无可清理项"
+en = "Nothing to clean"
+
+[tui_clean_total]
+zh = "已选 {0}   ↵ 清理   n 预览"
+en = "{0} selected   ↵ clean   n dry run"
+
+[tui_doc_plugins]
+zh = "插件"
+en = "Plugins"
+
+[tui_doc_meta]
+zh = "r 复检   ↵ 完整体检   b 导出报告"
+en = "r recheck   ↵ full   b report"
+
+[tui_uninstall_note]
+zh = "__custom__ 文件默认保留。"
+en = "__custom__ files are kept by default."
+
+[tui_km_pages]
+zh = "切换页面"
+en = "switch page"
+
+[tui_km_third]
+zh = "添加 / 更新 / 移除第三方"
+en = "add / update / remove 3rd"
+
+[tui_km_snap]
+zh = "新建 / 回滚 / 留自定义 / 删除"
+en = "new / restore / keep custom / delete"
+
+[tui_km_pkg]
+zh = "切换 / 详情 / 升级"
+en = "mode / info / upgrade"
+
+[tui_km_clean_bug]
+zh = "干跑预览 / 导出报告"
+en = "dry run / bug report"

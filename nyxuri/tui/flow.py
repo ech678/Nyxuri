@@ -320,25 +320,16 @@ def _render_unit_steps(
     for extra_kind, extra_line in described[1:]:
         task.post_step_line(key, extra_line, kind=extra_kind, dim=False)
 
-    task.post_step_kv(key, msg("tui_kv_type"), type_label)
     if target_disp:
         if action == "on" and isinstance(rec.get("files"), dict) and rec["files"]:
             target_text = f"{target_disp} ({msg('tui_deployed_files', len(rec['files']))})"
         else:
             target_text = target_disp
         task.post_step_kv(key, msg("tui_kv_target"), target_text)
-    if action == "on" and m is not None and not m.is_runtime and not m.is_hook_only and not m.merge:
+    if action == "on" and m is not None and not m.is_runtime and not m.is_hook_only and not m.merge and form != "default":
         task.post_step_kv(key, msg("tui_kv_form"), form)
     if action == "off" and rec.get("vault"):
         task.post_step_kv(key, msg("tui_kv_vault"), str(rec["vault"]))
-    if status != "fail":
-        task.post_step_kv(
-            key,
-            msg("tui_kv_ledger"),
-            msg("tui_ledger_synced") if action == "on" else msg("tui_ledger_disabled"),
-        )
-    if m is not None and m.is_runtime and status == "ok":
-        task.post_step_kv(key, msg("tui_kv_event"), msg("tui_event_shell"))
 
     task.post_step_finish(key, status, tag=tag)
     task.has_summary = True
@@ -1070,29 +1061,139 @@ def _express_selection() -> dict:
     return parse_master_selection(chosen_keys)
 
 
-def welcome_probe_lines() -> List[str]:
-    """Fast local environment summary for WelcomeScreen (zero pacman -Qq)."""
+def welcome_probe_line() -> str:
+    """Ultra-concise 1-line local environment summary for WelcomeScreen."""
     import shutil
     from nyxuri.system.compositors import COMPOSITORS
     from nyxuri.system.env import get_env
     from nyxuri.system.pkg import aur_helper
 
-    lines: List[str] = []
+    bits: List[str] = []
     if shutil.which("pacman"):
-        helper = aur_helper() or msg("tui_welcome_aur_auto")
-        lines.append(msg("tui_welcome_env_arch", helper))
+        bits.append("Arch")
+        helper = aur_helper()
+        if helper:
+            bits.append(helper)
     else:
-        lines.append(msg("tui_welcome_env_nonarch"))
+        bits.append(msg("tui_env_nonarch"))
 
     conf = get_env().config_dir
     probe_names = sorted(set(COMPOSITORS.keys()) | {"kitty", "fish", "noctalia"})
     existing = [name for name in probe_names if (conf / name).exists()]
     if existing:
-        preview = ", ".join(existing[:4]) + ("…" if len(existing) > 4 else "")
-        lines.append(msg("tui_welcome_existing", preview))
-    else:
-        lines.append(msg("tui_welcome_clean"))
-    return lines
+        preview = ", ".join(existing[:3]) + ("…" if len(existing) > 3 else "")
+        bits.append(msg("tui_env_existing", preview))
+    return "   ".join(bits)
+
+
+def welcome_probe_lines() -> List[str]:
+    """Compat wrapper returning the concise welcome probe line."""
+    return [welcome_probe_line()]
+
+
+def probe_overview_state() -> dict:
+    """Fast background probe for OverviewPane (theme, running shell, audit issues)."""
+    from nyxuri.deploy import engine
+    from nyxuri.state import store
+    from nyxuri.system import shell as sh
+    from nyxuri.system import theme as t
+
+    try:
+        theme_mode = t._mode_from_system()
+    except Exception:
+        theme_mode = ""
+    shell_name = store.active_shell()
+    try:
+        running_name, running_pid = sh.probe_running_shell()
+        shell_running = bool(running_name and running_pid)
+    except Exception:
+        shell_running = False
+    try:
+        audit = engine.audit_plugins()
+        issues = sorted(
+            (uid, st) for uid, st in audit.items() if st in ("Drifted", "Ghost")
+        )
+    except Exception:
+        issues = []
+    return {
+        "theme": theme_mode,
+        "shell": shell_name,
+        "shell_running": shell_running,
+        "issues": issues,
+    }
+
+
+def toggle_theme_inline() -> tuple[bool, str]:
+    """Toggle dark/light theme quietly without opening TaskScreen."""
+    from nyxuri.system import theme as t
+
+    try:
+        curr = t._mode_from_system()
+        target = "light" if curr == "dark" else "dark"
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            rc = t.sync(target)
+        return rc == 0, target
+    except Exception:
+        return False, ""
+
+
+def try_quick_plugin_on(s: Session, uid: str) -> tuple[bool, bool, str]:
+    """Enable a single plugin inline when no package installs, cascade, or root needed.
+
+    Returns (handled_inline, ok, toast_text).
+    """
+    from nyxuri.deploy import catalog, engine
+    from nyxuri.state import store
+
+    try:
+        enabled = {u for u, r in store.all_plugins().items() if r.get("state") == "enabled"}
+        incoming = [u for u in engine.plan_on(uid) if u not in enabled]
+        if len(incoming) > 1 or _needs_root(incoming):
+            return False, False, ""
+        missing = [p for u in incoming for p in engine.missing_packages(catalog.load_plugin(u))]
+        if missing:
+            return False, False, ""
+    except Exception:
+        return False, False, ""
+
+    try:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            steps = engine.plugin_on(uid)
+        ok = bool(steps) and all(st.ok for st in steps)
+        s.invalidate_workshop()
+        if ok:
+            return True, True, msg("tui_toast_on", uid)
+        return True, False, msg("tui_failed")
+    except Exception:
+        return False, False, ""
+
+
+def quick_form_apply(app: str, name: str) -> bool:
+    """Apply a form quietly without opening TaskScreen."""
+    from nyxuri.deploy import forms as f
+
+    try:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            res = f.apply_form(app, name)
+        return is_ok(res)
+    except Exception:
+        return False
+
+
+def quick_slot_apply(app: str, slot: str, variant: str) -> bool:
+    """Apply a slot variant quietly without opening TaskScreen."""
+    from nyxuri.deploy import forms as f
+
+    try:
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            res = f.use_form(app, slot, variant)
+        return is_ok(res)
+    except Exception:
+        return False
 
 
 def welcome_action(s: Session, action: str):

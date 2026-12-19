@@ -1,13 +1,17 @@
-"""Claude Code-inspired live step-tree widgets for TaskScreen."""
+"""Shared TUI widgets: vertical-spine lists, nav/filter strips, toast footer, and live step tree."""
 
 import time
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Callable, Iterable, List, Optional, Sequence, Tuple
 
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
-from textual.widgets import RichLog, Rule, Static
+from textual.content import Content
+from textual.message import Message
+from textual.widgets import OptionList, RichLog, Static
+from textual.widgets.option_list import Option
 
+from nyxuri.system.width import display_width
 from nyxuri.tui.record import sanitize_line
 
 SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
@@ -65,6 +69,272 @@ def format_log_text(raw: str, *, dim: bool = False) -> Text:
     return rich_txt
 
 
+def _spine_prefix(focused: bool, active_list: bool = True) -> tuple:
+    if focused and active_list:
+        return ("▎ ", "$accent")
+    return ("│ ", "$nyx-dim")
+
+
+class SpineList(OptionList):
+    """Borderless OptionList anchored by a quiet vertical left spine (│ / ▎).
+
+    Header rows and blank spacer rows carry no spine so sections breathe cleanly.
+    When the list loses focus, the active ▎ softens back to │.
+    """
+
+    def __init__(
+        self,
+        rows: Sequence[Content],
+        headers: Iterable[int] = (),
+        *,
+        spacers: Iterable[int] = (),
+        dim_on_blur: bool = True,
+        **kwargs,
+    ):
+        self._rows = list(rows)
+        self._headers = set(headers)
+        self._spacers = set(spacers)
+        self._dim_on_blur = dim_on_blur
+        self._is_active_focus = True
+        first = next(
+            (i for i in range(len(self._rows)) if i not in self._headers and i not in self._spacers),
+            None,
+        )
+        super().__init__(*self._build_options(first), compact=True, **kwargs)
+
+    def _is_inert(self, index: int) -> bool:
+        return index in self._headers or index in self._spacers
+
+    def _build_options(self, focused: Optional[int]) -> List[Option]:
+        return [
+            Option(self._prompt(i, i == focused), disabled=self._is_inert(i))
+            for i in range(len(self._rows))
+        ]
+
+    def _prompt(self, index: int, focused: bool) -> Content:
+        if index in self._spacers:
+            return Content("")
+        if index in self._headers:
+            return self._rows[index]
+        prefix = _spine_prefix(focused, active_list=(self._is_active_focus or not self._dim_on_blur))
+        return Content.assemble(prefix, self._rows[index])
+
+    def set_row(self, index: int, row: Content) -> None:
+        if 0 <= index < len(self._rows) and index < self.option_count:
+            self._rows[index] = row
+            self.replace_option_prompt_at_index(index, self._prompt(index, index == self.highlighted))
+
+    def set_items(
+        self,
+        rows: Sequence[Content],
+        headers: Iterable[int] = (),
+        focus: Optional[int] = None,
+        *,
+        spacers: Iterable[int] = (),
+    ) -> None:
+        self.clear_options()
+        self._rows = list(rows)
+        self._headers = set(headers)
+        self._spacers = set(spacers)
+        if focus is None or focus >= len(self._rows) or self._is_inert(focus):
+            focus = next(
+                (i for i in range(len(self._rows)) if not self._is_inert(i)),
+                None,
+            )
+        self.add_options(self._build_options(focus))
+        if focus is not None:
+            self.highlighted = focus
+
+    def _refresh_focus_row(self) -> None:
+        idx = self.highlighted
+        if idx is not None and 0 <= idx < len(self._rows) and idx < self.option_count:
+            self.replace_option_prompt_at_index(idx, self._prompt(idx, True))
+
+    def on_focus(self) -> None:
+        self._is_active_focus = True
+        self._refresh_focus_row()
+
+    def on_blur(self) -> None:
+        if self._dim_on_blur:
+            self._is_active_focus = False
+            self._refresh_focus_row()
+
+    def watch_highlighted(self, old: Optional[int], new: Optional[int]) -> None:
+        for index, focused in ((old, False), (new, True)):
+            if index is not None and 0 <= index < len(self._rows) and index < self.option_count:
+                self.replace_option_prompt_at_index(index, self._prompt(index, focused))
+        super().watch_highlighted(new)
+        if new is not None and (new - 1) in self._headers:
+            target = 0 if new <= 2 else new - 1
+            if self.scroll_y > target:
+                self.scroll_to(y=target, animate=False)
+
+
+class NavStrip(Horizontal):
+    """Centered minimalist 4-word navigation with a short ▔ underline under the active word."""
+
+    class Changed(Message):
+        def __init__(self, key: str):
+            super().__init__()
+            self.key = key
+
+    def __init__(self, items: Sequence[Tuple[str, str]], active: str, **kwargs):
+        super().__init__(**kwargs)
+        self._items = list(items)
+        self._active = active
+
+    def _render_item(self, label: str, is_active: bool) -> Content:
+        if is_active:
+            bar = "▔" * max(2, display_width(label))
+            return Content.assemble((label, "$foreground bold"), "\n", (bar, "$accent"))
+        return Content.assemble((label, "$nyx-dim"), "\n ")
+
+    def compose(self) -> ComposeResult:
+        for key, label in self._items:
+            cls = "nav-item is-active" if key == self._active else "nav-item"
+            yield Static(self._render_item(label, key == self._active), id=f"nav-{key}", classes=cls)
+
+    def set_active(self, key: str) -> None:
+        self._active = key
+        for item_key, label in self._items:
+            try:
+                w = self.query_one(f"#nav-{item_key}", Static)
+            except Exception:
+                continue
+            is_act = item_key == key
+            w.set_class(is_act, "is-active")
+            w.update(self._render_item(label, is_act))
+
+    def set_labels(self, items: Sequence[Tuple[str, str]]) -> None:
+        self._items = list(items)
+        self.set_active(self._active)
+
+    def on_click(self, event) -> None:
+        wid = getattr(event.widget, "id", "") or ""
+        if wid.startswith("nav-"):
+            key = wid[4:]
+            if any(k == key for k, _ in self._items):
+                self.post_message(self.Changed(key))
+
+
+class FilterStrip(Horizontal):
+    """Quiet borderless text filter strip (`全部 28   启用 4   偏离 2`)."""
+
+    class Changed(Message):
+        def __init__(self, key: str):
+            super().__init__()
+            self.key = key
+
+    def __init__(self, items: Sequence[Tuple[str, str, int]], active: str, **kwargs):
+        super().__init__(**kwargs)
+        self._items = list(items)
+        self._active = active
+
+    def _render_item(self, label: str, count: int, is_active: bool) -> Content:
+        if is_active:
+            return Content.assemble((label, "$foreground bold"), " ", (str(count), "$accent"))
+        return Content.assemble((label, "$nyx-dim"), " ", (str(count), "$nyx-dim"))
+
+    def compose(self) -> ComposeResult:
+        for key, label, count in self._items:
+            cls = "filter-item is-active" if key == self._active else "filter-item"
+            yield Static(self._render_item(label, count, key == self._active), id=f"flt-{key}", classes=cls)
+
+    def update_items(self, items: Sequence[Tuple[str, str, int]], active: Optional[str] = None) -> None:
+        self._items = list(items)
+        if active is not None:
+            self._active = active
+        for key, label, count in self._items:
+            try:
+                w = self.query_one(f"#flt-{key}", Static)
+            except Exception:
+                continue
+            is_act = key == self._active
+            w.set_class(is_act, "is-active")
+            w.update(self._render_item(label, count, is_act))
+
+    def on_click(self, event) -> None:
+        wid = getattr(event.widget, "id", "") or ""
+        if wid.startswith("flt-"):
+            key = wid[4:]
+            if any(k == key for k, _, _ in self._items):
+                self.post_message(self.Changed(key))
+
+
+class ToastFooter(Horizontal):
+    """Quiet bottom bar: 180ms-gated spinner + 2.5s auto-fading toast left, faint hint right."""
+
+    def __init__(self, hint: str = "?", **kwargs):
+        super().__init__(**kwargs)
+        self._hint = hint
+        self._clear_timer = None
+        self._spin_timer = None
+        self._spin_delay_timer = None
+        self._spin_label = ""
+        self._spin_active = False
+        self._frame = 0
+
+    def compose(self) -> ComposeResult:
+        yield Static("", id="toast-text")
+        yield Static(self._hint, id="footer-hint", markup=False)
+
+    def set_hint(self, text: str) -> None:
+        self._hint = text
+        if self.is_mounted:
+            self.query_one("#footer-hint", Static).update(text)
+
+    def _stop_timers(self) -> None:
+        for attr in ("_clear_timer", "_spin_timer", "_spin_delay_timer"):
+            t = getattr(self, attr, None)
+            if t is not None:
+                t.stop()
+                setattr(self, attr, None)
+        self._spin_active = False
+
+    def begin_inline(self, label: str) -> None:
+        """Show spinner only if operation takes longer than 180ms (anti-flicker)."""
+        self._stop_timers()
+        self._spin_label = label
+        if self.is_mounted:
+            self.query_one("#toast-text", Static).update("")
+        self._spin_delay_timer = self.set_timer(0.18, self._start_spin)
+
+    def _start_spin(self) -> None:
+        self._spin_active = True
+        self._frame = 0
+        self._tick_spin()
+        self._spin_timer = self.set_interval(0.1, self._tick_spin)
+
+    def _tick_spin(self) -> None:
+        if not self._spin_active or not self.is_mounted:
+            return
+        frame = SPINNER[self._frame % len(SPINNER)]
+        self._frame += 1
+        self.query_one("#toast-text", Static).update(
+            Content.assemble((frame, "$accent"), " ", (self._spin_label, "$nyx-dim"))
+        )
+
+    def show_toast(self, kind: str, text: str, duration: float = 2.5) -> None:
+        """Display a quiet transient status message on the bottom left."""
+        self._stop_timers()
+        if not self.is_mounted:
+            return
+        glyph, color = _MARK_STYLES.get(kind, ("·", "bright_black"))
+        msg_content = Content.assemble(
+            (glyph, color),
+            " ",
+            (text, "$foreground" if kind in ("ok", "warn", "fail") else "$nyx-dim"),
+        )
+        self.query_one("#toast-text", Static).update(msg_content)
+        if duration > 0:
+            self._clear_timer = self.set_timer(duration, self.clear_toast)
+
+    def clear_toast(self) -> None:
+        self._stop_timers()
+        if self.is_mounted:
+            self.query_one("#toast-text", Static).update("")
+
+
 class KvRow(Horizontal):
     """Aligned key-value row with wrapping value column."""
 
@@ -85,10 +355,11 @@ class KvRow(Horizontal):
 
 
 class StepBlock(Vertical):
-    """Live-updating task step: spinner -> semantic mark + ⎿ hanging-indent log."""
+    """Live-updating vertical-spine task step: spinner -> semantic mark + ⎿ hanging-indent log."""
 
     def __init__(self, title: str, tag: str = "", status: str = "running", **kwargs):
-        super().__init__(classes="step-block", **kwargs)
+        classes = "step-block is-running" if status == "running" else "step-block"
+        super().__init__(classes=classes, **kwargs)
         self.title_text = title
         self.tag_text = tag
         self.status = status
@@ -110,7 +381,7 @@ class StepBlock(Vertical):
             yield Static(self._render_title(), classes="step-title")
             yield Static("", classes="step-elapsed", markup=False)
         with Horizontal(classes="step-sub"):
-            yield Static("  ⎿  ", classes="step-elbow", markup=False)
+            yield Static("  ⎿ ", classes="step-elbow", markup=False)
             with Vertical(classes="step-body"):
                 yield Static("", classes="step-summary")
                 yield RichLog(
@@ -239,6 +510,7 @@ class StepBlock(Vertical):
             )
             return
         self.status = status
+        self.remove_class("is-running")
         self.elapsed = max(0.0, time.monotonic() - self.started_at)
         if tag is not None:
             self.tag_text = tag
@@ -307,7 +579,7 @@ class PhaseBlock(Vertical):
 
 
 class SummaryBlock(Vertical):
-    """Bottom summary card with horizontal divider, verdict, KV grid, and sub-sections."""
+    """Quiet borderless summary block (no horizontal rule)."""
 
     def __init__(
         self,
@@ -324,7 +596,6 @@ class SummaryBlock(Vertical):
         self.sections = [(t, list(lines)) for t, lines in sections if lines]
 
     def compose(self) -> ComposeResult:
-        yield Rule(line_style="solid", classes="summary-rule")
         verdict = Text.assemble(
             mark_text("ok" if self.ok else "fail"),
             "  ",

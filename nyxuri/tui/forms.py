@@ -1,4 +1,4 @@
-"""Dual-pane Form Studio: ultra-clean whole-axis & slot-axis switching."""
+"""Dual vertical-spine Form Studio: whole-axis & expandable slot-axis switching."""
 
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
@@ -7,11 +7,12 @@ from textual.binding import Binding, BindingsMap
 from textual.containers import Horizontal, Vertical
 from textual.content import Content
 from textual.screen import Screen
-from textual.widgets import Input, OptionList, Rule, Static
+from textual.widgets import Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import pad_display, truncate_display
-from nyxuri.tui.app import CANCEL, PointerList, make_hint
+from nyxuri.tui.app import CANCEL, KeymapScreen, make_hint
+from nyxuri.tui.widgets import SpineList
 
 
 def _discover_form_apps() -> List[str]:
@@ -46,16 +47,20 @@ def _active_forms_map() -> Dict[str, str]:
     return out
 
 
-class FormsScreen(Screen):
-    """Dual-pane Form Studio: left app list, right whole-axis forms + expandable slot axes."""
+class FormsPane(Vertical):
+    """Embeddable dual vertical-spine Form Studio."""
 
     def __init__(
         self,
+        *,
         initial_app: Optional[str] = None,
         on_action: Optional[Callable[[str, str, Optional[str], Optional[str]], object]] = None,
+        on_status: Optional[Callable[[str, str], None]] = None,
+        **kwargs,
     ):
-        super().__init__()
+        super().__init__(**kwargs)
         self.on_action = on_action
+        self.on_status = on_status
         self.apps: List[str] = _discover_form_apps()
         self._active_map: Dict[str, str] = _active_forms_map()
         self._forms_cache: Dict[str, List[Tuple[str, str, bool]]] = {}
@@ -66,6 +71,7 @@ class FormsScreen(Screen):
         self._visible_apps: List[str] = list(self.apps)
         self._right_entries: List[dict] = []
         self._right_headers: List[int] = []
+        self._right_spacers: List[int] = []
         self._active_pane: str = "items" if (initial_app and initial_app in self.apps) else "apps"
         self._current_app: Optional[str] = (
             initial_app if initial_app in self.apps else (self.apps[0] if self.apps else None)
@@ -73,40 +79,11 @@ class FormsScreen(Screen):
         self._filtering = False
         self._filter_query = ""
         self._busy = False
-        self._bindings = BindingsMap([
-            Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape,q", "back", show=False),
-            Binding("tab", "switch_pane", show=False),
-            Binding("left,h", "pane_left", show=False),
-            Binding("right,l", "pane_right", show=False),
-            Binding("j,down", "cursor('down')", show=False),
-            Binding("k,up", "cursor('up')", show=False),
-            Binding("space", "activate_item", show=False),
-            Binding("s", "save_form", show=False),
-            Binding("e", "edit_form", show=False),
-            Binding("x,delete", "delete_form", show=False),
-            Binding("slash", "start_filter", show=False),
-            Binding("question_mark", "keys", show=False),
-        ])
-
-    def action_keys(self) -> None:
-        from nyxuri.tui.app import KeymapScreen
-
-        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
-            ("↑↓ / jk", msg("tui_km_move")),
-            ("tab / ←→", msg("tui_km_panes")),
-            ("↵ / space", msg("tui_km_apply")),
-            ("s", msg("tui_km_save")),
-            ("e", msg("tui_km_edit")),
-            ("x", msg("tui_km_delete")),
-            ("/", msg("tui_km_filter")),
-            ("esc / q", msg("tui_km_back")),
-        )))
 
     def _app_row(self, app: str) -> Content:
         active = self._active_map.get(app, "default")
         name_col = pad_display(truncate_display(app, 14), 14)
-        tag = truncate_display(active, 11)
+        tag = truncate_display(active, 10)
         style = "$accent" if active != "default" else "$nyx-dim"
         return Content.assemble(name_col, " ", (tag, style))
 
@@ -152,11 +129,12 @@ class FormsScreen(Screen):
                 self._meta_cache[key] = None
         return self._meta_cache[key]
 
-    def _build_right(self, app: Optional[str]) -> Tuple[List[Content], List[int]]:
+    def _build_right(self, app: Optional[str]) -> Tuple[List[Content], List[int], List[int]]:
         self._right_entries = []
         self._right_headers = []
+        self._right_spacers = []
         if not app:
-            return [], []
+            return [], [], []
 
         rows: List[Content] = []
         for name, source, is_active in self._get_forms(app):
@@ -169,14 +147,16 @@ class FormsScreen(Screen):
             })
             mark = ("◉ ", "$success") if is_active else ("◯ ", "$nyx-dim")
             name_col = pad_display(truncate_display(name, 26), 26)
-            src_tag = (msg(f"preset_src_{source}"), "$nyx-dim")
-            rows.append(Content.assemble(mark, name_col, " ", src_tag))
+            if source == "user":
+                rows.append(Content.assemble(mark, name_col, " ", (msg("preset_src_user"), "$accent")))
+            else:
+                rows.append(Content.assemble(mark, name_col))
 
         slots = self._get_slots(app)
         if slots:
-            self._right_headers.append(len(rows))
-            self._right_entries.append({"kind": "header"})
-            rows.append(Content.styled(msg("tui_forms_slots_group"), "$nyx-dim"))
+            self._right_spacers.append(len(rows))
+            self._right_entries.append({"kind": "spacer"})
+            rows.append(Content(""))
             for slot_name, info in slots.items():
                 curr = self._get_active_slot(app, slot_name, info)
                 expanded = (app, slot_name) in self._expanded_slots
@@ -203,88 +183,65 @@ class FormsScreen(Screen):
                         })
                         vmark = ("  ◉ ", "$success") if is_var_active else ("  ◯ ", "$nyx-dim")
                         rows.append(Content.assemble(vmark, var))
-        return rows, self._right_headers
-
-    def _header_meta_text(self) -> str:
-        if not self._current_app:
-            return ""
-        active = self._active_map.get(self._current_app, "default")
-        return f"{self._current_app} · {active}"
+        return rows, self._right_headers, self._right_spacers
 
     def compose(self) -> ComposeResult:
         app_rows = [self._app_row(a) for a in self._visible_apps]
-        right_rows, right_headers = self._build_right(self._current_app)
-        with Vertical(id="forms-column"):
-            with Horizontal(classes="header-bar"):
-                yield Static(f"nyxuri · {msg('tui_menu_forms')}", classes="header-title", markup=False)
-                yield Static(self._header_meta_text(), id="forms-header-meta", classes="header-meta", markup=False)
-            with Vertical(id="box"):
+        right_rows, right_headers, right_spacers = self._build_right(self._current_app)
+        with Horizontal(classes="split-panes", id="forms-panes"):
+            with Vertical(classes="left-pane", id="forms-left"):
+                yield SpineList(app_rows, id="forms-apps")
                 with Horizontal(id="filter-row"):
-                    yield Static("❯ ", classes="input-prefix")
+                    yield Static("▎ ", classes="input-prefix")
                     yield Input("", placeholder=msg("tui_filter_placeholder"), compact=True, id="filter-input")
-                with Horizontal(id="forms-panes"):
-                    with Vertical(id="forms-apps-pane"):
-                        yield Static(msg("tui_forms_pane_apps"), id="forms-apps-title", classes="pane-title", markup=False)
-                        yield PointerList(app_rows, id="forms-apps")
-                    yield Rule(orientation="vertical", id="forms-vrule", line_style="solid")
-                    with Vertical(id="forms-detail-pane"):
-                        yield Static(
-                            self._current_app or msg("tui_forms_pane_items"),
-                            id="forms-items-title",
-                            classes="pane-title",
-                            markup=False,
-                        )
-                        yield PointerList(right_rows, right_headers, id="forms-items")
-                yield Rule(id="forms-hrule", line_style="solid")
-                yield Static(msg("tui_forms_explain"), id="forms-meta", markup=False)
-            yield make_hint(msg("tui_forms_hint"))
+            with Vertical(classes="right-pane", id="forms-right"):
+                yield Static(self._current_app or "", id="forms-items-title", markup=False)
+                yield SpineList(right_rows, right_headers, spacers=right_spacers, id="forms-items")
+                yield Static("", id="forms-meta", markup=False)
 
     def on_mount(self) -> None:
-        apps_list = self.query_one("#forms-apps", PointerList)
+        apps_list = self.query_one("#forms-apps", SpineList)
         if self._current_app and self._current_app in self._visible_apps:
             apps_list.highlighted = self._visible_apps.index(self._current_app)
-        self._sync_pane_styles()
         self._update_meta()
-        if self._active_pane == "items" and self._right_entries:
-            self.query_one("#forms-items", PointerList).focus()
-        else:
-            self._active_pane = "apps"
-            self._sync_pane_styles()
-            apps_list.focus()
+        self._sync_focus_styles()
 
-    def _sync_pane_styles(self) -> None:
-        apps_t = self.query_one("#forms-apps-title", Static)
-        items_t = self.query_one("#forms-items-title", Static)
-        if self._active_pane == "apps":
-            apps_t.add_class("is-active")
-            items_t.remove_class("is-active")
-        else:
-            apps_t.remove_class("is-active")
-            items_t.add_class("is-active")
+    def focus_primary(self, target_app: Optional[str] = None) -> None:
+        if target_app and target_app in self.apps:
+            self._filter_query = ""
+            self._rebuild_apps(target_app)
+            self._active_pane = "items"
+        if self.is_mounted:
+            target = "#forms-items" if (self._active_pane == "items" and self._right_entries) else "#forms-apps"
+            self.query_one(target, SpineList).focus()
+            self._sync_focus_styles()
+
+    def _sync_focus_styles(self) -> None:
+        right = self.query_one("#forms-right")
+        right.set_class(self._active_pane == "items", "is-focused")
 
     def _focus_pane(self, pane: str) -> None:
         if pane == "items" and not self._right_entries:
             return
         self._active_pane = pane
-        self._sync_pane_styles()
+        self._sync_focus_styles()
         target = "#forms-apps" if pane == "apps" else "#forms-items"
-        self.query_one(target, PointerList).focus()
+        self.query_one(target, SpineList).focus()
 
     def _refresh_right(self, focus_index: Optional[int] = None) -> None:
-        rows, headers = self._build_right(self._current_app)
-        items_list = self.query_one("#forms-items", PointerList)
+        rows, headers, spacers = self._build_right(self._current_app)
+        items_list = self.query_one("#forms-items", SpineList)
         if focus_index is None:
             focus_index = next(
                 (i for i, e in enumerate(self._right_entries) if e.get("kind") == "form" and e.get("active")),
                 None,
             )
-        items_list.set_items(rows, headers, focus_index)
-        self.query_one("#forms-items-title", Static).update(self._current_app or msg("tui_forms_pane_items"))
-        self.query_one("#forms-header-meta", Static).update(self._header_meta_text())
+        items_list.set_items(rows, headers, focus_index, spacers=spacers)
+        self.query_one("#forms-items-title", Static).update(self._current_app or "")
         self._update_meta()
 
     def _selected_right_entry(self) -> Optional[dict]:
-        idx = self.query_one("#forms-items", PointerList).highlighted
+        idx = self.query_one("#forms-items", SpineList).highlighted
         if idx is not None and 0 <= idx < len(self._right_entries):
             return self._right_entries[idx]
         return None
@@ -292,25 +249,30 @@ class FormsScreen(Screen):
     def _update_meta(self) -> None:
         meta_w = self.query_one("#forms-meta", Static)
         entry = self._selected_right_entry()
-        if not entry or entry.get("kind") == "header":
-            meta_w.update(msg("tui_forms_explain"))
+        if not entry or entry.get("kind") in ("header", "spacer"):
+            meta_w.update("")
             return
         kind = entry["kind"]
         if kind == "form":
             info = self._get_form_info(entry["app"], entry["name"])
             if info is not None:
-                meta_w.update(msg("tui_forms_meta_files", info.path, len(info.files)))
+                from nyxuri.system.env import get_env
+
+                home = str(get_env().home)
+                path = str(info.path)
+                where = "~" + path[len(home):] if path.startswith(home) else path
+                meta_w.update(msg("tui_forms_meta_files", where, len(info.files)) if info.files else where)
                 return
         elif kind in ("slot", "variant"):
             target = (entry.get("info") or {}).get("target") or "—"
-            meta_w.update(msg("tui_forms_meta_slot", entry["slot"], target))
+            meta_w.update(f"{entry['slot']}   {target}")
             return
         meta_w.update("")
 
     def _rebuild_apps(self, focus_app: Optional[str] = None) -> None:
         needle = self._filter_query.strip().casefold()
         self._visible_apps = [a for a in self.apps if not needle or needle in a.casefold()]
-        apps_list = self.query_one("#forms-apps", PointerList)
+        apps_list = self.query_one("#forms-apps", SpineList)
         if not self._visible_apps:
             self._current_app = None
             apps_list.set_items([], (), None)
@@ -326,7 +288,6 @@ class FormsScreen(Screen):
         self._refresh_right()
 
     def reload_app_in_place(self, app: str) -> None:
-        """Invalidate caches for one app and refresh both panes without leaving the screen."""
         self._busy = False
         self._active_map = _active_forms_map()
         self._forms_cache.pop(app, None)
@@ -336,22 +297,22 @@ class FormsScreen(Screen):
         for k in [k for k in self._meta_cache if k[0] == app]:
             self._meta_cache.pop(k, None)
 
-        apps_list = self.query_one("#forms-apps", PointerList)
+        apps_list = self.query_one("#forms-apps", SpineList)
         if app in self._visible_apps:
             apps_list.set_row(self._visible_apps.index(app), self._app_row(app))
         if self._current_app == app:
-            cur_idx = self.query_one("#forms-items", PointerList).highlighted
+            cur_idx = self.query_one("#forms-items", SpineList).highlighted
             self._refresh_right(cur_idx)
         target = "#forms-apps" if self._active_pane == "apps" else "#forms-items"
-        self.query_one(target, PointerList).focus()
+        self.query_one(target, SpineList).focus()
 
     def on_descendant_focus(self, event) -> None:
         if event.widget.id == "forms-apps" and self._active_pane != "apps":
             self._active_pane = "apps"
-            self._sync_pane_styles()
+            self._sync_focus_styles()
         elif event.widget.id == "forms-items" and self._active_pane != "items":
             self._active_pane = "items"
-            self._sync_pane_styles()
+            self._sync_focus_styles()
 
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
         if event.option_list.id == "forms-apps":
@@ -391,7 +352,7 @@ class FormsScreen(Screen):
 
     def _dispatch(self, verb: str, app: str, target: Optional[str] = None, value: Optional[str] = None) -> None:
         if self.on_action is None:
-            self.dismiss((verb, app, target, value))
+            self.screen.dismiss((verb, app, target, value))
             return
         self._busy = True
         self.run_worker(lambda: self._run_action(verb, app, target, value), thread=True, exit_on_error=False)
@@ -403,7 +364,7 @@ class FormsScreen(Screen):
             self.on_action(verb, app, target, value)
         except Cancelled:
             try:
-                self.app.call_from_thread(self.dismiss, CANCEL)
+                self.app.call_from_thread(self.screen.dismiss, CANCEL)
             except RuntimeError:
                 pass
             return
@@ -412,12 +373,15 @@ class FormsScreen(Screen):
         except RuntimeError:
             pass
 
-    def action_switch_pane(self) -> None:
+    def is_filtering(self) -> bool:
+        return self._filtering
+
+    def switch_pane(self) -> None:
         if self._filtering:
             return
         self._focus_pane("items" if self._active_pane == "apps" else "apps")
 
-    def action_pane_left(self) -> None:
+    def pane_left(self) -> None:
         if self._filtering:
             return
         if self._active_pane == "items":
@@ -434,11 +398,11 @@ class FormsScreen(Screen):
                 return
             if entry and entry.get("kind") == "slot" and (entry["app"], entry["slot"]) in self._expanded_slots:
                 self._expanded_slots.discard((entry["app"], entry["slot"]))
-                self._refresh_right(self.query_one("#forms-items", PointerList).highlighted)
+                self._refresh_right(self.query_one("#forms-items", SpineList).highlighted)
                 return
             self._focus_pane("apps")
 
-    def action_pane_right(self) -> None:
+    def pane_right(self) -> None:
         if self._filtering:
             return
         if self._active_pane == "apps":
@@ -447,25 +411,25 @@ class FormsScreen(Screen):
         entry = self._selected_right_entry()
         if entry and entry.get("kind") == "slot" and (entry["app"], entry["slot"]) not in self._expanded_slots:
             self._expanded_slots.add((entry["app"], entry["slot"]))
-            self._refresh_right(self.query_one("#forms-items", PointerList).highlighted)
+            self._refresh_right(self.query_one("#forms-items", SpineList).highlighted)
 
-    def action_cursor(self, direction: str) -> None:
-        if self._filtering and isinstance(self.focused, Input):
-            getattr(self.query_one("#forms-apps", PointerList), f"action_cursor_{direction}")()
+    def cursor(self, direction: str) -> None:
+        if self._filtering and isinstance(self.screen.focused, Input):
+            getattr(self.query_one("#forms-apps", SpineList), f"action_cursor_{direction}")()
             return
         target = "#forms-apps" if self._active_pane == "apps" else "#forms-items"
-        getattr(self.query_one(target, PointerList), f"action_cursor_{direction}")()
+        getattr(self.query_one(target, SpineList), f"action_cursor_{direction}")()
 
-    def action_activate_item(self) -> None:
+    def activate_item(self) -> None:
         if self._busy or self._filtering:
             return
         if self._active_pane == "apps":
             self._focus_pane("items")
             return
-        idx = self.query_one("#forms-items", PointerList).highlighted
+        idx = self.query_one("#forms-items", SpineList).highlighted
         self._activate_right_index(idx)
 
-    def action_save_form(self) -> None:
+    def save_form(self) -> None:
         if self._busy or self._filtering or not self._current_app:
             return
         self._dispatch("save", self._current_app, None, None)
@@ -476,41 +440,47 @@ class FormsScreen(Screen):
             return entry["app"], entry["name"]
         return None
 
-    def action_edit_form(self) -> None:
+    def edit_form(self) -> None:
         if self._busy or self._filtering or not self._current_app:
             return
         pair = self._focused_user_form()
         if pair is None:
-            self.query_one("#forms-meta", Static).update(msg("tui_forms_need_user"))
+            text = msg("tui_forms_need_user")
+            self.query_one("#forms-meta", Static).update(text)
+            if self.on_status:
+                self.on_status("warn", text)
             return
         self._dispatch("edit", pair[0], pair[1], None)
 
-    def action_delete_form(self) -> None:
+    def delete_form(self) -> None:
         if self._busy or self._filtering or not self._current_app:
             return
         pair = self._focused_user_form()
         if pair is None:
-            self.query_one("#forms-meta", Static).update(msg("tui_forms_need_user"))
+            text = msg("tui_forms_need_user")
+            self.query_one("#forms-meta", Static).update(text)
+            if self.on_status:
+                self.on_status("warn", text)
             return
         self._dispatch("delete", pair[0], pair[1], None)
 
-    def action_start_filter(self) -> None:
+    def start_filter(self) -> None:
         if self._filtering:
             return
         self._filtering = True
         self._active_pane = "apps"
-        self._sync_pane_styles()
-        self.query_one("#box").add_class("filtering")
+        self._sync_focus_styles()
+        self.query_one("#forms-left").add_class("filtering")
         inp = self.query_one("#filter-input", Input)
         inp.value = self._filter_query
         inp.focus()
 
-    def _stop_filter(self) -> None:
+    def stop_filter(self) -> None:
         self._filtering = False
         self._filter_query = ""
-        self.query_one("#box").remove_class("filtering")
+        self.query_one("#forms-left").remove_class("filtering")
         self._rebuild_apps(self._current_app)
-        self.query_one("#forms-apps", PointerList).focus()
+        self.query_one("#forms-apps", SpineList).focus()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id != "filter-input":
@@ -522,15 +492,97 @@ class FormsScreen(Screen):
         if event.input.id != "filter-input":
             return
         self._filtering = False
-        self.query_one("#box").remove_class("filtering")
+        self.query_one("#forms-left").remove_class("filtering")
         if self._current_app:
             self._focus_pane("items")
         else:
-            self.query_one("#forms-apps", PointerList).focus()
+            self.query_one("#forms-apps", SpineList).focus()
+
+    def refresh_labels(self) -> None:
+        self.query_one("#filter-input", Input).placeholder = msg("tui_filter_placeholder")
+        self._refresh_right(self.query_one("#forms-items", SpineList).highlighted)
+
+
+class FormsScreen(Screen):
+    """Standalone wrapper around FormsPane (keeps direct launch & tests clean)."""
+
+    def __init__(
+        self,
+        initial_app: Optional[str] = None,
+        on_action: Optional[Callable[[str, str, Optional[str], Optional[str]], object]] = None,
+    ):
+        super().__init__()
+        self._initial_app = initial_app
+        self._on_action = on_action
+        self._bindings = BindingsMap([
+            Binding("ctrl+c", "cancel", show=False, priority=True),
+            Binding("escape,q", "back", show=False),
+            Binding("tab", "switch_pane", show=False),
+            Binding("left,h", "pane_left", show=False),
+            Binding("right,l", "pane_right", show=False),
+            Binding("j,down", "cursor('down')", show=False),
+            Binding("k,up", "cursor('up')", show=False),
+            Binding("space", "activate_item", show=False),
+            Binding("s", "save_form", show=False),
+            Binding("e", "edit_form", show=False),
+            Binding("x,delete", "delete_form", show=False),
+            Binding("slash", "start_filter", show=False),
+            Binding("question_mark", "keys", show=False),
+        ])
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="stage"):
+            yield FormsPane(initial_app=self._initial_app, on_action=self._on_action, id="forms-pane")
+            yield make_hint(msg("tui_forms_hint"))
+
+    def on_mount(self) -> None:
+        self.query_one("#forms-pane", FormsPane).focus_primary(self._initial_app)
+
+    def _pane(self) -> FormsPane:
+        return self.query_one("#forms-pane", FormsPane)
+
+    def action_keys(self) -> None:
+        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
+            ("↑↓ / jk", msg("tui_km_move")),
+            ("tab / ←→", msg("tui_km_panes")),
+            ("↵ / space", msg("tui_km_apply")),
+            ("s", msg("tui_km_save")),
+            ("e", msg("tui_km_edit")),
+            ("x", msg("tui_km_delete")),
+            ("/", msg("tui_km_filter")),
+            ("esc / q", msg("tui_km_back")),
+        )))
+
+    def action_switch_pane(self) -> None:
+        self._pane().switch_pane()
+
+    def action_pane_left(self) -> None:
+        self._pane().pane_left()
+
+    def action_pane_right(self) -> None:
+        self._pane().pane_right()
+
+    def action_cursor(self, direction: str) -> None:
+        self._pane().cursor(direction)
+
+    def action_activate_item(self) -> None:
+        self._pane().activate_item()
+
+    def action_save_form(self) -> None:
+        self._pane().save_form()
+
+    def action_edit_form(self) -> None:
+        self._pane().edit_form()
+
+    def action_delete_form(self) -> None:
+        self._pane().delete_form()
+
+    def action_start_filter(self) -> None:
+        self._pane().start_filter()
 
     def action_back(self) -> None:
-        if self._filtering:
-            self._stop_filter()
+        if self._pane().is_filtering():
+            self._pane().stop_filter()
             return
         self.dismiss(None)
 

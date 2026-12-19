@@ -1,8 +1,14 @@
 /* Nyxuri TUI — the only stylesheet.
-   Full-screen centered layout with transparent ansi_default background
-   and 16-color terminal-synced palette. */
+   Pure vertical left-spine aesthetic on a transparent ansi_default canvas
+   with 16-color terminal-synced palette. Zero hex colors, zero long rules. */
 
-Screen,
+Screen {
+    align: center top;
+    background: $background;
+    padding: 1 2;
+    scrollbar-size: 0 0;
+}
+
 ModalScreen {
     align: center middle;
     background: $background;
@@ -10,46 +16,56 @@ ModalScreen {
     scrollbar-size: 0 0;
 }
 
-Screen.-short,
 Screen.-narrow,
-ModalScreen.-short,
-ModalScreen.-narrow {
+Screen.-short,
+ModalScreen.-narrow,
+ModalScreen.-short {
     padding: 0 1;
 }
 
-#column {
-    width: 76;
+/* --- Centered Editorial Stage (borderless main screens) --- */
+
+#stage {
+    width: 92;
     max-width: 100%;
-    height: auto;
-    max-height: 100%;
+    height: 1fr;
+    background: $background;
 }
 
-#workshop-column,
-#forms-column {
-    width: 96;
-    max-width: 96%;
-    height: auto;
-    max-height: 100%;
-}
-
-#task-column {
-    width: 84;
-    max-width: 96%;
-    height: auto;
-    max-height: 100%;
-}
-
-Screen.-narrow #workshop-column,
-Screen.-narrow #forms-column,
-Screen.-narrow #task-column {
-    width: 100%;
+#task-stage {
+    width: 86;
     max-width: 100%;
+    height: 1fr;
+    background: $background;
 }
 
-/* --- Wordmark & Headers --- */
+#welcome-stage {
+    width: 72;
+    max-width: 100%;
+    height: 1fr;
+    background: $background;
+}
+
+.optical-top {
+    height: 4fr;
+    min-height: 0;
+}
+
+.optical-bottom {
+    height: 5fr;
+    min-height: 0;
+}
+
+Screen.-short .optical-top,
+Screen.-short .optical-bottom {
+    height: 1fr;
+}
+
+/* --- Wordmark (centered plush rounded block art) --- */
 
 Wordmark {
     height: auto;
+    width: 100%;
     margin-bottom: 1;
 }
 
@@ -65,350 +81,352 @@ Wordmark {
 
 #wordmark-line {
     color: $nyx-dim;
-}
-
-Screen.-narrow #wordmark-art,
-Screen.-short #wordmark-art,
-ModalScreen.-narrow #wordmark-art,
-ModalScreen.-short #wordmark-art {
     display: none;
 }
 
-.header-bar {
-    height: 1;
-    width: 100%;
-    padding: 0 1;
-    margin-bottom: 1;
+Screen.-narrow #wordmark-art,
+Screen.-short #wordmark-art {
+    display: none;
 }
 
-.header-title {
-    width: auto;
-    color: $accent;
-    text-style: bold;
+Screen.-narrow #wordmark-line,
+Screen.-short #wordmark-line {
+    display: block;
 }
 
-.header-meta {
-    width: 1fr;
-    text-align: right;
-    color: $nyx-dim;
-}
+/* --- Centered 4-Word Navigation Strip --- */
 
-/* --- Main Box Container --- */
-
-#box {
-    height: auto;
-    max-height: 100%;
-    border: round $nyx-dim;
-    padding: 0 1;
-    background: $background;
-}
-
-#box.is-destructive {
-    border: round $error;
-}
-
-#box.task-box {
-    padding: 1 2;
-}
-
-Screen.-narrow #box,
-ModalScreen.-narrow #box,
-Screen.-narrow #box.task-box {
-    border: none;
-    padding: 0;
-}
-
-.body {
-    width: 100%;
-    height: auto;
-    margin-bottom: 1;
-}
-
-/* --- Tabs --- */
-
-Tabs {
-    width: 100%;
+NavStrip {
     height: 2;
+    width: 100%;
+    align: center top;
+    margin-bottom: 1;
     background: $background;
+}
+
+Screen.-short NavStrip {
     margin-bottom: 0;
 }
 
-Tabs:focus .underline--bar {
-    background: $nyx-dim;
+NavStrip .nav-item {
+    width: auto;
+    height: 2;
+    padding: 0 2;
+    text-align: center;
+    color: $nyx-dim;
+    background: $background;
 }
 
-Tab {
-    background: $background;
-    color: $nyx-dim;
+Screen.-narrow NavStrip .nav-item {
     padding: 0 1;
 }
 
-Tab:hover {
+NavStrip .nav-item:hover {
     color: $foreground;
 }
 
-Tab.-active {
-    color: $accent;
-    background: $background;
+NavStrip .nav-item.is-active {
+    color: $foreground;
     text-style: bold;
 }
 
-Underline > .underline--bar {
-    color: $accent;
-    background: $nyx-dim;
+/* --- Main Content Switcher --- */
+
+#ws-switcher {
+    width: 100%;
+    height: 1fr;
+    background: $background;
 }
 
-/* --- Lists --- */
+#ws-switcher > * {
+    width: 100%;
+    height: 1fr;
+    background: $background;
+}
 
-PointerList {
+/* --- Overview Pane --- */
+
+OverviewPane {
+    width: 100%;
+    height: 1fr;
+    align: center top;
+}
+
+#overview-list-center,
+#welcome-list-center {
+    width: 100%;
     height: auto;
-    max-height: 16;
+    align: center top;
+}
+
+#overview-list-wrap {
+    width: 58;
+    max-width: 100%;
+    height: auto;
+    max-height: 1fr;
+}
+
+#overview-list {
+    width: 100%;
+    height: auto;
+    max-height: 18;
+    scrollbar-size: 0 0;
+}
+
+Screen.-short #overview-list {
+    max-height: 14;
+}
+
+/* --- Lightweight Filter Strip (Plugins) --- */
+
+FilterStrip {
+    height: 1;
+    width: 100%;
+    margin-bottom: 1;
+    background: $background;
+    overflow-x: hidden;
+}
+
+FilterStrip .filter-item {
+    width: auto;
+    height: 1;
+    padding: 0 2 0 0;
+    color: $nyx-dim;
+    background: $background;
+}
+
+Screen.-narrow FilterStrip .filter-item {
+    padding: 0 1 0 0;
+}
+
+FilterStrip .filter-item:hover {
+    color: $foreground;
+}
+
+FilterStrip .filter-item.is-active {
+    color: $foreground;
+    text-style: bold;
+}
+
+/* --- SpineList & PointerList (borderless OptionList with │ / ▎ left spine) --- */
+
+PointerList,
+SpineList {
+    height: auto;
+    max-height: 1fr;
     border: none;
     padding: 0;
     background: $background;
-    scrollbar-size: 0 0;
+    scrollbar-size: 0 1;
+    scrollbar-background: $background;
+    scrollbar-color: $nyx-dim;
+    scrollbar-color-hover: $accent;
+    scrollbar-color-active: $accent;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
-#menu-list {
-    max-height: 24;
+#menu-list,
+#welcome-list,
+#overview-list,
+#confirm-list {
     scrollbar-size: 0 0;
 }
 
-Screen.-short PointerList,
-ModalScreen.-short PointerList {
-    max-height: 12;
-}
-
-/* Component checklist: sections + spacers need a few rows more. */
-#check-list {
-    max-height: 20;
-}
-
-Screen.-short #check-list {
-    max-height: 13;
-}
-
-Screen.-tall #check-list {
-    max-height: 26;
-}
-
-Screen.-short #menu-list {
-    max-height: 15;
-}
-
-Screen.-tall PointerList,
-ModalScreen.-tall PointerList {
-    max-height: 22;
-}
-
-Screen.-tall #menu-list {
-    max-height: 26;
-}
-
-PointerList:focus {
+PointerList:focus,
+SpineList:focus {
     border: none;
     background-tint: $foreground 0%;
 }
 
 PointerList > .option-list--option,
 PointerList > .option-list--option-highlighted,
-PointerList:focus > .option-list--option-highlighted {
+PointerList:focus > .option-list--option-highlighted,
+SpineList > .option-list--option,
+SpineList > .option-list--option-highlighted,
+SpineList:focus > .option-list--option-highlighted {
     padding: 0;
     background: $background;
 }
 
 PointerList > .option-list--option-highlighted,
-PointerList:focus > .option-list--option-highlighted {
-    color: $accent;
+PointerList:focus > .option-list--option-highlighted,
+SpineList > .option-list--option-highlighted,
+SpineList:focus > .option-list--option-highlighted {
+    color: $foreground;
     text-style: bold;
 }
 
-PointerList > .option-list--option-hover {
+PointerList > .option-list--option-hover,
+SpineList > .option-list--option-hover {
     background: $background;
     color: $foreground;
 }
 
-/* --- Workshop DataTable & Detail Panel --- */
+/* --- Dual-Spine Split Panes (Plugins, Forms, System) --- */
 
-#workshop-table {
-    height: auto;
-    min-height: 5;
-    max-height: 16;
+.split-panes {
+    width: 100%;
+    height: 1fr;
     background: $background;
-    border: none;
-    padding: 0;
-    scrollbar-size: 1 1;
-    scrollbar-background: $background;
-    scrollbar-color: $nyx-dim;
-    scrollbar-color-hover: $accent;
-    scrollbar-color-active: $accent;
 }
 
-Screen.-short #workshop-table {
-    max-height: 9;
-}
-
-Screen.-tall #workshop-table {
-    max-height: 21;
-}
-
-#workshop-table:focus {
-    background-tint: $foreground 0%;
-}
-
-#workshop-table > .datatable--header {
+.left-pane {
+    height: 1fr;
     background: $background;
-    color: $nyx-dim;
+    padding-right: 2;
+}
+
+.right-pane {
+    width: 1fr;
+    height: 1fr;
+    background: $background;
+    border-left: solid $nyx-dim;
+    padding-left: 2;
+}
+
+.right-pane.is-focused,
+.right-pane:focus-within {
+    border-left: solid $accent;
+}
+
+/* Plugins pane proportions */
+#plugins-left {
+    width: 60%;
+    min-width: 32;
+}
+
+#plugins-list {
+    width: 100%;
+    height: 1fr;
+}
+
+#plugins-inspector {
+    width: 1fr;
+    height: 1fr;
+}
+
+#plugins-inspector-body {
+    width: 100%;
+    height: 1fr;
+}
+
+.insp-title {
+    height: 1;
+    color: $foreground;
     text-style: bold;
-}
-
-#workshop-table > .datatable--cursor,
-#workshop-table:focus > .datatable--cursor {
-    background: $background;
-    text-style: bold;
-}
-
-#workshop-table > .datatable--hover {
-    background: $background;
-}
-
-#workshop-empty {
-    height: auto;
-    padding: 1 0;
-    color: $nyx-dim;
-    text-align: center;
-    display: none;
-}
-
-.ws-empty #workshop-empty {
-    display: block;
-}
-
-.ws-empty #workshop-table {
-    display: none;
-}
-
-#detail-rule,
-#forms-hrule,
-#confirm-rule {
-    margin: 1 0 0 0;
-    color: $nyx-dim;
-    background: $background;
-}
-
-#detail-panel {
-    height: auto;
-    padding: 0 1;
-    margin-top: 0;
     margin-bottom: 1;
-    background: $background;
-}
-
-#detail-title {
-    height: auto;
-    color: $foreground;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
-#detail-path,
-#detail-extra {
+.insp-summary {
+    height: auto;
+    color: $nyx-dim;
+    margin-bottom: 1;
+    text-wrap: wrap;
+}
+
+.insp-row {
+    height: auto;
+    width: 100%;
+}
+
+.insp-key {
+    width: 7;
+    height: 1;
+    color: $nyx-dim;
+}
+
+.insp-val {
+    width: 1fr;
+    height: auto;
+    color: $foreground;
+    text-wrap: wrap;
+}
+
+.insp-val-dim {
+    width: 1fr;
     height: auto;
     color: $nyx-dim;
     text-wrap: wrap;
 }
 
-#check-rule,
-#welcome-rule {
-    margin: 1 0 0 0;
+.insp-actions {
+    height: auto;
+    margin-top: 1;
     color: $nyx-dim;
-    background: $background;
+    text-wrap: wrap;
 }
 
-#check-note {
-    height: auto;
-    color: $nyx-dim;
-    padding: 0 1;
-    margin-bottom: 1;
-}
-
-#welcome-meta-box {
-    height: auto;
-    width: 100%;
-}
-
-.welcome-meta {
-    height: auto;
-    color: $nyx-dim;
-}
-
-#welcome-rule {
-    margin: 1 0;
-    color: $nyx-dim;
-    background: $background;
-}
-
-/* --- Dual-Pane Forms Studio --- */
-
-#forms-panes {
-    width: 100%;
-    height: auto;
-}
-
-#forms-apps-pane {
-    width: 30;
-    height: auto;
-}
-
-#forms-vrule {
-    width: 1;
-    height: auto;
-    margin: 0 1;
-    color: $nyx-dim;
-    background: $background;
-}
-
-#forms-detail-pane {
-    width: 1fr;
-    height: auto;
-}
-
-.pane-title {
+#plugins-compact-detail {
+    display: none;
     height: 1;
+    width: 100%;
+    margin-top: 1;
     color: $nyx-dim;
-    margin-bottom: 0;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
-.pane-title.is-active {
-    color: $accent;
-    text-style: bold;
+#plugins-empty {
+    display: none;
+    height: auto;
+    padding: 1 0;
+    color: $nyx-dim;
+}
+
+.ws-empty #plugins-empty {
+    display: block;
+}
+
+.ws-empty #plugins-list {
+    display: none;
+}
+
+/* Collapse right inspector on compact / narrow widths */
+Screen.-compact #plugins-left,
+Screen.-narrow #plugins-left {
+    width: 100%;
+    padding-right: 0;
+}
+
+Screen.-compact #plugins-inspector,
+Screen.-narrow #plugins-inspector {
+    display: none;
+}
+
+Screen.-compact #plugins-compact-detail,
+Screen.-narrow #plugins-compact-detail {
+    display: block;
+}
+
+/* Forms pane proportions */
+#forms-left {
+    width: 34%;
+    min-width: 20;
+    max-width: 32;
 }
 
 #forms-apps,
 #forms-items {
-    max-height: 15;
-    scrollbar-size: 0 0;
+    width: 100%;
+    height: 1fr;
 }
 
-Screen.-short #forms-apps,
-Screen.-short #forms-items {
-    max-height: 8;
-}
-
-Screen.-tall #forms-apps,
-Screen.-tall #forms-items {
-    max-height: 19;
+#forms-items-title {
+    height: 1;
+    color: $foreground;
+    text-style: bold;
+    margin-bottom: 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
 
 #forms-meta {
     height: 1;
     color: $nyx-dim;
-    padding: 0 1;
-    margin-bottom: 1;
+    margin-top: 1;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
@@ -417,24 +435,141 @@ Screen.-narrow #forms-panes {
     layout: vertical;
 }
 
-Screen.-narrow #forms-apps-pane {
+Screen.-narrow #forms-left {
+    width: 100%;
+    max-width: 100%;
+    height: 8;
+    padding-right: 0;
+    margin-bottom: 1;
+}
+
+Screen.-narrow #forms-right {
+    border-left: none;
+    padding-left: 0;
+}
+
+/* System pane proportions */
+#sys-rail {
+    width: 14;
+    padding-right: 2;
+    height: 1fr;
+}
+
+#sys-nav {
+    width: 100%;
+    height: auto;
+    scrollbar-size: 0 0;
+}
+
+#sys-content {
+    width: 1fr;
+    height: 1fr;
+}
+
+#sys-switcher {
+    width: 100%;
+    height: 1fr;
+}
+
+#sys-switcher > * {
+    width: 100%;
+    height: 1fr;
+}
+
+.sys-list {
+    width: 100%;
+    height: 1fr;
+}
+
+.sys-empty {
+    height: auto;
+    padding: 1 0;
+    color: $nyx-dim;
+    display: none;
+}
+
+.is-empty .sys-empty {
+    display: block;
+}
+
+.is-empty .sys-list {
+    display: none;
+}
+
+.sys-meta {
+    height: 1;
+    width: 100%;
+    margin-top: 1;
+    color: $nyx-dim;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+.sys-note {
+    height: auto;
+    color: $nyx-dim;
+    margin-bottom: 1;
+    text-wrap: wrap;
+}
+
+.sys-sub-bar {
+    height: 1;
     width: 100%;
     margin-bottom: 1;
 }
 
-Screen.-narrow #forms-vrule {
+.sys-mode-tab {
+    width: auto;
+    height: 1;
+    padding-right: 2;
+    color: $nyx-dim;
+}
+
+.sys-mode-tab.is-active {
+    color: $foreground;
+    text-style: bold;
+}
+
+.sys-search-row {
+    height: 1;
+    width: 100%;
+    margin-bottom: 1;
+}
+
+Screen.-narrow #sys-panes {
+    layout: vertical;
+}
+
+Screen.-narrow #sys-rail {
+    width: 100%;
+    height: auto;
+    padding-right: 0;
+    margin-bottom: 1;
+}
+
+Screen.-narrow #sys-content {
+    border-left: none;
+    padding-left: 0;
+}
+
+/* --- Inline Filter Input Row --- */
+
+#filter-row {
+    height: 1;
+    width: 100%;
     display: none;
+    margin-top: 1;
 }
 
-Screen.-narrow #forms-apps,
-Screen.-narrow #forms-items {
-    max-height: 8;
-    scrollbar-size: 0 1;
-    scrollbar-background: $background;
-    scrollbar-color: $nyx-dim;
+.filtering #filter-row {
+    display: block;
 }
 
-/* --- Inputs & Filters --- */
+.input-prefix {
+    width: 2;
+    height: 1;
+    color: $accent;
+}
 
 Input {
     background: $background;
@@ -447,29 +582,12 @@ Input:focus {
 }
 
 .input-row {
-    height: auto;
+    height: 1;
     width: 100%;
 }
 
 .input-row Input {
     width: 1fr;
-}
-
-#filter-row {
-    height: auto;
-    width: 100%;
-    display: none;
-    margin-bottom: 1;
-}
-
-.filtering #filter-row {
-    display: block;
-}
-
-.input-prefix {
-    width: 2;
-    height: 1;
-    color: $accent;
 }
 
 #filter-empty {
@@ -486,6 +604,7 @@ Input:focus {
 .error-line {
     height: auto;
     color: $error;
+    margin-top: 1;
     display: none;
 }
 
@@ -496,6 +615,7 @@ Input:focus {
 .status-line {
     height: auto;
     color: $nyx-dim;
+    margin-top: 1;
     display: none;
 }
 
@@ -503,7 +623,112 @@ Input:focus {
     display: block;
 }
 
-/* --- Confirm / Checklist / Loading / Task --- */
+/* --- Welcome Screen (borderless, centered plush wordmark + left spine) --- */
+
+#welcome-env {
+    width: 100%;
+    text-align: center;
+    color: $nyx-dim;
+    margin-bottom: 2;
+}
+
+Screen.-short #welcome-env {
+    margin-bottom: 1;
+}
+
+#welcome-list-wrap {
+    width: 58;
+    max-width: 100%;
+    height: auto;
+}
+
+#welcome-list {
+    width: 100%;
+    height: auto;
+}
+
+#welcome-footer {
+    height: 1;
+    width: 100%;
+    margin-top: 1;
+}
+
+#welcome-footer-spacer {
+    width: 1fr;
+}
+
+#welcome-footer-hint {
+    width: auto;
+    color: $nyx-dim;
+}
+
+/* --- ToastFooter (bottom bar: transient toast left, quiet hint right) --- */
+
+ToastFooter {
+    height: 1;
+    width: 100%;
+    margin-top: 1;
+    background: $background;
+}
+
+#toast-text {
+    width: 1fr;
+    height: 1;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+
+#footer-hint {
+    width: auto;
+    height: 1;
+    color: $nyx-dim;
+    text-align: right;
+    text-wrap: nowrap;
+}
+
+/* --- Modal Floating Cards (ONLY modals draw rounded borders) --- */
+
+#modal-column {
+    width: 72;
+    max-width: 100%;
+    height: auto;
+    max-height: 100%;
+}
+
+#box {
+    height: auto;
+    max-height: 100%;
+    border: round $nyx-dim;
+    border-title-color: $foreground;
+    border-title-style: bold;
+    border-title-align: left;
+    border-subtitle-color: $nyx-dim;
+    border-subtitle-align: right;
+    padding: 1 2;
+    background: $background;
+}
+
+#box.is-destructive {
+    border: round $error;
+    border-title-color: $error;
+}
+
+#box.is-compact {
+    padding: 1 2;
+}
+
+ModalScreen.-narrow #box {
+    padding: 1 1;
+}
+
+.body {
+    width: 100%;
+    height: auto;
+    margin-bottom: 1;
+    color: $foreground;
+}
+
+/* --- Confirm horizontal choice bar --- */
 
 #confirm-context {
     height: auto;
@@ -514,7 +739,7 @@ Input:focus {
     scrollbar-background: $background;
     scrollbar-color: $nyx-dim;
     scrollbar-color-hover: $accent;
-    padding: 0;
+    margin-bottom: 1;
 }
 
 .confirm-context-line {
@@ -522,31 +747,59 @@ Input:focus {
     color: $nyx-dim;
 }
 
-#confirm-rule {
-    margin: 0 0 1 0;
-}
-
-#check-head {
+#confirm-actions {
     height: 1;
     width: 100%;
-    padding: 0 1;
-    margin-bottom: 1;
+    margin-top: 1;
 }
 
-#check-count {
+.confirm-choice {
     width: auto;
-    color: $accent;
+    height: 1;
+    padding-right: 4;
+    color: $nyx-dim;
 }
+
+.confirm-choice.is-focused {
+    color: $foreground;
+    text-style: bold;
+}
+
+/* --- Checklist --- */
+
+#check-list {
+    max-height: 20;
+}
+
+ModalScreen.-short #check-list {
+    max-height: 12;
+}
+
+ModalScreen.-tall #check-list {
+    max-height: 26;
+}
+
+#check-note {
+    height: auto;
+    color: $nyx-dim;
+    margin-top: 1;
+    display: none;
+}
+
+#check-note.has-note {
+    display: block;
+}
+
+/* --- Loading --- */
 
 .loading-row {
     height: auto;
     width: 100%;
     align: left middle;
-    padding: 1 0;
 }
 
 #loading-spinner {
-    width: 10;
+    width: 8;
     height: 1;
     color: $accent;
     background: $background;
@@ -558,10 +811,11 @@ Input:focus {
     color: $foreground;
 }
 
+/* --- TaskScreen (borderless vertical-spine live step tree) --- */
+
 #task-head {
     height: 1;
     width: 100%;
-    padding: 0 1;
     margin-bottom: 1;
     align: left middle;
 }
@@ -581,6 +835,8 @@ Input:focus {
     height: 1;
     padding: 0;
     text-style: bold;
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
 
 #task-elapsed {
@@ -591,9 +847,8 @@ Input:focus {
 }
 
 #task-log {
-    height: auto;
-    min-height: 1;
-    max-height: 22;
+    height: 1fr;
+    width: 100%;
     background: $background;
     overflow-x: hidden;
     scrollbar-size: 0 1;
@@ -604,16 +859,7 @@ Input:focus {
     padding: 0;
 }
 
-Screen.-short #task-log {
-    min-height: 1;
-    max-height: 12;
-}
-
-Screen.-tall #task-log {
-    max-height: 28;
-}
-
-/* --- Claude-style Phase / Step / Summary Tree --- */
+/* --- Vertical-Spine Phase / Step / Summary Tree --- */
 
 .phase-block {
     height: auto;
@@ -644,12 +890,18 @@ Screen.-tall #task-log {
 
 .phase-body {
     height: auto;
-    padding-left: 2;
+    padding-left: 0;
 }
 
 .step-block {
     height: auto;
     width: 100%;
+    border-left: solid $nyx-dim;
+    padding-left: 2;
+}
+
+.step-block.is-running {
+    border-left: solid $accent;
 }
 
 .step-head {
@@ -658,7 +910,7 @@ Screen.-tall #task-log {
 }
 
 .step-icon {
-    width: 3;
+    width: 2;
     height: 1;
 }
 
@@ -685,7 +937,7 @@ Screen.-tall #task-log {
 }
 
 .step-elbow {
-    width: 5;
+    width: 4;
     height: auto;
     color: $nyx-dim;
 }
@@ -703,7 +955,6 @@ Screen.-tall #task-log {
     height: auto;
 }
 
-/* RichLog chunks (bare log lines + step sub-logs): transparent, content-sized. */
 RichLog.flow-log,
 RichLog.step-lines {
     height: auto;
@@ -721,7 +972,7 @@ RichLog.step-lines {
 }
 
 .kv-key {
-    width: 14;
+    width: 10;
     height: 1;
     color: $nyx-dim;
 }
@@ -735,12 +986,6 @@ RichLog.step-lines {
     height: auto;
     width: 100%;
     margin-top: 1;
-}
-
-.summary-rule {
-    margin: 0 0 1 0;
-    color: $nyx-dim;
-    background: $background;
 }
 
 .summary-headline {
@@ -788,26 +1033,19 @@ RichLog.step-lines {
     display: block;
 }
 
-.lead {
-    height: auto;
-    padding: 0 1;
-    margin-bottom: 1;
-    text-wrap: nowrap;
-    text-overflow: ellipsis;
-}
-
-/* --- Column-Aligned Inline Hint --- */
+/* --- Inline Hint (modal bottom edge, quiet right-aligned or aligned left) --- */
 
 .hint {
     height: auto;
+    width: 100%;
     padding: 0 1;
     margin-top: 1;
     color: $nyx-dim;
+    text-align: right;
     text-wrap: nowrap;
     text-overflow: ellipsis;
 }
 
-Screen.-narrow .hint,
 ModalScreen.-narrow .hint {
     padding: 0;
 }
