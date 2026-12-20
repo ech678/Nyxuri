@@ -291,6 +291,8 @@ class SystemPane(Vertical):
             self.pkg_activate(event.option_index)
         elif lid == "sys-clean-list":
             self.toggle_current_item()
+        elif lid == "sys-doc-list":
+            self.doctor_full()
         elif lid == "sys-uninstall-list":
             self.run_uninstall(event.option_index)
 
@@ -833,6 +835,8 @@ class SystemPane(Vertical):
             det_style = "$warning" if k == "warn" else "$nyx-dim"
             rendered.append(Content.assemble(mark, lbl_str, " " * gap, (det, det_style)))
         lst.set_items(rendered, (), 0)
+        if self._active_sub == "doctor" and self._pane_focus == "content":
+            lst.focus()
 
     def doctor_full(self) -> None:
         if self._busy:

@@ -682,6 +682,37 @@ def _format_health_checks(env, results: dict) -> str:
     return "\n".join(health_lines)
 
 
+def _format_shell_runtime() -> str:
+    """Describe live Nyxuri Shell startup stage and circuit-breaker state."""
+    try:
+        from nyxuri.system.shell import probe_nyxuri_shell_runtime, probe_running_shell
+
+        running_name, running_pid = probe_running_shell()
+        if running_name != "nyxuri-shell" or not running_pid:
+            return f"Nyxuri Shell runtime: not running (detected: {running_name or 'none'})"
+        runtime = probe_nyxuri_shell_runtime(running_pid)
+        if runtime is None:
+            return f"Nyxuri Shell runtime: running (pid {running_pid}) but IPC status did not respond"
+        stage = str(runtime.get("stage") or "unknown")
+        failure_reason = str(runtime.get("failure_reason") or "").strip()
+        units = runtime.get("units") or {}
+        tripped = runtime.get("tripped_units") or []
+        if stage == "FAILED" or failure_reason:
+            lines = [f"Nyxuri Shell runtime: startup failed ({failure_reason or stage})"]
+        elif "loaded" in units and "declared" in units:
+            lines = [f"Nyxuri Shell runtime: {stage} · {units['loaded']}/{units['declared']} units loaded"]
+        else:
+            lines = [f"Nyxuri Shell runtime: {stage}"]
+        if tripped:
+            summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
+            lines.append(f"Nyxuri Shell tripped units: {summary}")
+        else:
+            lines.append("Nyxuri Shell tripped units: none")
+        return "\n".join(lines)
+    except Exception as exc:
+        return f"Nyxuri Shell runtime: probe failed ({exc})"
+
+
 def generate_bug_report() -> Optional[Path]:
     """Generate a clean, standardized Markdown bug report aggregating system state."""
     print(msg("generating_report"))
@@ -745,6 +776,9 @@ def generate_bug_report() -> Optional[Path]:
     tool_versions = _format_tool_versions(tools_to_check, version_results)
     daemon_status = _format_daemon_status(results)
     health_checks = _format_health_checks(env, results)
+    shell_runtime = _format_shell_runtime()
+    if shell_runtime:
+        health_checks = f"{health_checks}\n{shell_runtime}" if health_checks else shell_runtime
 
     hook_log_path = Path(os.environ.get("XDG_STATE_HOME", str(env.home / ".local" / "state"))) / THEME_ENGINE / "hook.log"
     hook_log = _read_log_tail(
