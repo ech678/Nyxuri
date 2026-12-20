@@ -15,6 +15,11 @@
   （`requiresParentWindow` 门控仍按存在父窗设计，注释掉赋值会让弹窗父子/模态行为无声回退）。
   再次撞见时先核对报告者 `qs --version` 与是否 qs-rs，再决定 existence-guard 还是属性正名。
 
+- [ ] **Umbriel 1.1.0 `direct_scanout = true` 下全屏 XWayland + Vulkan/DLSS-G 游戏呈帧冻结至 ~4Hz**（2026-12-20，上游 [noctalia-dev/umbriel#1285](https://github.com/noctalia-dev/umbriel/issues/1285)，关联 `#1204`）：
+  NVIDIA 620.85.02 + 10-bit 180Hz DP-2 下，全屏 XWayland 游戏（如终末地 `steam_app_default`）开启 DLSS-G 插帧并在零边框规则触发持续 `direct_scanout` 时，进入 3D 场景后画面定格（音频/盲操/GPU 负载正常，仅 `2 commits / 0.5s`）；即使设为 `tearing = false`、`vrr = "disabled"`、`hdr = "off"` 仍复现，仅 `output.<name>.direct_scanout = false` 可恢复（`88 commits / 0.5s`）。
+  仓库已在 `7988f4fb` 收敛 `plugins/umbriel/rules.toml`（去掉强推 `tearing`/`hdr`，`vrr = "fullscreen"`）并在 `plugins/umbriel/monitor.toml` 补避坑注释；本机通过 `~/.config/umbriel/monitor.toml` 设 `direct_scanout = false` 规避。
+  后续 Umbriel 发布新版本修复 `#1285` 后再复测放开 `direct_scanout = true`。
+
 
 ## 基础设施缺口（快速上线时跳过，回来先做这些）
 
