@@ -637,7 +637,9 @@ class PluginsPane(Vertical):
         compatible = bool(entry.get("compatible", True))
         title_w.update(name)
         badge_parts: List[Any] = []
-        if entry.get("official"):
+        if entry.get("support") == "experimental":
+            badge_parts.extend([(msg("support_experimental"), "$warning"), "  "])
+        elif entry.get("official"):
             badge_parts.extend([(msg("tui_repo_official"), "$accent"), "  "])
         if not compatible:
             badge_parts.append((f"! {msg('tui_browse_incompatible')}", "$warning"))

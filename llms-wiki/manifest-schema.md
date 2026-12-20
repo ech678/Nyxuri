@@ -244,7 +244,7 @@ system_paths = ["/etc/greetd/config.toml", "/etc/polkit-1/rules.d/50-noctalia-gr
 （复制不软链，H8；`<id>` = manifest id 全名，官方保留 `shell.` 前缀）。一个位置一份 manifest，两个注册表各取所需——引擎消费 config 类、
 壳注册表消费插槽类（消费路由见身份字段 `kinds` 行）。
 
-- **安装**：`nyxuri add <git-url[#subpath]|local-dir|repo/plugin> [--path <subpath>] [--ref <branch>] [--enable]`——支持独立仓、官方/自定义合集仓子路径（`#subpath` 或 `--path`）、指定分支（`--ref`）与已缓存仓库索引解析；clone 到 staging、校验（与加载同一套检查）、id 冲突检查、平铺移入落位目录、来源记账。绝不执行包内代码、无 install hook、无 sudo。默认 off，`--enable` 顺带启用（动词契约见 [plugin-model](plugin-model.md) §5）。
+- **安装**：`nyxuri add <git-url[#subpath]|local-dir|repo/plugin> [--path <subpath>] [--ref <branch>] [--enable]`——支持独立仓、社区合集仓子路径（`#subpath` 或 `--path`）、指定分支（`--ref`）与已缓存仓库索引解析；clone 到 staging、校验（与加载同一套检查）、id 冲突检查、平铺移入落位目录、来源记账。绝不执行包内代码、无 install hook、无 sudo。默认 off，`--enable` 顺带启用（动词契约见 [plugin-model](plugin-model.md) §5）。
 - **仓库索引（`registry.toml`）**：插件仓库根目录首选 `registry.toml`（`schemaVersion = 1` + `[[plugins]]` 表：`id`、`label`/`name`、`kinds`、`source`（支持 `url#subpath`）、`author`、`description`（字符串或 `{zh, en}`）、`external`、`origin`、`target`、`category`、`tags`、`version`、`support`、`deprecated`；仓库内条目自动补充对应 `<subpath>/manifest.toml` 的 `category`/`support`）。同时兼容 `catalog.toml`（`[[plugin]]`），无索引文件时零配置回退扫描 `<repo>/manifest.toml`、平铺 `<repo>/<dir>/manifest.toml` 以及分类 `<repo>/plugins/<dir>/manifest.toml`、`shell/<dir>/manifest.toml`，自动跳过隐藏目录、`.git`、`.github`、软链与含 lifecycle hook 的不兼容插件。
 - **来源真相**：状态顶层 `sources` 键 `{id: {url, ref, commit, added, subpath?}}`——与 `forms` 键同模式，不碰插件记录五字段冻结；目录里不藏 sidecar。合集仓安装的插件额外记录 `subpath`，`update` 仅计算该子目录 diff 并按整树校验/回滚。仓库订阅独立存放在顶层 `repos` 键（缓存位于 `data_dir/repos/<slug>/`），内置 `official` 预设默认关闭、不自动拉取、可禁用可删除可恢复。
 - **移除**：`nyxuri remove <id>` = 停用 → 按文件归属记录精确撤回 → 非管辖区（用户自有、

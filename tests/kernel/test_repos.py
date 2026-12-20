@@ -74,6 +74,30 @@ class TestOfficialPresetPolicy(unittest.TestCase):
             self.assertFalse(repos.official_repo_available())
             self.assertFalse(store.is_official_repo_removed())
 
+    def test_preset_repo_entries_default_to_community_support(self):
+        with TempEnv() as ctx:
+            reg_dir = ctx.home / "community-reg"
+            reg_dir.mkdir()
+            (reg_dir / "registry.toml").write_text(
+                'schemaVersion = 1\n'
+                '[[plugins]]\n'
+                'id = "ext-tool"\n'
+                'label = "Ext Tool"\n'
+                'source = "https://example.com/ext-tool"\n'
+                'external = true\n',
+                encoding="utf-8",
+            )
+            fake_repo = dict(repos.OFFICIAL_REPO)
+            entries = repos._parse_index_toml(
+                reg_dir / "registry.toml",
+                fake_repo,
+                root=reg_dir,
+                resolved_root=reg_dir.resolve(),
+            )
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["support"], "community")
+            self.assertTrue(entries[0]["official"])
+
 
 class TestRepoCRUDAndValidation(unittest.TestCase):
     def test_safe_rmtree_refuses_cwd_and_outside_paths(self):

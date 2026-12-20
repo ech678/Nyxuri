@@ -254,7 +254,7 @@ off（`--enable` 顺带启用）。`remove` 撤回只认所有权记录；非管
 仓库订阅语义：插件仓库配置保存在账本顶层 `repos` 键（与记录已装插件来源的 `sources`
 键相互独立），镜像缓存位于 `~/.local/share/nyxuri/repos/<slug>/`（避开 standalone
 模式下 `env.cache_dir == env.repo_dir` 的冲突），采用 `flock` 并发锁与 5 分钟 TTL 戳；
-仓库刷新只更新镜像缓存，不触碰已装插件，移除仓库也不删除已装插件。内置官方社区仓库
+仓库刷新只更新镜像缓存，不触碰已装插件，移除仓库也不删除已装插件。内置可选社区仓库
 `official`（`https://github.com/ech678/nyxuri-plugins`）仅作为**可选预设**（默认禁用、
 不自动拉取、可禁用、可编辑、可删除；删除后记 `official_repo_removed = true` 防复活，
 可经 `nyxuri repo add official` 或 UI 按钮恢复）。

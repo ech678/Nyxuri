@@ -13,7 +13,7 @@ import qs.commons.i18n
 //   batch/single update checks, settings jump, open dir, and safe uninstall.
 // - Browse: offline-first catalog browser over user-enabled repositories with
 //   search/filter chips + collapsible manual Git URL / subpath / ref install.
-// - Repositories: full user control over plugin repos (official community repo
+// - Repositories: full user control over plugin repos (optional community preset
 //   is an optional preset — default disabled, never auto-fetched, disableable,
 //   editable, removable, and restorable).
 NexusPageBase {
@@ -582,7 +582,7 @@ NexusPageBase {
                                     if (modelData === "all")
                                         return I18n.tr("All");
                                     if (modelData === "official")
-                                        return I18n.tr("Official");
+                                        return I18n.tr("Community preset");
                                     if (modelData === "available")
                                         return I18n.tr("Not installed");
                                     if (modelData === "installed")
@@ -653,7 +653,7 @@ NexusPageBase {
                             filled: true
                             visible: PluginManagerService.officialRepoAvailable
                             iconName: "add"
-                            text: I18n.tr("Add official community repo")
+                            text: I18n.tr("Add community repo")
                             enabled: !PluginManagerService.busy
                             onClicked: PluginManagerService.addRepo("official", "", "", "", false)
                         }
@@ -739,8 +739,10 @@ NexusPageBase {
                                 const meta = [modelData.id];
                                 if (modelData.version)
                                     meta.push("v" + modelData.version);
-                                if (modelData.official)
-                                    meta.push(I18n.tr("Official"));
+                                if (modelData.support === "experimental")
+                                    meta.push(I18n.tr("Experimental"));
+                                else
+                                    meta.push(I18n.tr("Community"));
                                 if (modelData.external)
                                     meta.push(I18n.tr("External"));
                                 meta.push(modelData.repo_slug);
@@ -926,7 +928,7 @@ NexusPageBase {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: I18n.tr("Subscribe to Git collection repos or local plugin directories. Every repository — including the optional official community preset — can be disabled, edited, or removed.", "PluginsPage")
+                        text: I18n.tr("Subscribe to Git collection repos or local plugin directories. Every repository — including the optional community preset — can be disabled, edited, or removed.", "PluginsPage")
                         color: Appearance.m3colors.m3onSurfaceVariant
                         font.pixelSize: NexusStyle.font.bodySmall
                         wrapMode: Text.Wrap
@@ -1067,7 +1069,7 @@ NexusPageBase {
                 first: false
                 last: (PluginManagerService.repos || []).length === 0
                 icon: "restore"
-                text: I18n.tr("Restore official community repository option")
+                text: I18n.tr("Restore community repository option")
                 subtext: "https://github.com/ech678/nyxuri-plugins"
                 trailingIcon: "add"
                 enabled: !PluginManagerService.busy
@@ -1093,7 +1095,7 @@ NexusPageBase {
                     PreferenceToggle {
                         first: false
                         last: false
-                        text: (repoItem.modelData.name || repoItem.modelData.slug) + (repoItem.modelData.official ? " · " + I18n.tr("Official") : "")
+                        text: (repoItem.modelData.name || repoItem.modelData.slug) + (repoItem.modelData.official ? " · " + I18n.tr("Preset") : "")
                         subtext: {
                             const parts = [repoItem.modelData.slug, repoItem.modelData.kind];
                             if (repoItem.modelData.ref)

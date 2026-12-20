@@ -34,12 +34,12 @@ from nyxuri.system.env import assert_contained, get_env, is_safe_leaf_name, log_
 OFFICIAL_SLUG = "official"
 OFFICIAL_REPO: dict[str, Any] = {
     "slug": OFFICIAL_SLUG,
-    "name": "Official Community Plugins",
+    "name": "Community Plugins",
     "url": "https://github.com/ech678/nyxuri-plugins",
     "kind": "git",
     "ref": "",
     "enabled": False,  # optional preset only — never forced or auto-fetched
-    "official": True,
+    "official": True,  # built-in preset repo (plugins inside remain community)
 }
 
 REPO_TTL_SECONDS = 300.0
@@ -559,7 +559,7 @@ def _entry_from_manifest(
     kinds = _str_list(data.get("kinds"))
     category = str(data.get("category") or "").strip()
     tags = _str_list(data.get("tags"))
-    support = str(data.get("support") or ("official" if repo.get("official") else "community"))
+    support = str(data.get("support") or "community")
     return {
         "id": pid,
         "name": str(label),
@@ -675,7 +675,7 @@ def _parse_index_toml(
         support = str(
             row.get("support")
             or local_meta.get("support")
-            or ("official" if repo.get("official") else "community")
+            or "community"
         )
         entries.append(
             {

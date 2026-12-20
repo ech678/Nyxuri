@@ -2832,8 +2832,8 @@ zh = "disabled"
 en = "disabled"
 
 [cli_repo_official_badge]
-zh = "官方可选"
-en = "official preset"
+zh = "社区预设"
+en = "community preset"
 
 [cli_repo_added]
 zh = "{Colors.BOLD_GREEN}[✓]{Colors.RESET} 已添加插件仓库: {0}（{1}）"
@@ -2960,12 +2960,12 @@ zh = "外链"
 en = "external"
 
 [tui_repo_empty]
-zh = "当前未配置任何插件仓库（按 a 添加，或按 o 恢复官方）"
-en = "No repositories configured (press a to add, or o to restore official)"
+zh = "当前未配置任何插件仓库（按 a 添加，或按 o 恢复社区仓库）"
+en = "No repositories configured (press a to add, or o to restore community repo)"
 
 [tui_repo_official]
-zh = "官方可选"
-en = "official"
+zh = "社区预设"
+en = "community preset"
 
 [tui_repo_never_synced]
 zh = "未同步"
@@ -3012,8 +3012,8 @@ zh = "检查"
 en = "check"
 
 [tui_ws_act_restore_official]
-zh = "恢复官方"
-en = "restore official"
+zh = "恢复社区仓库"
+en = "restore community repo"
 
 [tui_add_repo_title]
 zh = "添加插件仓库"
@@ -3072,8 +3072,8 @@ zh = "没有已启用的插件仓库"
 en = "No enabled repositories"
 
 [tui_repo_restored_official]
-zh = "已恢复官方可选仓库（默认禁用）"
-en = "Restored official optional repository (disabled)"
+zh = "已恢复社区预设仓库（默认禁用）"
+en = "Restored community preset repository (disabled)"
 
 [tui_repo_toggle_failed]
 zh = "切换仓库状态失败"
@@ -3128,8 +3128,8 @@ zh = "space 启停   a 添加   e 编辑   x 移除   r 同步   ?"
 en = "space toggle   a add   e edit   x remove   r sync   ?"
 
 [tui_km_browse]
-zh = "安装 / 手动 / 同步 / 恢复官方"
-en = "install / manual / sync / restore official"
+zh = "安装 / 手动 / 同步 / 恢复社区仓库"
+en = "install / manual / sync / restore community repo"
 
 [tui_km_repos]
 zh = "启停 / 添加 / 编辑 / 移除 / 同步 / 全同步"
