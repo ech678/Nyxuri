@@ -6,7 +6,7 @@
 
 [[scratchpad]]
 name = "terminal"
-spawn_when_empty = "sh -c 'if command -v tmux >/dev/null 2>&1; then exec kitty --app-id scratchpad --title Scratchpad tmux new-session -A -D -s scratch \"fish -C \\\"function fish_greeting; end\\\" -C \\\"set -g fish_history scratchpad\\\"\" \\; set-option status off \\; set-option mouse on \\; set-option history-limit 50000; else exec kitty --app-id scratchpad --title Scratchpad; fi'"
+spawn_when_empty = "kitty --app-id scratchpad --title Scratchpad"
 hide_when_empty = true
 proportional_size = true
 capture_launches = false
