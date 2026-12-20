@@ -43,6 +43,7 @@
 4. **权限防御**：`install.sh` / `nyxuri` 严禁以 root 权限运行（`id -u == 0` 直接拒绝，系统级维护除外）。
 5. **模板占位符**：`plugins/` 模板里的 `/home/user` 必须由部署引擎替换为目标 `$HOME`，禁止硬编码。
 6. **硬件中立**：默认配置不指定特定 GPU 驱动变量，部署不按 PCI 设备改写驱动（历史案卷见 `llms-wiki/archive/nvidia-patch.md`）。
+7. **配置边界**：不解析改写用户手写配置、禁 QML 直写外部配置，优先静态蓝图/原生协议/单用途生成物（详规见 [config-boundary](llms-wiki/config-boundary.md)）。
 
 ---
 

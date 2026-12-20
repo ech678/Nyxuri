@@ -1,6 +1,6 @@
 # Nyxuri Shell 分层 TOML 配置契约
 
-> 本页规定 Nyxuri Shell 配置系统的存储分层、优先级、只读用户层边界、差量覆写与运行时状态隔离。实现以 `shell/services/ConfigService.qml`、`shell/services/SessionState.qml`、`shell/services/config/` 与 `nyxuri/system/shell_config.py` 为准。
+> 本页规定 Nyxuri Shell 配置系统的存储分层、优先级、只读用户层边界、差量覆写与运行时状态隔离。实现以 `shell/services/ConfigService.qml`、`shell/services/SessionState.qml`、`shell/services/config/` 与 `nyxuri/system/shell_config.py` 为准。对待外部应用/合成器配置的全局总原则见 [config-boundary](../config-boundary.md)。
 
 ## 1. 三层文件拓扑（按生命周期与所有权正交切分）
 
