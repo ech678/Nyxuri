@@ -10,6 +10,7 @@ import Qt5Compat.GraphicalEffects
 import QtQuick.Controls
 import qs.services
 import qs.commons
+import qs.commons.i18n
 import qs.ui
 import M3Shapes
 
@@ -162,7 +163,7 @@ Item {
     }
 
     readonly property bool hasActiveTimer: TimerState.hasActiveTimer
-    readonly property bool hasRecording: RecordingService.isActive || AudioRecordingService.isActive
+    readonly property bool hasRecording: RecordingService.isActive || AudioRecordingService.isActive || CompositorDriver.screencastActive
 
     function lyricsState(): string {
         return JSON.stringify({
@@ -178,11 +179,26 @@ Item {
         });
     }
 
+    function screencastText(): string {
+        if (!CompositorDriver.screencastActive)
+            return "";
+        if (CompositorDriver.screencastTarget.length > 0)
+            return CompositorDriver.screencastTarget;
+        if (CompositorDriver.screencastKind === "follow_window")
+            return I18n.tr("Focused window");
+        if (CompositorDriver.screencastKind === "follow_output")
+            return I18n.tr("Focused output");
+        return I18n.tr("Screen sharing");
+    }
+
     function recordingElapsedText(): string {
         if (RecordingService.isActive)
             return RecordingService.elapsedText();
         if (AudioRecordingService.isActive)
             return AudioRecordingService.elapsedText();
+        const screencast = root.screencastText();
+        if (screencast.length > 0)
+            return screencast;
         return "00:00";
     }
 
@@ -191,6 +207,8 @@ Item {
             return RecordingService.recordingType === "gif" ? "gif_box" : "videocam";
         if (AudioRecordingService.isActive)
             return AudioRecordingService.targetKind === "system" ? "speaker" : "mic";
+        if (CompositorDriver.screencastActive)
+            return "screen_share";
         return "fiber_manual_record";
     }
 
@@ -199,10 +217,15 @@ Item {
     }
 
     function recordingStop(): void {
-        if (RecordingService.isActive)
-            RecordingService.stop();
-        if (AudioRecordingService.isActive)
-            AudioRecordingService.stop();
+        if (RecordingService.isActive || AudioRecordingService.isActive) {
+            if (RecordingService.isActive)
+                RecordingService.stop();
+            if (AudioRecordingService.isActive)
+                AudioRecordingService.stop();
+            return;
+        }
+        if (CompositorDriver.screencastActive)
+            CompositorDriver.stopScreencast();
     }
 
     function timerRunning(): bool {

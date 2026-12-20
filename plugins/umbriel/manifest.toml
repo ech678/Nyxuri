@@ -10,6 +10,8 @@ support = "experimental"
 description = { zh = "现代平铺合成器（原生支持滚动布局、模糊规则与 JSON-lines IPC）", en = "Modern wlroots/SceneFX tiling compositor with scrolling/dwindle layouts and JSON-lines IPC" }
 preserve = ["monitor.toml", "effects.toml", "colors.toml", "eyecare.toml", "__custom__.toml"]
 chmod = ["scripts/*.sh"]
+post_install = "setup-overrides"
+post_remove = "cleanup-overrides"
 
 [forms]
 reload = ["umbriel", "msg", "config-reload"]

@@ -1034,7 +1034,7 @@ Singleton {
     readonly property string dashboardSidebarSide: sidebarPositions.dashboard
     readonly property string quickSettingsSidebarSide: sidebarPositions.quickSettings
     readonly property var hotCornerIds: ["top-left", "top-right", "bottom-left", "bottom-right"]
-    readonly property var hotCornerActionIds: ["disabled", "overview", "dashboard:info", "dashboard:drawer", "dashboard:weather", "quicksettings:settings", "quicksettings:network", "quicksettings:bluetooth", "quicksettings:audio", "quicksettings:microphone", "quicksettings:idle", "quicksettings:night"]
+    readonly property var hotCornerActionIds: ["disabled", "overview", "spread", "dashboard:info", "dashboard:drawer", "dashboard:weather", "quicksettings:settings", "quicksettings:network", "quicksettings:bluetooth", "quicksettings:audio", "quicksettings:microphone", "quicksettings:idle", "quicksettings:night"]
     property var hotCornerActions: ({
             "top-left": "overview",
             "top-right": "disabled",

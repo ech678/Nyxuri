@@ -269,6 +269,11 @@ ShellRoot {
                     CompositorDriver.toggleOverview();
                     return;
                 }
+                if (action === "spread") {
+                    WidgetState.closeAllPopups();
+                    CompositorDriver.toggleSpreadOverview();
+                    return;
+                }
                 const target = action.split(":");
                 if (target.length === 2) {
                     if (CompositorDriver.inOverview)

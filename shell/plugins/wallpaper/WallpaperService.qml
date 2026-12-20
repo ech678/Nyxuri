@@ -21,6 +21,7 @@ Singleton {
     property string pendingCycleAction: ""
     property bool pendingCycleAutomatic: false
     property string pendingCycleScreen: ""
+    property bool pendingFullscreenCycle: false
     property string pendingWallpaperPath: ""
     property string pendingWallpaperScreen: ""
     property string previousWallpaperPath: ""
@@ -511,6 +512,10 @@ Singleton {
     function cycle(action, automatic, screenName) {
         if (automatic && WallpaperPaletteSession.desktopActive)
             return false;
+        if (automatic && CompositorDriver.fullscreenActive) {
+            root.pendingFullscreenCycle = true;
+            return false;
+        }
         if (root.wallpapers.length === 0) {
             root.pendingCycleAction = action;
             root.pendingCycleAutomatic = !!automatic;
@@ -762,6 +767,18 @@ Singleton {
         function onGeneratingChanged() {
             if (!ColorExtractionService.generating)
                 root.switching = false;
+        }
+    }
+
+    Connections {
+        target: CompositorDriver
+
+        function onFullscreenActiveChanged() {
+            if (CompositorDriver.fullscreenActive || !root.pendingFullscreenCycle)
+                return;
+            root.pendingFullscreenCycle = false;
+            if (PersonalizationConfig.autoCycleEnabled && !WallpaperPaletteSession.desktopActive)
+                root.cycle("next", true);
         }
     }
 

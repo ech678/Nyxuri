@@ -117,6 +117,10 @@ EOF
 GENERATED_HOME_DEFAULT="${XDG_STATE_HOME:-$HOME/.local/state}/quickshell/user/generated"
 export NYXURI_SHELL_GENERATED_HOME="${NYXURI_SHELL_GENERATED_HOME:-$GENERATED_HOME_DEFAULT}"
 
+if [ "${GALLIUM_DRIVER:-}" = "virpipe" ] && [ -z "${QSG_RENDER_LOOP:-}" ]; then
+    export QSG_RENDER_LOOP=basic
+fi
+
 ACTION=""
 IPC_CALL=""
 while [ $# -gt 0 ]; do

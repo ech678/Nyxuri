@@ -28,14 +28,19 @@ offset_x = 0
 offset_y = 0
 
 [appearance.tab_bar]
-style = "indicator"
 position = "left"
 height = 4
+font = "sans 10"
+padding = 8
 gap = 4
 tab_gap = 4
 corner_radius = 2
+title_format = ""
+title_align = "center"
 visible = true
 hide_when_single = false
+max_tabs = 0
+overflow = "scroll"
 
 [workspaces]
 back_and_forth = false
@@ -64,8 +69,10 @@ zoom = 0.5
 background_blur = false
 workspace_wallpaper = false
 shortcuts = false
+shortcut_keys = "1234567890"
 titles = false
 close_buttons = false
+right_button_pan = true
 
 [overview.spread]
 all_workspaces = true

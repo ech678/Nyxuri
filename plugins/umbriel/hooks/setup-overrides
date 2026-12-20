@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""umbriel on-hook: mount a user-level systemd drop-in for --overrides.
+
+Safety guard: probes `umbriel --help` first. Tagged Umbriel v1.1.0 does not
+support `--overrides`; in that case this hook skips drop-in creation (and
+removes any stale Nyxuri-managed drop-in) so login never breaks.
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+MARKER = "# Managed by Nyxuri (plugins/umbriel). Enables Umbriel native persisted overrides."
+DROPIN_NAME = "nyxuri-overrides.conf"
+
+
+def _dropin_path() -> Path:
+    xdg_config = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(xdg_config) / "systemd" / "user" / "umbriel.service.d" / DROPIN_NAME
+
+
+def _supports_overrides(umbriel_bin: str) -> bool:
+    try:
+        res = subprocess.run(
+            [umbriel_bin, "--help"],
+            timeout=3,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return "--overrides" in (res.stdout + res.stderr)
+
+
+def _daemon_reload() -> None:
+    if not shutil.which("systemctl"):
+        return
+    try:
+        subprocess.run(
+            ["systemctl", "--user", "daemon-reload"],
+            timeout=5,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def _remove_managed(path: Path) -> bool:
+    if not path.is_file():
+        return False
+    try:
+        content = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    if MARKER not in content:
+        return False
+    path.unlink(missing_ok=True)
+    try:
+        if path.parent.is_dir() and not any(path.parent.iterdir()):
+            path.parent.rmdir()
+    except OSError:
+        pass
+    return True
+
+
+def _write_atomic(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{DROPIN_NAME}.", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(content)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp_name, path)
+    except BaseException:
+        Path(tmp_name).unlink(missing_ok=True)
+        raise
+
+
+def main() -> int:
+    path = _dropin_path()
+    umbriel_bin = os.environ.get("NYXURI_UMBRIEL_BIN") or shutil.which("umbriel")
+    if not umbriel_bin or not _supports_overrides(umbriel_bin):
+        if _remove_managed(path):
+            _daemon_reload()
+        return 0
+
+    content = (
+        f"{MARKER}\n"
+        "[Service]\n"
+        "ExecStart=\n"
+        f"ExecStart={umbriel_bin} --overrides %S/nyxuri/umbriel-overrides.toml\n"
+    )
+    _write_atomic(path, content)
+    _daemon_reload()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

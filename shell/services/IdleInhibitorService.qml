@@ -149,7 +149,7 @@ Singleton {
 
     Loader {
         id: inhibitorSurfaceLoader
-        active: root.isInhibited
+        active: root.isInhibited && !CompositorDriver.fullscreenActive
         sourceComponent: Item {
             IdleInhibitorSurface {
                 id: inhibitorSurface

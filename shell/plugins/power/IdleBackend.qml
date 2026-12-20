@@ -37,6 +37,7 @@ Scope {
     property bool _loading: true
     property bool _monitorsCreated: false
     property bool _screenOffActive: false
+    property bool _compositorGuardActive: false
     property real _idleSinceMs: 0
     property int _statusObservers: 0
     property var _heartbeatMonitor: null
@@ -269,7 +270,7 @@ Scope {
     }
 
     function _onBehaviorIdle(behavior) {
-        if (!behavior || !root.enabled || IdleInhibitorService.isInhibited)
+        if (!behavior || !root.enabled || IdleInhibitorService.isInhibited || CompositorDriver.gameActive)
             return;
         if (!behavior.enabled || behavior.timeout <= 0)
             return;
@@ -369,6 +370,18 @@ Scope {
         root.idleSeconds = 0;
     }
 
+    function _syncCompositorGuard() {
+        const active = CompositorDriver.gameActive;
+        if (active && !root._compositorGuardActive) {
+            root._compositorGuardActive = true;
+            root.cancelFade();
+            root._runResumeCommands();
+        } else if (!active) {
+            root._compositorGuardActive = false;
+        }
+        root._applyMonitors();
+    }
+
     function _applyMonitors() {
         root._destroyBehaviorMonitors();
         if (root.enabled || root._statusObservers > 0)
@@ -376,7 +389,7 @@ Scope {
         else
             root._destroyHeartbeat();
 
-        if (!root.enabled || IdleInhibitorService.isInhibited) {
+        if (!root.enabled || IdleInhibitorService.isInhibited || CompositorDriver.gameActive) {
             root.cancelFade();
             return;
         }
@@ -467,6 +480,13 @@ Scope {
                 root._runResumeCommands();
             }
             root._applyMonitors();
+        }
+    }
+
+    Connections {
+        target: CompositorDriver
+        function onGameActiveChanged() {
+            root._syncCompositorGuard();
         }
     }
 

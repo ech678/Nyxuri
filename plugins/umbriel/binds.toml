@@ -13,6 +13,7 @@
 "Mod+L" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh lock", allow_when_locked = true, repeat = false }
 "Mod+Slash" = { action = "cheatsheet-toggle", repeat = false }
 "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+"Mod+Alt+Escape" = { action = "screencast-clear", allow_when_locked = true, repeat = false }
 
 # Applications and shell
 "Mod+Return" = { action = "spawn kitty", repeat = false }
@@ -25,6 +26,7 @@
 "Mod+Ctrl+W" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh wallpaper-random", repeat = false }
 "Mod+N" = { action = "spawn ~/.config/umbriel/scripts/toggle-eyecare.sh", repeat = false }
 "Mod+Grave" = { action = "scratchpad-toggle terminal", repeat = false }
+"Mod+Shift+Grave" = { action = "scratchpad-window-cycle terminal", repeat = false }
 "Mod+A" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh radial-launcher", repeat = false }
 "Mod+MouseForward" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh radial-launcher", repeat = false }
 "Alt+E" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh translate", repeat = false, cooldown_ms = 500 }
@@ -59,6 +61,9 @@
 "Mod+Shift+T" = { action = "window-focus-switch-floating", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+G" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+Shift+Z" = { action = "column-focus-tab-previous", repeat = false }
+"Mod+Shift+C" = { action = "column-focus-tab-next", repeat = false }
+"Mod+Shift+G" = { action = "column-toggle-tab-bar", repeat = false }
 "Mod+F" = { action = "window-toggle-maximize", repeat = false }
 "Mod+Shift+F" = { action = "window-toggle-fullscreen", repeat = false }
 "Mod+Space" = { action = "window-cycle-primary-extent", repeat = false }
@@ -73,6 +78,7 @@
 # Workspaces
 "Mod+D" = { action = "workspace-next", repeat = false }
 "Mod+U" = { action = "workspace-previous", repeat = false }
+"Mod+Shift+L" = { action = "workspace-set-layout toggle", repeat = false }
 "Mod+1" = "workspace-switch --index 1"
 "Mod+2" = "workspace-switch --index 2"
 "Mod+3" = "workspace-switch --index 3"

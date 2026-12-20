@@ -56,6 +56,7 @@ function outputs(ids, list) {
             make: o.make ?? "",
             model: o.model ?? "",
             serial: o.serial || null,
+            config_name: o.config_name || null,
             physical_size: [o.physical_size?.width_mm ?? 0, o.physical_size?.height_mm ?? 0],
             modes: modes.map(m => ({ width: m.width, height: m.height, refresh_rate: m.refresh_mhz, is_preferred: !!m.preferred })),
             current_mode: current >= 0 ? current : null,
@@ -139,6 +140,7 @@ function windows(ids, list, now) {
             is_minimized: !!w.minimized,
             is_pinned: !!w.pinned,
             is_visible: !!w.visible,
+            content_type: String(w.content_type ?? "none"),
             scratchpad: w.scratchpad || "",
             tabbed: !!w.tabbed,
             tab_hidden: !!w.tab_hidden,
@@ -189,6 +191,11 @@ function _extent(change, verb) {
     return []
 }
 
+function _overview(action, args) {
+    const mode = args && (args.mode === "spread" || args.mode === "workspaces") ? args.mode : args && args.spread === true ? "spread" : ""
+    return [_a(action, mode ? { mode: mode } : {})]
+}
+
 function actionRequests(ids, request, ctx) {
     const body = request?.Action
     if (!body || typeof body !== "object") return []
@@ -210,6 +217,13 @@ function actionRequests(ids, request, ctx) {
     case "MoveWindowToScratchpad": return onWindow(args.id, [_a("window-move-to-scratchpad", { scratchpad: args.scratchpad })], false)
     case "RestoreWindowFromScratchpad": return onWindow(args.id, [_a("window-restore-from-scratchpad", { scratchpad: args.scratchpad })], false)
     case "ToggleScratchpad": return [_a("scratchpad-toggle", { scratchpad: args.scratchpad })]
+    case "WindowMoveToScratchpad": return onWindow(args.id ?? args.window_id, [_a("window-move-to-scratchpad", { scratchpad: args.scratchpad })], false)
+    case "WindowRestoreFromScratchpad": return onWindow(args.id ?? args.window_id, [_a("window-restore-from-scratchpad", { scratchpad: args.scratchpad })], false)
+    case "ScratchpadWindowCycle": return [_a("scratchpad-window-cycle", { scratchpad: args.scratchpad })]
+    case "ScratchpadWindowCyclePrevious": return [_a("scratchpad-window-cycle-previous", { scratchpad: args.scratchpad })]
+    case "ScratchpadWindowShowNext": return [_a("scratchpad-window-show-next", { scratchpad: args.scratchpad })]
+    case "ScratchpadWindowShowPrevious": return [_a("scratchpad-window-show-previous", { scratchpad: args.scratchpad })]
+    case "ScratchpadFocusNext": return [_a("scratchpad-focus-next", { scratchpad: args.scratchpad })]
     case "FocusWindow": return [_a("window-focus", { window: win(args.id) })]
     case "CloseWindow": return [_a("window-close", { window: win(args.id) })]
     case "MinimizeWindow": return ctx.rin ? [_a("window-minimize", { window: win(args.id) })] : []
@@ -230,9 +244,52 @@ function actionRequests(ids, request, ctx) {
         return ref ? [_a("column-move-to-workspace", ref)] : []
     }
     case "MoveWindowToMonitor": return args.output ? [_a("workspace-switch", { workspace: 1, output: args.output })] : []
-    case "ToggleOverview": return [_a("overview-toggle")]
-    case "OpenOverview": return [_a("overview-open")]
+    case "ToggleOverview": return _overview("overview-toggle", args)
+    case "OpenOverview": return _overview("overview-open", args)
     case "CloseOverview": return [_a("overview-close")]
+    case "ToggleSpreadOverview": return _overview("overview-toggle", { mode: "spread" })
+    case "OpenSpreadOverview": return _overview("overview-open", { mode: "spread" })
+    case "FocusTab": {
+        const index = args.index ?? args.Index
+        return index === undefined || index === null || Number(index) === 0 ? [] : [_a("column-focus-tab", { index: Number(index) })]
+    }
+    case "FocusTabNext": return [_a("column-focus-tab-next")]
+    case "FocusTabPrevious": return [_a("column-focus-tab-previous")]
+    case "MoveTabNext": return [_a("column-move-tab-next")]
+    case "MoveTabPrevious": return [_a("column-move-tab-previous")]
+    case "ShowTabBar": return [_a("column-show-tab-bar")]
+    case "HideTabBar": return [_a("column-hide-tab-bar")]
+    case "ToggleTabBar": return [_a("column-toggle-tab-bar")]
+    case "SetColumnDisplay": {
+        const display = String(args.display ?? "")
+        return display === "normal" || display === "tabbed" ? [_a("column-set-display", { display: display })] : []
+    }
+    case "SetWorkspaceLayout": {
+        const layout = String(args.layout ?? "")
+        const cycle = Array.isArray(args.cycle) ? args.cycle.map(String) : undefined
+        if (!["scrolling", "dwindle", "master", "stacking", "toggle"].includes(layout))
+            return []
+        const fields = { layout: layout }
+        if (cycle && layout === "toggle")
+            fields.cycle = cycle
+        return [_a("workspace-set-layout", fields)]
+    }
+    case "ToggleWorkspaceLayout": return [_a("workspace-set-layout", { layout: "toggle" })]
+    case "FocusOutputLeft": return [_a("output-focus-left")]
+    case "FocusOutputRight": return [_a("output-focus-right")]
+    case "FocusOutputUp": return [_a("output-focus-up")]
+    case "FocusOutputDown": return [_a("output-focus-down")]
+    case "FocusOutputNext": return [_a("output-focus-next")]
+    case "FocusOutputPrevious": return [_a("output-focus-previous")]
+    case "ScreencastClear": return [_a("screencast-clear")]
+    case "ScreencastFollowWindow": return [_a("screencast-follow-window")]
+    case "ScreencastFollowOutput": return [_a("screencast-follow-output")]
+    case "ScreencastFollowStop": return [_a("screencast-follow-stop")]
+    case "ScreencastSetOutput": return [_a("screencast-set-output", args.output ? { output: String(args.output) } : {})]
+    case "ScreencastSetWindow": {
+        const window = args.window ?? args.id
+        return [_a("screencast-set-window", window !== undefined && window !== null && String(window).length > 0 ? { window: String(window) } : {})]
+    }
     case "PowerOffMonitors": return [_a("dpms-off")]
     case "PowerOnMonitors": return [_a("dpms-on")]
     case "Quit": return [_a("session-quit", { skip_confirmation: args.skip_confirmation === true ? true : undefined })]
@@ -279,12 +336,38 @@ function actionRequests(ids, request, ctx) {
 // Niri's, Rin's and Umbriel's actions in the words Niri's cheatsheet uses, so a key reads, and translates, the same
 // on every compositor. Umbriel's own come first; `names` in _humanize puts a compositor's own words before these.
 const _names = {
-    "overview-toggle": "Umbriel overview", "session-quit": "Quit Umbriel", "dpms-off": "Turn screens off",
+    "overview-toggle": "Umbriel overview", "overview-toggle spread": "Umbriel window spread",
+    "overview-open": "Open overview", "overview-open spread": "Open window spread", "overview-close": "Close overview",
+    "session-quit": "Quit Umbriel", "dpms-off": "Turn screens off",
     "shortcuts-inhibit-toggle": "Toggle shortcuts inhibit", "config-reload": "Reload Umbriel config",
     "window-toggle-maximize": "Maximize window", "window-toggle-fullscreen": "Fullscreen",
     "window-toggle-floating": "Toggle floating", "window-close": "Close window", "column-toggle-tabbed": "Tab the column",
+    "column-focus-tab-next": "Next tab", "column-focus-tab-previous": "Previous tab",
+    "column-toggle-tab-bar": "Toggle tab bar", "column-show-tab-bar": "Show tab bar", "column-hide-tab-bar": "Hide tab bar",
+    "column-move-tab-next": "Move tab right", "column-move-tab-previous": "Move tab left",
+    "column-set-display tabbed": "Show as tabs", "column-set-display normal": "Show stacked",
     "window-toggle-pinned": "Pin window on every workspace", "scratchpad-toggle": "Show the scratchpad",
     "window-toggle-scratchpad": "Send window to the scratchpad", "workspace-set-layout toggle": "Next workspace layout",
+    "scratchpad-window-cycle": "Cycle scratchpad windows", "scratchpad-window-cycle-previous": "Previous scratchpad window",
+    "scratchpad-window-show-next": "Show next scratchpad window", "scratchpad-window-show-previous": "Show previous scratchpad window",
+    "scratchpad-focus-next": "Focus next scratchpad window",
+    "window-move-to-scratchpad": "Move window to scratchpad", "window-restore-from-scratchpad": "Restore window from scratchpad",
+    "screencast-clear": "Stop screen sharing", "screencast-follow-output": "Share focused output",
+    "screencast-follow-window": "Share focused window", "screencast-follow-stop": "Stop following screen share",
+    "screencast-set-output": "Share output", "screencast-set-window": "Share window",
+    "window-focus-last": "Switch to last window",
+    "window-focus-or-output-left": "Focus left or output left", "window-focus-or-output-right": "Focus right or output right",
+    "window-focus-or-output-up": "Focus up or output up", "window-focus-or-output-down": "Focus down or output down",
+    "window-focus-or-workspace-up": "Focus up or workspace up", "window-focus-or-workspace-down": "Focus down or workspace down",
+    "window-move-or-output-left": "Move left or output left", "window-move-or-output-right": "Move right or output right",
+    "window-move-or-output-up": "Move up or output up", "window-move-or-output-down": "Move down or output down",
+    "window-move-or-workspace-up": "Move up or workspace up", "window-move-or-workspace-down": "Move down or workspace down",
+    "column-move-to-output-left": "Move to output left", "column-move-to-output-right": "Move to output right",
+    "column-move-to-output-up": "Move to output up", "column-move-to-output-down": "Move to output down",
+    "output-focus-left": "Focus output left", "output-focus-right": "Focus output right",
+    "output-focus-up": "Focus output up", "output-focus-down": "Focus output down",
+    "output-focus-next": "Focus next output", "output-focus-previous": "Focus previous output",
+    "layout-scroll-drag": "Pan layout", "window-set-secondary-extent 1.0": "Reset window height",
     "window-focus-switch-floating": "Switch float/tile focus", "window-cycle-primary-extent": "Cycle column width",
     "column-center": "Center column", "window-consume-or-expel-left": "Consume/expel left",
     "window-consume-or-expel-right": "Consume/expel right", "window-focus-left": "Focus left",
@@ -331,7 +414,8 @@ const _numbered = {
     "focus-workspace": "Focus workspace %1", "workspace-switch": "Focus workspace %1",
     "move-column-to-workspace": "Move to workspace %1", "column-move-to-workspace": "Move to workspace %1",
     "move-window-to-workspace": "Move window to workspace %1", "window-move-to-workspace": "Move window to workspace %1",
-    "window-move-to-workspace-silent": "Send window to workspace %1", "switch-layout": "Keyboard layout %1"
+    "window-move-to-workspace-silent": "Send window to workspace %1", "switch-layout": "Keyboard layout %1",
+    "column-focus-tab": "Tab %1"
 }
 // A size step, shrink or grow or set: Niri's and Rin's in percent, Umbriel's as a fraction of the output.
 const _column = ["Shrink column %1", "Grow column %1", "Column width %1"]
@@ -361,6 +445,8 @@ function _humanize(action, names) {
     let text = String(action ?? "").trim()
     const named = (names ?? {})[text] ?? _names[text]
     if (named) return named
+    const spaced = text.match(/^(\S+)\s+(.+)$/)
+    if (spaced && _names[spaced[1]]) return _names[spaced[1]] + " " + spaced[2]
     const nyxIpc = text.match(/^(?:spawn\s+)?(?:(?:\S*\/)?nyxuri-shell|(?:\S*\/)?shell-action\.sh)\s+(?:--ipc\s+)?(\S+)(?:\s+(\S+))?/)
     if (nyxIpc) {
         const pair = nyxIpc[2] ? `${nyxIpc[1]} ${nyxIpc[2]}` : nyxIpc[1]
@@ -486,4 +572,44 @@ function shortcutEntries(texts, names) {
         category: bind.heading,
         name: _humanize(bind.action, names)
     }))
+}
+
+function submapName(data) {
+    if (typeof data === "string")
+        return data
+    if (data && typeof data === "object" && typeof data.ok === "string")
+        return data.ok
+    return ""
+}
+
+function overviewState(data) {
+    const raw = data && typeof data === "object" ? data : {}
+    const mode = raw.mode === "spread" ? "spread" : raw.mode === "workspaces" ? "workspaces" : ""
+    return { open: raw.open === true, mode: mode }
+}
+
+function screencastState(data, previous) {
+    const prev = previous && typeof previous === "object" ? previous : {}
+    const raw = data && typeof data === "object" ? data : {}
+    const kind = typeof raw.kind === "string" ? raw.kind : ""
+    const serial = Number.isFinite(Number(raw.serial)) ? Number(raw.serial) : Number(prev.serial) || 0
+    if (kind === "clear")
+        return { serial: serial, active: false, kind: "clear", target: "", following: false }
+    if (kind === "output")
+        return { serial: serial, active: true, kind: "output", target: raw.output ? String(raw.output) : "", following: false }
+    if (kind === "window")
+        return { serial: serial, active: true, kind: "window", target: raw.identifier ? String(raw.identifier) : "", following: false }
+    if (kind === "follow_window" || kind === "follow_output")
+        return { serial: serial, active: true, kind: kind, target: "", following: true }
+    if (kind === "follow_stop") {
+        const target = prev.kind === "output" || prev.kind === "window" || prev.kind === "follow_stop" ? String(prev.target || "") : ""
+        return { serial: serial, active: true, kind: "follow_stop", target: target, following: false }
+    }
+    return {
+        serial: serial,
+        active: prev.active === true,
+        kind: typeof prev.kind === "string" ? prev.kind : "",
+        target: typeof prev.target === "string" ? prev.target : "",
+        following: prev.following === true
+    }
 }

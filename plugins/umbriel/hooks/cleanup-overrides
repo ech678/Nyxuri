@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""umbriel off-hook: remove the Nyxuri-managed systemd --overrides drop-in."""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+MARKER = "# Managed by Nyxuri (plugins/umbriel). Enables Umbriel native persisted overrides."
+DROPIN_NAME = "nyxuri-overrides.conf"
+
+
+def _dropin_path() -> Path:
+    xdg_config = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(xdg_config) / "systemd" / "user" / "umbriel.service.d" / DROPIN_NAME
+
+
+def _daemon_reload() -> None:
+    if not shutil.which("systemctl"):
+        return
+    try:
+        subprocess.run(
+            ["systemctl", "--user", "daemon-reload"],
+            timeout=5,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def main() -> int:
+    path = _dropin_path()
+    if not path.is_file():
+        return 0
+    try:
+        content = path.read_text(encoding="utf-8")
+    except OSError:
+        return 0
+    if MARKER not in content:
+        return 0
+    path.unlink(missing_ok=True)
+    try:
+        if path.parent.is_dir() and not any(path.parent.iterdir()):
+            path.parent.rmdir()
+    except OSError:
+        pass
+    _daemon_reload()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

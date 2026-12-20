@@ -31,6 +31,10 @@ function enrichWindow(rawWindow, lookupApp) {
         is_floating: !!rawWindow.is_floating,
         isMinimized: !!rawWindow.is_minimized,
         is_minimized: !!rawWindow.is_minimized,
+        isVisible: rawWindow.is_visible !== false && rawWindow.isVisible !== false,
+        is_visible: rawWindow.is_visible !== false && rawWindow.isVisible !== false,
+        contentType: rawWindow.content_type || rawWindow.contentType || "",
+        content_type: rawWindow.content_type || rawWindow.contentType || "",
         layout: rawWindow.layout || {},
         layoutColumn: col,
         layoutRow: row,
@@ -173,10 +177,122 @@ function fullscreenToplevelOnScreen(windows, workspacesMap, outputName) {
         return false;
     const ids = {};
     for (const ws of Object.values(workspacesMap || {})) {
-        if (ws.output === name)
+        if (ws.output === name && ws.isActive !== false && ws.is_active !== false)
             ids[Number(ws.id)] = true;
     }
-    return windows.some(w => w.isFullscreen && !w.isMinimized && ids[Number(w.workspaceId || w.workspace_id)]);
+    return windows.some(w => w.isFullscreen && !w.isMinimized && w.isVisible !== false && w.is_visible !== false && ids[Number(w.workspaceId || w.workspace_id)]);
+}
+
+const GAME_APP_IDS = new Set([
+    "gamescope",
+    "com.valvesoftware.steam.utility.gamescope",
+    "cs2",
+    "dota2",
+    "factorio",
+    "rimworldlinux",
+    "deadcells",
+    "celeste",
+    "victoria3",
+    "hoi4",
+    "ck3",
+    "stellaris",
+    "eu4",
+    "net-minecraft-client-main-main",
+    "terraria.bin.x86_64",
+    "stardewvalley.bin.x86_64",
+    "hollow_knight.x86_64",
+    "org.duckstation.duckstation",
+    "org.ppsspp.ppsspp",
+    "org.libretro.retroarch",
+    "org.dolphinemu.dolphin-emu",
+    "org.citra_emu.citra",
+    "org.azahar_emu.azahar",
+    "org.desmume.desmume",
+    "net.pcsx2.pcsx2",
+    "net.rpcs3.rpcs3",
+    "net.shadps4.shadps4",
+    "net.kuribo64.melonds",
+    "io.github.simple64.simple64",
+    "io.github.lime3ds.lime3ds",
+    "io.github.ryubing.ryujinx",
+    "io.github.streetpea.chiaki4deck",
+    "duckstation-qt",
+    "duckstation-nogui",
+    "pcsx2",
+    "pcsx2-qt",
+    "rpcs3",
+    "shadps4",
+    "ppssppqt",
+    "ppssppsdl",
+    "ryujinx",
+    "cemu",
+    "dolphin-emu",
+    "retroarch",
+    "mame",
+    "com.moonlight_stream.moonlight",
+    "moonlight",
+    "chiaki",
+    "chiaki-ng",
+    "com.parsecgaming.parsec",
+    "parsecd",
+]);
+
+const GAME_APP_PREFIXES = ["steam_app_", "minecraft"];
+
+function isGameWindow(window) {
+    if (!window)
+        return false;
+    const contentType = String(window.contentType || window.content_type || "").toLowerCase();
+    if (contentType === "game")
+        return true;
+    const appId = String(window.appId || window.app_id || "").toLowerCase();
+    if (!appId)
+        return false;
+    if (GAME_APP_IDS.has(appId) || appId === "wine" || appId.endsWith(".exe"))
+        return true;
+    return GAME_APP_PREFIXES.some(prefix => appId.startsWith(prefix));
+}
+
+function anyFullscreen(windows) {
+    return Array.isArray(windows) && windows.some(w => w && w.isFullscreen && !w.isMinimized && w.isVisible !== false && w.is_visible !== false);
+}
+
+function anyGameFullscreen(windows) {
+    return Array.isArray(windows) && windows.some(w => w && w.isFullscreen && !w.isMinimized && w.isVisible !== false && w.is_visible !== false && isGameWindow(w));
+}
+
+function fullscreenOutputs(windows, workspaceList) {
+    const result = {};
+    const outputByWorkspace = {};
+    for (const ws of (workspaceList || [])) {
+        if (ws && ws.isActive !== false && ws.is_active !== false)
+            outputByWorkspace[Number(ws.id)] = ws.output;
+    }
+    for (const w of (windows || [])) {
+        if (!w || !w.isFullscreen || w.isMinimized || w.isVisible === false || w.is_visible === false)
+            continue;
+        const output = outputByWorkspace[Number(w.workspaceId || w.workspace_id)];
+        if (output)
+            result[output] = true;
+    }
+    return result;
+}
+
+function gameOutputs(windows, workspaceList) {
+    const result = {};
+    const outputByWorkspace = {};
+    for (const ws of (workspaceList || [])) {
+        if (ws && ws.isActive !== false && ws.is_active !== false)
+            outputByWorkspace[Number(ws.id)] = ws.output;
+    }
+    for (const w of (windows || [])) {
+        if (!w || !w.isFullscreen || w.isMinimized || w.isVisible === false || w.is_visible === false || !isGameWindow(w))
+            continue;
+        const output = outputByWorkspace[Number(w.workspaceId || w.workspace_id)];
+        if (output)
+            result[output] = true;
+    }
+    return result;
 }
 
 function searchWindows(windows, query) {

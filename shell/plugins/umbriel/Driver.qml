@@ -10,9 +10,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.commons
+import qs.commons.i18n
 import qs.services
 import "../../commons/CompositorModel.js" as CompositorModel
 import "./UmbrielModel.js" as UmbrielModel
+import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
 import "./UmbrielToml.js" as UmbrielToml
 
 Scope {
@@ -71,40 +73,70 @@ Scope {
 
     // Overview & capabilities (honest Umbriel capability surface)
     property bool inOverview: false
+    property string overviewMode: ""
+    property string keyboardSubmap: ""
+    property var screencastState: ({
+            active: false,
+            kind: "",
+            target: "",
+            following: false,
+            serial: 0
+        })
+    readonly property bool screencastActive: root.screencastState.active === true
+    readonly property string screencastKind: root.screencastState.kind || ""
+    readonly property string screencastTarget: root.screencastState.target || ""
+    readonly property bool screencastFollowing: root.screencastState.following === true
     readonly property bool supportsOverview: true
+    readonly property bool supportsSpreadOverview: true
     readonly property bool supportsMinimize: false
     readonly property bool supportsMinimizeAnimation: false
     readonly property var minimizeEffects: []
     // Umbriel applies blur via [[layer_rule]] rather than ext-background-effect-v1.
     readonly property bool supportsBlurRegions: false
-    // Umbriel owns [hot_corners] / [overview] / [input.cursor] in TOML directly.
-    readonly property bool supportsHotCornersConfig: false
-    readonly property bool supportsCursorConfig: false
+    // Native persisted overrides (--overrides / config-overrides IPC, post-1.1.0).
+    readonly property bool supportsHotCornersConfig: configBackend.overridesEnabled
+    readonly property bool supportsCursorConfig: configBackend.overridesEnabled
     readonly property bool supportsEffectsConfig: false
     readonly property bool supportsLayerRulesConfig: false
+    readonly property bool supportsOverviewConfig: configBackend.overridesEnabled
     readonly property bool supportsShortcutMap: true
     readonly property bool supportsEyecareEffects: true
 
     // Config load status & compatibility flags
     property bool configLoadFailed: false
-    property string configError: ""
+    readonly property string configError: configBackend.error
     property string compositorVersion: ""
     property bool compositorVersionReady: true
     property string compositorVersionError: ""
 
-    readonly property bool hotCornersReady: true
+    readonly property bool hotCornersReady: !configBackend.overridesEnabled || configBackend.ready("hot-corners")
     readonly property bool overviewBackdropDetected: true
     readonly property bool overviewTransparentDetected: true
     readonly property bool overviewBackdropProbeComplete: true
-    readonly property bool cursorIntegrationReady: false
-    readonly property bool cursorSyncBusy: false
-    readonly property string cursorLastError: ""
+    readonly property bool cursorIntegrationReady: configBackend.ready("cursor")
+    readonly property bool cursorSyncBusy: configBackend.busy && configBackend.activeFeature === "cursor"
+    readonly property string cursorLastError: configBackend.errorFeature === "cursor" ? configBackend.error : ""
     readonly property bool effectsIntegrationReady: false
-    readonly property bool configBusy: false
-    readonly property string activeConfigFeature: ""
-    readonly property string configFeatureError: ""
+    readonly property bool configBusy: configBackend.busy
+    readonly property string activeConfigFeature: configBackend.activeFeature
+    readonly property string configFeatureError: configBackend.error
+    readonly property bool configProtocolSupported: configBackend.protocolSupported
+    readonly property bool configOverridesEnabled: configBackend.overridesEnabled
+    readonly property string configOverridesPath: configBackend.overridesPath
+    readonly property string configStatusNotice: configBackend.statusNotice
+    readonly property var displays: configBackend.displays
+    readonly property bool previewActive: configBackend.previewActive
+    readonly property int previewSecondsLeft: configBackend.previewSecondsLeft
     property bool eyecareActive: false
     readonly property bool eyecareManagedByDriver: true
+
+    // Umbriel-only permission grants (kept off CompositorDriver facade)
+    property var globalShortcutApplications: []
+    property bool globalShortcutsLoading: false
+    property string globalShortcutsError: ""
+    property var inputCapturePermissions: []
+    property bool inputCaptureLoading: false
+    property string inputCaptureError: ""
 
     // ShortcutMap projection from ~/.config/umbriel/config.toml + [include] files
     readonly property string umbrielConfigDir: Paths.xdgConfigHome + "/umbriel"
@@ -130,20 +162,48 @@ Scope {
     property var _latestFocusedWindowId: null
 
     function configState(feature) {
-        return "unsupported";
+        return configBackend.state(feature);
     }
 
     function configReady(feature) {
-        return feature === "hot-corners";
+        if (!configBackend.overridesEnabled && feature === "hot-corners")
+            return true;
+        return configBackend.ready(feature);
     }
 
     function refreshConfig() {
         mainConfigFile.reload();
+        configBackend.refresh();
     }
 
-    function setupConfig(feature) {}
-    function updateConfig(feature) {}
-    function syncCursorConfig() {}
+    function setupConfig(feature) {
+        configBackend.setup(feature);
+    }
+
+    function updateConfig(feature) {
+        configBackend.update(feature);
+    }
+
+    function syncCursorConfig() {
+        if (PersonalizationConfig.ready)
+            configBackend.update("cursor");
+    }
+
+    function setDisplay(outputKey, key, value) {
+        return configBackend.setDisplay(outputKey, key, value);
+    }
+
+    function previewDisplay(outputKey, key, value) {
+        return configBackend.previewDisplay(outputKey, key, value);
+    }
+
+    function confirmDisplayPreview() {
+        return configBackend.confirmDisplayPreview();
+    }
+
+    function revertDisplayPreview() {
+        return configBackend.revertDisplayPreview();
+    }
     function setEyecareEnabled(enabled) {
         eyecareToggleProc.command = [root.umbrielConfigDir + "/scripts/toggle-eyecare.sh", enabled ? "on" : "off"];
         eyecareToggleProc.running = true;
@@ -173,6 +233,14 @@ Scope {
         onFileChanged: reload()
         onLoaded: root.eyecareActive = /(?:^|\n)\s*enabled\s*=\s*false\b/.test(eyecareFile.text() || "")
         onLoadFailed: root.eyecareActive = false
+    }
+
+    UmbrielConfigBackend {
+        id: configBackend
+
+        supported: root.isUmbriel
+        connected: root.connected
+        driver: root
     }
 
     function _resolveConfigPath(raw, baseDir) {
@@ -300,10 +368,11 @@ Scope {
                 root._reconnectAttempt = 0;
                 const payload = JSON.stringify({
                     cmd: "subscribe",
-                    events: ["outputs", "workspaces", "windows", "overview", "keyboard_layout"]
+                    events: ["outputs", "workspaces", "windows", "overview", "keyboard_layout", "submap", "screencast"]
                 }) + "\n";
                 eventStreamSocket.write(payload);
                 eventStreamSocket.flush();
+                configBackend.refresh();
             } else if (root.isUmbriel) {
                 root._scheduleReconnect();
             }
@@ -329,6 +398,7 @@ Scope {
         path: root.socketPath
         property var current: null
         property var callback: null
+        property var reply: null
 
         onConnectionStateChanged: {
             if (umbrielRequest.connected) {
@@ -346,13 +416,17 @@ Scope {
         parser: SplitParser {
             onRead: line => {
                 let exitCode = 0;
+                let reply = null;
                 try {
-                    const reply = JSON.parse(line);
+                    reply = JSON.parse(line);
                     if (reply && reply.err !== undefined) {
-                        console.warn("UmbrielDriver: refused", umbrielRequest.current?.action ?? umbrielRequest.current?.cmd, "-", reply.err);
+                        const isConfigDumpProbe = umbrielRequest.current?.cmd === "config-dump" && String(reply.err).indexOf("unknown command") >= 0;
+                        if (!isConfigDumpProbe)
+                            console.warn("UmbrielDriver: refused", umbrielRequest.current?.action ?? umbrielRequest.current?.cmd, "-", reply.err);
                         exitCode = 1;
                     }
                 } catch (e) {}
+                umbrielRequest.reply = reply;
                 root.finishUmbrielRequest(exitCode);
                 umbrielRequest.connected = false;
                 Qt.callLater(root._umbrielNext);
@@ -439,6 +513,7 @@ Scope {
         root._umbrielCurrentBatch = nextItem.batchId;
         root._umbrielCurrentLast = nextItem.last === true;
         root._umbrielAwaitingReply = true;
+        umbrielRequest.reply = null;
         umbrielRequest.connected = true;
     }
 
@@ -453,6 +528,8 @@ Scope {
         root._umbrielCurrentLast = false;
         umbrielRequest.current = null;
         umbrielRequest.callback = null;
+        const reply = umbrielRequest.reply;
+        umbrielRequest.reply = null;
         if (exitCode === 0 && !last)
             return;
         if (exitCode !== 0)
@@ -460,7 +537,85 @@ Scope {
         const cb = root._umbrielCallbacks[batchId];
         delete root._umbrielCallbacks[batchId];
         if (cb)
-            cb(exitCode);
+            cb(exitCode, reply);
+    }
+
+    function _umbrielJsonRequest(request, callback) {
+        if (!request || typeof request !== "object")
+            return false;
+        return root._umbrielSend([request], callback);
+    }
+
+    function _umbrielQuery(cmd, args, callback) {
+        const request = { cmd: cmd };
+        if (Array.isArray(args) && args.length > 0)
+            request.args = args;
+        return root._umbrielJsonRequest(request, callback);
+    }
+
+    function _permissionsError(message, reply) {
+        return reply && reply.err ? message + ": " + String(reply.err) : message;
+    }
+
+    function refreshPermissions() {
+        root.refreshGlobalShortcuts();
+        root.refreshInputCapturePermissions();
+    }
+
+    function refreshGlobalShortcuts() {
+        root.globalShortcutsError = "";
+        root.globalShortcutsLoading = true;
+        root._umbrielQuery("global-shortcuts", [], function(code, reply) {
+            root.globalShortcutsLoading = false;
+            if (code !== 0 || !reply || !Array.isArray(reply.ok)) {
+                root.globalShortcutsError = root._permissionsError(I18n.tr("Unable to read global shortcuts"), reply);
+                return;
+            }
+            root.globalShortcutApplications = UmbrielPermissionsModel.parseGlobalShortcuts(reply.ok);
+        });
+    }
+
+    function refreshInputCapturePermissions() {
+        root.inputCaptureError = "";
+        root.inputCaptureLoading = true;
+        root._umbrielQuery("input-capture-permissions", [], function(code, reply) {
+            root.inputCaptureLoading = false;
+            if (code !== 0 || !reply || !Array.isArray(reply.ok)) {
+                root.inputCaptureError = root._permissionsError(I18n.tr("Unable to read input capture permissions"), reply);
+                return;
+            }
+            root.inputCapturePermissions = UmbrielPermissionsModel.parseInputCapturePermissions(reply.ok);
+        });
+    }
+
+    function revokeGlobalShortcut(application) {
+        root.globalShortcutsError = "";
+        root._umbrielQuery("global-shortcuts-revoke", [String(application)], function(code, reply) {
+            if (code !== 0) {
+                root.globalShortcutsError = root._permissionsError(I18n.tr("Unable to change permissions"), reply);
+                return;
+            }
+            root.refreshGlobalShortcuts();
+        });
+    }
+
+    function openGlobalShortcutEditor() {
+        root.globalShortcutsError = "";
+        root._umbrielQuery("global-shortcuts-configure", [], function(code, reply) {
+            if (code !== 0)
+                root.globalShortcutsError = root._permissionsError(I18n.tr("Unable to change permissions"), reply);
+        });
+    }
+
+    function revokeInputCapturePermission(id) {
+        root.inputCaptureError = "";
+        root._umbrielQuery("input-capture-revoke", [String(id)], function(code, reply) {
+            if (code !== 0) {
+                root.inputCaptureError = root._permissionsError(I18n.tr("Unable to change permissions"), reply);
+                return;
+            }
+            root.refreshInputCapturePermissions();
+        });
     }
 
     function _sendAction(niriStyleRequest, callback) {
@@ -507,8 +662,17 @@ Scope {
             root.scheduleWindowsUpdate(next);
             break;
         }
-        case "overview":
-            root.inOverview = !!(data && data.open);
+        case "overview": {
+            const overview = UmbrielModel.overviewState(data);
+            root.inOverview = overview.open;
+            root.overviewMode = overview.mode;
+            break;
+        }
+        case "submap":
+            root.keyboardSubmap = UmbrielModel.submapName(data);
+            break;
+        case "screencast":
+            root.screencastState = UmbrielModel.screencastState(data, root.screencastState);
             break;
         case "keyboard_layout":
             root.applyKeyboardLayouts(UmbrielModel.keyboardLayouts(data));
@@ -536,6 +700,7 @@ Scope {
         const nextOutputs = Object.assign({}, outputsData);
         nextOutputs.count = Object.keys(outputsData || {}).length;
         root.outputs = nextOutputs;
+        configBackend.setOutputs(root.outputs);
 
         const outputNames = Object.keys(outputsData || {});
         let nextCurrentOutput = "";
@@ -631,6 +796,18 @@ Scope {
     // --- Session & window/workspace verbs ---
     function toggleOverview() {
         return root._umbrielSend([{ cmd: "action", action: "overview-toggle" }]);
+    }
+
+    function toggleSpreadOverview() {
+        return root._umbrielSend([{ cmd: "action", action: "overview-toggle", mode: "spread" }]);
+    }
+
+    function openSpreadOverview() {
+        return root._umbrielSend([{ cmd: "action", action: "overview-open", mode: "spread" }]);
+    }
+
+    function stopScreencast() {
+        return root._umbrielSend([{ cmd: "action", action: "screencast-clear" }]);
     }
 
     function refreshOutputs() {

@@ -11,12 +11,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.commons.i18n
+import "../commons/CompositorModel.js" as CompositorModel
 
 Singleton {
     id: root
 
     // Active driver instance registered by the mounted compositor plugin.
     property var _driver: null
+    // Narrow read-only escape hatch for same-compositor settings pages (avoids
+    // polluting this cross-compositor facade with compositor-specific knobs).
+    readonly property var activeDriver: _driver
 
     ListModel {
         id: emptyWorkspacesModel
@@ -119,6 +123,7 @@ Singleton {
 
     // --- Capability flags (honest degradation, not wishful defaults) ---
     readonly property bool supportsOverview: _driver ? !!_driver.supportsOverview : false
+    readonly property bool supportsSpreadOverview: _driver ? !!_driver.supportsSpreadOverview : false
     readonly property bool supportsMinimize: _driver ? !!_driver.supportsMinimize : false
     readonly property bool supportsMinimizeAnimation: _driver ? !!_driver.supportsMinimizeAnimation : false
     readonly property var minimizeEffects: _driver && _driver.minimizeEffects ? _driver.minimizeEffects : []
@@ -137,6 +142,10 @@ Singleton {
     readonly property var outputs: _driver && _driver.outputs ? _driver.outputs : ({ count: 0 })
     readonly property var windows: _driver && _driver.windows ? _driver.windows : []
     readonly property var focusedWindow: _driver ? (_driver.focusedWindow || null) : null
+    readonly property bool fullscreenActive: CompositorModel.anyFullscreen(root.windows)
+    readonly property bool gameActive: CompositorModel.anyGameFullscreen(root.windows)
+    readonly property var fullscreenOutputs: CompositorModel.fullscreenOutputs(root.windows, root.workspaceList)
+    readonly property var gameOutputs: CompositorModel.gameOutputs(root.windows, root.workspaceList)
     readonly property var keyboardLayoutNames: _driver && _driver.keyboardLayoutNames ? _driver.keyboardLayoutNames : []
     readonly property int currentKeyboardLayoutIndex: _driver ? Number(_driver.currentKeyboardLayoutIndex || 0) : 0
     readonly property string currentKeyboardLayoutName: _driver ? (_driver.currentKeyboardLayoutName || "") : ""
@@ -149,6 +158,19 @@ Singleton {
     readonly property bool overviewBackdropDetected: _driver ? !!_driver.overviewBackdropDetected : false
     readonly property bool overviewTransparentDetected: _driver ? !!_driver.overviewTransparentDetected : false
     readonly property bool overviewBackdropProbeComplete: _driver ? !!_driver.overviewBackdropProbeComplete : true
+    readonly property string overviewMode: _driver ? (_driver.overviewMode || "") : ""
+    readonly property string keyboardSubmap: _driver ? (_driver.keyboardSubmap || "") : ""
+    readonly property var screencastState: _driver && _driver.screencastState ? _driver.screencastState : ({
+            active: false,
+            kind: "",
+            target: "",
+            following: false,
+            serial: 0
+        })
+    readonly property bool screencastActive: _driver ? !!_driver.screencastActive : false
+    readonly property string screencastKind: _driver ? (_driver.screencastKind || "") : ""
+    readonly property string screencastTarget: _driver ? (_driver.screencastTarget || "") : ""
+    readonly property bool screencastFollowing: _driver ? !!_driver.screencastFollowing : false
     readonly property bool cursorIntegrationReady: _driver ? !!_driver.cursorIntegrationReady : false
     readonly property bool cursorSyncBusy: _driver ? !!_driver.cursorSyncBusy : false
     readonly property string cursorLastError: _driver ? (_driver.cursorLastError || "") : ""
@@ -219,6 +241,18 @@ Singleton {
     // --- Session verbs ---
     function toggleOverview() {
         return _driver && typeof _driver.toggleOverview === "function" ? _driver.toggleOverview() : false;
+    }
+
+    function toggleSpreadOverview() {
+        return _driver && typeof _driver.toggleSpreadOverview === "function" ? _driver.toggleSpreadOverview() : false;
+    }
+
+    function openSpreadOverview() {
+        return _driver && typeof _driver.openSpreadOverview === "function" ? _driver.openSpreadOverview() : false;
+    }
+
+    function stopScreencast() {
+        return _driver && typeof _driver.stopScreencast === "function" ? _driver.stopScreencast() : false;
     }
 
     function reconnect() {

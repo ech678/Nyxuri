@@ -48,56 +48,66 @@ NexusPageBase {
             "bottom-left": I18n.tr("Bottom left"),
             "bottom-right": I18n.tr("Bottom right")
         })
-    readonly property var hotCornerActionOptions: [
-        {
-            "value": "disabled",
-            "label": I18n.tr("Disabled")
-        },
-        {
-            "value": "overview",
-            "label": I18n.tr("Overview")
-        },
-        {
-            "value": "dashboard:info",
-            "label": I18n.tr("Dashboard · Info")
-        },
-        {
-            "value": "dashboard:drawer",
-            "label": I18n.tr("Dashboard · Drawer")
-        },
-        {
-            "value": "dashboard:weather",
-            "label": I18n.tr("Dashboard · Weather")
-        },
-        {
-            "value": "quicksettings:settings",
-            "label": I18n.tr("Quick settings · Settings")
-        },
-        {
-            "value": "quicksettings:network",
-            "label": I18n.tr("Quick settings · Network")
-        },
-        {
-            "value": "quicksettings:bluetooth",
-            "label": I18n.tr("Quick settings · Bluetooth")
-        },
-        {
-            "value": "quicksettings:audio",
-            "label": I18n.tr("Quick settings · Audio")
-        },
-        {
-            "value": "quicksettings:microphone",
-            "label": I18n.tr("Quick settings · Microphone")
-        },
-        {
-            "value": "quicksettings:idle",
-            "label": I18n.tr("Quick settings · Idle")
-        },
-        {
-            "value": "quicksettings:night",
-            "label": I18n.tr("Quick settings · Night light")
+    readonly property var hotCornerActionOptions: {
+        const options = [
+            {
+                "value": "disabled",
+                "label": I18n.tr("Disabled")
+            },
+            {
+                "value": "overview",
+                "label": I18n.tr("Overview")
+            }
+        ];
+        if (CompositorDriver.supportsSpreadOverview) {
+            options.push({
+                "value": "spread",
+                "label": I18n.tr("Window spread")
+            });
         }
-    ]
+        return options.concat([
+            {
+                "value": "dashboard:info",
+                "label": I18n.tr("Dashboard · Info")
+            },
+            {
+                "value": "dashboard:drawer",
+                "label": I18n.tr("Dashboard · Drawer")
+            },
+            {
+                "value": "dashboard:weather",
+                "label": I18n.tr("Dashboard · Weather")
+            },
+            {
+                "value": "quicksettings:settings",
+                "label": I18n.tr("Quick settings · Settings")
+            },
+            {
+                "value": "quicksettings:network",
+                "label": I18n.tr("Quick settings · Network")
+            },
+            {
+                "value": "quicksettings:bluetooth",
+                "label": I18n.tr("Quick settings · Bluetooth")
+            },
+            {
+                "value": "quicksettings:audio",
+                "label": I18n.tr("Quick settings · Audio")
+            },
+            {
+                "value": "quicksettings:microphone",
+                "label": I18n.tr("Quick settings · Microphone")
+            },
+            {
+                "value": "quicksettings:idle",
+                "label": I18n.tr("Quick settings · Idle")
+            },
+            {
+                "value": "quicksettings:night",
+                "label": I18n.tr("Quick settings · Night light")
+            }
+        ]);
+    }
     readonly property var colorModeOptions: [
         {
             "label": I18n.tr("Light"),

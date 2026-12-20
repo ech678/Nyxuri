@@ -627,7 +627,7 @@ Scope {
                                     readonly property var laneMaskLeft: barRoot.barContent ? barRoot.barContent.laneMaskLeft : null
                                     readonly property var laneMaskMiddle: barRoot.barContent ? barRoot.barContent.laneMaskMiddle : null
                                     readonly property var laneMaskRight: barRoot.barContent ? barRoot.barContent.laneMaskRight : null
-                                    readonly property bool fullscreenAutoHide: barRoot.hideOnFullscreenAxis && CompositorDriver.available && CompositorDriver.fullscreenToplevelOnScreen(barRoot.outputName)
+                                    readonly property bool fullscreenAutoHide: barRoot.hideOnFullscreenAxis && CompositorDriver.available && CompositorDriver.fullscreenToplevelOnScreen(barRoot.outputName) && !(CompositorDriver.gameOutputs && CompositorDriver.gameOutputs[barRoot.outputName] === true)
                                     // D4h smart hide (bar-config.md D4h, noctalia smart_auto_hide
                                     // semantics): while the active workspace of this output has
                                     // windows the autoHide channel engages; while it is empty the
