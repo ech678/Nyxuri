@@ -9,8 +9,8 @@ import "../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons.i18n
 
 // Palette extraction service: isolates the color-extraction backend (currently
-// matugen via generate-matugen-colors.sh), owns colors.json hot-reload, the
-// detached-free preview sweep process, and scheme-previews.json.
+// matugen via generate-matugen-colors.sh), owns colors.json hot-reload, and
+// reads the on-demand scheme-previews.json cache.
 Singleton {
     id: root
 
@@ -19,11 +19,15 @@ Singleton {
     property string paletteError: ""
     property string generationError: ""
     property var pendingGeneration: null
-    property var _pendingPreviewArgs: null
     property bool coreReloaded: false
     property bool generating: false
     property string lastSource: ""
     property var schemePreviews: ({})
+    property string _appliedColorsText: ""
+    property string _modesSource: ""
+    property string _modesScheme: ""
+    property var _modesData: ({})
+    property string _modesSignature: ""
 
     function snakeToM3(key) {
         const parts = key.split("_");
@@ -55,6 +59,11 @@ Singleton {
         colorFile.reload();
     }
 
+    function reloadPaletteMetadata() {
+        modesDataFile.reload();
+        sourceSignatureFile.reload();
+    }
+
     function opaqueHexFromColor(value) {
         const color = Qt.color(value);
         const r = Math.round(Math.max(0, Math.min(1, color.r)) * 255).toString(16).padStart(2, "0");
@@ -63,14 +72,48 @@ Singleton {
         return "#" + r + g + b;
     }
 
+    function sourceSignatureMatches(signature, source) {
+        if (signature.startsWith("image|"))
+            return signature.startsWith("image|" + source + "|");
+        return signature === "color|" + source;
+    }
+
+    function applyCachedMode(sourceKey, scheme, mode) {
+        if (root._modesSource !== sourceKey || root._modesScheme !== scheme)
+            return false;
+        if (!root._modesData || root._modesData.scheme !== scheme)
+            return false;
+        if (!root.sourceSignatureMatches(root._modesSignature, sourceKey))
+            return false;
+        const palette = root._modesData[mode === "light" ? "light" : "dark"];
+        if (!palette || typeof palette !== "object" || Array.isArray(palette) || Object.keys(palette).length !== 50)
+            return false;
+        const text = JSON.stringify(palette, null, 2) + "\n";
+        try {
+            root.applyGeneratedColors(text);
+            root._appliedColorsText = text;
+            colorWriterFile.setText(text);
+        } catch (error) {
+            LogService.warn("theme", "direct palette apply failed: " + error);
+            return false;
+        }
+        return true;
+    }
+
     function generateFromWallpaper(path) {
         if (!path || path === "")
             return;
 
         ThemeService.applyConfigToAppearance();
         root.lastSource = path;
-        const command = ["bash", Paths.scriptPath("theme", "generate-matugen-colors.sh"), "--image", path, "--scheme", PersonalizationConfig.matugenScheme, "--mode", PersonalizationConfig.themeMode, "--generated-home", Paths.generatedHome, "--no-previews"];
-        root.startGeneration(command, ["--image", path, "--mode", PersonalizationConfig.themeMode]);
+        const scheme = PersonalizationConfig.matugenScheme;
+        const reuse = root._modesSource === path && root._modesScheme === scheme;
+        const command = (reuse ? [] : ["nice", "-n", "5"]).concat(["bash", Paths.scriptPath("theme", "generate-matugen-colors.sh")])
+            .concat(reuse ? ["--from-modes"] : [])
+            .concat(["--image", path, "--scheme", scheme, "--mode", PersonalizationConfig.themeMode, "--generated-home", Paths.generatedHome, "--no-previews"]);
+        if (reuse && !generateColorsProcess.running && !root.pendingGeneration)
+            root.applyCachedMode(path, scheme, PersonalizationConfig.themeMode);
+        root.startGeneration(command, path, scheme, reuse, "image");
     }
 
     function generateFromColor(value) {
@@ -80,8 +123,14 @@ Singleton {
         const sourceColor = root.opaqueHexFromColor(value);
         ThemeService.applyConfigToAppearance();
         root.lastSource = value;
-        const command = ["bash", Paths.scriptPath("theme", "generate-matugen-colors.sh"), "--color", sourceColor, "--scheme", PersonalizationConfig.matugenScheme, "--mode", PersonalizationConfig.themeMode, "--generated-home", Paths.generatedHome, "--no-previews"];
-        root.startGeneration(command, ["--color", sourceColor, "--mode", PersonalizationConfig.themeMode]);
+        const scheme = PersonalizationConfig.matugenScheme;
+        const reuse = root._modesSource === sourceColor && root._modesScheme === scheme;
+        const command = (reuse ? [] : ["nice", "-n", "5"]).concat(["bash", Paths.scriptPath("theme", "generate-matugen-colors.sh")])
+            .concat(reuse ? ["--from-modes"] : [])
+            .concat(["--color", sourceColor, "--scheme", scheme, "--mode", PersonalizationConfig.themeMode, "--generated-home", Paths.generatedHome, "--no-previews"]);
+        if (reuse && !generateColorsProcess.running && !root.pendingGeneration)
+            root.applyCachedMode(sourceColor, scheme, PersonalizationConfig.themeMode);
+        root.startGeneration(command, sourceColor, scheme, reuse, "color");
     }
 
     function regenerateFromCurrentWallpaper() {
@@ -93,51 +142,43 @@ Singleton {
             root.generateFromColor(WallpaperSource.primary(path));
     }
 
-    function startGeneration(command, previewArgs) {
+    function startGeneration(command, sourceKey, scheme, reuse, kind) {
+        const request = {
+            "command": command,
+            "source": String(sourceKey || ""),
+            "scheme": String(scheme || PersonalizationConfig.matugenScheme),
+            "reuse": reuse === true,
+            "kind": String(kind || "image")
+        };
         if (generateColorsProcess.running || !PersonalizationConfig.ready) {
-            root.pendingGeneration = {
-                "command": command,
-                "previewArgs": previewArgs || null
-            };
+            root.pendingGeneration = request;
             LogService.warn("theme", "generation deferred (" + (generateColorsProcess.running ? "busy" : "services not ready") + "), last request wins");
             return;
         }
         root.pendingGeneration = null;
-        root._pendingPreviewArgs = previewArgs || null;
         root.generationError = "";
         root.coreReloaded = false;
+        generateColorsProcess.requestSource = request.source;
+        generateColorsProcess.requestScheme = request.scheme;
+        generateColorsProcess.requestReuse = request.reuse;
+        generateColorsProcess.requestKind = request.kind;
         generateColorsProcess.command = command;
         generateColorsProcess.running = true;
-        LogService.info("theme", "generation started: " + root.lastSource + " scheme=" + PersonalizationConfig.matugenScheme + " mode=" + PersonalizationConfig.themeMode);
+        if (request.reuse)
+            LogService.info("theme", "palette reuse started: " + root.lastSource + " mode=" + PersonalizationConfig.themeMode);
+        else
+            LogService.info("theme", "generation started: " + root.lastSource + " scheme=" + PersonalizationConfig.matugenScheme + " mode=" + PersonalizationConfig.themeMode);
     }
 
     function resumeGeneration() {
         if (!root.pendingGeneration)
             return;
-        const command = root.pendingGeneration.command.slice();
-        command[command.indexOf("--scheme") + 1] = PersonalizationConfig.matugenScheme;
+        const pending = root.pendingGeneration;
+        const scheme = PersonalizationConfig.matugenScheme;
+        const command = pending.command.slice();
+        command[command.indexOf("--scheme") + 1] = scheme;
         command[command.indexOf("--mode") + 1] = PersonalizationConfig.themeMode;
-        const previewArgs = root.pendingGeneration.previewArgs ? root.pendingGeneration.previewArgs.slice() : null;
-        if (previewArgs) {
-            const modeIdx = previewArgs.indexOf("--mode");
-            if (modeIdx !== -1 && modeIdx + 1 < previewArgs.length)
-                previewArgs[modeIdx + 1] = PersonalizationConfig.themeMode;
-        }
-        root.startGeneration(command, previewArgs);
-    }
-
-    function schedulePreviews(previewArgs) {
-        if (!previewArgs || previewArgs.length === 0)
-            return;
-        previewsProcess.running = false;
-        previewsProcess.command = ["bash", Paths.scriptPath("theme", "generate-matugen-previews.sh"), ...previewArgs];
-        previewsProcess.environment = {
-            "NYXURI_SHELL_GENERATED_HOME": Paths.generatedHome,
-            "HOME": Paths.homeDir,
-            "XDG_CONFIG_HOME": Paths.xdgConfigHome,
-            "XDG_CACHE_HOME": Paths.xdgCacheHome
-        };
-        previewsProcess.running = true;
+        root.startGeneration(command, pending.source, scheme, pending.reuse, pending.kind);
     }
 
     FileView {
@@ -146,8 +187,12 @@ Singleton {
         path: root.colorsPath
         watchChanges: true
         onLoaded: {
+            const text = colorFile.text();
+            if (text === root._appliedColorsText && root.paletteError === "")
+                return;
             try {
-                root.applyGeneratedColors(colorFile.text());
+                root.applyGeneratedColors(text);
+                root._appliedColorsText = text;
                 root.paletteError = "";
             } catch (error) {
                 root.paletteError = String(error);
@@ -160,6 +205,45 @@ Singleton {
             if (root.paletteError !== "")
                 LogService.warn("theme", "colors.json unreadable: " + root.paletteError);
         }
+    }
+
+    FileView {
+        id: colorWriterFile
+
+        path: root.colorsPath
+        watchChanges: false
+        atomicWrites: true
+        printErrors: false
+        onSaveFailed: error => LogService.warn("theme", "colors.json write failed: " + FileViewError.toString(error))
+    }
+
+    FileView {
+        id: modesDataFile
+
+        path: Paths.generatedHome + "/nyxuri/palette-modes.json"
+        watchChanges: true
+        printErrors: false
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(modesDataFile.text());
+                root._modesData = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : ({});
+            } catch (e) {
+                root._modesData = ({});
+            }
+        }
+        onFileChanged: modesDataFile.reload()
+        onLoadFailed: root._modesData = ({})
+    }
+
+    FileView {
+        id: sourceSignatureFile
+
+        path: Paths.generatedHome + "/nyxuri/.palette-source"
+        watchChanges: true
+        printErrors: false
+        onLoaded: root._modesSignature = String(sourceSignatureFile.text() || "").trim()
+        onFileChanged: sourceSignatureFile.reload()
+        onLoadFailed: root._modesSignature = ""
     }
 
     // Per-scheme preview palettes generated by generate-matugen-previews.sh.
@@ -198,6 +282,11 @@ Singleton {
     Process {
         id: generateColorsProcess
 
+        property string requestSource: ""
+        property string requestScheme: ""
+        property bool requestReuse: false
+        property string requestKind: "image"
+
         onRunningChanged: if (running)
             root.generating = true
         stderr: StdioCollector {
@@ -212,6 +301,9 @@ Singleton {
                     if (status.event === "core-ready") {
                         root.coreReloaded = true;
                         root.reloadColors();
+                        root.reloadPaletteMetadata();
+                    } else if (status.event === "cache-hit") {
+                        LogService.info("theme", "palette cache hit: " + root.lastSource + " mode=" + PersonalizationConfig.themeMode);
                     } else if (status.event === "core-error") {
                         root.generationError = status.error;
                         LogService.error("theme", "matugen core error: " + status.error);
@@ -223,23 +315,34 @@ Singleton {
         }
         onExited: exitCode => {
             root.generating = false;
-            const previewArgs = root._pendingPreviewArgs;
-            root._pendingPreviewArgs = null;
-            if (exitCode === 0 && !root.coreReloaded)
-                root.reloadColors();
-            if (exitCode === 0 && previewArgs)
-                root.schedulePreviews(previewArgs);
-            if (exitCode !== 0) {
+            const requestSource = generateColorsProcess.requestSource;
+            const requestScheme = generateColorsProcess.requestScheme;
+            const requestReuse = generateColorsProcess.requestReuse;
+            const requestKind = generateColorsProcess.requestKind;
+            if (exitCode === 0) {
+                root._modesSource = requestSource;
+                root._modesScheme = requestScheme;
+                if (!root.coreReloaded)
+                    root.reloadColors();
+                root.reloadPaletteMetadata();
+            } else if (exitCode === 3 && requestReuse) {
+                if (!root.pendingGeneration) {
+                    const scheme = PersonalizationConfig.matugenScheme;
+                    let fallback = generateColorsProcess.command.filter(arg => arg !== "--from-modes");
+                    if (fallback[0] !== "nice")
+                        fallback = ["nice", "-n", "5", ...fallback];
+                    fallback[fallback.indexOf("--scheme") + 1] = scheme;
+                    fallback[fallback.indexOf("--mode") + 1] = PersonalizationConfig.themeMode;
+                    Qt.callLater(() => root.startGeneration(fallback, requestSource, scheme, false, requestKind));
+                    return;
+                }
+            } else if (exitCode !== 0) {
                 root.generationError = root.generationError || generationStderr.text.trim() || I18n.tr("Failed to generate Matugen colors");
                 LogService.error("theme", "generation failed (exit " + exitCode + "): " + generationStderr.text.trim().substring(0, 300));
             }
             if (root.pendingGeneration)
                 Qt.callLater(root.resumeGeneration);
         }
-    }
-
-    Process {
-        id: previewsProcess
     }
 
     Component.onCompleted: {
@@ -251,7 +354,5 @@ Singleton {
     Component.onDestruction: {
         if (generateColorsProcess)
             generateColorsProcess.running = false;
-        if (previewsProcess)
-            previewsProcess.running = false;
     }
 }

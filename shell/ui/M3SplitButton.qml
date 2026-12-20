@@ -116,7 +116,7 @@ Item {
     height: implicitHeight
 
     Component.onCompleted: Qt.callLater(() => {
-        root._ready = true;
+        if (root) root._ready = true;
     })
 
     Row {

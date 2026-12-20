@@ -318,13 +318,13 @@ Singleton {
     }
 
     function adopt(trackKey, parsed, source, matched, translationKind) {
-        root.state = "ready";
         root.lines = parsed.lines;
         root.source = String(source || "");
         root.matched = matched === true;
         root.translationKind = String(translationKind || "none");
         root.trackKey = trackKey;
         root.errorMessage = "";
+        root.state = "ready";
         root.fetchedAtMs = Date.now();
         root.reanchor(true);
         root.resync(true);
@@ -487,6 +487,11 @@ Singleton {
             "matched": document.matched === true,
             "translationKind": String(document.translation || "none")
         };
+        const cachedKeys = Object.keys(root.cache);
+        if (cachedKeys.length > 32) {
+            for (let i = 0; i < cachedKeys.length - 32; i += 1)
+                delete root.cache[cachedKeys[i]];
+        }
         root.adopt(key, parsed, document.source, document.matched === true, document.translation);
     }
 

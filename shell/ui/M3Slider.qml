@@ -165,7 +165,7 @@ Item {
     Accessible.focusable: root.enabled
 
     Component.onCompleted: Qt.callLater(() => {
-        root._ready = true;
+        if (root) root._ready = true;
     })
 
     Keys.onLeftPressed: event => {

@@ -159,16 +159,26 @@ Item {
         }
 
         // ── Vertical rail lyrics layout ─────────────────────────────────────────
-        DiLyricsVertical {
+        Loader {
             anchors.fill: parent
+            active: di.vertical
             visible: di.vertical
-            di: diLyricsRoot.di
-            lyricText: diLyricsRoot.mainLyricText
-            artUrl: diLyricsRoot.artUrl
-            showMediaArt: diLyricsRoot.showMediaArt
-            isPlaying: diLyricsRoot.isPlaying
-            lyricColor: diLyricsRoot.lyricColor
-            accentColor: diLyricsRoot.accentColor
+            sourceComponent: verticalLyricsComponent
+        }
+
+        Component {
+            id: verticalLyricsComponent
+
+            DiLyricsVertical {
+                anchors.fill: parent
+                di: diLyricsRoot.di
+                lyricText: diLyricsRoot.mainLyricText
+                artUrl: diLyricsRoot.artUrl
+                showMediaArt: diLyricsRoot.showMediaArt
+                isPlaying: diLyricsRoot.isPlaying
+                lyricColor: diLyricsRoot.lyricColor
+                accentColor: diLyricsRoot.accentColor
+            }
         }
 
         // ── Horizontal capsule lyrics layout ────────────────────────────────────

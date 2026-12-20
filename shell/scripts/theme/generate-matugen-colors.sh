@@ -24,13 +24,14 @@ image_path=""
 source_color=""
 dry_run=false
 no_previews=false
+from_modes=false
 # assets shipped with @NYXURI_SHELL_GENERATED_HOME@-style placeholders once; since the
 # Tera render path retired there is nothing to substitute — the shell always
 # passes the real directory and the fallback keeps manual CLI use working.
 generated_home="${NYXURI_SHELL_GENERATED_HOME:-}"
 
 usage() {
-    printf 'Usage: %s (--image PATH | --color HEX) [--mode dark|light] [--scheme SCHEME] [--generated-home DIR] [--dry-run] [--no-previews]\n' "$0" >&2
+    printf 'Usage: %s (--image PATH | --color HEX) [--mode dark|light] [--scheme SCHEME] [--generated-home DIR] [--from-modes] [--dry-run] [--no-previews]\n' "$0" >&2
 }
 
 while [[ $# -gt 0 ]]; do
@@ -68,6 +69,10 @@ while [[ $# -gt 0 ]]; do
             no_previews=true
             shift
             ;;
+        --from-modes)
+            from_modes=true
+            shift
+            ;;
         -h|--help)
             usage
             exit 0
@@ -92,12 +97,131 @@ if [[ -z "$generated_home" ]]; then
     printf 'generated home is required (--generated-home or NYXURI_SHELL_GENERATED_HOME)\n' >&2
     exit 2
 fi
-if ! command -v matugen >/dev/null 2>&1; then
-    printf 'matugen is required for palette extraction but was not found in PATH\n' >&2
-    exit 1
-fi
 if ! command -v jq >/dev/null 2>&1; then
     printf 'jq is required to assemble palettes but was not found in PATH\n' >&2
+    exit 1
+fi
+
+event() {
+    jq -nc --arg event "$1" --arg error "${2:-}" '{schemaVersion: 1, event: $event, error: ($error | gsub("\u001b\\[[0-9;]*[A-Za-z]"; ""))}'
+}
+
+source_signature() {
+    if [[ -n "$image_path" ]]; then
+        local stat_sig
+        stat_sig=$(stat -c '%s|%Y|%Z' -- "$image_path" 2>/dev/null || true)
+        printf 'image|%s|%s' "$image_path" "$stat_sig"
+    else
+        printf 'color|%s' "$source_color"
+    fi
+}
+
+spawn_previews() {
+    [[ "$no_previews" != true ]] || return 0
+    # Manual preview sweep for CLI use: nine extra matugen runs never sit on
+    # the scheme-switch path. The shell passes --no-previews; run
+    # generate-matugen-previews.sh separately when previews are needed.
+    NYXURI_SHELL_GENERATED_HOME="$generated_home" \
+        bash "$script_dir/generate-matugen-previews.sh" \
+        ${image_path:+--image "$image_path"} ${source_color:+--color "$source_color"} \
+        --mode "$mode" >/dev/null 2>&1 & disown
+}
+
+if [[ "$from_modes" == true ]]; then
+    target_dir="$generated_home/nyxuri"
+    modes_path="$target_dir/palette-modes.json"
+    source_file="$target_dir/.palette-source"
+    [[ -s "$modes_path" && -f "$source_file" ]] || exit 3
+    [[ "$(cat -- "$source_file" 2>/dev/null || true)" == "$(source_signature)" ]] || exit 3
+    jq -e --arg mode "$mode" --arg scheme "$scheme" '
+        .schemaVersion == 1 and .scheme == $scheme and
+        (.dark | type == "object" and (keys | length) == 50) and
+        (.light | type == "object" and (keys | length) == 50) and
+        (.[$mode] | type == "object")' \
+        "$modes_path" >/dev/null 2>&1 || exit 3
+    if [[ "$dry_run" == true ]]; then
+        event core-ready
+        exit 0
+    fi
+    mkdir -p -- "$target_dir"
+    colors_tmp=$(mktemp "$target_dir/.colors.XXXXXX")
+    modes_tmp=$(mktemp "$target_dir/.palette-modes.XXXXXX")
+    cleanup_staged() {
+        [[ -z "$colors_tmp" ]] || rm -f -- "$colors_tmp"
+        [[ -z "$modes_tmp" ]] || rm -f -- "$modes_tmp"
+    }
+    trap cleanup_staged EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' HUP TERM
+    jq -S --arg mode "$mode" '.[$mode]' "$modes_path" > "$colors_tmp" 2>/dev/null || exit 3
+    jq -S --arg mode "$mode" '.mode = $mode' "$modes_path" > "$modes_tmp" 2>/dev/null || exit 3
+    mv -f -- "$colors_tmp" "$target_dir/colors.json"
+    colors_tmp=""
+    mv -f -- "$modes_tmp" "$target_dir/palette-modes.json"
+    modes_tmp=""
+    trap - EXIT
+    event core-ready
+    event finished
+    exit 0
+fi
+
+target_dir="$generated_home/nyxuri"
+cache_dir="$target_dir/palette-cache"
+cache_key=$(printf '%s\n%s\n' "$scheme" "$(source_signature)" | sha256sum | cut -d' ' -f1)
+cache_path="$cache_dir/$cache_key.json"
+cache_hit=false
+if [[ -s "$cache_path" ]] && jq -e --arg scheme "$scheme" '
+        .schemaVersion == 1 and .scheme == $scheme and
+        (.dark | type == "object" and (keys | length) == 50) and
+        (.light | type == "object" and (keys | length) == 50)' \
+        "$cache_path" >/dev/null 2>&1; then
+    cache_hit=true
+fi
+
+if [[ "$cache_hit" == true ]]; then
+    if [[ "$dry_run" == true ]]; then
+        event cache-hit
+        event core-ready
+        exit 0
+    fi
+    mkdir -p -- "$target_dir"
+    colors_tmp=$(mktemp "$target_dir/.colors.XXXXXX")
+    modes_tmp=$(mktemp "$target_dir/.palette-modes.XXXXXX")
+    source_sig_tmp=""
+    cleanup_staged() {
+        [[ -z "$colors_tmp" ]] || rm -f -- "$colors_tmp"
+        [[ -z "$modes_tmp" ]] || rm -f -- "$modes_tmp"
+        [[ -z "$source_sig_tmp" ]] || rm -f -- "$source_sig_tmp"
+    }
+    trap cleanup_staged EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' HUP TERM
+    if jq -S --arg mode "$mode" '.[$mode]' "$cache_path" > "$colors_tmp" 2>/dev/null \
+        && jq -S --arg mode "$mode" '.mode = $mode' "$cache_path" > "$modes_tmp" 2>/dev/null; then
+        mv -f -- "$colors_tmp" "$target_dir/colors.json"
+        colors_tmp=""
+        mv -f -- "$modes_tmp" "$target_dir/palette-modes.json"
+        modes_tmp=""
+        source_sig_tmp=$(mktemp "$target_dir/.palette-source.XXXXXX")
+        printf '%s' "$(source_signature)" > "$source_sig_tmp"
+        mv -f -- "$source_sig_tmp" "$target_dir/.palette-source"
+        source_sig_tmp=""
+        trap - EXIT
+        touch -- "$cache_path" 2>/dev/null || true
+        event cache-hit
+        event core-ready
+        spawn_previews
+        event finished
+        exit 0
+    fi
+    rm -f -- "$cache_path" "$colors_tmp" "$modes_tmp"
+    colors_tmp=""
+    modes_tmp=""
+    trap - EXIT
+fi
+
+if ! command -v matugen >/dev/null 2>&1; then
+    printf 'matugen is required for palette extraction but was not found in PATH\n' >&2
     exit 1
 fi
 
@@ -142,10 +266,6 @@ if ! jq -e '.colors | (type == "object") and ((keys | length) == 50) and (has("s
     exit 1
 fi
 
-event() {
-    jq -nc --arg event "$1" --arg error "${2:-}" '{schemaVersion: 1, event: $event, error: ($error | gsub("\u001b\\[[0-9;]*[A-Za-z]"; ""))}'
-}
-
 assemble() {
     jq -S '.colors | with_entries(.value = .value.default.color)' "$runtime_dir/palette.json"
 }
@@ -166,13 +286,14 @@ if [[ "$dry_run" == true ]]; then
     exit 0
 fi
 
-target_dir="$generated_home/nyxuri"
 mkdir -p -- "$target_dir"
 colors_tmp=$(mktemp "$target_dir/.colors.XXXXXX")
 modes_tmp=$(mktemp "$target_dir/.palette-modes.XXXXXX")
+source_sig_tmp=""
 cleanup_staged() {
     [[ -z "$colors_tmp" ]] || rm -f -- "$colors_tmp"
     [[ -z "$modes_tmp" ]] || rm -f -- "$modes_tmp"
+    [[ -z "$source_sig_tmp" ]] || rm -f -- "$source_sig_tmp"
 }
 trap cleanup_staged EXIT
 if ! assemble > "$colors_tmp" 2>"$runtime_dir/assemble.log"; then
@@ -189,18 +310,30 @@ mv -f -- "$colors_tmp" "$target_dir/colors.json"
 colors_tmp=""
 mv -f -- "$modes_tmp" "$target_dir/palette-modes.json"
 modes_tmp=""
+cache_tmp=""
+cleanup_staged() {
+    [[ -z "$colors_tmp" ]] || rm -f -- "$colors_tmp"
+    [[ -z "$modes_tmp" ]] || rm -f -- "$modes_tmp"
+    [[ -z "$source_sig_tmp" ]] || rm -f -- "$source_sig_tmp"
+    [[ -z "$cache_tmp" ]] || rm -f -- "$cache_tmp"
+}
+trap cleanup_staged EXIT
+mkdir -p -- "$cache_dir"
+cache_tmp=$(mktemp "$target_dir/.palette-cache.XXXXXX")
+if cp -- "$target_dir/palette-modes.json" "$cache_tmp" 2>/dev/null && mv -f -- "$cache_tmp" "$cache_path" 2>/dev/null; then
+    cache_tmp=""
+    ls -1t -- "$cache_dir"/*.json 2>/dev/null | tail -n +33 | xargs -r rm -f -- 2>/dev/null || true
+else
+    rm -f -- "$cache_tmp" "$cache_path" 2>/dev/null || true
+    cache_tmp=""
+fi
+source_sig_tmp=$(mktemp "$target_dir/.palette-source.XXXXXX")
+printf '%s' "$(source_signature)" > "$source_sig_tmp"
+mv -f -- "$source_sig_tmp" "$target_dir/.palette-source"
+source_sig_tmp=""
 trap - EXIT
 event core-ready
 
-if [[ "$no_previews" != true ]]; then
-    # Detached preview sweep for manual CLI use: nine extra matugen runs must
-    # never sit on the scheme-switch path the user is waiting on. When driven
-    # by ColorExtractionService, the shell passes --no-previews and owns the
-    # preview Process lifecycle directly.
-    NYXURI_SHELL_GENERATED_HOME="$generated_home" \
-        bash "$script_dir/generate-matugen-previews.sh" \
-        ${image_path:+--image "$image_path"} ${source_color:+--color "$source_color"} \
-        --mode "$mode" >/dev/null 2>&1 & disown
-fi
+spawn_previews
 
 event finished

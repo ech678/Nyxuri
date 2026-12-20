@@ -311,8 +311,8 @@ NexusPageBase {
     }
 
     ColumnLayout {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
+        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
+        anchors.top: parent ? parent.top : undefined
         width: root.cappedWidth
         spacing: M3Tokens.dp(2)
 

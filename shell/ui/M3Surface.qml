@@ -26,7 +26,7 @@ Rectangle {
 
     Component.onCompleted: {
         if (root.animateColor || root.animateRadius)
-            Qt.callLater(() => { root._ready = true; });
+            Qt.callLater(() => { if (root) root._ready = true; });
     }
 
     color: root.surfaceVariant === "translucent"

@@ -96,9 +96,12 @@ Singleton {
                 colors[token][mode] = withTerminals[token];
             }
         }
+        const unchanged = Object.keys(root.tokenColors).length > 0
+            && JSON.stringify(colors) === JSON.stringify(root.tokenColors);
         root.tokenColors = colors;
         root.writeMirror(modes.dark || {}, modes.light || {});
-        root.renderAll();
+        if (!unchanged)
+            root.renderAll();
     }
 
     // Managed artifact: the Noctalia custom palette directory only receives

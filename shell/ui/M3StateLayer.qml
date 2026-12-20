@@ -101,7 +101,7 @@ Item {
         root.rippleOpacity = 0;
     }
 
-    Component.onCompleted: Qt.callLater(() => { root._ready = true; })
+    Component.onCompleted: Qt.callLater(() => { if (root) root._ready = true; })
 
     onRippleRadiusChanged: {
         if (!root._rippleHeld && root._endRadiusAtPress > 0 && root.rippleRadius >= root._endRadiusAtPress * 0.99 && !rippleFadeAnim.running)
