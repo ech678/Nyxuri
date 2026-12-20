@@ -12,7 +12,7 @@
 # focus_at_startup = true
 # vrr = "fullscreen"      # "disabled" | "always" | "fullscreen" | "fullscreen_any"
 # tearing = true
-# direct_scanout = true
+# direct_scanout = true   # Set false if fullscreen XWayland/DLSS-G games freeze on NVIDIA
 # bit_depth = 10          # 8 or 10 (also upgrades blur/effects buffers to FP16)
 # hdr = "auto"            # "off" | "on" | "auto" | "fullscreen"
 # sdr_white = 203.0

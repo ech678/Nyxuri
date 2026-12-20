@@ -6,7 +6,7 @@
 
 [[scratchpad]]
 name = "terminal"
-spawn_when_empty = "kitty --app-id scratchpad --title Scratchpad"
+spawn_when_empty = "sh -c 'if command -v fish >/dev/null 2>&1; then exec kitty --app-id scratchpad --title Scratchpad fish -C \"function fish_greeting; end\" -C \"set -g fish_history scratchpad\"; else exec kitty --app-id scratchpad --title Scratchpad; fi'"
 hide_when_empty = true
 proportional_size = true
 capture_launches = false
@@ -301,9 +301,7 @@ corner_radius = 0
 shadow = false
 border_width = 0
 outer_border_width = 0
-vrr = "always"
-tearing = true
-hdr = "auto"
+vrr = "fullscreen"
 confine_pointer = true
 
 [[window_rule]]
@@ -324,7 +322,5 @@ corner_radius = 0
 shadow = false
 border_width = 0
 outer_border_width = 0
-vrr = "always"
-tearing = true
-hdr = "auto"
+vrr = "fullscreen"
 confine_pointer = true

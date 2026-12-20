@@ -108,11 +108,13 @@ console.log(JSON.stringify({configName: outs["DP-1"].config_name, contentType: w
         rules = tomllib.loads((REPO_ROOT / "plugins" / "umbriel" / "rules.toml").read_text(encoding="utf-8"))
         game_rules = [
             r for r in rules.get("window_rule", [])
-            if r.get("match", {}).get("content_type") == "game" or r.get("vrr") == "always" and r.get("confine_pointer") is True
+            if r.get("match", {}).get("content_type") == "game" or r.get("confine_pointer") is True
         ]
         self.assertEqual(len(game_rules), 2)
         for rule in game_rules:
-            self.assertTrue(rule.get("tearing"))
+            self.assertEqual(rule.get("vrr"), "fullscreen")
+            self.assertNotIn("tearing", rule)
+            self.assertNotIn("hdr", rule)
             self.assertEqual(rule.get("border_width"), 0)
             self.assertEqual(rule.get("outer_border_width"), 0)
 
