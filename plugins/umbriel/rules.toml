@@ -20,7 +20,7 @@ modal = false
 [[layer_rule]]
 match.namespace = "^nyxuri-shell-bar$"
 blur = true
-blur_ignore_alpha = 0.02
+blur_ignore_alpha = 0.4
 blur_popups = true
 blur_optimized = true
 
@@ -31,7 +31,7 @@ match.namespace = [
     "^nyxuri:dock$",
 ]
 blur = true
-blur_ignore_alpha = 0.02
+blur_ignore_alpha = 0.4
 blur_popups = true
 blur_optimized = false
 
