@@ -12,6 +12,7 @@ these tests pin the structural contracts the probe cannot see.
 import os
 import re
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -20,6 +21,8 @@ UI_DIR = os.path.join(SHELL, "ui")
 
 
 def read(path):
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -200,11 +203,7 @@ class DateFormatKeyTest(unittest.TestCase):
         self.assertIn('Qt.formatDateTime(root.today, root.dateFormat)', clock)
 
     def test_key_persists_and_bridges(self):
-        # D4b: persistence is the entry override + the v4 fold of the old
-        # [time].dateFormat key; there is no global store key or bridge.
-        migrations = read(os.path.join(SHELL, "services", "ConfigMigrations.js"))
-        self.assertIn('id === "clock"', migrations)
-        self.assertIn("entry.dateFormat = legacyDateFormat", migrations)
+        self.assertFalse(os.path.exists(os.path.join(SHELL, "services", "ConfigMigrations.js")))
         config = read(os.path.join(SHELL, "services", "PersonalizationConfig.qml"))
         self.assertNotIn("timeDateFormat", config)
 

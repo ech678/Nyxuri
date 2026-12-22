@@ -1,44 +1,22 @@
-"""D4c bar-level geometry & style engine contract tests.
-
-Pins the D4c contract (shell/ROADMAP.md, D4c row):
-- BarDefaults.DEFAULTS is the single bar-level axes table: geometry axes
-  default to the -1 sentinel (= the pre-D4c per-style baselines, which the
-  file carries), migrated keys keep the pre-D4c flat values, and the
-  borderless vocabulary gains "flat";
-- the v5 migration folds the flat [bar] globals onto the configs entry and
-  the per-(mode, widget) widgetStyles onto the ACTIVE mode's entries
-  (explicit key map, deviations only, idempotent);
-- the store: normalizeBarAxes covers the whole table, the derived views
-  never get assigned, setters write through withBarConfigs, and the retired
-  [bar] flat keys / widgetStyles API are gone;
-- consumers: lane hosts resolve through BarDefaults (no hardcoded
-  spacing/inset), BarGroup consumes segmentRole (fusion radii from
-  SegmentRoles), the shell radius flows through one alias per host, and
-  the font scale multiplies bar-surface type reads only (BarScale);
-- the settings page exposes the axes through the named setters.
-"""
 
 from __future__ import annotations
 
 import os
 import re
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
 BAR_DIR = os.path.join(SHELL, "plugins", "bar")
 SERVICES_DIR = os.path.join(SHELL, "services")
 
-MIGRATED_BAR_KEYS = {
-    "position", "autoHide", "screenList", "showBackground", "cornerStyle",
-    "borderless", "groupColor", "barThickness", "verticalThickness",
-    "edgeMargin", "sideMargin",
-}
-
 SENTINEL_AXES = {"spacing", "innerPadding", "widgetPadding", "radius"}
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -78,7 +56,7 @@ class BarDefaultsTest(unittest.TestCase):
         for key in SENTINEL_AXES:
             self.assertIsNotNone(re.search(rf"^\s+{key}: -1,$", body, re.M), msg=key)
 
-    def test_migrated_keys_keep_pre_d4c_values(self):
+    def test_defaults_keep_pre_d4c_values(self):
         body = js_var_body(self.defaults, "DEFAULTS")
         checks = {
             "position": '"top"',
@@ -129,47 +107,6 @@ class BarDefaultsTest(unittest.TestCase):
         self.assertIn("function resolvedRadius(axes, styleRadius)", self.defaults)
 
 
-class MigrationV5Test(unittest.TestCase):
-    """v5: flat [bar] globals + widgetStyles fold onto the configs entry."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.migrations = read(os.path.join(SERVICES_DIR, "ConfigMigrations.js"))
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
-        cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
-
-    def test_version_is_eight(self):
-        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
-        self.assertIn("changed = migrateBarGlobals(config, seed) || changed;", self.migrations)
-        self.assertIn("changed = migrateBarStyleAxes(config, seed) || changed;", self.migrations)
-
-    def test_explicit_bar_globals_map(self):
-        match = re.search(r"var MIGRATED_BAR_GLOBALS = \{(.*?)\};", self.migrations, re.S)
-        self.assertIsNotNone(match)
-        found = set(re.findall(r"^\s{4}([a-zA-Z_][a-zA-Z0-9_]*):", match.group(1), re.M))
-        self.assertEqual(found, MIGRATED_BAR_KEYS)
-
-    def test_every_mapped_key_is_a_real_axis_or_folded_in_v7(self):
-        body = js_var_body(self.defaults, "DEFAULTS")
-        axes = js_object_keys(body)
-        retired_to_v7 = {"showBackground", "cornerStyle", "borderless"}
-        self.assertTrue((MIGRATED_BAR_KEYS - retired_to_v7) <= axes,
-                        (MIGRATED_BAR_KEYS - retired_to_v7) - axes)
-
-    def test_widget_style_keys_match_the_popup_vocabulary(self):
-        match = re.search(r"var WIDGET_STYLE_KEYS = \[(.*?)\];", self.migrations, re.S)
-        self.assertIsNotNone(match)
-        keys = set(re.findall(r'"([a-zA-Z]+)"', match.group(1)))
-        self.assertEqual(keys, {"color", "borderColor", "radius", "borderWidth", "padding"})
-
-    def test_widget_styles_fold_targets_the_active_mode(self):
-        self.assertIn("style.mode === currentMode", self.migrations)
-        self.assertIn("delete bar.widgetStyles;", self.migrations)
-
-    def test_store_seeds_bar_defaults(self):
-        self.assertIn("barDefaults: BarDefaults.DEFAULTS", self.pc)
-
-
 class StoreShapeTest(unittest.TestCase):
     """The store: axes on the entry, derived views, no retired reads."""
 
@@ -187,10 +124,8 @@ class StoreShapeTest(unittest.TestCase):
         self.assertEqual(missing, [], f"normalizeBarAxes misses axes: {missing}")
 
     def test_bar_level_views_are_derived_not_assigned(self):
-        for prop in ("barPosition", "barAutoHide", "barScreenList", "barBackplate",
-                     "barLanePill", "barTint", "barWidgetStyle", "barCapsuleRadius",
-                     "barGroupColor", "barThickness", "barVerticalThickness",
-                     "barEdgeMargin", "barSideMargin"):
+        for prop in ("barPosition", "barScreenList", "barTint", "barThickness",
+                     "barVerticalThickness", "barEdgeMargin"):
             self.assertRegex(
                 self.pc,
                 rf"readonly property \w+ {prop}: root\.activeBarConfig\(\)\.axes\.",
@@ -252,7 +187,7 @@ class ConsumptionTest(unittest.TestCase):
     BAR_SURFACE_FONT_FILES = (
         "ClockWidget.qml", "Workspaces.qml", "Media.qml",
         "ActiveWindow.qml", "BatteryIndicator.qml", "WeatherBar.qml",
-        "SysTray.qml", "Divisor.qml", "CpuUsageWidget.qml",
+        "SysTray.qml", "Separator.qml", "CpuUsageWidget.qml",
         "LauncherButton.qml", "PowerButton.qml", "DynamicIsland.qml",
     )
     SETTINGS_SURFACE_FILES = (

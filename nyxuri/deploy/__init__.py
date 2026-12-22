@@ -14,7 +14,6 @@ from nyxuri.deploy.manifest import (
     discover_deployable_apps,
     discover_optional_apps,
 )
-from nyxuri.deploy.templates import _phase_render_templates
 from nyxuri.deploy.forms import (
     InvalidActiveFormError,
     read_active_form,
@@ -25,8 +24,6 @@ from nyxuri.deploy.deploy import (
     config_item_dest,
     config_item_src,
     discover_config_items,
-    _phase_atomic_deployment,
-    _phase_post_install_services,
     render_completion_screen,
     deploy_selected_configs,
     run_user_hooks,

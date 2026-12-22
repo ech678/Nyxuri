@@ -124,7 +124,7 @@ Item {
     // column at the rail face's tail. They only repeat the SystemIcons
     // group when that group is not on any bar lane.
     component MicRevealer: Revealer {
-        reveal: !diIdleRoot.laneHasWidget("systemIcons") && !diIdleRoot.laneHasWidget("microphone") && VolumeService.sourceMuted
+        reveal: !diIdleRoot.laneHasWidget("microphone") && VolumeService.sourceMuted
         MaterialSymbol {
             text: "mic_off"
             iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(di.widgetBar)
@@ -133,7 +133,7 @@ Item {
     }
 
     component SinkRevealer: Revealer {
-        reveal: !diIdleRoot.laneHasWidget("systemIcons") && !diIdleRoot.laneHasWidget("volume") && VolumeService.sinkMuted
+        reveal: !diIdleRoot.laneHasWidget("volume") && VolumeService.sinkMuted
         MaterialSymbol {
             text: "volume_off"
             iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(di.widgetBar)
@@ -142,7 +142,7 @@ Item {
     }
 
     component NetRevealer: Revealer {
-        reveal: !diIdleRoot.laneHasWidget("systemIcons") && !diIdleRoot.laneHasWidget("network") && !NetworkService.connected
+        reveal: !diIdleRoot.laneHasWidget("network") && !NetworkService.connected
         MaterialSymbol {
             text: "wifi_off"
             iconSize: NexusStyle.font.bodyLarge * BarScale.iconFor(di.widgetBar)

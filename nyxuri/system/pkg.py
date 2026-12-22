@@ -383,7 +383,7 @@ def build_dep_checklist(status_map: Dict[str, bool]) -> CheckboxList:
         status_tag = msg("installed") if is_inst else msg("missing")
         label = f"{pad_display(dep, 24)} {status_tag}"
         entries.append(CheckboxEntry(key=dep, label=label, checked=not is_inst))
-    return CheckboxList("dep_menu_title", entries, hint_key="dep_menu_hint")
+    return CheckboxList("dep_menu_title", entries)
 
 
 def run_dep_menu_loop() -> bool:

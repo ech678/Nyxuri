@@ -6,7 +6,6 @@ import "../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 // The first consumer of the widgetEntry injection protocol — the lane host
 // injects the entry object and the size axis resolves through the single
 // option() fallback chain (entry override -> DEFAULTS.spacer.size), never
-// through a direct storage read. Geometry follows Divisor's contract: the
 // slot sizes along the bar axis, the cross axis is stretched by the lane
 // layout.
 Item {

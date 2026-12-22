@@ -23,13 +23,15 @@ class ResidualWeatherContracts(unittest.TestCase):
 
     def test_weather_timezone_helpers(self):
         source = read("services/weather/WeatherBackend.qml")
+        data = read("services/weather/WeatherData.js")
+        combined = source + "\n" + data
         self.assertIn("&timezone=auto&past_days=1", source)
         self.assertEqual(source.count("&timezone=auto&past_days=1"), 2)
-        self.assertIn("parseLocalEpoch(timeStr)", source)
-        self.assertIn("parseLocalEpoch(dStr + \"T00:00:00\")", source)
-        self.assertIn("timeSec <= nowSec - 3600", source)
-        self.assertIn("if (dStr >= todayDateStr) {", source)
-        block = source[source.index("const offsetSec ="):source.index("currentTemperatureC =")]
+        self.assertIn("parseLocalEpoch(timeStr)", combined)
+        self.assertIn("parseLocalEpoch(dStr + \"T00:00:00\")", combined)
+        self.assertIn("timeSec <= nowSec - 3600", combined)
+        self.assertIn("if (dStr >= todayDateStr) {", combined)
+        block = data[data.index("const offsetSec ="):data.index("const nowSec =")]
         script = (
             "const forecast = {utc_offset_seconds: 28800};\n" + block + "\n"
             + "const assert = require('assert');\n"

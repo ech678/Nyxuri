@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import qs.commons.i18n
+import "RecordingMath.js" as RecordingMath
 
 Singleton {
     id: root
@@ -53,12 +54,11 @@ Singleton {
     signal failed(string message)
 
     function pad(value) {
-        return Math.floor(Math.max(0, value)).toString().padStart(2, "0");
+        return RecordingMath.pad(value);
     }
 
     function elapsedText() {
-        const total = Math.floor(root.elapsedMs / 1000);
-        return root.pad(total / 60) + ":" + root.pad(total % 60);
+        return RecordingMath.elapsedText(root.elapsedMs);
     }
 
     function directoryFor(type) {
@@ -68,15 +68,11 @@ Singleton {
     }
 
     function expandHome(path) {
-        const value = String(path || "");
-        if (value.startsWith("~/"))
-            return String(StandardPaths.writableLocation(StandardPaths.HomeLocation)) + value.slice(1);
-        return value;
+        return RecordingMath.expandHome(path, String(StandardPaths.writableLocation(StandardPaths.HomeLocation)));
     }
 
     function stampNow() {
-        const date = new Date();
-        return date.getFullYear() + "-" + root.pad(date.getMonth() + 1) + "-" + root.pad(date.getDate()) + "_" + root.pad(date.getHours()) + "-" + root.pad(date.getMinutes()) + "-" + root.pad(date.getSeconds());
+        return RecordingMath.stampNow(new Date());
     }
 
     function reportError(message) {

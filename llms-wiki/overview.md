@@ -24,15 +24,14 @@ Nyxuri/
 │   │                 compositors（合成器契约）· theme（深浅主题）· shell（切壳网关）·
 │   │                 doctor（体检诊断）· clean（缓存清理）· ask（提问 seam：引擎只问，表面作答；
 │   │                 无面板时选择给默认值、y/n 走 readline）· steps/width（报告与排版）
-│   ├─ tui/           Textual 交互面板（软依赖 python-textual；裸 nyxuri 交接至此）
-│   ├─ ui/            行式交互与终端提示基座
+│   ├─ tui/           Textual 交互面板（软依赖 python-textual；裸 nyxuri 交接至此；行式提示基座在 system/ask.py）
 │   ├─ data/          引擎随附静态数据
 │   └─ cli.py · translations.toml（双语文案）· launcher.sh
-├─ plugins/           蓝图 · 14 目录 = 14 真插件（KM4 + umbriel + theme 共享模板池；wallpapers/theme 为 merge 共享生活区）
+├─ plugins/           蓝图 · 14 目录 = 14 真插件（含 umbriel；wallpapers/theme 为 merge 共享生活区）
 ├─ shell/             自研 Quickshell 桌面（契约见 shell/AGENTS.md；`shell/plugins/` 为
-│                     shell 命名空间蓝图，12 个 runtime 插件，KM4）
-├─ tests/             镜像源码树：deploy/ pkg/ state/ desktop/ installer/
-│                     tools/{orbit,wallpaper_picker}/ shell/ + 契约测试置顶
+│                     shell 命名空间蓝图，14 个 runtime 插件 = 12 功能插件 + niri/umbriel 驱动）
+├─ tests/             契约测试：deploy/ system/ packaging/ plugins/{orbit,wallpaper_picker}/
+│                     state/ shell/ tui/ + 顶层契约测试
 ├─ packaging/         AUR PKGBUILD + gen-deps.py（单包全量：引擎+插件+Shell；
 │                     depends=引擎运行时，optdepends 自动汇聚）+ .install 提示
 ├─ llms-wiki/ humans-wiki/
@@ -40,10 +39,10 @@ Nyxuri/
 ```
 
 各目录分工：deploy 管文件置换与部署执行；state 管状态记录与快照；
-system 管进程环境、包供给、双语、合成器与桌面副作用；tui/ui 管终端交互；
+system 管进程环境、包供给、双语、合成器与桌面副作用；tui 管终端交互（行式提示基座在 system/ask.py）；
 data 存引擎静态数据；packaging 是开发者工具不进运行时。
-常用推荐软件供给面（catalog.toml → 18 个仅包声明插件 → `deps apps` 菜单）已随
-R0-2 步 5 处决：插件装包统一走 `nyxuri on <plugin>`。
+常用推荐软件供给面（18 个仅包声明插件 → `deps apps` 菜单）已随 R0-2 步 5 处决：
+插件装包统一走 `nyxuri on <plugin>`。
 
 ## 三个概念（用户面）
 
@@ -62,15 +61,15 @@ R0-2 步 5 处决：插件装包统一走 `nyxuri on <plugin>`。
 `list / on / off / use / doctor` 是已落地的插件动词面（语义等价长动词
 enable/disable），任何开关只走 `engine` 一条部署管线记录状态 (`state.json`)；`add / remove /
 update`（第三方生命周期）随 S1 落地，契约已定稿（[plugin-model](plugin-model.md)
-§5 终态八条）。install/update（引擎自更新）/theme 等是过渡期的领域动词（退役清单见
-[plugin-model](plugin-model.md) §7）。全部命令表见 [operation-map](operation-map.md)。
+§5 终态八条）。install/update（引擎自更新）/theme 等是现行保留的领域动词；
+已处决命令见 [operation-map](operation-map.md) 文末。
 
-## 运行时拓扑速览（原 runtime-topology 页，细节归档见 archive/）
+## 运行时拓扑速览
 
 - **会话启动**：niri `spawn-at-startup` → `session-shell.sh`（读 state.json 的
   `active_shell` 路由 Noctalia / 自研 Shell）+ fcitx5 + 护眼同步。
 - **动作网关**：快捷键 → `shell-action.sh`（launcher/session/settings/clipboard/
-  lock/wallpaper-random 等标准动作）→ Noctalia IPC 或自研 Shell；
+  lock/wallpaper-random/super-down/super-up 等标准动作）→ Noctalia IPC 或自研 Shell；
   星环启动器 / 壁纸选择器是 `plugins/noctalia/tools/` 的一次性进程；划词翻译已外迁
   上游（S1 起经 `nyxuri add` 以第三方插件回归）。
 - **主题调度**：`nyxuri theme` 单一实现——gsettings（portal→GTK4/Brave）、
@@ -81,5 +80,5 @@ update`（第三方生命周期）随 S1 落地，契约已定稿（[plugin-mode
 ## 真值分工
 
 运行行为以源码（`nyxuri/` + `plugins/` + `shell/`）与契约测试（`tests/`）为准；
-架构契约以本 wiki 为准；阶段状态只在 [ROADMAP](../ROADMAP.md)；历史在
-`llms-wiki/archive/`（冻结）。文档体系自身的规则见 [docs-charter](docs-charter.md)。
+架构契约以本 wiki 为准；阶段状态只在 [ROADMAP](../ROADMAP.md)；历史见 Git 与
+CHANGELOG。文档体系自身的规则见 [docs-charter](docs-charter.md)。

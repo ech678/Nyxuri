@@ -4,15 +4,13 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from textual.app import ComposeResult
-from textual.binding import Binding, BindingsMap
 from textual.containers import Horizontal, Vertical
 from textual.content import Content
-from textual.screen import Screen
 from textual.widgets import Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import display_width, pad_display, truncate_display
-from nyxuri.tui.app import CANCEL, KeymapScreen, make_hint
+from nyxuri.system.width import display_width, truncate_display
+from nyxuri.tui.app import CANCEL
 from nyxuri.tui.repos_ui import (
     browse_row_content,
     format_origin_text,
@@ -27,8 +25,6 @@ from nyxuri.tui.repos_ui import (
 from nyxuri.tui.widgets import FilterStrip, SpineList
 
 PLUGIN_TABS = ("all", "enabled", "attention", "browse", "repos")
-
-W_STATE = 2
 
 
 @dataclass(frozen=True)
@@ -69,21 +65,6 @@ def _origin_label(origin: str) -> Tuple[str, str]:
     if origin == "official":
         return msg("tui_ws_origin_official"), "$nyx-dim"
     return "—", "$nyx-dim"
-
-
-def row(uid: str, rec: dict, audit: str) -> Content:
-    """Compact single-line summary for a plugin (used by helpers/tests)."""
-    on = rec.get("state") == "enabled"
-    mark = ("◉ ", "$success") if on else ("◯ ", "$nyx-dim")
-    form = truncate_display(rec.get("form") or "", 14) if on else ""
-    parts: List[Any] = [mark, pad_display(truncate_display(uid, 18), 18)]
-    if form:
-        parts.extend(["  ", (pad_display(form, 14), "$nyx-dim" if form == "default" else "$accent")])
-    if audit == "Drifted":
-        parts.extend(["  ", (f"! {msg('tui_ws_audit_drifted')}", "$warning")])
-    elif audit == "Ghost":
-        parts.extend(["  ", (f"! {msg('tui_ws_audit_ghost')}", "$warning")])
-    return Content.assemble(*parts)
 
 
 def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> DetailInfo:
@@ -149,12 +130,6 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
         search_blob=" ".join(search_bits).casefold(),
         forms=form_names,
     )
-
-
-def detail(uid: str, known_ids: Optional[set] = None) -> str:
-    info = detail_info(uid, known_ids)
-    bits = [info.uid, info.path, info.packages, info.depends]
-    return "   ".join(b for b in bits if b)
 
 
 class PluginsPane(Vertical):
@@ -1006,7 +981,7 @@ class PluginsPane(Vertical):
             self.on_busy(slug)
 
         def _work() -> None:
-            from nyxuri.tui.flow import toggle_repo_inline
+            from nyxuri.tui.flows.repos import toggle_repo_inline
 
             ok, text = toggle_repo_inline(slug, target_enabled)
             try:
@@ -1200,19 +1175,18 @@ class PluginsPane(Vertical):
         if focus_uid:
             self._focus_uid = focus_uid
         if self.on_action is None:
-            self.screen.dismiss((verb, payload))
             return
         self._busy = True
         self.run_worker(lambda: self._run_action(verb, payload), thread=True, exit_on_error=False)
 
     def _run_action(self, verb: str, payload: Any) -> None:
-        from nyxuri.tui.flow import Cancelled
+        from nyxuri.tui.flows.core import Cancelled
 
         try:
             self.on_action(verb, payload)
         except Cancelled:
             try:
-                self.app.call_from_thread(self.screen.dismiss, CANCEL)
+                self.app.call_from_thread(self.app.exit, CANCEL)
             except RuntimeError:
                 pass
             return
@@ -1230,106 +1204,3 @@ class PluginsPane(Vertical):
         self.query_one("#plugins-filter", FilterStrip).update_items(self._filter_items())
         self.query_one("#filter-input", Input).placeholder = msg("tui_filter_placeholder")
         self._populate_list(self._focus_uid)
-
-
-class WorkshopScreen(Screen):
-    """Standalone wrapper around PluginsPane (keeps direct launch & tests clean)."""
-
-    def __init__(
-        self,
-        focus: Optional[str] = None,
-        cache: Optional[dict] = None,
-        initial_tab: str = "all",
-        on_action: Optional[Callable[[str, Any], None]] = None,
-    ):
-        super().__init__()
-        self._focus = focus
-        self._cache = cache if cache is not None else {}
-        self._initial_tab = initial_tab
-        self._on_action = on_action
-        self._bindings = BindingsMap([
-            Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape,q", "back", show=False),
-            Binding("o", "key_o", show=False),
-            Binding("f", "switch('off')", show=False),
-            Binding("u", "switch('use')", show=False),
-            Binding("d", "switch('doctor')", show=False),
-            Binding("a", "switch('add')", show=False),
-            Binding("i", "switch('manual_add')", show=False),
-            Binding("e", "switch('edit_repo')", show=False),
-            Binding("c", "switch('check_updates')", show=False),
-            Binding("M", "switch('update_all')", show=False),
-            Binding("U", "switch('update_plugin')", show=False),
-            Binding("x", "switch('remove_plugin')", show=False),
-            Binding("space", "toggle", show=False),
-            Binding("slash", "start_filter", show=False),
-            Binding("r", "refresh_audit", show=False),
-            Binding("R", "switch('repo_refresh_all')", show=False),
-            Binding("left,h", "tab_move(-1)", show=False),
-            Binding("right,l", "tab_move(1)", show=False),
-            Binding("j,down", "cursor('down')", show=False),
-            Binding("k,up", "cursor('up')", show=False),
-            Binding("question_mark", "keys", show=False),
-        ])
-
-    def compose(self) -> ComposeResult:
-        with Vertical(id="stage"):
-            yield PluginsPane(
-                focus=self._focus,
-                cache=self._cache,
-                initial_tab=self._initial_tab,
-                on_action=self._on_action,
-                id="plugins-pane",
-            )
-            yield make_hint(msg("tui_workshop_hint"))
-
-    def on_mount(self) -> None:
-        self.query_one("#plugins-pane", PluginsPane).focus_primary()
-
-    def _pane(self) -> PluginsPane:
-        return self.query_one("#plugins-pane", PluginsPane)
-
-    def action_key_o(self) -> None:
-        pane = self._pane()
-        pane.switch("restore_official" if pane.active_tab() in ("browse", "repos") else "on")
-
-    def action_keys(self) -> None:
-        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
-            ("↑↓ / jk", msg("tui_km_move")),
-            ("←→ / hl", msg("tui_km_tabs")),
-            ("space / ↵", msg("tui_km_toggle")),
-            ("o / f", f"{msg('tui_km_enable')} / {msg('tui_km_disable')}"),
-            ("u", msg("tui_km_form")),
-            ("d", msg("tui_km_info")),
-            ("a / U / x", msg("tui_km_third")),
-            ("/", msg("tui_km_filter")),
-            ("r", msg("tui_km_refresh")),
-            ("esc / q", msg("tui_km_back")),
-        )))
-
-    def action_switch(self, verb: str) -> None:
-        self._pane().switch(verb)
-
-    def action_toggle(self) -> None:
-        self._pane().toggle_selected()
-
-    def action_start_filter(self) -> None:
-        self._pane().start_filter()
-
-    def action_refresh_audit(self) -> None:
-        self._pane().refresh_audit()
-
-    def action_tab_move(self, delta: int) -> None:
-        self._pane().cycle_tab(delta)
-
-    def action_cursor(self, direction: str) -> None:
-        self._pane().cursor(direction)
-
-    def action_back(self) -> None:
-        if self._pane().is_filtering():
-            self._pane().stop_filter()
-            return
-        self.dismiss(None)
-
-    def action_cancel(self) -> None:
-        self.dismiss(CANCEL)

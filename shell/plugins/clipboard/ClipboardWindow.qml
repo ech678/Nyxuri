@@ -9,6 +9,9 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "../../services/ClipboardParser.js" as ClipboardParser
+import "ClipboardView.js" as ClipboardView
+import "ClipboardKeys.js" as ClipboardKeys
 
 // M3 Expressive independent clipboard overlay with staggered masonry notes,
 // master-detail split, and compact list layouts.
@@ -42,6 +45,31 @@ PanelWindow {
     property string _menuEntryId: ""
     property bool keyboardNavActive: false
     property bool altHeld: false
+    readonly property var _keyConstants: ({
+        Key_1: Qt.Key_1,
+        Key_9: Qt.Key_9,
+        Menu: Qt.Key_Menu,
+        Escape: Qt.Key_Escape,
+        Backtab: Qt.Key_Backtab,
+        Tab: Qt.Key_Tab,
+        Down: Qt.Key_Down,
+        Up: Qt.Key_Up,
+        J: Qt.Key_J,
+        N: Qt.Key_N,
+        K: Qt.Key_K,
+        P: Qt.Key_P,
+        Left: Qt.Key_Left,
+        Right: Qt.Key_Right,
+        Space: Qt.Key_Space,
+        Return: Qt.Key_Return,
+        Enter: Qt.Key_Enter,
+        V: Qt.Key_V,
+        C: Qt.Key_C,
+        Z: Qt.Key_Z,
+        Backslash: Qt.Key_Backslash,
+        Delete: Qt.Key_Delete,
+        D: Qt.Key_D
+    })
     property string actionState: "idle"
     property string actionEntryId: ""
     property bool actionKeepOpen: false
@@ -86,18 +114,11 @@ PanelWindow {
     }
 
     function indexOfEntryId(id: string): int {
-        const target = String(id || "");
-        if (target === "")
-            return -1;
-        for (let i = 0; i < root.filteredEntries.length; i++) {
-            if (String(root.filteredEntries[i]?.id || "") === target)
-                return i;
-        }
-        return -1;
+        return ClipboardView.indexOfEntryId(root.filteredEntries, id);
     }
 
     function menuIndex(): int {
-        return root.indexOfEntryId(root._menuEntryId);
+        return ClipboardView.menuIndex(root.filteredEntries, root._menuEntryId);
     }
 
     function copyTextFromPreview(value): void {
@@ -119,9 +140,7 @@ PanelWindow {
     }
 
     function cycleLayout(): void {
-        const order = ["notes", "details", "default"];
-        const idx = order.indexOf(root.layoutMode);
-        const next = order[(idx + 1) % order.length];
+        const next = ClipboardView.nextLayout(root.layoutMode);
         root.quickPreviewOpen = false;
         UiPreferences.setSpotlightClipboardStyle(next);
     }
@@ -191,19 +210,7 @@ PanelWindow {
     }
 
     function entryCategory(entry): string {
-        if (!entry)
-            return "text";
-        if (entry.payloadKind === "image")
-            return "image";
-        if (entry.colorHex && String(entry.colorHex) !== "")
-            return "color";
-        if (entry.textSubtype === "link")
-            return "link";
-        if (entry.textSubtype === "code")
-            return "code";
-        if (entry.payloadKind === "file" || entry.payloadKind === "file-list")
-            return "file";
-        return "text";
+        return ClipboardParser.entryCategory(entry);
     }
 
     function _allMergedSource(): var {
@@ -228,23 +235,8 @@ PanelWindow {
         const source = root._allMergedSource();
         const previousId = root.selectedEntryId;
 
-        const counts = {
-            pinned: 0,
-            image: 0,
-            link: 0,
-            code: 0,
-            color: 0,
-            file: 0
-        };
-        for (let i = 0; i < source.length; i++) {
-            const item = source[i];
-            if (item.isPin || item.pinned)
-                counts.pinned += 1;
-            const cat = root.entryCategory(item);
-            if (counts[cat] !== undefined)
-                counts[cat] += 1;
-        }
-        const effectiveCategory = root.activeCategory !== "all" && (counts[root.activeCategory] || 0) === 0 ? "all" : root.activeCategory;
+        const counts = ClipboardView.categoryCounts(source, root.entryCategory);
+        const effectiveCategory = ClipboardView.resolveEffectiveCategory(root.activeCategory, counts);
         if (effectiveCategory !== root.activeCategory)
             root.activeCategory = effectiveCategory;
 
@@ -292,34 +284,8 @@ PanelWindow {
                 tooltip: ""
             }
         ];
-        const visibleCats = [];
-        for (let i = 0; i < catDefs.length; i++) {
-            const c = catDefs[i];
-            if (c.value === "all" || c.value === effectiveCategory || (counts[c.value] || 0) > 0)
-                visibleCats.push(c);
-        }
-        root.availableCategories = visibleCats;
-
-        const next = [];
-        for (let i = 0; i < source.length; i++) {
-            const item = source[i];
-            if (effectiveCategory === "pinned") {
-                if (!item.isPin && !item.pinned)
-                    continue;
-            } else if (effectiveCategory !== "all") {
-                if (root.entryCategory(item) !== effectiveCategory)
-                    continue;
-            }
-
-            if (needle === "") {
-                next.push(item);
-            } else {
-                const fileNames = Array.isArray(item.files) ? item.files.map(f => String(f.name || "")).join(" ") : "";
-                const searchable = [String(item.preview || ""), String(item.searchText || ""), fileNames, String(item.mimeType || "")].join("\n").toLocaleLowerCase();
-                if (searchable.indexOf(needle) >= 0)
-                    next.push(item);
-            }
-        }
+        root.availableCategories = ClipboardView.visibleCategories(catDefs, counts, effectiveCategory);
+        const next = ClipboardView.filterEntries(source, effectiveCategory, needle, root.entryCategory);
 
         root.filteredEntries = next;
         if (root._menuEntryId !== "" && root.indexOfEntryId(root._menuEntryId) < 0) {
@@ -342,7 +308,7 @@ PanelWindow {
                     listView.positionViewAtBeginning();
             });
         } else {
-            const restored = previousId !== "" ? next.findIndex(e => String(e.id || "") === previousId) : -1;
+            const restored = ClipboardView.findRestoredIndex(next, previousId);
             if (root.notesMode && restored >= 0)
                 masonryView.ensureIndexAvailable(restored);
             root.setCurrentIndex(restored >= 0 ? restored : 0);
@@ -350,8 +316,7 @@ PanelWindow {
     }
 
     function setCurrentIndex(idx: int): void {
-        const count = root.filteredEntries.length;
-        const clamped = count === 0 ? -1 : Math.max(0, Math.min(count - 1, idx));
+        const clamped = ClipboardView.clampIndex(root.filteredEntries.length, idx);
         if (root.notesMode && clamped >= 0)
             masonryView.ensureIndexAvailable(clamped);
         root.currentIndex = clamped;
@@ -363,11 +328,7 @@ PanelWindow {
         const cats = root.availableCategories;
         if (!cats || cats.length <= 1)
             return;
-        let idx = cats.findIndex(c => c.value === root.activeCategory);
-        if (idx < 0)
-            idx = 0;
-        const nextIdx = (idx + delta + cats.length) % cats.length;
-        root.activeCategory = cats[nextIdx].value;
+        root.activeCategory = ClipboardView.cycleCategoryValue(cats, root.activeCategory, delta);
         root._pendingViewReset = true;
         rebuildFiltered();
     }
@@ -473,87 +434,78 @@ PanelWindow {
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
         const alt = (event.modifiers & Qt.AltModifier) !== 0;
         root.altHeld = alt;
-
-        if (alt && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
-            const targetIdx = event.key - Qt.Key_1;
-            if (targetIdx < root.filteredEntries.length) {
-                root.setCurrentIndex(targetIdx);
-                root.activateAt(targetIdx, shift, false, !shift);
-            }
-            event.accepted = true;
+        const action = ClipboardKeys.resolveKeyAction({key: event.key, ctrl: ctrl, shift: shift, alt: alt}, root._keyConstants, {
+            notesMode: root.notesMode,
+            menuOpened: entryContextMenu.opened,
+            quickPreviewOpen: root.quickPreviewOpen,
+            showClearConfirm: root.showClearConfirm,
+            searchText: root.searchText,
+            activeCategory: root.activeCategory,
+            currentIndex: root.currentIndex,
+            count: root.filteredEntries.length,
+            selectedEntryId: root.selectedEntryId
+        });
+        if (!action.accepted && action.action === "")
             return;
-        }
-
-        if (event.key === Qt.Key_Menu) {
-            if (root.currentIndex >= 0 && root.currentIndex < root.filteredEntries.length)
-                root.openContextMenu(root.currentIndex, -1, -1);
-            event.accepted = true;
-            return;
-        }
-
-        if (event.key === Qt.Key_Escape) {
-            if (entryContextMenu.opened)
-                entryContextMenu.close();
-            else if (root.quickPreviewOpen)
-                root.quickPreviewOpen = false;
-            else if (root.showClearConfirm)
-                root.showClearConfirm = false;
-            else if (root.searchText !== "")
-                root.setSearchText("");
-            else if (root.activeCategory !== "all") {
-                root.activeCategory = "all";
-                root.rebuildFiltered();
-            } else
-                root.requestClose();
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Backtab || (shift && event.key === Qt.Key_Tab)) {
-            if (!root.notesMode)
-                root.cycleCategory(-1);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Tab) {
-            if (!root.notesMode)
-                root.cycleCategory(1);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Down || (ctrl && (event.key === Qt.Key_J || event.key === Qt.Key_N))) {
-            root.moveVertical(1);
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Up || (ctrl && (event.key === Qt.Key_K || event.key === Qt.Key_P))) {
-            if (ctrl && event.key === Qt.Key_P)
-                root.pinAt(root.currentIndex);
-            else
-                root.moveVertical(-1);
-            event.accepted = true;
-        } else if (root.notesMode && (event.key === Qt.Key_Left || event.key === Qt.Key_Right) && (ctrl || alt || root.searchText === "")) {
-            root.moveHorizontal(event.key === Qt.Key_Right ? 1 : -1);
-            event.accepted = true;
-        } else if (root.notesMode && event.key === Qt.Key_Space && (ctrl || root.searchText === "")) {
-            if (root.selectedEntryId !== "")
-                root.quickPreviewOpen = !root.quickPreviewOpen;
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.activateAt(root.currentIndex, shift, false, !shift);
-            event.accepted = true;
-        } else if (ctrl && shift && event.key === Qt.Key_V) {
-            root.activateAt(root.currentIndex, false, true, true);
-            event.accepted = true;
-        } else if (ctrl && shift && event.key === Qt.Key_C) {
-            root.activateAt(root.currentIndex, false, true, false);
-            event.accepted = true;
-        } else if (ctrl && event.key === Qt.Key_Z) {
+        event.accepted = true;
+        switch (action.action) {
+        case "activate":
+            if (action.select === true)
+                root.setCurrentIndex(action.index);
+            root.activateAt(action.index, action.keepOpen, action.plainText, action.autoPaste);
+            break;
+        case "contextMenu":
+            root.openContextMenu(action.index, -1, -1);
+            break;
+        case "closeMenu":
+            entryContextMenu.close();
+            break;
+        case "closePreview":
+            root.quickPreviewOpen = false;
+            break;
+        case "cancelClear":
+            root.showClearConfirm = false;
+            break;
+        case "clearSearch":
+            root.setSearchText("");
+            break;
+        case "resetCategory":
+            root.activeCategory = "all";
+            root.rebuildFiltered();
+            break;
+        case "requestClose":
+            root.requestClose();
+            break;
+        case "cycleCategory":
+            root.cycleCategory(action.delta);
+            break;
+        case "moveVertical":
+            root.moveVertical(action.delta);
+            break;
+        case "pinAt":
+            root.pinAt(action.index);
+            break;
+        case "moveHorizontal":
+            root.moveHorizontal(action.delta);
+            break;
+        case "toggleQuickPreview":
+            root.quickPreviewOpen = !root.quickPreviewOpen;
+            break;
+        case "undoDelete":
             ClipboardService.undoDelete();
-            event.accepted = true;
-        } else if (ctrl && event.key === Qt.Key_Backslash) {
+            break;
+        case "cycleLayout":
             root.cycleLayout();
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Delete && shift) {
-            if (root.showClearConfirm)
-                ClipboardService.clear(true);
-            else if (root.filteredEntries.length > 0)
-                root.showClearConfirm = true;
-            event.accepted = true;
-        } else if (event.key === Qt.Key_Delete || (ctrl && event.key === Qt.Key_D)) {
-            root.deleteAt(root.currentIndex);
-            event.accepted = true;
+            break;
+        case "clearAll":
+            ClipboardService.clear(true);
+            break;
+        case "askClear":
+            root.showClearConfirm = true;
+            break;
+        case "deleteAt":
+            root.deleteAt(action.index);
+            break;
         }
     }
 

@@ -158,7 +158,7 @@ while [ $# -gt 0 ]; do
             shift 1
             ;;
         -h|--help)
-            echo "Usage: nyxuri-shell [--action <launcher|session|settings|clipboard|lock|wallpaper-random|wallpaper-picker|radial-launcher|translate|restart>|--ipc <target> <method> [args...]|--check-ready|--stage|--status|--stop]"
+            echo "Usage: nyxuri-shell [--action <launcher|session|settings|clipboard|lock|wallpaper-random|wallpaper-picker|radial-launcher|translate|super-down|super-up|restart>|--ipc <target> <method> [args...]|--check-ready|--stage|--status|--stop]"
             exit 0
             ;;
         *)
@@ -287,6 +287,14 @@ if [ -n "$ACTION" ]; then
                 exec "$tool"
             fi
             exec python3 "$tool"
+            ;;
+        super-down)
+            qs -p "${SHELL_DIR}" ipc call super-key down >/dev/null 2>&1 || true
+            exit 0
+            ;;
+        super-up)
+            qs -p "${SHELL_DIR}" ipc call super-key up >/dev/null 2>&1 || true
+            exit 0
             ;;
         stage)
             exec qs -p "${SHELL_DIR}" ipc call shell stage

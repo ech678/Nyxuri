@@ -37,6 +37,7 @@ class ClipboardContractTests(unittest.TestCase):
         qml_path = SHELL_DIR / "services" / "ClipboardService.qml"
         self.assertTrue(qml_path.exists(), "ClipboardService.qml must exist")
         qml_content = qml_path.read_text(encoding="utf-8")
+        qml_content += (SHELL_DIR / "services" / "ClipboardState.js").read_text(encoding="utf-8")
 
         expected_codes = [
             "cliphist_list_failed",
@@ -93,7 +94,10 @@ class ClipboardContractTests(unittest.TestCase):
         win_path = SHELL_DIR / "plugins" / "clipboard" / "ClipboardWindow.qml"
         win_src = win_path.read_text(encoding="utf-8")
         self.assertIn("!root.notesMode && root.available && root.availableCategories.length > 1", win_src)
-        self.assertIn("if (!root.notesMode)\n                root.cycleCategory(1);", win_src)
+        self.assertIn("ClipboardKeys.resolveKeyAction(", win_src)
+        self.assertIn('case "cycleCategory":', win_src)
+        keys_src = (SHELL_DIR / "plugins" / "clipboard" / "ClipboardKeys.js").read_text(encoding="utf-8")
+        self.assertIn("if (state.notesMode)\n            return {action: \"\", accepted: true};", keys_src)
         self.assertIn("ClipboardService.triggerPasteKeystroke(pendingPasteId, pendingPasteShortcut)", win_src)
 
         masonry_src = (SHELL_DIR / "plugins" / "clipboard" / "ClipboardMasonryView.qml").read_text(encoding="utf-8")

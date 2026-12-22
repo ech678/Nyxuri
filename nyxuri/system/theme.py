@@ -226,35 +226,6 @@ def _reload_compositor(comp, timeout: int = 3) -> bool:
     return False
 
 
-def _sync_glow_layout(current: str) -> None:
-    """Swap the fixed-glow niri layout for the active mode, then reload niri.
-
-    Only runs when the glow form is active (state truth) and the per-mode
-    layout file exists; identical bytes are a no-op.
-    """
-    from nyxuri.system.compositors import detect_preferred_wm
-    if detect_preferred_wm() != "niri":
-        return
-
-    env = get_env()
-    try:
-        from nyxuri.deploy.forms import read_active_form
-        if read_active_form("niri") != "glow":
-            return
-    except Exception:
-        return
-    niri_dir = env.config_dir / "niri"
-    source = niri_dir / f"layout-{current}.kdl"
-    dest = niri_dir / "layout.kdl"
-    if not source.is_file():
-        return
-    if dest.is_file() and dest.read_bytes() == source.read_bytes():
-        return
-    tmp = dest.with_name(f".layout.kdl.{os.getpid()}.tmp")
-    tmp.write_bytes(source.read_bytes())
-    os.replace(tmp, dest)
-
-
 def status() -> int:
     scheme = "unknown"
     if shutil.which("gsettings"):
@@ -327,8 +298,6 @@ def sync(mode: str = "sync") -> int:
         # beat as GTK apps instead of trailing the compositor reload.
         if shutil.which("pkill"):
             timed_run(["pkill", "-SIGUSR1", "-x", "kitty"], 2, check=False, capture_output=True)
-
-        _sync_glow_layout(current)
 
         # Reload the currently active compositor
         from nyxuri.system.compositors import detect_preferred_wm, get_compositor

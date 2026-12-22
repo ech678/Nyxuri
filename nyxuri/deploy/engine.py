@@ -17,7 +17,6 @@ Runtime plugins declare payload-less existence (living area absent, no vault):
     update state.json → dispatch event (host loads/unloads domain).
 """
 
-import hashlib
 import os
 import shutil
 import sys
@@ -29,7 +28,7 @@ from nyxuri.state import store
 from nyxuri.deploy import catalog
 from nyxuri.deploy.catalog import resolve_order
 from nyxuri.system.env import get_env, log_msg, remove_path
-from nyxuri.deploy.atomic import CarryPolicy
+from nyxuri.deploy.atomic import CarryPolicy, hash_file
 from nyxuri.deploy.deploy import _phase_atomic_deployment, merge_deploy_plugin
 from nyxuri.deploy.manifest import (
     ModuleManifest,
@@ -139,7 +138,7 @@ def _merge_managed_view(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
     for rel in _blueprint_rels(manifest):
         p = dest / rel
         if p.is_file() and not p.is_symlink():
-            view[rel] = _hash_file(p)
+            view[rel] = hash_file(p)
     return view
 
 
@@ -216,18 +215,6 @@ def resnapshot_plugins(plugin_ids: List[str],
         )
 
 
-def _hash_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    try:
-        with open(path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(65536), b""):
-                digest.update(chunk)
-    except OSError as exc:
-        log_msg("WARN", f"cannot hash {path}: {exc}")
-        return ""
-    return digest.hexdigest()
-
-
 def snapshot_files(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
     """``{rel path: sha256}`` of managed files under dest (user-owned excluded).
 
@@ -241,7 +228,7 @@ def snapshot_files(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
     if dest.is_file():
         if _is_user_owned(dest.name, manifest):
             return {}
-        return {dest.name: _hash_file(dest)}
+        return {dest.name: hash_file(dest)}
     out: Dict[str, str] = {}
     if not dest.is_dir():
         return out
@@ -251,7 +238,7 @@ def snapshot_files(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
             rel = p.relative_to(dest).as_posix()
             if _is_user_owned(rel, manifest):
                 continue
-            out[rel] = "link:" + os.readlink(p) if p.is_symlink() else _hash_file(p)
+            out[rel] = "link:" + os.readlink(p) if p.is_symlink() else hash_file(p)
     return out
 
 
@@ -517,7 +504,7 @@ def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
         expected = baselines.get(dest.name)
         if not expected:
             return [dest.name]
-        if dest.is_file() and _hash_file(dest) != expected:
+        if dest.is_file() and hash_file(dest) != expected:
             _archive_drift(plugin_id, dest.parent, dest.name)
             if drifted_out is not None:
                 drifted_out.append(dest.name)
@@ -580,7 +567,7 @@ def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
         p = dest / rel
         if p.is_symlink() or p.is_file():
             expected = baselines.get(rel)
-            if expected and p.is_file() and _hash_file(p) != expected:
+            if expected and p.is_file() and hash_file(p) != expected:
                 _archive_drift(plugin_id, dest, rel)
                 drifted.append(rel)
                 if drifted_out is not None:
@@ -769,7 +756,7 @@ def plugin_on(
                 _phase_render_templates(only_app=uid)
                 previous = (store.get_plugin(uid) or {}).get("files")
                 files = dict(previous) if isinstance(previous, dict) else {}
-                files.update({rel: _hash_file(dest / rel) for rel in laid})
+                files.update({rel: hash_file(dest / rel) for rel in laid})
             else:
                 # `on` is adoption: the engine claims its payload names
                 # (carry_unknown=False), user-placed extras are carried and
@@ -951,5 +938,4 @@ def audit_plugins(plugin_id: Optional[str] = None) -> Dict[str, str]:
     return report
 
 
-# (contract self-checks live in tests/kernel/test_transaction.py — engine
 #  carries no test helpers of its own)

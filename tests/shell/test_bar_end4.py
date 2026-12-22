@@ -1,19 +1,7 @@
-"""B4 bar reskin and cornerStyle contract tests.
-
-Verifies:
-  - Promoted end4 baseline files exist in shell/plugins/bar/ and carry GPL-3 Fork & Trim headers
-  - No bare import qs statements in the promoted components
-  - BarGroup.qml has trimmed dead paths (BarGroupStylePopup, widgetStyles) and manages child backgroundVisible
-  - Divisor.qml supports rect/dot/space styles and connects to PersonalizationConfig
-  - BarWidgetFiles.js registers "separator" (Divisor.qml), "island" and "spacer" (D4a)
-  - DynamicIsland.qml wires isMaterial to PersonalizationConfig.barCornerStyle
-  - PersonalizationConfig defines barCornerStyles, barBorderlessModes, barDividerStyles, whitelist via BarWidgetDefaults.IDS
-  - BarContent.qml implements 3-lane cornerStyle, centerOnly mode, and material pill wrapping
-  - HorizontalBarWindow.qml and VerticalBarWindow.qml implement roundDecorators and dynamic exclusiveThickness
-"""
 
 import os
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BAR_DIR = os.path.join(REPO_ROOT, "shell", "plugins", "bar")
@@ -27,6 +15,8 @@ def read_bar_file(filename):
 
 
 def read_services_file(filename):
+    if filename == "PersonalizationConfig.qml":
+        return read_personalization(os.path.join(SERVICES_DIR, filename))
     with open(os.path.join(SERVICES_DIR, filename), "r", encoding="utf-8") as f:
         return f.read()
 
@@ -41,9 +31,8 @@ class BarEnd4ContractTest(unittest.TestCase):
     def test_promoted_files_exist(self):
         promoted = [
             "RoundCorner.qml",
-            "Divisor.qml",
+            "Separator.qml",
             "BarCapsule.qml",
-            "StyledPopupHeaderRow.qml",
             "StyledPopupValueRow.qml",
         ]
         for name in promoted:
@@ -51,13 +40,13 @@ class BarEnd4ContractTest(unittest.TestCase):
             self.assertTrue(os.path.isfile(path), f"Missing promoted file {name} in {BAR_DIR}")
 
     def test_fork_and_trim_headers(self):
-        for name in ["RoundCorner.qml", "StyledPopupHeaderRow.qml", "StyledPopupValueRow.qml"]:
+        for name in ["RoundCorner.qml", "StyledPopupValueRow.qml"]:
             content = read_bar_file(name)
             self.assertIn("Fork & Trim: end4-pC", content, f"{name} missing Fork & Trim header")
             self.assertIn("GPL-3", content, f"{name} missing GPL-3 notice")
 
     def test_no_bare_import_qs(self):
-        for name in ["RoundCorner.qml", "Divisor.qml", "BarCapsule.qml", "StyledPopupHeaderRow.qml", "StyledPopupValueRow.qml", "BarContent.qml"]:
+        for name in ["RoundCorner.qml", "Separator.qml", "BarCapsule.qml", "StyledPopupValueRow.qml", "BarContent.qml"]:
             content = read_bar_file(name)
             for line in content.splitlines():
                 stripped = line.strip()
@@ -119,25 +108,6 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(BAR_DIR, "NotificationUnreadCount.qml")),
                          "the embedded notification widget must fold into NotificationHistoryWidget")
 
-    def test_peripheral_battery_service_is_the_end4_fork(self):
-        content = read_services_file("PeripheralBattery.qml")
-        self.assertIn("Fork & Trim: end4-pC", content)
-        self.assertIn("GPL-3", content)
-        self.assertIn("UPowerDeviceType.Mouse", content)
-        self.assertIn("UPowerDeviceType.Headset", content)
-        self.assertIn("Config.options.battery.peripheralLow", content)
-        self.assertIn("Config.options.battery.peripheralCritical", content)
-        self.assertIn("Config.options.battery.peripheralNotify", content)
-        # The probe swaps fake devices in through this seam.
-        self.assertIn("property var deviceSource: UPower.devices.values", content)
-        # External commands leave through the gateway with an owner, never a
-        # bare execDetached.
-        self.assertIn('ActionGateway.execute(', content)
-        self.assertIn('"bar:peripheral-battery"', content)
-        self.assertNotIn("Quickshell.execDetached(", content)
-        self.assertNotIn("Translation.tr", content)
-        self.assertIn("I18n.tr", content)
-
     def test_idle_avatar_is_optional(self):
         content = read_bar_file("DiIdle.qml")
         self.assertIn('di.option("showAvatar")', content)
@@ -177,8 +147,8 @@ class BarEnd4ContractTest(unittest.TestCase):
             for key in retired:
                 self.assertNotIn(key, content, f"{name} still carries retired key {key}")
 
-    def test_divisor_contracts(self):
-        content = read_bar_file("Divisor.qml")
+    def test_separator_contracts(self):
+        content = read_bar_file("Separator.qml")
         # D4b: the divider axes are separator entry overrides.
         self.assertIn('BarWidgetDefaults.option("separator", root.widgetEntry, "style")', content)
         self.assertIn('BarWidgetDefaults.option("separator", root.widgetEntry, "spacing")', content)
@@ -186,7 +156,7 @@ class BarEnd4ContractTest(unittest.TestCase):
 
     def test_b9_6_content_color_covers_every_styleable_widget(self):
         for name in ("ClockWidget.qml",
-                     "BatteryIndicator.qml", "Divisor.qml",
+                     "BatteryIndicator.qml", "Separator.qml",
                      "Media.qml", "Workspaces.qml"):
             content = read_bar_file(name)
             self.assertIn("property color contentColor", content, name)
@@ -196,7 +166,7 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertIn("item.contentColorOverridden !== undefined", capsule)
         self.assertIn("readonly property color mediaInk: root.contentColor",
                       read_bar_file("Media.qml"))
-        self.assertIn('text: "•"', read_bar_file("Divisor.qml"), "end4 dot glyph")
+        self.assertIn('text: "•"', read_bar_file("Separator.qml"), "end4 dot glyph")
 
     def test_b9_6_workspaces_is_the_end4_fork_with_fixed_slots(self):
         content = read_bar_file("Workspaces.qml")
@@ -290,8 +260,7 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertIn("BarWidgetPage", live_editor)
         self.assertIn("BarCapsuleGroupEditor", live_editor)
         self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "BarCapsule.qml")))
-        for name in ("ConfigSlider.qml", "StyledSlider.qml", "OptionalMaterialSymbol.qml",
-                     "Colorizer.qml",
+        for name in ("Colorizer.qml",
                      "FadeLoader.qml", "StyledRectangle.qml", "ButtonMouseArea.qml",
                      "Box.qml", "Pill.qml", "Circle.qml",
                      "MaskMultiEffect.qml"):
@@ -301,8 +270,8 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(BAR_DIR, "StateLayer.qml")), "end4 enum StateLayer must stay retired")
         self.assertFalse(os.path.exists(os.path.join(BAR_DIR, "StateOverlay.qml")), "StateOverlay must stay retired")
 
-    def test_divisor_contracts_v8(self):
-        content = read_bar_file("Divisor.qml")
+    def test_separator_contracts_v8(self):
+        content = read_bar_file("Separator.qml")
         # D4b: the divider axes are separator entry overrides.
         self.assertIn('BarWidgetDefaults.option("separator", root.widgetEntry, "style")', content)
         self.assertIn('BarWidgetDefaults.option("separator", root.widgetEntry, "spacing")', content)
@@ -313,7 +282,7 @@ class BarEnd4ContractTest(unittest.TestCase):
         # maps in the lane host retired); unknown ids fail
         # loud instead of falling back to a capitalized file name.
         content = read_bar_file("BarWidgetFiles.js")
-        self.assertIn('separator: "Divisor.qml"', content)
+        self.assertIn('separator: "Separator.qml"', content)
         self.assertIn('island: "DynamicIsland.qml"', content)
         self.assertIn('spacer: "Spacer.qml"', content)
         bar_content = read_bar_file("BarContent.qml")
@@ -327,14 +296,10 @@ class BarEnd4ContractTest(unittest.TestCase):
     def test_personalization_config_bar_keys(self):
         content = read_services_file("PersonalizationConfig.qml")
         self.assertIn("barWidgetStyleOptions", content)
-        self.assertIn("barWidgetStyle", content)
         self.assertIn("barCapsuleRadiusOptions", content)
-        self.assertIn("barCapsuleRadius", content)
-        self.assertIn("barBackplate", content)
-        self.assertIn("barLanePill", content)
         self.assertIn("barTint", content)
         self.assertIn("barGroupColorOptions", content)
-        self.assertIn("BarWidgetDefaults.IDS", content)
+        self.assertIn("BarWidgetDefaults.isKnownId", content)
         self.assertIn("setBarWidgetStyle", content)
         self.assertIn("setBarCapsuleRadius", content)
         self.assertNotIn("applyBarStylePreset", content)
@@ -380,16 +345,17 @@ class VerticalAndMarginContractTest(unittest.TestCase):
     """B9.4/B9.5: one edge truth, a real vertical fork, shared margin math."""
 
     def test_config_exposes_the_edge_as_the_single_truth(self):
-        config = read_services_file("Config.qml")
-        # D4g 批四: the whole selected-bar bridge view set (`edge`/
-        # `bottom`/`vertical`) retired — orientation is a per-entry fact;
-        # avoidance reads the ScreenBarLayout projection, popups and
-        # widgets read their injected axes.
-        self.assertNotIn("readonly property string edge", config)
-        self.assertNotIn("readonly property bool bottom", config)
-        self.assertNotIn("readonly property bool vertical", config)
-        self.assertIn("edgeMargin", config)
-        self.assertIn("sideMargin", config)
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
+        for name in ("Bar.qml", "BarContent.qml", "BarCapsule.qml", "BatteryIndicator.qml",
+                     "DocktoPanel.qml", "Media.qml", "SysTray.qml"):
+            self.assertNotIn("Config.options", read_bar_file(name), f"{name} still reads the legacy bridge")
+        for name in ("KeyboardIndicators.qml", "ScreenBarLayout.qml"):
+            self.assertNotIn("Config.options", read_services_file(name), f"{name} still reads the legacy bridge")
+        indicators = read_services_file("KeyboardIndicators.qml")
+        self.assertIn("PersonalizationConfig.keyboardShowPopup", indicators)
+        self.assertIn("PersonalizationConfig.keyboardPopupLayout", indicators)
+        self.assertIn("PersonalizationConfig.keyboardPopupCaps", indicators)
+        self.assertIn("PersonalizationConfig.keyboardPopupNum", indicators)
 
     def test_popups_stop_deriving_right_from_the_bottom_bool(self):
         popup = read_bar_file("StyledPopup.qml")
@@ -425,7 +391,6 @@ class VerticalAndMarginContractTest(unittest.TestCase):
             "setBarVerticalThickness",
             "barEdgeMargin",
             "setBarEdgeMargin",
-            "barSideMargin",
             "setBarSideMargin",
         ):
             self.assertIn(token, config, f"missing setting owner: {token}")
@@ -578,8 +543,8 @@ class BarB9_7SettingsSweepTest(unittest.TestCase):
 
     def test_util_widgets_are_atomic_and_addable(self):
         config = read_services_file("PersonalizationConfig.qml")
-        self.assertIn("BarWidgetDefaults.IDS", config,
-                      "the widget whitelist must derive from the defaults registry")
+        self.assertIn("BarWidgetDefaults.isKnownId", config,
+                      "the widget whitelist must resolve through the defaults registry")
         defaults = read_services_file("BarWidgetDefaults.js")
         for atomic_id in ("screenSnip", "colorPicker", "darkMode", "powerProfile"):
             self.assertIn(f'"{atomic_id}"', defaults)
@@ -595,9 +560,8 @@ class BarB9_7SettingsSweepTest(unittest.TestCase):
         # through the named setters.
         config = read_services_file("PersonalizationConfig.qml")
         for prop in (
-            "readonly property bool barAutoHide",
             "readonly property var barScreenList",
-            "readonly property bool barBackplate",
+            "readonly property var barAxes",
         ):
             self.assertIn(prop, config, f"settled key missing from the store: {prop}")
         # D4c: persistence rides the configs entry (sparseBarConfigs diff
@@ -614,29 +578,26 @@ class BarB9_7SettingsSweepTest(unittest.TestCase):
             self.assertIn(axis, defaults, f"settled axis missing from the defaults table: {axis}")
         self.assertIn("function normalizedScreenList", config,
                       "settled persistence token missing: function normalizedScreenList")
-        # D4c/D4f: the frame keys persist through the configs entry axes —
-        # the explicit map lives in ConfigMigrations.
-        migrations = read_services_file("ConfigMigrations.js")
-        for token in ('var MIGRATED_BAR_GLOBALS', "autoHide: \"autoHide\"",
-                      "screenList: \"screenList\"", "var MIGRATED_STYLE_KEYS"):
-            self.assertIn(token, migrations, f"settled persistence token missing: {token}")
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "ConfigMigrations.js")))
 
-    def test_config_bridge_reads_the_store(self):
-        bridge = read_services_file("Config.qml")
-        self.assertNotIn("barShowBackground ?? true", bridge,
-                         "the bridge must stop defaulting a nonexistent property")
-        self.assertNotIn("readonly property var screenList: []", bridge)
-        self.assertIn("enable: PersonalizationConfig.barAutoHide", bridge)
-        self.assertIn("screenList: PersonalizationConfig.barScreenList", bridge)
-        # D4b: the migrated per-widget axes left the bridge — widgets read
-        # them through the entry chain (option()) instead.
-        for prop in ("barShowScreenSnip", "barShowColorPicker", "barShowKeyboardToggle",
-                     "barShowMicToggle", "barShowWallpaperToggle", "barShowDarkModeToggle",
-                     "barShowPerformanceProfile", "barShowCpu", "barShowCpuTemp",
-                     "barShowRam", "barShowDisk", "barShowSwap", "barResourceStyle",
-                     "barResourceShowValue", "barWorkspaceNumberMap", "barTrayMonochromeIcons"):
-            self.assertNotIn(f"PersonalizationConfig.{prop}", bridge,
-                             f"{prop} still bridges a retired flat key")
+    def test_config_bridge_removed_and_consumers_use_direct_sources(self):
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
+        bar = read_bar_file("Bar.qml")
+        self.assertNotIn("Config.options", bar)
+        self.assertIn("readonly property int edgeHoverWidth: 2", bar)
+        self.assertIn("BarGeometry.margins(barRoot.edge, barRoot.vertical, em, sm)", bar)
+        self.assertNotIn("deadPixel", bar)
+        battery = read_bar_file("BatteryIndicator.qml")
+        self.assertIn("Math.max(20, root.warningThreshold)", battery)
+        media = read_bar_file("Media.qml")
+        self.assertIn("interval: 1000", media)
+        dock = read_bar_file("DocktoPanel.qml")
+        self.assertNotIn("monochromeIcons", dock)
+        self.assertNotIn("Desaturate", dock)
+        self.assertNotIn("ColorOverlay", dock)
+        layout = read_services_file("ScreenBarLayout.qml")
+        self.assertIn("BarDefaults.deriveStyle(axes)", layout)
+        self.assertNotIn("gapsOut", layout)
 
     def test_settings_page_rows_and_gates(self):
         appearance = read_bar_file("BarAppearanceSection.qml")

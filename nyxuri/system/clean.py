@@ -21,8 +21,6 @@ from nyxuri.system.i18n import text
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, ensure_sudo, interactive, owns_tty, pause
 from nyxuri.system.width import display_width, pad_display, truncate_display
 
-VERSION = "4.1"
-
 TASK_KEYS = ("cache", "nv", "flatpak-cache", "steam", "thumbnails", "npm", "cargo",
              "trash", "scc", "orphans", "journal", "coredump", "var-tmp",
              "flatpak", "drop-caches", "trim")
@@ -379,7 +377,7 @@ def build_tasks(sizes, flat_roots):
 
 def _print_title():
     print()
-    print("  " + _c("1;35", f"{PROJECT_NAME} · Cache Cleaner v{VERSION}"))
+    print("  " + _c("1;35", f"{PROJECT_NAME} · Cache Cleaner"))
     print("  " + _c("2", t("把磁盘还给你。", "Giving your disk back.")))
 
 
@@ -459,7 +457,7 @@ def _checkbox(tasks):
         )
         for x in tasks
     ]
-    chosen = CheckboxList("clean_menu_title", entries, hint_key="clean_menu_hint").run()
+    chosen = CheckboxList("clean_menu_title", entries).run()
     return chosen
 
 

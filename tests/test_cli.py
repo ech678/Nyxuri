@@ -467,12 +467,12 @@ class TestDistroGuard(unittest.TestCase):
                    return_value=["zed"]), \
              patch("nyxuri.deploy.workflows.discover_config_items",
                    return_value=["zed"]), \
-             patch("nyxuri.deploy.workflows.is_dep_installed",
-                   side_effect=lambda name: probed.append(name) or True), \
+             patch("nyxuri.deploy.workflows.DependencyProbe") as probe_cls, \
              patch("nyxuri.deploy.workflows.CheckboxList") as chk, \
              patch("nyxuri.deploy.workflows.discover_manifest_apps",
                    return_value=[("zed", discover_manifest_apps() and
                                   dict(discover_manifest_apps())["zed"])]):
+            probe_cls.return_value.installed.side_effect = lambda name: probed.append(name) or True
             chk.return_value.run.return_value = []
             run_master_component_menu(is_update=False, mode="config")
 
@@ -716,7 +716,7 @@ class TestCoreVerbs(unittest.TestCase):
 
     # -- retirement enforcement (KM3.5) ------------------------------------
 
-    def test_legacy_alias_prints_countdown_notice(self):
+    def test_retired_backup_alias_is_unknown_command(self):
         """The old `backup` alias is gone; `snapshot` is the only door."""
         code, _, err = self._run("backup")
         self.assertEqual(code, 2)

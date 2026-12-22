@@ -91,9 +91,6 @@ console.log(JSON.stringify({s1, s2, s3, s4, s5}));
         self.assertIn("CompositorDriver.keyboardSubmap", kbd)
         self.assertIn("function onKeyboardSubmapChanged()", kbd)
 
-        xkb = read("plugins/bar/HyprlandXkbIndicator.qml")
-        self.assertIn("KeyboardIndicators.submapVisible", xkb)
-
 
 if __name__ == "__main__":
     unittest.main()

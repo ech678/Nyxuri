@@ -18,8 +18,6 @@ import unittest
 from pathlib import Path
 
 from tests.utils import TempEnv
-# Imports consolidated from the dissolved bugfix ledger.
-import time
 from unittest.mock import patch
 
 
@@ -219,7 +217,7 @@ class TestInstallBootstrap(unittest.TestCase):
         shutil.copytree(
             REPO_ROOT,
             cache,
-            ignore=shutil.ignore_patterns(".git", "__pycache__", ".qmlls.ini"),
+            ignore=shutil.ignore_patterns(".git", "__pycache__", ".qmlls.ini", "references"),
             ignore_dangling_symlinks=True,
         )
         (cache / ".git").mkdir()

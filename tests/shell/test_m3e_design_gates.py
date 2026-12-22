@@ -13,6 +13,8 @@ import re
 import unittest
 from pathlib import Path
 
+from tests.shell._scan import live_files
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHELL = REPO_ROOT / "shell"
 M3_TOKENS = SHELL / "commons" / "M3Tokens.qml"
@@ -57,10 +59,8 @@ BASELINE_CAPS = {
 
 def _legacy_qml_files() -> list[Path]:
     files: list[Path] = []
-    for p in sorted(SHELL.rglob("*.qml")):
+    for p in live_files(SHELL, (".qml",)):
         rel = p.relative_to(SHELL)
-        if "vendor" in rel.parts:
-            continue
         if len(rel.parts) >= 2 and rel.parts[:2] == ("scripts", "dev"):
             continue
         if rel.name.startswith("M3") and rel.parts[0] in ("commons", "ui"):

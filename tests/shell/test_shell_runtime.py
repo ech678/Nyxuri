@@ -988,7 +988,7 @@ ShellRoot {
             time.sleep(0.5)
         self.assertTrue(self.config_path.exists(), "the store was never created")
         text = self.config_path.read_text(encoding="utf-8")
-        self.assertIn("# nyxuri-config-schema: 7", text)
+        self.assertIn("# nyxuri-config-schema: 8", text)
         parsed = tomllib.loads(text)
         self.assertIsInstance(parsed, dict)
 

@@ -65,7 +65,9 @@
 
 ## 6. 操作全覆盖与实现约束
 
-- `nyxuri/cli.py` 的 `COMMANDS` 每个动词在 TUI 内均有入口（例外：`help`、`test`、`enable`、`disable`），由 `test_every_cli_verb_has_a_tui_entry` 断言。
+- `nyxuri/cli.py` 的 `COMMANDS` 每个动词在 TUI 内均有入口：唯一映射表是 `nyxuri/tui/workspace.py` 的 `WORKSPACE_VERBS`（例外：`NON_TUI_VERBS` 中的 `help`、`test`、`enable`、`disable`）；`test_every_cli_verb_has_a_tui_entry` 断言其覆盖全部命令、映射到真实挂载的四工作区 tab。
+- 旧主菜单与独立全屏入口已退役：`nyxuri/tui/flow.py` 只保留启动与自更新 reexec；四工作区直接消费 `nyxuri/tui/flows/*`，不再保留 `MENU`/`VERBS` 或独立 `WorkshopScreen`/`FormsScreen`。
+- 取消语义统一：弹窗或 `TaskScreen` 中按 `ctrl+c` 经 `Cancelled` 退出 `NyxuriApp`（`app.exit(CANCEL)`），不得只 `dismiss` 当前工作区屏。
 - 样式只写在 `nyxuri/tui/nyxuri.tcss`；颜色、间距、断点不进 Python 代码。
 - `textual` / `rich` 只许出现在 `nyxuri/tui/`。
 - 顶栏 4 词导航支持点击、`[` `]` 轮切及静默 `1`–`4` 直达；所有浮层 `esc` 退出、破坏性确认默认焦点在「取消」。

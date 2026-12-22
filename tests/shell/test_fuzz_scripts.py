@@ -1,54 +1,12 @@
 import importlib.util
-import os
-import stat
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = ROOT / "shell"
-
-
-class MigrateConfigTest(unittest.TestCase):
-    def test_migration_preserves_mode_and_symlink(self):
-        script = SHELL / "scripts" / "system" / "migrate_config.py"
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            config_dir = root / "config"
-            config_dir.mkdir()
-            config = config_dir / "config.toml"
-            config.write_text("[keystone]\nfoo = 1\n", encoding="utf-8")
-            config.chmod(0o600)
-            result = subprocess.run(
-                [sys.executable, str(script), "--config-dir", str(config_dir)],
-                capture_output=True,
-                text=True,
-                timeout=15,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(stat.S_IMODE(config.stat().st_mode), 0o600)
-            self.assertIn("[island]", config.read_text(encoding="utf-8"))
-
-            link_dir = root / "linked"
-            link_dir.mkdir()
-            real = link_dir / "real.toml"
-            real.write_text("[keystone]\nbar = 2\n", encoding="utf-8")
-            real.chmod(0o640)
-            link = link_dir / "config.toml"
-            link.symlink_to("real.toml")
-            result = subprocess.run(
-                [sys.executable, str(script), "--config-dir", str(link_dir)],
-                capture_output=True,
-                text=True,
-                timeout=15,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue(link.is_symlink())
-            self.assertEqual(stat.S_IMODE(real.stat().st_mode), 0o640)
-            self.assertIn("[island]", real.read_text(encoding="utf-8"))
 
 
 class CalculatorBackendTest(unittest.TestCase):
@@ -93,11 +51,12 @@ class ScriptHardeningRegressionTest(unittest.TestCase):
         preview = self.read("scripts/system/display_preview.py")
         self.assertIn("abs(wanted['refresh'] - got['refresh']) > 0.001", preview)
         niri = self.read("scripts/system/niri_config.py")
-        self.assertIn("def _managed(main, migrate=True):", niri)
-        self.assertIn("_managed(main, migrate=False)", niri)
-        migrate = self.read("scripts/system/migrate_config.py")
-        migrate_main = migrate[migrate.index("def main():"):]
-        self.assertLess(migrate_main.index("if args.check:"), migrate_main.index("migrate_island_section("))
+        self.assertIn("def _managed(main):", niri)
+        self.assertIn("return main.parent / 'nyxuri'", niri)
+        self.assertNotIn("main.parent / 'clavis'", niri)
+        self.assertNotIn("legacy_expected", niri)
+        self.assertNotIn("def legacy(", niri)
+        self.assertNotIn("'qs', '-c', 'clavis'", niri)
         templates = self.read("scripts/theme/manage-matugen-templates.sh")
         self.assertIn('chmod --reference="$config_path" "$config_temp"', templates)
 

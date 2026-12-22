@@ -23,7 +23,7 @@ var FILES = {
     workspaces: "Workspaces.qml",
     activeWindow: "ActiveWindow.qml",
     media: "Media.qml",
-    separator: "Divisor.qml",
+    separator: "Separator.qml",
     spacer: "Spacer.qml",
     customButton: "CustomButton.qml",
     taskbar: "Taskbar.qml",

@@ -21,7 +21,7 @@ MouseArea {
     property bool targetMenuOpen: false
     // Injected by the SysTray delegates (D4b entry axes).
     property bool tintIcon: true
-    property color iconTintColor: M3Palette.pillInk("sysTray")
+    property color iconTintColor: M3Palette.pillInk("tray")
     property bool showItemId: false
 
     signal menuOpened(qsWindow: var)

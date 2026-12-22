@@ -28,7 +28,7 @@ class BarRuntimeProbeTest(unittest.TestCase):
     def test_probe_bar_reports_ready_layout_for_all_corner_styles(self):
         result = subprocess.run(
             ["bash", str(PROBE), "--json"],
-            capture_output=True, text=True, timeout=240,
+            capture_output=True, text=True, timeout=360,
         )
         if result.returncode == 2:
             self.skipTest(result.stderr.strip() or "no Wayland compositor")
@@ -44,10 +44,6 @@ class BarRuntimeProbeTest(unittest.TestCase):
                         "removing the island from the layout did not empty the middle lane")
         self.assertTrue(report["islandRestored"]["ok"],
                         "re-adding the island to the layout did not restore it")
-        self.assertTrue(report["islandMigration"]["ok"], report["islandMigration"])
-        self.assertEqual(report["islandMigration"]["seeded"], ["island"])
-        self.assertEqual(report["islandMigration"]["keptEmpty"], [])
-        self.assertEqual(report["islandMigration"]["legacyOff"], [])
         self.assertTrue(report["idleFace"]["ok"], report["idleFace"])
         self.assertGreater(report["idleFace"]["idleWidth"], 0)
         self.assertTrue(report["idleFace"]["avatarOptional"], report["idleFace"])
@@ -134,8 +130,6 @@ class BarRuntimeProbeTest(unittest.TestCase):
         self.assertTrue(v8["scrollWrapFalse"], v8)
 
         # D4a bar customization engine: entry objects drive instantiation
-        # (disabled collapses, overrides inject, duplicates coexist), the
-        # v2->v3 version chain reshapes legacy layout keys once, and the
         # minimal writer keeps the [bar] section sparse.
         d4a = report["d4a"]
         self.assertTrue(d4a["ok"], d4a)
@@ -148,10 +142,6 @@ class BarRuntimeProbeTest(unittest.TestCase):
                       "the spacer default size did not resolve")
         self.assertTrue(d4a["entries"]["singletonDropped"],
                         "a duplicate island entry was not dropped")
-        self.assertTrue(d4a["migration"]["aliasResolved"], d4a["migration"])
-        self.assertTrue(d4a["migration"]["islandSeeded"], d4a["migration"])
-        self.assertTrue(d4a["migration"]["legacyStripped"], d4a["migration"])
-        self.assertTrue(d4a["migration"]["idempotent"], d4a["migration"])
         self.assertTrue(d4a["persistence"]["defaultEmpty"], d4a["persistence"])
         self.assertTrue(d4a["persistence"]["singleKey"], d4a["persistence"])
         self.assertTrue(d4a["persistence"]["restoredEmpty"], d4a["persistence"])
@@ -215,9 +205,18 @@ class BarRuntimeProbeTest(unittest.TestCase):
                                      ["island"],
                                      "the island must sit in the rail's middle lane")
 
+        d4h = report["d4h"]["windows"]
+        self.assertTrue(d4h["ok"], d4h)
+        self.assertTrue(d4h["superHeld"]["superRevealAxis"], d4h["superHeld"])
+        self.assertTrue(d4h["superHeld"]["superShow"],
+                        "super-key down did not reveal the bar through superReveal")
+        self.assertTrue(d4h["superHeld"]["mustShow"], d4h["superHeld"])
+        self.assertFalse(d4h["superReleased"]["superShow"],
+                         "super-key up did not release the held-Super reveal")
+        self.assertFalse(d4h["clean"]["superRevealAxis"], d4h["clean"])
+
         d4f = report["d4f"]
         self.assertTrue(d4f["ok"], d4f)
-        self.assertTrue(d4f["style"]["v7Migrated"], d4f["style"])
         self.assertTrue(d4f["style"]["islandsAxes"], d4f["style"])
         self.assertTrue(d4f["style"]["d8BonusesRetired"], d4f["style"])
         self.assertTrue(d4f["style"]["radiusVocabulary"], d4f["style"])

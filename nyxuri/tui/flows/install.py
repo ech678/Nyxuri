@@ -151,8 +151,8 @@ def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[
         msg("tui_loading_components"),
         lambda: build_master_component_entries(is_update=is_update, mode=mode),
     )
-    chk = CheckboxList("master_menu_title", entries, hint_key="selective_hint")
-    chosen_keys = s.backend.checklist(chk, False)
+    chk = CheckboxList("master_menu_title", entries)
+    chosen_keys = s.backend.checklist(chk)
     if s.backend.cancelled:
         s.backend.cancelled = False
         raise Cancelled
@@ -182,7 +182,7 @@ def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
         [msg("tui_choice_install"), msg("tui_choice_cancel")],
     ) != 0:
         return False
-    if s.app is not None and not s.backend.ensure_sudo():
+    if not s.backend.ensure_sudo():
         return False
     ok = _run_outcome_task(
         s,
@@ -415,7 +415,6 @@ def welcome_action(s: Session, action: str):
 
 def install(s: Session) -> None:
     import shutil
-    from nyxuri.deploy.workflows import install_configs_workflow
 
     index = s.choose(
         msg("tui_install_title"),
@@ -425,10 +424,6 @@ def install(s: Session) -> None:
     if index is None:
         return
     mode = ("full", "config")[index]
-    if s.app is None:
-        _run_outcome_task(s, msg("tui_install_title"), install_configs_workflow, mode)
-        s.invalidate_workshop()
-        return
 
     if mode == "full" and not shutil.which("pacman"):
         def _unsupported(task: TaskScreen):
@@ -446,4 +441,3 @@ def install(s: Session) -> None:
     if plan is None:
         return
     _run_install_with_plan(s, mode, plan)
-

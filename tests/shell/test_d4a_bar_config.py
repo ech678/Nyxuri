@@ -1,23 +1,13 @@
-"""D4a bar customization engine contract tests.
-
-Pins the D4a contract (shell/ROADMAP.md, D4a row):
-- barConfigs array schema (lanes mix "clock" strings and {id, enabled,
-  ...overrides} objects, single bar first, multi-bar ready);
-- three-layer default fallback with a single option() entry point (widgets
-  never touch storage directly — the host injects the entry);
-- minimal write: the [bar] section only carries non-default keys;
-- configVersion version chain with an explicit legacy key map;
-- the widget catalog / componentNames registration: adding a widget is a
-  fixed three-file registration (services defaults, ui catalog, bar file
-  map) with a contract test pinning the id sets equal;
-- spacer/separator are first-class widgets (divisor stays a legacy alias).
-"""
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import shutil
+import subprocess
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -27,6 +17,8 @@ UI_DIR = os.path.join(SHELL, "ui")
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -93,24 +85,14 @@ class RegistryAlignmentTest(unittest.TestCase):
 
     def test_whitelist_is_derived_not_duplicated(self):
         pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
-        self.assertIn("BarWidgetDefaults.IDS", pc,
-                      "the storage whitelist must derive from BarWidgetDefaults.IDS")
-        self.assertNotIn('property var barComponentIds: ["', pc,
-                         "a literal whitelist would be a fourth registration point")
+        self.assertIn("BarWidgetDefaults.isKnownId", pc,
+                      "lane normalization must resolve ids through BarWidgetDefaults")
+        self.assertNotIn("barComponentIds", pc)
 
-    def test_legacy_aliases_only_map_to_canonical_ids(self):
-        aliases = js_object_keys(self.defaults, "LEGACY_ID_ALIASES")
-        legacy_bundled = js_ids(self.defaults, "LEGACY_BUNDLED_IDS")
-        for value in re.findall(r':\s*"([a-zA-Z_][a-zA-Z0-9_]*)"',
-                                re.search(r"var LEGACY_ID_ALIASES = \{(.*?)\};",
-                                          self.defaults, re.S).group(1)):
-            self.assertIn(value, self.ids | legacy_bundled, f"alias target {value} is not canonical")
-
-    def test_divisor_is_separator_alias_and_spacer_exists(self):
-        self.assertIn("divisor", js_object_keys(self.defaults, "LEGACY_ID_ALIASES"))
-        self.assertEqual(
-            re.search(r'divisor:\s*"([a-zA-Z_][a-zA-Z0-9_]*)"', self.defaults).group(1),
-            "separator")
+    def test_canonical_ids_and_spacer_exist_without_legacy_aliases(self):
+        for stale in ("LEGACY_ID_ALIASES", "LEGACY_BUNDLED_IDS", "canonicalId",
+                      "expandLegacyBundledMembers"):
+            self.assertNotIn(stale, self.defaults)
         self.assertIn("spacer", self.ids)
         self.assertIn('spacer: "Spacer.qml"', self.files)
         self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "Spacer.qml")))
@@ -141,24 +123,19 @@ class FallbackChainTest(unittest.TestCase):
 
     def test_hosts_inject_entries(self):
         # D4g: one host file serves both orientations.
+        engine = read(os.path.join(BAR_DIR, "BarLayoutEngine.js"))
         for name in ("BarContent.qml",):
             content = read(os.path.join(BAR_DIR, name))
             self.assertIn("widgetEntry: modelData", content, name)
             # Disabled entries are not instantiated at all.
-            self.assertIn("entry.enabled !== false", content, name)
+            self.assertIn("return BarLayoutEngine.filterLayout(entries, root);", content, name)
+        self.assertIn("entry.enabled !== false", engine)
 
     def test_bar_capsule_carries_the_entry(self):
         capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
         self.assertIn("property var widgetEntry: null", capsule)
         self.assertIn("function applyContext(item, entry)", capsule)
         self.assertIn("item.widgetEntry !== undefined", capsule)
-
-    def test_bridge_serves_enabled_ids_only(self):
-        bridge = read(os.path.join(SERVICES_DIR, "Config.qml"))
-        self.assertIn('PersonalizationConfig.barLayoutEnabledIds("left")', bridge)
-        self.assertIn('PersonalizationConfig.barLayoutEnabledIds("middle")', bridge)
-        self.assertIn('PersonalizationConfig.barLayoutEnabledIds("right")', bridge)
-
 
 class BarConfigsSchemaTest(unittest.TestCase):
     """barConfigs truth, derived views and entry-granular mutations."""
@@ -174,8 +151,6 @@ class BarConfigsSchemaTest(unittest.TestCase):
         # D4e: the island scan spans every bar entry (the island lives on
         # exactly one bar, whichever it is).
         self.assertIn('readonly property bool islandInLayout: root.anyBarUsesWidget("island")', self.pc)
-        # Two-zone mirrors retired as properties (resolveBarLayouts still
-        # reads the legacy FILE keys for pre-v3 migration).
         self.assertNotIn("property var barLeadingComponents", self.pc)
         self.assertNotIn("property var barTrailingComponents", self.pc)
 
@@ -184,7 +159,7 @@ class BarConfigsSchemaTest(unittest.TestCase):
         self.assertIn("raw.enabled !== false", self.pc)
         self.assertIn("overrides", self.pc)
         # Singleton dedupe during normalize, duplicates otherwise legal.
-        self.assertIn("SINGLETON_IDS.indexOf(canonical) !== -1", self.pc)
+        self.assertIn("SINGLETON_IDS.indexOf(normalizedId) !== -1", self.pc)
 
     def test_entry_mutations_exist(self):
         for fn in ("function setBarLaneEntries(zone, entries)",
@@ -240,42 +215,54 @@ class MinimalWriteTest(unittest.TestCase):
         self.assertIn("Object.keys(value).length === 0", config_service)
 
     def test_config_version_written(self):
-        self.assertIn('"configVersion": ConfigMigrations.CURRENT_VERSION', self.pc)
+        self.assertIn('"configVersion": ConfigService.schemaVersion', self.pc)
 
 
-class VersionChainTest(unittest.TestCase):
-    """configVersion stepwise migration with an explicit key map."""
+class SchemaFreezeTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.migrations = read(os.path.join(SERVICES_DIR, "ConfigMigrations.js"))
         cls.config_service = read(os.path.join(SERVICES_DIR, "ConfigService.qml"))
+        cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
-    def test_version_constants(self):
-        # v8 decoupled bar + capsuleGroup; the LEGACY floor stays 2.
-        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
-        self.assertIn("var LEGACY_VERSION = 2", self.migrations)
+    def test_migration_chain_is_gone(self):
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "ConfigMigrations.js")))
+        self.assertNotIn("ConfigMigrations", self.config_service)
+        self.assertNotIn("ConfigMigrations", self.pc)
+        for stale in ("migrateConfig", "configVersionDirty", "resolveBarLayouts",
+                      "normalizedBarLayoutIds"):
+            self.assertNotIn(stale, self.pc)
 
-    def test_explicit_legacy_layout_keys(self):
-        keys = js_ids(self.migrations, "LEGACY_LAYOUT_KEYS")
-        self.assertEqual(keys, {"barLayoutLeft", "barLayoutMiddle", "barLayoutRight",
-                                "barLeadingComponents", "barTrailingComponents"})
+    def test_current_schema_written(self):
+        self.assertIn("readonly property int schemaVersion: 8", self.config_service)
+        self.assertIn("nyxuri-config-schema: \" + root.schemaVersion", self.config_service)
+        self.assertIn('"configVersion": ConfigService.schemaVersion', self.pc)
 
-    def test_chain_runs_pending_steps_and_stamps(self):
-        self.assertIn("function migrateConfig(parsed, seed)", self.migrations)
-        self.assertIn("config.configVersion = version", self.migrations)
+    def test_load_reads_parsed_tree_directly(self):
+        self.assertIn("function loadFromObject(parsed) {\n        const source = configSection(parsed);", self.pc)
+        self.assertNotIn("migrateConfig(parsed", self.pc)
 
-    def test_load_path_runs_the_chain_before_section_reads(self):
-        pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
-        self.assertIn("ConfigMigrations.migrateConfig(parsed,", pc)
-        self.assertLess(pc.index("ConfigMigrations.migrateConfig(parsed,"),
-                        pc.index("const source = configSection(migration.config)"))
-
-    def test_stamp_bumped_and_fast_path_keeps_v2(self):
-        # v8 writes stamp 8; the fast path accepts 2..8.
-        self.assertIn("# nyxuri-config-schema: 8\\n", self.config_service)
-        for stamp in range(2, 9):
-            self.assertIn(f'"# nyxuri-config-schema: {stamp}"', self.config_service)
+    def test_retired_ids_are_not_recognized_or_aliased(self):
+        if not shutil.which("node"):
+            self.skipTest("node required for JS engine regression")
+        defaults = os.path.join(SERVICES_DIR, "BarWidgetDefaults.js")
+        script = (
+            "const fs = require('fs');"
+            "const src = fs.readFileSync(process.argv[1], 'utf8').replace(/^\\.pragma[^\\n]*\\n/, '');"
+            "eval(src);"
+            "console.log(JSON.stringify({"
+            "known: ['clock','tray','separator','spacer','capsuleGroup'].map(id => isKnownId(id)),"
+            "retired: ['systemIcons','systemMonitor','utilButtons','quickSettings','divisor','divider','clockWidget','sysTray','resources','batteryIndicator','dynamicIsland'].map(id => isKnownId(id)),"
+            "canonicalId: typeof canonicalId,"
+            "legacyAliases: typeof LEGACY_ID_ALIASES"
+            "}));"
+        )
+        result = subprocess.run(["node", "-e", script, defaults], capture_output=True, text=True, check=True)
+        data = json.loads(result.stdout)
+        self.assertTrue(all(data["known"]), data)
+        self.assertFalse(any(data["retired"]), data)
+        self.assertEqual(data["canonicalId"], "undefined")
+        self.assertEqual(data["legacyAliases"], "undefined")
 
 
 class CatalogConsumersTest(unittest.TestCase):
@@ -319,10 +306,9 @@ class ProbeSurfaceTest(unittest.TestCase):
         for fn in ("function d4aEntriesSet(scene: string): string",
                    "function d4aEntriesDump(): string",
                    "function d4aSingletons(): string",
-                   "function d4aMigration(): string",
                    "function d4aPersistence(): string"):
             self.assertIn(fn, probe)
-        self.assertIn('import "services/ConfigMigrations.js" as ConfigMigrations', probe)
+        self.assertNotIn("ConfigMigrations", probe)
 
     def test_probe_reports_widget_ids_in_lanes(self):
         probe = read(os.path.join(SHELL, "scripts", "dev", "probe-bar.sh"))

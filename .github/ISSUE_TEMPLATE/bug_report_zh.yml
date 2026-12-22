@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        提交前，建议运行 `./install.sh` 并选择生成诊断报告。
+        提交前，请运行 `nyxuri bug` 生成诊断报告。
         如需协助：[Telegram](https://t.me/Echoes678) | QQ群 (631425889)
   - type: textarea
     id: description

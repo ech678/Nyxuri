@@ -25,25 +25,14 @@ def add_repo(s: Session) -> Optional[str]:
     from nyxuri.deploy import repos as repo_mgr
     from nyxuri.tui.repos_ui import RepoFormScreen
 
-    if s.app is not None:
-        data = s.ask(lambda: RepoFormScreen(mode="add"))
-        if not isinstance(data, dict):
-            return None
-        slug = data["slug"]
-        url = data["url"]
-        name = data["name"]
-        ref = data["ref"]
-        enabled = bool(data.get("enabled", True))
-    else:
-        slug = s.text(msg("tui_repo_slug"), allow_empty=False)
-        if not slug:
-            return None
-        url = s.text(msg("tui_repo_url"), allow_empty=slug == repo_mgr.OFFICIAL_SLUG)
-        if url is None:
-            return None
-        name = ""
-        ref = ""
-        enabled = True
+    data = s.ask(lambda: RepoFormScreen(mode="add"))
+    if not isinstance(data, dict):
+        return None
+    slug = data["slug"]
+    url = data["url"]
+    name = data["name"]
+    ref = data["ref"]
+    enabled = bool(data.get("enabled", True))
 
     try:
         rec = repo_mgr.add_repo(slug, url, name=name, ref=ref, enabled=enabled)
@@ -68,19 +57,12 @@ def edit_repo(s: Session, slug: str) -> bool:
         current = repo_mgr.get_repo_info(slug)
     except KeyError:
         return False
-    if s.app is not None:
-        data = s.ask(lambda: RepoFormScreen(mode="edit", repo=current))
-        if not isinstance(data, dict):
-            return False
-        name = data["name"]
-        url = data["url"]
-        ref = data["ref"]
-    else:
-        url = s.text(msg("tui_repo_url"), value=current.get("url", ""), allow_empty=False)
-        if url is None:
-            return False
-        name = current.get("name", slug)
-        ref = current.get("ref", "")
+    data = s.ask(lambda: RepoFormScreen(mode="edit", repo=current))
+    if not isinstance(data, dict):
+        return False
+    name = data["name"]
+    url = data["url"]
+    ref = data["ref"]
 
     try:
         repo_mgr.edit_repo(slug, name=name, url=url, ref=ref)
@@ -187,4 +169,3 @@ def refresh_repos(s: Session, slug: str = "", *, force: bool = False) -> None:
         return all_ok
 
     s.run_task(title, _work, hold_on_output=True)
-

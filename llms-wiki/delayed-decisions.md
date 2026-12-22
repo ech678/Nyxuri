@@ -6,13 +6,13 @@
 
 | 事项 | 触发条件 | 当前决策 |
 |---|---|---|
-| **硬件适配 Overlay**（NVIDIA / AMD / 多显示器…） | 出现多个明确的硬件适配需求 | 当前无自动驱动补丁，不引入硬件 overlay；应用预设底版继承（Base Overlay）保持独立。历史案卷见 [archive/nvidia-patch](archive/nvidia-patch.md) |
+| **硬件适配 Overlay**（NVIDIA / AMD / 多显示器…） | 出现多个明确的硬件适配需求 | 当前无自动驱动补丁，不引入硬件 overlay；应用预设底版继承（Base Overlay）保持独立。 |
 | **插件服务声明字段**（manifest 声明 systemd unit 等服务副作用） | 出现跨插件或系统级服务效果的真实需求 | **已部分落地（KM3）**：副作用走插件钩子（`post_install` / `post_remove`）+ `[privilege]` 声明（greeter 案例：服务启停在钩子内部，manifest 只声明事实）。独立服务字段仍不设，出现真实需求再议。详见 [plugin-model](plugin-model.md) §4 与 [manifest-schema](manifest-schema.md) |
 | **多合成器 (Multi-WM) 驱动抽象**（原 mango-adaptation 页的债务登记，KM3.5 并入） | 第三个合成器（Hyprland/Sway）接入前必须收编，禁止再往注册表外的角落塞字面量 | **底座与 Shell 均已收编（2026-12-12）**：Python 侧 `nyxuri/system/compositors.py` 注册表数据驱动发现（含 `niri`、`mango`、`umbriel`）；Shell 侧 `CompositorDriver` 门面按会话自动单选挂载 `shell/plugins/niri/` 或 `shell/plugins/umbriel/`（Fork & Trim 自 `iNiR` `UmbrielModel.js`/`UmbrielToml.js`），原 `NiriConfigService`、`BlurService`、`DisplayColor`、`ShortcutMap` 与设置页中的 Niri 硬编码已全部收敛至插件与能力旗标。配置管理边界（`niri_config.py` 冻结、Umbriel 走原生 `--overrides` IPC）见 [config-boundary](config-boundary.md)。 |
 | **媒体 marquee 循环滚动 / 锁宽**（iNiR 经典 bar `lockMediaWidth` 方案） | D1 媒体宽度钳制落地后，观感仍不满意（长歌名 elide 信息损失大）再引入 | 先按 D1 对齐 iNiR barM3 clamp + elide；marquee 是增强不是修复 |
 | **密度预设**（dux `DensityPresets` 四档，只迁移用户未改过的键） | bar 级随 D4e e6 落地；全 shell 密度刻度等 D5「几何一张表」把间距三张表归一之后（D-10，2026-11-28） | 单一 spacing/padding 体系（design-system 8 档）先立，预设是几何轴之上的编排；表没归一之前不设全局刻度 |
 | **per-screen token 配置层**（caelestia `monitors/<name>/` 覆盖） | 真实多屏用户需求出现（不同 DPI/缩放的屏组合） | 全局 token 单层；`barScreenList` 已按屏选 bar，token 分屏另议 |
-| **D3 撑大岛联动试点**（Clavis Keystone 三窗口架构 + SDF 融合） | D5 联动层铺开时同规格 morph+blur 观感不足，或作者重启岛屿风格评审 | end4 岛为唯一现行形态；试点设计留档 [shell-roadmap-ledger](archive/shell-roadmap-ledger.md)；SDF 融合（出生律重武器档）恢复验证前不启用（D-6，2026-11-21）；竖向岛不依赖本项——沿轨紧凑面进 D4g（D-9），只有文本面的跨轴生长随 D5 窗口增长基建（2026-11-28） |
+| **D3 撑大岛联动试点**（Clavis Keystone 三窗口架构 + SDF 融合） | D5 联动层铺开时同规格 morph+blur 观感不足，或作者重启岛屿风格评审 | end4 岛为唯一现行形态；SDF 融合（出生律重武器档）恢复验证前不启用（D-6，2026-11-21）；竖向岛不依赖本项——沿轨紧凑面进 D4g（D-9），只有文本面的跨轴生长随 D5 窗口增长基建（2026-11-28） |
 
 ## Quickshell 运行时替换为 qs-rs（2026-12-06 实机试用后定案）
 
@@ -24,9 +24,9 @@
 
 | 事项 | 原触发 | 实际 |
 |---|---|---|
-| **CLI 菜单与流程分离** | 阶段二职责收束 | `cli.py` 保留命令路由，`menus.py` 管菜单，`workflows.py` 管安装与更新编排 |
+| **CLI 菜单与流程分离** | 阶段二职责收束 | `cli.py` 保留命令路由，`nyxuri/tui/` 管交互面板，`deploy/workflows.py` 管安装与更新编排 |
 | **形态槽位轴与底版继承** | 形态差异细粒度化、按需局部替换 | **已落地**（R0-2 并轨为形态字段）。`atomic_replace_item` 支持底版继承；`manifest.toml` 在 `[forms]` 单节声明槽位轴（如 Niri 的 `effects` 与 `glow` 均为独立热插拔轴，无需重载全部配置）。详见 [forms](forms.md) 与 [manifest-schema](manifest-schema.md) |
-| **子目录分组**（deploy/state/modules 子包） | >28 文件 或 某子领域 >5 文件 | **已做**。重构前 17 个 .py（< 28 触发未到），但为贯彻子包架构目标主动拆了四个子包。详见 [archive/subpackages](archive/subpackages.md) |
+| **子目录分组**（deploy/state/modules 子包） | >28 文件 或 某子领域 >5 文件 | **已做**。引擎现按 `deploy/` `state/` `system/` `tui/` 物理分层。 |
 | **doctor 形态漂移检查** | 形态系统落地后即加 | **已加** `_check_form_drift`（R0-2 正名）：扫所有插件的活动形态是否还在仓库/用户形态目录，给汇总。平时不 update 也能在 doctor 撞见"你的 kitty transparent 形态已不在上游"。符合扩展指南（写 `_check_xxx` append 到 `DOCTOR_CHECKS`，不碰 `run_doctor`） |
 
 ## `manifest.toml` 字段契约
@@ -35,7 +35,6 @@
 
 ## 被拒绝的规则（原 agent-rules-provenance 页收录，拒绝即决策）
 
-完整事故溯源与回归映射见 [archive/agent-rules-provenance](archive/agent-rules-provenance.md)。
 经评估明确拒绝、不得反复提出的：用户 drop-in app 目录、manifest 声明 doctor 项/i18n 键、
 stable+git 双 AUR 包、Nix 式纯函数引擎、按 PCI 设备选驱动变量、`.nyxignore`、
 安装方式优先级表、`preset diff`、`detect` 前缀 DSL（详见 [manifest-schema](manifest-schema.md) 边界节）、

@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import qs.commons
 import qs.commons.i18n
+import "AirQualityMath.js" as AirQualityMath
+import "WeatherChartMath.js" as WeatherChartMath
 
 Item {
     id: root
@@ -23,18 +25,11 @@ Item {
     clip: true
 
     function aqiThresholds() {
-        return [0, 20, 50, 100, 150, 250];
+        return AirQualityMath.thresholds();
     }
 
     function aqiLevelIndex(aqi) {
-        if (aqi === undefined || aqi === null || isNaN(aqi))
-            return -1;
-        const thresholds = root.aqiThresholds();
-        for (let i = thresholds.length - 1; i >= 0; --i) {
-            if (aqi >= thresholds[i])
-                return i;
-        }
-        return -1;
+        return AirQualityMath.levelIndex(aqi);
     }
 
     function aqiLevelName(level) {
@@ -43,38 +38,15 @@ Item {
     }
 
     function aqiPalette(level) {
-        const colors = ["#00e59b", "#ffc302", "#ff712b", "#f62a55", "#c72eaa", "#9930ff"];
-        return colors[Math.max(0, Math.min(colors.length - 1, level >= 0 ? level : 0))];
+        return AirQualityMath.palette(level);
     }
 
     function pollutantIndex(value, thresholds) {
-        if (value === undefined || value === null || isNaN(value))
-            return NaN;
-        const aqi = root.aqiThresholds();
-        for (let level = thresholds.length - 1; level >= 0; --level) {
-            if (value >= thresholds[level]) {
-                if (level < thresholds.length - 1) {
-                    const bpLo = thresholds[level];
-                    const bpHi = thresholds[level + 1];
-                    const inLo = aqi[level];
-                    const inHi = aqi[level + 1];
-                    return Math.round((inHi - inLo) / (bpHi - bpLo) * (value - bpLo) + inLo);
-                }
-                return Math.round(value * aqi[aqi.length - 1] / thresholds[thresholds.length - 1]);
-            }
-        }
-        return NaN;
+        return AirQualityMath.pollutantIndex(value, thresholds);
     }
 
     function dailyAqiValue(air) {
-        if (!air)
-            return NaN;
-        const values = [root.pollutantIndex(air.ozone, [0, 50, 100, 160, 240, 480]), root.pollutantIndex(air.nitrogenDioxide, [0, 10, 25, 200, 400, 1000]), root.pollutantIndex(air.pm10, [0, 15, 45, 80, 160, 400]), root.pollutantIndex(air.pm25, [0, 5, 15, 30, 60, 150])].filter(function (v) {
-            return !isNaN(v);
-        });
-        if (values.length === 0)
-            return NaN;
-        return Math.max.apply(Math, values);
+        return AirQualityMath.aqiValue(air);
     }
 
     function dayLabel(index, epoch) {
@@ -95,34 +67,25 @@ Item {
     }
 
     function yForValue(value) {
-        if (value === undefined || value === null || isNaN(value))
+        if (!WeatherChartMath.finiteNumber(value))
             return chartBottom;
         if (chartMax <= 0)
             return chartBottom;
         const clamped = Math.max(0, Math.min(chartMax, value));
-        return chartBottom - clamped / chartMax * (chartBottom - chartTop);
+        return WeatherChartMath.chartY(clamped, 0, chartMax, chartTop, chartBottom);
     }
 
     function chartUpperBound(highest) {
-        if (highest === undefined || highest === null || isNaN(highest) || highest <= 0)
-            return 100;
-        if (highest <= 100)
-            return 100;
-        if (highest <= 150)
-            return 150;
-        if (highest <= 250)
-            return 250;
-        return Math.ceil(highest / 50) * 50;
+        return AirQualityMath.upperBound(highest);
     }
 
     function rebuild() {
         const list = [];
         let highest = 0;
         let validCount = 0;
-        const modelCount = root.sourceModel ? (typeof root.sourceModel.count === "function" ? root.sourceModel.count() : Number(root.sourceModel.count || 0)) : 0;
-        const count = Math.min(root.maxDays, modelCount);
+        const count = WeatherChartMath.sourceCount(root.sourceModel, root.maxDays);
         for (let i = 0; i < count; ++i) {
-            const day = root.sourceModel.get(i) || ({});
+            const day = WeatherChartMath.itemAt(root.sourceModel, i);
             const aqi = root.dailyAqiValue(day.airQuality || ({}));
             const level = root.aqiLevelIndex(aqi);
             if (!isNaN(aqi)) {

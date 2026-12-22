@@ -1,12 +1,16 @@
 import os
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
 
 
 def read(relative):
-    with open(os.path.join(SHELL, relative), "r", encoding="utf-8") as handle:
+    full = os.path.join(SHELL, relative)
+    if full.endswith("PersonalizationConfig.qml"):
+        return read_personalization(full)
+    with open(full, "r", encoding="utf-8") as handle:
         return handle.read()
 
 

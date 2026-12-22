@@ -21,20 +21,15 @@ Rectangle {
     readonly property real normalNighttimeC: normalTemperature(false)
 
     function modelCount() {
-        if (!sourceModel)
-            return 0;
-
-        const count = typeof sourceModel.count === "function" ? sourceModel.count() : Number(sourceModel.count || 0);
-        return Math.min(maxItems, count);
+        return WeatherChartMath.sourceCount(root.sourceModel, root.maxItems);
     }
 
     function itemAt(index) {
-        return sourceModel && sourceModel.get ? sourceModel.get(index) : ({});
+        return WeatherChartMath.itemAt(root.sourceModel, index);
     }
 
     function valueAt(map, key, fallback) {
-        const v = map ? map[key] : undefined;
-        return (v === undefined || v === null || isNaN(v)) ? fallback : Number(v);
+        return WeatherChartMath.valueAt(map, key, fallback);
     }
 
     function fmtTemp(value) {
@@ -46,32 +41,11 @@ Rectangle {
     }
 
     function normalTemperature(daytime) {
-        const source = root.normalsSource;
-        if (!source || !source.normalsAvailable)
-            return NaN;
-
-        const value = daytime ? source.normalDaytimeTemperatureC(root.normalMonth) : source.normalNighttimeTemperatureC(root.normalMonth);
-        return root.valueAt({
-            "value": value
-        }, "value", NaN);
+        return WeatherChartMath.normalTemperature(root.normalsSource, root.normalMonth, daytime);
     }
 
     function forecastTemperatures() {
-        const values = [];
-        const count = root.modelCount();
-        for (let i = 0; i < count; ++i) {
-            const item = root.itemAt(i);
-            const day = item.day || ({});
-            const night = item.night || ({});
-            const dayTemp = root.valueAt(day, "temperatureC", root.valueAt(item, "temperatureMaxC", NaN));
-            const nightTemp = root.valueAt(night, "temperatureC", root.valueAt(item, "temperatureMinC", NaN));
-            if (!isNaN(dayTemp))
-                values.push(dayTemp);
-
-            if (!isNaN(nightTemp))
-                values.push(nightTemp);
-        }
-        return values;
+        return WeatherChartMath.forecastTemperatures(root.sourceModel, root.maxItems, true);
     }
 
     function updateTemperatureDomain() {
@@ -350,11 +324,11 @@ Rectangle {
                         property real chartBottom: trendContent.chartBottomInset
 
                         function pointX(index) {
-                            return root.itemWidth * index + root.itemWidth / 2;
+                            return WeatherChartMath.pointX(index, root.itemWidth);
                         }
 
                         function yAt(value, minValue, maxValue) {
-                            return chartBottom - (value - minValue) / (maxValue - minValue) * (chartBottom - chartTop);
+                            return WeatherChartMath.chartY(value, minValue, maxValue, chartTop, chartBottom);
                         }
 
                         function drawSeries(ctx, values, minValue, maxValue, color, lineWidth) {

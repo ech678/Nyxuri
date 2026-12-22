@@ -210,9 +210,9 @@ Item {
         for (let i = 0; i < root.enabledGroupMembers.length; i += 1) {
             const id = root.enabledGroupMembers[i].widgetId;
             if (id === "cpuUsage" || id === "memoryUsage" || id === "cpuTemp" || id === "diskUsage" || id === "swapUsage")
-                return "systemMonitor";
+                return "monitor";
             if (id === "volume" || id === "microphone" || id === "network" || id === "bluetooth" || id === "keyboardLayout" || id === "notificationHistory")
-                return "systemIcons";
+                return "indicators";
         }
         return "default";
     }

@@ -16,7 +16,6 @@
 //     right press-and-hold still opens the group style editor.
 //   - Config keys live in PersonalizationConfig (shown/style/showAppIcons/
 //     alwaysShowNumbers/indicatorStyle, and since B9.7 the numberMap preset);
-//     monochromeIcons stays an internal bridge default.
 //   - end4's useNerdFont number-font branch is dropped (no iconNerd token).
 
 pragma ComponentBehavior: Bound

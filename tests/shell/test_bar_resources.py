@@ -111,10 +111,7 @@ assert.equal(root.swapUsedBytes, 0);
 """
         self.run_node(script)
 
-    def test_bar_resources_use_the_shared_monitor_without_legacy_service(self):
-        popup = (ROOT / "shell/plugins/bar/ResourcesPopup.qml").read_text(encoding="utf-8")
-        self.assertIn('ownerId: "shell.bar.resources-popup"', popup)
-        self.assertNotIn("ResourceUsage.", popup)
+    def test_bar_resources_use_the_shared_monitor(self):
         self.assertIn("SystemMonitorService.setConsumerModules", MONITOR)
 
 

@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests.utils import TempEnv
+from tests.shell._scan import live_files
 
 
 def _quiet(fn, *args, **kwargs):
@@ -33,7 +34,7 @@ class TestShellModuleImports(unittest.TestCase):
 
     def test_files_declaring_desktop_action_import_quickshell(self):
         offenders = []
-        for path in sorted(self._shell().rglob("*.qml")):
+        for path in live_files(self._shell(), (".qml",)):
             source = path.read_text(encoding="utf-8")
             if "property DesktopAction" not in source:
                 continue
@@ -169,8 +170,6 @@ class TestQmlSingletonImports(unittest.TestCase):
                     relative_dirs.add(resolved)
             for name in sorted(set(re.findall(r"\b([A-Z][A-Za-z0-9_]*)\.", code))):
                 if (relative.as_posix(), name) in {
-                    ("plugins/bar/island/dashboard/DashboardPomodoroCard.qml", "TimerService"),
-                    ("shell.qml", "ShellControlService"),
                     # The probe stages itself as the tree-root shell.qml, so
                     # its "plugins/bar" import is root-relative at runtime
                     # while this scan sees the scripts/dev source location.

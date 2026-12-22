@@ -2,9 +2,6 @@
 
 Pins the D4b contract (shell/ROADMAP.md, D4b row):
 - the DEFAULTS axes table (every value equals the pre-D4b behavior);
-- the v4 migration folds the flat [bar] per-widget keys and [time]
-  .dateFormat onto the lane entries (explicit key map, deviations only,
-  idempotent);
 - widgets consume the injection protocol (widgetEntry + option()) and the
   retired flat reads are gone from the store, the bridge and the settings
   surfaces;
@@ -19,6 +16,7 @@ from __future__ import annotations
 import os
 import re
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -29,6 +27,8 @@ UI_DIR = os.path.join(SHELL, "ui")
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -65,13 +65,11 @@ def js_object_keys(body: str) -> set[str]:
 
 WIDGETS_WITH_ENTRY = (
     "Workspaces.qml", "ClockWidget.qml", "CpuUsageWidget.qml", "MemoryUsageWidget.qml",
-    "NotificationHistoryWidget.qml", "Divisor.qml", "SysTray.qml", "BatteryIndicator.qml",
+    "NotificationHistoryWidget.qml", "Separator.qml", "SysTray.qml", "BatteryIndicator.qml",
     "Media.qml", "ActiveWindow.qml", "WeatherBar.qml", "LauncherButton.qml",
     "PowerButton.qml",
 )
 
-# Flat keys the v4 migration folds away — nothing may read them anymore
-# (store properties, bridge mappings, settings surfaces).
 RETIRED_FLAT_READS = (
     "PersonalizationConfig.barShowAppIcons",
     "PersonalizationConfig.barAlwaysShowNumbers",
@@ -170,9 +168,10 @@ class DefaultsAxesTest(unittest.TestCase):
         self.assertEqual(media["scrollAction"], '"none"')
         self.assertEqual(self.axes("activeWindow")["maxWidth"], "280")
 
-    def test_legacy_bundled_ids_expand_cleanly(self):
-        self.assertIn("LEGACY_BUNDLED_DEFAULTS", self.defaults)
-        self.assertIn("function expandLegacyBundledMembers(", self.defaults)
+    def test_legacy_bundled_paths_removed(self):
+        for stale in ("LEGACY_BUNDLED_DEFAULTS", "expandLegacyBundledMembers",
+                      "LEGACY_ID_ALIASES", "canonicalId"):
+            self.assertNotIn(stale, self.defaults)
         files = read(os.path.join(BAR_DIR, "BarWidgetFiles.js"))
         self.assertNotIn("UtilButtons.qml", files)
         self.assertIn('cpuUsage: "CpuUsageWidget.qml"', files)
@@ -183,70 +182,6 @@ class DefaultsAxesTest(unittest.TestCase):
         pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
         self.assertNotIn("_barWorkspaceNumberHanMaps", pc,
                          "the number glyph maps must live in BarWidgetDefaults, not the store")
-
-
-class MigrationV4Test(unittest.TestCase):
-    """The v4 step: explicit key map folding flat keys onto entries."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.migrations = read(os.path.join(SERVICES_DIR, "ConfigMigrations.js"))
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
-        cls.config_service = read(os.path.join(SERVICES_DIR, "ConfigService.qml"))
-        cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
-
-    def test_version_constants(self):
-        # v8 decoupled bar bumped the chain to 8.
-        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
-
-    def test_stamp_bumped_and_fast_path_keeps_older(self):
-        # v8 writes stamp 8; the fast path accepts 2..8.
-        self.assertIn("# nyxuri-config-schema: 8\\n", self.config_service)
-        for stamp in ("2", "3", "4", "5", "6", "7", "8"):
-            self.assertIn(f'"# nyxuri-config-schema: {stamp}"', self.config_service)
-
-    def test_migration_map_targets_canonical_or_legacy_bundled_ids(self):
-        ids = js_ids(self.defaults, "IDS")
-        legacy = js_ids(self.defaults, "LEGACY_BUNDLED_IDS")
-        body = js_var_body(self.migrations, "MIGRATED_WIDGET_GLOBALS")
-        for match in re.finditer(r"^\s{4}([a-zA-Z_][a-zA-Z0-9_]*): \{", body, re.M):
-            self.assertIn(match.group(1), ids | legacy, f"migration targets unknown widget {match.group(1)}")
-
-    def test_every_migration_entry_key_is_a_real_axis(self):
-        defaults_body = js_var_body(self.defaults, "DEFAULTS")
-        defaults_keys = js_object_keys(defaults_body)
-        legacy_body = js_var_body(self.defaults, "LEGACY_BUNDLED_DEFAULTS")
-        legacy_keys = js_object_keys(legacy_body)
-        body = js_var_body(self.migrations, "MIGRATED_WIDGET_GLOBALS")
-        pairs = [m.groups() for m in re.finditer(r"^\s{4}([a-zA-Z_][a-zA-Z0-9_]*): \{(.*?)^\s{4}\}", body, re.M | re.S)]
-        self.assertTrue(pairs)
-        for widget, block in pairs:
-            for entry_key in re.findall(r"([a-zA-Z_][a-zA-Z0-9_]*): \[", block):
-                if widget in defaults_keys:
-                    widget_axes = self.axes_of(defaults_body, widget)
-                else:
-                    self.assertIn(widget, legacy_keys)
-                    widget_axes = self.axes_of(legacy_body, widget)
-                self.assertIn(entry_key, widget_axes,
-                              f"{widget}.{entry_key} migrates but is not a declared axis")
-
-    @staticmethod
-    def axes_of(defaults_body: str, widget: str) -> set:
-        match = re.search(rf"^\s{{4}}{widget}: \{{(.*?)^\s{{4}}\}}", defaults_body, re.M | re.S)
-        assert match, f"{widget} axes missing"
-        return set(re.findall(r"([a-zA-Z_][a-zA-Z0-9_]*):", match.group(1)))
-
-    def test_clock_date_format_folds_from_time_section(self):
-        self.assertIn('id === "clock"', self.migrations)
-        self.assertIn("legacyDateFormat", self.migrations)
-        self.assertIn("delete timeSection.dateFormat", self.migrations)
-
-    def test_deviation_only_fold(self):
-        # Default-equal globals skip (the minimal writer would drop them).
-        self.assertIn("value === defaults[id][entryKey]", self.migrations)
-
-    def test_store_passes_the_defaults_seed(self):
-        self.assertIn("defaults: BarWidgetDefaults.DEFAULTS", self.pc)
 
 
 class WidgetConsumptionTest(unittest.TestCase):
@@ -289,12 +224,17 @@ class WidgetConsumptionTest(unittest.TestCase):
                 for needle in RETIRED_FLAT_READS:
                     self.assertNotIn(needle, content, f"{name} still reads {needle}")
 
-    def test_bridge_dropped_the_migrated_mappings(self):
-        bridge = read(os.path.join(SERVICES_DIR, "Config.qml"))
-        for needle in ("barResourceStyle", "barShowRam", "barShowScreenSnip",
-                       "barTrayMonochromeIcons", "barShowAppIcons", "barDividerStyle",
-                       "timeDateFormat", "barWorkspaceNumberMap"):
-            self.assertNotIn(needle, bridge)
+    def test_config_bridge_removed(self):
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
+        for relative in (
+            "plugins/bar/Bar.qml",
+            "plugins/bar/BatteryIndicator.qml",
+            "plugins/bar/DocktoPanel.qml",
+            "plugins/bar/Media.qml",
+            "services/KeyboardIndicators.qml",
+            "services/ScreenBarLayout.qml",
+        ):
+            self.assertNotIn("Config.options", read(os.path.join(SHELL, relative)), relative)
 
     def test_date_time_singleton_lost_the_global_long_form(self):
         datetime_qml = read(os.path.join(SERVICES_DIR, "DateTime.qml"))
@@ -430,10 +370,10 @@ class ProbeSurfaceTest(unittest.TestCase):
     def test_probe_functions_registered(self):
         probe = read(os.path.join(SHELL, "scripts", "dev", "probe-bar.qml"))
         for fn in ("function d4bSet(widgetId: string, key: string, value: string): string",
-                   "function d4bMigration(): string",
                    "function d4bInstances(): string",
                    "function d4bClickVocabulary(): string"):
             self.assertIn(fn, probe)
+        self.assertNotIn("d4bMigration", probe)
         self.assertIn('import "services/BarWidgetDefaults.js" as BarWidgetDefaults', probe)
 
     def test_probe_reports_d4b_and_gates_on_it(self):

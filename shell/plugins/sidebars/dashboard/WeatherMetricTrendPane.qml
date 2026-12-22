@@ -3,6 +3,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "WeatherChartMath.js" as WeatherChartMath
 
 Item {
     id: root
@@ -36,13 +37,8 @@ Item {
     readonly property string keyLineValueText: metric === "pressure" ? "1,013" : "6"
     readonly property string keyLineLabel: metric === "pressure" ? I18n.tr("Standard") : I18n.tr("Alert level")
 
-    function validNumber(value) {
-        return value !== undefined && value !== null && !isNaN(value);
-    }
-
     function numberAt(map, key, fallback) {
-        const value = map ? map[key] : undefined;
-        return root.validNumber(value) ? Number(value) : fallback;
+        return WeatherChartMath.valueAt(map, key, fallback);
     }
 
     function dayLabel(index, epoch) {
@@ -67,16 +63,11 @@ Item {
     }
 
     function rounded(value, digits) {
-        if (!root.validNumber(value))
-            return "--";
-
-        const factor = Math.pow(10, digits);
-        const roundedValue = Math.round(value * factor) / factor;
-        return digits > 0 && Math.abs(roundedValue - Math.round(roundedValue)) >= 0.05 ? roundedValue.toFixed(digits) : Math.round(roundedValue).toString();
+        return WeatherChartMath.rounded(value, digits);
     }
 
     function formatTemperature(value) {
-        return root.validNumber(value) ? Math.round(UiPreferences.weatherTemperature(value)) + "°" : "--";
+        return WeatherChartMath.finiteNumber(value) ? Math.round(UiPreferences.weatherTemperature(value)) + "°" : "--";
     }
 
     function formatValue(value) {
@@ -102,7 +93,7 @@ Item {
     }
 
     function levelColor(value, kind) {
-        if (!root.validNumber(value))
+        if (!WeatherChartMath.finiteNumber(value))
             return "transparent";
 
         if (kind === "sunshine")
@@ -161,17 +152,7 @@ Item {
     }
 
     function paddedRange(minimum, maximum, zeroBased) {
-        if (!root.validNumber(minimum) || !root.validNumber(maximum))
-            return [0, 1];
-
-        if (zeroBased)
-            return [0, Math.max(1, maximum * 1.12)];
-
-        if (Math.abs(maximum - minimum) < 0.1)
-            return [minimum - 1, maximum + 1];
-
-        const padding = (maximum - minimum) * 0.2;
-        return [minimum - padding, maximum + padding];
+        return WeatherChartMath.paddedRange(minimum, maximum, zeroBased);
     }
 
     function rebuild() {
@@ -187,11 +168,11 @@ Item {
             const dayPart = source.day || ({});
             const nightPart = source.night || ({});
             const values = root.metricValues(source);
-            if (root.validNumber(values[0])) {
+            if (WeatherChartMath.finiteNumber(values[0])) {
                 pMin = Math.min(pMin, values[0]);
                 pMax = Math.max(pMax, values[0]);
             }
-            if (root.validNumber(values[1])) {
+            if (WeatherChartMath.finiteNumber(values[1])) {
                 sMin = Math.min(sMin, values[1]);
                 sMax = Math.max(sMax, values[1]);
             }
@@ -204,7 +185,7 @@ Item {
                 "histogram": values[2],
                 "primaryText": root.formatValue(values[0]),
                 "secondaryText": root.formatValue(values[1]),
-                "histogramText": root.validNumber(values[2]) ? root.rounded(values[2], 0) + "%" : "--",
+                "histogramText": WeatherChartMath.finiteNumber(values[2]) ? root.rounded(values[2], 0) + "%" : "--",
                 "barColor": root.levelColor(values[0], metric),
                 "secondaryBarColor": root.levelColor(values[1], metric),
                 "weatherCode": root.numberAt(source, "weatherCode", -1),
@@ -252,10 +233,9 @@ Item {
     }
 
     function yFor(value, minimum, maximum) {
-        if (!root.validNumber(value) || maximum <= minimum)
+        if (!WeatherChartMath.finiteNumber(value) || maximum <= minimum)
             return chartBottom;
-
-        return chartBottom - (value - minimum) / (maximum - minimum) * (chartBottom - chartTop);
+        return WeatherChartMath.chartY(value, minimum, maximum, chartTop, chartBottom);
     }
 
     function lineLabelY(value, secondary) {
@@ -346,7 +326,7 @@ Item {
                 id: chartCanvas
 
                 function pointX(index) {
-                    return index * root.itemWidth + root.itemWidth / 2;
+                    return WeatherChartMath.pointX(index, root.itemWidth);
                 }
 
                 function withAlpha(color, alpha) {
@@ -369,7 +349,7 @@ Item {
                     const points = [];
                     for (let i = 0; i < root.items.length; ++i) {
                         const value = root.items[i][key];
-                        if (root.validNumber(value))
+                        if (WeatherChartMath.finiteNumber(value))
                             points.push({
                                 "x": pointX(i),
                                 "y": root.yFor(value, minimum, maximum)
@@ -434,11 +414,11 @@ Item {
                         for (let d = 0; d < root.items.length; ++d) {
                             const dayValue = root.items[d].primary;
                             const nightValue = root.items[d].secondary;
-                            if (root.validNumber(dayValue) && dayValue > 0) {
+                            if (WeatherChartMath.finiteNumber(dayValue) && dayValue > 0) {
                                 const dayHeight = dayValue / Math.max(1, root.primaryMax) * upperExtent;
                                 drawRoundedBar(ctx, pointX(d), upperBaseline - dayHeight, upperBaseline, barWidth, root.items[d].barColor, 1);
                             }
-                            if (root.validNumber(nightValue) && nightValue > 0) {
+                            if (WeatherChartMath.finiteNumber(nightValue) && nightValue > 0) {
                                 const nightHeight = nightValue / Math.max(1, root.secondaryMax) * lowerExtent;
                                 drawRoundedBar(ctx, pointX(d), lowerBaseline, lowerBaseline + nightHeight, barWidth, root.items[d].secondaryBarColor, 0.5);
                             }
@@ -446,14 +426,14 @@ Item {
                     } else if (root.pureBarChart) {
                         for (let b = 0; b < root.items.length; ++b) {
                             const barValue = root.items[b].primary;
-                            if (root.validNumber(barValue))
+                            if (WeatherChartMath.finiteNumber(barValue))
                                 drawRoundedBar(ctx, pointX(b), root.yFor(barValue, root.primaryMin, root.primaryMax), root.chartBottom, barWidth, root.items[b].barColor, 1);
                         }
                     } else {
                         if (root.hasHistogram) {
                             for (let h = 0; h < root.items.length; ++h) {
                                 const histogramValue = root.items[h].histogram;
-                                if (!root.validNumber(histogramValue))
+                                if (!WeatherChartMath.finiteNumber(histogramValue))
                                     continue;
 
                                 const histogramTop = root.chartBottom - Math.max(3, histogramValue / 100 * (root.chartBottom - root.chartTop) * 0.72);
@@ -462,7 +442,7 @@ Item {
                         }
                         drawAreaLine(ctx, "primary", root.primaryMin, root.primaryMax, root.primaryColor, 0.23);
                         if (root.items.some(function (item) {
-                            return root.validNumber(item.secondary);
+                            return WeatherChartMath.finiteNumber(item.secondary);
                         }))
                             drawAreaLine(ctx, "secondary", root.secondaryMin, root.secondaryMax, root.secondaryColor, 0.12);
                     }
@@ -549,7 +529,7 @@ Item {
                     }
 
                     Text {
-                        visible: !root.pureBarChart && root.validNumber(metricColumn.modelData.primary)
+                        visible: !root.pureBarChart && WeatherChartMath.finiteNumber(metricColumn.modelData.primary)
                         width: parent.width
                         y: root.lineLabelY(metricColumn.modelData.primary, false)
                         renderType: Fonts.renderType
@@ -563,7 +543,7 @@ Item {
                     }
 
                     Text {
-                        visible: !root.pureBarChart && root.validNumber(metricColumn.modelData.secondary)
+                        visible: !root.pureBarChart && WeatherChartMath.finiteNumber(metricColumn.modelData.secondary)
                         width: parent.width
                         y: Math.min(root.chartBottom - 15, root.yFor(metricColumn.modelData.secondary, root.secondaryMin, root.secondaryMax) + 5)
                         renderType: Fonts.renderType
@@ -592,7 +572,7 @@ Item {
                     }
 
                     Text {
-                        visible: root.doublePrecipitation && root.validNumber(metricColumn.modelData.primary) && metricColumn.modelData.primary > 0
+                        visible: root.doublePrecipitation && WeatherChartMath.finiteNumber(metricColumn.modelData.primary) && metricColumn.modelData.primary > 0
                         width: parent.width
                         y: root.chartTop + 2
                         renderType: Fonts.renderType
@@ -606,7 +586,7 @@ Item {
                     }
 
                     Text {
-                        visible: root.doublePrecipitation && root.validNumber(metricColumn.modelData.secondary) && metricColumn.modelData.secondary > 0
+                        visible: root.doublePrecipitation && WeatherChartMath.finiteNumber(metricColumn.modelData.secondary) && metricColumn.modelData.secondary > 0
                         width: parent.width
                         y: root.chartBottom - 18
                         renderType: Fonts.renderType

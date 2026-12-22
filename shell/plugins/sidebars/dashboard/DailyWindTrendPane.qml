@@ -3,6 +3,7 @@ import QtQuick.Controls
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import "WeatherChartMath.js" as WeatherChartMath
 
 Item {
     id: root
@@ -41,93 +42,22 @@ Item {
         return epoch ? Qt.formatDateTime(new Date(epoch * 1000), "M/d") : "--";
     }
 
-    function validNumber(value) {
-        return value !== undefined && value !== null && !isNaN(value);
-    }
-
-    function formatSpeedValue(value) {
-        if (!root.validNumber(value))
-            return "--";
-        const rounded = Math.round(value * 10) / 10;
-        if (Math.abs(rounded - Math.round(rounded)) < 0.05)
-            return Math.round(rounded).toString();
-        return rounded.toFixed(1);
-    }
-
-    function beaufortLevel(speedMs) {
-        if (!root.validNumber(speedMs) || speedMs < 0.3)
-            return 0;
-        if (speedMs < 1.6)
-            return 1;
-        if (speedMs < 3.4)
-            return 2;
-        if (speedMs < 5.5)
-            return 3;
-        if (speedMs < 8.0)
-            return 4;
-        if (speedMs < 10.8)
-            return 5;
-        if (speedMs < 13.9)
-            return 6;
-        if (speedMs < 17.2)
-            return 7;
-        if (speedMs < 20.8)
-            return 8;
-        if (speedMs < 24.5)
-            return 9;
-        if (speedMs < 28.5)
-            return 10;
-        if (speedMs < 32.7)
-            return 11;
-        return 12;
-    }
-
-    function windColor(speedMs) {
-        const bf = root.beaufortLevel(speedMs);
-        if (bf < 4)
-            return "#72d572";
-        if (bf < 6)
-            return "#ffca28";
-        if (bf < 8)
-            return "#ffa726";
-        if (bf < 10)
-            return "#e52f35";
-        if (bf < 12)
-            return "#99004c";
-        return "#7e0023";
-    }
-
-    function chartUpperBound(highest) {
-        if (!root.validNumber(highest) || highest <= 0)
-            return 5;
-        if (highest <= 5)
-            return 5;
-        if (highest <= 8)
-            return 8;
-        if (highest <= 12)
-            return 12;
-        if (highest <= 15)
-            return 15;
-        return Math.ceil(highest / 5) * 5;
-    }
-
     function rebuild() {
         const list = [];
         let highest = 0;
         let validCount = 0;
-        const modelCount = root.sourceModel ? (typeof root.sourceModel.count === "function" ? root.sourceModel.count() : Number(root.sourceModel.count || 0)) : 0;
-        const count = Math.min(root.maxItems, modelCount);
+        const count = WeatherChartMath.sourceCount(root.sourceModel, root.maxItems);
         for (let i = 0; i < count; ++i) {
-            const dayItem = root.sourceModel.get(i) || ({});
+            const dayItem = WeatherChartMath.itemAt(root.sourceModel, i);
             const dayPart = dayItem.day || ({});
             const nightPart = dayItem.night || ({});
             const daySpeed = Number(dayPart.windSpeedMs);
             const nightSpeed = Number(nightPart.windSpeedMs);
-            if (root.validNumber(daySpeed)) {
+            if (WeatherChartMath.finiteNumber(daySpeed)) {
                 highest = Math.max(highest, daySpeed);
                 validCount += 1;
             }
-            if (root.validNumber(nightSpeed)) {
+            if (WeatherChartMath.finiteNumber(nightSpeed)) {
                 highest = Math.max(highest, nightSpeed);
                 validCount += 1;
             }
@@ -137,22 +67,22 @@ Item {
                 dateText: root.dateLabel(dayItem.time || 0),
                 daySpeed: daySpeed,
                 nightSpeed: nightSpeed,
-                dayTextValue: root.formatSpeedValue(daySpeed),
-                nightTextValue: root.formatSpeedValue(nightSpeed),
+                dayTextValue: WeatherChartMath.formatSpeedValue(daySpeed),
+                nightTextValue: WeatherChartMath.formatSpeedValue(nightSpeed),
                 dayDirection: Number(dayPart.windDirection),
                 nightDirection: Number(nightPart.windDirection),
-                dayColor: root.windColor(daySpeed),
-                nightColor: root.windColor(nightSpeed),
+                dayColor: WeatherChartMath.windColor(daySpeed),
+                nightColor: WeatherChartMath.windColor(nightSpeed),
                 emphasized: i !== 0
             });
         }
         items = list;
-        chartMax = root.chartUpperBound(highest);
+        chartMax = WeatherChartMath.windUpperBound(highest);
         hasData = validCount > 0;
     }
 
     function barHeight(speed) {
-        if (!root.validNumber(speed) || speed <= 0 || chartMax <= 0)
+        if (!WeatherChartMath.finiteNumber(speed) || speed <= 0 || chartMax <= 0)
             return 0;
         return Math.max(10, Math.min(barHalfRange, barHalfRange * speed / chartMax));
     }
@@ -237,7 +167,7 @@ Item {
                     }
 
                     WindDirectionGlyph {
-                        visible: root.validNumber(modelData.dayDirection)
+                        visible: WeatherChartMath.finiteNumber(modelData.dayDirection)
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.dayArrowY
                         width: 44
@@ -247,7 +177,7 @@ Item {
                     }
 
                     Text {
-                        visible: root.validNumber(modelData.daySpeed) && modelData.daySpeed > 0
+                        visible: WeatherChartMath.finiteNumber(modelData.daySpeed) && modelData.daySpeed > 0
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.topBarBaseY - parent.dayBarHeight - 28
                         text: modelData.dayTextValue
@@ -279,7 +209,7 @@ Item {
                     }
 
                     Text {
-                        visible: root.validNumber(modelData.nightSpeed) && modelData.nightSpeed > 0
+                        visible: WeatherChartMath.finiteNumber(modelData.nightSpeed) && modelData.nightSpeed > 0
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.bottomBarBaseY + parent.nightBarHeight + 8
                         text: modelData.nightTextValue
@@ -291,7 +221,7 @@ Item {
                     }
 
                     WindDirectionGlyph {
-                        visible: root.validNumber(modelData.nightDirection)
+                        visible: WeatherChartMath.finiteNumber(modelData.nightDirection)
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: root.nightArrowY
                         width: 44

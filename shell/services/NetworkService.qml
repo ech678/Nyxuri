@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Networking
 import qs.services
 import qs.commons.i18n
+import "NetworkMath.js" as NetworkMath
 
 Singleton {
     id: root
@@ -183,32 +184,20 @@ Singleton {
 
     // Single source of truth for iNiR / end4-pC Material Symbols Wi-Fi glyphs.
     function wifiStrengthIcon(strength) {
-        const value = Number(strength || 0);
-        if (value > 83)
-            return "signal_wifi_4_bar";
-        if (value > 67)
-            return "network_wifi";
-        if (value > 50)
-            return "network_wifi_3_bar";
-        if (value > 33)
-            return "network_wifi_2_bar";
-        if (value > 17)
-            return "network_wifi_1_bar";
-        return "signal_wifi_0_bar";
+        return NetworkMath.wifiStrengthIcon(strength);
     }
 
     function wifiIconName(wiredIcon) {
-        if (root.wiredConnected)
-            return wiredIcon || "lan";
-        if (!root.available || !root.wifiEnabled)
-            return "signal_wifi_off";
-        if (root.wifiConnecting)
-            return "signal_wifi_statusbar_not_connected";
-        if (!root.wifiConnected)
-            return "wifi_find";
-        if (root.limitedConnectivity || root.captivePortal)
-            return "signal_wifi_bad";
-        return root.wifiStrengthIcon(root.signalStrength);
+        return NetworkMath.wifiIconName(wiredIcon, {
+            wiredConnected: root.wiredConnected,
+            available: root.available,
+            wifiEnabled: root.wifiEnabled,
+            wifiConnecting: root.wifiConnecting,
+            wifiConnected: root.wifiConnected,
+            limitedConnectivity: root.limitedConnectivity,
+            captivePortal: root.captivePortal,
+            signalStrength: root.signalStrength
+        });
     }
     readonly property var wifiConnectTarget: connectTargetSsid.length > 0 ? accessPoints.find(network => {
         return network.ssid === connectTargetSsid && (connectTargetDeviceName.length === 0 || network.deviceName === connectTargetDeviceName);
@@ -236,117 +225,37 @@ Singleton {
     signal addWifiFinished(bool success, var result, string message)
 
     function _describeDevice(device) {
-        if (!device)
-            return {};
-
-        const isWifi = device.type === DeviceType.Wifi;
-        return {
-            "name": String(device.name || ""),
-            "deviceName": String(device.name || ""),
-            "address": String(device.address || ""),
-            "type": isWifi ? "wifi" : device.type === DeviceType.Wired ? "wired" : "unknown",
-            "connected": !!device.connected,
-            "state": ConnectionState.toString(device.state),
-            "managed": !!device.nmManaged,
-            "autoconnect": !!device.autoconnect,
-            "hasLink": !isWifi && !!device.hasLink,
-            "linkSpeed": !isWifi ? Number(device.linkSpeed || 0) : 0,
-            "nativeDevice": device,
-            "nativeNetwork": !isWifi ? device.network : null
-        };
+        return NetworkMath.describeDevice(device, {
+            wifiType: DeviceType.Wifi,
+            wiredType: DeviceType.Wired,
+            connectionState: ConnectionState
+        });
     }
 
     function _describeWifiNetwork(device, network) {
-        const securityType = network.security;
-        return {
-            "name": String(network.name || ""),
-            "ssid": String(network.name || ""),
-            "deviceName": String(device.name || ""),
-            "address": String(device.address || ""),
-            "type": "wifi",
-            "strength": Math.round(Number(network.signalStrength || 0) * 100),
-            "security": WifiSecurityType.toString(securityType),
-            "securityType": securityType,
-            "isSecure": securityType !== WifiSecurityType.Open && securityType !== WifiSecurityType.Owe,
-            "known": !!network.known,
-            "saved": !!network.known,
-            "active": !!network.connected,
-            "connected": !!network.connected,
-            "state": ConnectionState.toString(network.state),
-            "stateChanging": !!network.stateChanging,
-            "askingPassword": root.passwordRequestSsid === String(network.name || "") && (root.passwordRequestDeviceName.length === 0 || root.passwordRequestDeviceName === String(device.name || "")),
-            "profiles": (network.nmSettings || []).map(settings => {
-                return root._describeProfile(settings, network, device, "wifi");
-            }),
-            "nativeNetwork": network
-        };
+        return NetworkMath.describeWifiNetwork(device, network, {
+            passwordRequestSsid: root.passwordRequestSsid,
+            passwordRequestDeviceName: root.passwordRequestDeviceName
+        }, {
+            connectionState: ConnectionState,
+            wifiSecurity: WifiSecurityType
+        });
     }
 
     function _describeProfile(settings, network, device, type) {
-        const map = settings ? settings.read() : {};
-        const connection = map.connection || {};
-        const ipv4 = map.ipv4 || {};
-        const dnsData = ipv4["dns-data"] || [];
-        const legacyDns = ipv4.dns || [];
-        return {
-            "uuid": String(settings ? settings.uuid || "" : ""),
-            "name": String(settings ? settings.id || network.name || "" : ""),
-            "ssid": String(network ? network.name || "" : ""),
-            "type": type,
-            "deviceName": String(device ? device.name || "" : ""),
-            "deviceAddress": String(device ? device.address || "" : ""),
-            "networkConnected": !!(network && network.connected),
-            "strength": network ? Math.round(Number(network.signalStrength || 0) * 100) : 0,
-            "autoconnect": connection.autoconnect === undefined ? true : !!connection.autoconnect,
-            "ipv4Method": String(ipv4.method || "auto"),
-            "customDns": !!ipv4["ignore-auto-dns"] || dnsData.length > 0 || legacyDns.length > 0,
-            "security": network ? WifiSecurityType.toString(network.security) : "",
-            "isSecure": !!(network && network.security !== WifiSecurityType.Open && network.security !== WifiSecurityType.Owe),
-            "nativeSettings": settings,
-            "nativeNetwork": network
-        };
+        return NetworkMath.describeProfile(settings, network, device, type, {
+            wifiSecurity: WifiSecurityType
+        });
     }
 
     function _describeWiredNetwork(device, network) {
-        return {
-            "name": String(network.name || device.name || I18n.tr("Wired network")),
-            "deviceName": String(device.name || ""),
-            "address": String(device.address || ""),
-            "type": "wired",
-            "known": !!network.known,
-            "active": !!network.connected,
-            "connected": !!network.connected,
-            "state": ConnectionState.toString(network.state),
-            "stateChanging": !!network.stateChanging,
-            "hasLink": !!device.hasLink,
-            "linkSpeed": Number(device.linkSpeed || 0)
-        };
+        return NetworkMath.describeWiredNetwork(device, network, text => I18n.tr(text), {
+            connectionState: ConnectionState
+        });
     }
 
     function _resolveNativeNetwork(network) {
-        if (!network)
-            return null;
-
-        const type = String(network.type || "wifi");
-        const deviceName = String(network.deviceName || "");
-        if (type === "wired") {
-            const wiredDevice = root._nativeWiredDevices.find(device => {
-                return device && (deviceName.length === 0 || device.name === deviceName);
-            });
-            return wiredDevice ? wiredDevice.network : null;
-        }
-        const ssid = String(network.ssid || network.name || network);
-        for (const device of root._nativeWifiDevices) {
-            if (!device || (deviceName.length > 0 && device.name !== deviceName))
-                continue;
-
-            const match = (device.networks ? device.networks.values : []).find(candidate => {
-                return candidate && candidate.name === ssid;
-            });
-            if (match)
-                return match;
-        }
-        return null;
+        return NetworkMath.resolveNativeNetwork(network, root._nativeWiredDevices, root._nativeWifiDevices);
     }
 
     function _beginOperation(operation, network, ssid) {
@@ -402,7 +311,7 @@ Singleton {
     }
 
     function _isPskSecurity(securityType) {
-        return securityType === WifiSecurityType.WpaPsk || securityType === WifiSecurityType.Wpa2Psk || securityType === WifiSecurityType.Sae;
+        return NetworkMath.isPskSecurity(securityType, WifiSecurityType);
     }
 
     function setWifiEnabled(enabled) {
@@ -613,38 +522,7 @@ Singleton {
     }
 
     function profileSnapshot(profile) {
-        const settings = profile && profile.nativeSettings;
-        if (!settings)
-            return null;
-
-        const map = settings.read();
-        const ipv4 = map.ipv4 || {};
-        const connection = map.connection || {};
-        const addressData = ipv4["address-data"] || [];
-        const legacyAddresses = ipv4.addresses || [];
-        let address = "";
-        if (addressData.length > 0) {
-            const first = addressData[0];
-            address = String(first.address || "") + "/" + String(first.prefix === undefined ? 24 : first.prefix);
-        } else if (legacyAddresses.length > 0 && legacyAddresses[0].length >= 2) {
-            address = root._uintToIpv4(Number(legacyAddresses[0][0])) + "/" + String(legacyAddresses[0][1]);
-        }
-        const dnsData = ipv4["dns-data"] || [];
-        const dns = dnsData.length > 0 ? dnsData.map(value => {
-            return String(value);
-        }) : (ipv4.dns || []).map(value => {
-            return root._uintToIpv4(Number(value));
-        });
-        const customDns = !!ipv4["ignore-auto-dns"];
-        const method = String(ipv4.method || "auto");
-        return {
-            "method": method === "manual" ? "manual" : method === "auto" ? (customDns ? "auto-dns" : "auto") : method,
-            "address": address,
-            "gateway": String(ipv4.gateway || ""),
-            "dns": dns.join(", "),
-            "ignoreAutoDns": customDns,
-            "autoconnect": connection.autoconnect === undefined ? true : !!connection.autoconnect
-        };
+        return NetworkMath.profileSnapshot(profile, value => root._uintToIpv4(value));
     }
 
     function _ipv4ToUint(address) {
@@ -660,31 +538,19 @@ Singleton {
     }
 
     function _validIpv4(value) {
-        const parts = String(value || "").split(".");
-        return parts.length === 4 && parts.every(part => {
-            return /^\d{1,3}$/.test(part) && Number(part) >= 0 && Number(part) <= 255;
-        });
+        return NetworkMath.validIpv4(value);
     }
 
     function _normalizedDns(value) {
-        return String(value || "").trim().split(/[\s,]+/).filter(item => {
-            return item.length > 0;
-        });
+        return NetworkMath.normalizedDns(value);
     }
 
     function _utf8Length(value) {
-        try {
-            return encodeURIComponent(String(value || "")).replace(/%[0-9A-Fa-f]{2}|./g, "x").length;
-        } catch (error) {
-            return 33;
-        }
+        return NetworkMath.utf8Length(value);
     }
 
     function _profileMatchesExpected(settings, expected) {
-        const actual = root.profileSnapshot({
-            "nativeSettings": settings
-        });
-        return actual && actual.method === expected.method && actual.address === expected.address && actual.gateway === expected.gateway && root._normalizedDns(actual.dns).join(",") === root._normalizedDns(expected.dns).join(",") && actual.autoconnect === expected.autoconnect;
+        return NetworkMath.profileMatchesExpected(settings, expected, value => root._uintToIpv4(value), value => root._normalizedDns(value));
     }
 
     function writeProfile(profile, values) {

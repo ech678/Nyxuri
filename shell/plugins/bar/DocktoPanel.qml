@@ -3,7 +3,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -296,25 +295,6 @@ Item {
                                     implicitSize: root.iconSize
                                 }
 
-                                Loader {
-                                    active: Config.options.dock.monochromeIcons
-                                    anchors.fill: pinnedIcon
-                                    sourceComponent: Item {
-                                        Desaturate {
-                                            id: desat
-                                            visible: false
-                                            anchors.fill: parent
-                                            source: pinnedIcon
-                                            desaturation: 0.8
-                                        }
-                                        ColorOverlay {
-                                            anchors.fill: desat
-                                            source: desat
-                                            color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.9)
-                                        }
-                                    }
-                                }
-
                                 Flow {
                                     flow: root.vertical ? Flow.TopToBottom : Flow.LeftToRight
                                     spacing: 2
@@ -496,25 +476,6 @@ Item {
                                     anchors.centerIn: parent
                                     source: Quickshell.iconPath(root.guessIcon(activeSlot.modelData.appId), "image-missing")
                                     implicitSize: root.iconSize
-                                }
-
-                                Loader {
-                                    active: Config.options.dock.monochromeIcons
-                                    anchors.fill: activeIcon
-                                    sourceComponent: Item {
-                                        Desaturate {
-                                            id: desat2
-                                            visible: false
-                                            anchors.fill: parent
-                                            source: activeIcon
-                                            desaturation: 0.8
-                                        }
-                                        ColorOverlay {
-                                            anchors.fill: desat2
-                                            source: desat2
-                                            color: ColorUtils.transparentize(Appearance.colors.colPrimary, 0.9)
-                                        }
-                                    }
                                 }
 
                                 Flow {

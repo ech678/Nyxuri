@@ -28,9 +28,6 @@ def _imports(path: Path):
 
 class TestTextualIsolation(unittest.TestCase):
     def test_textual_only_under_nyxuri_tui(self):
-        """textual/rich imports live only under nyxuri/tui/; the one sanctioned
-        cross-surface seam is cli.py importing the nyxuri.tui package (the M3
-        in-process handoff) — never textual itself."""
         leaks = []
         for path in ENGINE.rglob("*.py"):
             if path.is_relative_to(TUI) or "_vendor" in path.parts:
@@ -48,10 +45,10 @@ class TestTextualIsolation(unittest.TestCase):
         leaks = []
         for path in ENGINE.rglob("*.py"):
             rel = path.relative_to(ENGINE)
-            if rel.parts[0] in ("ui", "tui", "_vendor") or rel.name in ("cli.py", "ask.py"):
+            if rel.parts[0] in ("tui", "_vendor") or rel.name in ("cli.py", "ask.py"):
                 continue
             for name in _imports(path):
-                if name.startswith(("nyxuri.ui", "nyxuri.tui")):
+                if name.startswith("nyxuri.tui"):
                     leaks.append(f"{rel}: {name}")
             source = path.read_text(encoding="utf-8")
             for needle in ("input(", "sys.stdin.readline"):
@@ -86,7 +83,7 @@ class TestRecordColumn(unittest.TestCase):
         out = io.StringIO()
         with patch("shutil.get_terminal_size", return_value=__import__("os").terminal_size((100, 40))):
             rec = Record(out)
-            rec.step("插件工坊")
+            rec.line("● 插件工坊")
             rec.result("ok", "done")
         lines = [l for l in out.getvalue().splitlines() if l]
         self.assertEqual(lines[0], " " * 14 + "● 插件工坊")
@@ -125,7 +122,6 @@ class TestPilot(unittest.TestCase):
     def test_screens_are_horizontally_and_vertically_centered(self):
         from nyxuri.state import store
         from nyxuri.tui.app import ChooseScreen, NyxuriApp
-        from nyxuri.tui.workshop import WorkshopScreen
 
         store.mark_onboarded()
 
@@ -145,18 +141,8 @@ class TestPilot(unittest.TestCase):
         self.assertEqual(hint.x, col.x)
         self.assertGreater(col.y, 0)
 
-        ws_col, ws_hint, ws_footers = asyncio.run(measure(lambda: WorkshopScreen(), "#stage", (120, 40)))
-        self.assertEqual(ws_footers, 0)
-        self.assertEqual((ws_col.x, ws_col.width), (14, 92))
-        self.assertEqual(ws_hint.x, ws_col.x)
-        self.assertGreater(ws_col.y, 0)
-
-        for sz in ((80, 24), (100, 36)):
-            c, h, _ = asyncio.run(measure(lambda: WorkshopScreen(), "#stage", sz))
-            self.assertLessEqual(h.bottom, sz[1], sz)
-
         async def measure_root(size=(100, 40)):
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=size) as pilot:
                     await pilot.pause()
@@ -191,36 +177,139 @@ class TestPilot(unittest.TestCase):
         for size in ((56, 40), (100, 22)):
             self.assertFalse(asyncio.run(drive(size))[0], size)
 
-    def test_workshop_switch_keys_and_detail_cache(self):
+    def test_workspace_plugin_keys_and_detail_cache(self):
         from nyxuri.deploy import catalog
+        from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp
-        from nyxuri.tui.workshop import WorkshopScreen
+        from nyxuri.tui.workshop import PluginsPane
 
+        store.mark_onboarded()
         ids = sorted(catalog.plugin_ids())
         cache = {}
-        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["j", "o"]), ("on", ids[1]))
+        pane = PluginsPane(cache=cache)
+        pane._get_detail_info("kitty")
         self.assertIn("details", cache)
-        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["f"]), ("off", ids[0]))
-        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["d"]), ("doctor", ids[0]))
-        self.assertEqual(self._run_screen(lambda: WorkshopScreen(cache=cache), ["enter"]), ("on", ids[0]))
 
-        async def check_refresh():
-            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(cache={"audit": {ids[0]: "Synced"}}))
-            async with app.run_test(size=(100, 36)) as pilot:
-                await pilot.pause()
-                with patch("nyxuri.deploy.engine.audit_plugins", return_value={ids[0]: "Drifted"}) as audit:
-                    await pilot.press("r")
+        calls = []
+
+        async def drive():
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause(0.1)
-                audit.assert_called_once()
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-plugins", PluginsPane)
+                    for _ in range(50):
+                        await pilot.pause(0.02)
+                        if pane._has_audit:
+                            break
+                    with patch.object(PluginsPane, "switch", side_effect=lambda verb: calls.append(verb)):
+                        for key in ("o", "f", "u", "d", "a", "c", "M", "U", "x", "e", "i"):
+                            await pilot.press(key)
+                            await pilot.pause(0.02)
+                    with patch("nyxuri.deploy.engine.audit_plugins", return_value={ids[0]: "Drifted"}) as audit:
+                        await pilot.press("r")
+                        for _ in range(50):
+                            await pilot.pause(0.02)
+                            if audit.called:
+                                break
+                    audit.assert_called_once()
 
-        asyncio.run(check_refresh())
+        asyncio.run(drive())
+        self.assertEqual(
+            calls,
+            ["on", "off", "use", "doctor", "add", "check_updates", "update_all", "update_plugin", "remove_plugin", "edit_repo", "manual_add"],
+        )
 
-    def test_escape_and_ctrl_c(self):
-        from nyxuri.tui.app import CANCEL
-        from nyxuri.tui.workshop import WorkshopScreen
+    def test_workspace_escape_and_ctrl_c(self):
+        from nyxuri.state import store
+        from nyxuri.tui.app import CANCEL, NyxuriApp
 
-        self.assertIsNone(self._run_screen(lambda: WorkshopScreen(), ["escape"]))
-        self.assertEqual(self._run_screen(lambda: WorkshopScreen(), ["ctrl+c"]), CANCEL)
+        store.mark_onboarded()
+
+        async def drive_tab():
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    await pilot.press("2")
+                    await pilot.pause(0.05)
+                    await pilot.press("escape")
+                    await pilot.pause(0.05)
+                    tab = app.screen.active_tab
+                    await pilot.press("escape")
+                    await pilot.pause(0.05)
+                return tab, app.return_value
+
+        self.assertEqual(asyncio.run(drive_tab()), ("overview", 0))
+
+        async def drive_cancel():
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    await pilot.press("ctrl+c")
+                    await pilot.pause(0.05)
+                return app.return_value
+
+        self.assertEqual(asyncio.run(drive_cancel()), CANCEL)
+
+    def test_plugin_pane_cancelled_action_exits_app(self):
+        from nyxuri.state import store
+        from nyxuri.tui.app import CANCEL, NyxuriApp
+        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.workspace import WorkspaceScreen
+
+        store.mark_onboarded()
+
+        def cancel_action(_self, _verb, _payload):
+            raise Cancelled
+
+        async def drive():
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch.object(WorkspaceScreen, "_plugin_action", cancel_action):
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.1)
+                    await pilot.press("o")
+                    for _ in range(60):
+                        await pilot.pause(0.02)
+                        if app.return_value is not None:
+                            break
+                return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), CANCEL)
+
+    def test_form_pane_cancelled_action_exits_app(self):
+        from nyxuri.state import store
+        from nyxuri.tui.app import CANCEL, NyxuriApp
+        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.workspace import WorkspaceScreen
+
+        store.mark_onboarded()
+
+        def cancel_action(_self, _verb, _app_name, _target, _value):
+            raise Cancelled
+
+        async def drive():
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch.object(WorkspaceScreen, "_form_action", cancel_action):
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("forms", initial_app="niri")
+                    await pilot.pause(0.1)
+                    await pilot.press("s")
+                    for _ in range(60):
+                        await pilot.pause(0.02)
+                        if app.return_value is not None:
+                            break
+                return app.return_value
+
+        self.assertEqual(asyncio.run(drive()), CANCEL)
 
     def test_destructive_confirm_defaults_to_cancel(self):
         from nyxuri.tui.app import ConfirmScreen
@@ -364,7 +453,7 @@ class TestPilot(unittest.TestCase):
 
         self.assertEqual(asyncio.run(drive()), ("ok", ["a", "b"]))
 
-    def test_main_menu_opens_full_install(self):
+    def test_workspace_opens_full_install(self):
         from nyxuri.state import store
         from nyxuri.system.ask import CheckboxEntry
         from nyxuri.tui.app import ChecklistScreen, ChooseScreen, ConfirmScreen, NyxuriApp, TaskScreen
@@ -379,7 +468,7 @@ class TestPilot(unittest.TestCase):
 
         async def drive():
             app = NyxuriApp()
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
                     patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
                     patch("nyxuri.deploy.workflows.install_configs_workflow", return_value=True) as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
@@ -436,7 +525,7 @@ class TestPilot(unittest.TestCase):
 
         async def drive():
             app = NyxuriApp()
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
                     patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
                     patch("nyxuri.deploy.workflows.install_configs_workflow") as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
@@ -508,8 +597,9 @@ class TestPilot(unittest.TestCase):
 
     def test_runtime_off_confirm_uses_runtime_copy_and_command_title_formatting(self):
         from nyxuri.system import i18n
-        from nyxuri.tui import flow
         from nyxuri.tui.backend import _format_cmd_title, _is_noisy_progress
+        from nyxuri.tui.flows.core import Session
+        from nyxuri.tui.flows.plugins import _switch_off
         from nyxuri.tui.record import Record
 
         self.addCleanup(i18n.set_lang, i18n.get_lang())
@@ -518,7 +608,7 @@ class TestPilot(unittest.TestCase):
         self.assertTrue(_is_noisy_progress("[####----] 50%"))
         self.assertFalse(_is_noisy_progress("installing fish (4.0.2-1)"))
 
-        s = flow.Session(Record(io.StringIO()))
+        s = Session(app=object(), record=Record(io.StringIO()))
         seen = {}
 
         def fake_confirm(body, choices, default=0, context=()):
@@ -528,7 +618,7 @@ class TestPilot(unittest.TestCase):
         with patch("nyxuri.state.store.get_plugin", return_value={"state": "enabled"}), \
                 patch("nyxuri.deploy.engine.plan_off", return_value=["shell.sidebars"]), \
                 patch.object(s, "confirm", side_effect=fake_confirm):
-            flow._switch_off(s, "shell.sidebars")
+            _switch_off(s, "shell.sidebars")
         self.assertIn("Disable shell.sidebars?", seen["body"][0])
 
 
@@ -582,8 +672,7 @@ class TestBackend(unittest.TestCase):
         menu = Menu("menu_title", [MenuItem("a"), MenuItem("b")])
         self.assertEqual(self.backend.select(menu, 0), 1)
         chk = CheckboxList("clean_menu_title", [CheckboxEntry("x", "x")])
-        self.assertIsNone(self.backend.checklist(chk, False))
-        self.assertIsNone(self.backend.text("snapshot_note_prompt"))
+        self.assertIsNone(self.backend.checklist(chk))
 
     def test_seam_routes_to_installed_backend(self):
         from nyxuri.system import ask
@@ -593,6 +682,15 @@ class TestBackend(unittest.TestCase):
         with self._answer(["x"]), patch("builtins.input") as raw:
             chk = ask.CheckboxList("clean_menu_title", [ask.CheckboxEntry("x", "x")])
             self.assertEqual(chk.run(), ["x"])
+        raw.assert_not_called()
+
+    def test_engine_confirm_answered_by_installed_backend(self):
+        from nyxuri.system import ask
+
+        ask.set_backend(self.backend)
+        self.addCleanup(ask.set_backend, None)
+        with self._answer(True), patch("builtins.input") as raw:
+            self.assertTrue(ask.prompt_confirm("purge_prompt", "n", destructive=True))
         raw.assert_not_called()
 
     def test_unattended_package_command_streams_tail(self):
@@ -648,117 +746,156 @@ class TestFlow(unittest.TestCase):
         self.addCleanup(self.env.__exit__, None, None, None)
 
     def test_every_cli_verb_has_a_tui_entry(self):
+        import inspect
+
         from nyxuri.cli import COMMANDS
-        from nyxuri.tui import flow
+        from nyxuri.tui.workspace import NON_TUI_VERBS, TABS, WORKSPACE_VERBS, WorkspaceScreen
 
-        entries = {action for _, group in flow.MENU for _, action in group}
-        self.assertEqual(set(COMMANDS) - flow.NOT_IN_TUI, set(flow.VERBS))
-        self.assertLessEqual(set(flow.VERBS.values()), entries)
+        self.assertEqual(set(COMMANDS) - NON_TUI_VERBS, set(WORKSPACE_VERBS))
+        self.assertEqual(set(WORKSPACE_VERBS.values()), set(TABS))
+        compose = inspect.getsource(WorkspaceScreen.compose)
+        for tab in TABS:
+            self.assertIn(f'id="tab-{tab}"', compose, tab)
 
-    def test_menu_labels_resolve_in_both_languages(self):
+    def test_workspace_labels_resolve_in_both_languages(self):
         from nyxuri.system import i18n
-        from nyxuri.tui import flow
+        from nyxuri.tui.workspace import TABS
 
         self.addCleanup(i18n.set_lang, i18n.get_lang())
         for lang in ("zh", "en"):
             i18n.set_lang(lang)
-            items, actions = flow.menu_items()
-            self.assertEqual(len(items), len(actions))
-            for label, header in items:
-                self.assertFalse(label.startswith("tui_"), label)
+            for tab in TABS:
+                self.assertFalse(i18n.msg(f"tui_nav_{tab}").startswith("tui_"), (lang, tab))
 
-    def test_act_answers_engine_questions_in_the_activity_area(self):
-        from nyxuri.system import ask
-        from nyxuri.tui import flow
+    def test_run_task_cancel_unwinds(self):
+        from nyxuri.tui.app import CANCEL
+        from nyxuri.tui.flows.core import Cancelled, Session
         from nyxuri.tui.record import Record
 
-        out = io.StringIO()
-        s = flow.Session(Record(out))
+        class FakeApp:
+            def push_and_wait(self, _factory):
+                return CANCEL
 
-        def engine_step():
-            print("\033[H\033[Jworking")
-            return ask.prompt_confirm("purge_prompt", "n", destructive=True)
-
-        with patch.object(s.backend, "confirm", return_value=True) as answered, \
-                patch("builtins.input") as raw, patch.object(sys, "stdout", out):
-            self.assertTrue(s.act(engine_step))
-        answered.assert_called_once()
-        raw.assert_not_called()
-        self.assertIsInstance(ask.get_backend(), ask.LineBackend)
-        self.assertNotIn("\033[H", out.getvalue())
-        self.assertIn("working", out.getvalue())
-
-    def test_ctrl_c_inside_engine_unwinds(self):
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
-
-        s = flow.Session(Record(io.StringIO()))
-
-        def engine_step():
-            s.backend.cancelled = True
-            return False
-
-        with self.assertRaises(flow.Cancelled):
-            s.act(engine_step)
+        s = Session(app=FakeApp(), record=Record(io.StringIO()))
+        with self.assertRaises(Cancelled):
+            s.run_task("Title", lambda _task: None)
 
     def test_switch_off_cancel_never_touches_engine(self):
-        from nyxuri.tui import flow
+        from nyxuri.state import store
+        from nyxuri.tui.flows.core import Session
+        from nyxuri.tui.flows.plugins import _switch_off
         from nyxuri.tui.record import Record
 
-        s = flow.Session(Record(io.StringIO()))
+        store.set_plugin("kitty", state="enabled")
+        s = Session(app=object(), record=Record(io.StringIO()))
         with patch.object(s, "confirm", return_value=0), \
+                patch("nyxuri.deploy.engine.plan_off", return_value=["kitty"]), \
                 patch("nyxuri.deploy.engine.plugin_off") as off:
-            flow._switch_off(s, "kitty")
+            _switch_off(s, "kitty")
         off.assert_not_called()
 
     def test_switch_on_reports_engine_steps(self):
         from nyxuri.deploy.engine import Step
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
+        from nyxuri.tui.flows.plugins import _switch_on
 
-        out = io.StringIO()
-        s = flow.Session(Record(out))
+        class Task:
+            def __init__(self):
+                self.has_output = False
+                self.has_summary = False
+                self.hold_open = False
+                self.lines = []
+
+            def post_phase(self, *_args, **_kwargs):
+                pass
+
+            def post_step_start(self, *_args, **_kwargs):
+                pass
+
+            def post_step_line(self, _key, text, *, kind=None, dim=True):
+                self.lines.append((kind, text))
+
+            def post_step_kv(self, *_args, **_kwargs):
+                pass
+
+            def post_step_finish(self, _key, status, summary="", *, tag=None):
+                self.lines.append((status, summary))
+
+            def post_result(self, kind, text):
+                self.lines.append((kind, text))
+
+        class Backend:
+            cancelled = False
+            dismissed = False
+
+            def ensure_sudo(self):
+                return True
+
+        class StubSession:
+            def __init__(self):
+                self.app = object()
+                self.backend = Backend()
+                self.workshop_cache = {}
+                self.task = Task()
+
+            def confirm(self, *_args, **_kwargs):
+                return 0
+
+            def invalidate_workshop(self, clear_details=False):
+                pass
+
+            def _run_in_task(self, _task, fn, *args, **kwargs):
+                return fn(*args, **kwargs)
+
+            def run_task(self, _title, fn, hold_on_output=True):
+                result = fn(self.task)
+                self.task.hold_open = True
+                return result
+
+        s = StubSession()
         with patch("nyxuri.deploy.engine.missing_packages", return_value=[]), \
                 patch("nyxuri.deploy.engine.plugin_on", return_value=[Step("kitty", True, "enabled")]) as on:
-            flow._switch_on(s, "kitty")
+            _switch_on(s, "kitty")
         self.assertEqual(on.call_args.args, ("kitty",))
         self.assertIn("install_packages", on.call_args.kwargs)
-        self.assertIn("✓", out.getvalue())
-
-    def test_main_menu_dispatches_and_returns(self):
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
-
-        s = flow.Session(Record(io.StringIO()))
-        _, actions = flow.menu_items()
-        seen = []
-        target = actions.index(flow.checks)
-        with patch.object(s, "ask", side_effect=[target, None]), \
-                patch.object(flow, "MENU", tuple((g, tuple((k, (lambda s, a=a: seen.append(a)) if a is flow.checks else a)
-                                                          for k, a in e)) for g, e in flow.MENU)):
-            flow.main_menu(s)
-        self.assertEqual(seen, [flow.checks])
+        self.assertTrue(any(kind == "ok" and "kitty" in text for kind, text in s.task.lines), s.task.lines)
 
     def test_snapshot_create_passes_the_note(self):
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
+        from types import SimpleNamespace
 
-        s = flow.Session(Record(io.StringIO()))
-        with patch.object(s, "choose", side_effect=[0, None]), \
-                patch.object(s, "text", return_value="before tweak"), \
-                patch("nyxuri.state.backup_configs", return_value=Path("/x")) as make:
-            flow.snapshots(s)
+        from nyxuri.tui.system_pane import SystemPane
+
+        pane = SystemPane(SimpleNamespace(text=lambda *_a, **_k: "before tweak"))
+        recorded = []
+
+        def fake_run(session, title, fn, *args, **kwargs):
+            recorded.append((session, title, fn, args, kwargs))
+            return True
+
+        with patch.object(pane, "_post_refresh"), \
+                patch("nyxuri.state.backup_configs", return_value=Path("/x")) as make, \
+                patch("nyxuri.tui.flows.core._run_outcome_task", side_effect=fake_run):
+            pane._do_snap_create()
+            self.assertEqual(len(recorded), 1)
+            recorded[0][2]()
         make.assert_called_once_with(note="before tweak", interactive=True)
 
     def test_uninstall_purge_routes_to_all(self):
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
+        from types import SimpleNamespace
 
-        s = flow.Session(Record(io.StringIO()))
-        with patch.object(s, "choose", return_value=1), \
-                patch("nyxuri.state.uninstall_nyxuri", return_value=True) as go:
-            flow.uninstall(s)
-        go.assert_called_once_with("all")
+        from nyxuri.tui.system_pane import SystemPane
+
+        pane = SystemPane(SimpleNamespace(invalidate_workshop=lambda: None))
+        recorded = []
+
+        def fake_run(session, title, fn, *args, **kwargs):
+            recorded.append((args, kwargs))
+            return True
+
+        with patch.object(pane, "_run_bg", side_effect=lambda fn: fn()), \
+                patch("nyxuri.tui.flows.core._run_outcome_task", side_effect=fake_run), \
+                patch("nyxuri.state.uninstall_nyxuri", return_value=True):
+            pane.run_uninstall(1)
+        self.assertEqual(recorded[0][0], ("all",))
 
     def test_is_ok_distinguishes_false_from_zero(self):
         from nyxuri.tui.record import is_ok
@@ -769,15 +906,32 @@ class TestFlow(unittest.TestCase):
         self.assertFalse(is_ok(1))
         self.assertTrue(is_ok(None))
 
-    def test_theme_status_calls_status_without_args(self):
-        from nyxuri.tui import flow
-        from nyxuri.tui.record import Record
+    def test_overview_theme_inline_toggle(self):
+        from nyxuri.state import store
+        from nyxuri.tui.app import NyxuriApp
+        from nyxuri.tui.workspace import OverviewPane
 
-        s = flow.Session(Record(io.StringIO()))
-        with patch.object(s, "choose", side_effect=[4, None]), \
-                patch("nyxuri.system.theme.status", return_value=0) as status_fn:
-            flow.theme(s)
-        status_fn.assert_called_once_with()
+        store.mark_onboarded()
+
+        async def drive():
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch("nyxuri.tui.flows.install.toggle_theme_inline", return_value=(True, "light")) as toggle:
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    overview = app.screen.query_one("#tab-overview", OverviewPane)
+                    theme_idx = next(i for i, act in enumerate(overview._actions) if act and act[0] == "theme")
+                    overview.query_one("#overview-list").highlighted = theme_idx
+                    await pilot.pause(0.05)
+                    await pilot.press("enter")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if overview._theme_mode == "light":
+                            break
+                    self.assertEqual(overview._theme_mode, "light")
+                    toggle.assert_called_once_with()
+
+        asyncio.run(drive())
 
     def test_cli_confirm_remove_formats_plugin_name(self):
         from nyxuri import cli
@@ -842,17 +996,16 @@ class TestFlow(unittest.TestCase):
 
         self.assertEqual(asyncio.run(drive()), 0)
 
-    def test_workshop_use_key_and_long_form_truncation(self):
-        from nyxuri.deploy import catalog
+    def test_plugin_row_long_form_truncation(self):
         from nyxuri.system import i18n
-        from nyxuri.tui.workshop import WorkshopScreen, row
+        from nyxuri.tui.workshop import PluginsPane
 
         self.addCleanup(i18n.set_lang, i18n.get_lang())
         i18n.set_lang("en")
-        ids = sorted(catalog.plugin_ids())
-        app_screen = TestPilot._run_screen
-        self.assertEqual(app_screen(self, lambda: WorkshopScreen(), ["u"]), ("use", ids[0]))
-        rendered = str(row("kitty", {"state": "enabled", "form": "very-long-user-form-name"}, "Drifted"))
+        pane = PluginsPane()
+        pane.recs["kitty"] = {"state": "enabled", "form": "very-long-user-form-name"}
+        pane.audit["kitty"] = "Drifted"
+        rendered = pane._row_content("kitty").plain
         self.assertIn("! drifted", rendered)
         self.assertNotIn("namedrifted", rendered)
 
@@ -864,50 +1017,51 @@ class TestFlow(unittest.TestCase):
             self.assertEqual(app.run_persistent(), 0)
         run_mock.assert_called_once_with(inline=False, mouse=True)
 
-    def test_workshop_tabs_filter_and_in_place_action(self):
+    def test_plugins_tabs_filter_and_in_place_action(self):
         from nyxuri.deploy import catalog
+        from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp
-        from nyxuri.tui.workshop import PluginsPane, WorkshopScreen
+        from nyxuri.tui.workshop import PluginsPane
 
+        store.mark_onboarded()
         ids = sorted(catalog.plugin_ids())
-        actions = []
 
         async def drive():
-            app = NyxuriApp(
-                initial_screen_factory=lambda: WorkshopScreen(
-                    cache={"audit": {ids[0]: "Drifted"}},
-                    on_action=lambda v, u: actions.append((v, u)),
-                )
-            )
-            async with app.run_test(size=(100, 36)) as pilot:
-                await pilot.pause(0.1)
-                pane = app.screen.query_one("#plugins-pane", PluginsPane)
-                # Switch to Drift filter -> only drifted item remains
-                pane._active_tab = "attention"
-                pane._populate_list(pane._focus_uid)
-                await pilot.pause(0.1)
-                self.assertEqual(pane._visible_ids, [ids[0]])
-                # Trigger action in-place -> WorkshopScreen stays mounted
-                await pilot.press("o")
-                await pilot.pause(0.1)
-                self.assertIsInstance(app.screen, WorkshopScreen)
-                self.assertEqual(pane._active_tab, "attention")
-                # Filter via slash and clear with escape
-                pane._active_tab = "all"
-                pane._populate_list(pane._focus_uid)
-                await pilot.pause(0.1)
-                await pilot.press("slash", *list("kitty"), "enter")
-                await pilot.pause(0.1)
-                self.assertEqual(pane._visible_ids, ["kitty"])
-                await pilot.press("escape")
-                await pilot.pause(0.1)
-                self.assertEqual(sorted(pane._visible_ids), ids)
-                await pilot.press("escape")
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch("nyxuri.tui.flows.install.try_quick_plugin_on", return_value=(True, True, "on")) as quick:
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-plugins", PluginsPane)
+                    pane.audit = {ids[0]: "Drifted"}
+                    pane._has_audit = True
+                    pane._active_tab = "attention"
+                    pane._populate_list(pane._focus_uid)
+                    await pilot.pause(0.1)
+                    self.assertEqual(pane._visible_ids, [ids[0]])
+                    await pilot.press("o")
+                    for _ in range(40):
+                        await pilot.pause(0.02)
+                        if quick.called:
+                            break
+                    self.assertEqual(app.screen.active_tab, "plugins")
+                    self.assertEqual(pane._active_tab, "attention")
+                    quick.assert_called_once()
+                    pane._active_tab = "all"
+                    pane._populate_list(pane._focus_uid)
+                    await pilot.pause(0.1)
+                    await pilot.press("slash", *list("kitty"), "enter")
+                    await pilot.pause(0.1)
+                    self.assertEqual(pane._visible_ids, ["kitty"])
+                    await pilot.press("escape")
+                    await pilot.pause(0.1)
+                    self.assertEqual(sorted(pane._visible_ids), ids)
 
         asyncio.run(drive())
-        self.assertEqual(actions, [("on", ids[0])])
 
-    def test_main_menu_clean_no_scrollbar(self):
+    def test_workspace_clean_no_scrollbar(self):
         from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp
         from nyxuri.tui.widgets import SpineList
@@ -915,7 +1069,7 @@ class TestFlow(unittest.TestCase):
         store.mark_onboarded()
 
         async def drive(size):
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=size) as pilot:
                     await pilot.pause(0.1)
@@ -928,51 +1082,54 @@ class TestFlow(unittest.TestCase):
         asyncio.run(drive((100, 36)))
         asyncio.run(drive((80, 24)))
 
-    def test_forms_screen_dual_pane_and_slots(self):
+    def test_forms_workspace_dual_pane_and_slots(self):
+        from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp
-        from nyxuri.tui.forms import FormsPane, FormsScreen
+        from nyxuri.tui.app import TextPromptScreen
+        from nyxuri.tui.forms import FormsPane
         from nyxuri.tui.widgets import SpineList
 
-        actions = []
+        store.mark_onboarded()
 
         async def drive():
-            app = NyxuriApp(
-                initial_screen_factory=lambda: FormsScreen(
-                    initial_app="niri",
-                    on_action=lambda v, a, t, val: actions.append((v, a, t, val)),
-                )
-            )
-            async with app.run_test(size=(110, 38)) as pilot:
-                await pilot.pause(0.05)
-                pane = app.screen.query_one("#forms-pane", FormsPane)
-                self.assertEqual(pane._active_pane, "items")
-                self.assertEqual(pane._current_app, "niri")
-                self.assertEqual(len(app.screen.query("#forms-apps")), 1)
-                self.assertEqual(len(app.screen.query("#forms-items")), 1)
-                await pilot.press("tab")
-                await pilot.pause(0.05)
-                self.assertEqual(pane._active_pane, "apps")
-                await pilot.press("tab")
-                await pilot.pause(0.05)
-                self.assertEqual(pane._active_pane, "items")
-                slot_idx = next(
-                    (i for i, e in enumerate(pane._right_entries) if e.get("kind") == "slot"),
-                    None,
-                )
-                if slot_idx is not None:
-                    items_list = app.screen.query_one("#forms-items", SpineList)
-                    items_list.highlighted = slot_idx
-                    await pilot.pause(0.02)
-                    before = len(pane._right_entries)
-                    await pilot.press("enter")
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=(110, 38)) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("forms", initial_app="niri")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-forms", FormsPane)
+                    self.assertEqual(pane._active_pane, "items")
+                    self.assertEqual(pane._current_app, "niri")
+                    self.assertEqual(len(app.screen.query("#forms-apps")), 1)
+                    self.assertEqual(len(app.screen.query("#forms-items")), 1)
+                    await pilot.press("tab")
                     await pilot.pause(0.05)
-                    self.assertGreater(len(pane._right_entries), before)
-                await pilot.press("s")
-                await pilot.pause(0.05)
-                await pilot.press("escape")
+                    self.assertEqual(pane._active_pane, "apps")
+                    await pilot.press("tab")
+                    await pilot.pause(0.05)
+                    self.assertEqual(pane._active_pane, "items")
+                    slot_idx = next(
+                        (i for i, e in enumerate(pane._right_entries) if e.get("kind") == "slot"),
+                        None,
+                    )
+                    if slot_idx is not None:
+                        items_list = app.screen.query_one("#forms-items", SpineList)
+                        items_list.highlighted = slot_idx
+                        await pilot.pause(0.02)
+                        before = len(pane._right_entries)
+                        await pilot.press("enter")
+                        await pilot.pause(0.05)
+                        self.assertGreater(len(pane._right_entries), before)
+                    await pilot.press("s")
+                    await pilot.pause(0.1)
+                    self.assertIsInstance(app.screen, TextPromptScreen)
+                    await pilot.press("escape")
+                    await pilot.pause(0.1)
+                    self.assertIs(app.screen, app._workspace_screen)
+                    self.assertEqual(app.screen.active_tab, "forms")
 
         asyncio.run(drive())
-        self.assertEqual(actions, [("save", "niri", None, None)])
 
     def test_confirm_destructive_and_checklist_click_toggle(self):
         from nyxuri.system import i18n
@@ -1025,14 +1182,14 @@ class TestFlow(unittest.TestCase):
 
         self.assertEqual(asyncio.run(drive_checklist_click()), ["a"])
 
-    def test_main_menu_number_key_syncs_highlight(self):
+    def test_workspace_number_key_syncs_highlight(self):
         from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp
 
         store.mark_onboarded()
 
         async def drive():
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause(0.1)
@@ -1062,7 +1219,7 @@ class TestFlow(unittest.TestCase):
         i18n.set_lang("en")
 
         async def drive():
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause(0.05)
@@ -1115,21 +1272,37 @@ class TestFlow(unittest.TestCase):
 
         self.assertEqual(asyncio.run(drive()), ["mango"])
 
-    def test_workshop_u_on_non_form_warns_and_forms_excludes_target(self):
+    def test_plugins_u_on_non_form_warns_and_forms_excludes_target(self):
         from textual.widgets import Static
+        from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp
         from nyxuri.tui.forms import FormsPane
-        from nyxuri.tui.workshop import WorkshopScreen
+        from nyxuri.tui.workshop import PluginsPane
+
+        store.mark_onboarded()
 
         async def drive_ws():
-            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(focus="starship"))
-            async with app.run_test(size=(100, 36)) as pilot:
-                await pilot.pause(0.05)
-                await pilot.press("u")
-                await pilot.pause()
-                state_w = app.screen.query_one("#insp-state", Static)
-                self.assertIn("starship", str(state_w.content))
-                self.assertIsNone(app.return_value)
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-plugins", PluginsPane)
+                    pane._populate_list("starship")
+                    await pilot.pause(0.1)
+                    await pilot.press("u")
+                    await pilot.pause(0.1)
+                    state_w = app.screen.query_one("#insp-state", Static)
+                    self.assertIn("starship", str(state_w.content))
+                    self.assertEqual(app.screen.active_tab, "plugins")
+                    pane._populate_list("niri")
+                    await pilot.pause(0.1)
+                    await pilot.press("u")
+                    await pilot.pause(0.1)
+                    self.assertEqual(app.screen.active_tab, "forms")
+                    forms = app.screen.query_one("#tab-forms", FormsPane)
+                    self.assertEqual(forms._current_app, "niri")
 
         asyncio.run(drive_ws())
         fp = FormsPane()
@@ -1146,7 +1319,7 @@ class TestFlow(unittest.TestCase):
         fake_audit = {"niri": "Synced"}
 
         async def check_size(size):
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
                     patch("nyxuri.deploy.engine.audit_plugins", return_value=fake_audit):
                 app = NyxuriApp()
                 async with app.run_test(size=size) as pilot:
@@ -1165,39 +1338,36 @@ class TestFlow(unittest.TestCase):
         for sz in ((80, 24), (104, 34), (160, 45), (56, 30)):
             asyncio.run(check_size(sz))
 
-    def test_clean_cancel_never_opens_task_screen(self):
+    def test_system_clean_empty_selection_never_opens_task_screen(self):
         from nyxuri.state import store
-        from nyxuri.tui import flow
-        from nyxuri.tui.app import ChecklistScreen, NyxuriApp, TaskScreen
+        from nyxuri.tui.app import NyxuriApp, TaskScreen
+        from nyxuri.tui.system_pane import SystemPane
 
         store.mark_onboarded()
+        fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}
         fake_tasks = [{"key": "k1", "label": "Cache", "size": 1024, "target": "~/.cache", "sudo": False, "run": lambda: None}]
 
         async def drive():
-            app = NyxuriApp()
-            with patch("nyxuri.system.clean.build_tasks", return_value=fake_tasks), \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value={}), \
+                    patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
+                    patch("nyxuri.system.clean._measured_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.build_tasks", return_value=fake_tasks), \
                     patch("nyxuri.system.clean.du", return_value=1024), \
                     patch("nyxuri.system.clean.main") as clean_main:
+                app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("system", sub="clean")
+                    pane = app.screen.query_one("#tab-system", SystemPane)
+                    for _ in range(40):
+                        await pilot.pause(0.02)
+                        if pane._clean_loaded:
+                            break
+                    pane._clean_checked.clear()
+                    pane.clean_run(dry=False)
                     await pilot.pause(0.05)
-                    app._menu_screen.busy = True
-                    app.run_worker(lambda: flow.clean(app.session), thread=True, exit_on_error=False)
-                    for _ in range(30):
-                        await pilot.pause(0.02)
-                        if app.screen.__class__.__name__ == "ChooseScreen":
-                            break
-                    await pilot.press("enter")
-                    for _ in range(30):
-                        await pilot.pause(0.02)
-                        if isinstance(app.screen, ChecklistScreen):
-                            break
-                    self.assertIsInstance(app.screen, ChecklistScreen)
-                    await pilot.press("escape")
-                    for _ in range(30):
-                        await pilot.pause(0.02)
-                        if app.screen is app._menu_screen and not app._menu_screen.busy:
-                            break
-                    self.assertIs(app.screen, app._menu_screen)
+                    self.assertIs(app.screen, app._workspace_screen)
                     self.assertNotIsInstance(app.screen, TaskScreen)
                 clean_main.assert_not_called()
 
@@ -1206,7 +1376,7 @@ class TestFlow(unittest.TestCase):
     def test_self_update_probe_identifies_affected_enabled_plugins(self):
         from nyxuri.state import store
         from nyxuri.system.env import get_env
-        from nyxuri.tui import flow
+        from nyxuri.tui.flows.upgrade import _probe_self_update
 
         store.set_plugin("niri", state="enabled")
         env = get_env()
@@ -1234,38 +1404,45 @@ class TestFlow(unittest.TestCase):
                 patch("shutil.which", return_value="/usr/bin/git"), \
                 patch("pathlib.Path.is_dir", return_value=True), \
                 patch("nyxuri.tui.flows.upgrade._git_out", side_effect=fake_git):
-            info = flow._probe_self_update(env)
+            info = _probe_self_update(env)
         self.assertTrue(info["ok"])
         self.assertEqual(info["total"], 2)
         self.assertEqual(info["affected"], ["niri"])
 
     def test_plugins_grouped_mapping_and_dynamic_footer(self):
+        from nyxuri.state import store
         from nyxuri.tui.app import NyxuriApp
         from nyxuri.tui.widgets import SpineList
-        from nyxuri.tui.workshop import PluginsPane, WorkshopScreen
+        from nyxuri.tui.workshop import PluginsPane
+
+        store.mark_onboarded()
 
         async def drive():
-            app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(cache={"audit": {}}))
-            async with app.run_test(size=(104, 34)) as pilot:
-                await pilot.pause(0.1)
-                pane = app.screen.query_one("#plugins-pane", PluginsPane)
-                lst = app.screen.query_one("#plugins-list", SpineList)
-                # Header rows carry no uid and are disabled
-                header_idx = next(i for i, u in enumerate(pane._row_uids) if u is None)
-                self.assertTrue(lst.get_option_at_index(header_idx).disabled)
-                # Shell row strips "shell." prefix while preserving full uid mapping
-                bar_row = pane._row_uids.index("shell.bar")
-                lst.highlighted = bar_row
-                await pilot.pause(0.05)
-                self.assertEqual(pane._selected_uid(), "shell.bar")
-                self.assertNotIn("shell.", pane._row_content("shell.bar").plain)
-                # Dynamic footer omits "u " for starship and includes it for kitty
-                lst.highlighted = pane._row_uids.index("starship")
-                await pilot.pause(0.05)
-                self.assertNotIn("u ", pane.footer_hint())
-                lst.highlighted = pane._row_uids.index("kitty")
-                await pilot.pause(0.05)
-                self.assertIn("u ", pane.footer_hint())
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value={"niri": "Drifted"}):
+                app = NyxuriApp()
+                async with app.run_test(size=(104, 34)) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-plugins", PluginsPane)
+                    lst = app.screen.query_one("#plugins-list", SpineList)
+                    # Header rows carry no uid and are disabled
+                    header_idx = next(i for i, u in enumerate(pane._row_uids) if u is None)
+                    self.assertTrue(lst.get_option_at_index(header_idx).disabled)
+                    # Shell row strips "shell." prefix while preserving full uid mapping
+                    bar_row = pane._row_uids.index("shell.bar")
+                    lst.highlighted = bar_row
+                    await pilot.pause(0.05)
+                    self.assertEqual(pane._selected_uid(), "shell.bar")
+                    self.assertNotIn("shell.", pane._row_content("shell.bar").plain)
+                    # Dynamic footer omits "u " for starship and includes it for kitty
+                    lst.highlighted = pane._row_uids.index("starship")
+                    await pilot.pause(0.05)
+                    self.assertNotIn("u ", pane.footer_hint())
+                    lst.highlighted = pane._row_uids.index("kitty")
+                    await pilot.pause(0.05)
+                    self.assertIn("u ", pane.footer_hint())
 
         asyncio.run(drive())
 
@@ -1279,7 +1456,7 @@ class TestFlow(unittest.TestCase):
         fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": True, "issues": []}
 
         async def check(size):
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
                     patch("nyxuri.deploy.engine.audit_plugins", return_value={"niri": "Drifted"}), \
                     patch("nyxuri.system.pkg.check_all_deps", return_value={"fish": True}), \
                     patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
@@ -1340,20 +1517,24 @@ class TestFlow(unittest.TestCase):
         from nyxuri.state import store
         from nyxuri.system.i18n import msg
         from nyxuri.tui.app import NyxuriApp
-        from nyxuri.tui.forms import FormsPane, FormsScreen
+        from nyxuri.tui.forms import FormsPane
 
+        store.mark_onboarded()
         store.set_plugin("kitty", state="enabled", form="transparent")
 
         async def drive(size):
-            app = NyxuriApp(initial_screen_factory=lambda: FormsScreen(initial_app="fastfetch"))
-            async with app.run_test(size=size) as pilot:
-                await pilot.pause(0.1)
-                pane = app.screen.query_one("#forms-pane", FormsPane)
-                kitty_txt = pane._app_row("kitty").plain
-                self.assertIn("transparent", kitty_txt)
-                self.assertNotIn("…", kitty_txt)
-                right_plain = [r.plain for r in pane._build_right("fastfetch")[0]]
-                self.assertIn(msg("tui_forms_only_default"), right_plain)
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
+                app = NyxuriApp()
+                async with app.run_test(size=size) as pilot:
+                    await pilot.pause(0.1)
+                    app.screen.switch_to("forms", initial_app="fastfetch")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-forms", FormsPane)
+                    kitty_txt = pane._app_row("kitty").plain
+                    self.assertIn("transparent", kitty_txt)
+                    self.assertNotIn("…", kitty_txt)
+                    right_plain = [r.plain for r in pane._build_right("fastfetch")[0]]
+                    self.assertIn(msg("tui_forms_only_default"), right_plain)
 
         for sz in ((80, 24), (104, 34)):
             asyncio.run(drive(sz))
@@ -1370,7 +1551,7 @@ class TestFlow(unittest.TestCase):
         fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}
 
         async def drive(dep_map, expect_all_ok):
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
                     patch("nyxuri.system.pkg.check_all_deps", return_value=dep_map), \
                     patch("nyxuri.deploy.engine.audit_plugins", return_value={}):
                 app = NyxuriApp()
@@ -1415,7 +1596,7 @@ class TestFlow(unittest.TestCase):
         ]
 
         async def drive():
-            with patch("nyxuri.tui.flow.probe_overview_state", return_value=fake_probe), \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
                     patch("nyxuri.deploy.engine.audit_plugins", return_value={}), \
                     patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
                     patch("nyxuri.system.clean._measured_roots", return_value=[]), \
@@ -1443,7 +1624,9 @@ class TestFlow(unittest.TestCase):
         from nyxuri.tui.app import NyxuriApp
         from nyxuri.tui.repos_ui import RepoFormScreen, format_timestamp, install_key, is_entry_installed
         from nyxuri.tui.widgets import SpineList
-        from nyxuri.tui.workshop import PLUGIN_TABS, PluginsPane, WorkshopScreen
+        from nyxuri.tui.workshop import PLUGIN_TABS, PluginsPane
+
+        store.mark_onboarded()
 
         # Helpers
         self.assertEqual(install_key("https://example.com/r/", "/sub/"), "https://example.com/r#sub")
@@ -1466,12 +1649,15 @@ class TestFlow(unittest.TestCase):
         (plug / "cfg.txt").write_text("ok\n", encoding="utf-8")
 
         async def drive():
-            with patch("nyxuri.deploy.repos.refresh_repo") as mock_refresh, \
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
+                    patch("nyxuri.deploy.repos.refresh_repo") as mock_refresh, \
                     patch("nyxuri.deploy.engine.audit_plugins", return_value={}):
-                app = NyxuriApp(initial_screen_factory=lambda: WorkshopScreen(cache={"audit": {}}))
+                app = NyxuriApp()
                 async with app.run_test(size=(104, 34)) as pilot:
                     await pilot.pause(0.1)
-                    pane = app.screen.query_one("#plugins-pane", PluginsPane)
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.1)
+                    pane = app.screen.query_one("#tab-plugins", PluginsPane)
                     base = pane.query_one("#plugins-wrap").region
                     self.assertEqual(base.width, 92)
 
@@ -1508,7 +1694,7 @@ class TestFlow(unittest.TestCase):
                     pane._filter_query = ""
 
                     # Verify narrow/short viewport keeps bottom bar inside bounds
-                    self.assertLessEqual(app.screen.query_one(".hint").region.bottom, 34)
+                    self.assertLessEqual(app.screen.query_one("#toast-footer").region.bottom, 34)
 
                 # RepoFormScreen validates invalid slug and submits valid add
                 store.mark_onboarded()
@@ -1529,21 +1715,22 @@ class TestFlow(unittest.TestCase):
 
     def test_repo_remove_defaults_cancel_and_restores_official(self):
         from nyxuri.deploy import repos as repo_mgr
-        from nyxuri.tui import flow
+        from nyxuri.tui.flows.core import Session
+        from nyxuri.tui.flows.repos import remove_repo, restore_official_repo
         from nyxuri.tui.record import Record
 
-        s = flow.Session(Record(io.StringIO()))
+        s = Session(app=object(), record=Record(io.StringIO()))
         with patch.object(s, "confirm", return_value=0) as ask_confirm:
-            self.assertFalse(flow.remove_repo(s, "official"))
+            self.assertFalse(remove_repo(s, "official"))
             ask_confirm.assert_called_once()
             self.assertEqual(ask_confirm.call_args.kwargs.get("default"), 0)
         self.assertFalse(repo_mgr.official_repo_available())
 
         with patch.object(s, "confirm", return_value=1):
-            self.assertTrue(flow.remove_repo(s, "official"))
+            self.assertTrue(remove_repo(s, "official"))
         self.assertTrue(repo_mgr.official_repo_available())
 
-        self.assertTrue(flow.restore_official_repo(s))
+        self.assertTrue(restore_official_repo(s))
         self.assertFalse(repo_mgr.official_repo_available())
         self.assertFalse(repo_mgr.get_repo_info("official")["enabled"])
 

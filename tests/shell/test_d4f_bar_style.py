@@ -1,29 +1,10 @@
-"""D4f bar style atomization contract tests.
-
-Pins the D4f contract (shell/ROADMAP.md, D4f row; D-7 & D-8; bar-config.md D4f):
-- BarDefaults.DEFAULTS retires cornerStyle / borderless / showBackground in
-  favor of atomic axes (backplate, lanePill, tint, widgetStyle,
-  capsuleRadius, widgetRadius, groupColor + "transparent", edgeMargin 0 vs >0,
-  sideMargin -1 Auto sentinel);
-- BarStylePresets.js carries the 6 write-only starter recipes (hug, floating,
-  islands, material, materialHug, panel) with no persisted preset key;
-- ConfigMigrations v7 folds cornerStyle/borderless/showBackground onto the
-  atomic axes (explicit maps, defaults skipped, retired keys stripped,
-  idempotent) and stamps schema 7;
-- plugins/bar/BarStyle.js is the single pure style resolver in plugins/bar/ —
-  no cornerStyle/borderless/showBackground references remain outside vendor/
-  and probe/;
-- D-8 dark bonuses retired: Islands -6 exclusiveZone, Islands inner radius 8,
-  Panel +4 height boost;
-- BarAppearanceSection reordered: Appearance presets -> Layout (Advanced
-  collapsible) -> Structure -> Surface (Widget layer collapsible) -> Behavior.
-"""
 
 from __future__ import annotations
 
 import os
 import re
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -34,6 +15,8 @@ UI_DIR = os.path.join(SHELL, "ui")
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -108,24 +91,6 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         self.assertNotIn("Appearance.animation.elementMoveFast.duration", pill)
         self.assertIn("readonly property real animTextW: Math.max(0, Math.round(root.animHorizTextW))", pill)
         self.assertIn("Math.min(4, Math.round((root.vertical ? root.animTextH : root.animTextW) * 0.5))", pill)
-
-
-class MigrationV7Test(unittest.TestCase):
-    """v7/v8 migration folds cornerStyle/borderless/showBackground into atomic axes."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.migrations = read(os.path.join(SERVICES_DIR, "ConfigMigrations.js"))
-        cls.config_service = read(os.path.join(SERVICES_DIR, "ConfigService.qml"))
-
-    def test_v7_step_and_explicit_maps(self):
-        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
-        self.assertIn("if (version < 7)", self.migrations)
-        self.assertIn("function migrateBarStyleAxes(config, seed)", self.migrations)
-        self.assertIn('var MIGRATED_STYLE_KEYS = ["cornerStyle", "borderless", "showBackground"]', self.migrations)
-        for mode in ("pills:", "separated:", "segmented:", "transparent:", "flat:"):
-            self.assertIn(mode, self.migrations)
-        self.assertIn("# nyxuri-config-schema: 8", self.config_service)
 
 
 class SingleStyleResolverTest(unittest.TestCase):

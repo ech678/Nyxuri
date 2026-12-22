@@ -3,7 +3,7 @@
     "SessionStart": [
       {
         "type": "command",
-        "command": "cd .. && python3 -m tests.check --hook-session-start",
+        "command": "cd \"$(git rev-parse --show-toplevel)\" && python3 -m tests.check --hook-session-start",
         "timeout": 5
       }
     ],
@@ -13,7 +13,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd .. && python3 -m tests.check --hook-pre-tool",
+            "command": "cd \"$(git rev-parse --show-toplevel)\" && python3 -m tests.check --hook-pre-tool",
             "timeout": 5
           }
         ]
@@ -22,7 +22,7 @@
     "Stop": [
       {
         "type": "command",
-        "command": "cd .. && python3 -m tests.check --hook-stop",
+        "command": "cd \"$(git rev-parse --show-toplevel)\" && python3 -m tests.check --hook-stop",
         "timeout": 25
       }
     ]

@@ -144,18 +144,6 @@ def main() -> int:
         cold = _ipc_probe(qs, root / "qmlcache-cold", environment)
         cache_after_cold = cache_root.exists()
         warm = _ipc_probe(qs, root / "qmlcache-warm", environment)
-        loader_script = Path(__file__).with_name("spike-loader-registry.py")
-        loader = subprocess.run(
-            [sys.executable, str(loader_script), "--all", "--runs", "1"],
-            env=environment, capture_output=True, text=True, check=False,
-        )
-        loader_text = loader.stdout + loader.stderr
-        loader_matrix = {
-            "returncode": loader.returncode,
-            "file_url": "SUMMARY url-file:" in loader_text and "OK 1/1" in loader_text,
-            "external_file_url": "SUMMARY external:" in loader_text and "OK 1/1" in loader_text,
-            "output": loader_text,
-        }
         lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
         channel_info = lock.get("quickshell_old" if args.channel == "old" else "quickshell_new", {})
         output = {
@@ -163,7 +151,6 @@ def main() -> int:
             "channel": args.channel,
             "locked_package": channel_info,
             "quickshell": subprocess.run([qs, "--version"], capture_output=True, text=True, check=False).stdout.strip(),
-            "loader_matrix": loader_matrix,
             "ipc": ipc,
             "qmlcache": {
                 "cold": cold,
@@ -172,9 +159,6 @@ def main() -> int:
             },
             "success": bool(
                 ipc.get("ready")
-                and loader_matrix["returncode"] == 0
-                and loader_matrix["file_url"]
-                and loader_matrix["external_file_url"]
                 and _calls_ok(ipc)
                 and _calls_ok(cold)
                 and _calls_ok(warm)

@@ -37,7 +37,6 @@ from nyxuri.system.i18n import msg
 
 
 _DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-_READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
 # The blueprint's official form directories (whole-axis variants and slot
 # source trees both live here; engine + blueprint ship from the same repo,
@@ -473,16 +472,8 @@ def use_form(app: str, axis: Optional[str], value: str,
 
         # Preserve the same manifest-declared files the full deploy would; a
         # form switch is otherwise indistinguishable to runtime state.
-        preserve = None
-        preserve_values = None
-        chmod: List[str] = []
-        try:
-            m = load_manifest_for(app)
-            preserve = m.preserve or None
-            preserve_values = m.preserve_values or None
-            chmod = m.chmod
-        except Exception:
-            pass
+        preserve = whole_manifest.preserve or None
+        preserve_values = whole_manifest.preserve_values or None
 
         base_src, base_inc, base_exc = resolve_form_inheritance(app, value)
         if not atomic_replace_item(
@@ -498,13 +489,9 @@ def use_form(app: str, axis: Optional[str], value: str,
             return False
 
         _phase_render_templates(only_app=app)
-        for pattern in chmod:
-            for path in dest.glob(pattern):
-                if path.is_file():
-                    try:
-                        path.chmod(0o755)
-                    except OSError:
-                        pass
+        from nyxuri.deploy.deploy import _apply_manifest_chmod
+
+        _apply_manifest_chmod(dest, whole_manifest)
         # The swap just reset every slot target to the new variant's template:
         # replay state-recorded slot choices on top through the same path.
         try:
@@ -611,7 +598,7 @@ def get_form_info(app: str, name: str) -> FormInfo:
     except InvalidActiveFormError:
         active = None
     is_active = active == name
-    app_root = _safe_child(get_env().plugins_src, app) if valid else None
+    app_root = _plugin_root(app) if valid else None
     official_dir = _find_official_forms_dir(app_root)
     official = _safe_child(official_dir, name) if official_dir else None
     user_src = _safe_child(get_env().forms_dir, app, name)
@@ -623,10 +610,10 @@ def get_form_info(app: str, name: str) -> FormInfo:
         rel_path = "(invalid)"
     elif name == "default":
         src = None
-        rel_path = f"configs/{app}"
+        rel_path = f"plugins/{app}"
     elif official is not None and official.is_dir() and not official.is_symlink():
         src = official
-        rel_path = f"configs/{app}/__forms__/{name}"
+        rel_path = f"plugins/{app}/__forms__/{name}"
     elif user_src is not None and user_src.is_dir() and not user_src.is_symlink():
         src = user_src
         source = "user"
@@ -635,7 +622,7 @@ def get_form_info(app: str, name: str) -> FormInfo:
         rel_path = f"~/.config/{STORAGE_NAME}/forms/{app}/{name}"
     else:
         src = None
-        rel_path = f"configs/{app}/__forms__/{name} (not found)"
+        rel_path = f"plugins/{app}/__forms__/{name} (not found)"
 
     files: List[str] = []
     if src and src.is_dir():
@@ -692,7 +679,7 @@ def collect_forms(app: str) -> List[Tuple[str, str, bool]]:
     entries: List[Tuple[str, str, bool]] = [("default", "official", active == "default")]
 
     env = get_env()
-    app_root = _safe_child(env.plugins_src, app)
+    app_root = _plugin_root(app)
     official_dir = _find_official_forms_dir(app_root)
     if official_dir is not None and official_dir.is_dir() and not official_dir.is_symlink():
         for p in sorted(official_dir.iterdir(), key=lambda x: x.name):
@@ -803,7 +790,7 @@ def save_form(app: str, name: str) -> bool:
     if dest is None or not dest.is_dir() or dest.is_symlink():
         print(msg("preset_nothing_to_save", app))
         return False
-    official_dir = _find_official_forms_dir(_safe_child(env.plugins_src, app))
+    official_dir = _find_official_forms_dir(_plugin_root(app))
     official = _safe_child(official_dir, name) if official_dir else None
     if official is not None and official.is_dir() and not official.is_symlink():
         print(msg("preset_official_name_collision", name))
@@ -859,7 +846,7 @@ def delete_form(app: str, name: str) -> bool:
         print(msg("preset_not_found", app, name))
         return False
     env = get_env()
-    official_dir = _find_official_forms_dir(_safe_child(env.plugins_src, app))
+    official_dir = _find_official_forms_dir(_plugin_root(app))
     official = _safe_child(official_dir, name) if official_dir else None
     if official is not None and official.is_dir() and not official.is_symlink():
         print(msg("preset_delete_official_denied", name))
@@ -900,7 +887,7 @@ def edit_form(app: str, name: str) -> bool:
         print(msg("preset_not_found", app, name))
         return False
     env = get_env()
-    official_dir = _find_official_forms_dir(_safe_child(env.plugins_src, app))
+    official_dir = _find_official_forms_dir(_plugin_root(app))
     official = _safe_child(official_dir, name) if official_dir else None
     if official is not None and official.is_dir() and not official.is_symlink():
         print(msg("preset_edit_official_denied", name))

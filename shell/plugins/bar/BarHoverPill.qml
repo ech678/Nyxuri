@@ -30,9 +30,6 @@ Item {
     property bool rotateText: false
     property bool hovered: false
 
-    // Legacy background props accepted silently so existing callers compile cleanly.
-    property color pillColor: "transparent"
-    property color hoverColor: "transparent"
     property color iconColor: Appearance.colors.colOnLayer1
     property color textColor: Appearance.colors.colOnLayer1
 

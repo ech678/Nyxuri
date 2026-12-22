@@ -1,37 +1,12 @@
-"""D4h bar behavior-additions contract tests.
-
-Pins the D4h contract (shell/ROADMAP.md, D4h row; bar-config.md D4h):
-- BarDefaults.DEFAULTS gains the four behavior axes with pre-D4h-preserving
-  defaults (smart off, no reservation reveal, no super reveal, no peek) and
-  the internal timing constants (super delay 100, peek debounce 80 / stay
-  450 — deliberately not axes);
-- the store: normalizeBarAxes covers every new key, the named setters ride
-  setBarAxis, and the three-state mode writer (setBarAutoHideMode) maps
-  off/on/smart onto the two storage keys; NO config version bump exists
-  (new keys only — nothing to migrate, the chain stays at 7);
-- Bar.qml: smart hide engages the autoHide channel only while the active
-  workspace of the output has windows (the empty leg parks WITH its
-  reservation), pushWindows and superReveal are read off the entry axes
-  (per-bar truth, the bridge globals retired), and the workspace-switch
-  peek rides the mustShow chain through the debounce/stay cadence;
-- Workspaces.qml: the super-press icon face gates on the owning bar's
-  superReveal axis, not the bridge;
-- the Config bridge collapses to the selected-bar projection + the
-  internal hoverRegionWidth — no live consumer reads the retired globals;
-- BarContent.qml: the scroll strips are orientation-aware (row: either
-  side of the middle lane; rail: start/end halves along the track, D-9 —
-  the same axis pair serves both orientations) and expose the probe
-  surface;
-- the settings face: the three-state segmented picker writes both keys,
-  and every follow-up row is gated on the active mode (the default view
-  gains no rows); the search anchor is registered in the bar manifest;
-- the i18n dictionary carries the three new rows.
-"""
 
 from __future__ import annotations
 
 import os
 import unittest
+from pathlib import Path
+
+from tests.shell._scan import live_files
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -54,6 +29,8 @@ NEW_ROWS = {
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -75,7 +52,6 @@ class BarDefaultsTest(unittest.TestCase):
 
     def test_internal_timing_constants(self):
         # One cadence for every bar, no settings rows: super delay carries
-        # the bridge's historical 100ms, the peek cadence follows the
         # noctalia show_on_workspace_switch reference.
         self.assertIn("var SUPER_REVEAL_DELAY_MS = 100;", self.defaults)
         self.assertIn("var PEEK_DEBOUNCE_MS = 80;", self.defaults)
@@ -88,7 +64,6 @@ class StoreTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.store = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
-        cls.migrations = read(os.path.join(SERVICES_DIR, "ConfigMigrations.js"))
 
     def test_normalize_covers_every_d4h_axis(self):
         # Booleans normalize through the strict `=== true` door like every
@@ -108,12 +83,6 @@ class StoreTest(unittest.TestCase):
         # single-key so the sparse writer sees one deviation per axis.
         self.assertIn('setBarAutoHide(mode === "on" || mode === "smart");', self.store)
         self.assertIn('setBarAutoHideSmart(mode === "smart");', self.store)
-
-    def test_config_version_chain_reaches_v8(self):
-        self.assertIn("var CURRENT_VERSION = 8;", self.migrations)
-        for key in D4H_AXES:
-            self.assertNotIn(key, self.migrations)
-
 
 class BarWindowTest(unittest.TestCase):
     """Bar.qml: smart hide, per-entry pushWindows/superReveal, the peek."""
@@ -183,31 +152,23 @@ class WorkspacesTest(unittest.TestCase):
 
 
 class BridgeTest(unittest.TestCase):
-    """The bridge collapses to the selected-bar projection."""
 
     @classmethod
     def setUpClass(cls):
-        cls.bridge = read(os.path.join(SERVICES_DIR, "Config.qml"))
+        cls.bar = read(os.path.join(BAR_DIR, "Bar.qml"))
 
-    def test_auto_hide_object_keeps_only_projection_and_mask_width(self):
-        self.assertIn("readonly property bool enable: PersonalizationConfig.barAutoHide", self.bridge)
-        self.assertIn("readonly property int hoverRegionWidth: 2", self.bridge)
-        # No retired property declarations (the comment may narrate the move).
-        self.assertNotIn("property bool pushWindows", self.bridge)
-        self.assertNotIn("showWhenPressingSuper", self.bridge)
+    def test_hover_edge_width_lives_on_bar(self):
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
+        self.assertIn("readonly property int edgeHoverWidth: 2", self.bar)
+        self.assertNotIn("hoverRegionWidth", self.bar)
 
     def test_no_live_consumer_reads_the_retired_globals(self):
-        # vendor/ is the upstream reference tree — never runtime. Every
         # live consumer moved to the entry axes.
         hits = []
-        for root_dir, subdirs, files in os.walk(SHELL):
-            subdirs[:] = [d for d in subdirs if d != "vendor"]
-            for name in files:
-                if not name.endswith(".qml"):
-                    continue
-                source = read(os.path.join(root_dir, name))
-                if "showWhenPressingSuper" in source or "autoHide?.pushWindows" in source or "autoHide.pushWindows" in source:
-                    hits.append(os.path.relpath(os.path.join(root_dir, name), SHELL))
+        for path in live_files(Path(SHELL), (".qml",)):
+            source = read(str(path))
+            if "showWhenPressingSuper" in source or "autoHide?.pushWindows" in source or "autoHide.pushWindows" in source:
+                hits.append(os.path.relpath(str(path), SHELL))
         # Bar.qml carries one historical note in a comment; strip comments
         # crudely and require nothing else.
         offenders = [h for h in hits if h != os.path.join("plugins", "bar", "Bar.qml")]

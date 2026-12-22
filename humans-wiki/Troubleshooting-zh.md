@@ -27,15 +27,16 @@ enable_ddcutil = false
 
 ---
 
-## 插件仓库损坏
-Noctalia 拉取插件卡住。
+## 插件仓库缓存损坏
 
-重置插件仓库：
+`nyxuri repo refresh` 会重新拉取损坏的仓库缓存；若仍失败，删除对应缓存目录后再刷新：
 
 ```bash
-git -C ~/.local/state/noctalia/plugins/sources/community/repo reset --hard HEAD
-git -C ~/.local/state/noctalia/plugins/sources/official/repo reset --hard HEAD
+rm -rf ~/.local/share/nyxuri/repos/<slug>
+nyxuri repo refresh
 ```
+
+已安装插件位于 `~/.local/share/nyxuri/plugins/`，重置缓存不会触碰它们。
 
 ---
 

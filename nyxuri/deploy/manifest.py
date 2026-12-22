@@ -76,12 +76,6 @@ MORPHOLOGY_RUNTIME = "runtime"
 MORPHOLOGY_MERGE = "merge"
 MORPHOLOGY_HOOK_ONLY = "hook-only"
 MORPHOLOGY_ATOMIC = "atomic"
-MORPHOLOGIES = (
-    MORPHOLOGY_RUNTIME,
-    MORPHOLOGY_MERGE,
-    MORPHOLOGY_HOOK_ONLY,
-    MORPHOLOGY_ATOMIC,
-)
 # Morphology is expressible in the manifest only for config plugins; the ui
 # kinds carry their form in the kinds themselves (state-only existence).
 _MORPHOLOGY_KEYS = (MORPHOLOGY_MERGE, MORPHOLOGY_HOOK_ONLY, MORPHOLOGY_ATOMIC)
@@ -96,7 +90,6 @@ KINDS = (
     "popup:notification",
     "service",  # reserved: headless service plugins (no consumer yet)
 )
-UI_KINDS = tuple(kind for kind in KINDS if kind != KIND_CONFIG)
 
 # Closed vocabulary (manifest-schema.md). An undeclared key is a parse error:
 # the word table only shrinks or moves through a deliberate schema change.

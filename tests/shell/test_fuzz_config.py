@@ -9,17 +9,17 @@ class ConfigStateRegressionTest(unittest.TestCase):
     def read(self, relative):
         return (SHELL / relative).read_text(encoding="utf-8")
 
-    def test_config_service_state_and_migration_guards(self):
+    def test_config_service_state_guards(self):
         service = self.read("services/ConfigService.qml")
-        self.assertIn("function _legacyLayoutLanes(obj)", service)
-        self.assertIn("lanes: root._legacyLayoutLanes(copy)", service)
-        self.assertIn("root._legacyAbsorbed = null", service)
+        self.assertIn("readonly property int schemaVersion: 8", service)
+        self.assertNotIn("ConfigMigrations", service)
+        self.assertNotIn("_legacyLayoutLanes", service)
+        self.assertNotIn("_runMemoryMigrations", service)
+        self.assertNotIn("_overridesSchemaVersion", service)
         self.assertIn("property bool promotePending", service)
         self.assertIn("root.promotePending = false", service)
-        self.assertIn("root._overridesSchemaVersion = stampMatch ? Number(stampMatch[1]) : 0", service)
         self.assertIn("root._rebuildEffective()", service[service.index("parse error in conf.d/"):])
-        migrations = self.read("services/ConfigMigrations.js")
-        self.assertIn("changed = false;\n    }\n    return changed;", migrations)
+        self.assertFalse((SHELL / "services" / "ConfigMigrations.js").exists())
         state = self.read("services/StateProjection.qml")
         self.assertIn("root._units = {};", state)
         self.assertIn("root.primed = true;\n            root.unitsChanged();", state)

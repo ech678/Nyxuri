@@ -16,9 +16,6 @@ from typing import Dict, Optional, Set
 PROJECT_NAME = "Nyxuri"
 CLI_CMD = "nyxuri"
 STORAGE_NAME = "nyxuri"
-LEGACY_PROJECT_NAMES = ("NyxNiri",)
-LEGACY_CLI_CMDS = ("nyxniri",)
-LEGACY_STORAGE_NAMES = ("NyxNiri", "nyxniri")
 
 THEME_ENGINE = "noctalia"
 GREETER_PKG = "noctalia-greeter"
@@ -30,18 +27,11 @@ GREETER_STATE_DIR = Path("/var/lib") / GREETER_PKG
 FCITX_THEME = "nyxmellow"
 
 CONFIG_DIR_NAME = "plugins"
-REPO_URL = "https://github.com/ech678/Nyxuri.git"
 
 RAW_MIRROR_TEMPLATES = [
     ("Official", "https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
     ("Ghproxy", "https://ghfast.top/https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
     ("FastGit", "https://raw.fastgit.org/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
-]
-
-CLONE_MIRROR_TEMPLATES = [
-    ("Official", "https://github.com/{USER_REPO}.git"),
-    ("Ghproxy", "https://ghfast.top/https://github.com/{USER_REPO}.git"),
-    ("FastGit", "https://hub.fastgit.xyz/{USER_REPO}.git"),
 ]
 
 CORE_DEPS = [
@@ -101,10 +91,7 @@ class Colors:
     BOLD_WHITE = "\033[1;37m"
 
     # Cursor controls
-    CURSOR_HIDE = "\033[?25l"
-    CURSOR_SHOW = "\033[?25h"
     CLEAR_SCREEN = "\033[H\033[J"
-    CLEAR_LINE = "\033[2K\r"
 
 
 # --- Temporary Paths Registry ---
@@ -264,60 +251,6 @@ def _detect_run_mode(root_dir: Path, cache_dir: Path):
     return ("standalone", "Remote Cache", cache_dir)
 
 
-def _merge_directory_contents(src: Path, dest: Path) -> bool:
-    if not src.is_dir() or src.is_symlink():
-        return False
-    dest.mkdir(parents=True, exist_ok=True)
-    moved_anything = False
-    for item in list(src.iterdir()):
-        dest_item = dest / item.name
-        if dest_item.exists() or dest_item.is_symlink():
-            continue
-        try:
-            shutil.move(str(item), str(dest_item))
-            moved_anything = True
-        except (OSError, shutil.Error):
-            continue
-    try:
-        if not any(src.iterdir()):
-            src.rmdir()
-    except OSError:
-        pass
-    return moved_anything
-
-
-def _safe_migrate_storage_dir(legacy_dir: Path, target_dir: Path) -> None:
-    if not legacy_dir.is_dir() or legacy_dir.is_symlink():
-        return
-    if target_dir.is_symlink():
-        return
-    target_dir.parent.mkdir(parents=True, exist_ok=True)
-    if not target_dir.exists():
-        try:
-            shutil.move(str(legacy_dir), str(target_dir))
-            return
-        except (OSError, shutil.Error):
-            pass
-    _merge_directory_contents(legacy_dir, target_dir)
-
-
-def migrate_legacy_storage(env: "Environment") -> None:
-    home = env.home
-    legacy_base_names = ("NyxNiri", "nyxniri")
-
-    for old_name in legacy_base_names:
-        if old_name == STORAGE_NAME:
-            continue
-        _safe_migrate_storage_dir(env.config_dir / old_name, env.nyx_dir)
-        _safe_migrate_storage_dir(env.cache_dir / old_name, env.cache_dir / STORAGE_NAME)
-
-        old_state = (Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")) / old_name)
-        _safe_migrate_storage_dir(old_state, env.state_dir)
-
-        old_data = (Path(os.environ.get("XDG_DATA_HOME", home / ".local/share")) / old_name)
-        _safe_migrate_storage_dir(old_data, env.data_dir)
-
-
 class Environment:
     def __init__(self, root_dir: Optional[Path] = None):
         self.home = Path(os.environ.get("HOME", str(Path.home())))
@@ -379,7 +312,6 @@ def get_env() -> Environment:
     global _ENV
     if _ENV is None:
         _ENV = Environment()
-        migrate_legacy_storage(_ENV)
     return _ENV
 
 
@@ -587,18 +519,14 @@ def is_nyxuri_cli_symlink(path: Path, env: Optional["Environment"] = None) -> bo
     try:
         raw_target = os.readlink(path)
         target_path = Path(raw_target)
-        if target_path.name in ("launcher.sh", "install.sh"):
+        if target_path.name == "launcher.sh":
             resolved_str = str(path.resolve(strict=False))
             raw_str = str(target_path)
             if (
                 "Nyxuri" in raw_str
                 or "nyxuri" in raw_str
-                or "NyxNiri" in raw_str
-                or "nyxniri" in raw_str
                 or "Nyxuri" in resolved_str
                 or "nyxuri" in resolved_str
-                or "NyxNiri" in resolved_str
-                or "nyxniri" in resolved_str
             ):
                 return True
     except (OSError, RuntimeError):

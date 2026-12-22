@@ -1,4 +1,5 @@
 import os
+import json
 import subprocess
 import sys
 import tempfile
@@ -7,6 +8,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = ROOT / "shell"
+CLIPBOARD_PARSER = SHELL / "services" / "ClipboardParser.js"
+
+
+def _run_clipboard_parser(expr):
+    lines = CLIPBOARD_PARSER.read_text(encoding="utf-8").splitlines()
+    if lines and lines[0].strip() == ".pragma library":
+        lines = lines[1:]
+    script = "\n".join(lines) + "\n" + expr
+    result = subprocess.run(["node", "-"], input=script, capture_output=True, text=True, check=True)
+    return json.loads(result.stdout.strip().splitlines()[-1])
 
 
 class ClipboardOpsHelperTest(unittest.TestCase):
@@ -120,6 +131,75 @@ class ClipboardOpsFailureTest(unittest.TestCase):
             self.assertFalse((root / "evil.png").exists())
 
 
+class ClipboardParserTest(unittest.TestCase):
+    def test_parsing_helpers_are_pure_and_classify_payloads(self):
+        out = _run_clipboard_parser('''
+console.log(JSON.stringify({
+  hash: hashText("hello"),
+  hashLength: hashText("hello").split("_")[1],
+  ids: ["abc_1.2", "a b", "../x", ""].map(v => validEntryId(v)),
+  truncated: [bodyTruncated("1\\t" + "x".repeat(98)), bodyTruncated("1\\t" + "x".repeat(97))],
+  key: previewKey("  a\\n b\\t c  "),
+  colors: ["#abc", "rgb(255, 0, 16)", "rgba(1, 2, 3, 0.5)", "nope"].map(v => normalizeColorHex(v)),
+  bytes: ["1.5 KiB", "2 MB", "512 B", "1 GiB"].map(v => parseHumanBytes(v)),
+  markup: stripBrowserMarkup('<meta http-equiv="content-type" content="text/html"><!--StartFragment--><p>Hello<br>World &amp; more</p><!--EndFragment-->'),
+  classes: [
+    classifyText("rgb(255, 0, 16)"),
+    classifyText("https://example.com/a"),
+    classifyText("file:///tmp/a.txt\\nfile:///tmp/b.txt"),
+    classifyText("function x() {\\n  return 1;\\n}"),
+    classifyText("<div>hi</div>"),
+    classifyText("hello world")
+  ].map(v => ({subtype: v.textSubtype, kind: v.payloadKind || "text", icon: v.icon, preview: v.preview, files: v.fileCount || 0}))
+}));
+''')
+        self.assertEqual(out['hash'], _run_clipboard_parser('console.log(JSON.stringify(hashText("hello")));'))
+        self.assertEqual(out['hashLength'], '5')
+        self.assertEqual(out['ids'], [True, False, False, False])
+        self.assertEqual(out['truncated'], [True, False])
+        self.assertEqual(out['key'], 'a b c')
+        self.assertEqual(out['colors'], ['#abc', '#ff0010', '#010203', ''])
+        self.assertEqual(out['bytes'], [1536, 2000000, 512, 1073741824])
+        self.assertEqual(out['markup'], 'Hello\nWorld & more')
+        self.assertEqual([c['subtype'] for c in out['classes']], ['color', 'link', 'file', 'code', 'html', 'plain'])
+        self.assertEqual(out['classes'][2]['files'], 2)
+        self.assertEqual(out['classes'][2]['preview'], 'a.txt, b.txt')
+        self.assertEqual(out['classes'][5]['preview'], 'hello world')
+
+    def test_cliphist_lines_and_pins_parse_in_the_library(self):
+        out = _run_clipboard_parser('''
+console.log(JSON.stringify({
+  text: parseCliphistLine("42\\thello world", [], {}),
+  image: parseCliphistLine("7\\t[[ binary data 1.5 KiB PNG 1920x1080 ]]", [], {}),
+  binary: parseCliphistLine("8\\t[[ binary data 2 KiB blob ]]", [], {}),
+  invalid: parseCliphistLine("no-tab", [], {}),
+  pinned: (() => {
+    const line = "9\\t" + "x".repeat(120);
+    const entry = parseCliphistLine(line, [{id: "pin:1", key: "x".repeat(120)}], {});
+    return {id: entry.id, pinned: entry.pinned, pinId: entry.pinId};
+  })(),
+  pin: buildPinEntry({id: "p1", text: "https://example.com", pinnedAt: 5}),
+  categories: [null, {payloadKind: "image"}, {colorHex: "#abc"}, {textSubtype: "link"}, {textSubtype: "code"}, {payloadKind: "file"}, {payloadKind: "file-list"}, {}].map(entryCategory)
+}));
+''')
+        self.assertEqual(out['text']['id'], '42')
+        self.assertEqual(out['text']['preview'], 'hello world')
+        self.assertEqual(out['text']['payloadKind'], 'text')
+        self.assertEqual(out['image']['payloadKind'], 'image')
+        self.assertEqual(out['image']['mimeType'], 'image/png')
+        self.assertEqual(out['image']['byteSize'], 1536)
+        self.assertEqual((out['image']['width'], out['image']['height']), (1920, 1080))
+        self.assertEqual(out['image']['preview'], 'PNG 1920×1080')
+        self.assertEqual(out['binary']['payloadKind'], 'binary')
+        self.assertEqual(out['binary']['byteSize'], 2048)
+        self.assertIsNone(out['invalid'])
+        self.assertEqual(out['pinned'], {'id': '9', 'pinned': True, 'pinId': 'pin:1'})
+        self.assertEqual(out['pin']['icon'], 'link')
+        self.assertEqual(out['pin']['characterCount'], 19)
+        self.assertEqual(out['pin']['pinId'], 'p1')
+        self.assertEqual(out['categories'], ['text', 'image', 'color', 'link', 'code', 'file', 'file', 'text'])
+
+
 class ClipboardRegressionTest(unittest.TestCase):
     def read(self, relative):
         return (SHELL / relative).read_text(encoding="utf-8")
@@ -148,6 +228,16 @@ class ClipboardRegressionTest(unittest.TestCase):
         self.assertIn("if (entry.pinned === true)", window)
         service = self.read("services/ClipboardService.qml")
         self.assertIn("function _validEntryId(value)", service)
+        self.assertIn('import "ClipboardParser.js" as ClipboardParser', service)
+        parser = self.read("services/ClipboardParser.js")
+        for fn in ("function validEntryId", "function classifyText", "function parseCliphistLine", "function buildPinEntry"):
+            self.assertIn(fn, parser)
+        self.assertIn("function entryCategory", parser)
+        self.assertNotIn("function _normalizeColorHex", service)
+        self.assertIn("return ClipboardParser.parseCliphistLine(rawLine, limitPinnedKeys, root.detailsById);", service)
+        window = self.read("plugins/clipboard/ClipboardWindow.qml")
+        self.assertIn('import "../../services/ClipboardParser.js" as ClipboardParser', window)
+        self.assertIn("return ClipboardParser.entryCategory(entry);", window)
         self.assertIn("clipboard_backup_failed", service)
         self.assertIn("clipboard_undo_failed", service)
         self.assertIn("clipboard_pin_failed", service)
@@ -169,7 +259,10 @@ class ClipboardRegressionTest(unittest.TestCase):
         self.assertIn("function menuIndex()", window)
         self.assertIn("onCopyTextRequested", window)
         self.assertIn("actionErrorToast", window)
-        self.assertIn('root.activeCategory !== "all" && (counts[root.activeCategory] || 0) === 0', window)
+        self.assertIn("ClipboardView.resolveEffectiveCategory(root.activeCategory, counts)", window)
+        view = self.read("plugins/clipboard/ClipboardView.js")
+        self.assertIn('activeCategory !== "all" && (counts[activeCategory] || 0) === 0', view)
+        self.assertIn("ClipboardView.filterEntries(source, effectiveCategory, needle, root.entryCategory)", window)
         masonry = self.read("plugins/clipboard/ClipboardMasonryView.qml")
         self.assertIn("function resetView()", masonry)
         self.assertIn("function ensureIndexAvailable(idx: int)", masonry)

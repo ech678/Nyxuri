@@ -35,7 +35,6 @@ _CORPUS_DIRS = (
     SHELL_DIR / "ui",
     SHELL_DIR / "services",
     SHELL_DIR / "scripts",
-    REPO_ROOT / "llms-wiki" / "archive" / "shell",
     REPO_ROOT / "tests",
     REPO_ROOT / "nyxuri",
 )
@@ -92,7 +91,7 @@ def _corpus() -> str:
 
 def _type_stems() -> set:
     stems = set()
-    for dir_path in [SHELL_DIR / sub for sub in ("commons", "ui", "services", "plugins")] + [REPO_ROOT / "llms-wiki" / "archive" / "shell"]:
+    for dir_path in [SHELL_DIR / sub for sub in ("commons", "ui", "services", "plugins")]:
         if not dir_path.exists():
             continue
         for suffix in (".qml", ".js"):

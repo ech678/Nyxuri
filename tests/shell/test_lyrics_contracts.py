@@ -6,13 +6,17 @@ import os
 import sys
 import unittest
 from contextlib import redirect_stdout
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
 
 
 def read(relative):
-    with open(os.path.join(SHELL, relative), "r", encoding="utf-8") as handle:
+    full = os.path.join(SHELL, relative)
+    if full.endswith("PersonalizationConfig.qml"):
+        return read_personalization(full)
+    with open(full, "r", encoding="utf-8") as handle:
         return handle.read()
 
 
@@ -114,20 +118,18 @@ class LyricsServiceContracts(unittest.TestCase):
         source = read("services/PersonalizationConfig.qml")
         for token in (
             "property bool islandShowLyrics",
-            "readonly property bool islandShowMediaArt",
-            "readonly property bool islandLyricsAutoSwitch",
-            "readonly property bool islandLyricsKeepClock",
             "function setIslandShowLyrics(",
-            "function setIslandShowMediaArt(",
             '"islandShowLyrics": root.islandShowLyrics',
             "root.islandShowLyrics = theme.islandShowLyrics !== false",
             "lyricSecondaryMode",
-            "islandLyricsMaxWidth",
-            "islandLyricsWidthMode",
-            "islandLyricsKaraoke",
-            "islandLyricsVisualizer",
+            "lyricMediaFaceEnabled",
         ):
             self.assertIn(token, source, "lyrics config missing " + token)
+        for stale in ("islandShowMediaArt", "islandLyricsAutoSwitch",
+                      "islandLyricsKeepClock", "islandLyricsMaxWidth",
+                      "islandLyricsWidthMode", "islandLyricsKaraoke",
+                      "islandLyricsVisualizer"):
+            self.assertNotIn(stale, source, "stale lyrics alias returned: " + stale)
 
     def test_island_lyrics_face_with_optional_media_icon(self):
         self.assertFalse(

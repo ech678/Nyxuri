@@ -6,6 +6,9 @@ import qs.ui
 import qs.services
 import qs.commons.i18n
 import "../common"
+import "WeatherChartMath.js" as WeatherChartMath
+import "AirQualityMath.js" as AirQualityMath
+import "WeatherViewMath.js" as WeatherViewMath
 
 Item {
     id: root
@@ -40,23 +43,16 @@ Item {
     property color headerErrorInk: lightHeaderPalette ? Qt.rgba(1, 0.79, 0.82, 0.96) : Qt.rgba(0.62, 0.14, 0.18, 0.88)
     property real currentEpoch: Math.floor(Date.now() / 1000)
 
-    function validNumber(value) {
-        return value !== undefined && value !== null && !isNaN(value);
-    }
-
     function modelCount(model) {
-        if (!model)
-            return 0;
-
-        return typeof model.count === "function" ? model.count() : Number(model.count || 0);
+        return WeatherChartMath.modelCount(model);
     }
 
     function fmtTemp(value) {
-        return validNumber(value) ? Math.round(UiPreferences.weatherTemperature(value)) + "°" : "--";
+        return WeatherChartMath.finiteNumber(value) ? Math.round(UiPreferences.weatherTemperature(value)) + "°" : "--";
     }
 
     function fmtTempPlain(value) {
-        return validNumber(value) ? Math.round(UiPreferences.weatherTemperature(value)).toString() : "--";
+        return WeatherChartMath.finiteNumber(value) ? Math.round(UiPreferences.weatherTemperature(value)).toString() : "--";
     }
 
     function fmtTime(epoch) {
@@ -67,15 +63,15 @@ Item {
     }
 
     function fmtSpeed(ms) {
-        return validNumber(ms) ? ms.toFixed(1) + " m/s" : "--";
+        return WeatherViewMath.fmtSpeed(ms);
     }
 
     function fmtPercent(value) {
-        return validNumber(value) ? Math.round(value) + "%" : "--";
+        return WeatherViewMath.fmtPercent(value);
     }
 
     function fmtDistance(meters) {
-        return validNumber(meters) ? (meters / 1000).toFixed(1) + " km" : "--";
+        return WeatherViewMath.fmtDistance(meters);
     }
 
     function currentHour() {
@@ -112,92 +108,19 @@ Item {
     }
 
     function uvLevel(value) {
-        if (!validNumber(value))
-            return "--";
-
-        if (value < 3)
-            return I18n.tr("Low");
-
-        if (value < 6)
-            return I18n.tr("Moderate");
-
-        if (value < 8)
-            return I18n.tr("High");
-
-        if (value < 11)
-            return I18n.tr("Very high");
-
-        return I18n.tr("Extreme");
+        return WeatherViewMath.uvLevel(value, text => I18n.tr(text));
     }
 
     function uvIndexBucket(value) {
-        if (!validNumber(value))
-            return -1;
-
-        if (value < 3)
-            return 0;
-
-        if (value < 6)
-            return 1;
-
-        if (value < 8)
-            return 2;
-
-        if (value < 11)
-            return 3;
-
-        return 4;
+        return WeatherViewMath.uvIndexBucket(value);
     }
 
     function windAccent(ms) {
-        if (!validNumber(ms))
-            return "#4d8d7b";
-
-        if (ms < 4)
-            return "#72d572";
-
-        if (ms < 6)
-            return "#ffca28";
-
-        if (ms < 8)
-            return "#ffa726";
-
-        if (ms < 10)
-            return "#e52f35";
-
-        if (ms < 12)
-            return "#99004c";
-
-        return "#7e0023";
+        return WeatherViewMath.windAccent(ms);
     }
 
     function directionLabel(degree) {
-        if (!validNumber(degree))
-            return "--";
-
-        const normalized = ((degree % 360) + 360) % 360;
-        if (normalized < 22.5 || normalized >= 337.5)
-            return "N";
-
-        if (normalized < 67.5)
-            return "NE";
-
-        if (normalized < 112.5)
-            return "E";
-
-        if (normalized < 157.5)
-            return "SE";
-
-        if (normalized < 202.5)
-            return "S";
-
-        if (normalized < 247.5)
-            return "SW";
-
-        if (normalized < 292.5)
-            return "W";
-
-        return "NW";
+        return WeatherViewMath.directionLabel(degree);
     }
 
     function activeHalfDay() {
@@ -213,125 +136,50 @@ Item {
     }
 
     function precipitationValueText() {
-        const half = activeHalfDay();
-        const snow = validNumber(half.snowCm) ? half.snowCm : 0;
-        const rain = validNumber(half.rainMm) ? half.rainMm : 0;
-        const total = validNumber(half.precipitationMm) ? half.precipitationMm : NaN;
-        if (snow > 0 && rain <= 0)
-            return snow.toFixed(1) + " cm";
-
-        return validNumber(total) ? total.toFixed(1) + " mm" : "--";
+        return WeatherViewMath.precipitationValueText(root.activeHalfDay());
     }
 
     function precipitationDescriptionText() {
-        const half = activeHalfDay();
-        const snow = validNumber(half.snowCm) ? half.snowCm : 0;
-        const rain = validNumber(half.rainMm) ? half.rainMm : 0;
-        const hour = currentHour();
-        const isDay = hour >= 5 && hour < 17;
-        if (snow > 0 && rain <= 0)
-            return isDay ? I18n.tr("Total daytime snowfall") : I18n.tr("Total nighttime snowfall");
-
-        if (rain > 0 && snow <= 0)
-            return isDay ? I18n.tr("Total daytime rainfall") : I18n.tr("Total nighttime rainfall");
-
-        if (snow > 0 && rain > 0)
-            return isDay ? I18n.tr("Total daytime precipitation") : I18n.tr("Total nighttime precipitation");
-
-        return isDay ? I18n.tr("Total daytime precipitation") : I18n.tr("Total nighttime precipitation");
+        return WeatherViewMath.precipitationDescriptionText(root.activeHalfDay(), root.currentHour(), text => I18n.tr(text));
     }
 
     function humidityWaveAccent() {
-        return "#625985";
+        return WeatherViewMath.humidityWaveAccent();
     }
 
     function visibilityDescription(meters) {
-        if (!validNumber(meters))
-            return "--";
-
-        const km = meters / 1000;
-        if (km >= 16)
-            return I18n.tr("Crystal clear");
-
-        if (km >= 10)
-            return I18n.tr("Clear");
-
-        if (km >= 6)
-            return I18n.tr("Good visibility");
-
-        if (km >= 3)
-            return I18n.tr("Hazy");
-
-        if (km >= 1)
-            return I18n.tr("Low visibility");
-
-        return I18n.tr("Dense fog");
+        return WeatherViewMath.visibilityDescription(meters, text => I18n.tr(text));
     }
 
     function aqiThresholds() {
-        return [0, 20, 50, 100, 150, 250];
+        return AirQualityMath.thresholds();
     }
 
     function pollutantIndex(value, thresholds) {
-        if (!validNumber(value))
-            return NaN;
-
-        let level = -1;
-        for (let i = 0; i < thresholds.length; ++i) {
-            if (value >= thresholds[i])
-                level = i;
-        }
-        if (level < 0)
-            return NaN;
-
-        const aqi = aqiThresholds();
-        if (level < thresholds.length - 1) {
-            const bpLo = thresholds[level];
-            const bpHi = thresholds[level + 1];
-            const inLo = aqi[level];
-            const inHi = aqi[level + 1];
-            return Math.round(((inHi - inLo) / (bpHi - bpLo)) * (value - bpLo) + inLo);
-        }
-        return Math.round((value * aqi[aqi.length - 1]) / thresholds[thresholds.length - 1]);
+        return AirQualityMath.pollutantIndex(value, thresholds);
     }
 
     function aqiLevelIndex(value) {
-        if (!validNumber(value))
-            return -1;
-
-        const thresholds = aqiThresholds();
-        let level = 0;
-        for (let i = 0; i < thresholds.length; ++i) {
-            if (value >= thresholds[i])
-                level = i;
-        }
-        return Math.min(level, 5);
+        return AirQualityMath.levelIndex(value);
     }
 
     function aqiPalette(level) {
-        const colors = ["#00e59b", "#ffc302", "#ff712b", "#f62a55", "#c72eaa", "#9930ff"];
-        return colors[Math.max(0, Math.min(colors.length - 1, level))];
+        return AirQualityMath.palette(level);
     }
 
     function aqiLevelName(level) {
-        const names = [I18n.tr("Excellent"), I18n.tr("Good"), I18n.tr("Poor"), I18n.tr("Unhealthy"), I18n.tr("Very unhealthy"), I18n.tr("Hazardous")];
-        if (level < 0 || level >= names.length)
-            return "--";
-
-        return names[level];
+        return WeatherViewMath.aqiLevelName(level, text => I18n.tr(text));
     }
 
     function aqiSummary() {
         const air = root.weatherSource.currentAirQuality || ({});
-        const values = [pollutantIndex(air.ozone, [0, 50, 100, 160, 240, 480]), pollutantIndex(air.nitrogenDioxide, [0, 10, 25, 200, 400, 1000]), pollutantIndex(air.pm10, [0, 15, 45, 80, 160, 400]), pollutantIndex(air.pm25, [0, 5, 15, 30, 60, 150])].filter(validNumber);
-        if (values.length === 0)
+        const value = AirQualityMath.aqiValue(air);
+        if (isNaN(value))
             return ({
                     "value": NaN,
                     "level": "--",
                     "color": "#00e59b"
                 });
-
-        const value = Math.max.apply(Math, values);
         const level = aqiLevelIndex(value);
         return ({
                 "value": value,
@@ -341,7 +189,7 @@ Item {
     }
 
     function pressureValueText(value) {
-        return validNumber(value) ? Number(value).toLocaleString(Qt.locale(), "f", 1) : "--";
+        return WeatherChartMath.finiteNumber(value) ? Number(value).toLocaleString(Qt.locale(), "f", 1) : "--";
     }
 
     function today() {

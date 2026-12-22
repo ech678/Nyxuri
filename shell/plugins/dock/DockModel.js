@@ -55,14 +55,6 @@ function decodeConfig(text) {
         const options = defaults();
         const rawOptions = value.options;
 
-        // Legacy option mappings when new keys are absent.
-        if (rawOptions.revealMode === undefined && typeof rawOptions.autoHide === "boolean") {
-            options.revealMode = rawOptions.autoHide ? "hover" : "pinned";
-        }
-        if (rawOptions.style === undefined && typeof rawOptions.surfaceStyle === "string") {
-            options.style = rawOptions.surfaceStyle === "notch" ? "panel" : "float";
-        }
-
         for (const name of Object.keys(rawOptions)) {
             if (!Object.prototype.hasOwnProperty.call(options, name)) continue;
             const normalized = option(name, rawOptions[name]);
@@ -74,7 +66,6 @@ function decodeConfig(text) {
         const keys = new Set();
         for (const entry of value.pinned) {
             if (!entry || typeof entry !== "object") return null;
-            // Silently drop retired file/folder/spacer entries on upgrade.
             if (entry.kind !== "app") continue;
             if (!validDesktopId(entry.desktopId)) return null;
             const normalized = { kind: "app", desktopId: desktopId(entry.desktopId) };

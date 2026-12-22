@@ -6,6 +6,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "PluginsPageMath.js" as PluginsPageMath
 
 // Plugins control plane: three-tab management surface following Noctalia / DMS
 // patterns adapted to Nyxuri's M3 Nexus scaffold and single-truth ledger:
@@ -58,117 +59,28 @@ NexusPageBase {
     readonly property var thirdPartyPlugins: PluginRegistry.toggles.filter(p => p.isThirdParty)
     readonly property var enabledRepos: (PluginManagerService.repos || []).filter(r => r.enabled === true)
 
-    readonly property var availableCategories: {
-        const seen = {};
-        const list = PluginManagerService.catalogEntries || [];
-        for (let i = 0; i < list.length; i++) {
-            const cat = String(list[i].category || "").trim();
-            if (cat)
-                seen[cat] = true;
-            const tags = list[i].tags || [];
-            for (let j = 0; j < tags.length; j++) {
-                const t = String(tags[j] || "").trim();
-                if (t)
-                    seen[t] = true;
-            }
-        }
-        return Object.keys(seen).sort();
-    }
+    readonly property var availableCategories: PluginsPageMath.availableCategories(PluginManagerService.catalogEntries || [])
 
-    readonly property var filteredCatalog: {
-        const all = PluginManagerService.catalogEntries || [];
-        const q = root.catalogQuery.trim().toLowerCase();
-        const f = root.catalogFilter;
-        const out = [];
-        for (let i = 0; i < all.length; i++) {
-            const e = all[i];
-            if (f === "official" && e.official !== true)
-                continue;
-            if (f === "installed" && e.installed !== true)
-                continue;
-            if (f === "available" && e.installed === true)
-                continue;
-            if (f !== "all" && f !== "official" && f !== "installed" && f !== "available") {
-                const cat = String(e.category || "").trim();
-                const tags = e.tags || [];
-                if (cat !== f && tags.indexOf(f) === -1)
-                    continue;
-            }
-            if (q.length > 0) {
-                const desc = root.localizedText(e.description);
-                const hay = (String(e.id || "") + " " + String(e.name || "") + " " + desc + " " + String(e.author || "") + " " + String(e.repo_slug || "")).toLowerCase();
-                if (hay.indexOf(q) === -1)
-                    continue;
-            }
-            out.push(e);
-        }
-        return out;
-    }
+    readonly property var filteredCatalog: PluginsPageMath.filteredCatalog(PluginManagerService.catalogEntries || [], root.catalogQuery, root.catalogFilter, I18n.language || "en")
 
     function localizedText(value) {
-        if (!value)
-            return "";
-        if (typeof value === "string")
-            return value;
-        if (typeof value === "object") {
-            const lang = String(I18n.language || "en").toLowerCase();
-            if (lang.indexOf("zh") === 0 && value.zh)
-                return String(value.zh);
-            if (value.en)
-                return String(value.en);
-            for (const k in value) {
-                if (typeof value[k] === "string" && value[k].length > 0)
-                    return value[k];
-            }
-        }
-        return "";
+        return PluginsPageMath.localizedText(value, I18n.language || "en");
     }
 
     function settingsRouteForPlugin(unitId) {
-        const routes = PluginRegistry.settingsRoutes || [];
-        for (let i = 0; i < routes.length; i++) {
-            if (routes[i].pluginId === unitId)
-                return routes[i].id;
-        }
-        return "";
+        return PluginsPageMath.settingsRouteForPlugin(PluginRegistry.settingsRoutes || [], unitId);
     }
 
     function shortCommit(sha) {
-        const s = String(sha || "").trim();
-        return s.length > 7 ? s.slice(0, 7) : s;
+        return PluginsPageMath.shortCommit(sha);
     }
 
     function formatTimestamp(iso) {
-        const raw = String(iso || "").trim();
-        if (!raw)
-            return "";
-        const dt = new Date(raw);
-        if (isNaN(dt.getTime()))
-            return raw;
-        const pad = n => n < 10 ? "0" + n : String(n);
-        return dt.getFullYear() + "-" + pad(dt.getMonth() + 1) + "-" + pad(dt.getDate()) + " " + pad(dt.getHours()) + ":" + pad(dt.getMinutes());
+        return PluginsPageMath.formatTimestamp(iso);
     }
 
     function formatOriginSubtext(modelData, isPending, isTripped, isEnabled) {
-        if (isPending)
-            return I18n.tr("Applying…");
-        if (isTripped)
-            return I18n.tr("Failed (circuit breaker tripped — toggle to retry)");
-        const parts = [isEnabled ? I18n.tr("Enabled") : I18n.tr("Disabled")];
-        const src = (PluginManagerService.installedSources || {})[modelData.unitId];
-        if (src) {
-            if (src.repo_slug)
-                parts.push(src.repo_slug);
-            else if (src.local_only)
-                parts.push(I18n.tr("Local"));
-            else if (src.is_git)
-                parts.push("git");
-            if (src.subpath)
-                parts.push("#" + src.subpath);
-            if (src.commit)
-                parts.push(root.shortCommit(src.commit));
-        }
-        return parts.join(" · ");
+        return PluginsPageMath.formatOriginSubtext(modelData, isPending, isTripped, isEnabled, (PluginManagerService.installedSources || {})[modelData.unitId], text => I18n.tr(text));
     }
 
     function resetRepoForm() {

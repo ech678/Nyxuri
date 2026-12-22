@@ -5,17 +5,7 @@ from typing import List, Optional
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import describe_steps
 from nyxuri.tui.app import TaskScreen
-from nyxuri.tui.flows.core import Session, _needs_root, _submenu, _unit_meta
-from nyxuri.tui.flows.forms import forms
-from nyxuri.tui.flows.repos import (
-    add_repo,
-    edit_repo,
-    refresh_repos,
-    remove_repo,
-    restore_official_repo,
-    toggle_repo_inline,
-)
-from nyxuri.tui.workshop import WorkshopScreen
+from nyxuri.tui.flows.core import Session, _needs_root, _unit_meta
 
 
 def _render_unit_steps(
@@ -74,7 +64,7 @@ def _switch_on(s: Session, uid: str) -> None:
         ctx = [msg("tui_on_closure", " → ".join(incoming))] if len(incoming) > 1 else []
         if s.confirm([msg("tui_on_packages", " ".join(missing))], [msg("tui_choice_install"), msg("tui_choice_cancel")], context=ctx) != 0:
             return
-    if s.app is not None and _needs_root(incoming) and not s.backend.ensure_sudo():
+    if _needs_root(incoming) and not s.backend.ensure_sudo():
         return
 
     def _work(task: TaskScreen):
@@ -90,11 +80,7 @@ def _switch_on(s: Session, uid: str) -> None:
             task.post_step_start(steps_key, uid, tag=short_tag)
         return _render_unit_steps(task, uid, steps, action="on")
 
-    if s.app is None:
-        s.record.step(msg("tui_step_on", uid))
-        s.report(s.act(engine.plugin_on, uid, install_packages=plugin_package_installer))
-    else:
-        s.run_task(msg("tui_step_on", uid), _work, hold_on_output=True)
+    s.run_task(msg("tui_step_on", uid), _work, hold_on_output=True)
     s.invalidate_workshop()
 
 
@@ -105,7 +91,7 @@ def _switch_off(s: Session, uid: str) -> None:
 
     enabled = (store.get_plugin(uid) or {}).get("state") == "enabled"
     dependents = [u for u in engine.plan_off(uid) if u != uid]
-    if not enabled and not dependents and s.app is not None:
+    if not enabled and not dependents:
         s.run_task(
             msg("tui_step_off", uid),
             lambda task: _render_unit_steps(task, uid, [Step(uid, True, "already-disabled")], action="off"),
@@ -126,7 +112,7 @@ def _switch_off(s: Session, uid: str) -> None:
         return
 
     affected = [uid, *dependents]
-    if s.app is not None and _needs_root(affected) and not s.backend.ensure_sudo():
+    if _needs_root(affected) and not s.backend.ensure_sudo():
         return
 
     def _work(task: TaskScreen):
@@ -135,11 +121,7 @@ def _switch_off(s: Session, uid: str) -> None:
         steps = s._run_in_task(task, engine.plugin_off, uid, cascade=bool(dependents))
         return _render_unit_steps(task, uid, steps, action="off")
 
-    if s.app is None:
-        s.record.step(msg("tui_step_off", uid))
-        s.report(s.act(engine.plugin_off, uid, cascade=bool(dependents)))
-    else:
-        s.run_task(msg("tui_step_off", uid), _work, hold_on_output=True)
+    s.run_task(msg("tui_step_off", uid), _work, hold_on_output=True)
     s.invalidate_workshop()
 
 
@@ -196,96 +178,6 @@ def _plugin_doctor(s: Session, uid: str) -> None:
         return True
 
     s.run_task(msg("tui_step_doctor", uid), _work, hold_on_output=True)
-
-
-def _workshop_handlers(s: Session) -> dict:
-    return {
-        "on": lambda uid: _switch_on(s, uid),
-        "off": lambda uid: _switch_off(s, uid),
-        "use": lambda uid: forms(s, uid),
-        "doctor": lambda uid: _plugin_doctor(s, uid),
-        "add": lambda _uid: add_plugin(s),
-        "add_entry": lambda entry: add_plugin(
-            s,
-            source=str(entry.get("url") or ""),
-            subpath=str(entry.get("subpath") or ""),
-            ref=str(entry.get("ref") or ""),
-            repo_label=str(entry.get("repo_slug") or ""),
-        ) if isinstance(entry, dict) else None,
-        "update_plugin": lambda uid: update_plugin(s, uid or None),
-        "remove_plugin": lambda uid: remove_plugin(s, uid or None),
-        "update_all": lambda _uid: update_all_plugins(s),
-        "repo_add": lambda _uid: add_repo(s),
-        "repo_edit": lambda slug: edit_repo(s, slug),
-        "repo_remove": lambda slug: remove_repo(s, slug),
-        "repo_restore_official": lambda _uid: restore_official_repo(s),
-        "repo_refresh": lambda slug: refresh_repos(s, slug),
-        "repo_refresh_all": lambda _uid: refresh_repos(s),
-    }
-
-
-def workshop(s: Session) -> None:
-    handlers = _workshop_handlers(s)
-    if s.app is not None:
-        s.ask(
-            lambda: WorkshopScreen(
-                cache=s.workshop_cache,
-                on_action=lambda verb, uid: handlers[verb](uid),
-            )
-        )
-        return
-    focus = None
-    while True:
-        answer = s.ask(lambda: WorkshopScreen(focus, cache=s.workshop_cache))
-        if answer is None:
-            return
-        verb, focus = answer
-        handlers[verb](focus)
-
-
-def repos_menu(s: Session) -> None:
-    """Open the Repositories view directly (or submenu when headless)."""
-    from nyxuri.deploy import repos as repo_mgr
-
-    if s.app is not None:
-        handlers = _workshop_handlers(s)
-        s.ask(
-            lambda: WorkshopScreen(
-                cache=s.workshop_cache,
-                initial_tab="repos",
-                on_action=lambda verb, uid: handlers[verb](uid),
-            )
-        )
-        return
-
-    def _manage_existing(sess: Session) -> None:
-        entries = repo_mgr.list_repos(include_disabled=True)
-        if not entries:
-            sess.run_task(
-                msg("tui_menu_repos"),
-                lambda task: task.post_result(None, msg("tui_repo_empty")),
-                hold_on_output=True,
-            )
-            return
-        labels = [f"{'◉' if r['enabled'] else '◯'} {r['slug']}" for r in entries]
-        idx = sess.choose(msg("tui_repo_submenu_manage"), labels)
-        if idx is None:
-            return
-        slug = entries[idx]["slug"]
-        enabled = bool(entries[idx]["enabled"])
-        _submenu(sess, "tui_menu_repos", (
-            ("tui_ws_act_off" if enabled else "tui_ws_act_on", lambda ss: toggle_repo_inline(slug, not enabled)),
-            ("tui_ws_act_edit", lambda ss: edit_repo(ss, slug)),
-            ("tui_ws_act_sync", lambda ss: refresh_repos(ss, slug)),
-            ("tui_ws_act_remove", lambda ss: remove_repo(ss, slug)),
-        ))
-
-    _submenu(s, "tui_menu_repos", (
-        ("tui_repo_submenu_manage", _manage_existing),
-        ("tui_repo_submenu_add", add_repo),
-        ("tui_repo_submenu_sync_all", lambda ss: refresh_repos(ss)),
-        ("tui_repo_submenu_restore", restore_official_repo),
-    ))
 
 
 def _third_party() -> List[str]:
@@ -565,4 +457,3 @@ def update_all_plugins(s: Session) -> None:
     s.run_task(msg("tui_update_all_title"), _work, hold_on_output=True)
     s.invalidate_workshop(clear_details=True)
     s.workshop_cache.pop("updates", None)
-

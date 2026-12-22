@@ -2,8 +2,8 @@
 
 > 本页是 Shell 插件/单元 QML 装载形态的契约权威：Quickshell qs-import 静态扫描闭包
 > 缺陷的根因、注册表装载形态定案、落选方案与重估触发条件。行为细节以源码与
-> [spike-loader-registry.py](../../shell/scripts/dev/spike-loader-registry.py) 复跑
-> 输出为准；阶段状态见 [ROADMAP](../../ROADMAP.md)。
+> 本页记录的行为证据为准（复跑探针脚本已随零包袱清理移除）；阶段状态见
+> [ROADMAP](../../ROADMAP.md)。
 
 ## 装载形态定案（S0-0，2026-10-31）
 
@@ -90,17 +90,11 @@ master = 2026-10-22 上游最新（本地构建，未动系统包）。
 - **启动期 `Qt.createComponent` 预热**（B'）：0/20——运行时预编译同样不在启动
   扫描闭包内，救不回模块 import。不要反复提出。
 
-## 复跑与重估
+## 重估触发条件
 
-```bash
-python3 shell/scripts/dev/spike-loader-registry.py --all --runs 20            # release
-python3 shell/scripts/dev/spike-loader-registry.py --all --runs 20 --qs PATH  # 候选构建
-python3 shell/scripts/dev/spike-loader-registry.py --case baseline --runs 1 --scanner-log  # 根因日志
-```
+原复跑探针 `shell/scripts/dev/spike-loader-registry.py` 已随零包袱清理移除；
+重估时需临时重建同形态探针（沙箱 XDG、不触真实 `~/.config`）。
 
-fixture 生成在系统临时目录（`/tmp/opencode/spike-loader-registry/`），沙箱
-XDG 目录、不触真实 `~/.config`；探针即输出，末尾 SUMMARY 行为验收证据。
-
-重估触发条件：quickshell 升级（> 0.3.2）时以 `--qs` 复跑六形态矩阵。若 baseline /
+触发条件：quickshell 升级（> 0.3.2）时重跑六形态矩阵。若 baseline /
 url-relative 转绿可重议简化装载形态，但无需回退本定案——file:// 形态不受该修复
 影响，且对 S1 root 外插件仍是唯一形态。

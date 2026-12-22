@@ -15,10 +15,6 @@ import qs.commons.i18n
 //
 // D4b adds the fourth registration surface here: `optionsFiles` maps a
 // widget id to its per-instance options page (resolved by BarWidgetPage
-// against plugins/bar/options/). Widgets without an entry (island has its
-// own routed page; visualizer/systemIcons carry no axes yet) render the
-// generic card only. quickSettings shares UtilButtonsOptions.qml because
-// both ids load UtilButtons.qml.
 //
 // `label` stays an untranslated literal on purpose (DashboardBarWidgets
 // precedent): translating at construction would evaluate I18n.tr() before

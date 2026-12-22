@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+from tests.shell._pc import read_personalization
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = ROOT / "shell"
@@ -7,7 +8,10 @@ SHELL = ROOT / "shell"
 
 class BarRegressionTest(unittest.TestCase):
     def read(self, relative):
-        return (SHELL / relative).read_text(encoding="utf-8")
+        full = SHELL / relative
+        if full.name == "PersonalizationConfig.qml":
+            return read_personalization(full)
+        return full.read_text(encoding="utf-8")
 
     def test_active_window_uses_valid_colorizer_properties(self):
         source = (SHELL / "plugins" / "bar" / "ActiveWindow.qml").read_text(encoding="utf-8")

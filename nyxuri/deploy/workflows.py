@@ -27,7 +27,6 @@ from nyxuri.deploy.deploy import (
 )
 from nyxuri.system.pkg import (
     DependencyProbe,
-    is_dep_installed,
     get_missing_deps,
     install_selected_deps,
     plugin_package_installer,
@@ -39,9 +38,6 @@ from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, promp
 from nyxuri.system.steps import format_steps
 from nyxuri.deploy.atomic import CarryPolicy
 
-_ORIG_IS_DEP_INSTALLED = is_dep_installed
-
-
 def build_master_component_entries(is_update: bool = False, mode: str = "full") -> List[CheckboxEntry]:
     """Build CheckboxEntry items for choosing configs, wallpapers, and backup behavior."""
     manifests = dict(discover_manifest_apps())
@@ -50,11 +46,7 @@ def build_master_component_entries(is_update: bool = False, mode: str = "full") 
     else:
         items = [name for name, m in manifests.items() if not m.is_merge and not m.is_runtime]
     entries: List[CheckboxEntry] = []
-    probe_installed = (
-        is_dep_installed
-        if is_dep_installed is not _ORIG_IS_DEP_INSTALLED
-        else DependencyProbe().installed
-    )
+    probe_installed = DependencyProbe().installed
 
     wm_items = [i for i in items if i in COMPOSITORS]
     app_items = [i for i in items if i not in COMPOSITORS]
@@ -152,7 +144,7 @@ def parse_master_selection(chosen_keys: List[str]) -> dict:
 def run_master_component_menu(is_update: bool = False, mode: str = "full") -> Optional[dict]:
     """Interactive checklist for choosing configs, wallpapers, and backup behavior."""
     entries = build_master_component_entries(is_update=is_update, mode=mode)
-    chk = CheckboxList("master_menu_title", entries, hint_key="selective_hint")
+    chk = CheckboxList("master_menu_title", entries)
     chosen_keys = chk.run()
     if chosen_keys is None:
         return None
@@ -599,7 +591,7 @@ def offer_overwrite_upgrade(
     re-baselines state ("I reviewed the drift, adopt the template side")
     — but it is not a purge: user-placed extras are still carried.
     """
-    if flag in ("--force", "--deploy"):
+    if flag == "--force":
         # Force = adopt: no baselines, payload names claimed, extras carried.
         items = discover_config_items()
         force_policy = CarryPolicy(baselines={}, unknown=False, carried={})
@@ -663,9 +655,9 @@ def offer_overwrite_upgrade(
         items = [
             MenuItem(label=msg("overwrite_opt1")),
             MenuItem(label=msg("overwrite_opt2")),
-            MenuItem(label=msg("overwrite_opt3"), style="subtle"),
+            MenuItem(label=msg("overwrite_opt3")),
         ]
-        menu = Menu("overwrite_title", items, hint_key="submenu_hint")
+        menu = Menu("overwrite_title", items)
         choice = menu.run()
         if choice == 0:
             chosen = run_master_component_menu(is_update=True, mode="full")

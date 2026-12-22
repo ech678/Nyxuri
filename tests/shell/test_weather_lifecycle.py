@@ -1,10 +1,3 @@
-'''Behavior tests for the weather consumer lease (A3), the config version-stamp
-gate (A2) and the weather disk-cache decoder.
-
-The real QML function/handler text is cut out of the .qml source and executed
-under node against mock objects; nothing here pattern-matches source to claim
-behavior. Quickshell types (Loader, FileView, Process) are not exercised: that
-needs the isolated container.'''
 
 import json
 import subprocess
@@ -15,6 +8,7 @@ REPO = Path(__file__).resolve().parents[2]
 SERVICES = REPO / 'shell' / 'services'
 WEATHER_SERVICE = SERVICES / 'WeatherService.qml'
 WEATHER_BACKEND = SERVICES / 'weather' / 'WeatherBackend.qml'
+WEATHER_CACHE = SERVICES / 'weather' / 'WeatherCache.js'
 
 
 def balanced(text, start, open_ch, close_ch):
@@ -35,6 +29,14 @@ def function_source(path, name):
     text = Path(path).read_text(encoding='utf-8')
     idx = text.index('function ' + name + '(')
     return text[idx:text.index('{', idx)] + balanced(text, idx, '{', '}')
+
+
+def library_source(path):
+    text = Path(path).read_text(encoding='utf-8')
+    lines = text.splitlines()
+    if lines and lines[0].strip() == '.pragma library':
+        lines = lines[1:]
+    return '\n'.join(lines)
 
 
 def run_node(script):
@@ -111,13 +113,9 @@ def payload(**over):
 
 
 def decode_all(cases):
-    src = (function_source(WEATHER_BACKEND, 'locationKey') + ' '
-           + function_source(WEATHER_BACKEND, 'cacheCoordinates') + ' '
-           + function_source(WEATHER_BACKEND, 'decodeCache'))
-    script = ('const root = {cacheMaxAgeMs: ' + str(MAX_AGE) + '}; ' + src + ' '
-              + 'root.locationKey = locationKey; root.cacheCoordinates = cacheCoordinates; '
+    script = (library_source(WEATHER_CACHE) + '\n'
               + 'const cases = ' + json.dumps(cases) + '; const out = {}; '
-              + 'for (const k of Object.keys(cases)) { out[k] = decodeCache(cases[k], ' + str(NOW) + ') !== null; } '
+              + 'for (const k of Object.keys(cases)) { out[k] = decodeCache(cases[k], ' + str(NOW) + ', ' + str(MAX_AGE) + ') !== null; } '
               + 'console.log(JSON.stringify(out));')
     return run_node(script)
 
@@ -154,7 +152,7 @@ class TestWeatherCacheDecode(unittest.TestCase):
         self.assertFalse(result['past'])
 
     def test_location_key_rounds_to_two_decimals(self):
-        src = function_source(WEATHER_BACKEND, 'locationKey')
+        src = library_source(WEATHER_CACHE)
         keys = run_node(src + ' console.log(JSON.stringify([locationKey(31.2304, 121.4737), '
                         'locationKey(31.2349, 121.4701), locationKey(31.30, 121.4737)]));')
         self.assertEqual(keys[0], '31.23,121.47')
@@ -165,14 +163,18 @@ class TestWeatherCacheDecode(unittest.TestCase):
         # Execute the actual refresh/cache functions with observable QML-like
         # properties and FileView completion. Network and timer effects are
         # mocked, but their ordering and coordinates come from the real logic.
-        funcs = ['locationKey', 'cacheCoordinates', 'decodeCache', 'restoreCache',
-                 'finishCacheLoad', 'refresh']
+        funcs = ['restoreCache', 'finishCacheLoad', 'refresh']
         sources = {name: function_source(WEATHER_BACKEND, name) for name in funcs}
+        cache_src = library_source(WEATHER_CACHE)
         manual_setup = ('plugin.hasManualLocation = true; plugin.latitude = %s; plugin.longitude = %s;'
                         % (manual[0], manual[1])) if manual else ''
         script = '''
 const events = [];
 Date.now = () => %s;
+const WeatherCache = (() => {
+%s
+return {locationKey, cacheCoordinates, decodeCache};
+})();
 const root = {cacheLoadComplete: false, cacheRestored: false, cachedKey: "",
               cacheMaxAgeMs: %s};
 const plugin = {loading: false, hasValidData: false, hasManualLocation: false,
@@ -186,15 +188,12 @@ function XMLHttpRequest() {
   this.open = function (method, url) { this.url = url; };
   this.send = function () { events.push(["ip-request", this.url]); };
 }
-%s
-%s
-%s
 with (plugin) { %s plugin.refresh = refresh; }
 %s
 %s
-root.locationKey = locationKey;
-root.cacheCoordinates = cacheCoordinates;
-root.decodeCache = decodeCache;
+root.locationKey = WeatherCache.locationKey;
+root.cacheCoordinates = WeatherCache.cacheCoordinates;
+root.decodeCache = (text, nowMs) => WeatherCache.decodeCache(text, nowMs, root.cacheMaxAgeMs);
 root.restoreCache = restoreCache;
 root.finishCacheLoad = finishCacheLoad;
 %s
@@ -204,7 +203,7 @@ root.finishCacheLoad(%s, %s);
 console.log(JSON.stringify({events: events, beforeLoad: beforeLoad,
   coords: [plugin.latitude, plugin.longitude], valid: plugin.hasValidData,
   restored: root.cacheRestored, complete: root.cacheLoadComplete}));
-''' % (NOW, MAX_AGE, sources['locationKey'], sources['cacheCoordinates'], sources['decodeCache'],
+''' % (NOW, cache_src, MAX_AGE,
        sources['refresh'], sources['restoreCache'], sources['finishCacheLoad'], manual_setup,
        json.dumps(text), 'true' if loaded else 'false')
         return run_node(script)
@@ -239,126 +238,6 @@ console.log(JSON.stringify({events: events, beforeLoad: beforeLoad,
                 self.assertEqual(result['events'][1][0], 'ip-request')
 
 
-import os
-from tests.utils import TempEnv
-
-CONFIG_SERVICE = SERVICES / 'ConfigService.qml'
-STAMP = '# nyxuri-config-schema: 8'
-
-
-def config_src():
-    return CONFIG_SERVICE.read_text(encoding='utf-8')
-
-
-def probe_decides(text):
-    '''Run the real configProbe.onLoaded body against a given file text.'''
-    src = config_src()
-    start = src.index('id: configProbe')
-    body = balanced(src, src.index('onLoaded:', start), '{', '}')
-    script = ('const root = {storeReady: false}; const initProcess = {running: false}; '
-              + 'const configProbe = {text: () => ' + json.dumps(text) + '}; '
-              + '(function () ' + body + ')(); '
-              + 'console.log(JSON.stringify({fast: root.storeReady, migrate: initProcess.running}));')
-    return run_node(script)
-
-
-def init_argv(config_dir, state_home, process_id='initProcess'):
-    '''Evaluate the real process command array with Paths pointed at temp dirs.'''
-    src = config_src()
-    start = src.index('id: ' + process_id)
-    arr = balanced(src, src.index('command:', start), '[', ']')
-    paths = {'systemScriptsDir': str(REPO / 'shell' / 'scripts' / 'system'),
-             'configHome': str(config_dir), 'stateHome': str(state_home)}
-    return run_node('const Paths = ' + json.dumps(paths) + '; console.log(JSON.stringify(' + arr + '));')
-
-
-def save_text():
-    '''Run the real saveNow() and return the text it hands to configFile.setText.'''
-    script = ('const root = {storeReady: true, loading: false, savePending: false, rawConfig: {}, lastError: null}; '
-              + 'const Toml = {stringify: () => ' + json.dumps('[theme]') + '}; '
-              + 'let written = null; const configFile = {setText: t => { written = t; }}; '
-              + function_source(CONFIG_SERVICE, 'saveNow') + ' saveNow(); '
-              + 'console.log(JSON.stringify(written));')
-    return run_node(script)
-
-
-class TestConfigVersionStamp(unittest.TestCase):
-    '''A2: stamped current config.toml skips the interpreter; anything else migrates.'''
-
-    def test_stamped_current_config_takes_fast_path(self):
-        r = probe_decides(STAMP + '\n[theme]\nmode = 1\n')
-        self.assertEqual(r, {'fast': True, 'migrate': False})
-
-    def test_missing_stamp_runs_migration(self):
-        for text in ('[theme]\nmode = 1\n', ''):
-            with self.subTest(text=text):
-                self.assertEqual(probe_decides(text), {'fast': False, 'migrate': True})
-
-    def test_stamp_with_keystone_section_still_migrates(self):
-        for text in (STAMP + '\n[keystone]\nstyle = 1\n', STAMP + '\n[keystone.media]\nx = 1\n'):
-            with self.subTest(text=text):
-                self.assertEqual(probe_decides(text), {'fast': False, 'migrate': True})
-
-    def test_save_writes_a_stamp_the_probe_accepts(self):
-        written = save_text()
-        self.assertIn(STAMP, written)
-        self.assertEqual(probe_decides(written), {'fast': True, 'migrate': False})
-
-
-class TestMigrateScriptViaInitArgv(unittest.TestCase):
-    '''Runs the real migrate_config.py with the argv array ConfigService builds.'''
-
-    def run_real(self, ctx, text):
-        cfg = ctx.home / '.config' / 'nyxuri'
-        state = ctx.home / '.local' / 'state' / 'nyxuri'
-        cfg.mkdir(parents=True, exist_ok=True)
-        (cfg / 'config.toml').write_text(text, encoding='utf-8')
-        argv = init_argv(cfg, state)
-        res = subprocess.run(argv, capture_output=True, text=True, check=True)
-        return argv, cfg, state, res
-
-    def test_argv_is_an_array_with_expected_shape(self):
-        with TempEnv() as ctx:
-            argv, cfg, state, res = self.run_real(ctx, '[theme]\nmode = 1\n')
-            script = REPO / 'shell' / 'scripts' / 'system' / 'migrate_config.py'
-            self.assertEqual(argv, ['python3', str(script), '--config-dir', str(cfg),
-                                    '--state-file', str(state / 'state.json')])
-            self.assertIsInstance(json.loads(res.stdout), dict)
-
-    def test_legacy_cleanup_is_a_second_phase_after_the_write(self):
-        with TempEnv() as ctx:
-            cfg = ctx.home / '.config' / 'nyxuri'
-            state = ctx.home / '.local' / 'state' / 'nyxuri'
-            cfg.mkdir(parents=True, exist_ok=True)
-            argv = init_argv(cfg, state, 'cleanupProcess')
-            script = REPO / 'shell' / 'scripts' / 'system' / 'migrate_config.py'
-            self.assertEqual(argv, ['python3', str(script), '--config-dir', str(cfg),
-                                    '--state-file', str(state / 'state.json'), '--cleanup'])
-
-    def test_unstamped_keystone_is_renamed_and_stamp_comes_from_save(self):
-        with TempEnv() as ctx:
-            text = '[theme]\nmode = 1\n\n[keystone]\nlongShowNames = false\n\n[keystone.media]\nx = 1\n'
-            argv, cfg, state, res = self.run_real(ctx, text)
-            after = (cfg / 'config.toml').read_text(encoding='utf-8')
-            self.assertIn('[island]', after)
-            self.assertIn('[island.media]', after)
-            self.assertIn('longShowNames = false', after)
-            self.assertNotIn('[keystone', after)
-            # The script does not write the stamp; saveNow does, after this exit.
-            self.assertNotIn(STAMP, after)
-            self.assertEqual(probe_decides(after), {'fast': False, 'migrate': True})
-            header = save_text().rsplit('[theme]', 1)[0]
-            self.assertEqual(probe_decides(header + after), {'fast': True, 'migrate': False})
-
-    def test_stamped_keystone_is_renamed_and_keeps_its_stamp(self):
-        with TempEnv() as ctx:
-            text = STAMP + '\n[keystone]\nstyle = 1\n'
-            argv, cfg, state, res = self.run_real(ctx, text)
-            after = (cfg / 'config.toml').read_text(encoding='utf-8')
-            self.assertIn(STAMP, after)
-            self.assertIn('[island]', after)
-            self.assertNotIn('[keystone', after)
-            self.assertEqual(probe_decides(after), {'fast': True, 'migrate': False})
 
 
 if __name__ == '__main__':

@@ -13,6 +13,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import "../../commons/CompositorModel.js" as CompositorModel
+import "../../commons/DesktopEnv.js" as DesktopEnv
 import "./UmbrielModel.js" as UmbrielModel
 import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
 import "./UmbrielToml.js" as UmbrielToml
@@ -23,10 +24,7 @@ Scope {
     readonly property string displayName: "Umbriel"
 
     function _desktopIncludes(name) {
-        const raw = String(Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "").toLowerCase();
-        if (!raw)
-            return false;
-        return raw.split(":").some(part => part.trim() === name);
+        return DesktopEnv.sessionIncludes(Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "", name);
     }
 
     readonly property string socketPath: {

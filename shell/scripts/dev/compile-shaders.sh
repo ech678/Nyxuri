@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Compile every unit fragment shader (plugins/*/shaders/frag/*.frag) into its
-# committed .qsb next to the source. Run after editing any .frag; the shell
-# loads precompiled qsb at runtime (see development.md).
 
 set -euo pipefail
 
@@ -48,7 +45,7 @@ while IFS= read -r -d '' frag; do
     "${qsb_command}" --qt6 -o "${output_file}" "${frag}"
     echo "Built ${output_file#"${project_dir}/"}"
     built=$((built + 1))
-done < <(find "${project_dir}/units" -path '*/shaders/frag/*.frag' -print0 | sort -z)
+done < <(find "${project_dir}/plugins" -path '*/shaders/frag/*.frag' -print0 | sort -z)
 
 if [[ "$built" -eq 0 ]]; then
     echo "No fragment shaders found under plugins/*/shaders/frag" >&2

@@ -102,7 +102,7 @@ def _is_live_doc_or_harness(path: str) -> bool:
     if path.startswith(".agents/") or path.startswith("humans-wiki/"):
         return True
     if path.startswith("llms-wiki/"):
-        return not path.startswith(("llms-wiki/archive/", "llms-wiki/upstream/"))
+        return True
     return False
 
 
@@ -126,7 +126,7 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
             discover_dirs.append(directory)
 
     for path in clean:
-        if path.startswith(("notes/", "llms-wiki/archive/", "llms-wiki/upstream/")):
+        if path.startswith("notes/"):
             continue
 
         if path.startswith("nyxuri/") and path.endswith(".py"):
@@ -136,7 +136,7 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
             add_unit(
                 "tests/deploy/test_deploy.py",
                 "tests/test_plugin_model.py",
-                "tests/kernel/test_transaction.py",
+                "tests/deploy/test_transaction.py",
             )
             if path == "nyxuri/deploy/forms.py":
                 add_unit("tests/deploy/test_forms.py")
@@ -144,14 +144,18 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                 add_unit("tests/test_cli.py", "tests/test_ai_specs.py")
         elif path.startswith("nyxuri/state/"):
             add_discover("tests/state")
-            add_unit("tests/kernel/test_transaction.py")
+            add_unit("tests/deploy/test_transaction.py")
         elif path.startswith("nyxuri/system/"):
-            add_discover("tests/pkg")
+            add_unit(
+                "tests/system/test_pkg.py",
+                "tests/system/test_deps.py",
+                "tests/system/test_network.py",
+            )
             if path == "nyxuri/system/i18n.py":
                 add_unit("tests/test_i18n.py")
         elif path == "nyxuri/cli.py":
             add_unit("tests/test_cli.py", "tests/test_ai_specs.py")
-        elif path.startswith(("nyxuri/tui/", "nyxuri/ui/")):
+        elif path.startswith("nyxuri/tui/"):
             add_discover("tests/tui")
         elif path == "nyxuri/translations.toml":
             add_unit("tests/test_i18n.py")
@@ -161,7 +165,7 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
             else:
                 add_discover("tests/shell")
         elif path.startswith("packaging/"):
-            add_unit("tests/pkg/test_packaging.py")
+            add_unit("tests/packaging/test_packaging.py")
         elif _is_live_doc_or_harness(path):
             add_unit("tests/test_ai_specs.py")
         elif path in ("tests/check.py", "tests/test_check.py"):

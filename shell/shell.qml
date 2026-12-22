@@ -97,6 +97,7 @@ ShellRoot {
             Qt.callLater(() => {
                 ShellStartupService.recordFirstFrame();
                 ShellStartupService.recordIpcReady();
+                SuperKeyService.ensureStarted();
             });
         }
 
@@ -302,7 +303,6 @@ ShellRoot {
             }
         }
 
-        // The kernel's unit-changed event lands here (nyxuri/desktop/bridge.py
         // delivers `qs ipc call unit reload`): re-read the ledger, re-project.
         IpcHandler {
             target: "unit"
@@ -316,6 +316,24 @@ ShellRoot {
                 TemplateService.refresh();
                 root.noteUnitChanged();
                 return StateProjection.degraded ? "DEGRADED" : "OK";
+            }
+        }
+
+        IpcHandler {
+            target: "super-key"
+
+            function down(): string {
+                GlobalStates.superDown = true;
+                return "DOWN";
+            }
+
+            function up(): string {
+                GlobalStates.superDown = false;
+                return "UP";
+            }
+
+            function state(): string {
+                return GlobalStates.superDown ? "DOWN" : "UP";
             }
         }
 

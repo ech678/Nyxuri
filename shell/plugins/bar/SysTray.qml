@@ -142,7 +142,7 @@ Item {
                             widgetBar: root.widgetBar
                             widgetEntry: root.widgetEntry
                             tintIcon: root.tintIcons
-                            iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("sysTray")
+                            iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("tray")
                             showItemId: root.showItemId
                             iconScale: root.iconSizeScale
                             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
@@ -164,7 +164,7 @@ Item {
                 widgetBar: root.widgetBar
                 widgetEntry: root.widgetEntry
                 tintIcon: root.tintIcons
-                iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("sysTray")
+                iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("tray")
                 showItemId: root.showItemId
                 iconScale: root.iconSizeScale
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter

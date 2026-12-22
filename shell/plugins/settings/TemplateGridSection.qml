@@ -11,6 +11,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "TemplateGridSectionMath.js" as TemplateGridSectionMath
 
 ColumnLayout {
     id: root
@@ -64,67 +65,23 @@ ColumnLayout {
     }
 
     function deriveTemplateId(path) {
-        if (!path)
-            return "";
-        const slash = path.lastIndexOf("/");
-        let base = slash >= 0 ? path.substring(slash + 1) : path;
-        const dot = base.lastIndexOf(".");
-        if (dot > 0)
-            base = base.substring(0, dot);
-        return base.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^[.-]+|[.-]+$/g, "").toLowerCase();
+        return TemplateGridSectionMath.deriveTemplateId(path);
     }
 
     function shortPath(path) {
-        const value = String(path || "");
-        if (value === "")
-            return "";
-        const home = Paths.homeDir;
-        if (home !== "" && value.indexOf(home + "/") === 0)
-            return "~" + value.substring(home.length);
-        return value;
+        return TemplateGridSectionMath.shortPath(path, Paths.homeDir);
     }
 
     function categoryLabel(category) {
-        switch (category) {
-        case "":
-            return I18n.tr("All");
-        case "terminal":
-            return I18n.tr("Terminal");
-        case "audio":
-            return I18n.tr("Audio");
-        case "editor":
-            return I18n.tr("Editor");
-        case "launcher":
-            return I18n.tr("Launcher");
-        case "system":
-            return I18n.tr("System");
-        case "compositor":
-            return I18n.tr("Compositor");
-        case "input":
-            return I18n.tr("Input");
-        case "browser":
-            return I18n.tr("Browser");
-        case "user":
-            return I18n.tr("User templates");
-        default:
-            return I18n.tr("Other");
-        }
+        return TemplateGridSectionMath.categoryLabel(category, text => I18n.tr(text));
     }
 
     function isEntryActive(entry) {
-        if (!entry || !entry.valid)
-            return false;
-        for (let i = 0; i < entry.memberIds.length; i += 1) {
-            if (!PersonalizationConfig.isMatugenTemplateEnabled(entry.memberIds[i]))
-                return false;
-        }
-        return entry.memberIds.length > 0;
+        return TemplateGridSectionMath.isEntryActive(entry, id => PersonalizationConfig.isMatugenTemplateEnabled(id));
     }
 
     function isEntryRendering(entry) {
-        if (!entry || TemplateService.renderingId === "")
-            return false;
-        return entry.memberIds.indexOf(TemplateService.renderingId) !== -1;
+        return TemplateGridSectionMath.isEntryRendering(entry, TemplateService.renderingId);
     }
 
     function toggleEntry(entry) {
@@ -134,39 +91,16 @@ ColumnLayout {
     }
 
     function entryTooltip(entry) {
-        if (!entry)
-            return "";
-        const lines = [];
-        if (entry.outputPaths && entry.outputPaths.length > 0) {
-            for (let i = 0; i < entry.outputPaths.length; i += 1)
-                lines.push(root.shortPath(entry.outputPaths[i]));
-        } else if (entry.description) {
-            lines.push(entry.description);
-        }
-        if (!entry.compositorSupported && entry.compositor)
-            lines.push(I18n.tr("Compositor: %1").arg(entry.compositor));
-        if (entry.renderError) {
-            lines.push(entry.renderError);
-        } else if (!entry.valid && entry.error) {
-            lines.push(entry.error);
-        }
-        return lines.join("\n");
+        return TemplateGridSectionMath.entryTooltip(entry, path => root.shortPath(path), text => I18n.tr(text));
     }
 
     function entrySubtitle(entry) {
-        if (root.isEntryRendering(entry))
-            return I18n.tr("Rendering…");
-        if (entry.renderError !== "")
-            return I18n.tr("Render failed");
-        if (!entry.valid)
-            return I18n.tr("Missing file");
-        if (!entry.compositorSupported)
-            return entry.compositor ? entry.compositor : I18n.tr("Unavailable");
-        if (entry.origin === "user")
-            return root.shortPath(entry.primaryOutput);
-        if (entry.memberIds.length > 1)
-            return I18n.tr("%1 files").arg(entry.memberIds.length);
-        return root.categoryLabel(entry.category);
+        return TemplateGridSectionMath.entrySubtitle(entry, {
+            isRendering: root.isEntryRendering(entry),
+            translate: text => I18n.tr(text),
+            shortPath: path => root.shortPath(path),
+            categoryLabel: category => root.categoryLabel(category)
+        });
     }
 
     readonly property var allEntries: {

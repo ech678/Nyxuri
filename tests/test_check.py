@@ -11,17 +11,8 @@ from tests import check
 
 
 class TestPlanCommands(unittest.TestCase):
-    def test_archive_notes_upstream_require_no_checks(self):
-        self.assertEqual(
-            check.plan_commands(
-                [
-                    "notes/scratch.md",
-                    "llms-wiki/archive/old.md",
-                    "llms-wiki/upstream/quickshell.md",
-                ]
-            ),
-            [],
-        )
+    def test_notes_require_no_checks(self):
+        self.assertEqual(check.plan_commands(["notes/scratch.md"]), [])
 
     def test_deploy_and_forms_routing(self):
         cmds = check.plan_commands(["nyxuri/deploy/forms.py"])
@@ -29,8 +20,16 @@ class TestPlanCommands(unittest.TestCase):
         unit = next(c for c in cmds if c[:3] == ["python3", "-m", "unittest"])
         self.assertIn("tests/deploy/test_deploy.py", unit)
         self.assertIn("tests/test_plugin_model.py", unit)
-        self.assertIn("tests/kernel/test_transaction.py", unit)
+        self.assertIn("tests/deploy/test_transaction.py", unit)
         self.assertIn("tests/deploy/test_forms.py", unit)
+
+    def test_system_routing_uses_split_suites(self):
+        cmds = check.plan_commands(["nyxuri/system/pkg.py"])
+        unit = next(c for c in cmds if c[:3] == ["python3", "-m", "unittest"])
+        self.assertIn("tests/system/test_pkg.py", unit)
+        self.assertIn("tests/system/test_deps.py", unit)
+        self.assertIn("tests/system/test_network.py", unit)
+        self.assertNotIn("tests/packaging/test_packaging.py", unit)
 
     def test_shell_fast_vs_full(self):
         fast_cmds = check.plan_commands(["shell/shell.qml"], fast=True)
@@ -62,7 +61,7 @@ class TestPlanCommands(unittest.TestCase):
         )
         self.assertEqual(len(cmds), 1)
         self.assertIn("tests/test_ai_specs.py", cmds[0])
-        self.assertIn("tests/pkg/test_packaging.py", cmds[0])
+        self.assertIn("tests/packaging/test_packaging.py", cmds[0])
 
     def test_porcelain_parser_handles_renames(self):
         out = " M ROADMAP.md\nR  old/a.py -> nyxuri/cli.py\n?? notes/todo.md\n"

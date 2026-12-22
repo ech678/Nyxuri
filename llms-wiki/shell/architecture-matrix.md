@@ -1,6 +1,6 @@
 # Nyxuri Shell 五层架构与依赖边界
 
-本页规定 Nyxuri Shell 各层的职责、文件归属、导入规则和副作用边界。R4-C-05/06 移除了 `native/` 和 CMake 构建链；KM4.5 曾采用 `app/`、`units/`、`shared/` 三层结构，S0-1 按 Omarchy 骨架迁为 `app/`（纯装配）、`commons/`、`ui/`、`services/`、`plugins/` 五层。插件代码与 `manifest.toml` 放在同一目录，内核 registry 以目录名派生 `shell.<domain>` id。
+本页规定 Nyxuri Shell 各层的职责、文件归属、导入规则和副作用边界。R4-C-05/06 移除了 `native/` 和 CMake 构建链；当前为五层结构：`shell.qml` 宿主根（纯装配与生命周期协调）+ `commons/` + `ui/` + `services/` + `plugins/`。早期的 `app/`、`units/`、`shared/`、`modules/`、`native/` 均已退出；插件代码与 `manifest.toml` 放在同一目录，内核 registry 以目录名派生 `shell.<domain>` id。
 
 ---
 
@@ -8,9 +8,9 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                            app/                             │
-│  纯装配与宿主数据层：AppShell/SlotHost/Paths/                │
-│  WidgetState/ActionGateway/icons/templates                   │
+│                 shell.qml（宿主根 / 装配入口）               │
+│  微内核宿主：SlotHost 装载与仲裁 · 核心 IPC · 全局快捷键意图   │
+│  · 生命周期协调；单例与宿主能力面归 services/                │
 └──────────────┬───────────────────────────────┬──────────────┘
                │ 依赖注入 / 动作派发            │
 ┌──────────────▼──────────────┐ ┌──────────────▼──────────────┐
@@ -36,17 +36,27 @@
 
 | 层级 | 路径 | 核心职责 | 允许 Import | 严禁行为 / 副作用 |
 |---|---|---|---|---|
-| **app** | `shell/app/` | 纯装配与宿主数据层（`AppShell`/`SlotHost`/`Paths`/`WidgetState`/`ActionGateway`/`icons`/`templates`） | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`、按需装配的 `qs.plugins.*` 插件 Host | 禁止在展示组件中写死命令或业务逻辑；禁止绕过 `ActionGateway` 随意执行外部进程（唯一豁免：`plugins/niri/Driver.qml` 与 `plugins/umbriel/Driver.qml` 为各自合成器 argv 的真相地）；非活动合成器驱动插件严禁实例化或建立 IPC 连接 |
-| **services** | `shell/services/` | 服务层：域服务与配置存储（`ConfigService`、`SessionState`、`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`HotCorners`、`IdleInhibitorSurface`、`FilePickerWindow`）、跨单元服务态渲染边（`SystemCardContent` 等五个系统卡片） | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`（同层）、`qs.app`（窄接口） | 副作用必须有 owner 登记与显式销毁；展示组件不得下沉为服务；不得反向 import `qs.plugins.*`（跨域协调走 app 窄接口） |
-| **plugins** | `shell/plugins/<domain>/`（`manifest.toml` + 代码同目录） | 十二功能插件 + 按会话互斥挂载的合成器驱动插件（`niri` / `umbriel`）：`bar`, `clipboard`, `desktopcards`, `dock`, `launcher`, `lock`, `niri`, `notifications`, `power`, `regionselector`, `settings`, `sidebars`, `umbriel`, `wallpaper`（`desktopwidgets` 已外迁至 [nyxuri-plugins](https://github.com/ech678/nyxuri-plugins)） | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`、同域相对路径 `./*` 或 `qs.plugins.<domain>.*` | **严禁横向私自跨域导入**（如 `plugins/launcher` 直接导入 `qs.plugins.settings`）；跨域桌面意图必须路由至 `ActionGateway`；插件开关真相在 ledger，Shell 只投影（unit-model §6） |
+| **宿主根** | `shell/shell.qml` | 纯装配与生命周期协调：微内核宿主骨架、`SlotHost` 装载、核心 IPC 端点、全局快捷键意图；`Paths`/`WidgetState`/`ActionGateway` 等单例与宿主能力面归 `services/` | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`、按需装配的 `qs.plugins.*` 插件 Host | 禁止在展示组件中写死命令或业务逻辑；禁止绕过 `ActionGateway` 随意执行外部进程（唯一豁免：`plugins/niri/Driver.qml` 与 `plugins/umbriel/Driver.qml` 为各自合成器 argv 的真相地）；非活动合成器驱动插件严禁实例化或建立 IPC 连接 |
+| **services** | `shell/services/` | 服务层：域服务与配置存储（`ConfigService`、`SessionState`、`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`Paths`、`WidgetState`、`ActionGateway`、`HotCorners`、`IdleInhibitorSurface`、`FilePickerWindow`）、跨单元服务态渲染边（`SystemCardContent` 等五个系统卡片）与 held-Super 生产者（`SuperKeyService`：Niri a11y keyboard watch，或 `super-key` IPC 通道） | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`（同层） | 副作用必须有 owner 登记与显式销毁；展示组件不得下沉为服务；不得反向 import `qs.plugins.*`（跨域协调走 `ActionGateway` 窄接口） |
+| **plugins** | `shell/plugins/<domain>/`（`manifest.toml` + 代码同目录） | 12 个功能插件 + 2 个按会话互斥挂载的合成器驱动插件（`niri` / `umbriel`）：`bar`, `clipboard`, `desktopcards`, `dock`, `launcher`, `lock`, `niri`, `notifications`, `power`, `regionselector`, `settings`, `sidebars`, `umbriel`, `wallpaper`（`desktopwidgets` 已外迁至 [nyxuri-plugins](https://github.com/ech678/nyxuri-plugins)） | Qt 原语、`Quickshell`、`qs.commons.*`、`qs.ui`、`qs.services`、同域相对路径 `./*` 或 `qs.plugins.<domain>.*` | **严禁横向私自跨域导入**（如 `plugins/launcher` 直接导入 `qs.plugins.settings`）；跨域桌面意图必须路由至 `ActionGateway`；插件开关真相在 ledger，Shell 只投影（plugin-model §6） |
 | **commons / ui** | `shell/commons/`、`shell/ui/` | 纯净原子复用层：`ui/`（原子按钮/卡片/滑动条/指示器等平面控件 + `shapes/` 具名模块桩）、`commons/`（设计代币与字体 token、数学/时间/格式化/TOML 解析纯算法 JS、纯 QML/JS 国际化单例与内存字典 `i18n/`、纯展示系统卡片 `cards/`） | Qt 原语、`qs.commons`、`qs.ui`、`qs.commons.i18n`、`qs.commons.cards` | **绝对零副作用**：严禁 `import qs.app`、`import qs.services`、`import qs.plugins.*`、`Quickshell.Io`、`Process`、`FileView`、`Socket`、`Quickshell.env`、`XMLHttpRequest`、文件写操作或 DBus 发送 |
-| *(已退役)* | `shell/modules/`、`shell/native/`、`shell/shared/`、`shell/units/` | `modules/` 已于 KM4.5 整体正名为 `units/`（后随 S0-1 改 `plugins/`）；`native/` 已于 R4-C-05 彻底物理删除；`shared/` 与 `units/` 已于 S0-1 五件套迁移消解为 `commons/`、`ui/` 与 `plugins/` | - | 全库严禁任何 `import qs.modules.*`、`import Clavis.*`、`qs.shared.*` 与 `qs.units.*` 导入 |
+| *(已退役)* | `shell/app/`、`shell/modules/`、`shell/native/`、`shell/shared/`、`shell/units/` | `app/` 纯装配层已物理删除，宿主装配归 `shell.qml`；`modules/` 于 KM4.5 整体正名为 `units/`（后随 S0-1 改 `plugins/`）；`native/` 于 R4-C-05 彻底物理删除；`shared/` 与 `units/` 于 S0-1 五件套迁移消解为 `commons/`、`ui/`、`services/` 与 `plugins/` | - | 全库严禁任何 `import qs.app`、`import qs.modules.*`、`import Clavis.*`、`qs.shared.*` 与 `qs.units.*` 导入 |
 
-**支撑代码归宿（KM4.5 裁决，S0-1/P2 路径对位）**：插件之外的复用代码不设额外的层——宿主能力面归 `services/`（`HotCorners.qml`、`FilePickerWindow.qml`、`IdleInhibitorSurface.qml` 同类；S0-3a 起设置搜索契约面同列——`SettingsSearchAnchor` 原子 + `SettingsSearch` 状态机 + `PluginSettings` schema 值存储；P2 起跨域能力如 `MediaPalette.qml`、`SystemCardDragSession.qml`、`NotificationContent.qml` 归入服务层统一供给）；单消费者组件并入唯一消费单元（`sidebars/quicksettings/`）；跨单元纯展示卡片归 `commons/cards/`（布局几何 JS、cookieclock 指针组、日历/存储/网络/可视化卡与 `SystemCardDragState.js` 等）；跨域通用无副作用算法提取至 `commons/`（`SpotlightCommands.js`、`SpotlightAppOrder.js`、`SpotlightSearch.js`、`WallpaperSource.js`）；凡直读服务单例的 UI 渲染件归 `services/`（KM4.6：`SystemCardContent`、`SystemWeatherCard`、`SystemBatteryTank`、`SystemClockCard`、`SidebarCookieClock`——S0-1 随 app/cards 消解迁入，`NetworkInterfaceHistoryService` 在列）；**域设置页归域插件**（S0-3a：页面文件与 `[[settings]]` 路由同住 `plugins/<domain>/`，聚合窗经注册表 `sourceUrl` 跨插件装载）；插件自有 shader 归 `plugins/<domain>/shaders/`（frag 源 + qsb 产物同迁，`compile-shaders.sh` 全量重编 11 个 qsb，归 `scripts/dev/`）；`assets/`、`fallback/`、`packaging/` 已于 KM4.6 处决（M3Shapes 具名模块桩迁 `ui/shapes/M3Shapes/`，lottieqt 死桩删除，第三方许可证折入 `LICENSE` 第三方附录，独立发行管线退役）。
+**支撑代码归宿（KM4.5 裁决，S0-1/P2 路径对位）**：插件之外的复用代码不设额外的层——宿主能力面归 `services/`（`Paths`/`WidgetState`/`ActionGateway`、`HotCorners.qml`、`FilePickerWindow.qml`、`IdleInhibitorSurface.qml` 同类；S0-3a 起设置搜索契约面同列——`SettingsSearchAnchor` 原子 + `SettingsSearch` 状态机 + `PluginSettings` schema 值存储；P2 起跨域能力如 `MediaPalette.qml`、`SystemCardDragSession.qml`、`NotificationContent.qml` 归入服务层统一供给）；单消费者组件并入唯一消费插件（`sidebars/quicksettings/`）；跨插件纯展示卡片归 `commons/cards/`（布局几何 JS、cookieclock 指针组、日历/存储/网络/可视化卡与 `SystemCardDragState.js` 等）；跨域通用无副作用算法提取至 `commons/`（`SpotlightCommands.js`、`SpotlightAppOrder.js`、`SpotlightSearch.js`、`WallpaperSource.js`）；凡直读服务单例的 UI 渲染件归 `services/`（KM4.6：`SystemCardContent`、`SystemWeatherCard`、`SystemBatteryTank`、`SystemClockCard`、`SidebarCookieClock`——S0-1 随旧 `app/cards` 消解迁入，`NetworkInterfaceHistoryService` 在列）；**域设置页归域插件**（S0-3a：页面文件与 `[[settings]]` 路由同住 `plugins/<domain>/`，聚合窗经注册表 `sourceUrl` 跨插件装载）；插件自有 shader 归 `plugins/<domain>/shaders/`（frag 源 + qsb 产物同迁，`compile-shaders.sh` 全量重编全部已提交 qsb，归 `scripts/dev/`）；`assets/`、`fallback/`、`packaging/` 已于 KM4.6 处决（M3Shapes 具名模块桩迁 `ui/shapes/M3Shapes/`，lottieqt 死桩删除，第三方许可证折入 `LICENSE` 第三方附录，独立发行管线退役）。
+
+**大文件模块化边界（零包袱收尾，2026-12）**：巨型业务文件只把**纯计算/状态机数学**下沉为 `.pragma library` 模块，QML 宿主保留原有公开函数与属性 facade，外部调用方（设置页、bar 部件、probe、IPC）零改动；模块行为由 Node 行为测试直接执行真实 JS 断言，QML 侧只做装配与信号转发：
+
+- `services/personalization/PersonalizationBar.js`：`barConfigs` 归一化/默认轴/单例去重、多 bar 存储 CRUD、`capsuleGroup` 合散、稀疏写、`toJson`/`barSection*`/`loadFromObject` 编解码；`PersonalizationBarStyle.js`：bar 样式/尺寸/边框/颜色解算（`barStyleBoostFor`、`resolvedBar*`、`barWidgetOutline*`、`barSurfaceBorder*`）；`PersonalizationLifecycle.js`：`mergeDirty` 深合并、`save` 延迟/即时写、`finishLoad` 装载编排；`PersonalizationConfig.qml` 逐函数转发并保留配置属性与保存/回退/调色盘生命周期。
+- `services/NetworkMath.js` / `services/SystemMonitorMath.js` / `services/FilePickerMath.js`：图标分级、设备/配置描述符、IPv4/DNS/UTF-8 校验、历史序列与 GPU 解析、快照校验/提交、路径与面包屑编码；QML 中测试直接抽取的 `_ipv4ToUint`/`_uintToIpv4`、`allocateConsumerId`/`_readSwapMeminfo` 留在宿主以保持契约不变。
+- `services/ClipboardState.js` + `plugins/clipboard/ClipboardView.js` + `ClipboardKeys.js`（配合既有的 `ClipboardParser.js`）：错误码本地化映射、历史上限/状态编解码、pin 匹配、粘贴快捷键矩阵、过滤/搜索/分类计数/索引/布局循环，以及覆盖/菜单/搜索/分类/notes-mode 优先级的**纯键控决策表**（QML 只做事件接线与动作派发；菜单/焦点视图状态仍在 QML）。
+- `services/weather/WeatherMath.js` + `WeatherCode.js` + `WeatherData.js` + `WeatherCache.js`：天气代码语义、逐小时/逐日/空气质量映射、缓存编解码与坐标守卫；`WeatherBackend.qml` 保留网络请求、租约与刷新调度。
+- `plugins/bar/BarLayoutEngine.js` + `BarModel.js`：bar 过滤/溢出测量/胶囊黑名单/滚轮映射，窗口 horizontalWanted/屏幕快照/探针报告的纯模型；`ui/WeatherSceneMath.js`：天气背景分类、流星/落叶/雪花/雨滴/闪电状态工厂、云带剖面与贝塞尔采样几何；`plugins/sidebars/dashboard/WeatherViewMath.js`：天气视图格式化、UV/风/方向/能见度/AQI/降水语义；`plugins/settings/PluginsPageMath.js`：目录过滤、分类聚合、来源副标题与时间格式；`plugins/settings/TemplateGridSectionMath.js`：模板 id 派生、短路径、分类标签、启用/渲染态、tooltip 与副标题；`plugins/wallpaper/BezierCurveMath.js`：贝塞尔曲线归一化/边界/单调/约束求解/文本解析。
+
+行为测试入口：`tests/shell/test_personalization_bar.py`（含 Node mock host 直接跑 CRUD/稀疏写/编解码）、`test_personalization_bar_style.py`、`test_personalization_lifecycle.py`、`test_bar_model.py`、`test_bar_layout_engine.py`、`test_clipboard_keys.py`、`test_network_math.py`、`test_system_monitor_math.py`、`test_file_picker_math.py`、`test_clipboard_view.py`、`test_clipboard_state.py`、`test_weather_data.py`、`test_weather_scene_math.py`、`test_weather_view_math.py`、`test_plugins_page_math.py`、`test_template_grid_math.py`、`test_bezier_curve_math.py`；QML 静态契约测试通过 `tests/shell/_pc.py` 读取模块源码，避免断言随实现搬移而失效。
 
 ---
 
-## 3. 单元（Units）详细矩阵与所有者
+## 3. 插件详细矩阵与所有者
 
 | 单元 | 目录 | 职责与内聚内容 | 外部依赖输入 | 对外意图输出 |
 |---|---|---|---|---|
@@ -76,7 +86,7 @@
 4. **共享层不持有副作用（Shared Layer Hygiene）**：
    - `commons/` 与 `ui/` 仅接收外部传入的数据、几何尺寸与颜色 Tokens；任何共享控件不得自行发起文件读写或读取宿主环境变量。
 5. **UI 层无直接 I/O（LIFE008，R10）**：
-   - `plugins/` 视图与 `app/` 顶层装配禁止持有 `FileView`/`Process`；文件 I/O 与子进程归 `*Service/*Config/*Backend/*State/*Catalog` 域文件或显式 allowlist（lock 会话标记、PreLockCapture、MediaPalette）。
+   - `plugins/` 视图与 `shell.qml` 顶层装配禁止持有 `FileView`/`Process`；文件 I/O 与子进程归 `*Service/*Config/*Backend/*State/*Catalog` 域文件或显式 allowlist（lock 会话标记、PreLockCapture、MediaPalette）。
    - 用户触发的桌面副作用（如 Dock 强杀进程）由视图发起意图、Gateway/域服务派发并登记 owner（`"dock:force-quit"` 模式）。
 6. **主题模式单一真值（R10 / P4 收口）**：
    - Shell 主题模式唯一业务入口为 `ThemeService.setThemeMode/toggleThemeMode`（同值短路防回环）；对外经 `theme` IPC target（`set dark|light`/`toggle`/`status`）暴露。

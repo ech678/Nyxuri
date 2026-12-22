@@ -7,10 +7,7 @@ from pathlib import Path
 from unittest.mock import patch, MagicMock
 
 from tests.utils import TempEnv
-# Imports consolidated from the dissolved bugfix ledger.
 import contextlib
-import subprocess
-import sys
 
 
 

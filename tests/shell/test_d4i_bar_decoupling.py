@@ -27,6 +27,7 @@ from __future__ import annotations
 import os
 import re
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -35,6 +36,8 @@ SERVICES_DIR = os.path.join(SHELL, "services")
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -115,7 +118,6 @@ class SingleTreeAndFrameOverlayTest(unittest.TestCase):
         cls.bar = read(os.path.join(BAR_DIR, "Bar.qml"))
         cls.content = read(os.path.join(BAR_DIR, "BarContent.qml"))
         cls.frame = read(os.path.join(BAR_DIR, "BarFrameOverlay.qml"))
-        cls.corners = read(os.path.join(BAR_DIR, "ShapeCornerHelper.js"))
         cls.capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
         cls.group_editor = read(os.path.join(BAR_DIR, "BarCapsuleGroupEditor.qml"))
         cls.live_editor = read(os.path.join(BAR_DIR, "BarLiveEditorWindow.qml"))
@@ -149,7 +151,6 @@ class SingleTreeAndFrameOverlayTest(unittest.TestCase):
         self.assertIn("mask: Region {}", self.frame)
         self.assertIn("SPDX-License-Identifier: MIT", self.frame)
         self.assertIn("noctalia-legacy-v4", self.frame)
-        self.assertIn("getFlattenedRadius", self.corners)
 
     def test_barcapsule_unlocks_tint_and_color_overrides(self):
         self.assertIn("textColor", self.capsule)

@@ -20,7 +20,7 @@
 </p>
 
 <a href="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797">
-<img src="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797" alt="Nyxuri Preview" title="Nyxuri + Noctalia — TUI is a work-in-progress preview" width="92%" />
+<img src="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797" alt="Nyxuri Preview" title="Nyxuri + Noctalia — plugin panel and TUI" width="92%" />
 </a>
 
 <p>
@@ -140,7 +140,7 @@ curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/
 
 ## Usage
 
-Everything goes through one command:
+Run bare `nyxuri` for the interactive panel (overview / plugins / forms / system), or use the verbs directly:
 
 ```bash
 nyxuri list                    # every plugin and its state

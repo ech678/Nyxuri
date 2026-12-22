@@ -57,8 +57,6 @@ def text(zh: str, en: str) -> str:
 
 def _load_translations() -> Dict[str, Dict[str, str]]:
     trans_file = Path(__file__).resolve().parent.parent / "translations.toml"
-    if not trans_file.is_file():
-        trans_file = Path(__file__).resolve().parent / "translations.toml"
     with trans_file.open("rb") as source:
         translations = tomllib.load(source)
     constants = {

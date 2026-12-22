@@ -216,15 +216,6 @@ def generate_pure_translations(input_dir: Path, source_root: Path) -> None:
         data = tomllib.load(f)
     print(f"Validated {zh_toml.name}: {len(data)} translation entries loaded cleanly.")
 
-    # Remove legacy zh_CN.json if present
-    legacy_json = input_dir / "zh_CN.json"
-    if legacy_json.exists():
-        legacy_json.unlink()
-
-
-
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compile TOML catalogs to Qt TS / QM files and pure QML Translations.js")
     parser.add_argument("--input-dir", type=Path, required=True, help="Directory containing zh_CN.toml and en_US.toml")

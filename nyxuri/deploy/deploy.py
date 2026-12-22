@@ -471,8 +471,6 @@ def deploy_selected_configs(
     ``carry_policy`` (#139) forwards the ownership-carry directive; None keeps
     the plain template-swap semantics (rollback/force paths).
     """
-    if isinstance(items_to_deploy, str):
-        items_to_deploy = [items_to_deploy]
     if items_to_deploy is None:
         items_to_deploy = discover_config_items()
     if preserved_log is None:

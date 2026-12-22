@@ -4,7 +4,6 @@
 // Trimmed for Nyxuri:
 //   - Dynamic-island satellite loaders removed: the island is a middle-lane
 //     widget (componentId "island"), not a reserved gap (ROADMAP B-3).
-//   - hyprland.general.gapsOut -> bar.m3.gapsOut; followFrameColor dropped.
 //   - left/right pill corner decorators stay in Bar.qml (window layer), so the
 //     copies inside the upstream file are trimmed here.
 //   - lane widths collapse to 0 when the lane has no widgets (no phantom host).
@@ -33,6 +32,7 @@ import "BarWidgetFiles.js" as BarWidgetFiles
 import "SegmentRoles.js" as SegmentRoles
 import "OverflowLayout.js" as OverflowLayout
 import "BarStyle.js" as BarStyle
+import "BarLayoutEngine.js" as BarLayoutEngine
 
 Item {
     id: root
@@ -61,12 +61,11 @@ Item {
 
     // Implicit extent of a lane layout along the flow axis.
     function primaryImplicit(layout) {
-        return root.vertical ? layout.implicitHeight : layout.implicitWidth;
+        return BarLayoutEngine.primaryImplicit(layout, root.vertical);
     }
 
     readonly property real barPadding: 0
     readonly property var styleContext: BarStyle.resolve(root.axes, {
-        gapsOut: Config.options.bar.m3.gapsOut,
         shellRadius: root.shellRadius,
         centerOnly: root.centerOnly
     })
@@ -217,23 +216,7 @@ Item {
     }
 
     function overflowMeasure(entries, repeater, zone) {
-        const fallback = root.axes[zone + "OverflowMode"] === "bar" ? "bar" : "auto";
-        const list = [];
-        for (let i = 0; i < entries.length; i += 1) {
-            const group = repeater && repeater.count === entries.length ? repeater.itemAt(i) : null;
-            // dux placement/priority read the axes as TOP-LEVEL entry keys;
-            // our storage nests them in overrides, so flatten per call.
-            const flat = Object.assign({
-                widgetId: entries[i].widgetId
-            }, entries[i].overrides || {});
-            list.push({
-                size: group ? group.overflowEntrySize : 0,
-                min: group ? group.overflowEntryMin : 0,
-                mode: OverflowLayout.placement(flat, fallback),
-                priority: OverflowLayout.priority(flat)
-            });
-        }
-        return list;
+        return BarLayoutEngine.overflowMeasure(entries, repeater, zone, root, OverflowLayout);
     }
 
     function resolveOverflow() {
@@ -263,13 +246,7 @@ Item {
     // every resolve would fire the hosts' onOverflowGroupsChanged and close
     // an open popup whenever any widget resizes (clock text, media title).
     function sameGroups(a, b) {
-        if (!Array.isArray(a) || a.length !== (b ? b.length : -1))
-            return false;
-        for (let i = 0; i < a.length; i += 1) {
-            if (a[i] !== b[i])
-                return false;
-        }
-        return true;
+        return BarLayoutEngine.sameGroups(a, b);
     }
 
     function applyOverflow(entries, repeater, hidden, sizes, zone) {
@@ -311,13 +288,7 @@ Item {
     // mounts on the rail as the compact face, so the old rail-only island
     // drop is gone (end4's behaviour retired with the batch).
     function filterLayout(entries) {
-        let filtered = Array.from(entries ?? []).filter(entry => entry && entry.enabled !== false);
-        // B9.3: the island is a layout member, not a second config gate.
-        if (!root.trayHasItems)
-            filtered = filtered.filter(entry => entry.widgetId !== "tray");
-        if (!root.batteryAvailable)
-            filtered = filtered.filter(entry => entry.widgetId !== "battery");
-        return filtered;
+        return BarLayoutEngine.filterLayout(entries, root);
     }
 
     readonly property var effectiveLeftLayout: filterLayout(root.barConfig ? root.barConfig.lanes.left : [])
@@ -353,13 +324,7 @@ Item {
     }
 
     function shouldPaintMaterialPill(name) {
-        if (!root.styleContext.tint)
-            return false;
-        // end4 baseline + "island": the island paints its own capsule
-        // (paintBackground: false) and must not eat a group tint. D4a:
-        // "divisor" renamed to "separator" (canonical id).
-        const blacklist = ["workspaces", "separator", "powerButton", "docktoPanel", "leftSidebarButton", "rightSidebarButton", "activeWindow", "dynamicIsland", "island", "avatar"];
-        return !blacklist.includes(name);
+        return BarLayoutEngine.shouldPaintMaterialPill(name, root);
     }
 
     function getMaterialPillColor(entryOrName) {
@@ -368,9 +333,9 @@ Item {
             for (let i = 0; i < members.length; i += 1) {
                 const mid = members[i].widgetId;
                 if (mid === "cpuUsage" || mid === "memoryUsage" || mid === "cpuTemp" || mid === "diskUsage" || mid === "swapUsage")
-                    return M3Palette.pillContainer("systemMonitor");
+                    return M3Palette.pillContainer("monitor");
                 if (mid === "volume" || mid === "microphone" || mid === "network" || mid === "bluetooth" || mid === "keyboardLayout" || mid === "notificationHistory")
-                    return M3Palette.pillContainer("systemIcons");
+                    return M3Palette.pillContainer("indicators");
             }
             return M3Palette.pillContainer("default");
         }
@@ -445,8 +410,6 @@ Item {
             VolumeService.setSinkVolume(VolumeService.sinkVolume + (isUp ? 0.05 : -0.05));
         } else if (action === "workspace") {
             let up = isUp;
-            if (Config.options?.bar?.workspaces?.invertScroll ?? false)
-                up = !up;
 
             if (root.axes.scrollWrap === false) {
                 const list = CompositorDriver.workspacesForOutput(root.screen ? root.screen.name : "");
@@ -478,27 +441,12 @@ Item {
     }
 
     function getScrollIcon(action: string): string {
-        if (action === "brightness")
-            return "light_mode";
-        if (action === "volume")
-            return "volume_up";
-        if (action === "workspace")
-            return "workspaces";
-        if (action === "content")
-            return "swap_horiz";
-        return "";
+        return BarLayoutEngine.getScrollIcon(action);
     }
 
     function getScrollTooltip(action: string): string {
-        if (action === "brightness")
-            return I18n.tr("Scroll to change brightness");
-        if (action === "volume")
-            return I18n.tr("Scroll to change volume");
-        if (action === "workspace")
-            return I18n.tr("Scroll to switch workspaces");
-        if (action === "content")
-            return I18n.tr("Scroll to pan columns");
-        return "";
+        const key = BarLayoutEngine.scrollTooltipKey(action);
+        return key === "" ? "" : I18n.tr(key);
     }
 
     property var screen: root.QsWindow.window?.screen

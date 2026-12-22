@@ -9,6 +9,7 @@ import re
 import tomllib
 import unittest
 from pathlib import Path
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHELL = REPO_ROOT / "shell"
@@ -26,7 +27,7 @@ class TestPanelStyleAxisConvergence(unittest.TestCase):
     """settingsPanelStyles is a single-value axis; legacy values fold to default."""
 
     def _config_source(self):
-        return (SHELL / "services" / "PersonalizationConfig.qml").read_text(encoding="utf-8")
+        return read_personalization(SHELL / "services" / "PersonalizationConfig.qml")
 
     def test_axis_is_default_only(self):
         source = self._config_source()
@@ -36,12 +37,9 @@ class TestPanelStyleAxisConvergence(unittest.TestCase):
         self.assertEqual(values, ["default"],
                          "panel-style axis must be default only")
 
-    def test_legacy_styles_fold_to_default_on_load_and_write(self):
+    def test_legacy_styles_fold_to_default_on_load(self):
         source = self._config_source()
-        self.assertIsNotNone(
-            re.search(r'setValue\("settingsPanelStyle", normalizedOption\('
-                      r'root\.settingsPanelStyles, value, "default"\)\)', source),
-            "setter must keep folding unknown values to default")
+        self.assertNotIn("function setSettingsPanelStyle", source)
         self.assertIsNotNone(
             re.search(r'root\.settingsPanelStyle = normalizedOption\('
                       r'root\.settingsPanelStyles, theme\.settingsPanelStyle,\s*"default"\)', source),
@@ -73,7 +71,6 @@ class TestRouteDescriptions(unittest.TestCase):
         for domain in sorted(d.name for d in plugins.iterdir() if d.is_dir()):
             manifest = tomllib.loads((plugins / domain / "manifest.toml").read_text(encoding="utf-8"))
             routes.extend(entry for entry in manifest.get("settings", []) if "route" not in entry)
-        # 45361df 定向瘦身（删除抽屉/显示/自启动/默认应用页面）与 ShortcutsPage 封存后的真实规模底线；
         # S0-2 起路由声明住 manifest.toml（[[settings]] 无 route 键 = 顶层路由）。
         self.assertGreaterEqual(len(routes), 15)
         missing = [entry["id"] for entry in routes

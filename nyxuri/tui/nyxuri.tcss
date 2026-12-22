@@ -233,10 +233,8 @@ SpineList {
     text-overflow: ellipsis;
 }
 
-#menu-list,
 #welcome-list,
-#overview-list,
-#confirm-list {
+#overview-list {
     scrollbar-size: 0 0;
 }
 

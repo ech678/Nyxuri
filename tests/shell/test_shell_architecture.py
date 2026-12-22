@@ -25,6 +25,7 @@ from tests.utils import TempEnv
 import contextlib
 import subprocess
 from pathlib import Path
+from tests.shell._pc import read_personalization
 
 
 
@@ -154,7 +155,6 @@ class TestShellManagement(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(shell_dir, ".github")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, ".gitignore")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "docs")))
-        self.assertTrue(os.path.isdir(os.path.join(repo_root, "llms-wiki", "upstream", "clavis-docs")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "tools")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "core")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "native", "tools", "window-preview")))
@@ -257,7 +257,7 @@ class TestShellManagement(unittest.TestCase):
         qs_mod_re = re.compile(r"import\s+qs\.([A-Za-z0-9_.]+)")
         for root_path, dirs, files in os.walk(shell_dir):
             if root_path == shell_dir:
-                dirs[:] = [entry for entry in dirs if entry not in ("references", "archive")]
+                dirs[:] = [entry for entry in dirs if entry != "references"]
             # vendor/: inert upstream baselines (B0) carry their own upstream
             # import vocabulary (qs.Common / qs.modules.* etc.); the obsolete-
             # import gate resumes once a file is promoted out of vendor/ (B5).
@@ -299,8 +299,6 @@ class TestShellManagement(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "dock", "DockHost.qml")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "regionselector", "RegionSelector.qml")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "HotCorners.qml")))
-        archive_dir = os.path.join(repo_root, "llms-wiki", "archive", "shell")
-        self.assertTrue(os.path.isfile(os.path.join(archive_dir, "settings", "displays", "DisplayOverlays.qml")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "sidebars", "SidebarHostWindow.qml")))
 
         # 2. NotificationContent and DynamicIsland exist for native notification chain
@@ -476,8 +474,7 @@ class TestShellManagement(unittest.TestCase):
         # 1. D4a: barConfigs is the single lane truth; the 2-zone mirror
         # properties retired. Everything else derives from the entry arrays.
         pc_path = os.path.join(shell_dir, "services", "PersonalizationConfig.qml")
-        with open(pc_path, "r", encoding="utf-8") as f:
-            pc_content = f.read()
+        pc_content = read_personalization(pc_path)
 
         # "information" was an iNiR bar style name, never a renderable widget;
         # it must not be re-seeded into the lane layout.
@@ -492,10 +489,9 @@ class TestShellManagement(unittest.TestCase):
         # views re-evaluate off one reference change.
         self.assertIn("function withBarConfigs(mutator)", pc_content)
         self.assertIn("root.barConfigs = next", pc_content)
-        # B9.3: the seed/migration decision stays a pure helper; the version
-        # chain seeds pre-v3 lanes through it.
-        self.assertIn("root.resolveBarLayouts(configSection(preSource.bar)", pc_content)
-        self.assertIn("ConfigMigrations.migrateConfig(parsed,", pc_content)
+        self.assertIn("const source = configSection(parsed);", pc_content)
+        self.assertNotIn("ConfigMigrations", pc_content)
+        self.assertNotIn("resolveBarLayouts", pc_content)
 
         # 2. BarContent delegates 3 lanes to Repeaters (entry model)
         bc_path = os.path.join(shell_dir, "plugins", "bar", "BarContent.qml")
@@ -589,7 +585,8 @@ class TestShellManagement(unittest.TestCase):
 
         # 3. Hot switch refuses to switch when screen is locked (K06 invariant)
         from nyxuri.system.shell import hot_switch_shell, is_shell_locked
-        with patch("nyxuri.system.shell.is_shell_locked", return_value=True), \
+        with patch("nyxuri.system.shell.preflight_shell", return_value=(True, "/usr/bin/noctalia", "")), \
+             patch("nyxuri.system.shell.is_shell_locked", return_value=True), \
              patch("nyxuri.system.shell.probe_running_shells", return_value=[("nyxuri-shell", 9999)]), \
              patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}):
             ok, msg = hot_switch_shell("noctalia")
@@ -936,14 +933,6 @@ class TestShellManagement(unittest.TestCase):
             reg_content = f.read()
         self.assertIn("active: RegionSelectionService.active", reg_content)
 
-        # 6. DisplayOverlays markers and confirmation dialog gated
-        disp_file = os.path.join(repo_root, "llms-wiki", "archive", "shell", "settings", "displays", "DisplayOverlays.qml")
-        with open(disp_file, "r", encoding="utf-8") as f:
-            disp_content = f.read()
-        self.assertIn("model: DisplayConfigService.identify ? Quickshell.screens : []", disp_content)
-        self.assertIn("active: DisplayConfigService.confirming", disp_content)
-
-        # 7. SidebarHostWindow visibility gated on open or panel presented
         sb_file = os.path.join(shell_dir, "plugins", "sidebars", "SidebarHostWindow.qml")
         with open(sb_file, "r", encoding="utf-8") as f:
             sb_content = f.read()
@@ -1011,7 +1000,7 @@ class TestShellManagement(unittest.TestCase):
         mock_dead_proc = MagicMock()
         mock_dead_proc.poll.return_value = 1  # Process crashed with exit code 1
         t_start = time.time()
-        ready = wait_shell_ready("custom", mock_dead_proc, "/bin/false", timeout=3.5)
+        ready = wait_shell_ready("nyxuri-shell", mock_dead_proc, "/bin/false", timeout=3.5)
         elapsed = time.time() - t_start
         self.assertFalse(ready)
         self.assertLess(elapsed, 0.5, "wait_shell_ready must exit immediately on process death without waiting for 3.5s timeout")
@@ -1020,7 +1009,7 @@ class TestShellManagement(unittest.TestCase):
         with patch("os.kill") as mock_kill, patch("subprocess.run"):
             # First call sends SIGTERM, then check loop raises ProcessLookupError
             mock_kill.side_effect = [None, ProcessLookupError]
-            ok = stop_shell_process("custom", 12345, "/fake/nyxuri-shell", timeout=2.5)
+            ok = stop_shell_process("nyxuri-shell", 12345, "/fake/nyxuri-shell", timeout=2.5)
             self.assertTrue(ok)
             mock_kill.assert_any_call(12345, signal.SIGTERM)
 
@@ -1037,7 +1026,7 @@ class TestShellManagement(unittest.TestCase):
             mock_restored = MagicMock()
             mock_spawn.side_effect = [mock_crashed, mock_restored]
             mock_wait.side_effect = [False, True]
-            ok, msg = hot_switch_shell("custom", "/bin/sh")
+            ok, msg = hot_switch_shell("nyxuri-shell", "/bin/sh")
             self.assertFalse(ok)
             self.assertIn("failed readiness probe", msg)
             self.assertEqual(active_shell(), "noctalia")
@@ -1232,12 +1221,9 @@ class TestShellManagement(unittest.TestCase):
             "services/MediaPalette.qml",
             "plugins/sidebars/quicksettings/QuickToggleConfig.qml",
             "services/TodoService.qml",
-            "archive/settings/autostart/AutostartService.qml",
-            "archive/settings/displays/DisplayConfigService.qml",
         ]
         for rel in migrated_services:
-            target_file = os.path.join(repo_root, "llms-wiki", "archive", "shell", rel[len("archive/"):]) \
-                if rel.startswith("archive/") else os.path.join(shell_dir, rel)
+            target_file = os.path.join(shell_dir, rel)
             self.assertTrue(os.path.isfile(target_file), f"Migrated service missing in domain: {target_file}")
 
         # KM4.5: systemcards demolished — its stateful network history singleton is a
@@ -1324,11 +1310,6 @@ class TestShellManagement(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(services_dir, new_name)), f"{new_name} must exist")
             self.assertFalse(os.path.exists(os.path.join(services_dir, old_name)), f"Old {old_name} must not exist")
 
-        # 6. Bar quicksettings Brightness button renamed to BrightnessButton.qml
-        bar_qs_dir = os.path.join(shell_dir, "plugins", "bar", "quickpanel")
-        self.assertTrue(os.path.isfile(os.path.join(bar_qs_dir, "BrightnessButton.qml")))
-        self.assertFalse(os.path.exists(os.path.join(bar_qs_dir, "Brightness.qml")))
-
         # 7. JS tools 100% PascalCase.js
         calendar_layout = os.path.join(shell_dir, "plugins", "sidebars", "dashboard", "infotools", "CalendarLayout.js")
         self.assertTrue(os.path.isfile(calendar_layout))
@@ -1353,7 +1334,6 @@ class TestShellManagement(unittest.TestCase):
             "generate-matugen-previews.sh",
             "list-cursor-icon-themes.sh",
             "manage-matugen-templates.sh",
-            "write-niri-cursor-config.sh",
             "matugen-registry.jq",
         ]
         for s in theme_scripts:
@@ -1382,8 +1362,7 @@ class TestShellManagement(unittest.TestCase):
             "plugins/sidebars/dashboard/infotools/InfoDrawerState.qml",
         ]
         for rel in migrated_services:
-            target_file = os.path.join(repo_root, "llms-wiki", "archive", "shell", rel[len("archive/"):]) \
-                if rel.startswith("archive/") else os.path.join(shell_dir, rel)
+            target_file = os.path.join(shell_dir, rel)
             self.assertTrue(os.path.isfile(target_file), f"Migrated service missing in domain: {target_file}")
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "wallpaper", "AwwwWallpaperService.qml")),
                          "AwwwWallpaperService.qml must be deleted")
@@ -1536,27 +1515,13 @@ class TestShellManagement(unittest.TestCase):
             ("plugins/bar/ActiveWindow.qml", "CompositorDriver"),
             ("plugins/dock/DockSurface.qml", "CompositorDriver"),
             ("services/HotCorners.qml", "CompositorDriver"),
-            ("archive/settings/displays/DisplayConfigService.qml", "CompositorDriver"),
             ("plugins/wallpaper/WallpaperSceneService.qml", "CompositorDriver"),
         ]
         for rel_path, pattern in consumer_samples:
-            target_f = os.path.join(repo_root, "llms-wiki", "archive", "shell", rel_path[len("archive/"):]) \
-                if rel_path.startswith("archive/") else os.path.join(shell_dir, rel_path)
+            target_f = os.path.join(shell_dir, rel_path)
             self.assertTrue(os.path.isfile(target_f), f"Consumer {rel_path} must exist")
             with open(target_f, "r", encoding="utf-8") as cf:
                 self.assertIn(pattern, cf.read(), f"{rel_path} must reference {pattern}")
-
-        # 5. Assert ROADMAP status updated
-        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
-        with open(roadmap_path, "r", encoding="utf-8") as rf:
-            roadmap_content = rf.read()
-        # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
-        # D 卷重组退役，已交付基线一行带过）——完成证据 = 台账分节 + 基线行。
-        ledger_path = os.path.join(repo_root, "llms-wiki", "archive", "shell-roadmap-ledger.md")
-        with open(ledger_path, "r", encoding="utf-8") as lf:
-            ledger_content = lf.read()
-        self.assertIn("R1–R12", roadmap_content)
-        self.assertIn("### R4-C 结构收敛与全面去 C++", ledger_content)
 
     def test_r4c_i18n_service_and_catalog_contracts(self):
         """Assert I18nService is pure QML with zero C++ imports, preserves full public API, and catalogs are valid."""
@@ -1650,19 +1615,6 @@ class TestShellManagement(unittest.TestCase):
                     self.assertNotIn("import qs.modules", code, f"{file} must not import qs.modules")
                     self.assertNotIn("import Clavis", code, f"{file} must not import Clavis")
 
-        # 4. Roadmap status reflects R4-C-05 and R4-C-06 completion
-        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
-        with open(roadmap_path, "r", encoding="utf-8") as rf:
-            roadmap_content = rf.read()
-        # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
-        # D 卷重组退役，已交付基线一行带过）——完成证据 = 台账分节 + 基线行。
-        ledger_path = os.path.join(repo_root, "llms-wiki", "archive", "shell-roadmap-ledger.md")
-        with open(ledger_path, "r", encoding="utf-8") as lf:
-            ledger_content = lf.read()
-        self.assertIn("R1–R12", roadmap_content)
-        self.assertIn("### R4-C 结构收敛与全面去 C++", ledger_content)
-        self.assertIn("### R4 架构、生命周期与结构收敛", ledger_content)
-
     def test_r5_resource_doc_and_test_closure(self):
         """R5 Contract: Resource integrity, documentation hygiene, and categorized test runner."""
         repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -1688,17 +1640,6 @@ class TestShellManagement(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(shell_dir, "commons", "assets", "icons", dead_icon)))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "ui", "SvgIcon.qml")))
 
-        # 3. Conflicting upstream docs removed
-        for doc in ["development.md", "installation.md", "releasing.md"]:
-            self.assertFalse(os.path.exists(os.path.join(repo_root, "llms-wiki", "upstream", "clavis-docs", doc)))
-
-        # 4. P3 recovery matrix archived
-        archive_dir = os.path.join(repo_root, "llms-wiki", "archive")
-        self.assertTrue(os.path.isdir(archive_dir))
-        for archived in ["recovery.md", "recovery-matrix.md", "recovery-inputs.md"]:
-            self.assertTrue(os.path.isfile(os.path.join(archive_dir, archived)))
-
-        # 5. References documentation and modern development guide
         self.assertTrue(os.path.isfile(os.path.join(repo_root, "llms-wiki", "shell", "references.md")))
         dev_guide = os.path.join(repo_root, "llms-wiki", "shell", "development.md")
         with open(dev_guide, "r", encoding="utf-8") as f:
@@ -1710,20 +1651,6 @@ class TestShellManagement(unittest.TestCase):
         run_tests = os.path.join(shell_dir, "scripts", "dev", "run-tests.py")
         self.assertTrue(os.path.isfile(run_tests))
         self.assertTrue(os.access(run_tests, os.X_OK))
-
-        # 7. Roadmap status reflects R5 completion
-        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
-        with open(roadmap_path, "r", encoding="utf-8") as rf:
-            roadmap_content = rf.read()
-        # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
-        # D 卷重组退役，已交付基线一行带过）——完成证据 = 台账分节 + 基线行。
-        ledger_path = os.path.join(repo_root, "llms-wiki", "archive", "shell-roadmap-ledger.md")
-        with open(ledger_path, "r", encoding="utf-8") as lf:
-            ledger_content = lf.read()
-        self.assertIn("R1–R12", roadmap_content)
-        self.assertIn("### R4-C 结构收敛与全面去 C++", ledger_content)
-        self.assertIn("### R5 资源、文档与测试收口", ledger_content)
-        self.assertIn("### R7 多套设置 UI 与 PR #120 前置审查", ledger_content)
 
     def test_r6_performance_and_event_loop_governance(self):
         """R6 Contract: Weather icon subtraction, MPRIS DBus mitigation, and timer zero-interval prohibition."""
@@ -1812,20 +1739,6 @@ class TestShellManagement(unittest.TestCase):
                     self.assertLessEqual(completed_count, 1, f"Duplicate Component.onCompleted in {full_p}")
                     self.assertLessEqual(destruction_count, 1, f"Duplicate Component.onDestruction in {full_p}")
 
-        # 4. Roadmap status reflects R6 completion
-        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
-        with open(roadmap_path, "r", encoding="utf-8") as rf:
-            roadmap_content = rf.read()
-        # D 卷 docs-charter：实施明细只进追加式台账（ROADMAP 的 R 表已随
-        # D 卷重组退役，已交付基线一行带过）——完成证据 = 台账分节 + 基线行。
-        ledger_path = os.path.join(repo_root, "llms-wiki", "archive", "shell-roadmap-ledger.md")
-        with open(ledger_path, "r", encoding="utf-8") as lf:
-            ledger_content = lf.read()
-        self.assertIn("R1–R12", roadmap_content)
-        self.assertIn("### R4-C 结构收敛与全面去 C++", ledger_content)
-        self.assertIn("### R6 能耗基线、事件循环与稳态治理", ledger_content)
-        self.assertIn("### R8 设置导航纯一级分类扁平化与 M3 信息架构", ledger_content)
-
     def test_r9_feature_toggles_and_real_lifecycle(self):
         """R9 Contract: Feature toggles control physical existence, layer-shell surfaces unmount, services guard lifecycles."""
         repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -1893,19 +1806,6 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("target: Quickshell", ws_code)
         self.assertIn("Component.onDestruction:", ws_code)
 
-        archive_dir = os.path.join(repo_root, "llms-wiki", "archive", "shell")
-        disp_path = os.path.join(archive_dir, "settings", "displays", "DisplayConfigService.qml")
-        with open(disp_path, "r", encoding="utf-8") as f:
-            disp_code = f.read()
-        self.assertIn("function cancelPreview()", disp_code)
-        self.assertIn("identifyTimer.stop();", disp_code)
-
-        auto_path = os.path.join(archive_dir, "settings", "autostart", "AutostartService.qml")
-        with open(auto_path, "r", encoding="utf-8") as f:
-            auto_code = f.read()
-        self.assertIn("property var deleteProcess: null", auto_code)
-        self.assertIn("deleteProcess.running = false;", auto_code)
-
         sb_path = os.path.join(shell_dir, "plugins", "settings", "SettingsBackend.qml")
         with open(sb_path, "r", encoding="utf-8") as f:
             sb_code = f.read()
@@ -1913,17 +1813,6 @@ class TestShellManagement(unittest.TestCase):
         # S0-3a: the search state machine moved to the SettingsSearch service;
         # the backend still cancels it on teardown.
         self.assertIn("SettingsSearch.cancelSearch();", sb_code)
-
-        # 5. Roadmap reflects R9 completion
-        roadmap_path = os.path.join(repo_root, "ROADMAP.md")
-        with open(roadmap_path, "r", encoding="utf-8") as f:
-            roadmap_code = f.read()
-        # D 卷 docs-charter：R 表已退役，完成证据 = 台账分节 + 基线行。
-        ledger_path = os.path.join(repo_root, "llms-wiki", "archive", "shell-roadmap-ledger.md")
-        with open(ledger_path, "r", encoding="utf-8") as lf:
-            ledger_content = lf.read()
-        self.assertIn("R1–R12", roadmap_code)
-        self.assertIn("### R9 功能开关与真实生命周期", ledger_content)
 
     def test_r10_action_gateway_and_module_autonomy(self):
         """R10 Contract: unified action boundary, domain autonomy, UI free of direct I/O.
@@ -2030,10 +1919,6 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn('GlobalActions.runById("color-picker"', color_code)
         snip_code = read("plugins/bar/ScreenSnipWidget.qml")
         self.assertIn('GlobalActions.runById("screenshot"', snip_code)
-        probe_script = os.path.join(shell_dir, "scripts", "theme", "probe-tool.sh")
-        self.assertTrue(os.path.isfile(probe_script) and os.access(probe_script, os.X_OK),
-                        "probe-tool.sh missing or not executable")
-
         # 9. The deleted map stub stays deleted.
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "settings", "WeatherMapBridge.qml")))
 
@@ -2152,13 +2037,6 @@ class TestShellManagement(unittest.TestCase):
                        "shell.section.diagnostics"):
             self.assertIn(anchor, anchor_ids)
 
-        # 10. Roadmap reflects the R11 delivery state.
-        roadmap = read("ROADMAP.md")
-        # D 卷 docs-charter：R 表已退役，完成证据 = 台账分节 + 基线行。
-        ledger = read(os.path.join(repo_root, "llms-wiki", "archive", "shell-roadmap-ledger.md"))
-        self.assertIn("R1–R12", roadmap)
-        self.assertIn("### R11 Nyxuri Shell 控制面与透明度", ledger)
-
     def test_power_menu_and_secure_suspend_contracts(self):
         repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         shell_dir = os.path.join(repo_root, "shell")
@@ -2261,4 +2139,3 @@ class TestShellManagement(unittest.TestCase):
 
         # 8. Hard shell restart is bound to Mod+Alt+R (Mod+Shift+R is niri config reload)
         self.assertIn('Mod+Alt+R repeat=false { spawn "~/.config/nyxuri/scripts/shell-action.sh" "restart"; }', binds_content)
-

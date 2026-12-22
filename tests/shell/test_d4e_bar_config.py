@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import os
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -37,6 +38,8 @@ PROBE_SH = os.path.join(SHELL, "scripts", "dev", "probe-bar.sh")
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -85,7 +88,7 @@ class MultiBarStoreTest(unittest.TestCase):
 
     def test_uid_embeds_bar_scope(self):
         body = self.fn("normalizeSingleEntry")
-        self.assertIn('canonical + "@" + scope + "." + zone + uidString', body)
+        self.assertIn('normalizedId + "@" + scope + "." + zone + uidString', body)
         for fn in ("addBarEntry", "moveBarComponent", "setBarLaneEntries"):
             src = self.fn(fn)
             self.assertTrue('"@"' in src or "normalizeSingleEntry" in src, f"{fn} mints an unscoped uid")
@@ -193,18 +196,12 @@ class ProbeCoverageTest(unittest.TestCase):
         for key in ("styleStable", "positionMoved", "disableMoved"):
             self.assertIn(key, self.qml, f"d4eSignature no longer reports {key}")
 
-    def test_probe_migration_and_windows_e6_fields(self):
-        self.assertIn("function d4eMigrationV6()", self.qml)
-        for key in ("version", "foldedOnEntry", "defaultsSkipped", "clockKept",
-                    "flatStripped", "emptyIslandDeleted", "idempotent"):
-            self.assertIn(key, self.qml, f"d4eMigrationV6 no longer reports {key}")
+    def test_probe_windows_e6_fields(self):
         for key in ("firstHeight", "secondHeight", "firstIconScale", "secondIconScale"):
             self.assertIn(key, self.qml, f"d4eWindowsDump no longer reports {key}")
 
     def test_shell_assertions_wired(self):
         self.assertIn("d4e_store_state", self.sh)
-        self.assertIn("d4e_migration_v6_state", self.sh)
-        self.assertIn("d4e_migration_v6_ok", self.sh)
         self.assertIn("d4e_ok = d4e_store_ok and d4e_signature_ok", self.sh)
         self.assertIn("and d4d_ok and d4e_ok", self.sh)
 
@@ -262,22 +259,16 @@ class SettingsSurfaceE4Test(unittest.TestCase):
 
 
 class IslandFoldingE5Test(unittest.TestCase):
-    """D4e e5: island appearance axes fold onto the singleton island entry + v6."""
 
     @classmethod
     def setUpClass(cls):
         cls.bar_dir = os.path.join(SHELL, "plugins", "bar")
         cls.defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
-        cls.migrations = read(os.path.join(SERVICES_DIR, "ConfigMigrations.js"))
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
-    def test_defaults_and_v6_migration(self):
+    def test_island_defaults(self):
         for key in ("satellite", "showAvatar", "hideDate"):
             self.assertIn(f"{key}:", self.defaults)
-            self.assertIn(f'{key}: "{key}"', self.migrations)
-        self.assertIn("var CURRENT_VERSION = 8", self.migrations)
-        self.assertIn("function migrateIslandGlobals(config, seed)", self.migrations)
-        self.assertIn("if (version < 6)", self.migrations)
         self.assertIn("showMediaArt: true", self.defaults)
         self.assertIn("lyricsAutoSwitch: false", self.defaults)
         self.assertIn("lyricsKeepClock: false", self.defaults)
@@ -363,7 +354,7 @@ class DensityAndPerBarLeafE6Test(unittest.TestCase):
     def test_per_bar_leaves_drop_global_bar_style_reads(self):
         for name in ("Media.qml", "BatteryIndicator.qml", "SysTray.qml",
                      "ClockWidget.qml", "UpdatesCount.qml", "DocktoPanel.qml",
-                     "Divisor.qml", "Spacer.qml"):
+                     "Separator.qml", "Spacer.qml"):
             content = read(os.path.join(self.bar_dir, name))
             self.assertIn("widgetBar", content, f"{name} missing widgetBar")
             for forbidden in ("Config.options.bar.bottom",

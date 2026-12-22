@@ -68,7 +68,7 @@ def _collect_prompt_confirm_calls() -> set:
 # Key prefixes built at runtime via f-strings (AST scan cannot see them).
 # Must point at the construction site when adding a new prefix.
 DYNAMIC_KEY_PREFIXES = (
-    "preset_src_",  # nyxuri/deploy/preset.py: msg(f"preset_src_{source}")
+    "preset_src_",
 )
 
 

@@ -38,13 +38,10 @@ Singleton {
 
     readonly property string stateDir: Paths.stateHome
     readonly property string filePath: root.stateDir + "/nyxuri-timer.json"
-    readonly property string legacyFilePath: root.stateDir + "/nyxuri-info-drawer.json"
 
     property bool storeReady: false
     property bool ready: false
     property bool pendingSave: false
-    property bool timerFileMissing: false
-    property string legacyText: ""
 
     function clockText(seconds) {
         const total = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -146,15 +143,6 @@ Singleton {
         root.stopwatchTime = Number.isFinite(loadedStopwatchElapsed) ? Math.max(0, Math.floor(loadedStopwatchElapsed)) : 0;
         root.stopwatchLaps = root.normalizedLaps(stopwatch.laps);
         root.activeKind = ["pomodoro", "stopwatch"].indexOf(String(parsed.activeKind || "")) !== -1 ? String(parsed.activeKind) : "";
-    }
-
-    function loadLegacy(text) {
-        const parsed = JSON.parse(text && text.trim().length > 0 ? text : "{}");
-        root.loadState(JSON.stringify({
-            "pomodoro": parsed.pomodoro,
-            "stopwatch": parsed.stopwatch,
-            "activeKind": parsed.pomodoro && parsed.pomodoro.running ? "pomodoro" : parsed.stopwatch && parsed.stopwatch.running ? "stopwatch" : ""
-        }));
     }
 
     function persistPomodoro() {
@@ -360,46 +348,10 @@ Singleton {
                 return;
             }
 
-            root.timerFileMissing = true;
             root.ready = true;
-            legacyReader.running = true;
         }
 
         onSaveFailed: error => console.warn("TimerState failed to save:", error)
-    }
-
-    Process {
-        id: legacyReader
-        command: ["cat", root.legacyFilePath]
-        property bool exited: false
-        property bool streamed: false
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.legacyText = this.text;
-                legacyReader.streamed = true;
-                root.maybeAdoptLegacy();
-            }
-        }
-
-        onExited: exitCode => {
-            legacyReader.exited = true;
-            root.maybeAdoptLegacy();
-        }
-    }
-
-    function maybeAdoptLegacy() {
-        if (!root.timerFileMissing || !legacyReader.exited || !legacyReader.streamed)
-            return;
-        legacyReader.exited = false;
-        legacyReader.streamed = false;
-        try {
-            root.loadLegacy(root.legacyText);
-        } catch (error) {
-            console.warn("TimerState legacy state unreadable; starting fresh:", error);
-        }
-        root.legacyText = "";
-        root.scheduleSave();
     }
 
     Timer {

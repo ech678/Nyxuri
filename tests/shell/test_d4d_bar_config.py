@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import os
 import unittest
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -52,6 +53,8 @@ LANE_OVERFLOW_AXES = {
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -102,12 +105,10 @@ class BarDefaultsTest(unittest.TestCase):
 
 
 class StoreTest(unittest.TestCase):
-    """PersonalizationConfig: normalization, setters, and NO migration."""
 
     @classmethod
     def setUpClass(cls):
         cls.store = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
-        cls.migrations = read(os.path.join(SERVICES_DIR, "ConfigMigrations.js"))
 
     def test_normalize_covers_every_d4d_axis(self):
         for key in list(BEHAVIOR_AXES) + list(LANE_OVERFLOW_AXES):
@@ -121,14 +122,6 @@ class StoreTest(unittest.TestCase):
         ]
         for setter in setters:
             self.assertIn(f"function {setter}(", self.store, setter)
-
-    def test_no_config_version_bump(self):
-        # New keys only: nothing was renamed or moved, so the version chain
-        # must NOT have grown a v6 step (a bump here would be a regression
-        # in minimal-change discipline, not a feature).
-        self.assertNotIn('"6"', self.migrations)
-        self.assertNotIn("=== 6", self.migrations)
-
 
 class ForkTest(unittest.TestCase):
     """The dux resolver fork is verbatim (SegmentRoles precedent)."""
@@ -153,6 +146,7 @@ class EngineTest(unittest.TestCase):
     def setUpClass(cls):
         # D4g: one host file — the former VerticalBarContent merged back.
         cls.content = read(os.path.join(BAR_DIR, "BarContent.qml"))
+        cls.engine = read(os.path.join(BAR_DIR, "BarLayoutEngine.js"))
         cls.hosts = (cls.content,)
 
     def test_engine_lives_in_both_hosts(self):
@@ -167,17 +161,18 @@ class EngineTest(unittest.TestCase):
     def test_measurement_flattens_overrides_for_dux_reads(self):
         # dux placement()/priority() read TOP-LEVEL entry keys; our storage
         # nests them in overrides — the flatten must stay at the boundary.
+        self.assertIn("Object.assign({", self.engine)
+        self.assertIn("widgetId: entries[i].widgetId", self.engine)
+        self.assertIn("}, entries[i].overrides || {});", self.engine)
+        self.assertIn("OverflowLayout.placement(flat, fallback)", self.engine)
         for host in self.hosts:
-            self.assertIn("Object.assign({", host)
-            self.assertIn("widgetId: entries[i].widgetId", host)
-            self.assertIn("}, entries[i].overrides || {});", host)
-            self.assertIn("OverflowLayout.placement(flat, fallback)", host)
+            self.assertIn("BarLayoutEngine.overflowMeasure(entries, repeater, zone, root, OverflowLayout)", host)
 
     def test_lane_default_resolves_through_the_axes(self):
         # D4e: per-bar — the host resolves the lane default through its
         # own entry's axes (root.axes), never the settings-facing views.
-        for host in self.hosts:
-            self.assertIn('root.axes[zone + "OverflowMode"]', host)
+        self.assertIn('root.axes[zone + "OverflowMode"]', self.engine)
+        self.assertEqual(self.engine.count('root.axes[zone + "OverflowMode"]'), 1)
 
     def test_buttons_mount_in_all_six_rows(self):
         # Single-tree lane hosts (D4i去冗余): 3 zones = 3 LaneOverflowHost instances.
@@ -300,13 +295,12 @@ class BarBehaviorTest(unittest.TestCase):
         self.assertIn("!barRoot.mustShow && !barRoot.hideHold", self.bar)
 
     def test_strict_gates_only_popup_holds(self):
-        # D4d-2: context menu + media popup unpin under strict; the sidebar
-        # and control panel holds stay pinned (they grow from the bar edge).
-        # D4e: the window body nests deeper under the per-bar host chain.
         self.assertIn("!barRoot.strictHide)\n                                                barRoot.contextMenuHold = true", self.bar)
         self.assertIn("!barRoot.strictHide)\n                                                barRoot.mediaControlsHold = true", self.bar)
-        self.assertIn("GlobalStates.sidebarLeftPresentationOutput === barRoot.outputName)", self.bar)
-        self.assertNotIn("!barRoot.strictHide)\n                                                barRoot.controlPanelHold = true", self.bar)
+        for dead in ("leftSidebarHold", "rightSidebarHold", "controlPanelHold",
+                     "styleEditorHold", "presentationOutput", "barStyleEditorOpen",
+                     "overviewOpen"):
+            self.assertNotIn(dead, self.bar, f"dead hold state returned: {dead}")
 
     def test_fullscreen_raise(self):
         self.assertIn("readonly property bool fullscreenAutoHide:", self.bar)

@@ -4,15 +4,13 @@
 // so the outer-margin and exclusive-zone contract has evidence without a
 // compositor round-trip and without a second copy of the math.
 
-function margins(edge, vertical, edgeMargin, sideMargin, autoHide, deadPixel) {
+function margins(edge, vertical, edgeMargin, sideMargin) {
     const normal = edgeMargin;
-    const anchoredBottom = edge === "bottom" || vertical;
-    const anchoredRight = edge === "right" || !vertical;
     return {
         "top": edge === "top" ? normal : (vertical ? sideMargin : 0),
-        "bottom": (edge === "bottom" ? normal : (vertical ? sideMargin : 0)) + (anchoredBottom && deadPixel ? -1 : 0),
+        "bottom": edge === "bottom" ? normal : (vertical ? sideMargin : 0),
         "left": edge === "left" ? normal : (vertical ? 0 : sideMargin),
-        "right": (edge === "right" ? normal : (vertical ? 0 : sideMargin)) + (anchoredRight && deadPixel ? -1 : 0)
+        "right": edge === "right" ? normal : (vertical ? 0 : sideMargin)
     };
 }
 

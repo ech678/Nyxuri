@@ -3,7 +3,6 @@
 import os
 import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -185,7 +184,6 @@ class TestMangoAdaptation(unittest.TestCase):
             self.assertEqual(session_wm("gnome"), MAIN_WM)
         # Death sentence: the old tuple must not resurface in the engine.
         import subprocess
-        import sys
         from pathlib import Path
         repo = Path(__file__).resolve().parents[2]
         result = subprocess.run(
@@ -200,7 +198,7 @@ class TestMangoAdaptation(unittest.TestCase):
         self.assertNotIn("mango/config.conf", templates_src)
 
         theme_src = (repo / "nyxuri" / "system" / "theme.py").read_text(encoding="utf-8")
-        self.assertNotIn('"mmsg"', theme_src, "theme.py must reload compositors via reload_compositor")
+        self.assertNotIn('"mmsg"', theme_src, "theme.py must reload compositors through COMPOSITORS")
 
     def test_checkbox_list_radio_group_mutual_exclusion(self):
         """Line mode has no picker screen: selections resolve to the checked
@@ -232,7 +230,7 @@ class TestMangoAdaptation(unittest.TestCase):
 
         captured_entries = []
 
-        def fake_chk_run(self, accept_defaults=False):
+        def fake_chk_run(self):
             captured_entries.extend(self.entries)
             # return default checked items
             return [e.key for e in self.entries if not e.is_separator and e.checked]
@@ -260,4 +258,3 @@ class TestMangoAdaptation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

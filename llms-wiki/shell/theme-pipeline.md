@@ -37,7 +37,10 @@
 - **全部模板默认关闭**：无论是内置模板（含原有条目与自 `references/` Fork & Trim 迁入的模板）还是用户模板，`PersonalizationConfig.isMatugenTemplateEnabled()` 与 `discoverMatugenTemplates()` 一律默认为 `false`，必须经用户在设置页显式启用后才会渲染或执行 hook。
 - 空渲染结果按失败处理，不进入写入门控。
 
-## Quickshell 0.3.1 平台约束（原因记录）
+## Quickshell 0.3.1 平台约束（历史原因记录）
+
+> 下列约束是本页行为不变量在 0.3.1 上的成因记录；当前运行时锁定 Quickshell 0.3.2，
+> 现行平台约束与升级复验要求见 [runtime-contracts](runtime-contracts.md)。
 
 - `FileView.setText`：内容等价即 no-op（C++ 侧 `writeCmpData` 比较），
   不会写盘也不会发 `saved()`。

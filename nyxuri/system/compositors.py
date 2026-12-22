@@ -117,7 +117,6 @@ def discover_compositors() -> dict[str, Compositor]:
 
 
 class _CompositorsDict(dict):
-    """Dynamic mapping proxy providing backward-compatible dictionary access to discovered compositors."""
 
     _last_check: float = 0.0
     _ttl: float = 1.0  # 1 second cache to prevent thrashing during bursts
@@ -218,18 +217,3 @@ def get_compositor(wm_id: str | None = None) -> Compositor:
         scripts_subpath="niri/scripts",
         has_glow_support=True,
     )
-
-
-def reload_compositor(wm_id: str | None = None) -> bool:
-    """Safely execute reload_argv for the specified (or active) compositor."""
-    import shutil
-    from nyxuri.system.env import timed_run
-
-    comp = get_compositor(wm_id)
-    if not comp.reload_argv:
-        return False
-    bin_name = comp.reload_argv[0]
-    if not shutil.which(bin_name):
-        return False
-    res = timed_run(list(comp.reload_argv), 3, capture_output=True, text=True, check=False)
-    return res is not None and res.returncode == 0

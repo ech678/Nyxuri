@@ -95,7 +95,7 @@ Item {
 
     Timer {
         running: root.isPlaying
-        interval: Config.options?.resources?.updateInterval ?? 1000
+        interval: 1000
         repeat: true
         onTriggered: {
             if (root.activePlayer)

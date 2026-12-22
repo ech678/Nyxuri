@@ -5,6 +5,10 @@ import qs.commons.i18n
 import qs.services
 import "../../commons/WeatherVisuals.js" as WeatherVisuals
 import "../../commons/SunCalc.js" as SunCalc
+import "WeatherMath.js" as WeatherMath
+import "WeatherCode.js" as WeatherCode
+import "WeatherData.js" as WeatherData
+import "WeatherCache.js" as WeatherCache
 
 Item {
     id: root
@@ -56,145 +60,28 @@ Item {
         signal normalsChanged
 
         function makeForecastModel(arr) {
-            const list = arr ? arr.slice() : [];
-            const countFn = function () {
-                return list.length;
-            };
-            countFn.valueOf = function () {
-                return list.length;
-            };
-            countFn.toString = function () {
-                return String(list.length);
-            };
-            list.count = countFn;
-            list.get = function (index) {
-                return (index >= 0 && index < list.length) ? list[index] : ({});
-            };
-            return list;
+            return WeatherMath.makeForecastModel(arr);
         }
 
         function numOrFallback(value, fallback) {
-            return (typeof value === "number" && isFinite(value)) ? value : fallback;
+            return WeatherMath.numOrFallback(value, fallback);
         }
 
         function calculateMoonPhaseAngle(date) {
-            try {
-                const illum = SunCalc.getMoonIllumination(date);
-                if (illum && typeof illum.phase === "number" && isFinite(illum.phase))
-                    return Math.round(illum.phase * 360) % 360;
-            } catch (e) {}
-            const knownNewMoon = new Date(Date.UTC(2000, 0, 6, 18, 14, 0));
-            const diffDays = (date.getTime() - knownNewMoon.getTime()) / (1000 * 60 * 60 * 24);
-            const lunations = diffDays / 29.53058867;
-            const fraction = lunations - Math.floor(lunations);
-            return Math.round(fraction * 360) % 360;
+            return WeatherMath.calculateMoonPhaseAngle(date, SunCalc);
         }
 
         // Scans 30-minute samples across the local day for moon altitude horizon crossings.
         function calculateMoonTimes(dayStartEpoch, lat, lon) {
-            if (!dayStartEpoch || !isFinite(dayStartEpoch) || !isFinite(lat) || !isFinite(lon))
-                return {
-                    moonrise: 0,
-                    moonset: 0
-                };
-            let moonrise = 0;
-            let moonset = 0;
-            const stepSec = 1800;
-            let prevAlt = SunCalc.getMoonPosition(new Date(dayStartEpoch * 1000), lat, lon).altitude;
-            for (let offset = stepSec; offset <= 86400; offset += stepSec) {
-                const t = dayStartEpoch + offset;
-                const alt = SunCalc.getMoonPosition(new Date(t * 1000), lat, lon).altitude;
-                if (prevAlt < 0 && alt >= 0 && moonrise === 0) {
-                    const frac = (0 - prevAlt) / Math.max(1e-6, alt - prevAlt);
-                    moonrise = Math.floor(t - stepSec + frac * stepSec);
-                } else if (prevAlt >= 0 && alt < 0 && moonset === 0) {
-                    const frac = (0 - prevAlt) / Math.min(-1e-6, alt - prevAlt);
-                    moonset = Math.floor(t - stepSec + frac * stepSec);
-                }
-                if (moonrise !== 0 && moonset !== 0)
-                    break;
-                prevAlt = alt;
-            }
-            return {
-                moonrise: moonrise,
-                moonset: moonset
-            };
+            return WeatherMath.calculateMoonTimes(dayStartEpoch, lat, lon, SunCalc);
         }
 
         function formatAirQuality(source, index) {
-            if (!source)
-                return null;
-            let pm25Val = NaN, pm10Val = NaN, no2Val = NaN, o3Val = NaN, aqiVal = NaN;
-            if (index !== undefined && index !== null) {
-                pm25Val = (source.pm2_5 && source.pm2_5[index] !== undefined) ? source.pm2_5[index] : NaN;
-                pm10Val = (source.pm10 && source.pm10[index] !== undefined) ? source.pm10[index] : NaN;
-                no2Val = (source.nitrogen_dioxide && source.nitrogen_dioxide[index] !== undefined) ? source.nitrogen_dioxide[index] : NaN;
-                o3Val = (source.ozone && source.ozone[index] !== undefined) ? source.ozone[index] : NaN;
-                aqiVal = (source.us_aqi && source.us_aqi[index] !== undefined) ? source.us_aqi[index] : NaN;
-            } else {
-                pm25Val = source.pm2_5 !== undefined ? source.pm2_5 : NaN;
-                pm10Val = source.pm10 !== undefined ? source.pm10 : NaN;
-                no2Val = source.nitrogen_dioxide !== undefined ? source.nitrogen_dioxide : NaN;
-                o3Val = source.ozone !== undefined ? source.ozone : NaN;
-                aqiVal = source.us_aqi !== undefined ? source.us_aqi : NaN;
-            }
-            return {
-                pm25: pm25Val,
-                pm10: pm10Val,
-                nitrogenDioxide: no2Val,
-                ozone: o3Val,
-                aqi: aqiVal
-            };
+            return WeatherMath.formatAirQuality(source, index);
         }
 
         function weatherCodeToText(code) {
-            switch (code) {
-            case 0:
-                return I18n.tr("Clear sky");
-            case 1:
-                return I18n.tr("Mainly clear");
-            case 2:
-                return I18n.tr("Partly cloudy");
-            case 3:
-                return I18n.tr("Overcast");
-            case 45:
-            case 48:
-                return I18n.tr("Fog");
-            case 51:
-            case 53:
-            case 55:
-                return I18n.tr("Drizzle");
-            case 56:
-            case 57:
-                return I18n.tr("Freezing drizzle");
-            case 61:
-            case 63:
-            case 65:
-                return I18n.tr("Rain");
-            case 66:
-            case 67:
-                return I18n.tr("Freezing rain");
-            case 71:
-            case 73:
-            case 75:
-                return I18n.tr("Snow");
-            case 77:
-                return I18n.tr("Snow grains");
-            case 80:
-            case 81:
-            case 82:
-                return I18n.tr("Rain showers");
-            case 85:
-            case 86:
-                return I18n.tr("Snow showers");
-            case 95:
-                return I18n.tr("Thunderstorm");
-            case 96:
-            case 99:
-                return I18n.tr("Thunderstorm with hail");
-            default:
-                return I18n.tr("Cloudy");
-            }
+            return I18n.tr(WeatherCode.textKey(code));
         }
 
         function weatherCodeToIcon(code, isNight) {
@@ -570,261 +457,42 @@ Item {
         }
 
         function processData(forecast, airQuality) {
-            if (!forecast || !forecast.current)
+            const data = WeatherData.processData(forecast, airQuality, {
+                latitude: plugin.latitude,
+                longitude: plugin.longitude,
+                nowMs: Date.now(),
+                previousAirQuality: currentAirQuality,
+                previousVisibilityM: currentVisibilityM,
+                weatherCodeToText: weatherCodeToText,
+                weatherCodeToIcon: weatherCodeToIcon,
+                calculateMoonPhaseAngle: calculateMoonPhaseAngle,
+                calculateMoonTimes: calculateMoonTimes
+            });
+            if (!data)
                 return;
-
-            const cur = forecast.current;
-            const isNight = cur.is_day === 0;
-            const offsetSec = Number(forecast.utc_offset_seconds) || 0;
-            const parseLocalEpoch = value => {
-                if (typeof value === "number" && isFinite(value))
-                    return Math.floor(value);
-                const text = String(value || "").trim();
-                if (text === "")
-                    return 0;
-                if (/(?:[zZ]|[+-]\d\d:\d\d)$/.test(text))
-                    return Math.floor(Date.parse(text) / 1000) || 0;
-                return Math.floor(Date.parse(text + "Z") / 1000 - offsetSec) || 0;
-            };
-            const localDateKey = epochSec => new Date((epochSec + offsetSec) * 1000).toISOString().slice(0, 10);
-
-            currentTemperatureC = numOrFallback(cur.temperature_2m, 0.0);
-            currentFeelsLikeC = numOrFallback(cur.apparent_temperature, currentTemperatureC);
-            currentRelativeHumidity = numOrFallback(cur.relative_humidity_2m, 0.0);
-            currentDewPointC = numOrFallback(cur.dew_point_2m, currentTemperatureC - ((100.0 - currentRelativeHumidity) / 5.0));
-            currentWeatherCode = Math.round(numOrFallback(cur.weather_code, 0));
-            currentWeatherText = weatherCodeToText(currentWeatherCode);
-            currentIconName = weatherCodeToIcon(currentWeatherCode, isNight);
-            currentCloudCover = numOrFallback(cur.cloud_cover, 0.0) / 100.0;
-            currentPressureHpa = numOrFallback(cur.surface_pressure, 1013.25);
-            currentWindSpeedMs = numOrFallback(cur.wind_speed_10m, 0.0) / 3.6;
-            currentWindDirection = numOrFallback(cur.wind_direction_10m, 0.0);
-            currentWindGustsMs = numOrFallback(cur.wind_gusts_10m, 0.0) / 3.6;
-            currentUvIndex = numOrFallback(cur.uv_index, 0.0);
-            lastUpdated = new Date().toISOString();
+            const cur = data.current;
+            currentTemperatureC = cur.temperatureC;
+            currentFeelsLikeC = cur.feelsLikeC;
+            currentRelativeHumidity = cur.relativeHumidity;
+            currentDewPointC = cur.dewPointC;
+            currentWeatherCode = cur.weatherCode;
+            currentWeatherText = cur.weatherText;
+            currentIconName = cur.iconName;
+            currentCloudCover = cur.cloudCover;
+            currentPressureHpa = cur.pressureHpa;
+            currentWindSpeedMs = cur.windSpeedMs;
+            currentWindDirection = cur.windDirection;
+            currentWindGustsMs = cur.windGustsMs;
+            currentUvIndex = cur.uvIndex;
+            lastUpdated = data.lastUpdated;
             hasValidData = true;
-            status = airQuality ? "fresh" : "partial";
+            status = data.status;
             errorMessage = "";
-
-            // Parse air quality mapping
-            const airHourlyMap = {};
-            const dailyAirMap = {};
-            if (airQuality) {
-                if (airQuality.current) {
-                    currentAirQuality = formatAirQuality(airQuality.current);
-                }
-                if (airQuality.hourly && airQuality.hourly.time) {
-                    const aTimes = airQuality.hourly.time;
-                    for (let ai = 0; ai < aTimes.length; ++ai) {
-                        const aTimeStr = aTimes[ai];
-                        const aItem = formatAirQuality(airQuality.hourly, ai);
-                        airHourlyMap[aTimeStr] = aItem;
-                        const dateKey = aTimeStr.split("T")[0];
-                        if (!dailyAirMap[dateKey])
-                            dailyAirMap[dateKey] = [];
-                        dailyAirMap[dateKey].push(aItem);
-                    }
-                }
-            }
-
-            // Parse hourly forecast
-            const hourlyList = [];
-            if (forecast.hourly && forecast.hourly.time) {
-                const hTimes = forecast.hourly.time;
-                const nowSec = Math.floor(Date.now() / 1000);
-                const maxHours = Math.min(hTimes.length, 72);
-                for (let hi = 0; hi < maxHours; ++hi) {
-                    const timeStr = hTimes[hi];
-                    const timeSec = parseLocalEpoch(timeStr);
-                    if (timeSec <= nowSec - 3600 && hi < maxHours - 24)
-                        continue;
-
-                    const code = (forecast.hourly.weather_code && forecast.hourly.weather_code[hi] !== undefined) ? forecast.hourly.weather_code[hi] : 0;
-                    const isDay = (forecast.hourly.is_day && forecast.hourly.is_day[hi] !== undefined) ? (forecast.hourly.is_day[hi] === 1) : true;
-                    const airItem = airHourlyMap[timeStr] || {
-                        pm25: NaN,
-                        pm10: NaN,
-                        nitrogenDioxide: NaN,
-                        ozone: NaN,
-                        aqi: NaN
-                    };
-
-                    const hItem = {
-                        time: timeSec,
-                        temperatureC: (forecast.hourly.temperature_2m && forecast.hourly.temperature_2m[hi] !== undefined) ? forecast.hourly.temperature_2m[hi] : 0.0,
-                        feelsLikeC: (forecast.hourly.apparent_temperature && forecast.hourly.apparent_temperature[hi] !== undefined) ? forecast.hourly.apparent_temperature[hi] : 0.0,
-                        sourceFeelsLikeC: (forecast.hourly.apparent_temperature && forecast.hourly.apparent_temperature[hi] !== undefined) ? forecast.hourly.apparent_temperature[hi] : 0.0,
-                        weatherCode: code,
-                        weatherText: weatherCodeToText(code),
-                        iconName: weatherCodeToIcon(code, !isDay),
-                        windSpeedMs: ((forecast.hourly.wind_speed_10m && forecast.hourly.wind_speed_10m[hi]) || 0.0) / 3.6,
-                        windDirection: (forecast.hourly.wind_direction_10m && forecast.hourly.wind_direction_10m[hi]) || 0.0,
-                        windGustsMs: ((forecast.hourly.wind_gusts_10m && forecast.hourly.wind_gusts_10m[hi]) || 0.0) / 3.6,
-                        uvIndex: (forecast.hourly.uv_index && forecast.hourly.uv_index[hi] !== undefined) ? forecast.hourly.uv_index[hi] : 0.0,
-                        isDaylight: isDay,
-                        relativeHumidity: (forecast.hourly.relative_humidity_2m && forecast.hourly.relative_humidity_2m[hi] !== undefined) ? forecast.hourly.relative_humidity_2m[hi] : 0.0,
-                        dewPointC: (forecast.hourly.dew_point_2m && forecast.hourly.dew_point_2m[hi] !== undefined) ? forecast.hourly.dew_point_2m[hi] : 0.0,
-                        pressureHpa: (forecast.hourly.surface_pressure && forecast.hourly.surface_pressure[hi] !== undefined) ? forecast.hourly.surface_pressure[hi] : 1013.25,
-                        cloudCover: (forecast.hourly.cloud_cover && forecast.hourly.cloud_cover[hi] !== undefined) ? (forecast.hourly.cloud_cover[hi] / 100.0) : 0.0,
-                        visibilityM: (forecast.hourly.visibility && forecast.hourly.visibility[hi] !== undefined) ? forecast.hourly.visibility[hi] : 10000.0,
-                        precipitationProbability: (forecast.hourly.precipitation_probability && forecast.hourly.precipitation_probability[hi] !== undefined) ? forecast.hourly.precipitation_probability[hi] : 0.0,
-                        precipitationMm: (forecast.hourly.precipitation && forecast.hourly.precipitation[hi] !== undefined) ? forecast.hourly.precipitation[hi] : 0.0,
-                        rainMm: ((forecast.hourly.rain && forecast.hourly.rain[hi]) || 0.0) + ((forecast.hourly.showers && forecast.hourly.showers[hi]) || 0.0),
-                        snowCm: (forecast.hourly.snowfall && forecast.hourly.snowfall[hi] !== undefined) ? forecast.hourly.snowfall[hi] : 0.0,
-                        airQuality: airItem
-                    };
-                    hourlyList.push(hItem);
-                }
-            }
-            hourlyForecast = makeForecastModel(hourlyList);
-            if (hourlyList.length > 0 && hourlyList[0].visibilityM !== undefined) {
-                currentVisibilityM = hourlyList[0].visibilityM;
-            }
-            if (!currentAirQuality && hourlyList.length > 0 && hourlyList[0].airQuality) {
-                currentAirQuality = hourlyList[0].airQuality;
-            }
-
-            // Parse daily forecast & daily trend
-            const dailyList = [];
-            const dailyTrendList = [];
-            if (forecast.daily && forecast.daily.time) {
-                const dTimes = forecast.daily.time;
-                const todayDateStr = localDateKey(Math.floor(Date.now() / 1000));
-
-                for (let di = 0; di < dTimes.length; ++di) {
-                    const dStr = dTimes[di];
-                    const dayEpoch = parseLocalEpoch(dStr + "T00:00:00");
-                    const dayLabelEpoch = Math.floor(Date.parse(dStr + "T00:00:00") / 1000) || dayEpoch;
-                    const sunriseEpoch = (forecast.daily.sunrise && forecast.daily.sunrise[di]) ? parseLocalEpoch(forecast.daily.sunrise[di]) : 0;
-                    const sunsetEpoch = (forecast.daily.sunset && forecast.daily.sunset[di]) ? parseLocalEpoch(forecast.daily.sunset[di]) : 0;
-
-                    const dDate = new Date(dayEpoch * 1000);
-                    const phaseAngle = calculateMoonPhaseAngle(dDate);
-                    const moonTimes = calculateMoonTimes(dayEpoch, plugin.latitude, plugin.longitude);
-
-                    let dayAir = {
-                        pm25: NaN,
-                        pm10: NaN,
-                        nitrogenDioxide: NaN,
-                        ozone: NaN,
-                        aqi: NaN
-                    };
-                    const airSamples = dailyAirMap[dStr];
-                    if (airSamples && airSamples.length > 0) {
-                        let sumPm25 = 0, sumPm10 = 0, sumNo2 = 0, sumO3 = 0, sumAqi = 0;
-                        let countPm25 = 0, countPm10 = 0, countNo2 = 0, countO3 = 0, countAqi = 0;
-                        for (let si = 0; si < airSamples.length; ++si) {
-                            const s = airSamples[si];
-                            if (!isNaN(s.pm25)) {
-                                sumPm25 += s.pm25;
-                                countPm25++;
-                            }
-                            if (!isNaN(s.pm10)) {
-                                sumPm10 += s.pm10;
-                                countPm10++;
-                            }
-                            if (!isNaN(s.nitrogenDioxide)) {
-                                sumNo2 += s.nitrogenDioxide;
-                                countNo2++;
-                            }
-                            if (!isNaN(s.ozone)) {
-                                sumO3 += s.ozone;
-                                countO3++;
-                            }
-                            if (!isNaN(s.aqi)) {
-                                sumAqi += s.aqi;
-                                countAqi++;
-                            }
-                        }
-                        dayAir = {
-                            pm25: countPm25 > 0 ? (sumPm25 / countPm25) : NaN,
-                            pm10: countPm10 > 0 ? (sumPm10 / countPm10) : NaN,
-                            nitrogenDioxide: countNo2 > 0 ? (sumNo2 / countNo2) : NaN,
-                            ozone: countO3 > 0 ? (sumO3 / countO3) : NaN,
-                            aqi: countAqi > 0 ? (sumAqi / countAqi) : NaN
-                        };
-                    }
-
-                    const code = (forecast.daily.weather_code && forecast.daily.weather_code[di] !== undefined) ? forecast.daily.weather_code[di] : 0;
-                    const maxTemp = (forecast.daily.temperature_2m_max && forecast.daily.temperature_2m_max[di] !== undefined) ? forecast.daily.temperature_2m_max[di] : 0.0;
-                    const minTemp = (forecast.daily.temperature_2m_min && forecast.daily.temperature_2m_min[di] !== undefined) ? forecast.daily.temperature_2m_min[di] : 0.0;
-                    const maxAppTemp = (forecast.daily.apparent_temperature_max && forecast.daily.apparent_temperature_max[di] !== undefined) ? forecast.daily.apparent_temperature_max[di] : maxTemp;
-                    const minAppTemp = (forecast.daily.apparent_temperature_min && forecast.daily.apparent_temperature_min[di] !== undefined) ? forecast.daily.apparent_temperature_min[di] : minTemp;
-                    const precipSum = (forecast.daily.precipitation_sum && forecast.daily.precipitation_sum[di] !== undefined) ? forecast.daily.precipitation_sum[di] : 0.0;
-                    const rainSum = (forecast.daily.rain_sum && forecast.daily.rain_sum[di] !== undefined) ? forecast.daily.rain_sum[di] : 0.0;
-                    const snowSum = (forecast.daily.snowfall_sum && forecast.daily.snowfall_sum[di] !== undefined) ? forecast.daily.snowfall_sum[di] : 0.0;
-                    const popMax = (forecast.daily.precipitation_probability_max && forecast.daily.precipitation_probability_max[di] !== undefined) ? forecast.daily.precipitation_probability_max[di] : 0.0;
-                    const windSpeedMax = ((forecast.daily.wind_speed_10m_max && forecast.daily.wind_speed_10m_max[di]) || 0.0) / 3.6;
-                    const windDirDom = (forecast.daily.wind_direction_10m_dominant && forecast.daily.wind_direction_10m_dominant[di]) || 0.0;
-                    const windGustsMax = ((forecast.daily.wind_gusts_10m_max && forecast.daily.wind_gusts_10m_max[di]) || 0.0) / 3.6;
-                    const uvMax = (forecast.daily.uv_index_max && forecast.daily.uv_index_max[di] !== undefined) ? forecast.daily.uv_index_max[di] : 0.0;
-                    const sunshineS = (forecast.daily.sunshine_duration && forecast.daily.sunshine_duration[di] !== undefined) ? forecast.daily.sunshine_duration[di] : 0.0;
-
-                    const dayPart = {
-                        temperatureC: maxTemp,
-                        feelsLikeC: maxAppTemp,
-                        weatherCode: code,
-                        weatherText: weatherCodeToText(code),
-                        iconName: weatherCodeToIcon(code, false),
-                        precipitationMm: precipSum * 0.6,
-                        rainMm: rainSum * 0.6,
-                        snowCm: snowSum * 0.6,
-                        precipitationProbability: popMax,
-                        windSpeedMs: windSpeedMax,
-                        windDirection: windDirDom,
-                        windGustsMs: windGustsMax
-                    };
-
-                    const nightPart = {
-                        temperatureC: minTemp,
-                        feelsLikeC: minAppTemp,
-                        weatherCode: code,
-                        weatherText: weatherCodeToText(code),
-                        iconName: weatherCodeToIcon(code, true),
-                        precipitationMm: precipSum * 0.4,
-                        rainMm: rainSum * 0.4,
-                        snowCm: snowSum * 0.4,
-                        precipitationProbability: popMax * 0.8,
-                        windSpeedMs: windSpeedMax * 0.8,
-                        windDirection: windDirDom,
-                        windGustsMs: windGustsMax * 0.8
-                    };
-
-                    const dayItem = {
-                        time: dayLabelEpoch,
-                        date: dStr,
-                        weatherCode: code,
-                        weatherText: weatherCodeToText(code),
-                        iconName: weatherCodeToIcon(code, false),
-                        temperatureMaxC: maxTemp,
-                        temperatureMinC: minTemp,
-                        apparentTemperatureMaxC: maxAppTemp,
-                        apparentTemperatureMinC: minAppTemp,
-                        precipitationMm: precipSum,
-                        rainMm: rainSum,
-                        snowCm: snowSum,
-                        precipitationProbability: popMax,
-                        uvIndexMax: uvMax,
-                        sunshineDurationS: sunshineS,
-                        sunrise: sunriseEpoch,
-                        sunset: sunsetEpoch,
-                        moonrise: moonTimes.moonrise,
-                        moonset: moonTimes.moonset,
-                        moonPhaseAngle: phaseAngle,
-                        airQuality: dayAir,
-                        day: dayPart,
-                        night: nightPart
-                    };
-
-                    dailyTrendList.push(dayItem);
-                    if (dStr >= todayDateStr) {
-                        dailyList.push(dayItem);
-                    }
-                }
-            }
-            dailyForecast = makeForecastModel(dailyList);
-            dailyTrendForecast = makeForecastModel(dailyTrendList);
-
+            currentAirQuality = data.airQuality;
+            currentVisibilityM = data.visibilityM;
+            hourlyForecast = makeForecastModel(data.hourly);
+            dailyForecast = makeForecastModel(data.daily);
+            dailyTrendForecast = makeForecastModel(data.dailyTrend);
             dataChanged();
         }
     }
@@ -950,54 +618,18 @@ Item {
     }
 
     function locationKey(lat, lon) {
-        return Number(lat).toFixed(2) + "," + Number(lon).toFixed(2);
+        return WeatherCache.locationKey(lat, lon);
     }
 
     // Schema 1 caches written before exact coordinates were recorded contain
     // only the rounded key. Keep those readable while preferring exact coords.
     function cacheCoordinates(data) {
-        if (!data || typeof data.locationKey !== "string")
-            return null;
-        let latitude;
-        let longitude;
-        if (data.latitude !== undefined || data.longitude !== undefined) {
-            latitude = data.latitude;
-            longitude = data.longitude;
-        } else {
-            const parts = data.locationKey.split(",");
-            if (parts.length !== 2)
-                return null;
-            latitude = Number(parts[0]);
-            longitude = Number(parts[1]);
-        }
-        if (typeof latitude !== "number" || typeof longitude !== "number" || !isFinite(latitude) || !isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180 || root.locationKey(latitude, longitude) !== data.locationKey)
-            return null;
-        return {
-            latitude: latitude,
-            longitude: longitude
-        };
+        return WeatherCache.cacheCoordinates(data);
     }
 
     // Returns a validated payload, or null for corrupt / wrong version / expired.
     function decodeCache(text, nowMs) {
-        let data = null;
-        try {
-            data = JSON.parse(String(text || ""));
-        } catch (e) {
-            return null;
-        }
-        if (!data || typeof data !== "object" || data.schemaVersion !== 1)
-            return null;
-        if (typeof data.savedAt !== "number" || !isFinite(data.savedAt))
-            return null;
-        const age = nowMs - data.savedAt;
-        if (age < -300000 || age > root.cacheMaxAgeMs)
-            return null;
-        if (typeof data.locationKey !== "string" || data.locationKey === "" || !root.cacheCoordinates(data))
-            return null;
-        if (!data.forecast || typeof data.forecast !== "object" || !data.forecast.current)
-            return null;
-        return data;
+        return WeatherCache.decodeCache(text, nowMs, root.cacheMaxAgeMs);
     }
 
     function restoreCache(text) {
@@ -1082,16 +714,7 @@ Item {
         const key = root.locationKey(plugin.latitude, plugin.longitude);
         if (!plugin.hasValidData || !plugin.cachedForecastData || root.cacheRestored || root.forecastLocationKey !== key)
             return;
-        const text = JSON.stringify({
-            schemaVersion: 1,
-            savedAt: Date.now(),
-            locationKey: key,
-            latitude: plugin.latitude,
-            longitude: plugin.longitude,
-            forecast: plugin.cachedForecastData,
-            air: plugin.cachedAirData,
-            cities: root.cachedCities
-        });
+        const text = WeatherCache.encodeCache(Date.now(), key, plugin.latitude, plugin.longitude, plugin.cachedForecastData, plugin.cachedAirData, root.cachedCities);
         if (!root.cacheDirReady) {
             root.pendingCacheText = text;
             if (!ensureCacheDir.running)

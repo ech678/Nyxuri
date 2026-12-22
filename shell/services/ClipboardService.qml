@@ -6,12 +6,12 @@ import Quickshell.Io
 import qs.commons
 import qs.services
 import qs.commons.i18n
+import "ClipboardParser.js" as ClipboardParser
+import "ClipboardState.js" as ClipboardState
 
 Singleton {
     id: root
 
-    // Retained compatibility constants & state properties
-    readonly property string commandName: Paths.stableKey
     readonly property string stateFilePath: Paths.stateHome + "/clipboard.json"
     readonly property string imageCacheDir: Paths.xdgCacheHome + "/nyxuri/clipboard"
     readonly property string undoDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/nyxuri-clipboard-undo"
@@ -100,336 +100,43 @@ Singleton {
     signal undone
 
     function normalizedError(value, fallbackCode, fallbackMessage) {
-        const code = value && typeof value === "object" ? String(value.code || fallbackCode) : fallbackCode;
-        const localized = {
-            cliphist_watcher_inactive: I18n.tr("The cliphist watcher is not running; enable the service and copy content again"),
-            cliphist_unavailable: I18n.tr("cliphist is missing; clipboard history cannot be read"),
-            cliphist_list_failed: I18n.tr("Unable to read clipboard history"),
-            cliphist_store_failed: I18n.tr("Unable to store clipboard entry"),
-            cliphist_delete_failed: I18n.tr("Unable to delete clipboard entry"),
-            cliphist_clear_failed: I18n.tr("Unable to clear clipboard history"),
-            wl_copy_unavailable: I18n.tr("wl-copy is missing; clipboard contents cannot be restored"),
-            clipboard_dependency_unavailable: I18n.tr("cliphist or wl-copy is missing; clipboard history is unavailable"),
-            cliphist_decode_failed: I18n.tr("Unable to decode this entry from cliphist"),
-            clipboard_inspect_failed: I18n.tr("Unable to inspect this clipboard entry"),
-            clipboard_preview_failed: I18n.tr("Unable to generate a clipboard preview"),
-            clipboard_payload_too_large: I18n.tr("This clipboard content exceeds the safe size limit"),
-            clipboard_image_decode_failed: I18n.tr("Image data is damaged or too large"),
-            clipboard_file_missing: I18n.tr("The file in the clipboard no longer exists"),
-            clipboard_mime_unsupported: I18n.tr("This clipboard format cannot be restored reliably"),
-            wl_copy_failed: I18n.tr("wl-copy failed to write the system clipboard"),
-            invalid_clipboard_response: I18n.tr("The clipboard service returned invalid data"),
-            clipboard_capability_missing: I18n.tr("The current key does not provide the required clipboard capability"),
-            clipboard_config_read_failed: I18n.tr("Unable to read clipboard settings"),
-            clipboard_config_write_failed: I18n.tr("Unable to save clipboard settings"),
-            invalid_clipboard_limit: I18n.tr("History limit must be from 50 to 500 in steps of 50"),
-            clipboard_action_busy: I18n.tr("A clipboard operation is already running"),
-            clipboard_paste_unavailable: I18n.tr("Wayland virtual keyboard paste is unavailable"),
-            clipboard_paste_failed: I18n.tr("Unable to inject paste keystroke into target window")
-        };
-        return {
-            code: code,
-            message: localized[code] || (value && typeof value === "object" ? String(value.message || fallbackMessage) : fallbackMessage)
-        };
+        return ClipboardState.normalizeError(value, fallbackCode, fallbackMessage, text => I18n.tr(text));
     }
 
     function _hashText(text) {
-        const str = String(text || "");
-        let h = 2166136261;
-        for (let i = 0; i < str.length; i++) {
-            h ^= str.charCodeAt(i);
-            h = (h * 16777619) >>> 0;
-        }
-        return h.toString(16) + "_" + str.length;
+        return ClipboardParser.hashText(text);
     }
 
     function _validEntryId(value) {
-        const id = String(value || "");
-        return /^[A-Za-z0-9._-]+$/.test(id) && id.indexOf("..") < 0;
+        return ClipboardParser.validEntryId(value);
     }
 
     function _bodyTruncated(rawLine) {
-        const line = String(rawLine || "");
-        const tab = line.indexOf("\t");
-        const body = tab >= 0 ? line.slice(tab + 1) : line;
-        return body.length >= 98;
+        return ClipboardParser.bodyTruncated(rawLine);
     }
 
     function _previewKey(text) {
-        return String(text || "").replace(/\s+/g, " ").trim();
-    }
-
-    function _normalizeColorHex(raw) {
-        const s = String(raw || "").trim();
-        if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s))
-            return s;
-        const rgbMatch = s.match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i);
-        if (rgbMatch) {
-            const r = Math.max(0, Math.min(255, parseInt(rgbMatch[1], 10))).toString(16).padStart(2, "0");
-            const g = Math.max(0, Math.min(255, parseInt(rgbMatch[2], 10))).toString(16).padStart(2, "0");
-            const b = Math.max(0, Math.min(255, parseInt(rgbMatch[3], 10))).toString(16).padStart(2, "0");
-            return "#" + r + g + b;
-        }
-        return "";
-    }
-
-    function _parseHumanBytes(str) {
-        const m = String(str || "").trim().match(/^([\d.]+)\s*([KMGT]?i?B)$/i);
-        if (!m)
-            return 0;
-        const val = parseFloat(m[1]);
-        const unit = m[2].toUpperCase();
-        if (unit === "KIB")
-            return Math.round(val * 1024);
-        if (unit === "KB")
-            return Math.round(val * 1000);
-        if (unit === "MIB")
-            return Math.round(val * 1024 * 1024);
-        if (unit === "MB")
-            return Math.round(val * 1000 * 1000);
-        if (unit === "GIB")
-            return Math.round(val * 1024 * 1024 * 1024);
-        return Math.round(val);
+        return ClipboardParser.previewKey(text);
     }
 
     function _stripBrowserMarkup(text) {
-        const str = String(text || "");
-        if (!str.startsWith('<meta http-equiv="content-type" content="text/html') && str.indexOf("<!--StartFragment-->") < 0)
-            return str;
-        return str.replace(/<!--[\s\S]*?-->/g, "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+        return ClipboardParser.stripBrowserMarkup(text);
     }
 
     function _classifyText(rawText) {
-        const cleaned = _stripBrowserMarkup(rawText);
-        const trimmed = cleaned.trim();
-        const colorHex = _normalizeColorHex(trimmed);
-        if (colorHex !== "") {
-            return {
-                textSubtype: "color",
-                mimeType: "text/plain",
-                colorHex: colorHex,
-                preview: cleaned,
-                icon: "palette"
-            };
-        }
-        if (/^https?:\/\/\S+$/i.test(trimmed)) {
-            return {
-                textSubtype: "link",
-                mimeType: "text/uri-list",
-                colorHex: "",
-                preview: trimmed,
-                icon: "link"
-            };
-        }
-        const lines = cleaned.replace(/\r\n/g, "\n").split("\n");
-        const firstLine = (lines[0] || "").trim();
-        if (firstLine.startsWith("file:///") || (/^\/[^\s/][^\n]*$/.test(firstLine) && firstLine.indexOf(" ") < 0)) {
-            const files = [];
-            for (let i = 0; i < Math.min(lines.length, 16); i++) {
-                let p = lines[i].trim();
-                if (p.startsWith("file://"))
-                    p = p.slice(7);
-                if (p.startsWith("/")) {
-                    const name = p.split("/").filter(Boolean).pop() || p;
-                    files.push({
-                        name: name,
-                        path: p,
-                        directory: false,
-                        mimeType: "application/octet-stream"
-                    });
-                }
-            }
-            if (files.length > 0) {
-                return {
-                    payloadKind: files.length > 1 ? "file-list" : "file",
-                    textSubtype: "file",
-                    mimeType: "text/uri-list",
-                    colorHex: "",
-                    files: files,
-                    fileCount: files.length,
-                    preview: files.map(f => f.name).join(", "),
-                    icon: "description"
-                };
-            }
-        }
-        const looksLikeCode = ((/^\s*(import |export |const |let |var |function |def |class |struct |fn |pub |SELECT |INSERT |UPDATE |WITH |#include|#!\/)/m.test(cleaned)) || (cleaned.indexOf("=>") >= 0 && cleaned.indexOf("{") >= 0) || (/^\s*[\{\[]/.test(trimmed) && /[\}\]]\s*$/.test(trimmed) && cleaned.indexOf(":") >= 0) || (lines.length >= 2 && /[;{}()]/.test(cleaned) && /^\s{2,}/m.test(cleaned)));
-        if (looksLikeCode) {
-            return {
-                textSubtype: "code",
-                mimeType: "text/plain",
-                colorHex: "",
-                preview: cleaned,
-                icon: "code"
-            };
-        }
-        const rawTrim = String(rawText || "").lstrip ? String(rawText || "").trimStart() : String(rawText || "").trim();
-        if (rawTrim.startsWith("<") && /^<[A-Za-z!/]/.test(rawTrim) && cleaned === rawText) {
-            return {
-                textSubtype: "html",
-                mimeType: "text/html",
-                colorHex: "",
-                preview: cleaned,
-                icon: "html"
-            };
-        }
-        return {
-            textSubtype: "plain",
-            mimeType: "text/plain",
-            colorHex: "",
-            preview: cleaned,
-            icon: "notes"
-        };
+        return ClipboardParser.classifyText(rawText);
     }
 
     function _parseCliphistLine(rawLine, limitPinnedKeys) {
-        const line = String(rawLine || "");
-        const tabIdx = line.indexOf("\t");
-        if (tabIdx <= 0)
-            return null;
-        const id = line.slice(0, tabIdx).trim();
-        const body = line.slice(tabIdx + 1);
-        if (!id || !root._validEntryId(id))
-            return null;
-
-        const imgMatch = body.match(/^\[\[\s*binary data\s+([\d.]+\s*[KMGTP]?i?B)\s+(\w+)\s+(\d+)x(\d+)\s*\]\]$/i);
-        if (imgMatch) {
-            const sizeBytes = _parseHumanBytes(imgMatch[1]);
-            const rawFmt = imgMatch[2].toLowerCase();
-            const ext = rawFmt === "jpeg" ? "jpg" : rawFmt;
-            const mime = "image/" + (rawFmt === "jpg" ? "jpeg" : rawFmt);
-            const w = parseInt(imgMatch[3], 10) || 0;
-            const h = parseInt(imgMatch[4], 10) || 0;
-            const existingDetail = root.detailsById[id];
-            return {
-                id: id,
-                rawLine: line,
-                isPin: false,
-                pinned: false,
-                payloadKind: "image",
-                textSubtype: "image",
-                mimeType: mime,
-                imageExt: ext,
-                byteSize: sizeBytes,
-                width: w,
-                height: h,
-                fileCount: 0,
-                files: [],
-                multiline: false,
-                lineCount: 0,
-                colorHex: "",
-                preview: rawFmt.toUpperCase() + " " + w + "×" + h,
-                searchText: mime + " " + w + "x" + h,
-                previewUrl: existingDetail && existingDetail.previewUrl ? existingDetail.previewUrl : "",
-                restorable: true,
-                icon: "image"
-            };
-        }
-
-        const binaryMatch = body.match(/^\[\[\s*binary data\s+([\d.]+\s*[KMGTP]?i?B).*\]\]$/i);
-        if (binaryMatch) {
-            return {
-                id: id,
-                rawLine: line,
-                isPin: false,
-                pinned: false,
-                payloadKind: "binary",
-                textSubtype: "binary",
-                mimeType: "application/octet-stream",
-                imageExt: "",
-                byteSize: _parseHumanBytes(binaryMatch[1]),
-                width: 0,
-                height: 0,
-                fileCount: 0,
-                files: [],
-                multiline: false,
-                lineCount: 0,
-                colorHex: "",
-                preview: body,
-                searchText: body,
-                previewUrl: "",
-                restorable: true,
-                icon: "data_object"
-            };
-        }
-
-        const classified = _classifyText(body);
-        const previewStr = String(classified.preview || body);
-        const key = _previewKey(previewStr);
-        const truncated = root._bodyTruncated(line);
-        let matchedPinId = "";
-        for (let i = 0; i < limitPinnedKeys.length; i++) {
-            const pk = limitPinnedKeys[i];
-            if (truncated ? pk.key.startsWith(key) : pk.key === key) {
-                matchedPinId = pk.id;
-                break;
-            }
-        }
-        const lines = previewStr.replace(/\r\n/g, "\n").split("\n");
-        return {
-            id: id,
-            rawLine: line,
-            isPin: false,
-            pinned: matchedPinId !== "",
-            pinId: matchedPinId,
-            payloadKind: classified.payloadKind || "text",
-            textSubtype: classified.textSubtype || "plain",
-            mimeType: classified.mimeType || "text/plain",
-            imageExt: "",
-            byteSize: previewStr.length,
-            width: 0,
-            height: 0,
-            fileCount: classified.fileCount || 0,
-            files: classified.files || [],
-            multiline: lines.length > 1,
-            lineCount: lines.length,
-            colorHex: classified.colorHex || "",
-            preview: previewStr,
-            searchText: previewStr,
-            previewUrl: "",
-            restorable: true,
-            icon: classified.icon || "notes"
-        };
+        return ClipboardParser.parseCliphistLine(rawLine, limitPinnedKeys, root.detailsById);
     }
 
     function _buildPinEntry(pinObj) {
-        const text = String(pinObj?.text || "");
-        const classified = _classifyText(text);
-        const lines = text.replace(/\r\n/g, "\n").split("\n");
-        return {
-            id: String(pinObj.id),
-            rawLine: "",
-            isPin: true,
-            pinned: true,
-            pinId: String(pinObj.id),
-            pinnedAt: Number(pinObj.pinnedAt || 0),
-            payloadKind: classified.payloadKind || "text",
-            textSubtype: classified.textSubtype || "plain",
-            mimeType: classified.mimeType || "text/plain",
-            imageExt: "",
-            byteSize: text.length,
-            width: 0,
-            height: 0,
-            fileCount: classified.fileCount || 0,
-            files: classified.files || [],
-            multiline: lines.length > 1,
-            lineCount: lines.length,
-            colorHex: classified.colorHex || "",
-            preview: text.slice(0, 400),
-            searchText: text,
-            characterCount: text.length,
-            textLineCount: lines.length,
-            previewUrl: "",
-            restorable: true,
-            icon: classified.icon || "keep"
-        };
+        return ClipboardParser.buildPinEntry(pinObj);
     }
 
     function _saveState() {
-        const payload = JSON.stringify({
-            maxItems: root.historyLimit,
-            pins: root.pins
-        }, null, 2);
-        stateFile.setText(payload);
+        stateFile.setText(ClipboardState.encodeState(root.historyLimit, root.pins));
     }
 
     function _syncWatchers() {
@@ -474,7 +181,7 @@ Singleton {
 
     function setHistoryLimit(value) {
         const num = Number(value);
-        if (!Number.isInteger(num) || num < 50 || num > 500 || num % 50 !== 0) {
+        if (!ClipboardState.validHistoryLimit(num)) {
             root.historyConfigError = root.normalizedError(null, "invalid_clipboard_limit", I18n.tr("History limit must be from 50 to 500 in steps of 50"));
             return false;
         }
@@ -526,17 +233,11 @@ Singleton {
             return;
         }
 
-        const pinKeys = (root.pins || []).map(p => ({
-                    id: String(p.id),
-                    key: root._previewKey(p.text)
-                }));
-        const rawLines = String(stdoutText || "").split("\n");
+        const pinKeys = ClipboardState.pinKeyEntries(root.pins, root._previewKey);
+        const rawLines = ClipboardState.listLines(stdoutText, root.historyLimit);
         const parsed = [];
-        const maxRows = Math.max(50, Math.min(500, root.historyLimit));
-        for (let i = 0; i < rawLines.length && parsed.length < maxRows; i++) {
+        for (let i = 0; i < rawLines.length; i++) {
             const line = rawLines[i];
-            if (!line || line.indexOf("\t") < 0)
-                continue;
             const entry = root._parseCliphistLine(line, pinKeys);
             if (entry)
                 parsed.push(entry);
@@ -694,16 +395,9 @@ Singleton {
 
     function resolvePasteShortcut() {
         const mode = String(UiPreferences.clipboardAutoPasteMode || "auto");
-        if (mode === "ctrl_v" || mode === "ctrl_shift_v" || mode === "shift_insert")
-            return mode;
         const win = CompositorDriver.focusedWindow;
         const appId = String(win && (win.appId || win.app_id) || "").toLowerCase();
-        const terminals = ["kitty", "alacritty", "foot", "footclient", "wezterm", "org.wezfurlong.wezterm", "ghostty", "com.mitchellh.ghostty", "konsole", "org.kde.konsole", "gnome-terminal", "org.gnome.terminal", "org.gnome.console", "kgx", "tilix", "terminator", "urxvt", "st", "st-256color", "rio", "tabby", "warp", "dev.warp.warp", "hyper", "zutty", "sakura", "lxterminal", "xfce4-terminal", "mate-terminal", "com.raggesilver.blackbox", "termite"];
-        for (let i = 0; i < terminals.length; i++) {
-            if (appId === terminals[i] || appId.endsWith("." + terminals[i]))
-                return "ctrl_shift_v";
-        }
-        return "ctrl_v";
+        return ClipboardState.pasteShortcut(mode, appId);
     }
 
     function triggerPasteKeystroke(entryId, shortcut) {
@@ -767,31 +461,7 @@ Singleton {
     }
 
     function _recomputeEntryPinFlags() {
-        const pinKeys = (root.pins || []).map(p => ({
-                    id: String(p.id),
-                    key: root._previewKey(p.text)
-                }));
-        const nextEntries = (root.entries || []).map(entry => {
-            if (entry.payloadKind === "image" || entry.payloadKind === "binary")
-                return entry;
-            const key = root._previewKey(entry.preview);
-            const truncated = root._bodyTruncated(entry.rawLine);
-            let matchedPinId = "";
-            for (let i = 0; i < pinKeys.length; i++) {
-                const pk = pinKeys[i];
-                if (truncated ? pk.key.startsWith(key) : pk.key === key) {
-                    matchedPinId = pk.id;
-                    break;
-                }
-            }
-            if (entry.pinned === (matchedPinId !== "") && entry.pinId === matchedPinId)
-                return entry;
-            return Object.assign({}, entry, {
-                pinned: matchedPinId !== "",
-                pinId: matchedPinId
-            });
-        });
-        root.entries = nextEntries;
+        root.entries = ClipboardState.recomputePinFlags(root.entries, root.pins, root._previewKey, root._bodyTruncated);
     }
 
     function deleteEntry(id) {
@@ -941,15 +611,11 @@ Singleton {
         watchChanges: false
         printErrors: false
         onLoaded: {
-            try {
-                const parsed = JSON.parse(stateFile.text() || "{}");
-                const maxVal = Number(parsed.maxItems);
-                if (Number.isInteger(maxVal) && maxVal >= 50 && maxVal % 50 === 0)
-                    root.historyLimit = Math.min(500, maxVal);
-                const loadedPins = Array.isArray(parsed.pins) ? parsed.pins.filter(p => p && typeof p.text === "string" && p.text.length > 0) : [];
-                root.pins = loadedPins;
-            } catch (e) {
-                // Keep defaults on malformed state
+            const decoded = ClipboardState.decodeState(stateFile.text());
+            if (decoded.valid) {
+                if (decoded.limit !== null)
+                    root.historyLimit = decoded.limit;
+                root.pins = decoded.pins;
             }
             root.historyConfigLoaded = true;
             root._stateLoaded = true;

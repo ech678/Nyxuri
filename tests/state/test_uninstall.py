@@ -8,9 +8,6 @@ legacy ownership record cleanup).
 
 import importlib.util
 import json
-import os
-import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch, MagicMock
@@ -117,7 +114,6 @@ class TestUninstallExecutionOrder(unittest.TestCase):
 
 
 class TestUninstallArchiveGlob(unittest.TestCase):
-    """Gap #1: NyxNiri_archive_* dirs are cleaned when 'archives' selected."""
 
     def setUp(self):
         self._ctx = TempEnv()

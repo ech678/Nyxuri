@@ -25,7 +25,7 @@ MouseArea {
     readonly property bool isCharging: Battery.isCharging
     readonly property bool isPluggedIn: Battery.isPluggedIn
     readonly property real percentage: Battery.percentage
-    readonly property bool isLow: (percentage * 100) <= Math.max(Config.options.battery.low, root.warningThreshold)
+    readonly property bool isLow: (percentage * 100) <= Math.max(20, root.warningThreshold)
     readonly property bool useHoverPill: root.displayMode === "hoverPill" || root.displayMode === "iconOnly"
     readonly property string pillIconName: {
         if (root.isCharging)
@@ -78,7 +78,7 @@ MouseArea {
         anchors.horizontalCenterOffset: powerLabel.visible ? -(powerLabel.implicitWidth + 4) / 2 : 0
         value: percentage
         rotation: root.vertical ? -90 : 0
-        highlightColor: (isLow && !isCharging) ? M3Palette.error : (root.contentColorOverridden ? root.contentColor : M3Palette.pillInk("batteryIndicator"))
+        highlightColor: (isLow && !isCharging) ? M3Palette.error : (root.contentColorOverridden ? root.contentColor : M3Palette.pillInk("battery"))
         Item {
             anchors.centerIn: parent
             width: batteryProgress.valueBarWidth

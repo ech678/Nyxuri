@@ -350,14 +350,13 @@ class ConfigurationContracts(unittest.TestCase):
         self.assertEqual(config.key_identity('Control+Mod5+F1'), config.key_identity('ctrl+ISO_Level3_Shift+F1'))
         self.assertNotEqual(config.action_identity(config.parse('focus-workspace 1').nodes[0]), config.action_identity(config.parse('focus-workspace "1"').nodes[0]))
 
-    def test_sidebar_content_targets_preserve_legacy_shortcuts(self):
+    def test_sidebar_content_targets_are_normalized(self):
         for old, role in [('left', 'dashboard'), ('right', 'quicksettings')]:
             for method in ['open', 'close', 'toggle']:
                 modern = f'spawn "nyxuri-shell" "--ipc" "sidebar" "{method}" "{role}"'
-                expected = config.action_identity(config.parse(modern).nodes[0])
-                for prefix in ['"qs" "-c" "clavis" "ipc" "call"', '"key" "ipc" "call"']:
-                    legacy = f'spawn {prefix} "sidebar" "{method}" "{old}"'
-                    self.assertEqual(config.action_identity(config.parse(legacy).nodes[0]), expected)
+                alias = f'spawn "nyxuri-shell" "--ipc" "sidebar" "{method}" "{old}"'
+                self.assertEqual(config.action_identity(config.parse(alias).nodes[0]),
+                                 config.action_identity(config.parse(modern).nodes[0]))
         self.assertNotEqual(
             config.action_identity(config.parse('spawn "nyxuri-shell" "--ipc" "sidebar" "toggle" "dashboard"').nodes[0]),
             config.action_identity(config.parse('spawn "nyxuri-shell" "--ipc" "sidebar" "toggle" "quicksettings"').nodes[0]))
@@ -400,29 +399,6 @@ class ConfigurationContracts(unittest.TestCase):
         self.assertEqual(state['error'], '')
         self.assertEqual(state['bindings'][0]['key'], 'F1')
         self.assertIn(str(link), state['files'])
-
-    def test_cursor_wrapper(self):
-        script = str(ROOT / 'scripts/theme/write-niri-cursor-config.sh')
-        args = [script, str(self.fragment('cursor')), str(self.main), 'Quoted "theme', '32', 'true', '1000', 'niri']
-        self.assertNotEqual(subprocess.run(args, capture_output=True).returncode, 0)
-        self.assertFalse(self.fragment('cursor').exists())
-        result = subprocess.run(args + ['configure'], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        before = self.main.read_bytes()
-        args[3] = 'Another theme'
-        self.assertEqual(subprocess.run(args, capture_output=True).returncode, 0)
-        self.assertEqual(before, self.main.read_bytes())
-
-    def test_effects_wrapper(self):
-        script = str(ROOT / 'scripts/system/manage-niri-effects.sh')
-        args = [str(self.main), str(self.fragment('effects')), 'true', 'niri']
-        self.assertNotEqual(subprocess.run([script, 'write'] + args, capture_output=True).returncode, 0)
-        self.assertFalse(self.fragment('effects').exists())
-        self.assertEqual(subprocess.run([script, 'configure'] + args, capture_output=True).returncode, 0)
-        before = self.main.read_bytes()
-        args[2] = 'false'
-        self.assertEqual(subprocess.run([script, 'write'] + args, capture_output=True).returncode, 0)
-        self.assertEqual(before, self.main.read_bytes())
 
     def test_read_does_not_initialize(self):
         before = self.main.read_bytes()

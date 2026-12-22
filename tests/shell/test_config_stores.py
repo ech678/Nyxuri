@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests.utils import TempEnv
+from tests.shell._pc import read_personalization
 
 
 def _quiet(fn, *args, **kwargs):
@@ -35,13 +36,13 @@ class TestConfigSectionHardening(unittest.TestCase):
     """
 
     def _source(self):
-        return (Path(__file__).resolve().parents[2] / "shell" / "services"
-                / "PersonalizationConfig.qml").read_text(encoding="utf-8")
+        return read_personalization(Path(__file__).resolve().parents[2] / "shell" / "services"
+                / "PersonalizationConfig.qml")
 
     def _loader(self):
         source = self._source()
         start = source.index("function loadFromObject")
-        return source[start:source.index("function needsScrollingMigration", start)]
+        return source[start:source.index("signal paletteCommitFailed", start)]
 
     def test_every_section_is_coerced_to_an_object(self):
         loader = self._loader()
@@ -105,8 +106,10 @@ class TestConfigStoreFailureHandling(unittest.TestCase):
     """
 
     def _source(self, name="PersonalizationConfig.qml"):
-        return (Path(__file__).resolve().parents[2] / "shell" / "services"
-                / name).read_text(encoding="utf-8")
+        path = Path(__file__).resolve().parents[2] / "shell" / "services" / name
+        if name == "PersonalizationConfig.qml":
+            return read_personalization(path)
+        return path.read_text(encoding="utf-8")
 
     def _handler(self, source, signal, following):
         start = source.index(signal)
@@ -244,9 +247,6 @@ class TestLayeredTomlEngine(unittest.TestCase):
             + "\nreturn { buildDefaults, normalizeTree };\n})();\n"
             + "const Defs = (() => {\n" + load_pragma_lib("SchemaDefs.js")
             + "\nreturn { SCHEMA };\n})();\n"
-            + "const Migrations = (() => {\n"
-            + "\n".join(line for line in (cfg_dir.parent / "ConfigMigrations.js").read_text(encoding="utf-8").splitlines() if not line.strip().startswith(".pragma"))
-            + "\nreturn { migrateIdleBehaviors };\n})();\n"
             + script_body
         )
         res = subprocess.run(["node", "-e", bundle], capture_output=True, text=True, check=True)
@@ -328,32 +328,6 @@ class TestLayeredTomlEngine(unittest.TestCase):
         paths = {d["path"] for d in result["diags"]}
         self.assertIn("theme.mode", paths)
         self.assertIn("notifications.width", paths)
-
-    def test_migrate_idle_behaviors_converts_legacy_flat_keys(self):
-        result = self._run_js("""
-            const cfg = {
-                idle: {
-                    policyEnabled: false,
-                    lockEnabled: true,
-                    lockTimeout: 420,
-                    displayOffEnabled: false,
-                    displayOffTimeout: 720,
-                    suspendEnabled: true,
-                    suspendTimeout: 1200,
-                    pluggedIn: { lockEnabled: false }
-                }
-            };
-            const changed = Migrations.migrateIdleBehaviors(cfg);
-            console.log(JSON.stringify({ changed, idle: cfg.idle }));
-        """)
-        self.assertTrue(result["changed"])
-        idle = result["idle"]
-        self.assertFalse(idle["enabled"])
-        self.assertNotIn("pluggedIn", idle)
-        self.assertEqual([b["preset"] for b in idle["behaviors"]], ["lock", "screenOff", "suspend"])
-        self.assertEqual([b["timeout"] for b in idle["behaviors"]], [420, 720, 1200])
-        self.assertEqual([b["enabled"] for b in idle["behaviors"]], [True, False, True])
-
 
 class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
     """Volatile runtime state lives in SessionState; PluginSettings delegates to ConfigService."""

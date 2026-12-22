@@ -5,13 +5,11 @@
 # ==============================================================================
 
 import os
-import re
 import sys
 import shutil
 import subprocess
 
 CONFIG_PATH = os.path.expanduser("~/.config/mango/config.conf")
-ROFI_THEME = os.path.expanduser("~/.config/rofi/noctalia.rasi")
 
 # 人性化功能映射表 (function/command -> (简短名称, 详细说明, 分类))
 PRESET_MAP = {
@@ -257,9 +255,6 @@ def main():
             element-text { font: "JetBrainsMono Nerd Font, Sans 10.5"; }
         """
     ]
-    if os.path.exists(ROFI_THEME):
-        rofi_cmd.extend(["-theme", ROFI_THEME])
-
     try:
         proc = subprocess.Popen(rofi_cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         stdout, _ = proc.communicate(input=input_text)

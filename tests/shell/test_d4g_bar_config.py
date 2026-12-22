@@ -29,6 +29,10 @@ from __future__ import annotations
 import os
 import re
 import unittest
+from pathlib import Path
+
+from tests.shell._scan import live_files
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHELL = os.path.join(REPO_ROOT, "shell")
@@ -63,6 +67,8 @@ EXPECTED_CAPABILITY = {
 
 
 def read(path: str) -> str:
+    if str(path).endswith("PersonalizationConfig.qml"):
+        return read_personalization(path)
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
 
@@ -310,7 +316,6 @@ class RailDefaultLayoutTest(unittest.TestCase):
     def setUp(self):
         self.store = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
         self.host = read(os.path.join(SHELL, "shell.qml"))
-        self.bridge = read(os.path.join(SERVICES_DIR, "Config.qml"))
         self.probe = read(os.path.join(SHELL, "scripts", "dev", "probe-bar.qml"))
 
     def test_rail_default_tables_are_pinned(self):
@@ -354,22 +359,15 @@ class RailDefaultLayoutTest(unittest.TestCase):
         self.assertNotIn("bar.vertical", self.host)
 
     def test_selected_bar_bridge_views_are_retired(self):
-        self.assertNotIn("readonly property bool bottom:", self.bridge)
-        self.assertNotIn("readonly property bool vertical:", self.bridge)
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
         # Zero residue across the shell tree (the probe stage reads the
         # staged bar's own axes position now).
-        for root_dir, dirs, files in os.walk(SHELL):
-            if "vendor" in root_dir.split(os.sep):
-                continue
-            for name in files:
-                if not name.endswith((".qml", ".js")):
-                    continue
-                with open(os.path.join(root_dir, name), "r", encoding="utf-8") as f:
-                    content = f.read()
-                self.assertNotIn("options?.bar?.vertical", content, f"{name}")
-                self.assertNotIn("options.bar.vertical", content, f"{name}")
-                self.assertNotIn("options?.bar?.bottom", content, f"{name}")
-                self.assertNotIn("options.bar.bottom", content, f"{name}")
+        for path in live_files(Path(SHELL), (".qml", ".js")):
+            content = path.read_text(encoding="utf-8")
+            self.assertNotIn("options?.bar?.vertical", content, path.name)
+            self.assertNotIn("options.bar.vertical", content, path.name)
+            self.assertNotIn("options?.bar?.bottom", content, path.name)
+            self.assertNotIn("options.bar.bottom", content, path.name)
 
     def test_tooltip_reads_the_injected_bar_axes(self):
         capsule = read(os.path.join(BAR_DIR, "BarCapsule.qml"))
@@ -411,7 +409,6 @@ class CornerJunctionTest(unittest.TestCase):
         self.qs_sidebar = read(os.path.join(SHELL, "plugins", "sidebars", "quicksettings", "QuickSettingsSidebar.qml"))
         self.dash_sidebar = read(os.path.join(SHELL, "plugins", "sidebars", "dashboard", "DashboardSidebar.qml"))
         self.popup = read(os.path.join(BAR_DIR, "StyledPopup.qml"))
-        self.bridge = read(os.path.join(SERVICES_DIR, "Config.qml"))
         self.probe = read(os.path.join(SHELL, "scripts", "dev", "probe-bar.qml"))
 
     def test_resolver_is_the_dux_fork_with_the_nyxuri_rule(self):
@@ -453,11 +450,10 @@ class CornerJunctionTest(unittest.TestCase):
             self.assertIn("topClearance - bottomClearance", sidebar)
 
     def test_bridge_edge_views_are_gone_and_popups_thread_their_bar(self):
-        self.assertNotIn("readonly property string edge", self.bridge)
-        self.assertNotIn("readonly property bool bottom", self.bridge)
-        self.assertNotIn("readonly property bool vertical", self.bridge)
+        self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
         self.assertIn("readonly property string barEdge: root.barAxes.position", self.popup)
         self.assertNotIn("Config.options?.bar?.edge", self.popup)
+        self.assertNotIn("Config.options", self.bar)
 
     def test_probe_pins_the_junction_evidence(self):
         self.assertIn("function d4gAvoid(): string", self.probe)

@@ -5,7 +5,6 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 
-// Divider entry options (D4b): the end4 rect/dot/space skins; the space
 // width only exists for that skin.
 ColumnLayout {
     id: root

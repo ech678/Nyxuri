@@ -1,14 +1,7 @@
-"""Behavior contracts for backup/uninstall: non-interactive no-op, interactive flag, mode aliases.
 
-Safety: all tests run inside TempEnv which isolates HOME to a temp directory.
-No test may call real fcitx_uninstall, greeter_uninstall, or touch real ~/.config.
-"""
-
-import sys
 import shutil
 import unittest
-from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 from tests.utils import TempEnv
 
@@ -41,7 +34,6 @@ class TestUninstallNonInteractive(unittest.TestCase):
         self.assertFalse((self.env.config_dir / "niri").exists(), "Original removed after archiving")
 
     def test_non_interactive_uninstall_purge_still_works(self):
-        """Explicit purge mode should still execute even non-interactively."""
         from nyxuri.state.uninstall import uninstall_nyxuri
 
         with patch("sys.stdin.isatty", return_value=False):
@@ -50,13 +42,12 @@ class TestUninstallNonInteractive(unittest.TestCase):
                     with patch("nyxuri.state.uninstall.get_all_backups", return_value=[]):
                         with patch("nyxuri.state.uninstall.remove_path"):
                             with patch("nyxuri.state.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"):
-                                result = uninstall_nyxuri("purge")
+                                result = uninstall_nyxuri("all")
 
         self.assertTrue(result)
 
 
-class TestModeAliases(unittest.TestCase):
-    """Legacy mode aliases (1/safe/--safe/2/--restore/3/--purge) are accepted."""
+class TestModeValidation(unittest.TestCase):
 
     def setUp(self):
         self._ctx = TempEnv()
@@ -66,28 +57,12 @@ class TestModeAliases(unittest.TestCase):
     def tearDown(self):
         self._ctx.__exit__()
 
-    def test_alias_safe_accepted(self):
-        """Alias 'safe' is accepted and runs the standard path (non-TTY)."""
+    def test_retired_mode_aliases_rejected(self):
         from nyxuri.state.uninstall import uninstall_nyxuri
 
-        with patch("sys.stdin.isatty", return_value=False), patch("builtins.print"), \
-             patch("nyxuri.state.uninstall.copy_path"), patch("nyxuri.state.uninstall.remove_path"):
-            result = uninstall_nyxuri("safe")
-
-        self.assertTrue(result)
-
-    def test_alias_purge_maps_correctly(self):
-        """Alias '3' should map to purge."""
-        from nyxuri.state.uninstall import uninstall_nyxuri
-
-        with patch("sys.stdin.isatty", return_value=False):
+        for alias in ("standard", "restore", "purge", "safe", "1", "2", "3"):
             with patch("builtins.print"):
-                with patch("nyxuri.state.uninstall.prompt_confirm", return_value=True):
-                    with patch("nyxuri.state.uninstall.get_all_backups", return_value=[]):
-                        with patch("nyxuri.state.uninstall.remove_path"):
-                            with patch("nyxuri.state.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"):
-                                result = uninstall_nyxuri("3")
-                                self.assertTrue(result)
+                self.assertFalse(uninstall_nyxuri(alias), alias)
 
 
 class TestBackupInteractiveFlag(unittest.TestCase):

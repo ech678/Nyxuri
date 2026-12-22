@@ -84,7 +84,6 @@ Singleton {
 
     // ---------------------------------------------------------------- helpers
 
-    // Third-party id shape, mirroring nyxuri/sources.py is_valid_plugin_id:
     // safe leaf name (bare or dotted); reserved namespaces are never third-party.
     function isReverseDns(name) {
         var key = String(name || "");

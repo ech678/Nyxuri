@@ -10,12 +10,8 @@ import qs.ui
 import "../../commons/BarGeometry.js" as BarGeometry
 import "../../services/BarDefaults.js" as BarDefaults
 import "BarStyle.js" as BarStyle
+import "BarModel.js" as BarModel
 
-// Separate Material 3 bar selected by `bar.appearanceStyle === "m3"`.
-// It replaces modules/ii/bar/Bar.qml entirely while active (see ShellIiPanelsImpl),
-// so it deliberately registers no IPC target and no GlobalShortcut: "bar" is
-// owned by shell.qml and the shortcuts by modules/ii/bar/Bar.qml. Toggling
-// GlobalStates.barOpen through either still drives this bar.
 Scope {
     id: bar
     // Probe seam (scripts/dev/probe-bar.sh window phase): the last screen's
@@ -23,6 +19,7 @@ Scope {
     // evaluated window/content geometry (D4e: multi-bar registers per window;
     // the probe takes the newest).
     property var windowProbe: null
+    readonly property int edgeHoverWidth: 2
 
     BluetoothPairingPrompt {}
 
@@ -364,41 +361,24 @@ Scope {
     // Horizontal windows must claim their exclusive zones before vertical
     // ones layout against them (dux ShellCore order): vertical hosts wait
     // until every horizontal host has windows.
-    readonly property int horizontalWanted: JSON.parse(bar.layoutState).filter(entry => entry.enabled && entry.position !== "left" && entry.position !== "right").length
+    readonly property int horizontalWanted: BarModel.horizontalWanted(bar.layoutState)
     property int horizontalReady: 0
     onHorizontalWantedChanged: bar.syncHorizontalReady()
 
     function syncHorizontalReady(): void {
-        let ready = 0;
-        for (let index = 0; index < hostRepeater.count; index += 1) {
-            const delegate = hostRepeater.itemAt(index);
-            if (delegate && delegate.hostReady && !delegate.entryVertical)
-                ready += 1;
-        }
-        bar.horizontalReady = ready;
+        bar.horizontalReady = BarModel.countReadyHorizontalHosts(hostRepeater);
     }
 
     function screenSnapshots(): var {
-        return (Quickshell.screens || []).map(screen => ({
-                    name: String(screen?.name ?? ""),
-                    width: Math.round(Number(screen?.width ?? 0)),
-                    height: Math.round(Number(screen?.height ?? 0))
-                }));
+        return BarModel.screenSnapshots(Quickshell.screens);
     }
 
     function screenSummary(): string {
-        return bar.screenSnapshots().map(screen => (screen.name || "<empty>") + ":" + screen.width + "x" + screen.height).join(", ");
+        return BarModel.screenSummary(bar.screenSnapshots());
     }
 
     function hostStatusReport(): var {
-        const out = [];
-        for (let index = 0; index < hostRepeater.count; index += 1) {
-            const delegate = hostRepeater.itemAt(index);
-            if (!delegate)
-                continue;
-            out.push(delegate.statusSnapshot());
-        }
-        return out;
+        return BarModel.hostStatusReport(hostRepeater);
     }
 
     Connections {
@@ -412,29 +392,12 @@ Scope {
     // Probe seam (scripts/dev/probe-bar.sh d4e): the instantiated host
     // topology — entry ids, routing and window counts.
     function probeHostReport(): string {
-        const out = [];
-        for (let index = 0; index < hostRepeater.count; index += 1) {
-            const delegate = hostRepeater.itemAt(index);
-            if (!delegate)
-                continue;
-            out.push({
-                "id": delegate.modelData ? delegate.modelData.id : "",
-                "enabled": delegate.modelData ? delegate.modelData.enabled === true : false,
-                "position": delegate.modelData ? delegate.modelData.position : "",
-                "windows": delegate.windowCount
-            });
-        }
-        return JSON.stringify(out);
+        return BarModel.probeHostReport(hostRepeater);
     }
 
     // Probe seam: a specific entry's first window (per-bar content checks).
     function probeHostWindow(id): var {
-        for (let index = 0; index < hostRepeater.count; index += 1) {
-            const delegate = hostRepeater.itemAt(index);
-            if (delegate && delegate.modelData && delegate.modelData.id === id)
-                return delegate.probeWindow ?? null;
-        }
-        return null;
+        return BarModel.probeHostWindow(hostRepeater, id);
     }
 
     // The Repeater needs an Item parent to materialize delegates (Scope is
@@ -545,7 +508,6 @@ Scope {
                                     readonly property var barConfig: barHost.barConfig
                                     readonly property var axes: barRoot.barConfig?.axes ?? BarDefaults.DEFAULTS
                                     readonly property var styleContext: BarStyle.resolve(barRoot.axes, {
-                                        gapsOut: Config.options.bar.m3.gapsOut,
                                         shellRadius: barRoot.shellRadius,
                                         centerOnly: barRoot.centerOnly
                                     })
@@ -701,7 +663,7 @@ Scope {
                                     // binding values, so a boot-time autoHide config must find
                                     // the bar already in the hidden half of the state.
                                     property bool hideHold: false
-                                    readonly property bool overviewOwnsEdge: GlobalStates.overviewOpen || CompositorDriver.inOverview
+                                    readonly property bool overviewOwnsEdge: CompositorDriver.inOverview
                                     readonly property string outputName: barRoot.screen?.name ?? ""
                                     readonly property bool materialHug: barRoot.styleContext.isLaneHug
                                     readonly property bool panelStyle: barRoot.styleContext.isSquare
@@ -709,7 +671,6 @@ Scope {
                                     // same fact in the form every ported widget already reads.
                                     readonly property string edge: barRoot.axes.position
                                     readonly property bool vertical: barRoot.edge === "left" || barRoot.edge === "right"
-                                    readonly property bool deadPixel: Config.options.interactions.deadPixelWorkaround.enable
                                     readonly property bool anchoredTop: barRoot.edge === "top" || barRoot.vertical
                                     readonly property bool anchoredBottom: barRoot.edge === "bottom" || barRoot.vertical
                                     readonly property bool anchoredLeft: barRoot.edge === "left" || !barRoot.vertical
@@ -729,7 +690,7 @@ Scope {
                                     readonly property var windowMargins: {
                                         const em = barRoot.styleContext.isFramed ? 0 : barRoot.edgeMargin;
                                         const sm = barRoot.styleContext.isFramed ? 0 : barRoot.sideMarginPx;
-                                        const own = BarGeometry.margins(barRoot.edge, barRoot.vertical, em, sm, barRoot.autoHideEnabled, barRoot.deadPixel);
+                                        const own = BarGeometry.margins(barRoot.edge, barRoot.vertical, em, sm);
                                         return {
                                             top: own.top + barRoot.tuckMargins.top,
                                             bottom: own.bottom + barRoot.tuckMargins.bottom,
@@ -754,12 +715,8 @@ Scope {
                                     readonly property int leftLaneCount: (barRoot.barContent?.effectiveLeftLayout ?? []).length
                                     readonly property int rightLaneCount: (barRoot.barContent?.effectiveRightLayout ?? []).length
                                     property bool contextMenuHold: false
-                                    property bool leftSidebarHold: false
-                                    property bool rightSidebarHold: false
                                     property bool mediaControlsHold: false
-                                    property bool controlPanelHold: false
-                                    property bool styleEditorHold: false
-                                    readonly property bool interactionHold: contextMenuHold || leftSidebarHold || rightSidebarHold || mediaControlsHold || controlPanelHold || styleEditorHold
+                                    readonly property bool interactionHold: contextMenuHold || mediaControlsHold
                                     readonly property int showDelayMs: Math.max(0, barRoot.axes.autoShowDelay ?? 0)
                                     property bool pointerRevealReady: false
                                     readonly property bool rawPointerHover: !overviewOwnsEdge && hoverRegion.containsMouse && !barRoot.gapEnterSuppressed
@@ -877,7 +834,7 @@ Scope {
                                     // The corner-open cutout only mattered while the bar was raised
                                     // to Overlay and shared a layer with the screen-corner click
                                     // zones. On Top layer the corners are already above it.
-                                    property int cornerOpenCutHeight: (autoHideEnabled && !barRoot.vertical) ? Math.max(1, Config.options?.bar?.autoHide?.hoverRegionWidth ?? 2) : 0
+                                    property int cornerOpenCutHeight: (autoHideEnabled && !barRoot.vertical) ? Math.max(1, bar.edgeHoverWidth) : 0
                                     mask: Region {
                                         // D4d click-through: the full-bar hit region is replaced
                                         // by the three lane rects (empty lanes collapse away), so
@@ -929,15 +886,7 @@ Scope {
                                         if (!autoHideEnabled)
                                             return 0;
                                         const corner = edgeCornerName(left);
-                                        let reserve = 0;
-                                        const orbitEnabled = CompositorDriver.available && (Config.options?.panelFamily ?? "ii") === "ii" && (Config.options?.orbit?.enable ?? true) && (Config.options?.orbit?.hotCornerEnable ?? true);
-                                        if (orbitEnabled && String(Config.options?.orbit?.hotCorner ?? "topRight") === corner)
-                                            reserve = Math.max(reserve, Config.options?.orbit?.hotCornerSize ?? 12);
-                                        const sidebarCornerEnabled = Config.options?.sidebar?.cornerOpen?.enable ?? false;
-                                        const sidebarCornerBottom = Config.options?.sidebar?.cornerOpen?.bottom ?? false;
-                                        if (sidebarCornerEnabled && sidebarCornerBottom === (barRoot.edge === "bottom"))
-                                            reserve = Math.max(reserve, Config.options?.sidebar?.cornerOpen?.cornerRegionWidth ?? 20);
-                                        return reserve;
+                                        return CompositorDriver.available && corner === "topRight" ? 12 : 0;
                                     }
 
                                     function syncReservation(): void {
@@ -993,32 +942,11 @@ Scope {
                                             else if (barRoot.pointerShow && !barRoot.strictHide)
                                                 barRoot.contextMenuHold = true;
                                         }
-                                        function onSidebarLeftOpenChanged(): void {
-                                            if (!GlobalStates.sidebarLeftOpen)
-                                                barRoot.leftSidebarHold = false;
-                                            else if (barRoot.pointerShow && GlobalStates.sidebarLeftPresentationOutput === barRoot.outputName)
-                                                barRoot.leftSidebarHold = true;
-                                        }
-                                        function onSidebarRightOpenChanged(): void {
-                                            if (!GlobalStates.sidebarRightOpen)
-                                                barRoot.rightSidebarHold = false;
-                                            else if (barRoot.pointerShow && GlobalStates.sidebarRightPresentationOutput === barRoot.outputName)
-                                                barRoot.rightSidebarHold = true;
-                                        }
                                         function onMediaControlsOpenChanged(): void {
                                             if (!GlobalStates.mediaControlsOpen)
                                                 barRoot.mediaControlsHold = false;
                                             else if (barRoot.pointerShow && !barRoot.strictHide)
                                                 barRoot.mediaControlsHold = true;
-                                        }
-                                        function onControlPanelOpenChanged(): void {
-                                            if (!GlobalStates.controlPanelOpen)
-                                                barRoot.controlPanelHold = false;
-                                            else if (barRoot.pointerShow)
-                                                barRoot.controlPanelHold = true;
-                                        }
-                                        function onBarStyleEditorOpenChanged(): void {
-                                            barRoot.styleEditorHold = GlobalStates.barStyleEditorOpen;
                                         }
                                     }
 
@@ -1027,7 +955,7 @@ Scope {
                                         // A fixed screen-edge strip so a translated-away bar can
                                         // still be revealed. Horizontal bars reserve a horizontal
                                         // strip, vertical bars a vertical one.
-                                        readonly property real strip: Math.max(1, Config.options?.bar?.autoHide?.hoverRegionWidth ?? 2)
+                                        readonly property real strip: Math.max(1, bar.edgeHoverWidth)
                                         x: barRoot.vertical ? (barRoot.edge === "right" ? parent.width - width : 0) : 0
                                         y: barRoot.vertical ? 0 : (barRoot.edge === "bottom" ? parent.height - height : 0)
                                         width: barRoot.vertical ? (barRoot.autoHideEnabled ? strip : 0) : parent.width
@@ -1043,8 +971,6 @@ Scope {
                                     }
 
                                     // B9.5: outer margins split into the normal axis (edgeMargin)
-                                    // and the along-bar axis (sideMargin). The layer gap and the
-                                    // dead-pixel workaround still ride on top of those.
                                     margins {
                                         top: barRoot.windowMargins.top
                                         bottom: barRoot.windowMargins.bottom
@@ -1080,8 +1006,6 @@ Scope {
                                         hoverEnabled: true
                                         anchors {
                                             fill: parent
-                                            rightMargin: (barRoot.deadPixel && barRoot.anchoredRight) * 1
-                                            bottomMargin: (barRoot.deadPixel && barRoot.anchoredBottom) * 1
                                         }
 
                                         onContainsMouseChanged: {
@@ -1095,7 +1019,7 @@ Scope {
                                         Item {
                                             id: hoverMaskRegion
                                             readonly property Item backgroundItem: barRoot.barContent?.barBackgroundItem ?? null
-                                            readonly property real hoverExtent: Math.max(1, Config.options?.bar?.autoHide?.hoverRegionWidth ?? 2)
+                                            readonly property real hoverExtent: Math.max(1, bar.edgeHoverWidth)
                                             readonly property real spanWidth: backgroundItem ? backgroundItem.width : contentLoader.width
                                             readonly property real spanHeight: backgroundItem ? backgroundItem.height : contentLoader.height
                                             x: contentLoader.x + (backgroundItem ? backgroundItem.x : 0) + (barRoot.vertical ? -hoverExtent : 0)
@@ -1148,8 +1072,8 @@ Scope {
                                             // not clear an anchor when the binding yields
                                             // `undefined`, so a top->left->top switch used to leave
                                             // the content 2519 wide / 1440 tall inside the window.
-                                            x: barRoot.vertical ? ((barRoot.edge === "right" ? parent.width - width + slideOffset : slideOffset) + (barRoot.edge === "right" && barRoot.deadPixel ? -1 : 0)) : 0
-                                            y: barRoot.vertical ? 0 : ((barRoot.edge === "bottom" ? parent.height - height + slideOffset : slideOffset) + (barRoot.edge === "bottom" && barRoot.deadPixel ? -1 : 0))
+                                            x: barRoot.vertical ? (barRoot.edge === "right" ? parent.width - width + slideOffset : slideOffset) : 0
+                                            y: barRoot.vertical ? 0 : (barRoot.edge === "bottom" ? parent.height - height + slideOffset : slideOffset)
                                             width: barRoot.vertical ? barRoot.thickness : parent.width
                                             height: barRoot.vertical ? parent.height : barRoot.thickness
                                             opacity: barRoot.barVisualOpacity

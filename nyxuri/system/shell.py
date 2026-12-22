@@ -59,13 +59,7 @@ def missing_nyxuri_shell_packages(*, include_optional: bool = False) -> list[str
 
 
 def normalize_shell_name(name: str) -> str:
-    """Normalize shell slot names, accepting aliases 'custom' and 'nyxuri'."""
-    s = str(name).strip().lower()
-    if s in ("custom", "nyxuri", "nyxuri-shell"):
-        return "nyxuri-shell"
-    if s == "noctalia":
-        return "noctalia"
-    return s
+    return str(name).strip().lower()
 
 
 def find_default_custom_bin() -> str:
@@ -75,10 +69,6 @@ def find_default_custom_bin() -> str:
     if local_script.is_file() and os.access(local_script, os.X_OK):
         return str(local_script)
 
-    legacy_script = repo_root / "shell" / "bin" / "nyxuri-shell"
-    if legacy_script.is_file() and os.access(legacy_script, os.X_OK):
-        return str(legacy_script)
-
     from_path = shutil.which("nyxuri-shell")
     if from_path and os.path.isfile(from_path) and os.access(from_path, os.X_OK):
         return from_path
@@ -86,42 +76,21 @@ def find_default_custom_bin() -> str:
     return ""
 
 
-find_default_shell_bin = find_default_custom_bin
-
-
 def resolve_custom_bin(specified_bin: Optional[str] = None) -> str:
     """Resolve effective nyxuri-shell executable path."""
     if specified_bin and specified_bin.strip():
         candidate = specified_bin.strip()
-        # Self-healing for explicit legacy path
-        if candidate.endswith("/shell/bin/nyxuri-shell") and not os.path.isfile(candidate):
-            healed = candidate.replace("/shell/bin/nyxuri-shell", "/shell/nyxuri-shell")
-            if os.path.isfile(healed) and os.access(healed, os.X_OK):
-                return healed
         return candidate
 
     from_env = os.environ.get("NYXURI_CUSTOM_SHELL_BIN")
     if from_env and from_env.strip():
-        candidate = from_env.strip()
-        if candidate.endswith("/shell/bin/nyxuri-shell") and not os.path.isfile(candidate):
-            healed = candidate.replace("/shell/bin/nyxuri-shell", "/shell/nyxuri-shell")
-            if os.path.isfile(healed) and os.access(healed, os.X_OK):
-                return healed
-        return candidate
+        return from_env.strip()
 
     recorded = custom_shell_bin()
     if recorded and recorded.strip():
-        candidate = recorded.strip()
-        if candidate.endswith("/shell/bin/nyxuri-shell") and not os.path.isfile(candidate):
-            healed = candidate.replace("/shell/bin/nyxuri-shell", "/shell/nyxuri-shell")
-            if os.path.isfile(healed) and os.access(healed, os.X_OK):
-                return healed
-        return candidate
+        return recorded.strip()
 
     return find_default_custom_bin()
-
-
-resolve_shell_bin = resolve_custom_bin
 
 
 def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, str, str]:
@@ -355,7 +324,7 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
     """
     norm = normalize_shell_name(shell_name)
     if norm == "nyxuri-shell":
-        effective_bin = bin_path or resolve_shell_bin()
+        effective_bin = bin_path or resolve_custom_bin()
         if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
             try:
                 subprocess.run([effective_bin, "--stop"], timeout=1.0, capture_output=True, check=False)
@@ -482,7 +451,7 @@ def is_shell_locked(shell_name: str, bin_path: str = "") -> bool:
     """Check if the currently running shell is in locked state."""
     norm = normalize_shell_name(shell_name)
     if norm == "nyxuri-shell":
-        effective_bin = bin_path or resolve_shell_bin()
+        effective_bin = bin_path or resolve_custom_bin()
         shell_dir = None
         if effective_bin:
             p = Path(effective_bin).resolve()
@@ -539,15 +508,10 @@ def _atomic_sync_script(src: Path, dest: Path) -> None:
 
 
 def ensure_compositor_gateway_scripts() -> None:
-    """Ensure central gateway scripts are deployed and backward-compatible across compositors."""
-    from nyxuri.system.compositors import COMPOSITORS
     from nyxuri.system.env import get_env
     env = get_env()
 
-    # 1. Resolve central source scripts (nyxuri/data/scripts/)
     data_scripts_dir = Path(__file__).resolve().parent.parent / "data" / "scripts"
-    if not data_scripts_dir.is_dir() and hasattr(env, "repo_dir"):
-        data_scripts_dir = env.repo_dir / "nyxuri" / "data" / "scripts"
 
     central_dest_dir = env.config_dir / "nyxuri" / "scripts"
     central_dest_dir.mkdir(parents=True, exist_ok=True)
@@ -558,21 +522,6 @@ def ensure_compositor_gateway_scripts() -> None:
         dest = central_dest_dir / script_name
         if src.is_file():
             _atomic_sync_script(src, dest)
-
-    # 2. Backward compatibility: if legacy compositor scripts dir exists in ~/.config,
-    # maintain compatible executable copies so old user shortcuts continue working.
-    for comp in COMPOSITORS.values():
-        if not comp.scripts_subpath:
-            continue
-        legacy_dir = env.config_dir / comp.scripts_subpath
-        if not legacy_dir.is_dir():
-            continue
-
-        for script_name in gateway_scripts:
-            central_script = central_dest_dir / script_name
-            legacy_dest = legacy_dir / script_name
-            if central_script.is_file():
-                _atomic_sync_script(central_script, legacy_dest)
 
     try:
         from nyxuri.system.env import ensure_nyxuri_shell_symlink
@@ -646,21 +595,6 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
                     wp = wp_data.get("path")
                 if wp and os.path.exists(wp):
                     wallpaper = wp
-        except Exception:
-            pass
-
-    if not wallpaper:
-        try:
-            from nyxuri.system.env import get_env
-            env = get_env()
-            for candidate in (env.state_dir / "current_wallpaper",
-                              env.config_dir / "nyxuri" / "current_wallpaper",
-                              Path.home() / ".cache" / "current_wallpaper"):
-                if candidate.is_file():
-                    content = candidate.read_text(encoding="utf-8").strip()
-                    if content and os.path.exists(content):
-                        wallpaper = content
-                        break
         except Exception:
             pass
 
@@ -765,7 +699,7 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
     # Stop current running shell
     old_bin = ""
     if current_name == "nyxuri-shell":
-        old_bin = resolve_shell_bin()
+        old_bin = resolve_custom_bin()
     elif current_name == "noctalia":
         old_bin = shutil.which("noctalia") or ""
 

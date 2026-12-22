@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from tests.shell._pc import read_personalization
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHELL = REPO_ROOT / "shell"
@@ -14,7 +15,10 @@ QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
 
 
 def _read(relative: str) -> str:
-    return (SHELL / relative).read_text(encoding="utf-8")
+    full = SHELL / relative
+    if full.name == "PersonalizationConfig.qml":
+        return read_personalization(full)
+    return full.read_text(encoding="utf-8")
 
 
 class TestBarMediaFilterContracts(unittest.TestCase):

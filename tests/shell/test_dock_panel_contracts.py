@@ -24,11 +24,11 @@ class DockPanelContracts(unittest.TestCase):
         ):
             self.assertIn(token, source, "DockPinned missing " + token)
 
-    def test_config_bridge_serves_dock_groups(self):
-        source = read("services/Config.qml")
-        self.assertIn("pinnedApps: DockPinned.pinned", source)
-        self.assertIn("readonly property bool monochromeIcons: false", source)
-        self.assertIn("readonly property QtObject dockToPanel: QtObject", source)
+    def test_config_bridge_removed_for_dock(self):
+        self.assertFalse(os.path.exists(os.path.join(SHELL, "services", "Config.qml")))
+        widget = read("plugins/bar/DocktoPanel.qml")
+        self.assertNotIn("monochromeIcons", widget)
+        self.assertNotIn("Desaturate", widget)
 
     def test_widget_uses_live_services(self):
         widget = read("plugins/bar/DocktoPanel.qml")

@@ -21,8 +21,6 @@ from nyxuri.system.env import get_env_var
 class MenuItem:
     label: str
     action: Any = None
-    style: str = "normal"
-    group_header: Optional[str] = None
 
 
 @dataclass
@@ -104,20 +102,9 @@ class LineBackend:
         self._absence_hint()
         return len(menu.items) - 1
 
-    def checklist(self, chk: "CheckboxList", accept_defaults: bool) -> Optional[List[str]]:
+    def checklist(self, chk: "CheckboxList") -> Optional[List[str]]:
         self._absence_hint()
         return checked_keys(chk.entries)
-
-    def text(self, prompt_key: str) -> Optional[str]:
-        from nyxuri.system.i18n import msg
-
-        sys.stdout.write(msg(prompt_key))
-        sys.stdout.flush()
-        try:
-            line = sys.stdin.readline()
-        except OSError:
-            return None
-        return line.strip() if line else None
 
     def pause(self, message: Optional[str]) -> None:
         if not sys.stdin.isatty():
@@ -204,11 +191,9 @@ def prompt_confirm(
 class Menu:
     """Single choice. run() returns the chosen index; cancel = the last item."""
 
-    def __init__(self, title_key: str, items: List[MenuItem], hint_key: str = "menu_hint", compact: bool = False):
+    def __init__(self, title_key: str, items: List[MenuItem]):
         self.title_key = title_key
         self.items = items
-        self.hint_key = hint_key
-        self.compact = compact
 
     def run(self, initial_focus: int = 0) -> int:
         return get_backend().select(self, initial_focus)
@@ -217,14 +202,12 @@ class Menu:
 class CheckboxList:
     """Multiple choice. run() returns the checked keys, or None on cancel."""
 
-    def __init__(self, title_key: str, entries: List[CheckboxEntry], hint_key: str = "selective_hint", compact: bool = False):
+    def __init__(self, title_key: str, entries: List[CheckboxEntry]):
         self.title_key = title_key
         self.entries = entries
-        self.hint_key = hint_key
-        self.compact = compact
 
-    def run(self, accept_defaults: bool = False) -> Optional[List[str]]:
-        return get_backend().checklist(self, accept_defaults)
+    def run(self) -> Optional[List[str]]:
+        return get_backend().checklist(self)
 
 
 def pause(message: Optional[str] = None) -> None:

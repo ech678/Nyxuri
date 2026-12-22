@@ -10,12 +10,9 @@ action="${1:-}"
 
 state_root="${XDG_STATE_HOME:-$HOME/.local/state}"
 state_file="$state_root/nyxuri/state.json"
-if [ ! -r "$state_file" ] && [ -r "$state_root/NyxNiri/state.json" ]; then
-    state_file="$state_root/NyxNiri/state.json"
-fi
 active_shell="noctalia"
 if [ -r "$state_file" ]; then
-    if grep -Eq '"active_shell"[[:space:]]*:[[:space:]]*"(nyxuri-shell|custom)"' "$state_file" 2>/dev/null; then
+    if grep -Eq '"active_shell"[[:space:]]*:[[:space:]]*"nyxuri-shell"' "$state_file" 2>/dev/null; then
         active_shell="nyxuri-shell"
     fi
 fi
@@ -31,7 +28,7 @@ if [ "$action" = "restart" ]; then
     exit 1
 fi
 
-if [ "$active_shell" = "nyxuri-shell" ] || [ "$active_shell" = "custom" ]; then
+if [ "$active_shell" = "nyxuri-shell" ]; then
     custom_shell_bin="${NYXURI_CUSTOM_SHELL_BIN:-}"
     if [ -z "$custom_shell_bin" ] && [ -r "$state_file" ]; then
         custom_bin_json=$(grep -o '"custom_shell_bin"[[:space:]]*:[[:space:]]*"[^"]*"' "$state_file" 2>/dev/null | head -n 1 | sed 's/.*"[[:space:]]*:[[:space:]]*"//;s/"//' || true)
@@ -42,13 +39,6 @@ if [ "$active_shell" = "nyxuri-shell" ] || [ "$active_shell" = "custom" ]; then
 
     if [ -z "$custom_shell_bin" ] && command -v nyxuri-shell >/dev/null 2>&1; then
         custom_shell_bin=$(command -v nyxuri-shell)
-    fi
-
-    if [ -n "$custom_shell_bin" ] && [ ! -x "$custom_shell_bin" ]; then
-        healed="${custom_shell_bin%/bin/nyxuri-shell}/nyxuri-shell"
-        if [ -x "$healed" ]; then
-            custom_shell_bin="$healed"
-        fi
     fi
 
     if [ -n "$custom_shell_bin" ] && [ -x "$custom_shell_bin" ]; then
@@ -165,9 +155,12 @@ case "$action" in
         fi
         exec python3 "$tool"
         ;;
+    super-down|super-up)
+        exit 0
+        ;;
     *)
         echo "Unknown shell action: $action" >&2
-        echo "Usage: $0 {launcher|session|settings|clipboard|lock|wallpaper-random|wallpaper-picker|radial-launcher|translate|restart}" >&2
+        echo "Usage: $0 {launcher|session|settings|clipboard|lock|wallpaper-random|wallpaper-picker|radial-launcher|translate|super-down|super-up|restart}" >&2
         exit 1
         ;;
 esac

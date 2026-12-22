@@ -94,29 +94,18 @@ function normalize(raw) {
         var rawDesktop = isObject(rawCard.desktop)
             ? rawCard.desktop : {};
 
-        // Versions 1/2 stored desktop.xNorm/yNorm in wallpaper space. Keep
-        // that meaning during migration instead of silently interpreting old
-        // values as screen coordinates. A current document with missing
-        // nested coordinates is treated the same way as a malformed legacy
-        // desktop record and safely falls back to wallpaper space.
-        var legacyWallpaper = {
-            xNorm: clamp01(rawDesktop.xNorm,
-                fallback.desktop.wallpaper.xNorm),
-            yNorm: clamp01(rawDesktop.yNorm,
-                fallback.desktop.wallpaper.yNorm)
-        };
         var rawScreen = isObject(rawDesktop.screen)
             ? coordinate(rawDesktop.screen, fallback.desktop.screen)
             : { xNorm: fallback.desktop.screen.xNorm,
                 yNorm: fallback.desktop.screen.yNorm };
         var rawWallpaper = isObject(rawDesktop.wallpaper)
-            ? coordinate(rawDesktop.wallpaper, legacyWallpaper)
-            : legacyWallpaper;
+            ? coordinate(rawDesktop.wallpaper, fallback.desktop.wallpaper)
+            : fallback.desktop.wallpaper;
         var hasExplicitSpace = validPlacementSpace(
             rawDesktop.placementSpace);
         var space = hasExplicitSpace
             ? String(rawDesktop.placementSpace)
-            : (rawCard.container === "desktop" ? "wallpaper" : "screen");
+            : fallback.desktop.placementSpace;
 
         normalized.cards[definition.id] = {
             enabled: typeof rawCard.enabled === "boolean"
@@ -125,7 +114,7 @@ function normalize(raw) {
                 ? "desktop" : "sidebar",
             screenName: typeof rawCard.screenName === "string"
                 ? rawCard.screenName : "",
-            sidebar: sidebarPosition(rawSidebar, Number(source.version)),
+            sidebar: sidebarPosition(rawSidebar),
             desktop: {
                 placementSpace: space,
                 screen: rawScreen,
@@ -247,11 +236,11 @@ function setPlacementSpace(state, id, placementSpace) {
     });
 }
 
-function sidebarPosition(raw, version) {
+function sidebarPosition(raw) {
     if (!isObject(raw))
         return null;
-    var x = version >= 4 ? raw.x : raw.column * 160;
-    var y = version >= 4 ? raw.y : raw.row * 168;
+    var x = raw.x;
+    var y = raw.y;
     if (typeof x !== "number" || typeof y !== "number" || !isFinite(x) || !isFinite(y))
         return null;
     return {x: Math.max(0, Math.round(x / 8) * 8), y: Math.max(0, Math.round(y / 8) * 8)};
@@ -261,7 +250,7 @@ function setSidebarLayout(state, layout) {
     var next = normalize(state);
     (Array.isArray(layout) ? layout : []).forEach(function(tile) {
         if (tile && next.cards[tile.id])
-            next.cards[tile.id].sidebar = sidebarPosition(tile, schemaVersion);
+            next.cards[tile.id].sidebar = sidebarPosition(tile);
     });
     return next;
 }

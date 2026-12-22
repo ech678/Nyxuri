@@ -14,9 +14,7 @@ from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, promp
 from nyxuri.system.width import truncate_display
 
 
-_MANAGED_SNAPSHOT_RE = re.compile(
-    r"^(?:(?:snapshot|pre_rollback)_\d{8}_\d{6}(?:_\d+){0,2}|dotfiles_backup_.+)$"
-)
+_MANAGED_SNAPSHOT_RE = re.compile(r"^(?:snapshot|pre_rollback)_\d{8}_\d{6}(?:_\d+){0,2}$")
 
 
 def get_backup_base_dir() -> Path:
@@ -91,30 +89,13 @@ def backup_configs(
 
 
 def get_all_backups() -> List[Path]:
-    """Discover all snapshot directories including legacy dotfiles_backup_* folders."""
-    env = get_env()
     base_dir = get_backup_base_dir()
-    backups: List[Path] = []
-
-    if base_dir.is_dir():
-        for d in base_dir.iterdir():
-            if d.is_dir() and not d.is_symlink() and _MANAGED_SNAPSHOT_RE.fullmatch(d.name):
-                backups.append(d)
-
-    # Legacy snapshots directly under ~/.config/
-    if env.config_dir.is_dir():
-        for d in env.config_dir.iterdir():
-            if d.is_dir() and not d.is_symlink() and _MANAGED_SNAPSHOT_RE.fullmatch(d.name):
-                backups.append(d)
-
-    # Legacy snapshots under ~/.config/NyxNiri/backups and ~/.config/nyxniri/backups
-    for legacy_name in ("NyxNiri", "nyxniri"):
-        legacy_base = env.config_dir / legacy_name / "backups"
-        if legacy_base.is_dir() and legacy_base != base_dir:
-            for d in legacy_base.iterdir():
-                if d.is_dir() and not d.is_symlink() and _MANAGED_SNAPSHOT_RE.fullmatch(d.name):
-                    backups.append(d)
-
+    if not base_dir.is_dir():
+        return []
+    backups = [
+        d for d in base_dir.iterdir()
+        if d.is_dir() and not d.is_symlink() and _MANAGED_SNAPSHOT_RE.fullmatch(d.name)
+    ]
     return sorted(backups, key=lambda p: p.name)
 
 
@@ -202,8 +183,8 @@ def rollback_configs(target_arg: str = "", keep_custom: bool = False) -> bool:
             MenuItem(label=_snapshot_label(idx, b))
             for idx, b in enumerate(backups, start=1)
         ]
-        items.append(MenuItem(label=msg("tui_choice_cancel"), style="subtle"))
-        choice = Menu("rollback_select_title", items, hint_key="rollback_select_hint", compact=True).run()
+        items.append(MenuItem(label=msg("tui_choice_cancel")))
+        choice = Menu("rollback_select_title", items).run()
         if choice == len(items) - 1:
             print(msg("delete_cancelled"))
             return False
@@ -281,9 +262,7 @@ def delete_backup(target_arg: str = "") -> bool:
             CheckboxEntry(key=str(index), label=_snapshot_label(index, backup))
             for index, backup in enumerate(backups, start=1)
         ]
-        chosen_keys = CheckboxList(
-            "delete_snapshot_title", entries, hint_key="delete_snapshot_hint"
-        ).run()
+        chosen_keys = CheckboxList("delete_snapshot_title", entries).run()
         if chosen_keys is None:
             print(msg("delete_cancelled"))
             return False

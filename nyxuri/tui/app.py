@@ -157,13 +157,6 @@ class _ChecklistList(SpineList):
 class _ListModal(ModalScreen):
     """Shared navigation bindings for centered list modals."""
 
-    BINDINGS = [
-        Binding("ctrl+c", "cancel", show=False, priority=True),
-        Binding("escape,q", "back", show=False),
-        Binding("j", "cursor('down')", show=False),
-        Binding("k", "cursor('up')", show=False),
-    ]
-
     def action_cancel(self) -> None:
         self.dismiss(CANCEL)
 
@@ -195,7 +188,6 @@ class ConfirmScreen(ModalScreen):
         choices: List[str],
         default: int = 0,
         context: Sequence[str] = (),
-        title: str = "",
     ):
         super().__init__()
         self.body = body
@@ -203,7 +195,6 @@ class ConfirmScreen(ModalScreen):
         self.default = max(0, min(default, len(choices) - 1)) if choices else 0
         self.selected = self.default
         self.context = [line.rstrip() for line in context if line is not None]
-        self.title_text = title
         self._destructive = (
             len(self.choices) == 2
             and self.default == 0
@@ -238,8 +229,6 @@ class ConfirmScreen(ModalScreen):
         box_classes = "is-destructive" if self._destructive else ""
         with Vertical(id="modal-column", classes="is-dialog"):
             box = Vertical(id="box", classes=box_classes)
-            if self.title_text:
-                box.border_title = self.title_text
             with box:
                 if self.context:
                     if len(self.context) > 3:
@@ -323,15 +312,11 @@ class ChooseScreen(_ListModal):
         items: Sequence[tuple],
         focus: int = 0,
         body: Sequence[str] = (),
-        hint_key: str = "",
-        wordmark: bool = False,
         filterable: bool = True,
     ):
         super().__init__()
         self.title_text = title
         self.body = list(body)
-        self.hint_key = hint_key
-        self.wordmark = wordmark
         self.filterable = filterable and len(items) > 1
         self._all_items = list(items)
         self._filtering = False
@@ -391,12 +376,8 @@ class ChooseScreen(_ListModal):
             self.index_of.append(i)
 
     def compose(self) -> ComposeResult:
-        hint = msg(self.hint_key) if self.hint_key else (
-            msg("tui_choose_filter_hint") if self.filterable else msg("tui_confirm_hint")
-        )
+        hint = msg("tui_choose_filter_hint") if self.filterable else msg("tui_confirm_hint")
         with Vertical(id="modal-column"):
-            if self.wordmark:
-                yield Wordmark()
             box = Vertical(id="box")
             if self.title_text:
                 box.border_title = self.title_text
@@ -763,11 +744,11 @@ class PasswordPromptScreen(ModalScreen):
 
     MAX_ATTEMPTS = 3
 
-    def __init__(self, verify_fn: Callable[[str], bool], title: str = "", prompt: str = ""):
+    def __init__(self, verify_fn: Callable[[str], bool]):
         super().__init__()
         self.verify_fn = verify_fn
-        self.title_text = title or msg("tui_sudo_title")
-        self.prompt_text = prompt or msg("tui_sudo_prompt")
+        self.title_text = msg("tui_sudo_title")
+        self.prompt_text = msg("tui_sudo_prompt")
         self.attempts_left = self.MAX_ATTEMPTS
         self._verifying = False
         self._aborted = False
@@ -1308,7 +1289,7 @@ class WelcomeScreen(Screen):
         self._env_line: str = self._build_env_line()
 
     def _build_env_line(self) -> str:
-        from nyxuri.tui.flow import welcome_probe_line
+        from nyxuri.tui.flows.install import welcome_probe_line
 
         return welcome_probe_line()
 
@@ -1403,7 +1384,6 @@ class NyxuriApp(App):
         self.theme = THEME.name
         self._initial_factory = initial_screen_factory
         self._workspace_screen = None
-        self._menu_screen = None
         self._welcome_screen: Optional[WelcomeScreen] = None
         self.session = None
         self._pending_waits: set[threading.Event] = set()
@@ -1421,12 +1401,11 @@ class NyxuriApp(App):
                 lambda val: (setattr(self, "test_result", val), self.exit(val)),
             )
             return
-        from nyxuri.tui.flow import Session
+        from nyxuri.tui.flows.core import Session
         from nyxuri.tui.workspace import WorkspaceScreen
 
         self.session = Session(app=self)
         self._workspace_screen = WorkspaceScreen(self.session)
-        self._menu_screen = self._workspace_screen
         self.push_screen(self._workspace_screen)
         if self.session.pending_upgrade_flag is not None:
             flag = self.session.pending_upgrade_flag
@@ -1442,7 +1421,8 @@ class NyxuriApp(App):
 
     def _run_welcome_action(self, action: str) -> None:
         from nyxuri.system.env import log_msg
-        from nyxuri.tui.flow import Cancelled, welcome_action
+        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.install import welcome_action
 
         done = False
         should_exit = False
@@ -1482,7 +1462,8 @@ class NyxuriApp(App):
         self._finish_dispatch()
 
     def _run_pending_upgrade(self, flag: str) -> None:
-        from nyxuri.tui.flow import Cancelled, pending_upgrade
+        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.upgrade import pending_upgrade
 
         try:
             pending_upgrade(self.session, flag)

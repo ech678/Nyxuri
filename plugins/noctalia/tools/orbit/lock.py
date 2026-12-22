@@ -10,7 +10,7 @@ import fcntl
 
 # A PID file at a predictable path may hold anything; only trust a signal if
 # the target process is verifiably one of ours (same uid + known entry script).
-_ORBIT_ENTRY_NAMES = {"orbit-launcher.py", "niri-scratch-menu.py"}
+_ORBIT_ENTRY_NAMES = {"orbit-launcher.py"}
 
 
 def _is_orbit_process(pid: int) -> bool:

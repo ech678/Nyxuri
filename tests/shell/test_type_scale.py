@@ -12,6 +12,8 @@ import re
 import unittest
 from pathlib import Path
 
+from tests.shell._scan import live_files
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHELL = REPO_ROOT / "shell"
 
@@ -21,14 +23,14 @@ RE_END4_LADDER = re.compile(r"Appearance\.font\.pixelSize")
 
 
 def qml_files() -> list[Path]:
-    return [p for p in sorted(SHELL.rglob("*.qml")) if "vendor" not in p.parts]
+    return live_files(SHELL, (".qml",))
 
 
 class TestSingleTypeScale(unittest.TestCase):
     """One table everywhere: NexusStyle.font in commons/."""
 
     def test_nexusstyle_is_defined_exactly_once_in_commons(self):
-        hits = list(SHELL.rglob("NexusStyle.qml"))
+        hits = [p for p in qml_files() if p.name == "NexusStyle.qml"]
         self.assertEqual(hits, [SHELL / "commons" / "NexusStyle.qml"],
                          "NexusStyle must live exactly once, in the token home")
 

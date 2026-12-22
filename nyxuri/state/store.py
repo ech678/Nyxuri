@@ -22,7 +22,6 @@ FORMS_KEY = "forms"
 SOURCES_KEY = "sources"
 REPOS_KEY = "repos"
 OFFICIAL_REPO_REMOVED_KEY = "official_repo_removed"
-_FORM_FIELD = "form"
 
 
 def store_path() -> Path:
@@ -35,17 +34,6 @@ def _read_raw() -> dict[str, Any]:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             raise ValueError(f"state.json top level is {type(data).__name__}, not an object")
-        # Clean legacy ghost keys if present. update_state() writes back from
-        # this dict, so an in-memory drop is also the physical cleanup on the
-        # engine's next ledger write.
-        for legacy_key in ("modules", "shell_package", "units"):
-            data.pop(legacy_key, None)
-        plugins = data.get(PLUGINS_KEY)
-        if isinstance(plugins, dict):
-            # B1: shell.keystone merged into shell.bar (the island is a bar
-            # layout part now). The disabled verdict was already folded into
-            # the islandEnabled config gate by the shell's config migration.
-            plugins.pop("shell.keystone", None)
         return data
     except FileNotFoundError:
         return {}
@@ -170,7 +158,7 @@ def active_shell(default: str = "noctalia") -> str:
     value = read_state().get("active_shell", default)
     if not isinstance(value, str):
         return default
-    if value in {"nyxuri-shell", "nyxuri", "custom"}:
+    if value == "nyxuri-shell":
         return "nyxuri-shell"
     if value == "noctalia":
         return "noctalia"
@@ -179,17 +167,13 @@ def active_shell(default: str = "noctalia") -> str:
 
 def custom_shell_bin() -> str:
     state = read_state()
-    val = state.get("custom_shell_bin") or state.get("nyxuri_shell_bin", "")
+    val = state.get("custom_shell_bin", "")
     return str(val) if isinstance(val, str) else ""
-
-
-def nyxuri_shell_bin() -> str:
-    return custom_shell_bin()
 
 
 def set_shell(shell_name: str, bin_path: str | None = None) -> dict[str, Any]:
     s = str(shell_name).strip().lower()
-    if s in {"nyxuri-shell", "nyxuri", "custom"}:
+    if s == "nyxuri-shell":
         canonical = "nyxuri-shell"
     elif s == "noctalia":
         canonical = "noctalia"

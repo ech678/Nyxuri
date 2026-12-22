@@ -21,7 +21,6 @@ from nyxuri.tui.app import (
     ConfirmScreen,
     PasswordPromptScreen,
     TAIL_LINES,
-    TextPromptScreen,
     plain,
 )
 from nyxuri.tui.record import Record
@@ -153,20 +152,16 @@ class TuiBackend:
         return agreed
 
     def select(self, menu, initial_focus: int) -> int:
-        items = [(_label(i.label), plain(i.group_header) if i.group_header else None) for i in menu.items]
+        items = [(_label(i.label), None) for i in menu.items]
         answer = self._answer(lambda: ChooseScreen(plain(msg(menu.title_key)), items, initial_focus))
         last = len(menu.items) - 1
         return answer if isinstance(answer, int) else last
 
-    def checklist(self, chk, accept_defaults: bool) -> Optional[List[str]]:
+    def checklist(self, chk) -> Optional[List[str]]:
         if not any(not e.is_separator for e in chk.entries):
             return []
         answer = self._answer(lambda: ChecklistScreen(plain(msg(chk.title_key)), chk.entries))
         return answer if isinstance(answer, list) else None
-
-    def text(self, prompt_key: str, *, allow_empty: bool = True) -> Optional[str]:
-        answer = self._answer(lambda: TextPromptScreen(plain(msg(prompt_key)), allow_empty=allow_empty))
-        return answer.strip() if isinstance(answer, str) and answer != CANCEL else None
 
     def pause(self, message: Optional[str]) -> None:
         """Keep the TaskScreen open so the user can read the output inside the TUI."""
@@ -177,7 +172,7 @@ class TuiBackend:
         """Textual reads its own keys; nothing stale is left behind."""
 
     def banner(self) -> None:
-        """The wordmark belongs to the main menu only."""
+        pass
 
     def next_steps(self, render_body) -> None:
         if self.active_task is not None:

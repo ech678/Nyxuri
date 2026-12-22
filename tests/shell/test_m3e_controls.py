@@ -327,6 +327,7 @@ class TestM3EControlsOffscreen(unittest.TestCase):
             env["QT_QPA_PLATFORM"] = "offscreen"
             env["QML_IMPORT_PATH"] = str(root)
             env["QT_QUICK_CONTROLS_STYLE"] = "Basic"
+            env["QT_ASSUME_STDERR_HAS_CONSOLE"] = "1"
 
             proc = subprocess.run(
                 [str(QML_RUNNER), "-I", str(root), str(probe_path)],

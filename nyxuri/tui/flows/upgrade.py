@@ -115,71 +115,70 @@ def self_update(s: Session) -> None:
     env = get_env()
     did_reexec = [False]
 
-    if s.app is not None:
-        info = s.loading(msg("tui_loading_update"), lambda: _probe_self_update(env))
-        if info.get("mode") == "system":
-            def _sys_info(task: TaskScreen):
-                task.post_step_start("upd-sys", msg("tui_update_system_title"))
-                if info.get("latest"):
-                    task.post_step_finish("upd-sys", "warn", msg("tui_update_system_avail", info["current"], info["latest"]))
-                else:
-                    task.post_step_finish("upd-sys", "skip", msg("tui_update_system_none", info["current"]))
+    info = s.loading(msg("tui_loading_update"), lambda: _probe_self_update(env))
+    if info.get("mode") == "system":
+        def _sys_info(task: TaskScreen):
+            task.post_step_start("upd-sys", msg("tui_update_system_title"))
+            if info.get("latest"):
+                task.post_step_finish("upd-sys", "warn", msg("tui_update_system_avail", info["current"], info["latest"]))
+            else:
+                task.post_step_finish("upd-sys", "skip", msg("tui_update_system_none", info["current"]))
+            task.has_summary = True
+            task.hold_open = True
+            return True
+
+        s.run_task(msg("tui_step_self_update"), _sys_info, hold_on_output=True)
+        return
+
+    if not info.get("ok"):
+        def _probe_err(task: TaskScreen):
+            task.post_step_start("upd-err", msg("tui_step_self_update"))
+            task.post_step_finish("upd-err", "fail", info.get("error") or msg("updating_failed"))
+            task.has_summary = True
+            task.hold_open = True
+            return False
+
+        s.run_task(msg("tui_step_self_update"), _probe_err, hold_on_output=True)
+        return
+
+    if info.get("up_to_date"):
+        def _uptodate(task: TaskScreen):
+            task.post_step_start("upd-ok", msg("tui_step_self_update"), tag=info.get("cur_sha", ""))
+            task.post_step_finish("upd-ok", "skip", msg("tui_self_update_uptodate"))
+            task.has_summary = True
+            task.hold_open = True
+            return True
+
+        s.run_task(msg("tui_step_self_update"), _uptodate, hold_on_output=True)
+        return
+
+    ctx = [msg("tui_update_preview_head", info["cur_sha"], info["new_sha"], info["total"])]
+    if info["affected"]:
+        ctx.append(msg("tui_update_affected", ", ".join(info["affected"])))
+    else:
+        ctx.append(msg("tui_update_unaffected"))
+    if info["dirty"]:
+        if info["mode"] == "repo":
+            def _dirty_repo(task: TaskScreen):
+                task.post_step_start("upd-dirty", msg("tui_step_self_update"))
+                task.post_step_finish("upd-dirty", "warn", msg("tui_update_dirty_repo"))
                 task.has_summary = True
                 task.hold_open = True
                 return True
 
-            s.run_task(msg("tui_step_self_update"), _sys_info, hold_on_output=True)
+            s.run_task(msg("tui_step_self_update"), _dirty_repo, hold_on_output=True)
             return
+        ctx.append(msg("tui_update_dirty_cache"))
+    for c in info["commits"]:
+        ctx.append(f"  {c}")
 
-        if not info.get("ok"):
-            def _probe_err(task: TaskScreen):
-                task.post_step_start("upd-err", msg("tui_step_self_update"))
-                task.post_step_finish("upd-err", "fail", info.get("error") or msg("updating_failed"))
-                task.has_summary = True
-                task.hold_open = True
-                return False
-
-            s.run_task(msg("tui_step_self_update"), _probe_err, hold_on_output=True)
-            return
-
-        if info.get("up_to_date"):
-            def _uptodate(task: TaskScreen):
-                task.post_step_start("upd-ok", msg("tui_step_self_update"), tag=info.get("cur_sha", ""))
-                task.post_step_finish("upd-ok", "skip", msg("tui_self_update_uptodate"))
-                task.has_summary = True
-                task.hold_open = True
-                return True
-
-            s.run_task(msg("tui_step_self_update"), _uptodate, hold_on_output=True)
-            return
-
-        ctx = [msg("tui_update_preview_head", info["cur_sha"], info["new_sha"], info["total"])]
-        if info["affected"]:
-            ctx.append(msg("tui_update_affected", ", ".join(info["affected"])))
-        else:
-            ctx.append(msg("tui_update_unaffected"))
-        if info["dirty"]:
-            if info["mode"] == "repo":
-                def _dirty_repo(task: TaskScreen):
-                    task.post_step_start("upd-dirty", msg("tui_step_self_update"))
-                    task.post_step_finish("upd-dirty", "warn", msg("tui_update_dirty_repo"))
-                    task.has_summary = True
-                    task.hold_open = True
-                    return True
-
-                s.run_task(msg("tui_step_self_update"), _dirty_repo, hold_on_output=True)
-                return
-            ctx.append(msg("tui_update_dirty_cache"))
-        for c in info["commits"]:
-            ctx.append(f"  {c}")
-
-        if s.confirm(
-            [msg("tui_update_confirm_body")],
-            [msg("tui_choice_apply"), msg("tui_choice_cancel")],
-            default=0,
-            context=ctx,
-        ) != 0:
-            return
+    if s.confirm(
+        [msg("tui_update_confirm_body")],
+        [msg("tui_choice_apply"), msg("tui_choice_cancel")],
+        default=0,
+        context=ctx,
+    ) != 0:
+        return
 
     def _work(task: TaskScreen):
         from nyxuri.system.env import check_path_occlusion
@@ -203,7 +202,7 @@ def self_update(s: Session) -> None:
         return True
 
     s.run_task(msg("tui_step_self_update"), _work, hold_on_output=False)
-    if did_reexec[0] and s.app is not None:
+    if did_reexec[0]:
         s.app.call_from_thread(s.app.exit, ("reexec", str(env.repo_dir)))
 
 
@@ -317,8 +316,8 @@ def _select_upgrade_plugins(s: Session, data: dict) -> Optional[dict]:
     entries.append(CheckboxEntry("sep_opt", msg("master_item_behavior"), is_separator=True))
     entries.append(CheckboxEntry("behavior_backup", msg("master_item_backup"), checked=True))
 
-    chk = CheckboxList("tui_upgrade_select_title", entries, hint_key="selective_hint")
-    chosen = s.backend.checklist(chk, False)
+    chk = CheckboxList("tui_upgrade_select_title", entries)
+    chosen = s.backend.checklist(chk)
     if s.backend.cancelled:
         s.backend.cancelled = False
         raise Cancelled
@@ -354,7 +353,7 @@ def pending_upgrade(s: Session, flag: str) -> None:
     from nyxuri.system.pkg import install_selected_deps
     from nyxuri.deploy.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
-    if flag in ("--force", "--deploy", "--no-deploy") or s.app is None:
+    if flag in ("--force", "--no-deploy"):
         def _work_flag(task: TaskScreen):
             ok = s._run_in_task(task, offer_overwrite_upgrade, flag, reporter=_TaskReporter(task))
             s._run_in_task(task, check_new_deps_post_update)
@@ -407,4 +406,3 @@ def pending_upgrade(s: Session, flag: str) -> None:
         s.run_task(msg("tui_step_after_update"), _work, hold_on_output=True)
         s.invalidate_workshop()
         return
-

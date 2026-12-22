@@ -8,8 +8,6 @@
 // (Floating bar: 5px edgeMargin, Auto -1 sideMargin -> 5px, backplate on).
 // Geometry axes default to the sentinel -1 ("auto"), which resolves to the
 // derived baseline this file carries. A fresh config writes zero axes; an
-// explicit value overrides exactly one thing. Key renames ride the
-// configVersion chain (ConfigMigrations).
 
 var WIDGET_STYLES = ["capsule", "fused", "flat"];
 var CAPSULE_RADII = ["pill", "rounded", "px"];
@@ -151,8 +149,6 @@ var BEHAVIOR_KEYS = [
 ];
 
 // D4h internal behavior timings (bar-config.md D4h). Deliberately not axes:
-// one cadence for every bar, no settings rows. The super delay carries over
-// the bridge's historical 100ms; the peek cadence follows the noctalia
 // show_on_workspace_switch reference (80ms debounce / 450ms stay).
 var SUPER_REVEAL_DELAY_MS = 100;
 var PEEK_DEBOUNCE_MS = 80;
@@ -174,8 +170,7 @@ function deriveStyle(axes, gapsOut) {
     const backplate = typeof a.backplate === "boolean" ? a.backplate : DEFAULTS.backplate;
     const lanePill = typeof a.lanePill === "boolean" ? a.lanePill : DEFAULTS.lanePill;
     const tint = typeof a.tint === "boolean" ? a.tint : DEFAULTS.tint;
-    const rawWidgetStyle = a.widgetStyle === "separate" ? "capsule" : a.widgetStyle;
-    const widgetStyle = WIDGET_STYLES.indexOf(rawWidgetStyle) !== -1 ? rawWidgetStyle : DEFAULTS.widgetStyle;
+    const widgetStyle = WIDGET_STYLES.indexOf(a.widgetStyle) !== -1 ? a.widgetStyle : DEFAULTS.widgetStyle;
     const capsuleRadius = CAPSULE_RADII.indexOf(a.capsuleRadius) !== -1 ? a.capsuleRadius : DEFAULTS.capsuleRadius;
     const groupColor = typeof a.groupColor === "string" && a.groupColor !== "" ? a.groupColor : DEFAULTS.groupColor;
     const squareCorners = a.squareCorners === true;

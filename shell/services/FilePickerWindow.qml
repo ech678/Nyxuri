@@ -11,9 +11,9 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.ui
-import qs.ui
 import qs.services
 import qs.commons.i18n
+import "FilePickerMath.js" as FilePickerMath
 
 FloatingWindow {
     id: root
@@ -107,56 +107,22 @@ FloatingWindow {
     }
 
     function encodeFileUrl(path) {
-        const normalized = normalizePath(path);
-        if (normalized === "")
-            return "";
-        return "file://" + normalized.split("/").map(segment => encodeURIComponent(segment)).join("/");
+        return FilePickerMath.encodeFileUrl(path, root.homeDir);
     }
 
     function normalizePath(path) {
-        let value = String(path || "").trim();
-        if (value.startsWith("file://")) {
-            try {
-                value = decodeURIComponent(value.substring(7));
-            } catch (error) {
-                value = value.substring(7);
-            }
-        }
-        if (value === "~")
-            value = normalizePath(homeDir);
-        else if (value.startsWith("~/"))
-            value = normalizePath(homeDir) + value.substring(1);
-        if (!value.startsWith("/"))
-            return "";
-
-        const normalizedParts = [];
-        for (const part of value.split("/")) {
-            if (part === "" || part === ".")
-                continue;
-            if (part === "..") {
-                normalizedParts.pop();
-                continue;
-            }
-            normalizedParts.push(part);
-        }
-        return normalizedParts.length === 0 ? "/" : "/" + normalizedParts.join("/");
+        return FilePickerMath.normalizePath(path, root.homeDir);
     }
 
     function buildBreadcrumbItems(path) {
-        const normalized = normalizePath(path) || "/";
-        const normalizedHome = normalizePath(homeDir);
-        const insideHome = normalized === normalizedHome || normalized.startsWith(normalizedHome + "/");
+        const model = FilePickerMath.breadcrumbModel(path, root.homeDir);
         const items = [];
-        let cursor = insideHome ? normalizedHome : "";
-        let remainder = normalized;
-
-        if (insideHome) {
+        if (model.insideHome) {
             items.push({
                 label: I18n.tr("Home"),
-                path: normalizedHome,
+                path: model.homePath,
                 iconName: "home"
             });
-            remainder = normalized.substring(normalizedHome.length);
         } else {
             items.push({
                 label: I18n.tr("File system"),
@@ -164,12 +130,10 @@ FloatingWindow {
                 iconName: "hard_drive"
             });
         }
-
-        for (const part of remainder.split("/").filter(component => component !== "")) {
-            cursor = cursor === "" ? "/" + part : cursor + "/" + part;
+        for (const part of model.parts) {
             items.push({
-                label: part,
-                path: cursor,
+                label: part.label,
+                path: part.path,
                 iconName: ""
             });
         }
@@ -317,8 +281,7 @@ FloatingWindow {
     }
 
     function isImageName(name) {
-        const lower = String(name || "").toLowerCase();
-        return [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"].some(extension => lower.endsWith(extension));
+        return FilePickerMath.isImageName(name);
     }
 
     FolderListModel {
