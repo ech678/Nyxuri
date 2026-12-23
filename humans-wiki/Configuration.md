@@ -14,10 +14,10 @@ Nyxuri
     ├── noctalia/               # desktop shell, theme sync, Orbit & wallpaper picker
     ├── starship/               # prompt styling
     ├── theme/                  # shared matugen theme template pool
+    ├── umbriel/                # Umbriel compositor config & native overrides
     ├── wallpapers/             # companion wallpapers & video pack hooks
     ├── xdg-desktop-portal/     # portal routing (theme sync, screencast)
-    ├── zed/                    # editor configuration
-    └── …                       # nautilus qq steam and 15 more packages-only plugins
+    └── zed/                    # editor configuration
 ```
 
 Configs deploy atomically, and your personal tweaks survive updates and form

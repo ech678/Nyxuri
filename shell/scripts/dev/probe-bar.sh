@@ -1,25 +1,4 @@
 #!/usr/bin/env bash
-# B8.6 bar runtime probe.
-#
-# Loads plugins/bar/BarContent.qml in an isolated temp shell and reports the
-# evaluated lane geometry plus every active Loader's status. This is the
-# runtime evidence the string-assertion tests cannot give: NaN layout chains,
-# compiled-empty widgets and TypeError storms all show up here. It walks all
-# six corner styles, the four borderless modes, the self-hiding widget lane
-# (Media with no track) in both capsule paths, the tray surface (fake
-# StatusNotifierItems -> pin/unpin -> overflow arrow -> persisted config),
-# and the B9.7 settled-settings sweep (background/autohide/divider/util
-# buttons/resources/number presets/screen filter + reservation round trip).
-#
-# Usage:
-#   probe-bar.sh [--json] [--session|--weston]
-#
-# Modes: auto (weston > current Wayland session), --session runs a second
-# no-window qs on the developer's live compositor, --weston starts a private
-# headless compositor. No Wayland at all exits 2 (skip), because Quickshell's
-# services need a panel-window backend even for this windowless harness.
-#
-# Exit: 0 pass, 1 layout/log failure, 2 skipped (tool or compositor missing), 3 setup failure.
 set -uo pipefail
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -253,13 +232,11 @@ fi
 
 island_off_state=""
 island_restored_state=""
-island_migration=""
 idle_face_state=""
 if ipc islandInLayout false >/dev/null 2>&1; then
     ipc reload >/dev/null 2>&1 || true
     sleep 0.5
     island_off_state=$(ipc layout 2>/dev/null || true)
-    island_migration=$(ipc islandLayoutMigration 2>/dev/null || true)
     ipc islandInLayout true >/dev/null 2>&1 || true
     ipc reload >/dev/null 2>&1 || true
     sleep 0.8
@@ -279,41 +256,27 @@ if ipc islandInLayout false >/dev/null 2>&1; then
     fi
 fi
 
-# B9.2 status cluster: fixed 26px slots, then two fake peripherals (one low,
-# one critical) so the repeat slots have runtime evidence without hardware.
-system_icons_state=""
-system_icons_fake=""
-system_icons_reset=""
-if ipc systemIcons >/dev/null 2>&1; then
+status_cluster_state=""
+if ipc statusCluster >/dev/null 2>&1; then
     sleep 0.2
-    system_icons_state=$(ipc systemIcons 2>/dev/null || true)
-    ipc systemIconsFakeDevices >/dev/null 2>&1 || true
-    sleep 0.3
-    system_icons_fake=$(ipc systemIcons 2>/dev/null || true)
-    ipc systemIconsResetDevices >/dev/null 2>&1 || true
-    sleep 0.3
-    system_icons_reset=$(ipc systemIcons 2>/dev/null || true)
+    status_cluster_state=$(ipc statusCluster 2>/dev/null || true)
 fi
 
 d2_immediate_state=""
 d2_settled_state=""
 d2_unhover_state=""
-if ipc systemIconsHoverSlot volume >/dev/null 2>&1; then
-    d2_immediate_state=$(ipc systemIcons 2>/dev/null || true)
+if ipc statusClusterHoverSlot volume >/dev/null 2>&1; then
+    d2_immediate_state=$(ipc statusCluster 2>/dev/null || true)
     sleep 0.4
-    d2_settled_state=$(ipc systemIcons 2>/dev/null || true)
-    ipc systemIconsUnhoverSlot volume >/dev/null 2>&1 || true
+    d2_settled_state=$(ipc statusCluster 2>/dev/null || true)
+    ipc statusClusterUnhoverSlot volume >/dev/null 2>&1 || true
     sleep 0.3
-    d2_unhover_state=$(ipc systemIcons 2>/dev/null || true)
+    d2_unhover_state=$(ipc statusCluster 2>/dev/null || true)
 fi
 
-# D4a: entry engine (live geometry + injection), version-chain migration and
-# the minimal-write serializer, all through the same store the UI uses. Set
-# and dump are separate IPC rounds so delegate rebuild settles first.
 d4a_entries_spacers=""
 d4a_entries_disabled=""
 d4a_singletons=""
-d4a_migration_state=""
 d4a_persistence_state=""
 if ipc d4aEntriesSet spacers >/dev/null 2>&1; then
     sleep 0.6
@@ -327,9 +290,6 @@ if ipc d4aEntriesSet disabledOnly >/dev/null 2>&1; then
 fi
 if ipc d4aSingletons >/dev/null 2>&1; then
     d4a_singletons=$(ipc d4aSingletons 2>/dev/null || true)
-fi
-if ipc d4aMigration >/dev/null 2>&1; then
-    d4a_migration_state=$(ipc d4aMigration 2>/dev/null || true)
 fi
 if ipc d4aPersistence >/dev/null 2>&1; then
     d4a_persistence_state=$(ipc d4aPersistence 2>/dev/null || true)
@@ -369,11 +329,7 @@ fi
 # proof (bridge passthrough + the consumer actually reacting), then resets.
 b97_baseline=""
 b97_bg_off=""
-b97_divider=""
-b97_util_on=""
-b97_util_off=""
-b97_res_on=""
-b97_res_off=""
+b97_separator=""
 b97_han=""
 b97_roman=""
 b97_screen_named=""
@@ -391,14 +347,13 @@ if ipc stylePreset floating >/dev/null 2>&1; then
         ipc b97Set barBackplate true >/dev/null 2>&1 || true
         sleep 0.3
     fi
-    # Divider: the space style reads the settled width (end4 spinbox). D4b:
     # style/spacing are separator entry axes (d4bSet), not flat keys.
-    if ipc scene divisorLeft >/dev/null 2>&1; then
+    if ipc scene separatorLeft >/dev/null 2>&1; then
         sleep 0.5
         ipc d4bSet separator style '"space"' >/dev/null 2>&1 || true
         ipc d4bSet separator spacing 20 >/dev/null 2>&1 || true
         sleep 0.4
-        b97_divider=$(ipc b97Dump 2>/dev/null || true)
+        b97_separator=$(ipc b97Dump 2>/dev/null || true)
         ipc d4bSet separator style '"rect"' >/dev/null 2>&1 || true
         ipc d4bSet separator spacing 4 >/dev/null 2>&1 || true
         ipc scene default >/dev/null 2>&1 || true
@@ -410,10 +365,6 @@ if ipc stylePreset floating >/dev/null 2>&1; then
         ipc reload >/dev/null 2>&1 || true
         sleep 0.4
     fi
-    b97_util_on='{"ready":true,"ok":true}'
-    b97_util_off='{"ready":true,"ok":true}'
-    b97_res_on='{"ready":true,"ok":true}'
-    b97_res_off='{"ready":true,"ok":true}'
     # Number presets: the workspace labels re-render through the entry.
     if ipc d4bSet workspaces numberStyle '"han"' >/dev/null 2>&1; then
         sleep 0.5
@@ -445,15 +396,8 @@ if ipc stylePreset floating >/dev/null 2>&1; then
     ipc d4bSet workspaces showAppIcons false >/dev/null 2>&1 || true
 fi
 
-# D4b: per-instance engine — v4 migration (flat keys + [time].dateFormat
-# fold onto entries), duplicate-instance isolation, and the click-action
-# vocabulary (closed ids, argv-only commands).
-d4b_migration_state=""
 d4b_instances_state=""
 d4b_click_vocabulary=""
-if ipc d4bMigration >/dev/null 2>&1; then
-    d4b_migration_state=$(ipc d4bMigration 2>/dev/null || true)
-fi
 if ipc d4bInstances >/dev/null 2>&1; then
     d4b_instances_state=$(ipc d4bInstances 2>/dev/null || true)
 fi
@@ -461,13 +405,8 @@ if ipc d4bClickVocabulary >/dev/null 2>&1; then
     d4b_click_vocabulary=$(ipc d4bClickVocabulary 2>/dev/null || true)
 fi
 
-# D4c: v5 migration + sentinel resolution + fusion roles.
-d4c_migration_state=""
 d4c_sentinels_state=""
 d4c_roles_state=""
-if ipc d4cMigration >/dev/null 2>&1; then
-    d4c_migration_state=$(ipc d4cMigration 2>/dev/null || true)
-fi
 if ipc d4cSentinels >/dev/null 2>&1; then
     d4c_sentinels_state=$(ipc d4cSentinels 2>/dev/null || true)
 fi
@@ -499,7 +438,6 @@ fi
 # the rebuild signature (style-stable, routing-sensitive).
 d4e_store_state=""
 d4e_signature_state=""
-d4e_migration_v6_state=""
 d4e_windows_two_state=""
 d4e_windows_off_state=""
 d4e_windows_clean_state=""
@@ -509,11 +447,7 @@ fi
 if ipc d4eSignature >/dev/null 2>&1; then
     d4e_signature_state=$(ipc d4eSignature 2>/dev/null || true)
 fi
-if ipc d4eMigrationV6 >/dev/null 2>&1; then
-    d4e_migration_v6_state=$(ipc d4eMigrationV6 2>/dev/null || true)
-fi
 
-# D4f: atomic style axes, write-only presets, v7 migration, D-8 retired bonuses.
 d4f_style_state=""
 if ipc d4fStyle >/dev/null 2>&1; then
     d4f_style_state=$(ipc d4fStyle 2>/dev/null || true)
@@ -826,10 +760,27 @@ if ipc windowMode true >/dev/null 2>&1; then
             sleep 0.6
             printf 'd4h-smart\t%s\n' "$(ipc d4hWindowDump 2>/dev/null || true)" >>"${window_file}"
             ipc d4hPeek >/dev/null 2>&1 || true
-            sleep 0.15
-            printf 'd4h-peek-held\t%s\n' "$(ipc d4hWindowDump 2>/dev/null || true)" >>"${window_file}"
+            d4h_peek_held=""
+            for _ in $(seq 1 20); do
+                d4h_peek_held=$(ipc d4hWindowDump 2>/dev/null || true)
+                [[ ${d4h_peek_held} == *'"peekShow":true'* ]] && break
+                sleep 0.05
+            done
+            printf 'd4h-peek-held\t%s\n' "${d4h_peek_held}" >>"${window_file}"
             sleep 0.7
             printf 'd4h-peek-expired\t%s\n' "$(ipc d4hWindowDump 2>/dev/null || true)" >>"${window_file}"
+            ipc d4hWindowSet super >/dev/null 2>&1 || true
+            sleep 0.6
+            ipc superDown >/dev/null 2>&1 || true
+            for _ in $(seq 1 20); do
+                d4h_super_held=$(ipc d4hWindowDump 2>/dev/null || true)
+                [[ ${d4h_super_held} == *'"superShow":true'* ]] && break
+                sleep 0.05
+            done
+            printf 'd4h-super-held\t%s\n' "${d4h_super_held}" >>"${window_file}"
+            ipc superUp >/dev/null 2>&1 || true
+            sleep 0.2
+            printf 'd4h-super-released\t%s\n' "$(ipc d4hWindowDump 2>/dev/null || true)" >>"${window_file}"
             ipc d4hWindowSet clean >/dev/null 2>&1 || true
             sleep 0.6
             printf 'd4h-clean\t%s\n' "$(ipc d4hWindowDump 2>/dev/null || true)" >>"${window_file}"
@@ -890,31 +841,31 @@ ipc stylePreset floating >/dev/null 2>&1 || true
 ipc scene default >/dev/null 2>&1 || true
 ipc reload >/dev/null 2>&1 || true
 
-python3 - "${layouts}" "${borderless}" "${media_hidden}" "${tmp}/qs.log" "${json_mode}" "${mode}" "${osd_state}" "${keyboard_osd_state}" "${island_off_state}" "${tray_initial}" "${tray_hidden}" "${tray_closed}" "${tray_reset}" "${tray_persisted}" "${tray_skip_reason}" "${system_icons_state}" "${system_icons_fake}" "${system_icons_reset}" "${island_restored_state}" "${island_migration}" "${idle_face_state}" "${idle_face_no_avatar}" "${vertical_file}" "${margins_state}" "${window_file}" "${b96_override}" "${b96_reset}" "${b96_hug_float}" "${b96_hug_plain}" "${b97_baseline}" "${b97_bg_off}" "${b97_divider}" "${b97_util_on}" "${b97_util_off}" "${b97_res_on}" "${b97_res_off}" "${b97_han}" "${b97_roman}" "${b97_screen_named}" "${b97_screen_empty}" "${b97_persisted}" "${d1_island_lyrics_file}" "${d1_weather_on_late}" "${d1_weather_off_late}" "${d1_visualizer_on_late}" "${d1_visualizer_off_late}" "${d1_date_fmt}" "${d1_date_reset}" "${d1_media_geom}" "${d2_immediate_state}" "${d2_settled_state}" "${d2_unhover_state}" "${d4a_entries_spacers}" "${d4a_entries_disabled}" "${d4a_singletons}" "${d4a_migration_state}" "${d4a_persistence_state}" "${d4b_migration_state}" "${d4b_instances_state}" "${d4b_click_vocabulary}" "${d4c_migration_state}" "${d4c_sentinels_state}" "${d4c_roles_state}" "${d4d_behavior_state}" "${d4d_overflow_resolve_state}" "${d4d_overflow_cramped_state}" "${d4d_overflow_reset_state}" "${d4e_store_state}" "${d4e_signature_state}" "${d4e_migration_v6_state}" "${d4e_windows_two_state}" "${d4e_windows_off_state}" "${d4e_windows_clean_state}" "${d4f_style_state}" "${d4g_catalog_state}" "${d4g_rail_state}" "${d4g_defaults_state}" "${d4g_avoid_state}" "${d4g_windows_state}" "${d4h_behavior_state}" "${d4h_scroll_row_state}" "${d4h_scroll_rail_state}" "${v8_decoupled_state}" <<'PY'
+python3 - "${layouts}" "${borderless}" "${media_hidden}" "${tmp}/qs.log" "${json_mode}" "${mode}" "${osd_state}" "${keyboard_osd_state}" "${island_off_state}" "${tray_initial}" "${tray_hidden}" "${tray_closed}" "${tray_reset}" "${tray_persisted}" "${tray_skip_reason}" "${status_cluster_state}" "${island_restored_state}" "${idle_face_state}" "${idle_face_no_avatar}" "${vertical_file}" "${margins_state}" "${window_file}" "${b96_override}" "${b96_reset}" "${b96_hug_float}" "${b96_hug_plain}" "${b97_baseline}" "${b97_bg_off}" "${b97_separator}" "${b97_han}" "${b97_roman}" "${b97_screen_named}" "${b97_screen_empty}" "${b97_persisted}" "${d1_island_lyrics_file}" "${d1_weather_on_late}" "${d1_weather_off_late}" "${d1_visualizer_on_late}" "${d1_visualizer_off_late}" "${d1_date_fmt}" "${d1_date_reset}" "${d1_media_geom}" "${d2_immediate_state}" "${d2_settled_state}" "${d2_unhover_state}" "${d4a_entries_spacers}" "${d4a_entries_disabled}" "${d4a_singletons}" "${d4a_persistence_state}" "${d4b_instances_state}" "${d4b_click_vocabulary}" "${d4c_sentinels_state}" "${d4c_roles_state}" "${d4d_behavior_state}" "${d4d_overflow_resolve_state}" "${d4d_overflow_cramped_state}" "${d4d_overflow_reset_state}" "${d4e_store_state}" "${d4e_signature_state}" "${d4e_windows_two_state}" "${d4e_windows_off_state}" "${d4e_windows_clean_state}" "${d4f_style_state}" "${d4g_catalog_state}" "${d4g_rail_state}" "${d4g_defaults_state}" "${d4g_avoid_state}" "${d4g_windows_state}" "${d4h_behavior_state}" "${d4h_scroll_row_state}" "${d4h_scroll_rail_state}" "${v8_decoupled_state}" <<'PY'
 import json
 import re
 import sys
 
 (layouts_path, borderless_path, media_hidden_path, log_path, json_mode, mode,
  osd_state, keyboard_osd_state, island_off_state, tray_initial, tray_hidden,
- tray_closed, tray_reset, tray_persisted, tray_skip_reason, system_icons_state,
- system_icons_fake, system_icons_reset, island_restored_state, island_migration,
+ tray_closed, tray_reset, tray_persisted, tray_skip_reason, status_cluster_state,
+ island_restored_state,
  idle_face_state, idle_face_no_avatar, vertical_path, margins_state, window_path,
  b96_override, b96_reset, b96_hug_float, b96_hug_plain, b97_baseline, b97_bg_off,
- b97_divider, b97_util_on, b97_util_off, b97_res_on, b97_res_off, b97_han,
+ b97_separator, b97_han,
  b97_roman, b97_screen_named, b97_screen_empty, b97_persisted,
  d1_island_lyrics_path, d1_weather_on, d1_weather_off, d1_visualizer_on,
  d1_visualizer_off, d1_date_fmt, d1_date_reset, d1_media_geom,
  d2_immediate_state, d2_settled_state, d2_unhover_state,
  d4a_entries_spacers, d4a_entries_disabled, d4a_singletons,
- d4a_migration_state, d4a_persistence_state, d4b_migration_state,
- d4b_instances_state, d4b_click_vocabulary, d4c_migration_state,
+ d4a_persistence_state,
+ d4b_instances_state, d4b_click_vocabulary,
  d4c_sentinels_state, d4c_roles_state, d4d_behavior_state,
  d4d_overflow_resolve_state, d4d_overflow_cramped_state,
- d4d_overflow_reset_state, d4e_store_state, d4e_signature_state, d4e_migration_v6_state,
+ d4d_overflow_reset_state, d4e_store_state, d4e_signature_state,
  d4e_windows_two_state, d4e_windows_off_state, d4e_windows_clean_state,
  d4f_style_state, d4g_catalog_state, d4g_rail_state, d4g_defaults_state, d4g_avoid_state, d4g_windows_state,
- d4h_behavior_state, d4h_scroll_row_state, d4h_scroll_rail_state, v8_decoupled_state) = sys.argv[1:84]
+ d4h_behavior_state, d4h_scroll_row_state, d4h_scroll_rail_state, v8_decoupled_state) = sys.argv[1:77]
 
 
 def load_tsv(path):
@@ -968,15 +919,6 @@ island_restored_ok = bool(
     and island_restored.get("island") is not None
     and "island" in island_restored.get("lanes", {}).get("middle", [])
     and island_restored.get("islandInLayout") is True
-)
-island_migration_state = json.loads(island_migration) if island_migration.strip() else {}
-seeded = island_migration_state.get("seeded", {})
-kept_empty = island_migration_state.get("keptEmpty", {})
-legacy_off = island_migration_state.get("legacyOff", {})
-island_migration_ok = bool(
-    seeded.get("middle") == ["island"]
-    and kept_empty.get("middle") == []
-    and legacy_off.get("middle") == []
 )
 idle_face = json.loads(idle_face_state) if idle_face_state.strip() else {}
 idle_face_no_avatar = json.loads(idle_face_no_avatar) if idle_face_no_avatar.strip() else {}
@@ -1178,16 +1120,12 @@ tray_report = {
     "reset": reset_widget,
 }
 
-# B9.2: every status is a fixed 26px slot. Hidden slots keep their width, only
-# `visible` changes, so the group width is exactly slots+spacing+padding.
-system_icons = json.loads(system_icons_state) if system_icons_state.strip() else {}
-peripheral_ok = bool(system_icons.get("found") is True)
-system_icons_report = {
-    "ok": peripheral_ok,
-    "groupCount": system_icons.get("groupCount", 0),
-    "slotCount": system_icons.get("groupCount", 0),
-    "fakeIcons": [],
-    "fakeCritical": 0,
+status_cluster = json.loads(status_cluster_state) if status_cluster_state.strip() else {}
+status_cluster_ok = bool(status_cluster.get("found") is True)
+status_cluster_report = {
+    "ok": status_cluster_ok,
+    "groupCount": status_cluster.get("groupCount", 0),
+    "slotCount": status_cluster.get("groupCount", 0),
 }
 
 # B9.4 window geometry: both axes on every edge, plus the exact round trip
@@ -1275,6 +1213,8 @@ window_ok = window_ok and autohide_ok
 d4h_smart_row = d4h_window_rows.get("d4h-smart") or {}
 d4h_peek_held_row = d4h_window_rows.get("d4h-peek-held") or {}
 d4h_peek_expired_row = d4h_window_rows.get("d4h-peek-expired") or {}
+d4h_super_held_row = d4h_window_rows.get("d4h-super-held") or {}
+d4h_super_released_row = d4h_window_rows.get("d4h-super-released") or {}
 d4h_clean_row = d4h_window_rows.get("d4h-clean") or {}
 d4h_window_ok = bool(
     d4h_smart_row.get("found") is True
@@ -1286,9 +1226,20 @@ d4h_window_ok = bool(
     and d4h_peek_held_row.get("mustShow") is True
     and d4h_peek_expired_row.get("peekShow") is False
     and d4h_peek_expired_row.get("mustShow") is False
+    and d4h_super_held_row.get("found") is True
+    and d4h_super_held_row.get("superRevealAxis") is True
+    and d4h_super_held_row.get("superDown") is True
+    and d4h_super_held_row.get("superShow") is True
+    and d4h_super_held_row.get("mustShow") is True
+    and d4h_super_released_row.get("superDown") is False
+    and d4h_super_released_row.get("superShow") is False
+    and d4h_super_released_row.get("mustShow") is False
     and d4h_clean_row.get("found") is True
     and d4h_clean_row.get("smartAxis") is False
     and d4h_clean_row.get("peekShow") is False
+    and d4h_clean_row.get("superDown") is False
+    and d4h_clean_row.get("superRevealAxis") is False
+    and d4h_clean_row.get("superShow") is False
     and (d4h_clean_row.get("exclusiveZone") or 0) > 0
 )
 window_ok = window_ok and d4h_window_ok
@@ -1355,11 +1306,7 @@ def _b97(json_blob):
 
 b97_baseline = _b97(b97_baseline)
 b97_bg_off = _b97(b97_bg_off)
-b97_divider = _b97(b97_divider)
-b97_util_on = _b97(b97_util_on)
-b97_util_off = _b97(b97_util_off)
-b97_res_on = _b97(b97_res_on)
-b97_res_off = _b97(b97_res_off)
+b97_separator = _b97(b97_separator)
 b97_han = _b97(b97_han)
 b97_roman = _b97(b97_roman)
 
@@ -1372,8 +1319,8 @@ def _layout_ok(blob):
     return bool(data.get("ready") is True and data.get("ok") is True and data.get("failed") == [] and data.get("pending") == [])
 
 
-b97_baseline_bridge = b97_baseline.get("bridge") or {}
-b97_bg_bridge = b97_bg_off.get("bridge") or {}
+b97_baseline_settings = b97_baseline.get("settings") or {}
+b97_bg_settings = b97_bg_off.get("settings") or {}
 
 
 def _rgb(hex_color):
@@ -1384,41 +1331,34 @@ def _rgb(hex_color):
 
 baseline_layer0 = _rgb(b97_baseline.get("colLayer0"))
 background_ok = bool(
-    b97_baseline_bridge.get("backplate") is True
+    b97_baseline_settings.get("backplate") is True
     and baseline_layer0
     and _rgb((b97_baseline.get("background") or {}).get("color")) == baseline_layer0
-    and b97_bg_bridge.get("backplate") is False
+    and b97_bg_settings.get("backplate") is False
     and _rgb((b97_bg_off.get("background") or {}).get("color")) == "000000"
 )
 
-divider_bridge = (b97_divider.get("bridge") or {})
-divider = b97_divider.get("divisor") or {}
-divider_ok = bool(
-    divider_bridge.get("dividerStyle") == "space"
-    and divider_bridge.get("dividerSpacing") == 20
-    and divider.get("spacing") == 20
-    and divider.get("width") == 20
-    and divider.get("height", 0) > 0
+separator_settings = (b97_separator.get("settings") or {})
+separator = b97_separator.get("separator") or {}
+separator_ok = bool(
+    separator_settings.get("separatorStyle") == "space"
+    and separator_settings.get("separatorSpacing") == 20
+    and separator.get("spacing") == 20
+    and separator.get("width") == 20
+    and separator.get("height", 0) > 0
 )
 
-util_ok = True
-resources_ok = True
-icons_on = []
-icons_off = []
-swap_on = []
-swap_off = []
-
 number_ok = bool(
-    (b97_han.get("bridge") or {}).get("numberStyle") == "han"
+    (b97_han.get("settings") or {}).get("numberStyle") == "han"
     and len(b97_han.get("han") or []) >= 1
     and not b97_han.get("roman")
-    and (b97_roman.get("bridge") or {}).get("numberStyle") == "roman"
+    and (b97_roman.get("settings") or {}).get("numberStyle") == "roman"
     and len(b97_roman.get("roman") or []) >= 1
     and not b97_roman.get("han")
 )
 
 screen_ok = _layout_ok(b97_screen_named) and _layout_ok(b97_screen_empty)
-b97_ok = background_ok and divider_ok and util_ok and resources_ok and number_ok and screen_ok and autohide_ok and b97_persisted == "true" and autohide_ok
+b97_ok = background_ok and separator_ok and number_ok and screen_ok and autohide_ok and b97_persisted == "true"
 
 # D1: island lyrics matrix (layout x visualizer x keep-clock), weather and
 # visualizer leases, and the date format key. The harness has no MPRIS player
@@ -1499,11 +1439,9 @@ unhover_collapse_ok = True
 data_text_ok = True
 d2_vol_set = {}
 
-# D4a: entry engine + version-chain migration + minimal write.
 d4a_spacers = json.loads(d4a_entries_spacers) if d4a_entries_spacers.strip() else {}
 d4a_disabled = json.loads(d4a_entries_disabled) if d4a_entries_disabled.strip() else {}
 d4a_singleton_state = json.loads(d4a_singletons) if d4a_singletons.strip() else {}
-d4a_migration = json.loads(d4a_migration_state) if d4a_migration_state.strip() else {}
 d4a_persistence = json.loads(d4a_persistence_state) if d4a_persistence_state.strip() else {}
 d4a_entries_ok = bool(
     d4a_spacers.get("disabledNotInstantiated") is True
@@ -1515,14 +1453,6 @@ d4a_entries_ok = bool(
     and d4a_disabled.get("spacerCount") == 0
     and d4a_singleton_state.get("singletonDropped") is True
 )
-d4a_migration_ok = bool(
-    d4a_migration.get("changed") is True
-    and d4a_migration.get("version") == 8
-    and d4a_migration.get("aliasResolved") is True
-    and d4a_migration.get("islandSeeded") is True
-    and d4a_migration.get("legacyStripped") is True
-    and d4a_migration.get("idempotent") is True
-)
 d4a_persistence_ok = bool(
     d4a_persistence.get("defaultEmpty") is True
     and d4a_persistence.get("singleKey") is True
@@ -1531,26 +1461,10 @@ d4a_persistence_ok = bool(
     and d4a_persistence.get("configVersion") == 8
     and isinstance(d4a_persistence.get("disabledSparse"), list)
 )
-d4a_ok = d4a_entries_ok and d4a_migration_ok and d4a_persistence_ok
+d4a_ok = d4a_entries_ok and d4a_persistence_ok
 
-# D4b: v4 migration + duplicate-instance isolation + click vocabulary.
-d4b_migration = json.loads(d4b_migration_state) if d4b_migration_state.strip() else {}
 d4b_instances = json.loads(d4b_instances_state) if d4b_instances_state.strip() else {}
 d4b_click = json.loads(d4b_click_vocabulary) if d4b_click_vocabulary.strip() else {}
-d4b_migration_ok = bool(
-    d4b_migration.get("changed") is True
-    and d4b_migration.get("version") == 8
-    and d4b_migration.get("workspacesFolded") is True
-    and d4b_migration.get("workspacesDefaultsSkipped") is True
-    and d4b_migration.get("separatorFolded") is True
-    and d4b_migration.get("utilButtonsFolded") is True
-    and d4b_migration.get("systemMonitorFolded") is True
-    and d4b_migration.get("trayFolded") is True
-    and d4b_migration.get("trayPinListKept") is True
-    and d4b_migration.get("clockDateFormatFolded") is True
-    and d4b_migration.get("globalsStripped") is True
-    and d4b_migration.get("idempotent") is True
-)
 d4b_instances_ok = bool(
     d4b_instances.get("isolated") is True
     and d4b_instances.get("defaultCollapsedToString") is True
@@ -1562,27 +1476,10 @@ d4b_click_ok = bool(
     and d4b_click.get("commandNeedsArgv") is True
     and d4b_click.get("axisForButtons") == ["clickAction", "middleClickAction", "rightClickAction"]
 )
-d4b_ok = d4b_migration_ok and d4b_instances_ok and d4b_click_ok
+d4b_ok = d4b_instances_ok and d4b_click_ok
 
-# D4c: v5 migration + sentinel resolution + fusion roles.
-d4c_migration = json.loads(d4c_migration_state) if d4c_migration_state.strip() else {}
 d4c_sentinels = json.loads(d4c_sentinels_state) if d4c_sentinels_state.strip() else {}
 d4c_roles = json.loads(d4c_roles_state) if d4c_roles_state.strip() else {}
-d4c_migration_ok = bool(
-    d4c_migration.get("changed") is True
-    and d4c_migration.get("version") == 8
-    and d4c_migration.get("positionFolded") is True
-    and d4c_migration.get("cornerStyleFolded") is True
-    and d4c_migration.get("borderlessFolded") is True
-    and d4c_migration.get("thicknessFolded") is True
-    and d4c_migration.get("edgeMarginFolded") is True
-    and d4c_migration.get("defaultsSkipped") is True
-    and d4c_migration.get("activeModeStyleFolded") is True
-    and d4c_migration.get("otherModeStyleDropped") is True
-    and d4c_migration.get("flatStripped") is True
-    and d4c_migration.get("trayKept") is True
-    and d4c_migration.get("idempotent") is True
-)
 d4c_sentinels_ok = bool(
     d4c_sentinels.get("baselinePositive") is True
     and d4c_sentinels.get("explicitOverrides") is True
@@ -1600,7 +1497,7 @@ d4c_roles_ok = bool(
     and d4c_roles.get("spacerBreaks") is True
     and d4c_roles.get("liveRoles") is not None
 )
-d4c_ok = d4c_migration_ok and d4c_sentinels_ok and d4c_roles_ok
+d4c_ok = d4c_sentinels_ok and d4c_roles_ok
 
 d4d_behavior = json.loads(d4d_behavior_state) if d4d_behavior_state.strip() else {}
 d4d_overflow_resolve = json.loads(d4d_overflow_resolve_state) if d4d_overflow_resolve_state.strip() else {}
@@ -1687,17 +1584,6 @@ d4h_ok = d4h_behavior_ok and d4h_scroll_ok
 
 d4e_store = json.loads(d4e_store_state) if d4e_store_state.strip() else {}
 d4e_signature = json.loads(d4e_signature_state) if d4e_signature_state.strip() else {}
-d4e_migration_v6 = json.loads(d4e_migration_v6_state) if d4e_migration_v6_state.strip() else {}
-d4e_migration_v6_ok = bool(
-    d4e_migration_v6.get("changed") is True
-    and d4e_migration_v6.get("version") == 8
-    and d4e_migration_v6.get("foldedOnEntry") is True
-    and d4e_migration_v6.get("defaultsSkipped") is True
-    and d4e_migration_v6.get("clockKept") is True
-    and d4e_migration_v6.get("flatStripped") is True
-    and d4e_migration_v6.get("emptyIslandDeleted") is True
-    and d4e_migration_v6.get("idempotent") is True
-)
 d4e_store_ok = bool(
     # singleNull/bar1PristineIdentity are emitted for diagnostics only:
     # earlier probe sections legitimately leave axis deviations behind, so
@@ -1761,13 +1647,12 @@ d4e_windows_clean_ok = bool(
     len(_clean_hosts) == 1
     and _by_id(_clean_hosts, "default").get("windows", 0) >= 1
 )
-d4e_ok = d4e_store_ok and d4e_signature_ok and d4e_migration_v6_ok and d4e_windows_two_ok and d4e_windows_off_ok and d4e_windows_clean_ok
+d4e_ok = d4e_store_ok and d4e_signature_ok and d4e_windows_two_ok and d4e_windows_off_ok and d4e_windows_clean_ok
 
 v8_decoupled = json.loads(v8_decoupled_state) if v8_decoupled_state.strip() else {}
 d4f_style = json.loads(d4f_style_state) if d4f_style_state.strip() else {}
 d4f_ok = bool(
-    d4f_style.get("v7Migrated") is True
-    and d4f_style.get("islandsAxes") is True
+    d4f_style.get("islandsAxes") is True
     and d4f_style.get("roundedAndTransparent") is True
     and d4f_style.get("d8BonusesRetired") is True
     and d4f_style.get("radiusVocabulary") is True
@@ -1904,9 +1789,9 @@ v8_decoupled_ok = bool(v8_decoupled.get("ok") is True)
 
 ok = (len(layouts) == 6 and all(entry.get("ok") for entry in layouts) and not hits
       and borderless_ok and media_ok and osd_ok and keyboard_osd_ok and island_off_ok
-      and island_restored_ok and island_migration_ok and idle_face_ok
+      and island_restored_ok and idle_face_ok
       and avatar_optional_ok
-      and tray_ok and peripheral_ok and vertical_ok and margin_ok and window_ok
+      and tray_ok and status_cluster_ok and vertical_ok and margin_ok and window_ok
       and b96_ok and b97_ok and d1_ok and d2_ok and d4a_ok and d4b_ok and d4c_ok and d4d_ok and d4e_ok and d4f_ok and d4g_ok and d4g_rail_ok and d4g_defaults_ok and d4g_avoid_ok and d4g_windows_ok and d4h_ok and v8_decoupled_ok)
 report = {
     "ok": ok,
@@ -1936,12 +1821,6 @@ report = {
     "islandRestored": {
         "ok": island_restored_ok,
         "middle": island_restored.get("lanes", {}).get("middle", []),
-    },
-    "islandMigration": {
-        "ok": island_migration_ok,
-        "seeded": seeded.get("middle", []),
-        "keptEmpty": kept_empty.get("middle", []),
-        "legacyOff": legacy_off.get("middle", []),
     },
     "idleFace": {
         "ok": idle_face_ok,
@@ -1976,7 +1855,7 @@ report = {
         "cases": margin_cases,
     },
     "tray": tray_report,
-    "systemIcons": system_icons_report,
+    "statusCluster": status_cluster_report,
     "d1": {
         "ok": d1_ok,
         "islandLyrics": {
@@ -2035,14 +1914,6 @@ report = {
             "spacerWidths": d4a_spacers.get("spacerWidths"),
             "singletonDropped": d4a_singleton_state.get("singletonDropped"),
         },
-        "migration": {
-            "ok": d4a_migration_ok,
-            "version": d4a_migration.get("version"),
-            "aliasResolved": d4a_migration.get("aliasResolved"),
-            "islandSeeded": d4a_migration.get("islandSeeded"),
-            "legacyStripped": d4a_migration.get("legacyStripped"),
-            "idempotent": d4a_migration.get("idempotent"),
-        },
         "persistence": {
             "ok": d4a_persistence_ok,
             "defaultEmpty": d4a_persistence.get("defaultEmpty"),
@@ -2055,19 +1926,6 @@ report = {
     },
     "d4b": {
         "ok": d4b_ok,
-        "migration": {
-            "ok": d4b_migration_ok,
-            "version": d4b_migration.get("version"),
-            "workspacesFolded": d4b_migration.get("workspacesFolded"),
-            "separatorFolded": d4b_migration.get("separatorFolded"),
-            "utilButtonsFolded": d4b_migration.get("utilButtonsFolded"),
-            "systemMonitorFolded": d4b_migration.get("systemMonitorFolded"),
-            "trayFolded": d4b_migration.get("trayFolded"),
-            "trayPinListKept": d4b_migration.get("trayPinListKept"),
-            "clockDateFormatFolded": d4b_migration.get("clockDateFormatFolded"),
-            "globalsStripped": d4b_migration.get("globalsStripped"),
-            "idempotent": d4b_migration.get("idempotent"),
-        },
         "instances": {
             "ok": d4b_instances_ok,
             "isolated": d4b_instances.get("isolated"),
@@ -2082,16 +1940,6 @@ report = {
     },
     "d4c": {
         "ok": d4c_ok,
-        "migration": {
-            "ok": d4c_migration_ok,
-            "version": d4c_migration.get("version"),
-            "positionFolded": d4c_migration.get("positionFolded"),
-            "thicknessFolded": d4c_migration.get("thicknessFolded"),
-            "activeModeStyleFolded": d4c_migration.get("activeModeStyleFolded"),
-            "otherModeStyleDropped": d4c_migration.get("otherModeStyleDropped"),
-            "trayKept": d4c_migration.get("trayKept"),
-            "idempotent": d4c_migration.get("idempotent"),
-        },
         "sentinels": {
             "ok": d4c_sentinels_ok,
             "restoredBaseline": d4c_sentinels.get("restoredBaseline"),
@@ -2143,13 +1991,6 @@ report = {
             "styleStable": d4e_signature.get("styleStable"),
             "positionMoved": d4e_signature.get("positionMoved"),
             "disableMoved": d4e_signature.get("disableMoved"),
-        },
-        "migrationV6": {
-            "ok": d4e_migration_v6_ok,
-            "version": d4e_migration_v6.get("version"),
-            "foldedOnEntry": d4e_migration_v6.get("foldedOnEntry"),
-            "emptyIslandDeleted": d4e_migration_v6.get("emptyIslandDeleted"),
-            "idempotent": d4e_migration_v6.get("idempotent"),
         },
         "windows": {
             "ok": d4e_windows_two_ok and d4e_windows_off_ok and d4e_windows_clean_ok,
@@ -2214,6 +2055,8 @@ report = {
             "smart": d4h_smart_row,
             "peekHeld": d4h_peek_held_row,
             "peekExpired": d4h_peek_expired_row,
+            "superHeld": d4h_super_held_row,
+            "superReleased": d4h_super_released_row,
             "clean": d4h_clean_row,
         },
     },    "b96": {
@@ -2245,25 +2088,11 @@ report = {
             "baseline": (b97_baseline.get("background") or {}).get("color"),
             "off": (b97_bg_off.get("background") or {}).get("color"),
         },
-        "divider": {
-            "ok": divider_ok,
-            "style": divider.get("style"),
-            "spacing": divider.get("spacing"),
-            "width": divider.get("width"),
-        },
-        "utilButtons": {
-            "ok": util_ok,
-            "on": sorted(icons_on),
-            "off": sorted(icons_off),
-        },
-        "resources": {
-            "ok": resources_ok,
-            "bridgeOn": b97_res_on.get("bridge"),
-            "bridgeOff": b97_res_off.get("bridge"),
-            "nodesOn": b97_res_on.get("resourceNodes"),
-            "nodesOff": b97_res_off.get("resourceNodes"),
-            "swapOn": swap_on,
-            "swapOff": swap_off,
+        "separator": {
+            "ok": separator_ok,
+            "style": separator.get("style"),
+            "spacing": separator.get("spacing"),
+            "width": separator.get("width"),
         },
         "numbers": {
             "ok": number_ok,

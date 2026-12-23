@@ -55,6 +55,13 @@ def plugin_dir(plugin_id: str) -> Path | None:
     return None
 
 
+def plugin_root(plugin_id: str) -> Path | None:
+    src = plugin_dir(plugin_id)
+    if src is not None:
+        return src
+    return safe_child(get_env().plugins_src, plugin_id)
+
+
 def plugin_origin(plugin_id: str) -> str:
     src = plugin_dir(plugin_id)
     if src is None:

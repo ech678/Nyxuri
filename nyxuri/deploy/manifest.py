@@ -76,12 +76,6 @@ MORPHOLOGY_RUNTIME = "runtime"
 MORPHOLOGY_MERGE = "merge"
 MORPHOLOGY_HOOK_ONLY = "hook-only"
 MORPHOLOGY_ATOMIC = "atomic"
-MORPHOLOGIES = (
-    MORPHOLOGY_RUNTIME,
-    MORPHOLOGY_MERGE,
-    MORPHOLOGY_HOOK_ONLY,
-    MORPHOLOGY_ATOMIC,
-)
 # Morphology is expressible in the manifest only for config plugins; the ui
 # kinds carry their form in the kinds themselves (state-only existence).
 _MORPHOLOGY_KEYS = (MORPHOLOGY_MERGE, MORPHOLOGY_HOOK_ONLY, MORPHOLOGY_ATOMIC)
@@ -96,7 +90,6 @@ KINDS = (
     "popup:notification",
     "service",  # reserved: headless service plugins (no consumer yet)
 )
-UI_KINDS = tuple(kind for kind in KINDS if kind != KIND_CONFIG)
 
 # Closed vocabulary (manifest-schema.md). An undeclared key is a parse error:
 # the word table only shrinks or moves through a deliberate schema change.
@@ -604,6 +597,17 @@ def living_path(m: ModuleManifest, config_dir: Path) -> Path:
     return assert_contained(candidate, config_dir)
 
 
+def display_path(dest: Path) -> str:
+    env = get_env()
+    if dest.is_relative_to(env.home):
+        return "~/" + dest.relative_to(env.home).as_posix()
+    return str(dest)
+
+
+def living_path_display(m: ModuleManifest) -> str:
+    return display_path(living_path(m, get_env().config_dir))
+
+
 def load_manifest(
     app_src: Path, *, namespace: str = "", origin: str = ""
 ) -> ModuleManifest:
@@ -829,10 +833,8 @@ def _app_src(app_name: str) -> Path:
     the catalog; manifest loading only needs the resolved path."""
     from nyxuri.deploy import catalog
 
-    src = catalog.plugin_dir(app_name)
-    if src is not None:
-        return src
-    return get_env().plugins_src / app_name
+    root = catalog.plugin_root(app_name)
+    return root if root is not None else get_env().plugins_src / app_name
 
 
 def load_manifest_for(app_name: str) -> ModuleManifest:

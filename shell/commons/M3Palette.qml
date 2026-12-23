@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 
 // Fork & Trim: iNiR modules/common/m3/M3Palette.qml
-// Bridges Nyxuri Appearance.m3colors to Material 3 tokens & pill color functions.
 Singleton {
     id: root
 
@@ -48,19 +47,16 @@ Singleton {
     function pillContainer(name: string): color {
         switch (name) {
         case "media":
-        case "sysTray":
         case "tray":
-        case "sidebarToggle":
             return secondaryContainer;
-        case "resources":
-        case "systemMonitor":
+        case "monitor":
         case "cpuUsage":
         case "memoryUsage":
         case "cpuTemp":
         case "diskUsage":
         case "swapUsage":
             return tertiaryContainer;
-        case "systemIcons":
+        case "indicators":
         case "volume":
         case "microphone":
         case "network":
@@ -76,19 +72,16 @@ Singleton {
     function pillInk(name: string): color {
         switch (name) {
         case "media":
-        case "sysTray":
         case "tray":
-        case "sidebarToggle":
             return ColorUtils.ensureReadable(secondaryContainerForeground, pillContainer(name), 4.5);
-        case "resources":
-        case "systemMonitor":
+        case "monitor":
         case "cpuUsage":
         case "memoryUsage":
         case "cpuTemp":
         case "diskUsage":
         case "swapUsage":
             return ColorUtils.ensureReadable(tertiaryContainerForeground, pillContainer(name), 4.5);
-        case "systemIcons":
+        case "indicators":
         case "volume":
         case "microphone":
         case "network":

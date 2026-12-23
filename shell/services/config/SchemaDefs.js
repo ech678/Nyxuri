@@ -317,16 +317,10 @@ var SCHEMA = {
 
     keyboardIndicators: {
         showPopup: { type: "bool", default: true },
-        showPanel: { type: "bool", default: true },
         popup: {
             layout: { type: "bool", default: true },
             caps: { type: "bool", default: true },
             num: { type: "bool", default: true }
-        },
-        panel: {
-            layout: { type: "bool", default: true },
-            caps: { type: "bool", default: true },
-            num: { type: "bool", default: false }
         }
     },
 
@@ -482,9 +476,6 @@ var SCHEMA = {
         type: "custom",
         default: function () {
             return {
-                showValues: true,
-                showNames: true,
-                quickSettingsComponents: ["network", "bluetooth", "brightness", "volume", "microphone", "battery", "settings", "power"],
                 tray: {
                     pinnedItems: [],
                     invertPinnedItems: true

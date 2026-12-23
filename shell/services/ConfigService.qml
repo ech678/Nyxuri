@@ -10,21 +10,17 @@ import "../commons/Toml.js" as Toml
 import "config/ConfigLayerEngine.js" as LayerEngine
 import "config/ConfigSchema.js" as ConfigSchema
 import "config/SchemaDefs.js" as SchemaDefs
-import "ConfigMigrations.js" as ConfigMigrations
-import "BarDefaults.js" as BarDefaults
-import "BarWidgetDefaults.js" as BarWidgetDefaults
 
 // Layered TOML configuration service:
-//   Layer 1: Built-in schema defaults (SchemaDefs + BarDefaults)
 //   Layer 2: User declarative config (~/.config/nyxuri/config.toml + conf.d/*.toml) — NEVER rewritten by Shell
 //   Layer 3: GUI diff-only overrides (~/.local/state/nyxuri/overrides.toml) — minimal diff against Layer 1+2
 Singleton {
     id: root
 
+    readonly property int schemaVersion: 8
     readonly property string userConfigPath: Paths.configHome + "/config.toml"
     readonly property string dropInDir: Paths.configHome + "/conf.d"
     readonly property string overridesPath: Paths.stateHome + "/overrides.toml"
-    readonly property string legacyPluginSettingsPath: Paths.configHome + "/plugin-settings.json"
     readonly property string filePath: root.overridesPath
     readonly property string configDir: Paths.configHome
 
@@ -38,7 +34,7 @@ Singleton {
     property bool userConfigExists: false
     property bool overridesExists: false
 
-    property bool storeReady: false
+    property bool storeReady: true
     property bool savePending: false
     property bool loading: false
     property bool degraded: _userParseError !== "" || _overridesParseError !== ""
@@ -48,7 +44,6 @@ Singleton {
 
     property bool _userLoaded: false
     property bool _overridesLoaded: false
-    property bool _legacyPluginsChecked: false
     property bool _writeInFlight: false
     property string _lastWrittenText: ""
     property var _userParsed: ({})
@@ -56,11 +51,6 @@ Singleton {
     property var _dropInParsedByUrl: ({})
     property var _dropInErrors: ({})
     property var _overridesParsed: ({})
-    property int _overridesSchemaVersion: 0
-    property var _legacyAbsorbed: null
-    property var _legacyPluginValues: null
-    property bool _legacySessionChecked: false
-    property bool legacyCleanupPending: false
     property bool promotePending: false
     property bool writeFailed: false
     property string writeError: ""
@@ -152,96 +142,6 @@ Singleton {
         return files;
     }
 
-    function _legacyLayoutLanes(obj) {
-        const bar = obj && obj.bar && typeof obj.bar === "object" && !Array.isArray(obj.bar) ? obj.bar : null;
-        if (!bar)
-            return null;
-        let hasLegacy = false;
-        for (let i = 0; i < ConfigMigrations.LEGACY_LAYOUT_KEYS.length; ++i) {
-            if (bar[ConfigMigrations.LEGACY_LAYOUT_KEYS[i]] !== undefined) {
-                hasLegacy = true;
-                break;
-            }
-        }
-        if (!hasLegacy)
-            return null;
-        const normalized = raw => {
-            if (!Array.isArray(raw))
-                return [];
-            const seen = {};
-            const out = [];
-            raw.forEach(id => {
-                const candidate = BarWidgetDefaults.canonicalId(id);
-                if (!BarWidgetDefaults.isKnownId(candidate) || seen[candidate])
-                    return;
-                seen[candidate] = true;
-                out.push(candidate);
-            });
-            return out;
-        };
-        const equal = (first, second) => {
-            if (first.length !== second.length)
-                return false;
-            for (let i = 0; i < first.length; ++i) {
-                if (first[i] !== second[i])
-                    return false;
-            }
-            return true;
-        };
-        const hasLayouts = "barLayoutLeft" in bar || "barLayoutMiddle" in bar || "barLayoutRight" in bar;
-        const hasComponents = Array.isArray(bar.barLeadingComponents) || Array.isArray(bar.barTrailingComponents);
-        const island = obj.island && typeof obj.island === "object" && !Array.isArray(obj.island) ? obj.island : {};
-        let left;
-        let middle;
-        let right;
-        if (hasLayouts) {
-            left = normalized(bar.barLayoutLeft);
-            middle = normalized(bar.barLayoutMiddle);
-            right = normalized(bar.barLayoutRight);
-            if (island.layoutMigrated !== true && middle.length === 0)
-                middle = ["island"];
-            const leading = normalized(bar.barLeadingComponents);
-            const trailing = normalized(bar.barTrailingComponents);
-            if (!equal(leading, left) && hasComponents) {
-                left = leading;
-                right = trailing;
-            }
-        } else {
-            left = normalized(bar.barLeadingComponents);
-            middle = ["island"];
-            right = normalized(bar.barTrailingComponents);
-        }
-        if (island.enabled === false) {
-            const withoutIsland = list => list.filter(id => id !== "island");
-            left = withoutIsland(left);
-            middle = withoutIsland(middle);
-            right = withoutIsland(right);
-        }
-        return {
-            left: left,
-            middle: middle,
-            right: right
-        };
-    }
-
-    function _runMemoryMigrations(obj, isOverlay) {
-        const copy = LayerEngine.cloneValue(obj || {});
-        let injectedVersion = false;
-        if (isOverlay && copy.configVersion === undefined && root._overridesSchemaVersion >= 2) {
-            copy.configVersion = root._overridesSchemaVersion;
-            injectedVersion = true;
-        }
-        const seed = {
-            lanes: root._legacyLayoutLanes(copy),
-            defaults: BarWidgetDefaults.DEFAULTS,
-            barDefaults: BarDefaults.DEFAULTS
-        };
-        const result = ConfigMigrations.migrateConfig(copy, seed);
-        if (injectedVersion && result && result.config)
-            delete result.config.configVersion;
-        return result;
-    }
-
     function _rebuildEffective() {
         if (!root._userLoaded || !root._overridesLoaded)
             return;
@@ -252,37 +152,20 @@ Singleton {
         const ctx = root.schemaContext();
         const defaultsTree = ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, ctx);
 
-        // One-time absorption of runtime state keys from legacy config.toml / overrides.toml
-        if (!root._legacySessionChecked) {
-            root._legacySessionChecked = true;
-            SessionState.absorbLegacyState(root._userParsed);
-            SessionState.absorbLegacyState(root._overridesParsed);
-        }
-
         const userFiles = [];
         const cleanUser = root._stripRuntimeKeys(root._userParsed);
-        if (Object.keys(cleanUser).length > 0) {
-            const migratedUser = root._runMemoryMigrations(cleanUser);
-            if (migratedUser.changed)
-                diags.push({
-                    source: "config.toml",
-                    path: "configVersion",
-                    message: "Legacy keys migrated in memory; update config.toml when convenient."
-                });
+        if (Object.keys(cleanUser).length > 0)
             userFiles.push({
                 label: "config.toml",
-                data: migratedUser.config
+                data: cleanUser
             });
-        }
 
         const dropIns = root._orderedDropInFiles();
-        for (let i = 0; i < dropIns.length; ++i) {
-            const migDrop = root._runMemoryMigrations(dropIns[i].data);
+        for (let i = 0; i < dropIns.length; ++i)
             userFiles.push({
                 label: dropIns[i].label,
-                data: migDrop.config
+                data: dropIns[i].data
             });
-        }
         const dropInErrors = root._dropInErrors || {};
         for (const url in dropInErrors) {
             const failure = dropInErrors[url];
@@ -294,36 +177,7 @@ Singleton {
                 });
         }
 
-        let overridesClean = root._stripRuntimeKeys(root._overridesParsed);
-        if (root._legacyAbsorbed && Object.keys(overridesClean).length === 0) {
-            overridesClean = root._stripRuntimeKeys(root._legacyAbsorbed);
-            root.savePending = true;
-        }
-        root._legacyAbsorbed = null;
-        if (root._legacyPluginValues && Object.keys(root._legacyPluginValues).length > 0) {
-            if (!LayerEngine.isPlainObject(overridesClean.plugins))
-                overridesClean.plugins = {};
-            const flatKeys = Object.keys(root._legacyPluginValues);
-            for (let i = 0; i < flatKeys.length; ++i) {
-                const fullKey = flatKeys[i];
-                const dot = fullKey.lastIndexOf(".");
-                if (dot <= 0)
-                    continue;
-                const pluginId = fullKey.slice(0, dot);
-                const key = fullKey.slice(dot + 1);
-                if (!LayerEngine.isPlainObject(overridesClean.plugins[pluginId]))
-                    overridesClean.plugins[pluginId] = {};
-                if (overridesClean.plugins[pluginId][key] === undefined)
-                    overridesClean.plugins[pluginId][key] = root._legacyPluginValues[fullKey];
-            }
-            root._legacyPluginValues = null;
-            root.savePending = true;
-        }
-
-        const migOverrides = root._runMemoryMigrations(overridesClean, true);
-        if (migOverrides.changed)
-            root.savePending = true;
-        overridesClean = migOverrides.config;
+        const overridesClean = root._stripRuntimeKeys(root._overridesParsed);
 
         const layered = LayerEngine.buildLayeredConfig(defaultsTree, userFiles, overridesClean);
         root._userFileLayers = userFiles;
@@ -473,8 +327,8 @@ Singleton {
         const clean = root._stripRuntimeKeys(root.rawConfig);
         delete clean.configVersion;
         const minimal = LayerEngine.diffAgainstBase(clean, defaultsTree) || {};
-        minimal.configVersion = ConfigMigrations.CURRENT_VERSION;
-        return "# ====================================================================\n" + "# Nyxuri Shell Configuration\n" + "# nyxuri-config-schema: " + ConfigMigrations.CURRENT_VERSION + "\n" + "# ====================================================================\n\n" + Toml.stringify(minimal);
+        minimal.configVersion = root.schemaVersion;
+        return "# ====================================================================\n" + "# Nyxuri Shell Configuration\n" + "# nyxuri-config-schema: " + root.schemaVersion + "\n" + "# ====================================================================\n\n" + Toml.stringify(minimal);
     }
 
     function requestSave() {
@@ -506,7 +360,7 @@ Singleton {
                 if (!emptied)
                     payload[k] = value;
             }
-            let tomlText = "# ====================================================================\n" + "# Nyxuri Shell GUI Overrides (diff-only)\n" + "# nyxuri-config-schema: 8\n" + "# User declarative config lives in ~/.config/nyxuri/config.toml.\n" + "# ====================================================================\n\n";
+            let tomlText = "# ====================================================================\n" + "# Nyxuri Shell GUI Overrides (diff-only)\n" + "# nyxuri-config-schema: " + root.schemaVersion + "\n" + "# User declarative config lives in ~/.config/nyxuri/config.toml.\n" + "# ====================================================================\n\n";
             if (Object.keys(payload).length > 0)
                 tomlText += Toml.stringify(payload);
             root._lastWrittenText = tomlText;
@@ -554,89 +408,6 @@ Singleton {
         interval: 250
         repeat: false
         onTriggered: root._writeInFlight = false
-    }
-
-    Process {
-        id: initProcess
-        command: ["python3", Paths.systemScriptsDir + "/migrate_config.py", "--config-dir", Paths.configHome, "--state-file", Paths.stateHome + "/state.json"]
-        running: false
-        stdout: StdioCollector {
-            id: migrationStdout
-        }
-        onExited: exitCode => {
-            if (exitCode !== 0)
-                console.warn("[ConfigService] legacy config migration failed (exit " + exitCode + "); legacy settings were not absorbed");
-            try {
-                const raw = migrationStdout.text ? migrationStdout.text.trim() : "";
-                if (raw && raw.length > 2) {
-                    const parsed = JSON.parse(raw);
-                    if (LayerEngine.isPlainObject(parsed) && Object.keys(parsed).length > 0) {
-                        root._legacyAbsorbed = parsed;
-                        root.legacyCleanupPending = true;
-                        root.savePending = true;
-                    }
-                }
-            } catch (e) {
-                console.warn("[ConfigService] legacy absorption parse failed:", e);
-            }
-            root.storeReady = true;
-        }
-    }
-
-    Process {
-        id: cleanupProcess
-        command: ["python3", Paths.systemScriptsDir + "/migrate_config.py", "--config-dir", Paths.configHome, "--state-file", Paths.stateHome + "/state.json", "--cleanup"]
-        running: false
-        onExited: exitCode => {
-            if (exitCode !== 0)
-                console.warn("[ConfigService] legacy file cleanup failed (exit " + exitCode + ")");
-        }
-    }
-
-    FileView {
-        id: configProbe
-        path: root.userConfigPath
-        blockLoading: true
-        watchChanges: false
-        printErrors: false
-        onLoaded: {
-            const text = configProbe.text();
-            // D4a–D4f: the stamp version tracks config.toml's configVersion
-            // key (schema 7 = atomic bar style axes). 2..7 all
-            // take the fast path — older files migrate in QML at load
-            // (ConfigMigrations), not through the legacy-JSON python helper.
-            const stamped = ["# nyxuri-config-schema: 2", "# nyxuri-config-schema: 3", "# nyxuri-config-schema: 4", "# nyxuri-config-schema: 5", "# nyxuri-config-schema: 6", "# nyxuri-config-schema: 7", "# nyxuri-config-schema: 8"].some(stamp => text.indexOf(stamp) !== -1);
-            if (stamped && text.indexOf("[keystone") === -1)
-                root.storeReady = true;
-            else
-                initProcess.running = true;
-        }
-        onLoadFailed: error => {
-            initProcess.running = true;
-        }
-    }
-
-    // Legacy plugin-settings.json one-time absorption (non-destructive)
-    FileView {
-        id: legacyPluginFile
-        path: root.legacyPluginSettingsPath
-        blockLoading: true
-        watchChanges: false
-        printErrors: false
-        onLoaded: {
-            try {
-                const parsed = JSON.parse(legacyPluginFile.text().trim() || "{}");
-                if (LayerEngine.isPlainObject(parsed) && Object.keys(parsed).length > 0)
-                    root._legacyPluginValues = parsed;
-            } catch (e) {
-                console.warn("[ConfigService] legacy plugin-settings.json ignored:", e);
-            }
-            root._legacyPluginsChecked = true;
-            root._rebuildEffective();
-        }
-        onLoadFailed: {
-            root._legacyPluginsChecked = true;
-        }
     }
 
     // Read-only user declarative config (~/.config/nyxuri/config.toml)
@@ -790,8 +561,6 @@ Singleton {
             if (root._writeInFlight && rawText === root._lastWrittenText) {
                 root._writeInFlight = false;
                 try {
-                    const stampMatch = rawText.match(/^#\s*nyxuri-config-schema:\s*(\d+)/m);
-                    root._overridesSchemaVersion = stampMatch ? Number(stampMatch[1]) : 0;
                     const text = rawText.trim();
                     root._overridesParsed = text === "" ? {} : Toml.parse(text);
                     root._overridesParseError = "";
@@ -805,15 +574,12 @@ Singleton {
             root._writeInFlight = false;
             root.overridesExists = true;
             try {
-                const stampMatch = rawText.match(/^#\s*nyxuri-config-schema:\s*(\d+)/m);
-                root._overridesSchemaVersion = stampMatch ? Number(stampMatch[1]) : 0;
                 const text = rawText.trim();
                 root._overridesParsed = text === "" ? {} : Toml.parse(text);
                 root._overridesParseError = "";
             } catch (error) {
                 root._overridesParseError = String(error);
                 root._overridesParsed = {};
-                root._overridesSchemaVersion = 0;
                 root._overridesLoaded = true;
                 root.loading = false;
                 root.savePending = false;
@@ -844,10 +610,6 @@ Singleton {
         onSaved: {
             root.writeFailed = false;
             root.writeError = "";
-            if (root.legacyCleanupPending) {
-                root.legacyCleanupPending = false;
-                cleanupProcess.running = true;
-            }
             root.saved();
         }
         onSaveFailed: error => {
@@ -886,10 +648,6 @@ Singleton {
         reloadDebounce.stop();
         userReloadDebounce.stop();
         writeGuard.stop();
-        if (initProcess)
-            initProcess.running = false;
-        if (cleanupProcess)
-            cleanupProcess.running = false;
         ShellStartupService.unregisterQmlResource("ConfigService", "fileview", configFile);
         ShellStartupService.unregisterQmlResource("ConfigServiceUser", "fileview", userConfigFile);
     }

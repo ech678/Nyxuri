@@ -34,7 +34,7 @@ Singleton {
             if (!BarScreenLayout.coversScreen(axes, screen.name, screenNames))
                 return;
             const vertical = axes.position === "left" || axes.position === "right";
-            const style = BarDefaults.deriveStyle(axes, Config.options.bar.m3.gapsOut);
+            const style = BarDefaults.deriveStyle(axes);
             // Total band distance from the screen edge: edgeMargin + thickness +
             // boost + innerMargin. autoHide entries slide away, so they reserve
             // nothing (dux `reserves` lineage).

@@ -6,17 +6,21 @@
 
 **所有测试必须用 `tests/utils.py:TempEnv`，禁止碰真实 `~/.config` / `~/.local` / `~/.cache`。**
 
-TempEnv 把 HOME 指向 tmpdir、建目录骨架、override `XDG_*` 环境变量、reset `core._ENV` 和
-模块级缓存（core 的 `_PICS_DIR_CACHE`、deploy 的 `_CONFIG_ITEMS_CACHE`、
-manifest 的 `_MANIFEST_CACHE`、deps 的 pacman/fc-list/GI/AUR 助手缓存、greeter 状态缓存）
-防止跨测试泄漏。反例：早期测试把实仓库 `plugins/niri/config.kdl` 写成桩文件——已修。
+TempEnv 把 HOME 指向 tmpdir、建目录骨架、override `XDG_*` 环境变量、reset
+`nyxuri.system.env` 的 `_ENV`/`_PICS_DIR_CACHE`/`_XDG_DIR_CACHE` 以及模块级缓存
+（deploy 的 `_CONFIG_ITEMS_CACHE`、manifest 的 `_MANIFEST_CACHE`），并拦截会写宿主主题的
+子进程调用，防止跨测试泄漏。反例：早期测试把实仓库 `plugins/niri/config.kdl` 写成桩文件——已修。
 
 ## 本地测试，不依赖云端 CI
 
-commit `b470af0` 移除了 GitHub Actions 工作流。契约测试与静态检查在本地执行：
-- **零网络秒级测试**：纯 Python 标准库 + 离线 unittest，400+ 项测试在普通笔记本上 10 秒内跑完。
-- **免非 Arch 杂音**：避免了在非 Arch 环境（如 Ubuntu Actions Runner）上因依赖缺失和包管理器模拟产生的虚假报错与调试熵增。
-- **改动必测门禁**：所有提交必须通过本地 `compileall` + `unittest` + 沙箱隔离部署。
+测试与静态检查都在本地执行（仓库仅有 Wiki 同步的 GitHub Actions workflow，没有测试 CI）：
+- **定向测试秒级、全量含集成段**：纯 Python 状态/部署/CLI 单测按域秒级返回；全量 `unittest discover`
+  含 Qt/QML/Quickshell、`niri`/`matugen`/Node 等条件集成段，会按环境跳过或耗时数分钟，不属于日常必跑。
+- **免非 Arch 杂音**：依赖宿主二进制或路径的测试应显式 `skipIf`（缺 `niri`/`quickshell`/`matugen` 等），
+  避免在非 Arch 或最小环境中出现虚假报错；参考树 `references/`、`shell/references/` 不参与扫描。
+- **按改动选测**：遵循根 AGENTS 路由；纯文档/规划改动免跑运行态测试，涉及链接/索引/预算时仅跑
+  `tests/test_ai_specs.py`；代码改动用 `python3 -m tests.check` 定向路由；全量回归与沙箱部署仅在
+  发版或重大重构时执行。
 
 ## mock 层级（紧贴被测代码）
 
@@ -38,24 +42,25 @@ argv[0]（shebang 直启下是解释器名，不是脚本名），验证恒假�
 | 功能领域 | 契约与测试形状 | 测试文件 |
 |---|---|---|
 | 形态机制（整型轴 + 槽位轴） | 四分支解析、写时序、槽位热插拔、单一 apply 路径重放、账本写入 | `tests/deploy/test_forms.py` |
-| 桌面外壳路由与网关 | `active_shell` 路由、自研 Shell 崩溃回退告警、账本记录 | `tests/shell/test_shell.py` |
-| Fcitx5 与输入法生态 | 雾凇方案挂载与预编译、皮肤解耦激活、深浅切换无损跟随、对等卸载 | `tests/desktop/test_fcitx.py` |
-| 登录器模块 | Noctalia Greeter 安装、状态侦测、Polkit 规则、对等卸载 | `tests/desktop/test_greeter.py` |
-| 主题同步中枢 | `nyxuri.system.theme` 动态同步 GTK3/4 与 Qt、原子写 INI | `tests/desktop/test_theme_sync.py` |
-| 合成器与网关脚本 | `session-shell.sh`、`shell-action.sh` 9 大动作分发契约与回退行为 | `tests/desktop/test_config_scripts.py` |
+| 桌面外壳路由与网关 | `active_shell` 路由、自研 Shell 崩溃回退告警、账本记录 | `tests/shell/runtime/test_shell.py` |
+| Fcitx5 与输入法生态 | 雾凇方案挂载与预编译、皮肤解耦激活、深浅切换无损跟随、对等卸载 | `tests/system/test_fcitx.py` |
+| 登录器模块 | Noctalia Greeter 安装、状态侦测、Polkit 规则、对等卸载 | `tests/system/test_greeter.py` |
+| 主题同步中枢 | `nyxuri.system.theme` 动态同步 GTK3/4 与 Qt、原子写 INI | `tests/system/test_theme_sync.py` |
+| 合成器与网关脚本 | `session-shell.sh`、`shell-action.sh` 动作分发契约与回退行为（含 held-Super 动作） | `tests/system/test_config_scripts.py` |
+| Held-Super 显露 | Niri a11y keyboard-monitor 监听（mock D-Bus 服务集成）、Umbriel 物理 Super press/release 绑定、`super-key` IPC 与 `superReveal` 运行态显现 | `tests/shell/bar/test_super_key_watch.py`, `tests/shell/bar/test_super_key_reveal.py`, `tests/shell/bar/test_bar_runtime.py` |
 | 原子部署与保留 | 文件/目录原子 swap、中断保护栈、`__custom__` 与 preserve 保留 | `tests/deploy/test_deploy.py`, `tests/deploy/test_manifest.py` |
 | 勾选卸载与安全清除 | 依赖按需清理、受管壁纸清单过滤（绝不误删私人壁纸）、孤儿清理 | `tests/state/test_uninstall.py` |
 | 系统安装模式探测 | System / Repo / Standalone 三模式识别与 PATH 遮蔽警告 | `tests/deploy/test_system_mode.py` |
 | 硬件诊断与驱动中立 | PCI 设备分类、默认不强制 NVIDIA 环境变量、跨应用隔离 | `tests/deploy/test_hardware.py` |
 | i18n 完整性约束 | AST 符号 vs `translations.toml`，无孤儿、无缺失，参数对齐 | `tests/test_i18n.py` |
-| 包管理抽象与 Shelly 适配 | 后端分流、超时控制、取消不重试、Shelly 解析 | `tests/pkg/test_pkg.py`, `tests/pkg/test_deps.py` |
-| 网络弹性 | HTTP 超时、多镜像回退、网络中断软降级 | `tests/pkg/test_network.py` |
+| 包管理抽象与 Shelly 适配 | 后端分流、超时控制、取消不重试、Shelly 解析 | `tests/system/test_pkg.py`, `tests/system/test_deps.py` |
+| 网络弹性 | HTTP 超时、多镜像回退、网络中断软降级 | `tests/system/test_network.py` |
 
 ## 按改动选择测试
 
 **严禁一刀切乱跑全量测试，禁止无谓耗时**：
 - **默认一键路由**：直接跑 `python3 -m tests.check`（按 `git diff` 自动选取最小定向测试；支持 `--staged` / `--base REF` / `--dry-run`）。
-- **纯文档 / 文本 / 规划改动**：免跑引擎测试；涉及相对链接或索引时仅需 `python3 -m unittest tests/test_ai_specs.py`（0.06s）。
+- **纯文档 / 文本 / 规划改动**：免跑引擎测试；涉及相对链接或索引时仅需 `python3 -m unittest tests/test_ai_specs.py`（秒级）。
 - **日常单域代码改动**：只跑上表对应的定向测试文件（秒级返回）。
 - **发版或重大引擎重构全量把关**：
   ```bash
@@ -77,3 +82,33 @@ argv[0]（shebang 直启下是解释器名，不是脚本名），验证恒假�
 - **契约宣称配行为断言**：wiki 写明的账本字段语义、状态机分支，测试断到同一级别
   （范式：`tests/test_ai_specs.py` 的形态契约测试）——链接门禁查得出
   死链，查不出语义失实。
+- **配置 schema 冻结门禁**：`tests/shell/bar/test_d4a_bar_config.py::SchemaFreezeTest`
+  断言 `ConfigMigrations.js` 不存在、`ConfigService.schemaVersion = 8` 与
+  `PersonalizationConfig.loadFromObject` 直接读取解析树；`test_fuzz_config.py` /
+  `test_config_stores.py` 锁定无迁移路径与旧键不迁移。
+- **视觉回归基线**：组件层用 `python3 shell/scripts/dev/showcase/render_m3e_showcase.py --suite all`
+  渲染 8 张离屏基准图，重构前后必须逐像素一致；整机层在 headless Sway/Quickshell 下依次截图
+  desktop、dashboard、quicksettings、settings（home/theme/account/plugins）、clipboard、spotlight、
+  power-menu、lock 并做像素 diff，除时钟、持续波形动画、动态系统/加载状态与环境错误横幅外须零差异。
+- **模块化行为测试（零包袱收尾）**：抽出的纯逻辑 JS 模块用真实 Node 执行断言，不用源码字面匹配代替行为：
+  `test_personalization_bar.py` 以 mock host 跑 `PersonalizationBar` 的归一化、CRUD、稀疏写与编解码，
+  `test_personalization_bar_style.py` / `test_personalization_lifecycle.py` 覆盖样式解算与 mergeDirty/save/finishLoad；
+  `test_clipboard_keys.py` 穷举覆盖层键控优先级与动作派发；`test_bar_model.py`、`test_network_math.py`、
+  `test_system_monitor_math.py`、`test_clipboard_view.py`、`test_clipboard_state.py`、`test_clipboard_service_helpers.py`、
+  `test_clipboard_structure.py`、`test_weather_data.py`、`test_weather_scene_math.py`、`test_weather_scene_renderer.py`、
+  `test_weather_location.py`、`test_weather_view_math.py`、`test_plugins_page_math.py`、`test_template_grid_math.py`、`test_bezier_curve_math.py`、
+  `test_bar_layout_engine.py`、`test_file_picker_math.py` 同形。QML 宿主侧保留公开函数/属性 facade，静态契约测试经 `tests/shell/_pc.py` 读取模块源码；
+  `NetworkService._ipv4ToUint/_uintToIpv4`、`SystemMonitorService.allocateConsumerId/_readSwapMeminfo`
+  仍留在 QML，保证既有抽取型测试与运行期调用点不变。
+- **行为等价黄金对比**：`WeatherData`、`WeatherSceneMath`、`WeatherViewMath`、`BezierCurveMath` 抽取时以
+  第三波基线（`28af305b`）旧实现与模块新实现喂同一批输入/固定随机序列逐字段比对；结果均 `GOLDEN MATCH`，
+  脚本与输出归档在 `zero-baggage-5/golden` 与 `test-logs`。
+- **bar 运行态探针**：headless Sway（`XDG_RUNTIME_DIR=/r`、pixman、1280×720）会话内运行
+  `tests/shell/bar/test_bar_runtime.py`，真实驱动 `probe-bar.sh` 的六种样式、自隐藏 lane、tray SNI pin/unpin、
+  settings sweep、island OSD/keyboard OSD；通过时 `Ran 1 test ... OK`（约 183s），不依赖 weston。
+- **offscreen `qml` 探针输出**：Qt 6.12 的 `qml` runner 在非 TTY 环境下可能吞掉 `console.log`；`test_m3e_controls.py`
+  与 `test_m3e_motion.py` 在子进程 env 中显式设置 `QT_ASSUME_STDERR_HAS_CONSOLE=1`（等价 `QT_FORCE_STDERR_LOGGING=1`），
+  保证 probe JSON 稳定到达 stdout/stderr，而非被误判为「无输出」失败。
+- **最新整机视觉证据**：`/home/alarm/nyxuri-evidence/zero-baggage-4/` 保存 M3E 8/8 像素一致与 headless
+  11 状态截图/对比报告；动态掩码覆盖时钟（实际字形范围约 x585–685）、主题波形区域、设置页底栏/滚动条、
+  clipboard 加载态与 spotlight 动态行。评测时以同一次捕获的 `base-*` 为新基线，避免跨日期时钟字形导致伪差异。

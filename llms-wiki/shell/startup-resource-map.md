@@ -36,9 +36,9 @@
 静态清单可以在宿主生成，不启动图形环境：
 
 ```bash
-python3 shell/scripts/dev/resource_inventory.py --root shell --format json --output /tmp/resources.json
-python3 shell/scripts/dev/singleton_inventory.py --root shell --format json --output /tmp/singletons.json
-python3 shell/scripts/dev/model_cache_inventory.py --root shell --format json --output /tmp/models.json
+python3 shell/scripts/dev/inventory/resource_inventory.py --root shell --format json --output /tmp/resources.json
+python3 shell/scripts/dev/inventory/singleton_inventory.py --root shell --format json --output /tmp/singletons.json
+python3 shell/scripts/dev/inventory/model_cache_inventory.py --root shell --format json --output /tmp/models.json
 ```
 
 真实内存、CPU、首帧与回收必须走 [容器基准](development.md)。完整验收条件见 [性能计划](performance-plan.md)；不根据对象声明数量推断收益。

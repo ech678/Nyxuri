@@ -12,6 +12,7 @@ import QtQuick
 import Quickshell
 import qs.commons.i18n
 import "../commons/CompositorModel.js" as CompositorModel
+import "../commons/DesktopEnv.js" as DesktopEnv
 
 Singleton {
     id: root
@@ -27,10 +28,7 @@ Singleton {
     }
 
     function _desktopIncludes(name) {
-        const raw = String(Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "").toLowerCase();
-        if (!raw)
-            return false;
-        return raw.split(":").some(part => part.trim() === name);
+        return DesktopEnv.sessionIncludes(Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "", name);
     }
 
     function _detectSessionCompositor() {

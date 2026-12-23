@@ -870,5 +870,45 @@ class TestMorphologyMatrix(unittest.TestCase):
                 manifest.load_manifest(p)
 
 
+class TestLivingPathDisplay(unittest.TestCase):
+    def setUp(self):
+        self._ctx = TempEnv()
+        self._ctx.__enter__()
+        self.env = self._ctx.env
+        self._sandbox = tempfile.TemporaryDirectory()
+        self.root = Path(self._sandbox.name)
+
+    def tearDown(self):
+        self._sandbox.cleanup()
+        self._ctx.__exit__()
+
+    def _load(self, plugin_id: str, body: str = "", *, origin: str = "official"):
+        plugin = self.root / plugin_id
+        plugin.mkdir(exist_ok=True)
+        (plugin / "manifest.toml").write_text(_newform(plugin_id, body), encoding="utf-8")
+        return manifest.load_manifest(plugin, origin=origin)
+
+    def test_display_resolves_tilde_xdg_and_third_party_targets(self):
+        theme = self._load("theme", 'target = "~/.config/nyxuri/templates"\n')
+        self.assertEqual(manifest.living_path_display(theme), "~/.config/nyxuri/templates")
+
+        pictures = self.env.home / "Pictures"
+        wallpapers = self._load(
+            "wallpapers",
+            'target = "xdg:PICTURES/Wallpapers"\nmorphology = "merge"\n',
+        )
+        with unittest.mock.patch("nyxuri.system.env.get_pics_dir", return_value=pictures):
+            self.assertEqual(manifest.living_path_display(wallpapers), "~/Pictures/Wallpapers")
+
+        third_party = self._load("demo", "", origin="third-party")
+        self.assertEqual(
+            manifest.living_path_display(third_party),
+            "~/.config/nyxuri/plugins/demo",
+        )
+
+        starship = self._load("starship", 'target = "starship.toml"\n')
+        self.assertEqual(manifest.living_path_display(starship), "~/.config/starship.toml")
+
+
 if __name__ == "__main__":
     unittest.main()

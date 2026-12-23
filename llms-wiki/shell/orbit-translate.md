@@ -14,6 +14,6 @@
 - Orbit 菜单 `translate` 项 → `niri-scratch-toggle.sh` → 设置 TUI（动态寻路交付 Kitty 浮窗）。
 - 巡检与诊断：`nyxuri doctor` 动态巡检插件脚本执行权限，并校验 GtkLayerShell 环境。
 
-工具未安装时动作失败但不影响其他功能，装回即恢复。契约细节以上游
-`llms-wiki/nyxuri-integration.md` 为准，测试钉在
-`tests/shell/test_shell_switcher.py` 与 `tests/desktop/test_config_scripts.py`。
+工具未安装时动作失败但不影响其他功能，装回即恢复。Nyxuri 侧接线与配置边界以本页与
+[config-boundary](../config-boundary.md) 为准，测试钉在
+`tests/shell/runtime/test_shell_switcher.py` 与 `tests/system/test_config_scripts.py`。

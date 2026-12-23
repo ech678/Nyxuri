@@ -44,10 +44,6 @@ git add -A && git commit -m "sync: packaging@$(git -C "$nyx" rev-parse --short H
 `namcap nyxuri-git-*.pkg.tar.zst` 对照下方假阳性清单，E 级应只剩已定性
 条目；用户通道冒烟 `paru -S nyxuri-git && HOME=$(mktemp -d) /usr/bin/nyxuri test`。
 
-**门面**：`README.md` / `README.zh-CN.md` Install 段 AUR 置顶（Git 仓库段
-降级为「开发」），`humans-wiki/Home.md` / `Home-zh.md` 顶部 Install 块，
-均已回填。
-
 ## namcap 已定性假阳性（勿"修复"）
 
 | 报错 | 定性 |

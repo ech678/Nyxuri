@@ -295,11 +295,12 @@ Scope {
     }
 
     Instantiator {
-        model: root.snapshot.files || []
+        model: root.snapshot.watchFiles || root.snapshot.files || []
         delegate: FileView {
             required property string modelData
             path: modelData
             watchChanges: true
+            printErrors: false
             onFileChanged: Qt.callLater(() => root.refresh(true))
         }
     }

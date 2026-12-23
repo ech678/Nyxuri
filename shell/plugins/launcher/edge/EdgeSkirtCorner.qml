@@ -1,4 +1,3 @@
-// Fork & Trim: shell/plugins/bar/RoundCorner.qml (from end4-pC)
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick

@@ -88,20 +88,20 @@ path 不进 v1 词表）：
 `confirmation` / `availability` / `search`）：
 
 - `id` 稳定（`nyxuri:<target>:<method>[:<arg>]`），`target` / `method` 指向
-  单元 IPC 面；`args` 为固定参数（缺省 `[]`）；
+  插件 IPC 面；`args` 为固定参数（缺省 `[]`）；
 - `confirmation` ∈ `none` / `power-menu`——`power-menu` 目标必须开既有确认 UI；
 - `availability` ∈ `always` / `awww` / `nyxuri-wallpaper` / `wallpaper-idle` /
   `island` / `keyboard-lock` / `dock-previews`（能见度枚举，词表封闭）；
 - `[actions.search]`：`title` / `description` / `context` / `icon` 必填，
   `aliases` 可选。`[[actions]]` 即搜索 include 全集：与
-  `scripts/system/niri-actions.json` 的 binds 真值按 id 一一焊接（argv 形状
+  `shell/scripts/system/niri-actions.json` 的 binds 真值按 id 一一焊接（argv 形状
   由契约测试断言，表达式不运行），未声明 = 不进搜索索引。
 
 ### 插件生命周期钩子（KM3 契约）
 
 钩子是**插件自己的行为**，不是内核业务代码——落点固定为插件目录内
 `plugins/<plugin>/hooks/<名字>`（任意解释器，`#!/usr/bin/env python3` 或 `sh` 均可，
-必须带可执行位）。`<module>:<function>` 旧形态随 `nyxuri/modules/` 退役（KM3 死刑）。
+必须带可执行位）。`<module>:<function>` 旧形态随 `nyxuri/modules/` 退役。
 
 - **执行归属**：只有 engine 执行钩子（引擎唯一副作用层），注入
   `NYXURI_UNIT` / `NYXURI_UNIT_SRC` / `NYXURI_UNIT_DEST` 环境变量，不解释钩子内部；
@@ -228,7 +228,7 @@ system_paths = ["/etc/greetd/config.toml", "/etc/polkit-1/rules.d/50-noctalia-gr
 
 ## 发现规则
 
-- `plugins/` 顶层**只认目录**——每个子目录即一个插件；散落文件不是插件（死刑断言守卫顶层无文件）；
+- `plugins/` 顶层**只认目录**——每个子目录即一个插件；散落文件不是插件（测试守卫顶层无散落文件）；
 - 「只有 manifest + hooks/」的目录也是插件（greeter 形态仅声明单元，R0-2 步 5 起
   `deploy = false` 否决键已退役——目录内容即契约，多出的实文件即成为可部署插件）；
 - `manifest.toml`、`__pycache__`、`hooks/` 是仓库元数据，永不落进 `~/.config`；
@@ -265,4 +265,4 @@ system_paths = ["/etc/greetd/config.toml", "/etc/polkit-1/rules.d/50-noctalia-gr
 `atomic_replace_item` = 一致性比对器，Dunder = 增量保留，snapshot/rollback = 状态存取，
 状态里的活动形态 = 显式期望——这半边是声明式。依赖安装、主题同步、
 输入法重载是命令式副作用，由对应入口负责；安装可选软件只装包，不自动激活插件。
-明确拒绝的规则清单（避免熵增）详见 [delayed-decisions](delayed-decisions.md) 与 [archive/agent-rules-provenance](archive/agent-rules-provenance.md)。
+明确拒绝的规则清单（避免熵增）详见 [delayed-decisions](delayed-decisions.md)。

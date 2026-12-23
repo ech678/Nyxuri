@@ -2,8 +2,8 @@
 
 > 本页是 Shell 插件/单元 QML 装载形态的契约权威：Quickshell qs-import 静态扫描闭包
 > 缺陷的根因、注册表装载形态定案、落选方案与重估触发条件。行为细节以源码与
-> [spike-loader-registry.py](../../shell/scripts/dev/spike-loader-registry.py) 复跑
-> 输出为准；阶段状态见 [ROADMAP](../../ROADMAP.md)。
+> 本页记录的行为证据为准（复跑探针脚本已随零包袱清理移除）；阶段状态见
+> [ROADMAP](../../ROADMAP.md)。
 
 ## 装载形态定案（S0-0，2026-10-31）
 
@@ -25,7 +25,7 @@
 5. config root 之外的插件（S1 第三方 `~/.local/share/nyxuri/plugins/<id>/`）与
    root 内插件同形态，实测同为 20/20——S1 接入清单的装载面由本定案覆盖。
    S1-3 对抗探针补全池覆盖面：`qs.commons` / `qs.commons.i18n` / `qs.services` /
-   `qs.ui` 四池 import 从树外 file:// 全部解析，ui 原子类型实例化成功
+   `qs.services.cards` / `qs.ui` 池 import 从树外 file:// 解析，ui 原子类型实例化成功
    （共享层 qmldir 合成由 shell.qml 顶层 import 保证，与装载来源无关）。
 
 ## 单例登记（S0-2 实机教训，2026-11-01）
@@ -42,7 +42,7 @@
 S0-2 预热退役当天实机症状：launcher / settings（及 sidebars 局部）全部
 插件单例调用报 `Property 'x' of object Y is not a function`——同目录隐式
 引用拿到的是未登记的类型对象。修复 = 13 个插件目录补 `qmldir` 单例登记表
-（23 条），契约由 `tests/shell/test_plugin_manifests.py:TestSingletonRegistration`
+（23 条），契约由 `tests/shell/plugins/test_plugin_manifests.py:TestSingletonRegistration`
 焊接（双向：pragma Singleton 必登记、登记必真单例、qmldir 只许单例行）。
 S1 第三方插件自带其目录的 qmldir 即同形态成立。
 
@@ -90,17 +90,11 @@ master = 2026-10-22 上游最新（本地构建，未动系统包）。
 - **启动期 `Qt.createComponent` 预热**（B'）：0/20——运行时预编译同样不在启动
   扫描闭包内，救不回模块 import。不要反复提出。
 
-## 复跑与重估
+## 重估触发条件
 
-```bash
-python3 shell/scripts/dev/spike-loader-registry.py --all --runs 20            # release
-python3 shell/scripts/dev/spike-loader-registry.py --all --runs 20 --qs PATH  # 候选构建
-python3 shell/scripts/dev/spike-loader-registry.py --case baseline --runs 1 --scanner-log  # 根因日志
-```
+原复跑探针 `shell/scripts/dev/spike-loader-registry.py` 已随零包袱清理移除；
+重估时需临时重建同形态探针（沙箱 XDG、不触真实 `~/.config`）。
 
-fixture 生成在系统临时目录（`/tmp/opencode/spike-loader-registry/`），沙箱
-XDG 目录、不触真实 `~/.config`；探针即输出，末尾 SUMMARY 行为验收证据。
-
-重估触发条件：quickshell 升级（> 0.3.2）时以 `--qs` 复跑六形态矩阵。若 baseline /
+触发条件：quickshell 升级（> 0.3.2）时重跑六形态矩阵。若 baseline /
 url-relative 转绿可重议简化装载形态，但无需回退本定案——file:// 形态不受该修复
 影响，且对 S1 root 外插件仍是唯一形态。

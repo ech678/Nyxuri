@@ -9,7 +9,6 @@ is_plugin_enabled() {
     local pid="$1"
     local state_root="${XDG_STATE_HOME:-$HOME/.local/state}"
     local state_file="$state_root/nyxuri/state.json"
-    [ ! -r "$state_file" ] && [ -r "$state_root/NyxNiri/state.json" ] && state_file="$state_root/NyxNiri/state.json"
     [ -r "$state_file" ] || return 0
     if command -v jq >/dev/null 2>&1; then
         local st

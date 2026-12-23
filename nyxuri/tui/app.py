@@ -157,13 +157,6 @@ class _ChecklistList(SpineList):
 class _ListModal(ModalScreen):
     """Shared navigation bindings for centered list modals."""
 
-    BINDINGS = [
-        Binding("ctrl+c", "cancel", show=False, priority=True),
-        Binding("escape,q", "back", show=False),
-        Binding("j", "cursor('down')", show=False),
-        Binding("k", "cursor('up')", show=False),
-    ]
-
     def action_cancel(self) -> None:
         self.dismiss(CANCEL)
 
@@ -195,7 +188,6 @@ class ConfirmScreen(ModalScreen):
         choices: List[str],
         default: int = 0,
         context: Sequence[str] = (),
-        title: str = "",
     ):
         super().__init__()
         self.body = body
@@ -203,7 +195,6 @@ class ConfirmScreen(ModalScreen):
         self.default = max(0, min(default, len(choices) - 1)) if choices else 0
         self.selected = self.default
         self.context = [line.rstrip() for line in context if line is not None]
-        self.title_text = title
         self._destructive = (
             len(self.choices) == 2
             and self.default == 0
@@ -238,8 +229,6 @@ class ConfirmScreen(ModalScreen):
         box_classes = "is-destructive" if self._destructive else ""
         with Vertical(id="modal-column", classes="is-dialog"):
             box = Vertical(id="box", classes=box_classes)
-            if self.title_text:
-                box.border_title = self.title_text
             with box:
                 if self.context:
                     if len(self.context) > 3:
@@ -323,15 +312,11 @@ class ChooseScreen(_ListModal):
         items: Sequence[tuple],
         focus: int = 0,
         body: Sequence[str] = (),
-        hint_key: str = "",
-        wordmark: bool = False,
         filterable: bool = True,
     ):
         super().__init__()
         self.title_text = title
         self.body = list(body)
-        self.hint_key = hint_key
-        self.wordmark = wordmark
         self.filterable = filterable and len(items) > 1
         self._all_items = list(items)
         self._filtering = False
@@ -391,12 +376,8 @@ class ChooseScreen(_ListModal):
             self.index_of.append(i)
 
     def compose(self) -> ComposeResult:
-        hint = msg(self.hint_key) if self.hint_key else (
-            msg("tui_choose_filter_hint") if self.filterable else msg("tui_confirm_hint")
-        )
+        hint = msg("tui_choose_filter_hint") if self.filterable else msg("tui_confirm_hint")
         with Vertical(id="modal-column"):
-            if self.wordmark:
-                yield Wordmark()
             box = Vertical(id="box")
             if self.title_text:
                 box.border_title = self.title_text
@@ -763,11 +744,11 @@ class PasswordPromptScreen(ModalScreen):
 
     MAX_ATTEMPTS = 3
 
-    def __init__(self, verify_fn: Callable[[str], bool], title: str = "", prompt: str = ""):
+    def __init__(self, verify_fn: Callable[[str], bool]):
         super().__init__()
         self.verify_fn = verify_fn
-        self.title_text = title or msg("tui_sudo_title")
-        self.prompt_text = prompt or msg("tui_sudo_prompt")
+        self.title_text = msg("tui_sudo_title")
+        self.prompt_text = msg("tui_sudo_prompt")
         self.attempts_left = self.MAX_ATTEMPTS
         self._verifying = False
         self._aborted = False
@@ -915,6 +896,9 @@ class TaskScreen(Screen):
         self._active_step_key: Optional[str] = None
         self._flow_log: Optional[RichLog] = None
         self._auto_scroll = True
+        self._pending_lines: List[str] = []
+        self._pending_lines_lock = threading.Lock()
+        self._draining_lines = False
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
         ])
@@ -936,6 +920,7 @@ class TaskScreen(Screen):
         self.run_worker(self._run_worker, thread=True, exit_on_error=False)
 
     def _spin(self) -> None:
+        self._drain_pending_lines()
         if self.finished:
             return
         self._frame = (self._frame + 1) % len(SPINNER)
@@ -976,6 +961,7 @@ class TaskScreen(Screen):
             log.scroll_end(animate=False)
 
     def _on_finished(self, ok: bool) -> None:
+        self._drain_pending_lines()
         self.finished = True
         if self._spin_timer is not None:
             self._spin_timer.stop()
@@ -1022,7 +1008,22 @@ class TaskScreen(Screen):
             self.query_one("#task-log", VerticalScroll).mount(self._flow_log)
         self._flow_log.write(renderable)
 
+    def _drain_pending_lines(self) -> None:
+        with self._pending_lines_lock:
+            if not self._pending_lines:
+                return
+            lines = self._pending_lines
+            self._pending_lines = []
+        self._draining_lines = True
+        try:
+            for line in lines:
+                self.append_line(line)
+        finally:
+            self._draining_lines = False
+        self._scroll_if_following()
+
     def start_phase(self, title: str, meta: str = "") -> PhaseBlock:
+        self._drain_pending_lines()
         self.finish_phase()
         self._active_step_key = None
         self.has_output = True
@@ -1038,6 +1039,7 @@ class TaskScreen(Screen):
             self._phases[-1].finish(meta)
 
     def start_step(self, key: str, title: str, tag: str = "") -> StepBlock:
+        self._drain_pending_lines()
         self.has_output = True
         self._flow_log = None
         step = StepBlock(title, tag, status="running")
@@ -1051,6 +1053,7 @@ class TaskScreen(Screen):
         return step
 
     def step_line(self, key: str, text: str, *, kind: Optional[str] = None, dim: bool = True) -> None:
+        self._drain_pending_lines()
         step = self._steps.get(key)
         if step is None:
             self.append_line(text)
@@ -1060,6 +1063,7 @@ class TaskScreen(Screen):
         self._scroll_if_following()
 
     def step_kv(self, key: str, k: str, v: str, *, kind: Optional[str] = None) -> None:
+        self._drain_pending_lines()
         step = self._steps.get(key)
         if step is None:
             return
@@ -1076,6 +1080,7 @@ class TaskScreen(Screen):
         tag: Optional[str] = None,
         summary_kind: Optional[str] = None,
     ) -> None:
+        self._drain_pending_lines()
         step = self._steps.get(key)
         if step is None:
             if summary:
@@ -1094,6 +1099,7 @@ class TaskScreen(Screen):
         rows: Sequence[tuple] = (),
         sections: Sequence[tuple] = (),
     ) -> None:
+        self._drain_pending_lines()
         self.finish_phase()
         self._active_step_key = None
         self.has_output = True
@@ -1110,7 +1116,8 @@ class TaskScreen(Screen):
             if cleaned:
                 self.has_output = True
                 self._steps[self._active_step_key].add_line(cleaned, dim=True)
-                self._scroll_if_following()
+                if not self._draining_lines:
+                    self._scroll_if_following()
             return
         if not cleaned:
             if self.has_output and not self._last_blank:
@@ -1120,9 +1127,11 @@ class TaskScreen(Screen):
         self._last_blank = False
         self.has_output = True
         self._flow_log_write(format_log_text(cleaned, dim=False))
-        self._scroll_if_following()
+        if not self._draining_lines:
+            self._scroll_if_following()
 
     def append_result(self, kind: Optional[str], text: str) -> None:
+        self._drain_pending_lines()
         self._last_blank = False
         self.has_output = True
         if self._active_step_key and self._active_step_key in self._steps:
@@ -1190,10 +1199,8 @@ class TaskScreen(Screen):
             pass
 
     def post_line(self, line: str) -> None:
-        try:
-            self.app.call_from_thread(self.append_line, line)
-        except RuntimeError:
-            pass
+        with self._pending_lines_lock:
+            self._pending_lines.append(line)
 
     def post_result(self, kind: Optional[str], text: str) -> None:
         try:
@@ -1202,6 +1209,7 @@ class TaskScreen(Screen):
             pass
 
     def set_tail(self, title: str, lines: List[str]) -> None:
+        self._drain_pending_lines()
         width = min(74, max(20, (self.size.width if self.size and self.size.width else 80) - 10))
         self._tail_title = truncate_display(title, width)
         self._tail_lines = [truncate_display(item, width) for item in lines[-TAIL_LINES:]]
@@ -1216,6 +1224,7 @@ class TaskScreen(Screen):
         )
 
     def clear_tail(self) -> None:
+        self._drain_pending_lines()
         self._tail_title = ""
         self._tail_lines = []
         if self._active_step_key and self._active_step_key in self._steps:
@@ -1308,7 +1317,7 @@ class WelcomeScreen(Screen):
         self._env_line: str = self._build_env_line()
 
     def _build_env_line(self) -> str:
-        from nyxuri.tui.flow import welcome_probe_line
+        from nyxuri.tui.flows.install import welcome_probe_line
 
         return welcome_probe_line()
 
@@ -1403,7 +1412,6 @@ class NyxuriApp(App):
         self.theme = THEME.name
         self._initial_factory = initial_screen_factory
         self._workspace_screen = None
-        self._menu_screen = None
         self._welcome_screen: Optional[WelcomeScreen] = None
         self.session = None
         self._pending_waits: set[threading.Event] = set()
@@ -1421,12 +1429,11 @@ class NyxuriApp(App):
                 lambda val: (setattr(self, "test_result", val), self.exit(val)),
             )
             return
-        from nyxuri.tui.flow import Session
+        from nyxuri.tui.flows.core import Session
         from nyxuri.tui.workspace import WorkspaceScreen
 
         self.session = Session(app=self)
         self._workspace_screen = WorkspaceScreen(self.session)
-        self._menu_screen = self._workspace_screen
         self.push_screen(self._workspace_screen)
         if self.session.pending_upgrade_flag is not None:
             flag = self.session.pending_upgrade_flag
@@ -1442,7 +1449,8 @@ class NyxuriApp(App):
 
     def _run_welcome_action(self, action: str) -> None:
         from nyxuri.system.env import log_msg
-        from nyxuri.tui.flow import Cancelled, welcome_action
+        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.install import welcome_action
 
         done = False
         should_exit = False
@@ -1482,7 +1490,8 @@ class NyxuriApp(App):
         self._finish_dispatch()
 
     def _run_pending_upgrade(self, flag: str) -> None:
-        from nyxuri.tui.flow import Cancelled, pending_upgrade
+        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.upgrade import pending_upgrade
 
         try:
             pending_upgrade(self.session, flag)

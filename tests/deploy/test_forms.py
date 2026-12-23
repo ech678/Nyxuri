@@ -1,17 +1,9 @@
-"""Contract tests for the form mechanism (R0-2 杀词并轨).
-
-Covers: the four src-selection branches, dest-missing reset with
-upstream-removed warning, ledger-single-truth writes with the legacy
-``<app>.active`` adoption shim, __custom__ preservation across form
-switches, slot axes, and the single apply path (replay included).
-"""
 
 import os
 import subprocess
 import tempfile
 import tomllib
 import unittest
-from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -19,11 +11,9 @@ import nyxuri.deploy.forms as forms
 import nyxuri.deploy.forms as desktop_forms
 import nyxuri.deploy.manifest as manifest
 from nyxuri.deploy.atomic import atomic_replace_item
-from nyxuri.system.i18n import msg
 from tests.utils import TempEnv
 import contextlib
 import io
-import sys
 
 
 
@@ -784,7 +774,7 @@ class TestFormStudioInspection(unittest.TestCase):
         self.assertEqual(info.source, "official")
         self.assertFalse(info.is_editable)
         self.assertFalse(info.is_deletable)
-        self.assertEqual(info.path, "configs/kitty")
+        self.assertEqual(info.path, "plugins/kitty")
 
     def test_official_form_info(self):
         info = desktop_forms.get_form_info("kitty", "transparent")
@@ -793,7 +783,7 @@ class TestFormStudioInspection(unittest.TestCase):
         self.assertEqual(info.source, "official")
         self.assertFalse(info.is_editable)
         self.assertFalse(info.is_deletable)
-        self.assertEqual(info.path, "configs/kitty/__forms__/transparent")
+        self.assertEqual(info.path, "plugins/kitty/__forms__/transparent")
 
     def test_user_form_info(self):
         user_dir = self.env.forms_dir / "kitty" / "my-nord"

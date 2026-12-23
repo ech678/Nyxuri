@@ -188,8 +188,6 @@ Item {
                 enabled: root.diskOptions.length > 0
                 visible: enabled
                 buttonColor: root.leftColor
-                buttonHoverColor: Appearance.mix(root.leftColor, root.leftForeground, 0.88)
-                buttonPressedColor: Appearance.mix(root.leftColor, root.leftForeground, 0.76)
                 buttonTextColor: root.leftForeground
                 Accessible.name: I18n.tr("Select disk")
                 onValueSelected: value => {

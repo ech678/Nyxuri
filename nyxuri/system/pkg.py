@@ -185,10 +185,6 @@ class DependencyProbe:
         return shutil.which(name) is not None
 
 
-def is_dep_installed(cmd: str) -> bool:
-    return DependencyProbe().installed(cmd)
-
-
 def check_all_deps() -> Dict[str, bool]:
     probe = DependencyProbe()
     return {dep: probe.installed(dep) for dep in CORE_DEPS}
@@ -217,8 +213,7 @@ def ensure_aur_helper(*, auto_confirm: Optional[bool] = None) -> Optional[str]:
         print(msg("aur_bootstrap_failed"))
         return None
 
-    is_cachyos = Path("/etc/cachyos-release").is_file()
-    candidates = ["shelly", "paru"] if is_cachyos else ["paru"]
+    candidates = ["shelly", "paru"] if _is_cachyos() else ["paru"]
 
     for cand in candidates:
         res = run(["pacman", "-Si", cand], capture=True, timeout=QUERY_TIMEOUT)
@@ -257,18 +252,26 @@ def _parse_major_minor(version: str) -> Optional[tuple[int, int]]:
     return major, minor
 
 
-def probe_mpvpaper_leak() -> Optional[str]:
-    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
+def _mpvpaper_state():
     if not shutil.which("pacman"):
         return None
-    if _pacman_pkg_version("mpvpaper-git") is not None:
-        return None
+    git_version = _pacman_pkg_version("mpvpaper-git")
+    if git_version is not None:
+        return (git_version, None, None)
     if not shutil.which("mpvpaper"):
-        return None
+        return (None, None, None)
     version = _pacman_pkg_version("mpvpaper")
+    return (None, version, _parse_major_minor(version) if version else None)
+
+
+def probe_mpvpaper_leak() -> Optional[str]:
+    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
+    state = _mpvpaper_state()
+    if state is None:
+        return None
+    _, version, parsed = state
     if not version:
         return None
-    parsed = _parse_major_minor(version)
     if parsed is None:
         return None
     major, minor = parsed
@@ -279,21 +282,18 @@ def probe_mpvpaper_leak() -> Optional[str]:
 
 def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Optional[bool] = None) -> None:
     """Check mpvpaper version for the OpenGL memory leak bug (< 1.9) and offer upgrade."""
-    if not shutil.which("pacman"):
+    state = _mpvpaper_state()
+    if state is None:
         return
-    git_ver = _pacman_pkg_version("mpvpaper-git")
+    git_ver, version, parsed = state
     if git_ver is not None:
         print(msg("mpvpaper_version_ok", f"git ({git_ver or 'unknown'})"))
         return
 
-    if not shutil.which("mpvpaper"):
+    if not version:
         return
 
     print(msg("checking_mpvpaper"))
-    version = _pacman_pkg_version("mpvpaper")
-    if not version:
-        return
-    parsed = _parse_major_minor(version)
     if parsed is None:
         return
     major, minor = parsed
@@ -383,7 +383,7 @@ def build_dep_checklist(status_map: Dict[str, bool]) -> CheckboxList:
         status_tag = msg("installed") if is_inst else msg("missing")
         label = f"{pad_display(dep, 24)} {status_tag}"
         entries.append(CheckboxEntry(key=dep, label=label, checked=not is_inst))
-    return CheckboxList("dep_menu_title", entries, hint_key="dep_menu_hint")
+    return CheckboxList("dep_menu_title", entries)
 
 
 def run_dep_menu_loop() -> bool:

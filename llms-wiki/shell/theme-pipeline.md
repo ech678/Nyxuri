@@ -2,7 +2,7 @@
 
 > 本页是壁纸取色到应用模板渲染的管线契约与渲染队列不变量，以
 > `shell/scripts/theme/`、`shell/services/TemplateService.qml` 与
-> `tests/shell/test_shell_runtime.py` 的真实行为为准。
+> `tests/shell/runtime/test_shell_runtime.py` 的真实行为为准。
 
 ## 管线
 
@@ -37,7 +37,10 @@
 - **全部模板默认关闭**：无论是内置模板（含原有条目与自 `references/` Fork & Trim 迁入的模板）还是用户模板，`PersonalizationConfig.isMatugenTemplateEnabled()` 与 `discoverMatugenTemplates()` 一律默认为 `false`，必须经用户在设置页显式启用后才会渲染或执行 hook。
 - 空渲染结果按失败处理，不进入写入门控。
 
-## Quickshell 0.3.1 平台约束（原因记录）
+## Quickshell 0.3.1 平台约束（历史原因记录）
+
+> 下列约束是本页行为不变量在 0.3.1 上的成因记录；当前运行时锁定 Quickshell 0.3.2，
+> 现行平台约束与升级复验要求见 [runtime-contracts](runtime-contracts.md)。
 
 - `FileView.setText`：内容等价即 no-op（C++ 侧 `writeCmpData` 比较），
   不会写盘也不会发 `saved()`。
@@ -49,7 +52,7 @@
 
 ## 验收方式
 
-`tests/shell/test_shell_runtime.py::test_template_render_queue_writes_outputs_and_hooks`
+`tests/shell/runtime/test_shell_runtime.py::test_template_render_queue_writes_outputs_and_hooks`
 在私有合成器里跑真实 QML：palette-modes 热重载必须渲染 kitty/btop/starship
 并运行 hook；同色板重渲染必须排空队列且 hook 照跑；随后的色板改写必须仍被
 跟随；`renderErrors` 保持为空；不得出现 QML 诊断。

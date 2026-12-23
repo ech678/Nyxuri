@@ -5,6 +5,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "settings"
 
 // Bar & Island settings plugin root.
 // Clean 3-tab surface: Appearance | Modules | Behavior (plus Island & per-widget subpages).
@@ -40,8 +41,8 @@ Item {
             root.pendingIslandSection = section === "island-clock" ? "island-clock" : "";
             root.currentSection = "island";
             if (islandLoader.item) {
-                if (section === "island-clock" && typeof islandLoader.item.openClockStyle === "function")
-                    islandLoader.item.openClockStyle();
+                if (typeof islandLoader.item.openSection === "function")
+                    islandLoader.item.openSection(section);
                 else if (typeof islandLoader.item.showOverview === "function")
                     islandLoader.item.showOverview();
                 root.pendingIslandSection = "";
@@ -244,8 +245,8 @@ Item {
                 item.parentModal = Qt.binding(() => root.parentModal);
             if (item && "presentationActive" in item)
                 item.presentationActive = Qt.binding(() => root.presentationActive && root.currentSection === "island");
-            if (root.pendingIslandSection === "island-clock" && item && typeof item.openClockStyle === "function")
-                item.openClockStyle();
+            if (root.pendingIslandSection !== "" && item && typeof item.openSection === "function")
+                item.openSection(root.pendingIslandSection);
             root.pendingIslandSection = "";
         }
 

@@ -15,6 +15,9 @@
 "Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
 "Mod+Alt+Escape" = { action = "screencast-clear", allow_when_locked = true, repeat = false }
 
+"Super_L" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh super-down", release = "spawn ~/.config/nyxuri/scripts/shell-action.sh super-up", repeat = false }
+"Super_R" = { action = "spawn ~/.config/nyxuri/scripts/shell-action.sh super-down", release = "spawn ~/.config/nyxuri/scripts/shell-action.sh super-up", repeat = false }
+
 # Applications and shell
 "Mod+Return" = { action = "spawn kitty", repeat = false }
 "Mod+E" = { action = "spawn nautilus", repeat = false }

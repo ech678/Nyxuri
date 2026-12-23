@@ -27,4 +27,4 @@
 
 ## 已修复
 
-历史已修复记录已归档至 [shell-fixed-issues](../archive/shell-fixed-issues.md)（本页 `[x]` 条目超 10 条时触发除草，由 `tests/test_ai_specs.py` 门禁）。
+已修复条目直接删除，不留历史归档；本页只保留当前坏项（`[x]` 条目 ≤10 条，由 `tests/test_ai_specs.py` 门禁）。

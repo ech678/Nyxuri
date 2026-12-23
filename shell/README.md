@@ -11,7 +11,7 @@
 ## 核心导航与真值体系
 
 - **开发契约与红线**：[AGENTS.md](AGENTS.md)
-- **阶段台账与当前阶段**：[ROADMAP.md](ROADMAP.md)
+- **路线图与当前阶段**：[../ROADMAP.md](../ROADMAP.md)
 - **已知问题与暂缓缺口**：[known-issues](../llms-wiki/shell/known-issues.md)
 - **知识库索引**（全项目唯一）：[../llms-wiki/llms.txt](../llms-wiki/llms.txt)
   - 架构矩阵：[../llms-wiki/shell/architecture-matrix.md](../llms-wiki/shell/architecture-matrix.md)

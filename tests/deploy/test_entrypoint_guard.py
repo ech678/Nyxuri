@@ -21,8 +21,6 @@ from unittest.mock import patch
 import nyxuri
 from nyxuri.__main__ import _run
 from tests.utils import TempEnv
-# Imports consolidated from the dissolved bugfix ledger.
-import re
 
 
 

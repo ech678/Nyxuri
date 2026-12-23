@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""Nyxuri Shell Categorized Test Runner (R5).
-
-Executes tests across five explicit categories:
-  [STATIC]    Static rules, ARCH001 boundary matrix, LIFE001-006, shared layer purity
-  [LOGIC]     Pure algorithms, KDL parser, search catalog, state machines, QML math
-  [RESOURCE]  Shaders (.qsb), SVG icons, TOML i18n dictionaries, Matugen templates
-  [NATIVE]    Niri IPC mock socket, CLI launcher arguments, dual shell hot switch
-  [GRAPHICS]  Headless Weston Wayland presentation, Quickshell rendering, dynamic theme
-
-Usage:
-  python3 shell/scripts/dev/run-tests.py [--category <name>] [--all] [-v]
-"""
 
 import argparse
 import os
@@ -29,7 +17,14 @@ if str(SHELL_DIR) not in sys.path:
     sys.path.insert(0, str(SHELL_DIR))
 
 
-from tests.shell.test_resource_integrity import TestResourceIntegrity
+from tests.shell.arch.test_resource_integrity import TestResourceIntegrity
+
+
+def add_named_methods(suite, owner, names):
+    for name in names:
+        if not hasattr(owner, name):
+            raise AssertionError(f"{owner.__module__}.{owner.__name__}.{name} is missing")
+        suite.addTest(owner(name))
 
 
 def build_category_suite(category: str) -> unittest.TestSuite:
@@ -39,9 +34,9 @@ def build_category_suite(category: str) -> unittest.TestSuite:
 
     if category == "STATIC":
         # Lifecycle and boundary tests
-        from tests.shell.test_lifecycle_audit import TestLifecycleAudit
+        from tests.shell.arch.test_lifecycle_audit import TestLifecycleAudit
         suite.addTests(loader.loadTestsFromTestCase(TestLifecycleAudit))
-        from tests.shell.test_plugin_manifests import (TestPluginManifestSync, TestHostClosure,
+        from tests.shell.plugins.test_plugin_manifests import (TestPluginManifestSync, TestHostClosure,
                                                        TestEventLoop, TestRetiredMirrors,
                                                        TestZeroHostChangesDiscovery)
         suite.addTests(loader.loadTestsFromTestCase(TestPluginManifestSync))
@@ -49,7 +44,7 @@ def build_category_suite(category: str) -> unittest.TestSuite:
         suite.addTests(loader.loadTestsFromTestCase(TestEventLoop))
         suite.addTests(loader.loadTestsFromTestCase(TestRetiredMirrors))
         suite.addTests(loader.loadTestsFromTestCase(TestZeroHostChangesDiscovery))
-        from tests.shell.test_shell import TestShellManagement
+        from tests.shell.arch.test_shell_architecture import TestShellManagement
         static_test_names = [
             "test_p2_layer_structure_and_session_decoupling",
             "test_p3_settings_decoupling_and_module_structure",
@@ -63,47 +58,42 @@ def build_category_suite(category: str) -> unittest.TestSuite:
             "test_r10_action_gateway_and_module_autonomy",
             "test_r11_shell_control_plane_and_transparency",
         ]
-        for name in static_test_names:
-            if hasattr(TestShellManagement, name):
-                suite.addTest(TestShellManagement(name))
+        add_named_methods(suite, TestShellManagement, static_test_names)
 
     elif category == "LOGIC":
         # Pure logic, KDL parsing, search catalog, state machines
-        from tests.shell.test_niri_config import ConfigurationContracts, OutputContracts
+        from tests.shell.compositors.test_niri_config import ConfigurationContracts, OutputContracts
         suite.addTests(loader.loadTestsFromTestCase(ConfigurationContracts))
         suite.addTests(loader.loadTestsFromTestCase(OutputContracts))
-        from tests.shell.test_search_catalog import CatalogTests
+        from tests.shell.plugins.test_search_catalog import CatalogTests
         suite.addTests(loader.loadTestsFromTestCase(CatalogTests))
-        from tests.shell.test_shell import TestShellManagement
+        from tests.shell.arch.test_shell_architecture import TestShellManagement
         logic_test_names = [
             "test_p3_r10_20x_lifecycle_simulation",
             "test_r2_startup_closure_and_lazy_hosts",
         ]
-        for name in logic_test_names:
-            if hasattr(TestShellManagement, name):
-                suite.addTest(TestShellManagement(name))
+        add_named_methods(suite, TestShellManagement, logic_test_names)
 
     elif category == "RESOURCE":
         # Resource integrity, shaders, icons, i18n
         suite.addTests(loader.loadTestsFromTestCase(TestResourceIntegrity))
-        from tests.shell.test_shell import TestShellManagement
+        from tests.shell.arch.test_shell_architecture import TestShellManagement
         resource_test_names = [
             "test_r3_brand_paths_and_toml_i18n_contracts",
             "test_r4c_i18n_service_and_catalog_contracts",
             "test_r2_pruned_optional_features_contract",
         ]
-        for name in resource_test_names:
-            if hasattr(TestShellManagement, name):
-                suite.addTest(TestShellManagement(name))
+        add_named_methods(suite, TestShellManagement, resource_test_names)
 
     elif category == "NATIVE":
         # Native IPC, command line arguments, process lifecycle
-        from tests.shell.test_display_preview import PreviewContracts
+        from tests.shell.compositors.test_display_preview import PreviewContracts
         suite.addTests(loader.loadTestsFromTestCase(PreviewContracts))
-        from tests.shell.test_shell_runtime import ShellLauncherTests
+        from tests.shell.runtime.test_shell_runtime import ShellLauncherTests
         suite.addTests(loader.loadTestsFromTestCase(ShellLauncherTests))
-        from tests.shell.test_shell import TestShellManagement
-        native_test_names = [
+        from tests.shell.runtime.test_shell import TestShellManagement as ShellManagement
+        from tests.shell.arch.test_shell_architecture import TestShellManagement as ArchitectureManagement
+        native_shell_names = [
             "test_default_shell_is_noctalia",
             "test_set_shell_valid",
             "test_set_shell_invalid_raises_error",
@@ -115,23 +105,24 @@ def build_category_suite(category: str) -> unittest.TestSuite:
             "test_ensure_compositor_gateway_scripts",
             "test_hot_switch_success",
             "test_hot_switch_failure_and_rollback",
+        ]
+        add_named_methods(suite, ShellManagement, native_shell_names)
+        native_architecture_names = [
             "test_r2_lifecycle_exit_sigterm_and_crash_recovery",
             "test_r4c_niri_single_runtime_entry",
         ]
-        for name in native_test_names:
-            if hasattr(TestShellManagement, name):
-                suite.addTest(TestShellManagement(name))
+        add_named_methods(suite, ArchitectureManagement, native_architecture_names)
 
     elif category == "GRAPHICS":
         # Presentation under Weston Wayland
-        from tests.shell.test_shell_runtime import ShellPresentationTests
+        from tests.shell.runtime.test_shell_runtime import ShellPresentationTests
         suite.addTests(loader.loadTestsFromTestCase(ShellPresentationTests))
 
     return suite
 
 
 CATEGORIES = [
-    ("STATIC", "静态规则测试 (STATIC RULES)", "ARCH001 边界矩阵、LIFE001–006 零违规、shared 纯净度与命名法典"),
+    ("STATIC", "静态规则测试 (STATIC RULES)", "ARCH001 边界矩阵、LIFE001–008 零违规、commons/ui 纯净度与命名法典"),
     ("LOGIC", "逻辑与算法测试 (LOGIC & ALGORITHMS)", "Niri KDL 解析与冲突裁决、搜索路由生成、生命周期高频仿真"),
     ("RESOURCE", "运行时资源测试 (RUNTIME RESOURCES)", "着色器 QSB 存在性、本地 SVG 图标完整性、双语 TOML 语法与模板"),
     ("NATIVE", "Native 与外部环境测试 (NATIVE / ENVIRONMENT)", "DisplayPreview Unix Socket 模拟、nyxuri-shell 参数形状、双 Shell 热切换"),

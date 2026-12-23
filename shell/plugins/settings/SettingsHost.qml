@@ -19,12 +19,12 @@ Scope {
         const wanted = String(pageId || "");
         if (wanted === "")
             return true;
+        if (root.activeWindow && typeof root.activeWindow.knowsPage === "function")
+            return root.activeWindow.knowsPage(wanted);
         if (typeof SpotlightCatalog.route === "function" && SpotlightCatalog.route(wanted) !== null)
             return true;
         if (typeof SpotlightCatalog.setting === "function" && SpotlightCatalog.setting(wanted) !== null)
             return true;
-        if (root.activeWindow && typeof root.activeWindow.knowsPage === "function")
-            return root.activeWindow.knowsPage(wanted);
         return typeof SpotlightCatalog.route !== "function";
     }
 

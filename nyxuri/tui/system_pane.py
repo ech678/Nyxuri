@@ -11,6 +11,7 @@ from textual.widgets import ContentSwitcher, Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
+from nyxuri.tui.app import CANCEL
 from nyxuri.tui.widgets import SpineList
 
 _SNAP_TS_RE = re.compile(r"(?:snapshot|pre_rollback)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})")
@@ -46,7 +47,6 @@ class SystemPane(Vertical):
         session,
         *,
         on_status: Optional[Callable[[str, str], None]] = None,
-        on_busy: Optional[Callable[[str], None]] = None,
         on_changed: Optional[Callable[[], None]] = None,
         on_sub_change: Optional[Callable[[str], None]] = None,
         **kwargs,
@@ -54,7 +54,6 @@ class SystemPane(Vertical):
         super().__init__(**kwargs)
         self.session = session
         self.on_status = on_status
-        self.on_busy = on_busy
         self.on_changed = on_changed
         self.on_sub_change = on_sub_change
         self._active_sub = "snap"
@@ -364,7 +363,7 @@ class SystemPane(Vertical):
 
     def _do_snap_create(self) -> None:
         from nyxuri.state import backup_configs
-        from nyxuri.tui.flow import _run_outcome_task
+        from nyxuri.tui.flows.core import _run_outcome_task
 
         note = self.session.text(msg("tui_snapshot_note"))
         if note is None:
@@ -386,7 +385,7 @@ class SystemPane(Vertical):
 
     def _do_snap_rollback(self, cli_idx: str, keep_custom: bool) -> None:
         from nyxuri.state import rollback_configs
-        from nyxuri.tui.flow import _run_outcome_task
+        from nyxuri.tui.flows.core import _run_outcome_task
 
         key = "tui_snapshot_rollback_keep" if keep_custom else "snapshot_sub_rollback"
         _run_outcome_task(self.session, msg(key), rollback_configs, cli_idx, keep_custom=keep_custom)
@@ -408,7 +407,7 @@ class SystemPane(Vertical):
 
     def _do_snap_delete(self, cli_idx: str) -> None:
         from nyxuri.state import delete_backup
-        from nyxuri.tui.flow import _run_outcome_task
+        from nyxuri.tui.flows.core import _run_outcome_task
 
         _run_outcome_task(self.session, msg("snapshot_sub_delete"), delete_backup, cli_idx)
         self._post_refresh(self._load_snaps)
@@ -482,7 +481,7 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.system.pkg import install_selected_deps
-            from nyxuri.tui.flow import _run_outcome_task
+            from nyxuri.tui.flows.core import _run_outcome_task
 
             _run_outcome_task(self.session, msg("tui_step_deps"), install_selected_deps, chosen)
             self._deps_loaded = False
@@ -510,7 +509,7 @@ class SystemPane(Vertical):
 
     def _load_installed_worker(self) -> None:
         from nyxuri.system import pkg
-        from nyxuri.tui.flow import _captured
+        from nyxuri.tui.flows.core import _captured
 
         _, names, _ = _captured(pkg.main, ["installed"])
         try:
@@ -538,7 +537,7 @@ class SystemPane(Vertical):
 
     def _search_pkgs_worker(self, query: str) -> None:
         from nyxuri.system import pkg
-        from nyxuri.tui.flow import _captured
+        from nyxuri.tui.flows.core import _captured
 
         _, repo_lines, _ = _captured(pkg.search, f"repo {query}")
         _, aur_lines, _ = _captured(pkg.search, f"aur {query}")
@@ -625,7 +624,7 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.system import pkg
-            from nyxuri.tui.flow import _call_with_hold
+            from nyxuri.tui.flows.core import _call_with_hold
 
             self.session.run_task(
                 msg("tui_pkg_info_step", name),
@@ -640,7 +639,7 @@ class SystemPane(Vertical):
             return
 
         def _work() -> None:
-            from nyxuri.tui.flow import _pkg_upgrade
+            from nyxuri.tui.flows.ops import _pkg_upgrade
 
             _pkg_upgrade(self.session)
 
@@ -654,7 +653,8 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.system import pkg
-            from nyxuri.tui.flow import _pkg_run, _run_outcome_task
+            from nyxuri.tui.flows.core import _run_outcome_task
+            from nyxuri.tui.flows.ops import _pkg_run
             from nyxuri.tui.record import is_ok
 
             if src == "installed":
@@ -758,7 +758,7 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.system import clean as c
-            from nyxuri.tui.flow import _run_outcome_task
+            from nyxuri.tui.flows.core import _run_outcome_task
 
             c.DRY, c.ONLY_KEYS, c.WARN_COUNT, c.ACT_WARNED = False, None, 0, False
             args = ["-n"] if dry else ["--only", ",".join(chosen)]
@@ -837,12 +837,16 @@ class SystemPane(Vertical):
     def doctor_full(self) -> None:
         if self._busy:
             return
-        self._run_bg(lambda: __import__("nyxuri.tui.flow", fromlist=["doctor"]).doctor(self.session))
+        from nyxuri.tui.flows.ops import doctor
+
+        self._run_bg(lambda: doctor(self.session))
 
     def doctor_bug(self) -> None:
         if self._busy:
             return
-        self._run_bg(lambda: __import__("nyxuri.tui.flow", fromlist=["bug"]).bug(self.session))
+        from nyxuri.tui.flows.ops import bug
+
+        self._run_bg(lambda: bug(self.session))
 
     # --- 6. Uninstall ---------------------------------------------------------
 
@@ -852,7 +856,7 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.state import uninstall_nyxuri
-            from nyxuri.tui.flow import _run_outcome_task
+            from nyxuri.tui.flows.core import _run_outcome_task
 
             _run_outcome_task(self.session, msg("tui_uninstall_title"), uninstall_nyxuri, "" if index == 0 else "all")
             self.session.invalidate_workshop()
@@ -944,9 +948,6 @@ class SystemPane(Vertical):
             if key == "r":
                 self.snap_rollback(keep_custom=False)
                 return True
-            if key == "k":
-                self.snap_rollback(keep_custom=True)
-                return True
             if key == "x":
                 self.snap_delete()
                 return True
@@ -991,13 +992,13 @@ class SystemPane(Vertical):
         self.run_worker(lambda: self._bg_wrap(fn), thread=True, exit_on_error=False)
 
     def _bg_wrap(self, fn: Callable[[], None]) -> None:
-        from nyxuri.tui.flow import Cancelled
+        from nyxuri.tui.flows.core import Cancelled
 
         try:
             fn()
         except Cancelled:
             try:
-                self.app.call_from_thread(self.app.exit, "cancel")
+                self.app.call_from_thread(self.app.exit, CANCEL)
             except RuntimeError:
                 pass
         finally:

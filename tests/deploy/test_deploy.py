@@ -1,8 +1,3 @@
-"""Behavior contracts for deploy: atomic replace rollback, broken symlink, no-clobber.
-
-Safety: all tests use tempfile.TemporaryDirectory for filesystem operations.
-No test touches the real ~/.config or the real repo configs/ directory.
-"""
 
 import os
 import re
@@ -13,11 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tests.utils import TempEnv
-# Imports consolidated from the dissolved bugfix ledger.
 import contextlib
 import io
-import json
-import time
 
 
 
@@ -872,16 +864,6 @@ class TestDeployRobustness(unittest.TestCase):
             self.assertEqual(failed, [])
             self.assertTrue((ctx.env.config_dir / "demo" / "config.kdl").is_file())
 
-    def test_scalar_items_to_deploy_is_treated_as_one_item(self):
-        import nyxuri.deploy.deploy as deploy
-        with TempEnv() as ctx:
-            src = self._sandbox(ctx)
-            self._app(src, "demo", "", {"config.kdl": "// c\n"})
-            with patch.object(deploy, "_phase_post_install_services"):
-                failed = _quiet(deploy.deploy_selected_configs, items_to_deploy="demo", preserved_log=[])
-            self.assertEqual(failed, [])
-            self.assertTrue((ctx.env.config_dir / "demo" / "config.kdl").is_file())
-
     def test_deploy_selected_configs_skips_hook_only_plugin_issue_156(self):
         """Issue #156: deploy_selected_configs safely skips hook-only plugins without error."""
         import nyxuri.deploy.deploy as deploy
@@ -918,7 +900,7 @@ class TestDeployRobustness(unittest.TestCase):
 
             captured_entries = []
 
-            def fake_chk_run(self_menu, accept_defaults=False):
+            def fake_chk_run(self_menu):
                 captured_entries.extend(self_menu.entries)
                 return [e.key for e in self_menu.entries if not e.is_separator and e.checked]
 

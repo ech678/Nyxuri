@@ -16,6 +16,7 @@ from nyxuri.system.env import Colors, get_env, log_msg, timed_run
 from nyxuri.system.i18n import msg
 from nyxuri.system import ask
 from nyxuri.system.ask import banner as show_logo
+from nyxuri.system.steps import steps_succeeded
 
 from nyxuri.deploy.atomic import (
     CarryPolicy,
@@ -26,6 +27,7 @@ from nyxuri.deploy.manifest import (
     ModuleManifest,
     REPO_META_NAMES,
     discover_deployable_apps,
+    display_path,
     is_single_file_target,
     load_manifest,
     living_path,
@@ -61,10 +63,8 @@ def _item_src(item: str) -> Path:
     deployment only ever needs the resolved path."""
     from nyxuri.deploy import catalog
 
-    src = catalog.plugin_dir(item)
-    if src is not None:
-        return src
-    return get_env().plugins_src / item
+    root = catalog.plugin_root(item)
+    return root if root is not None else get_env().plugins_src / item
 
 
 def config_item_dest(item: str) -> Path:
@@ -208,10 +208,7 @@ def _phase_atomic_deployment(
             failed_items.append(item)
             print(msg("log_form_replay_failed", item, ", ".join(replay_failures)), file=sys.stderr)
 
-        if dest.is_relative_to(env.home):
-            disp_dest = f"~/{dest.relative_to(env.home).as_posix()}"
-        else:
-            disp_dest = str(dest)
+        disp_dest = display_path(dest)
         print(msg("log_deploy_config_item", disp_dest))
         log_rel = dest.relative_to(config_dir).as_posix() if dest.is_relative_to(config_dir) else str(dest)
         log_msg("INFO", f"Deployed config {log_rel} (plugin {item})")
@@ -471,8 +468,6 @@ def deploy_selected_configs(
     ``carry_policy`` (#139) forwards the ownership-carry directive; None keeps
     the plain template-swap semantics (rollback/force paths).
     """
-    if isinstance(items_to_deploy, str):
-        items_to_deploy = [items_to_deploy]
     if items_to_deploy is None:
         items_to_deploy = discover_config_items()
     if preserved_log is None:
@@ -502,7 +497,7 @@ def enable_wallpapers_plugin() -> Optional[bool]:
     try:
         from nyxuri.deploy import engine
         steps = engine.plugin_on("wallpapers")
-        return bool(steps) and all(s.ok for s in steps)
+        return steps_succeeded(steps)
     except Exception as exc:
         log_msg("WARN", f"wallpapers plugin enable failed: {exc}")
         return False
@@ -515,7 +510,7 @@ def enable_theme_plugin() -> Optional[bool]:
     try:
         from nyxuri.deploy import engine
         steps = engine.plugin_on("theme")
-        return bool(steps) and all(s.ok for s in steps)
+        return steps_succeeded(steps)
     except Exception as exc:
         log_msg("WARN", f"theme plugin enable failed: {exc}")
         return False

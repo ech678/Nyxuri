@@ -1,12 +1,9 @@
 """Display-width text helpers (CJK = 2 columns), shared by every surface."""
 
-import re
 import unicodedata
 from typing import List
 
-from nyxuri.system.env import Colors
-
-ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+from nyxuri.system.env import ANSI_ESCAPE_RE, Colors
 
 
 def _char_width(ch: str) -> int:

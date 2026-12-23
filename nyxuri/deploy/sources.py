@@ -15,13 +15,10 @@ from pathlib import Path
 from typing import Any
 
 from nyxuri.system.env import get_env, log_msg, timed_run
+from nyxuri.system.steps import steps_succeeded
 from nyxuri.state import store
 from nyxuri.deploy import catalog, engine
 
-# One level of dot-separated labels minimum on each side: reverse-DNS shape
-# (manifest-schema.md 身份字段 id 行). Official bare names stay unclaimable
-# because they don't parse as reverse-DNS.
-_REVERSE_DNS_MIN_LABELS = 2
 _STAGING_NAME = "staging"
 _TRASH_NAME = "trash"
 
@@ -37,11 +34,6 @@ def is_valid_plugin_id(name: str) -> bool:
         return False
     from nyxuri.system.env import is_safe_leaf_name
     return is_safe_leaf_name(name)
-
-
-# Backward compatibility alias
-is_reverse_dns = is_valid_plugin_id
-
 
 def _git_env() -> dict[str, str]:
     env = dict(os.environ)
@@ -274,7 +266,7 @@ def remove(plugin_id: str) -> dict[str, Any]:
     rec = store.get_plugin(plugin_id)
     if rec and rec.get("state") == "enabled":
         steps = engine.plugin_off(plugin_id, cascade=False)
-        if steps and not all(s.ok for s in steps):
+        if steps and not steps_succeeded(steps):
             return {"id": plugin_id, "dir": None, "backup": None,
                     "off_failed": True}
     backup: Path | None = None

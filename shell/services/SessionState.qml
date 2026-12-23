@@ -155,43 +155,6 @@ Singleton {
             root.requestSave();
     }
 
-    // One-time absorption of volatile keys found in legacy config.toml files.
-    function absorbLegacyState(legacyRaw) {
-        if (!LayerEngine.isPlainObject(legacyRaw))
-            return;
-        const idle = LayerEngine.isPlainObject(legacyRaw.idle) ? legacyRaw.idle : {};
-        const prefs = LayerEngine.isPlainObject(legacyRaw.preferences) ? legacyRaw.preferences : {};
-        const wallpaper = LayerEngine.isPlainObject(legacyRaw.wallpaper) ? legacyRaw.wallpaper : {};
-
-        let changed = false;
-        if (typeof prefs.dndEnabled === "boolean" && prefs.dndEnabled && !root.dndEnabled) {
-            root.dndEnabled = true;
-            changed = true;
-        }
-        if (typeof idle.inhibited === "boolean" && idle.inhibited && !root.idleInhibited) {
-            root.idleInhibited = true;
-            changed = true;
-        }
-        if (typeof prefs.controlPlaneResourceSampling === "boolean" && prefs.controlPlaneResourceSampling && !root.controlPlaneResourceSampling) {
-            root.controlPlaneResourceSampling = true;
-            changed = true;
-        }
-        if (Array.isArray(wallpaper.recentColors) && wallpaper.recentColors.length > 0 && root.recentWallpaperColors.length === 0) {
-            root.recentWallpaperColors = root._normalizedColors(wallpaper.recentColors);
-            changed = true;
-        }
-        if (LayerEngine.isPlainObject(prefs.drawerGridLayout) && Object.keys(prefs.drawerGridLayout).length > 0 && Object.keys(root.drawerGridLayout).length === 0) {
-            root.drawerGridLayout = LayerEngine.cloneValue(prefs.drawerGridLayout);
-            changed = true;
-        }
-        if (LayerEngine.isPlainObject(prefs.systemCards) && Object.keys(prefs.systemCards).length > 0 && Object.keys(root.systemCards).length === 0) {
-            root.systemCards = LayerEngine.cloneValue(prefs.systemCards);
-            changed = true;
-        }
-        if (changed)
-            root.requestSave();
-    }
-
     function requestSave() {
         if (root.degraded)
             return;

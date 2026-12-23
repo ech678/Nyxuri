@@ -13,6 +13,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import "../../commons/CompositorModel.js" as CompositorModel
+import "../../commons/DesktopEnv.js" as DesktopEnv
 import "./UmbrielModel.js" as UmbrielModel
 import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
 import "./UmbrielToml.js" as UmbrielToml
@@ -23,10 +24,7 @@ Scope {
     readonly property string displayName: "Umbriel"
 
     function _desktopIncludes(name) {
-        const raw = String(Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "").toLowerCase();
-        if (!raw)
-            return false;
-        return raw.split(":").some(part => part.trim() === name);
+        return DesktopEnv.sessionIncludes(Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "", name);
     }
 
     readonly property string socketPath: {
@@ -151,6 +149,7 @@ Scope {
     property var _umbrielIds: UmbrielModel.newIds()
     property var _umbrielQueue: []
     property var _umbrielCallbacks: ({})
+    property var _unsupportedCommands: ({})
     property int _umbrielBatchSeq: 0
     property int _umbrielCurrentBatch: 0
     property bool _umbrielCurrentLast: false
@@ -366,6 +365,7 @@ Scope {
             root.connected = eventStreamSocket.connected;
             if (eventStreamSocket.connected) {
                 root._reconnectAttempt = 0;
+                root._unsupportedCommands = ({});
                 const payload = JSON.stringify({
                     cmd: "subscribe",
                     events: ["outputs", "workspaces", "windows", "overview", "keyboard_layout", "submap", "screencast"]
@@ -439,7 +439,16 @@ Scope {
         interval: 2000
         repeat: false
         onTriggered: {
-            console.warn("UmbrielDriver: did not answer", umbrielRequest.current?.action ?? "");
+            const current = umbrielRequest.current;
+            const cmd = String(current?.cmd || "");
+            if (cmd.length > 0) {
+                const next = Object.assign({}, root._unsupportedCommands);
+                next[cmd] = true;
+                root._unsupportedCommands = next;
+                console.info("UmbrielDriver: command unsupported on this compositor", cmd);
+            } else {
+                console.warn("UmbrielDriver: did not answer", current?.action ?? "");
+            }
             if (!root._umbrielAwaitingReply)
                 return;
             root.finishUmbrielRequest(1);
@@ -543,6 +552,11 @@ Scope {
     function _umbrielJsonRequest(request, callback) {
         if (!request || typeof request !== "object")
             return false;
+        if (root._unsupportedCommands[String(request.cmd || "")] === true) {
+            if (callback)
+                Qt.callLater(() => callback(1, { err: "unsupported command" }));
+            return true;
+        }
         return root._umbrielSend([request], callback);
     }
 
@@ -554,6 +568,8 @@ Scope {
     }
 
     function _permissionsError(message, reply) {
+        if (reply && String(reply.err || "").indexOf("unsupported command") >= 0)
+            return message;
         return reply && reply.err ? message + ": " + String(reply.err) : message;
     }
 

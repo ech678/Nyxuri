@@ -12,16 +12,12 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Shared layers, imported here on purpose (loader-form.md rule 3): the
-// startup scan closure synthesises a qmldir per imported directory, and this
-// top-level import list is the guarantee that the pools dynamically loaded
-// plugins import (qs.commons / qs.commons.cards / qs.commons.i18n / qs.ui /
-// qs.services) exist before the first plugin resolves one.
 import qs.commons
 import qs.commons.cards
 import qs.commons.cards.cookieclock
 import qs.commons.i18n
 import qs.services
+import qs.services.cards
 import qs.ui
 
 // ShellRoot — the Omarchy microkernel host skeleton (P0 / lain-connect).
@@ -97,6 +93,7 @@ ShellRoot {
             Qt.callLater(() => {
                 ShellStartupService.recordFirstFrame();
                 ShellStartupService.recordIpcReady();
+                SuperKeyService.ensureStarted();
             });
         }
 
@@ -302,7 +299,6 @@ ShellRoot {
             }
         }
 
-        // The kernel's unit-changed event lands here (nyxuri/desktop/bridge.py
         // delivers `qs ipc call unit reload`): re-read the ledger, re-project.
         IpcHandler {
             target: "unit"
@@ -316,6 +312,24 @@ ShellRoot {
                 TemplateService.refresh();
                 root.noteUnitChanged();
                 return StateProjection.degraded ? "DEGRADED" : "OK";
+            }
+        }
+
+        IpcHandler {
+            target: "super-key"
+
+            function down(): string {
+                GlobalStates.superDown = true;
+                return "DOWN";
+            }
+
+            function up(): string {
+                GlobalStates.superDown = false;
+                return "UP";
+            }
+
+            function state(): string {
+                return GlobalStates.superDown ? "DOWN" : "UP";
             }
         }
 

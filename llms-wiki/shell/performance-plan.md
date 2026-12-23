@@ -34,14 +34,14 @@
 
 ## 2026-12-07 静态复核与 qs-rs 评估
 
-- 新增只读工具 [perf_static_audit.py](../../shell/scripts/dev/perf_static_audit.py) 与
-  [静态性能审计](performance-audit-2026-12-07.md)：盘点 604 个 QML/JS 源文件的声明资源、
+- 新增只读工具 [perf_static_audit.py](../../shell/scripts/dev/inventory/perf_static_audit.py) 与
+  静态性能盘点：604 个 QML/JS 源文件的声明资源、
   常驻 `running: true`、亚秒 interval 与热点文件；不启动 Shell、不产生运行时结论。
 - 同轮完成一批死代码清理与 uptime 单源化：删除 10 个零消费者文件（含
   `ResourceUsage.qml` 的 3 Timer/6 Process/9 FileView），DateTime 不再轮询
   `/proc/uptime`，Clock 弹层改为 `SystemIdentityService` 租约。静态清单
   Timer 140→136、Process 69→63、FileView 41→31。
-- qs-rs 引入结论以 [delayed-decisions](../delayed-decisions.md) 为准（2026-12-06 实机试用后定案引入；静态审计见 [performance-audit-2026-12-07](performance-audit-2026-12-07.md) §5 风险清单）。
+- qs-rs 引入结论以 [delayed-decisions](../delayed-decisions.md) 为准（2026-12-06 实机试用后定案引入）。
 - **A6/A8 仍未完成**：本文没有补充容器首帧/CPU/RSS/长稳态数据，完成判定不变。
 
 

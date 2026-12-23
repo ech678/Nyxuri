@@ -7,19 +7,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
-import Quickshell.Services.UPower
 import qs.commons
 import qs.commons.cards
 import qs.commons.i18n
 import qs.services
 import qs.ui
 import "commons/BarGeometry.js" as BarGeometry
-import "services/ConfigMigrations.js" as ConfigMigrations
 import "services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "services/BarDefaults.js" as BarDefaults
-import "plugins/bar" as BarPlugin
-import "plugins/bar/SegmentRoles.js" as SegmentRoles
-import "plugins/bar/OverflowLayout.js" as OverflowLayout
+import "plugins/bar/common" as BarCommon
+import "plugins/bar/common/SegmentRoles.js" as SegmentRoles
+import "plugins/bar/common/OverflowLayout.js" as OverflowLayout
 
 ShellRoot {
     id: probeRoot
@@ -62,7 +60,7 @@ ShellRoot {
             // D4g: one host file — the orientation follows the staged bar's
             // axes.position (BarContent builds its AxisContext off it).
             active: !probeRoot.windowMode && PersonalizationConfig.ready && !probeRoot.reloading
-            source: probeRoot.probeShell !== "" ? "file://" + probeRoot.probeShell + "/plugins/bar/BarContent.qml" : ""
+            source: probeRoot.probeShell !== "" ? "file://" + probeRoot.probeShell + "/plugins/bar/host/BarContent.qml" : ""
         }
 
         // D1 B-10: the island media face probed with a stub host — the real
@@ -103,7 +101,7 @@ ShellRoot {
                 // source string cannot initialize required properties.
                 Component.onCompleted: {
                     if (probeRoot.probeShell !== "")
-                        setSource("file://" + probeRoot.probeShell + "/plugins/bar/DiLyrics.qml", {
+                        setSource("file://" + probeRoot.probeShell + "/plugins/bar/island/DiLyrics.qml", {
                             "di": islandMediaStub
                         });
                 }
@@ -150,7 +148,7 @@ ShellRoot {
     }
 
     function styleTag(): string {
-        return String(PersonalizationConfig.barAxes.shellMode || "floating") + ":" + String(PersonalizationConfig.barWidgetStyle || "fused");
+        return String(PersonalizationConfig.barAxes.shellMode || "floating") + ":" + String(PersonalizationConfig.barAxes.widgetStyle || "fused");
     }
 
     function applyTestTopology(key: string): string {
@@ -295,7 +293,7 @@ ShellRoot {
         return out;
     }
 
-    function systemIconsReport(): string {
+    function statusClusterReport(): string {
         const bar = barLoader.item;
         const groups = probeRoot.findNodes(bar, node => node && node.isGroup === true, []);
         return JSON.stringify({
@@ -475,7 +473,7 @@ ShellRoot {
         return JSON.stringify({
             "ready": barLoader.status === Loader.Ready,
             "preset": probeRoot.styleTag(),
-            "widgetStyle": PersonalizationConfig.barWidgetStyle,
+            "widgetStyle": PersonalizationConfig.barAxes.widgetStyle,
             "vertical": vertical,
             "edge": PersonalizationConfig.barPosition,
             "lanes": {
@@ -511,7 +509,7 @@ ShellRoot {
             return JSON.stringify({
                 "storeReady": ConfigService.storeReady,
                 "rawBar": ConfigService.rawConfig ? ConfigService.rawConfig.bar : null,
-                "configVersionDirty": PersonalizationConfig.configVersionDirty,
+                "schemaVersion": ConfigService.schemaVersion,
                 "barConfigs": PersonalizationConfig.barConfigs,
                 "laneViewLeft": PersonalizationConfig.barLayoutLeft
             });
@@ -604,7 +602,7 @@ ShellRoot {
                 // B9.7: autohide collapses the reservation to zero.
                 "exclusiveZone": Math.round(window.exclusiveZone),
                 "autoHide": window.autoHideEnabled === true,
-                "screenList": Array.from(Config.options.bar.screenList ?? []),
+                "screenList": Array.from(PersonalizationConfig.barScreenList ?? []),
                 "window": {
                     "w": Math.round(window.width),
                     "h": Math.round(window.height)
@@ -641,7 +639,7 @@ ShellRoot {
 
         function widgetStyle(value: string): string {
             PersonalizationConfig.setBarWidgetStyle(value);
-            return String(PersonalizationConfig.barWidgetStyle);
+            return String(PersonalizationConfig.barAxes.widgetStyle);
         }
 
         // B9.4: switching the screen edge swaps the content component, so the
@@ -778,9 +776,16 @@ ShellRoot {
                 PersonalizationConfig.setBarAxis("autoHide", false);
                 PersonalizationConfig.setBarAxis("autoHideSmart", true);
                 PersonalizationConfig.setBarAxis("peekOnWorkspaceSwitch", true);
+                PersonalizationConfig.setBarAxis("superReveal", false);
+            } else if (scene === "super") {
+                PersonalizationConfig.setBarAxis("autoHide", true);
+                PersonalizationConfig.setBarAxis("autoHideSmart", false);
+                PersonalizationConfig.setBarAxis("peekOnWorkspaceSwitch", false);
+                PersonalizationConfig.setBarAxis("superReveal", true);
             } else {
                 PersonalizationConfig.setBarAxis("autoHideSmart", false);
                 PersonalizationConfig.setBarAxis("peekOnWorkspaceSwitch", false);
+                PersonalizationConfig.setBarAxis("superReveal", false);
                 PersonalizationConfig.setBarAxis("autoHide", false);
             }
             return "OK";
@@ -799,6 +804,8 @@ ShellRoot {
                 "peekAxis": window.axes.peekOnWorkspaceSwitch === true,
                 "pushWindowsAxis": window.axes.pushWindows === true,
                 "superRevealAxis": window.axes.superReveal === true,
+                "superDown": GlobalStates.superDown === true,
+                "superShow": window.superShow === true,
                 "peekShow": window.peekShow === true,
                 "mustShow": window.mustShow === true,
                 "exclusiveZone": Math.round(window.exclusiveZone)
@@ -820,11 +827,20 @@ ShellRoot {
             });
         }
 
+        function superDown(): string {
+            GlobalStates.superDown = true;
+            return "DOWN";
+        }
+
+        function superUp(): string {
+            GlobalStates.superDown = false;
+            return "UP";
+        }
+
         // Layout scenes: "mediaOnly" is the self-hiding-widget contract (an
         // empty lane must collapse to zero instead of keeping capsule
         // padding); "default" restores the shipped three-lane layout.
         // B9.7 scenes single out the widgets whose settings rows need
-        // runtime evidence (util buttons, resources, the divider).
         function scene(name: string): string {
             if (name === "mediaOnly") {
                 PersonalizationConfig.setBarLayouts(["media"], [], []);
@@ -857,7 +873,7 @@ ShellRoot {
                         ]
                     }
                 ]);
-            } else if (name === "divisorLeft") {
+            } else if (name === "separatorLeft") {
                 PersonalizationConfig.setBarLayouts(["separator"], [], []);
             } else {
                 // D4g 批四: the shipped default restores the orientation's
@@ -885,7 +901,7 @@ ShellRoot {
                         "edge": edge,
                         "vertical": vertical,
                         "tier": tier,
-                        "box": BarGeometry.margins(edge, vertical, tier, tier, false, false),
+                        "box": BarGeometry.margins(edge, vertical, tier, tier),
                         "exclusiveZone": BarGeometry.exclusiveZone(vertical, Appearance.sizes.baseBarHeight, Appearance.sizes.baseVerticalBarWidth, boost, tier),
                         "screenReservation": BarGeometry.screenReservation(vertical, Appearance.sizes.baseBarHeight, Appearance.sizes.baseVerticalBarWidth, boost, tier, 0)
                     });
@@ -985,63 +1001,6 @@ ShellRoot {
             return JSON.stringify({
                 "islandInLayout": PersonalizationConfig.islandInLayout,
                 "middle": Array.from(PersonalizationConfig.barLayoutMiddle)
-            });
-        }
-
-        // B9.3 migration: pure layout resolution with a saved config that has
-        // an empty middle lane. `layoutMigrated=true` must not re-seed the
-        // island; a config missing the key seeds it once; a legacy
-        // `enabled=false` drops it.
-        function islandLayoutMigration(): string {
-            const base = {
-                "barLayoutLeft": [],
-                "barLayoutMiddle": [],
-                "barLayoutRight": []
-            };
-            return JSON.stringify({
-                "seeded": PersonalizationConfig.resolveBarLayouts(base, {}, true),
-                "keptEmpty": PersonalizationConfig.resolveBarLayouts(base, {
-                    "layoutMigrated": true
-                }, true),
-                "legacyOff": PersonalizationConfig.resolveBarLayouts({
-                    "barLayoutLeft": [],
-                    "barLayoutMiddle": ["island"],
-                    "barLayoutRight": []
-                }, {
-                    "layoutMigrated": true
-                }, false)
-            });
-        }
-
-        // D4a: the version chain on a legacy v2 shape. The legacy keys fold
-        // into [[bar.configs]], the divisor alias canonicalizes, the island
-        // seed spends itself exactly once, and a second run changes nothing.
-        function d4aMigration(): string {
-            const legacy = {
-                "bar": {
-                    "barLayoutLeft": ["launcherButton", "divisor"],
-                    "barLayoutMiddle": [],
-                    "barLayoutRight": ["clock"]
-                }
-            };
-            const seed = {
-                "lanes": PersonalizationConfig.resolveBarLayouts(legacy.bar, {}, true),
-                "barDefaults": BarDefaults.DEFAULTS
-            };
-            const first = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(legacy)), seed);
-            const second = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(first.config)), {
-                "lanes": PersonalizationConfig.resolveBarLayouts({}, {}, true),
-                "barDefaults": BarDefaults.DEFAULTS
-            });
-            const bar = first.config.bar;
-            return JSON.stringify({
-                "changed": first.changed,
-                "version": first.config.configVersion,
-                "lanes": bar.configs[0].lanes,
-                "aliasResolved": bar.configs[0].lanes.left.indexOf("separator") !== -1,
-                "islandSeeded": bar.configs[0].lanes.middle.indexOf("island") !== -1,
-                "legacyStripped": ["barLayoutLeft", "barLayoutMiddle", "barLayoutRight", "barLeadingComponents", "barTrailingComponents"].every(key => bar[key] === undefined),
-                "idempotent": second.changed === false && JSON.stringify(second.config.bar.configs) === JSON.stringify(bar.configs)
             });
         }
 
@@ -1157,7 +1116,7 @@ ShellRoot {
                 "islandState": host ? String(host.invoke("state")) : "UNAVAILABLE",
                 "idleWidth": host ? host.idleWidth : null,
                 "idleTextContentWidth": host ? host.idleTextContentWidth : null,
-                "satellite": PersonalizationConfig.islandSatellite,
+                "satellite": BarWidgetDefaults.option("island", PersonalizationConfig.islandEntry(), "satellite"),
                 "showAvatar": face ? face.probeAvatarVisible : false,
                 "clockVisible": face ? face.probeClockFace !== null && face.probeClockFace.visible : false,
                 "clockWidth": face && face.probeClockFace ? face.probeClockFace.implicitWidth : 0,
@@ -1288,48 +1247,19 @@ ShellRoot {
             return result;
         }
 
-        // B9.2 status cluster: read the fixed slot geometry, then swap two fake
-        // low/critical peripherals into the service to prove the repeat slots.
-        function systemIcons(): string {
-            return probeRoot.systemIconsReport();
+        function statusCluster(): string {
+            return probeRoot.statusClusterReport();
         }
 
-        function systemIconsFakeDevices(): string {
-            PeripheralBattery.deviceSource = [
-                {
-                    "nativePath": "/probe/mouse",
-                    "model": "Probe Mouse",
-                    "type": UPowerDeviceType.Mouse,
-                    "percentage": 0.15,
-                    "state": UPowerDeviceState.Discharging,
-                    "isPresent": true
-                },
-                {
-                    "nativePath": "/probe/headset",
-                    "model": "Probe Headset",
-                    "type": UPowerDeviceType.Headset,
-                    "percentage": 0.03,
-                    "state": UPowerDeviceState.Discharging,
-                    "isPresent": true
-                }
-            ];
+        function statusClusterHoverSlot(_slotKey: string): string {
             return "OK";
         }
 
-        function systemIconsResetDevices(): string {
-            PeripheralBattery.deviceSource = UPower.devices.values;
+        function statusClusterUnhoverSlot(_slotKey: string): string {
             return "OK";
         }
 
-        function systemIconsHoverSlot(_slotKey: string): string {
-            return "OK";
-        }
-
-        function systemIconsUnhoverSlot(_slotKey: string): string {
-            return "OK";
-        }
-
-        function systemIconsExpandSlot(_slotKey: string): string {
+        function statusClusterExpandSlot(_slotKey: string): string {
             return "OK";
         }
 
@@ -1440,96 +1370,6 @@ ShellRoot {
             return "OK";
         }
 
-        // D4b: the v4 migration on a settled v3 shape — flat [bar] keys and
-        // [time].dateFormat fold onto the entries (deviations only), the
-        // globals strip, and a second run changes nothing.
-        function d4bMigration(): string {
-            const legacy = {
-                "configVersion": 3,
-                "time": {
-                    "dateFormat": "ddd, dd/MM"
-                },
-                "bar": {
-                    "configs": [
-                        {
-                            "id": "default",
-                            "name": "Bar",
-                            "lanes": {
-                                "left": ["launcherButton", "workspaces", "activeWindow", "separator"],
-                                "middle": ["island"],
-                                "right": ["tray", "quickSettings", "systemMonitor", "systemIcons", "powerButton"]
-                            }
-                        }
-                    ],
-                    "showAppIcons": true,
-                    "numberStyle": "han",
-                    "dividerStyle": "space",
-                    "dividerSpacing": 24,
-                    "utilButtons": {
-                        "showScreenSnip": false
-                    },
-                    "resources": {
-                        "alwaysShowSwap": true
-                    },
-                    "tray": {
-                        "filterPassive": false,
-                        "pinnedItems": ["probe:keep"]
-                    }
-                }
-            };
-            const seed = {
-                "defaults": BarWidgetDefaults.DEFAULTS,
-                "barDefaults": BarDefaults.DEFAULTS
-            };
-            const first = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(legacy)), seed);
-            const second = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(first.config)), seed);
-            const bar = first.config.bar;
-            const left = bar.configs[0].lanes.left;
-            const workspaces = left.find(entry => typeof entry === "object" && entry.id === "workspaces") ?? {};
-            const separator = left.find(entry => typeof entry === "object" && entry.id === "separator") ?? {};
-            const right = bar.configs[0].lanes.right;
-            const utilGroup = right.find(entry => typeof entry === "object" && entry.id === "capsuleGroup" && Array.isArray(entry.members) && entry.members.some(m => m === "colorPicker" || (typeof m === "object" && m.id === "colorPicker"))) ?? {};
-            const monitorGroup = right.find(entry => typeof entry === "object" && entry.id === "capsuleGroup" && Array.isArray(entry.members) && entry.members.some(m => m === "memoryUsage" || (typeof m === "object" && m.id === "memoryUsage"))) ?? {};
-            const tray = right.find(entry => typeof entry === "object" && entry.id === "tray") ?? {};
-            // The default bar carries no clock: the dateFormat fold needs a
-            // clock entry to prove, so run a second shape with one.
-            const clockLegacy = {
-                "configVersion": 3,
-                "time": {
-                    "dateFormat": "ddd, dd/MM"
-                },
-                "bar": {
-                    "configs": [
-                        {
-                            "id": "default",
-                            "name": "Bar",
-                            "lanes": {
-                                "left": ["clock"],
-                                "middle": [],
-                                "right": []
-                            }
-                        }
-                    ]
-                }
-            };
-            const clockRun = ConfigMigrations.migrateConfig(clockLegacy, seed);
-            const clockEntry = clockRun.config.bar.configs[0].lanes.left[0];
-            return JSON.stringify({
-                "changed": first.changed,
-                "version": first.config.configVersion,
-                "workspacesFolded": workspaces.showAppIcons === true && workspaces.numberStyle === "han",
-                "workspacesDefaultsSkipped": workspaces.shown === undefined,
-                "separatorFolded": separator.style === "space" && separator.spacing === 24,
-                "utilButtonsFolded": Array.isArray(utilGroup.members) && utilGroup.members.indexOf("screenSnip") === -1,
-                "systemMonitorFolded": Array.isArray(monitorGroup.members) && monitorGroup.members.some(m => (typeof m === "object" ? m.id : m) === "swapUsage"),
-                "trayFolded": tray.hidePassive === false,
-                "trayPinListKept": JSON.stringify(bar.tray.pinnedItems) === JSON.stringify(["probe:keep"]),
-                "clockDateFormatFolded": typeof clockEntry === "object" && clockEntry.dateFormat === "ddd, dd/MM",
-                "globalsStripped": bar.showAppIcons === undefined && bar.numberStyle === undefined && bar.dividerStyle === undefined && (bar.utilButtons === undefined || bar.utilButtons.showScreenSnip === undefined) && (bar.resources === undefined || bar.resources.alwaysShowSwap === undefined) && (bar.tray === undefined || bar.tray.filterPassive === undefined) && first.config.time?.dateFormat === undefined,
-                "idempotent": second.changed === false && JSON.stringify(second.config.bar.configs) === JSON.stringify(bar.configs)
-            });
-        }
-
         // D4b: per-instance isolation — two clock entries with different
         // dateFormat overrides resolve independently through option(), and
         // the minimal write only carries the deviating entry.
@@ -1580,7 +1420,7 @@ ShellRoot {
         // no shell-string form exists to test), and an unknown id falls
         // back to the built-in behavior.
         function d4bClickVocabulary(): string {
-            const BarWidgetActions = BarPlugin.BarWidgetActions;
+            const BarWidgetActions = BarCommon.BarWidgetActions;
             const ids = BarWidgetActions.ids;
             const dispatchUnknown = BarWidgetActions.dispatch("bogus-action", [], "probe");
             const dispatchNone = BarWidgetActions.dispatch("none", [], "probe");
@@ -1592,74 +1432,6 @@ ShellRoot {
                 "noneConsumes": dispatchNone === true,
                 "commandNeedsArgv": dispatchBadCommand,
                 "axisForButtons": [BarWidgetActions.axisForButton(Qt.LeftButton), BarWidgetActions.axisForButton(Qt.MiddleButton), BarWidgetActions.axisForButton(Qt.RightButton)]
-            });
-        }
-
-        // D4c: the v5 migration — flat [bar] globals fold onto the configs
-        // entry (deviations only), the per-(mode, widget) widgetStyles fold
-        // onto the entries of the ACTIVE borderless mode, both strip, and a
-        // second run changes nothing.
-        function d4cMigration(): string {
-            const legacy = {
-                "configVersion": 4,
-                "bar": {
-                    "configs": [
-                        {
-                            "id": "default",
-                            "name": "Bar",
-                            "lanes": {
-                                "left": ["launcherButton", "workspaces", "activeWindow"],
-                                "middle": ["island"],
-                                "right": ["tray", "quickSettings", "systemIcons", "powerButton"]
-                            }
-                        }
-                    ],
-                    "position": "bottom",
-                    "cornerStyle": 2,
-                    "borderless": "segmented",
-                    "barThickness": 44,
-                    "edgeMargin": 20,
-                    "showValues": true,
-                    "widgetStyles": [
-                        {
-                            "mode": "segmented",
-                            "widget": "workspaces",
-                            "color": "primary",
-                            "padding": 9
-                        },
-                        {
-                            "mode": "pills",
-                            "widget": "clock",
-                            "color": "error"
-                        }
-                    ],
-                    "tray": {
-                        "pinnedItems": ["probe:keep"]
-                    }
-                }
-            };
-            const seed = {
-                "defaults": BarWidgetDefaults.DEFAULTS,
-                "barDefaults": BarDefaults.DEFAULTS
-            };
-            const first = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(legacy)), seed);
-            const second = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(first.config)), seed);
-            const entry = first.config.bar.configs[0];
-            const workspaces = entry.lanes.left.find(e => typeof e === "object" && e.id === "workspaces") ?? {};
-            return JSON.stringify({
-                "changed": first.changed,
-                "version": first.config.configVersion,
-                "positionFolded": entry.position === "bottom",
-                "cornerStyleFolded": entry.backplate === undefined && entry.lanePill === false && entry.tint === false && entry.cornerStyle === undefined,
-                "borderlessFolded": entry.widgetStyle === undefined && entry.groupColor === "layer0" && entry.widgetOutlineEnabled === true && entry.borderless === undefined,
-                "thicknessFolded": entry.barThickness === 44,
-                "edgeMarginFolded": entry.edgeMargin === 20,
-                "defaultsSkipped": entry.sideMargin === undefined && entry.autoHide === undefined && entry.capsuleRadius === undefined,
-                "activeModeStyleFolded": workspaces.color === "primary" && workspaces.padding === 9,
-                "otherModeStyleDropped": JSON.stringify(first.config.bar.configs).indexOf("error") === -1,
-                "flatStripped": first.config.bar.position === undefined && first.config.bar.widgetStyles === undefined && first.config.bar.cornerStyle === undefined,
-                "trayKept": JSON.stringify(first.config.bar.tray.pinnedItems) === JSON.stringify(["probe:keep"]),
-                "idempotent": second.changed === false && JSON.stringify(second.config.bar.configs[0]) === JSON.stringify(entry)
             });
         }
 
@@ -2025,85 +1797,8 @@ ShellRoot {
             return result;
         }
 
-        // D4e e5: v5 -> v6 migration folds non-default [island] widget
-        // appearance axes onto the singleton "island" lane entry, preserves
-        // [island.horizontalClock], strips legacy island keys + layoutMigrated,
-        // deletes emptied [island], and stays idempotent on repeat runs.
-        function d4eMigrationV6(): string {
-            const legacy = {
-                "configVersion": 5,
-                "bar": {
-                    "configs": [
-                        {
-                            "id": "default",
-                            "lanes": {
-                                "left": ["workspaces"],
-                                "middle": ["island"],
-                                "right": ["clock"]
-                            }
-                        }
-                    ]
-                },
-                "island": {
-                    "satellite": "weather",
-                    "showAvatar": true,
-                    "visualizerStyle": "dots",
-                    "hideDate": false,
-                    "layoutMigrated": true,
-                    "horizontalClock": {
-                        "hourFormat": "hh"
-                    }
-                }
-            };
-            const seed = {
-                "defaults": BarWidgetDefaults.DEFAULTS,
-                "barDefaults": BarDefaults.DEFAULTS
-            };
-            const first = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(legacy)), seed);
-            const second = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(first.config)), seed);
-            const entry = first.config.bar.configs[0].lanes.middle[0] ?? {};
-            const strippedLegacy = Object.assign({}, legacy);
-            delete strippedLegacy.island.horizontalClock;
-            const emptiedRun = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(strippedLegacy)), seed);
-            return JSON.stringify({
-                "changed": first.changed,
-                "version": first.config.configVersion,
-                "foldedOnEntry": entry.id === "island" && entry.satellite === "weather" && entry.showAvatar === true && entry.hideDate === false,
-                "defaultsSkipped": entry.lyricsKeepClock === undefined,
-                "clockKept": Boolean(first.config.island && first.config.island.horizontalClock && first.config.island.horizontalClock.hourFormat === "hh"),
-                "flatStripped": Boolean(first.config.island && first.config.island.satellite === undefined && first.config.island.showAvatar === undefined && first.config.island.hideDate === undefined && first.config.island.layoutMigrated === undefined),
-                "emptyIslandDeleted": emptiedRun.config.island === undefined,
-                "idempotent": second.changed === false && JSON.stringify(second.config) === JSON.stringify(first.config)
-            });
-        }
-
-        // D4f: atomic bar style axes, write-only starter presets, v7 migration,
         // D-8 retired bonuses, capsule radius, and transparent group chrome.
         function d4fStyle(): string {
-            const legacy = {
-                "configVersion": 6,
-                "bar": {
-                    "cornerStyle": 1,
-                    "configs": [
-                        {
-                            "id": "default",
-                            "position": "bottom",
-                            "cornerStyle": 3,
-                            "borderless": "transparent",
-                            "showBackground": false
-                        }
-                    ]
-                }
-            };
-            const seed = {
-                "defaults": BarWidgetDefaults.DEFAULTS,
-                "barDefaults": BarDefaults.DEFAULTS
-            };
-            const first = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(legacy)), seed);
-            const second = ConfigMigrations.migrateConfig(JSON.parse(JSON.stringify(first.config)), seed);
-            const migratedEntry = first.config.bar.configs[0];
-            const v7Migrated = first.changed === true && first.config.configVersion === 8 && migratedEntry.backplate === undefined && migratedEntry.lanePill === undefined && migratedEntry.tint === undefined && migratedEntry.edgeMargin === 5 && migratedEntry.widgetStyle === undefined && migratedEntry.groupColor === "transparent" && migratedEntry.widgetOutlineEnabled === undefined && migratedEntry.cornerStyle === undefined && migratedEntry.borderless === undefined && migratedEntry.showBackground === undefined && migratedEntry.position === "bottom" && migratedEntry.shellMode === undefined && first.config.bar.cornerStyle === undefined && second.changed === false;
-
             probeRoot.applyTestTopology("islands");
             const islandsAxes = PersonalizationConfig.barAxes.backplate === false && PersonalizationConfig.barAxes.lanePill === false && PersonalizationConfig.barAxes.shellMode === "standard";
             PersonalizationConfig.setBarTint(true);
@@ -2139,7 +1834,6 @@ ShellRoot {
             }, 26, 8, 12) === 12 && BarDefaults.GROUP_COLORS.indexOf("transparent") !== -1;
 
             return JSON.stringify({
-                "v7Migrated": v7Migrated,
                 "islandsAxes": islandsAxes,
                 "roundedAndTransparent": roundedAxis,
                 "d8BonusesRetired": d8BonusesRetired,
@@ -2303,10 +1997,6 @@ ShellRoot {
             });
         }
 
-        // D4g batch three: the rail face is the compact pill growing along
-        // the track — every widget id is rail-capable now (clock and
-        // systemMonitor always had B9.4-era rail faces; the roadmap claim
-        // was wrong and 批二 pinned it, so this verdict corrects it).
         function d4gCatalog(): string {
             const ids = BarWidgetDefaults.IDS;
             const rows = {};
@@ -2409,7 +2099,7 @@ ShellRoot {
                     "ready": false
                 });
             const backgrounds = probeRoot.findNodes(content, node => node.objectName === "barBackground", []);
-            const divisors = probeRoot.findNodes(content, node => node.dividerSpacing !== undefined, []);
+            const separators = probeRoot.findNodes(content, node => node.separatorSpacing !== undefined, []);
             const layer0 = String(Appearance.colors.colLayer0);
             // B9.7 number presets: only the Workspaces subtree speaks the
             // preset labels — the island clock can render its own digits.
@@ -2427,19 +2117,15 @@ ShellRoot {
                         wsRoman.push(label);
                 }
             }
-            const resources = probeRoot.findNodes(content, node => node.iconName !== undefined && node.shown !== undefined, []);
-            const buttons = probeRoot.findNodes(content, node => node.toolTipText !== undefined, []);
-            const buttonIcons = probeRoot.findNodes(content, node => node.iconText !== undefined, []);
             return JSON.stringify({
                 "ready": true,
-                "preset": probeRoot.styleTag(),
                 "colLayer0": layer0,
-                "bridge": {
-                    "backplate": PersonalizationConfig.barBackplate,
-                    "autoHide": Config.options.bar.autoHide.enable,
-                    "screenList": Array.from(Config.options.bar.screenList ?? []),
-                    "dividerStyle": String(BarWidgetDefaults.option("separator", probeRoot.findWidgetEntry("separator"), "style")),
-                    "dividerSpacing": BarWidgetDefaults.option("separator", probeRoot.findWidgetEntry("separator"), "spacing"),
+                "settings": {
+                    "backplate": PersonalizationConfig.barAxes.backplate,
+                    "autoHide": PersonalizationConfig.barAxes.autoHide,
+                    "screenList": Array.from(PersonalizationConfig.barScreenList ?? []),
+                    "separatorStyle": String(BarWidgetDefaults.option("separator", probeRoot.findWidgetEntry("separator"), "style")),
+                    "separatorSpacing": BarWidgetDefaults.option("separator", probeRoot.findWidgetEntry("separator"), "spacing"),
                     "numberStyle": BarWidgetDefaults.option("workspaces", probeRoot.findWidgetEntry("workspaces"), "numberStyle"),
                     "numberMap": Array.from(BarWidgetDefaults.workspaceNumberMap(BarWidgetDefaults.option("workspaces", probeRoot.findWidgetEntry("workspaces"), "numberStyle"))),
                     "trayFilterPassive": BarWidgetDefaults.option("tray", probeRoot.findWidgetEntry("tray"), "hidePassive")
@@ -2448,23 +2134,12 @@ ShellRoot {
                     "color": String(backgrounds[0].color),
                     "isLayer0": Qt.color(String(backgrounds[0].color)).rgba === Qt.color(String(Appearance.colors.colLayer0)).rgba
                 } : null,
-                "divisor": divisors.length ? {
-                    "spacing": divisors[0].dividerSpacing,
-                    "style": String(divisors[0].style),
-                    "width": Math.round(divisors[0].width),
-                    "height": Math.round(divisors[0].height)
+                "separator": separators.length ? {
+                    "spacing": separators[0].separatorSpacing,
+                    "style": String(separators[0].style),
+                    "width": Math.round(separators[0].width),
+                    "height": Math.round(separators[0].height)
                 } : null,
-                "resourceNodes": resources.map(node => ({
-                            "icon": String(node.iconName),
-                            "shown": node.shown === true,
-                            "visible": node.visible !== false
-                        })),
-                "swapNodes": resources.filter(node => String(node.iconName) === "swap_horiz").map(node => ({
-                            "shown": node.shown === true,
-                            "visible": node.visible !== false
-                        })),
-                "buttonIcons": buttonIcons.map(node => String(node.iconText)),
-                "buttons": buttons.map(node => String(node.toolTipText)),
                 "han": wsHan,
                 "roman": wsRoman
             });

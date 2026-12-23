@@ -3,7 +3,6 @@
 import re
 import shutil
 import sys
-from contextlib import contextmanager
 from typing import Optional
 
 from nyxuri.system.width import truncate_display
@@ -35,7 +34,6 @@ MARKS = {
 
 
 def sanitize_line(line: str) -> str:
-    """Turn legacy CLI output lines into clean TUI-native symbols."""
     cleaned = _SCREEN_CONTROL.sub("", line).rstrip()
     if not cleaned:
         return ""
@@ -71,58 +69,9 @@ class Record:
         self.stream.write((" " * left + body).rstrip(" ") + "\n" if body else "\n")
         self.stream.flush()
 
-    def step(self, title: str) -> None:
-        self.line()
-        self.line(f"● {title}")
-
     def result(self, kind: Optional[str], text: str) -> None:
         if kind == "skip":
             self.line(f"  └ {DIM}{text}{RESET}")
             return
         mark = MARKS.get(kind or "")
         self.line(f"  └ {mark} {text}" if mark else f"  └ {text}")
-
-    @contextmanager
-    def passthrough(self):
-        """Engine prints inside this block land in the record, under the current step."""
-        original = sys.stdout
-        sys.stdout = _Indented(self, original)
-        try:
-            yield
-        finally:
-            sys.stdout.flush()
-            sys.stdout = original
-
-
-class _Indented:
-    """A stdout stand-in: every finished line goes out on the record's left edge."""
-
-    def __init__(self, record: Record, target):
-        self.record = record
-        self.target = target
-        self.pending = ""
-
-    def write(self, text: str) -> int:
-        self.pending += _SCREEN_CONTROL.sub("", text)
-        *lines, self.pending = self.pending.split("\n")
-        left, _ = column(self.record._size().columns)
-        for line in lines:
-            body = line.strip()
-            self.target.write(" " * left + line.rstrip() + "\n" if body else "\n")
-        self.target.flush()
-        return len(text)
-
-    def flush(self) -> None:
-        if self.pending:
-            self.write("\n")
-        self.target.flush()
-
-    def isatty(self) -> bool:
-        return self.target.isatty()
-
-    def fileno(self) -> int:
-        return self.target.fileno()
-
-    @property
-    def encoding(self):
-        return getattr(self.target, "encoding", "utf-8")

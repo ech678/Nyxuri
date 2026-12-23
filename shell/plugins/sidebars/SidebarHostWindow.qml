@@ -45,8 +45,8 @@ PanelWindow {
             WidgetState.dashboardSidebarOpen = open;
         else
             WidgetState.quickSettingsOpen = open;
-        const legacy = String(target || "").trim().toLowerCase();
-        const label = legacy === "left" || legacy === "right" ? legacy : role;
+        const alias = String(target || "").trim().toLowerCase();
+        const label = alias === "left" || alias === "right" ? alias : role;
         return label.toUpperCase() + (open ? "_OPEN" : "_CLOSED");
     }
 

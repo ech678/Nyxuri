@@ -1,10 +1,9 @@
 """Install preflight, overview probe, and quick-action TUI flows."""
 
-from contextlib import redirect_stderr, redirect_stdout
-import io
 from typing import List, Optional
 
 from nyxuri.system.i18n import msg
+from nyxuri.system.steps import steps_succeeded
 from nyxuri.tui.app import TaskScreen
 from nyxuri.tui.flows.core import (
     Cancelled,
@@ -12,6 +11,7 @@ from nyxuri.tui.flows.core import (
     _TaskReporter,
     _needs_root,
     _run_outcome_task,
+    quiet_call,
 )
 from nyxuri.tui.record import is_ok
 
@@ -151,8 +151,8 @@ def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[
         msg("tui_loading_components"),
         lambda: build_master_component_entries(is_update=is_update, mode=mode),
     )
-    chk = CheckboxList("master_menu_title", entries, hint_key="selective_hint")
-    chosen_keys = s.backend.checklist(chk, False)
+    chk = CheckboxList("master_menu_title", entries)
+    chosen_keys = s.backend.checklist(chk)
     if s.backend.cancelled:
         s.backend.cancelled = False
         raise Cancelled
@@ -182,7 +182,7 @@ def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
         [msg("tui_choice_install"), msg("tui_choice_cancel")],
     ) != 0:
         return False
-    if s.app is not None and not s.backend.ensure_sudo():
+    if not s.backend.ensure_sudo():
         return False
     ok = _run_outcome_task(
         s,
@@ -311,10 +311,7 @@ def toggle_theme_inline() -> tuple[bool, str]:
     try:
         curr = t._mode_from_system()
         target = "light" if curr == "dark" else "dark"
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            rc = t.sync(target)
-        return rc == 0, target
+        return quiet_call(t.sync, target) == 0, target
     except Exception:
         return False, ""
 
@@ -339,10 +336,8 @@ def try_quick_plugin_on(s: Session, uid: str) -> tuple[bool, bool, str]:
         return False, False, ""
 
     try:
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            steps = engine.plugin_on(uid)
-        ok = bool(steps) and all(st.ok for st in steps)
+        steps = quiet_call(engine.plugin_on, uid)
+        ok = steps_succeeded(steps)
         s.invalidate_workshop()
         if ok:
             return True, True, msg("tui_toast_on", uid)
@@ -356,10 +351,7 @@ def quick_form_apply(app: str, name: str) -> bool:
     from nyxuri.deploy import forms as f
 
     try:
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            res = f.apply_form(app, name)
-        return is_ok(res)
+        return is_ok(quiet_call(f.apply_form, app, name))
     except Exception:
         return False
 
@@ -369,10 +361,7 @@ def quick_slot_apply(app: str, slot: str, variant: str) -> bool:
     from nyxuri.deploy import forms as f
 
     try:
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            res = f.use_form(app, slot, variant)
-        return is_ok(res)
+        return is_ok(quiet_call(f.use_form, app, slot, variant))
     except Exception:
         return False
 
@@ -415,7 +404,6 @@ def welcome_action(s: Session, action: str):
 
 def install(s: Session) -> None:
     import shutil
-    from nyxuri.deploy.workflows import install_configs_workflow
 
     index = s.choose(
         msg("tui_install_title"),
@@ -425,10 +413,6 @@ def install(s: Session) -> None:
     if index is None:
         return
     mode = ("full", "config")[index]
-    if s.app is None:
-        _run_outcome_task(s, msg("tui_install_title"), install_configs_workflow, mode)
-        s.invalidate_workshop()
-        return
 
     if mode == "full" and not shutil.which("pacman"):
         def _unsupported(task: TaskScreen):
@@ -446,4 +430,3 @@ def install(s: Session) -> None:
     if plan is None:
         return
     _run_install_with_plan(s, mode, plan)
-

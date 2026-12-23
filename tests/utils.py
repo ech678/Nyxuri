@@ -5,12 +5,27 @@ All Environment access is patched to point at a temp directory for the entire te
 """
 
 import os
-import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
 import nyxuri.system.env as core
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SHELL_DIR = REPO_ROOT / "shell"
+TESTS_SHELL_DIR = REPO_ROOT / "tests" / "shell"
+
+REFERENCE_DIRS = ("references", "shell/references")
+
+
+def is_reference_path(path) -> bool:
+    parts = Path(path).parts
+    for index, part in enumerate(parts):
+        if part == "references":
+            if index == 0 or (index == 1 and parts[0] == "shell"):
+                return True
+    return False
 
 
 class TempEnv:
@@ -72,7 +87,7 @@ class TempEnv:
         env = core.get_env()
         env.run_mode = "repo"
         env.mode_label = "Local Path"
-        env.repo_dir = Path(__file__).resolve().parent.parent
+        env.repo_dir = REPO_ROOT
         env.plugins_src = env.repo_dir / "plugins"
         env.shell_units_src = env.repo_dir / "shell" / "plugins"
         self.env = env

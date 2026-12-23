@@ -17,7 +17,6 @@ Runtime plugins declare payload-less existence (living area absent, no vault):
     update state.json → dispatch event (host loads/unloads domain).
 """
 
-import hashlib
 import os
 import shutil
 import sys
@@ -29,7 +28,7 @@ from nyxuri.state import store
 from nyxuri.deploy import catalog
 from nyxuri.deploy.catalog import resolve_order
 from nyxuri.system.env import get_env, log_msg, remove_path
-from nyxuri.deploy.atomic import CarryPolicy
+from nyxuri.deploy.atomic import CarryPolicy, hash_file
 from nyxuri.deploy.deploy import _phase_atomic_deployment, merge_deploy_plugin
 from nyxuri.deploy.manifest import (
     ModuleManifest,
@@ -98,14 +97,12 @@ def _plugin_dest(plugin_id: str, manifest: ModuleManifest) -> Path:
     return living_path(manifest, get_env().config_dir)
 
 
-def _is_runtime(manifest: ModuleManifest) -> bool:
-    """A payload-less plugin (manifest ``runtime = true``, plugin-model.md §6)."""
-    return manifest.is_runtime
-
-
-def _is_declaration_only(manifest: ModuleManifest) -> bool:
-    """A hook-only plugin that declares packages/hooks, ships no living area."""
-    return manifest.is_hook_only
+def _remaining_rels(dest: Path) -> set:
+    return {
+        p.relative_to(dest).as_posix()
+        for p in dest.rglob("*")
+        if p.is_file() or p.is_symlink()
+    }
 
 
 def _blueprint_rels(manifest: ModuleManifest) -> List[str]:
@@ -139,7 +136,7 @@ def _merge_managed_view(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
     for rel in _blueprint_rels(manifest):
         p = dest / rel
         if p.is_file() and not p.is_symlink():
-            view[rel] = _hash_file(p)
+            view[rel] = hash_file(p)
     return view
 
 
@@ -199,7 +196,7 @@ def resnapshot_plugins(plugin_ids: List[str],
             manifest = catalog.load_plugin(uid)
         except KeyError:
             continue
-        if _is_runtime(manifest) or _is_declaration_only(manifest) or manifest.merge:
+        if manifest.is_runtime or manifest.is_hook_only or manifest.merge:
             continue
         dest = _plugin_dest(uid, manifest)
         if not (dest.exists() or dest.is_symlink()):
@@ -216,18 +213,6 @@ def resnapshot_plugins(plugin_ids: List[str],
         )
 
 
-def _hash_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    try:
-        with open(path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(65536), b""):
-                digest.update(chunk)
-    except OSError as exc:
-        log_msg("WARN", f"cannot hash {path}: {exc}")
-        return ""
-    return digest.hexdigest()
-
-
 def snapshot_files(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
     """``{rel path: sha256}`` of managed files under dest (user-owned excluded).
 
@@ -241,7 +226,7 @@ def snapshot_files(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
     if dest.is_file():
         if _is_user_owned(dest.name, manifest):
             return {}
-        return {dest.name: _hash_file(dest)}
+        return {dest.name: hash_file(dest)}
     out: Dict[str, str] = {}
     if not dest.is_dir():
         return out
@@ -251,7 +236,7 @@ def snapshot_files(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
             rel = p.relative_to(dest).as_posix()
             if _is_user_owned(rel, manifest):
                 continue
-            out[rel] = "link:" + os.readlink(p) if p.is_symlink() else _hash_file(p)
+            out[rel] = "link:" + os.readlink(p) if p.is_symlink() else hash_file(p)
     return out
 
 
@@ -517,7 +502,7 @@ def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
         expected = baselines.get(dest.name)
         if not expected:
             return [dest.name]
-        if dest.is_file() and _hash_file(dest) != expected:
+        if dest.is_file() and hash_file(dest) != expected:
             _archive_drift(plugin_id, dest.parent, dest.name)
             if drifted_out is not None:
                 drifted_out.append(dest.name)
@@ -535,11 +520,7 @@ def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
         _prune_empty_dirs(dest)
         if not any(dest.iterdir()):
             remove_path(dest)  # ours was the only content: dissolve the shell
-        remaining = {
-            p.relative_to(dest).as_posix()
-            for p in dest.rglob("*")
-            if p.is_file() or p.is_symlink()
-        }
+        remaining = _remaining_rels(dest)
         return sorted(remaining - managed)
     if rec is None or not (rec.get("files") or {}):
         # No managed snapshot (never switched through the engine, or
@@ -562,25 +543,17 @@ def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
             if not any(dest.iterdir()):
                 remove_path(dest)
             else:
-                remaining = {
-                    p.relative_to(dest).as_posix()
-                    for p in dest.rglob("*")
-                    if p.is_file() or p.is_symlink()
-                }
+                remaining = _remaining_rels(dest)
         return sorted(remaining - withdrawn)
     managed = set(rec["files"])
-    remaining = {
-        p.relative_to(dest).as_posix()
-        for p in dest.rglob("*")
-        if p.is_file() or p.is_symlink()
-    }
+    remaining = _remaining_rels(dest)
     baselines = rec["files"] if isinstance(rec.get("files"), dict) else {}
     drifted: List[str] = []
     for rel in sorted(managed):
         p = dest / rel
         if p.is_symlink() or p.is_file():
             expected = baselines.get(rel)
-            if expected and p.is_file() and _hash_file(p) != expected:
+            if expected and p.is_file() and hash_file(p) != expected:
                 _archive_drift(plugin_id, dest, rel)
                 drifted.append(rel)
                 if drifted_out is not None:
@@ -635,7 +608,7 @@ def _run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> boo
         "PYTHONDONTWRITEBYTECODE": "1",
         "NYXURI_UNIT": plugin_id,
         "NYXURI_UNIT_SRC": str(plugin_src or ""),
-        "NYXURI_UNIT_DEST": "" if (_is_runtime(manifest) or _is_declaration_only(manifest)) else str(_plugin_dest(plugin_id, manifest)),
+        "NYXURI_UNIT_DEST": "" if (manifest.is_runtime or manifest.is_hook_only) else str(_plugin_dest(plugin_id, manifest)),
     }
     root = Path(__import__("nyxuri").__file__).resolve().parent.parent
     hook_env["PYTHONPATH"] = str(root) + (
@@ -675,6 +648,21 @@ def _run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> boo
 # --- lifecycle verbs (plugin_on / plugin_off) ---------------------------------
 
 
+def _ensure_packages(
+    plugin_id: str,
+    manifest: ModuleManifest,
+    missing: List[str],
+    install_packages: Optional[Callable[[str, List[str]], bool]],
+) -> bool:
+    installed = False
+    if install_packages is not None:
+        try:
+            installed = bool(install_packages(plugin_id, list(missing)))
+        except Exception as exc:
+            log_msg("WARN", f"package installer failed for {plugin_id}: {exc}")
+    return installed and not missing_packages(manifest)
+
+
 def plugin_on(
     plugin_id: str,
     *,
@@ -696,15 +684,8 @@ def plugin_on(
         manifest = catalog.load_plugin(plugin_id)
         results: List[Step] = [Step(plugin_id, True, "already-enabled")]
         missing = missing_packages(manifest)
-        if missing:
-            installed = False
-            if install_packages is not None:
-                try:
-                    installed = bool(install_packages(plugin_id, list(missing)))
-                except Exception as exc:
-                    log_msg("WARN", f"package installer failed for {plugin_id}: {exc}")
-            if not installed or missing_packages(manifest):
-                return [Step(plugin_id, False, "missing-packages: " + ", ".join(missing))]
+        if missing and not _ensure_packages(plugin_id, manifest, missing, install_packages):
+            return [Step(plugin_id, False, "missing-packages: " + ", ".join(missing))]
         if manifest.post_install:
             replayed = _run_plugin_hook(plugin_id, manifest, manifest.post_install)
             results.append(
@@ -726,19 +707,12 @@ def plugin_on(
             continue
         manifest = catalog.load_plugin(uid)
         missing = missing_packages(manifest)
-        if missing:
-            installed = False
-            if install_packages is not None:
-                try:
-                    installed = bool(install_packages(uid, list(missing)))
-                except Exception as exc:
-                    log_msg("WARN", f"package installer failed for {uid}: {exc}")
-            if not installed or missing_packages(manifest):
-                results.append(Step(uid, False, "missing-packages: " + ", ".join(missing)))
-                return results
+        if missing and not _ensure_packages(uid, manifest, missing, install_packages):
+            results.append(Step(uid, False, "missing-packages: " + ", ".join(missing)))
+            return results
         dest = _plugin_dest(uid, manifest)
-        runtime = _is_runtime(manifest)
-        declaration_only = _is_declaration_only(manifest)
+        runtime = manifest.is_runtime
+        declaration_only = manifest.is_hook_only
         files: Dict[str, str] = {}
         carried_rels: List[str] = []
         if runtime or declaration_only:
@@ -769,7 +743,7 @@ def plugin_on(
                 _phase_render_templates(only_app=uid)
                 previous = (store.get_plugin(uid) or {}).get("files")
                 files = dict(previous) if isinstance(previous, dict) else {}
-                files.update({rel: _hash_file(dest / rel) for rel in laid})
+                files.update({rel: hash_file(dest / rel) for rel in laid})
             else:
                 # `on` is adoption: the engine claims its payload names
                 # (carry_unknown=False), user-placed extras are carried and
@@ -843,8 +817,8 @@ def plugin_off(plugin_id: str, *, cascade: bool = False) -> List[Step]:
         rec = store.get_plugin(uid)
         manifest = catalog.load_plugin(uid)
         dest = _plugin_dest(uid, manifest)
-        runtime = _is_runtime(manifest)
-        declaration_only = _is_declaration_only(manifest)
+        runtime = manifest.is_runtime
+        declaration_only = manifest.is_hook_only
         if uid not in _enabled_set() and not (dest.exists() or dest.is_symlink()):
             results.append(Step(uid, True, "already-disabled"))
             continue
@@ -917,7 +891,7 @@ def audit_plugins(plugin_id: Optional[str] = None) -> Dict[str, str]:
             report[uid] = STATE_GHOST
             continue
         rec = plugins_map.get(uid)
-        if _is_runtime(manifest) or _is_declaration_only(manifest):
+        if manifest.is_runtime or manifest.is_hook_only:
             # Nothing on disk belongs to a runtime or declaration-only unit —
             # the state record is the whole existence, so there is nothing
             # to drift or ghost.
@@ -951,5 +925,4 @@ def audit_plugins(plugin_id: Optional[str] = None) -> Dict[str, str]:
     return report
 
 
-# (contract self-checks live in tests/kernel/test_transaction.py — engine
 #  carries no test helpers of its own)

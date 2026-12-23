@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from nyxuri.deploy.hardware import classify_gpu_devices
+from nyxuri.system.doctor import classify_gpu_devices
 from nyxuri.deploy.deploy import deploy_selected_configs, test_deploy
 from nyxuri.system.doctor import generate_bug_report
 from tests.utils import TempEnv

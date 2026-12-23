@@ -19,14 +19,12 @@
   从未切换的插件读出 `"default"`。
 - **槽位轴** → 账本顶层 `forms` 键：`{<plugin>: {<slot>: <变体>}}`。
 
-**历史兼容（一版周期，R0-3 清扫）**：退役的 `~/.config/nyxuri/forms/<app>.active`
-marker 文件只读不写——读到合法值即采纳进账本并删除文件；非法内容告警后忽略
-（账本是唯一真相，垃圾 marker 不再冻结部署）。用户形态存储目录已从
-`nyx_dir/presets/` 一次性迁移至 `nyx_dir/forms/`（同一文件系统，目录原子改名）。
+**旧存储已清扫**：`~/.config/nyxuri/forms/<app>.active` marker 与旧
+`nyx_dir/presets/` 形态目录不再读取、迁移或删除；状态账本是唯一真相。
 
-- `read_active_form(app)` → 账本记录为准；账本缺失时采纳遗留 marker，仍无则 `"default"`
+- `read_active_form(app)` → 账本记录为准，缺失返回 `"default"`（不读遗留 marker）
 - `write_active_form(app, name)` → 落账本记录（保留既有记录的 state/files/vault；
-  从未切换的插件合成 `disabled` 记录——无归档物，`vault` 为 null），并顺手删除遗留 marker
+  从未切换的插件合成 `disabled` 记录——无归档物，`vault` 为 null）
 
 ## 整型轴 src 四分支（`resolve_form_src(app, active, dest)`）
 

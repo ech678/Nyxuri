@@ -9,16 +9,8 @@ import qs.commons.i18n
 // .barComponentOptions, ui/DashboardBarWidgets.qml and the inline option
 // arrays in the settings cards.
 //
-// Registration point 2 of 3 for a new widget (the others: services/
-// BarWidgetDefaults.js, shell/plugins/bar/BarWidgetFiles.js). The id set
-// must match both — tests/shell/test_d4a_bar_config.py pins the equality.
-//
 // D4b adds the fourth registration surface here: `optionsFiles` maps a
 // widget id to its per-instance options page (resolved by BarWidgetPage
-// against plugins/bar/options/). Widgets without an entry (island has its
-// own routed page; visualizer/systemIcons carry no axes yet) render the
-// generic card only. quickSettings shares UtilButtonsOptions.qml because
-// both ids load UtilButtons.qml.
 //
 // `label` stays an untranslated literal on purpose (DashboardBarWidgets
 // precedent): translating at construction would evaluate I18n.tr() before

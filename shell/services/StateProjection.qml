@@ -83,7 +83,6 @@ Singleton {
         path: root.ledgerPath
         blockLoading: true
         // watchChanges stays off on purpose: the unit-changed IPC event is
-        // the single notification channel (bridge: nyxuri/desktop/bridge.py).
         watchChanges: false
         onLoaded: root._absorb(configFile.text())
         onLoadFailed: error => {

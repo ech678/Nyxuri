@@ -18,10 +18,27 @@ from nyxuri.system.env import (
     get_env_var,
 )
 from nyxuri.system import ask
-from nyxuri.deploy.hardware import classify_gpu_devices
 from nyxuri.system.compositors import COMPOSITORS, MAIN_WM, get_compositor, portal_conf_name, session_wm
 from nyxuri.system.env import get_env, get_pics_dir, log_msg, timed_run
 from nyxuri.system.i18n import msg, text
+
+
+def classify_gpu_devices(lspci_text: str) -> str:
+    """Describe listed GPU vendors, without inferring the active renderer."""
+    vendors = set()
+    for raw in lspci_text.splitlines():
+        line = raw.lower()
+        if any(kind in line for kind in (
+            "vga compatible controller:", "display controller:", "3d controller:",
+        )):
+            vendors.add("nvidia" if "nvidia" in line else "other")
+    if vendors == {"nvidia", "other"}:
+        return "NVIDIA + other GPU devices"
+    if vendors == {"nvidia"}:
+        return "NVIDIA GPU devices only"
+    if vendors == {"other"}:
+        return "Other GPU devices only"
+    return "Unknown"
 
 
 def _enable_hint(plugin: str) -> str:
@@ -57,7 +74,7 @@ def _check_wayland_session(env) -> None:
         print(msg("doctor_warn", text(f"会话: 缺少 {sess_file}", f"Session: {sess_file} is missing")))
 
 def _check_shell_provider(env) -> None:
-    from nyxuri.state.store import active_shell, nyxuri_shell_bin
+    from nyxuri.state.store import active_shell, custom_shell_bin
     current = active_shell()
     if current == "noctalia":
         if shutil.which(THEME_ENGINE):
@@ -65,7 +82,7 @@ def _check_shell_provider(env) -> None:
         else:
             print(msg("doctor_warn", text("桌面外壳: 当前选用 Noctalia 但未在 PATH 中找到", "Desktop Shell: Noctalia selected but missing from PATH")))
     else:
-        custom_bin = nyxuri_shell_bin() or get_env_var("CUSTOM_SHELL_BIN", "")
+        custom_bin = custom_shell_bin() or get_env_var("CUSTOM_SHELL_BIN", "")
         if custom_bin and os.path.isfile(custom_bin) and os.access(custom_bin, os.X_OK):
             print(msg("doctor_ok", text(f"桌面外壳: Nyxuri Shell ({custom_bin}) 可用", f"Desktop Shell: Nyxuri Shell ({custom_bin}) available")))
         else:
@@ -144,7 +161,7 @@ def _check_core_deps(env) -> None:
     xdg_curr = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
 
     for comp_id, comp in COMPOSITORS.items():
-        is_deployed = plugins_state.get(comp_id, {}).get("state") == "deployed"
+        is_deployed = plugins_state.get(comp_id, {}).get("state") == "enabled"
         is_current_desktop = comp_id == xdg_curr or comp_id in xdg_curr
         if is_deployed or is_current_desktop:
             bin_name = comp.reload_argv[0] if comp.reload_argv else comp_id
@@ -208,10 +225,6 @@ def _check_scripts(env) -> None:
 
     for rel_path, name in scripts_info:
         full_path = config_dir / rel_path
-        if not full_path.is_file() and (config_dir / active_comp.id / name).is_file():
-            full_path = config_dir / active_comp.id / name
-        elif not full_path.is_file() and (config_dir / active_comp.id / "scripts" / name).is_file():
-            full_path = config_dir / active_comp.id / "scripts" / name
         if full_path.is_file():
             if os.access(full_path, os.X_OK):
                 print(msg("doctor_ok", text(f"脚本可执行: {name}", f"Script is executable: {name}")))

@@ -27,9 +27,16 @@ from typing import Any
 from urllib.parse import urlparse
 
 from nyxuri.deploy import catalog
-from nyxuri.deploy.sources import _git, _git_env, _git_out, is_valid_plugin_id
+from nyxuri.deploy.sources import (
+    _git,
+    _git_env,
+    _git_out,
+    _normalize_subpath,
+    _split_source_spec,
+    is_valid_plugin_id,
+)
 from nyxuri.state import store
-from nyxuri.system.env import assert_contained, get_env, is_safe_leaf_name, log_msg, timed_run
+from nyxuri.system.env import assert_contained, get_env, log_msg, timed_run
 
 OFFICIAL_SLUG = "official"
 OFFICIAL_REPO: dict[str, Any] = {
@@ -515,18 +522,6 @@ def _str_list(value: Any) -> list[str]:
     return [str(v).strip() for v in value if isinstance(v, str) and v.strip()]
 
 
-def _safe_subpath(subpath: str) -> str:
-    raw = str(subpath or "").strip().strip("/")
-    if not raw:
-        return ""
-    if "\\" in raw:
-        return ""
-    parts = [p for p in raw.split("/") if p]
-    if not parts or any(not is_safe_leaf_name(p) or p in (".git", ".github") for p in parts):
-        return ""
-    return "/".join(parts)
-
-
 def _check_compat(data: dict[str, Any], pid: str) -> tuple[bool, str]:
     if data.get("schemaVersion") != _SCHEMA_VERSION:
         return False, f"unsupported schemaVersion: {data.get('schemaVersion')}"
@@ -535,6 +530,52 @@ def _check_compat(data: dict[str, Any], pid: str) -> tuple[bool, str]:
     if data.get("post_install") or data.get("post_remove"):
         return False, "lifecycle hooks are not accepted in third-party plugins"
     return True, ""
+
+
+def _build_entry(
+    repo: dict[str, Any],
+    *,
+    pid: str,
+    name: Any,
+    description: Any,
+    category: Any,
+    tags: list[str],
+    kinds: list[str],
+    version: Any,
+    author: Any,
+    url: str,
+    subpath: str,
+    ref: Any,
+    support: str,
+    deprecated: bool,
+    compatible: bool,
+    error: str,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    entry: dict[str, Any] = {
+        "id": pid,
+        "name": str(name),
+        "description": description,
+        "category": str(category or "").strip(),
+        "tags": tags,
+        "kinds": kinds,
+        "version": str(version or ""),
+        "author": str(author or ""),
+        "url": url,
+        "subpath": subpath,
+        "ref": str(ref or ""),
+        "support": support,
+        "deprecated": deprecated,
+        "compatible": compatible,
+        "error": error,
+        "repo_slug": repo["slug"],
+        "repo_name": repo.get("name", repo["slug"]),
+        "official": bool(repo.get("official", False)),
+        "repo_kind": repo.get("kind", "git"),
+    }
+    if extra:
+        entry.update(extra)
+    return entry
 
 
 def _entry_from_manifest(
@@ -560,27 +601,24 @@ def _entry_from_manifest(
     category = str(data.get("category") or "").strip()
     tags = _str_list(data.get("tags"))
     support = str(data.get("support") or ("official" if repo.get("official") else "community"))
-    return {
-        "id": pid,
-        "name": str(label),
-        "description": description,
-        "category": category,
-        "tags": tags,
-        "kinds": kinds,
-        "version": str(data.get("version") or ""),
-        "author": str(data.get("author") or ""),
-        "url": repo.get("url", ""),
-        "subpath": subpath,
-        "ref": str(repo.get("ref") or ""),
-        "support": support,
-        "deprecated": False,
-        "compatible": compatible,
-        "error": error,
-        "repo_slug": repo["slug"],
-        "repo_name": repo.get("name", repo["slug"]),
-        "official": bool(repo.get("official", False)),
-        "repo_kind": repo.get("kind", "git"),
-    }
+    return _build_entry(
+        repo,
+        pid=pid,
+        name=label,
+        description=description,
+        category=category,
+        tags=tags,
+        kinds=kinds,
+        version=data.get("version"),
+        author=data.get("author"),
+        url=repo.get("url", ""),
+        subpath=subpath,
+        ref=repo.get("ref"),
+        support=support,
+        deprecated=False,
+        compatible=compatible,
+        error=error,
+    )
 
 
 def _split_source(raw_source: str, explicit_subpath: str = "") -> tuple[str, str, str]:
@@ -590,17 +628,14 @@ def _split_source(raw_source: str, explicit_subpath: str = "") -> tuple[str, str
     """
     src = str(raw_source or "").strip()
     raw_sub = str(explicit_subpath or "").strip()
-    if not raw_sub and "#" in src and not Path(src).expanduser().exists():
-        src, raw_sub = src.rsplit("#", 1)
-        src = src.strip()
-    if not src:
+    try:
+        url, subpath = _split_source_spec(src, raw_sub)
+    except ValueError as exc:
+        return src, "", str(exc)
+    url = url.strip()
+    if not url:
         return "", "", "missing repository URL"
-    subpath = ""
-    if raw_sub:
-        subpath = _safe_subpath(raw_sub)
-        if not subpath:
-            return src, "", f"unsafe subpath '{raw_sub}'"
-    return src, subpath, ""
+    return url, subpath, ""
 
 
 def _read_local_manifest_meta(root: Path, resolved_root: Path, subpath: str) -> dict[str, Any]:
@@ -678,30 +713,29 @@ def _parse_index_toml(
             or ("official" if repo.get("official") else "community")
         )
         entries.append(
-            {
-                "id": pid,
-                "name": str(row.get("label") or row.get("name") or local_meta.get("label") or pid),
-                "description": description,
-                "category": category,
-                "tags": tags,
-                "kinds": kinds,
-                "version": str(row.get("version") or local_meta.get("version") or ""),
-                "author": str(row.get("author") or local_meta.get("author") or ""),
-                "url": url,
-                "subpath": subpath,
-                "ref": str(row.get("ref") or repo.get("ref") or ""),
-                "external": external,
-                "origin": str(row.get("origin") or ""),
-                "target": str(row.get("target") or local_meta.get("target") or ""),
-                "support": support,
-                "deprecated": bool(row.get("deprecated", False)),
-                "compatible": compatible,
-                "error": error,
-                "repo_slug": repo["slug"],
-                "repo_name": repo.get("name", repo["slug"]),
-                "official": bool(repo.get("official", False)),
-                "repo_kind": repo.get("kind", "git"),
-            }
+            _build_entry(
+                repo,
+                pid=pid,
+                name=row.get("label") or row.get("name") or local_meta.get("label") or pid,
+                description=description,
+                category=category,
+                tags=tags,
+                kinds=kinds,
+                version=row.get("version") or local_meta.get("version"),
+                author=row.get("author") or local_meta.get("author"),
+                url=url,
+                subpath=subpath,
+                ref=row.get("ref") or repo.get("ref"),
+                support=support,
+                deprecated=bool(row.get("deprecated", False)),
+                compatible=compatible,
+                error=error,
+                extra={
+                    "external": external,
+                    "origin": str(row.get("origin") or ""),
+                    "target": str(row.get("target") or local_meta.get("target") or ""),
+                },
+            )
         )
     return entries
 

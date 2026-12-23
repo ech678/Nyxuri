@@ -11,17 +11,8 @@ from tests import check
 
 
 class TestPlanCommands(unittest.TestCase):
-    def test_archive_notes_upstream_require_no_checks(self):
-        self.assertEqual(
-            check.plan_commands(
-                [
-                    "notes/scratch.md",
-                    "llms-wiki/archive/old.md",
-                    "llms-wiki/upstream/quickshell.md",
-                ]
-            ),
-            [],
-        )
+    def test_notes_require_no_checks(self):
+        self.assertEqual(check.plan_commands(["notes/scratch.md"]), [])
 
     def test_deploy_and_forms_routing(self):
         cmds = check.plan_commands(["nyxuri/deploy/forms.py"])
@@ -29,8 +20,16 @@ class TestPlanCommands(unittest.TestCase):
         unit = next(c for c in cmds if c[:3] == ["python3", "-m", "unittest"])
         self.assertIn("tests/deploy/test_deploy.py", unit)
         self.assertIn("tests/test_plugin_model.py", unit)
-        self.assertIn("tests/kernel/test_transaction.py", unit)
+        self.assertIn("tests/deploy/test_transaction.py", unit)
         self.assertIn("tests/deploy/test_forms.py", unit)
+
+    def test_system_routing_uses_split_suites(self):
+        cmds = check.plan_commands(["nyxuri/system/pkg.py"])
+        unit = next(c for c in cmds if c[:3] == ["python3", "-m", "unittest"])
+        self.assertIn("tests/system/test_pkg.py", unit)
+        self.assertIn("tests/system/test_deps.py", unit)
+        self.assertIn("tests/system/test_network.py", unit)
+        self.assertNotIn("tests/packaging/test_packaging.py", unit)
 
     def test_shell_fast_vs_full(self):
         fast_cmds = check.plan_commands(["shell/shell.qml"], fast=True)
@@ -41,20 +40,29 @@ class TestPlanCommands(unittest.TestCase):
                     "python3",
                     "-m",
                     "unittest",
-                    "tests/shell/test_shell_architecture.py",
-                    "tests/shell/test_plugin_manifests.py",
-                    "tests/shell/test_m3e_design_gates.py",
-                    "tests/shell/test_m3e_controls.py",
-                    "tests/shell/test_m3e_motion.py",
-                    "tests/shell/test_type_scale.py",
+                    "tests/shell/arch/test_shell_architecture.py",
+                    "tests/shell/plugins/test_plugin_manifests.py",
+                    "tests/shell/ui/test_m3e_design_gates.py",
+                    "tests/shell/ui/test_m3e_controls.py",
+                    "tests/shell/ui/test_m3e_motion.py",
+                    "tests/shell/ui/test_type_scale.py",
                 ]
             ],
         )
         full_cmds = check.plan_commands(["shell/shell.qml"], fast=False)
         self.assertEqual(
             full_cmds,
-            [["python3", "-m", "unittest", "discover", "-s", "tests/shell", "-q"]],
+            [["python3", "-m", "unittest", "discover", "-s", "tests/shell", "-t", ".", "-q"]],
         )
+
+    def test_shell_test_changes_route_to_shell_suite(self):
+        full_cmds = check.plan_commands(["tests/shell/bar/test_bar_model.py"])
+        self.assertEqual(
+            full_cmds,
+            [["python3", "-m", "unittest", "discover", "-s", "tests/shell", "-t", ".", "-q"]],
+        )
+        fast_cmds = check.plan_commands(["tests/shell/bar/test_bar_model.py"], fast=True)
+        self.assertEqual(fast_cmds, [["python3", "-m", "unittest", *check._SHELL_FAST_TESTS]])
 
     def test_live_docs_agents_and_packaging(self):
         cmds = check.plan_commands(
@@ -62,7 +70,7 @@ class TestPlanCommands(unittest.TestCase):
         )
         self.assertEqual(len(cmds), 1)
         self.assertIn("tests/test_ai_specs.py", cmds[0])
-        self.assertIn("tests/pkg/test_packaging.py", cmds[0])
+        self.assertIn("tests/packaging/test_packaging.py", cmds[0])
 
     def test_porcelain_parser_handles_renames(self):
         out = " M ROADMAP.md\nR  old/a.py -> nyxuri/cli.py\n?? notes/todo.md\n"

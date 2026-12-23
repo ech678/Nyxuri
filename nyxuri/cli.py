@@ -64,12 +64,9 @@ def exit_usage(usage: str) -> None:
     sys.exit(2)
 
 
-# --- KM3 core verbs (plugin-model.md §5) ----------------------------------------
 #
 # Four canonical verbs — list / on / off / doctor — are the market-facing
 # surface; every switch flip routes through engine, and this
-# layer only adds disclosure, prose and exit codes. The legacy alias table
-# was executed at KM3.5: old names are plain unknown commands.
 
 
 def _package_installer(plugin_id: str, missing: List[str]) -> bool:
@@ -82,12 +79,12 @@ def _package_installer(plugin_id: str, missing: List[str]) -> bool:
 
 def _report_steps(steps) -> int:
     """Turn execution Steps into bilingual prose; 0 only if every plugin won."""
-    from nyxuri.system.steps import format_steps
+    from nyxuri.system.steps import format_steps, steps_succeeded
 
     lines = format_steps(steps)
     for line in lines:
         print(line)
-    return 0 if steps and all(s.ok for s in steps) else (1 if steps else 0)
+    return 0 if steps_succeeded(steps) else (1 if steps else 0)
 
 
 def _cmd_on(sub_args: List[str]) -> int:
@@ -115,18 +112,15 @@ def _cmd_on(sub_args: List[str]) -> int:
     incoming = [u for u in plan if u not in enabled]
     if incoming:
         print(msg("cli_plan_on", " → ".join(incoming)))
-        from nyxuri.deploy.manifest import living_path
+        from nyxuri.deploy.manifest import living_path_display
 
-        env = get_env()
         for uid in incoming:
             if catalog.plugin_origin(uid) != "third-party":
                 continue
             m = catalog.load_plugin(uid)
             if m.is_runtime or m.is_hook_only:
                 continue
-            dest = living_path(m, env.config_dir)
-            disp = f"~/{dest.relative_to(env.home).as_posix()}" if dest.is_relative_to(env.home) else str(dest)
-            print(f"  → {uid}: {disp}")
+            print(f"  → {uid}: {living_path_display(m)}")
     need_install: List[str] = []
     pkg_lines: List[str] = []
     for uid in incoming or [plugin]:
@@ -354,7 +348,9 @@ def _show_plugin_detail(plugin: str) -> int:
         if m.runtime:
             print(f"  {msg('cli_detail_runtime')}")
         else:
-            print(f"  {msg('cli_detail_target')}: {get_env().config_dir / (m.target or plugin)}")
+            from nyxuri.deploy.manifest import living_path_display
+
+            print(f"  {msg('cli_detail_target')}: {living_path_display(m)}")
         if m.dependencies:
             print(f"  {msg('cli_detail_dependencies')}: {', '.join(m.dependencies)}")
         pkgs = (*m.packages_repo, *m.packages_aur, *m.packages_flatpak)
@@ -433,7 +429,7 @@ def _cmd_snapshot(sub_args: List[str]) -> int:
             exit_usage(f"{CLI_CMD} snapshot list")
         list_backups()
         return 0
-    if sub_args and sub_args[0] in ("delete", "rm"):
+    if sub_args and sub_args[0] == "delete":
         if len(sub_args) > 2:
             exit_usage(f"{CLI_CMD} snapshot delete [index]")
         target = sub_args[1] if len(sub_args) > 1 else ""
@@ -458,10 +454,9 @@ def _cmd_rollback(sub_args: List[str]) -> int:
 
 def _cmd_uninstall(sub_args: List[str]) -> int:
     target = sub_args[0] if sub_args else ""
-    valid = ("", "standard", "restore", "purge", "--all", "all",
-             "--safe", "safe", "1", "--restore", "2", "--purge", "3")
+    valid = ("", "--all", "all")
     if len(sub_args) > 1 or target not in valid:
-        exit_usage(f"{CLI_CMD} uninstall [--all|standard|restore|purge]")
+        exit_usage(f"{CLI_CMD} uninstall [--all]")
     return 0 if uninstall_nyxuri(target) else 1
 
 
@@ -508,13 +503,16 @@ def _cmd_use(sub_args: List[str]) -> int:
         from nyxuri.state.store import get_form_slots
         slots = list_slots(app)
         if not slots:
-            print(f"[!] {app} 暂无可用槽位轴")
+            print(text(f"[!] {app} 暂无可用槽位轴", f"[!] {app} has no slot axes"))
             return 0
         current_slots = get_form_slots(app)
-        print(f"\n── {app} 槽位轴 ──\n")
+        print(text(f"\n── {app} 槽位轴 ──\n", f"\n── {app} slot axes ──\n"))
         for slot, info in slots.items():
             curr = current_slots.get(slot, info.get("default", "default"))
-            print(f"  [{slot}] 目标: {info.get('target', '')} (当前: {curr})")
+            print(text(
+                f"  [{slot}] 目标: {info.get('target', '')} (当前: {curr})",
+                f"  [{slot}] target: {info.get('target', '')} (current: {curr})",
+            ))
             for var in info.get("variants", []):
                 mark = "*" if var == curr else " "
                 print(f"    {mark} {var}")
@@ -527,10 +525,16 @@ def _cmd_use(sub_args: List[str]) -> int:
         part_name = sub_args[3]
         from nyxuri.deploy.forms import use_form
         if use_form(app, slot, part_name):
-            print(f"[✓] 已切换 {app} 槽位 [{slot}]: {part_name}")
+            print(text(
+                f"[✓] 已切换 {app} 槽位 [{slot}]: {part_name}",
+                f"[✓] Switched {app} slot [{slot}] to: {part_name}",
+            ))
             return 0
         else:
-            print(f"[✗] 切换 {app} 槽位 [{slot}]: {part_name} 失败")
+            print(text(
+                f"[✗] 切换 {app} 槽位 [{slot}]: {part_name} 失败",
+                f"[✗] Failed to switch {app} slot [{slot}] to: {part_name}",
+            ))
             return 1
     if action in ("save", "edit", "delete"):
         if not name or len(sub_args) > 3:
@@ -617,7 +621,7 @@ def _print_shell_status(
         run_desc = f" (PID: {running_pid})" if running_pid else " (not running)"
         print(f"Running Instance: {running_name}{run_desc}")
 
-    if current in ("nyxuri-shell", "custom") or cbin:
+    if current == "nyxuri-shell" or cbin:
         unset = _lbl("<未设置>", "<unset>")
         print(f"{_lbl('Nyxuri Shell 程序', 'Nyxuri Shell Binary')}: {cbin or effective_bin or unset}")
         if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
@@ -638,7 +642,7 @@ def _print_shell_status(
         if tripped:
             summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
             print(f"{_lbl('熔断单元', 'Tripped Units')}: {summary}")
-    elif current in ("nyxuri-shell", "custom") and running_name == "none":
+    elif current == "nyxuri-shell" and running_name == "none":
         tail = read_log_tail("nyxuri-shell", max_lines=3)
         if tail:
             print(f"{_lbl('最近会话日志', 'Last Session Log')} ({log_path_fn('nyxuri-shell')}): {tail[-1]}")
@@ -655,7 +659,7 @@ def _cmd_shell(sub_args: List[str]) -> int:
     sub_args = cleaned_args
     sub = sub_args[0] if sub_args else "status"
     usage = f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|deps|status] [-y] [EXPERIMENTAL]"
-    from nyxuri.state.store import active_shell, nyxuri_shell_bin
+    from nyxuri.state.store import active_shell, custom_shell_bin
     from nyxuri.system.shell import (normalize_shell_name, probe_running_shell,
                                      probe_nyxuri_shell_runtime, read_shell_log_tail,
                                      resolve_custom_bin, shell_log_path,
@@ -674,7 +678,7 @@ def _cmd_shell(sub_args: List[str]) -> int:
         if len(sub_args) > 1:
             exit_usage(usage)
         current = active_shell()
-        cbin = nyxuri_shell_bin()
+        cbin = custom_shell_bin()
         if current == "nyxuri-shell":
             print(exp_note)
         effective_bin = resolve_custom_bin(cbin)
@@ -711,7 +715,7 @@ def _cmd_shell(sub_args: List[str]) -> int:
     elif sub in ("set", "switch"):
         if sub == "switch" and len(sub_args) == 1:
             current = active_shell()
-            target = "noctalia" if current in ("nyxuri-shell", "custom") else "nyxuri-shell"
+            target = "noctalia" if current == "nyxuri-shell" else "nyxuri-shell"
             bin_path = None
         else:
             if len(sub_args) < 2 or len(sub_args) > 3:
@@ -1139,7 +1143,7 @@ def _cmd_update(sub_args: List[str]) -> int:
             to_ref = next(it, "")
             if not to_ref or to_ref.startswith("-"):
                 exit_usage(usage)
-        elif cur in ("--force", "--deploy", "--no-deploy"):
+        elif cur in ("--force", "--no-deploy"):
             if flag:
                 exit_usage(usage)
             flag = cur
@@ -1159,8 +1163,6 @@ def _cmd_update(sub_args: List[str]) -> int:
         if head.returncode == 0 and head.stdout.strip():
             from nyxuri.state.store import update_state
             update_state(last_update_head=head.stdout.strip())
-        # KM5: the linear migrations module was liquidated — state.json is the
-        # only truth and the nyxniri-era tombstones are years past their sweep.
         # Hand the deploy over to a fresh process so it runs on the updated
         # engine code instead of the modules loaded before the pull.
         if not exec_cli(env, **{PENDING_UPGRADE_ENV: flag}):

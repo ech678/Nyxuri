@@ -429,9 +429,10 @@ class StepBlock(Vertical):
         self._lines_box.display = False
         self._kv_box.display = False
         self._tail_box.display = False
-        for fn in self._pending_ops:
-            fn()
+        pending = list(self._pending_ops)
         self._pending_ops.clear()
+        for fn in pending:
+            fn()
 
     def _render_icon(self, frame: int) -> Text:
         if self.status == "running":
@@ -527,23 +528,23 @@ class StepBlock(Vertical):
         tag: Optional[str] = None,
         summary_kind: Optional[str] = None,
     ) -> None:
-        if not self.is_mounted:
-            self._pending_ops.append(
-                lambda: self.finish(status, summary, tag=tag, summary_kind=summary_kind)
-            )
-            return
         self.status = status
-        self.remove_class("is-running")
         self.elapsed = max(0.0, time.monotonic() - self.started_at)
         if tag is not None:
             self.tag_text = tag
+        if self._icon_widget is None:
+            self._pending_ops.append(
+                lambda: self._apply_finish(status, summary, summary_kind)
+            )
+            return
+        self._apply_finish(status, summary, summary_kind)
+
+    def _apply_finish(self, status: str, summary: str, summary_kind: Optional[str]) -> None:
+        self.remove_class("is-running")
         self.clear_tail()
-        if self._icon_widget is not None:
-            self._icon_widget.update(self._render_icon(0))
-        if self._title_widget is not None:
-            self._title_widget.update(self._render_title())
-        if self._elapsed_widget is not None:
-            self._elapsed_widget.update("" if status == "skip" else f"{self.elapsed:.1f}s")
+        self._icon_widget.update(self._render_icon(0))
+        self._title_widget.update(self._render_title())
+        self._elapsed_widget.update("" if status == "skip" else f"{self.elapsed:.1f}s")
         if summary:
             self.set_summary(summary, kind=summary_kind)
 

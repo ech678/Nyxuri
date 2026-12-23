@@ -3,7 +3,7 @@
 
 Renders real shell components under the plain `qml` runtime with
 QT_QPA_PLATFORM=offscreen, mirroring the harness pattern from
-tests/shell/test_sidebars_m3.py: a synthetic import tree provides the
+tests/shell/sidebars/test_sidebars_m3.py: a synthetic import tree provides the
 `Quickshell` module (Singleton only), singleton stubs for services that
 touch the live session, and the real commons/ui files are symlinked in so
 colors, type scales and controls come from the actual source tree.
@@ -34,6 +34,7 @@ REPO = SHELL.parent
 QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
 COMMONS = SHELL / "commons"
 UI = SHELL / "ui"
+SERVICES = SHELL / "services"
 PLUGINS = SHELL / "plugins"
 
 DEFAULT_OUT = Path.home() / "Downloads" / "nyxuri-shots"
@@ -898,8 +899,14 @@ def clipboard_case(case: Path) -> None:
     (case / "ClipboardWindow.qml").write_text(src, encoding="utf-8")
 
     for name in ("ClipboardMasonryView.qml", "ClipboardNoteCard.qml",
-                 "ClipboardItemCard.qml", "ClipboardPreviewPane.qml"):
+                 "ClipboardItemCard.qml", "ClipboardPreviewPane.qml",
+                 "ClipboardHeaderBar.qml", "ClipboardCategoryBar.qml",
+                 "ClipboardEntryList.qml", "ClipboardEmptyState.qml",
+                 "ClipboardQuickPreview.qml", "ClipboardActionMenu.qml",
+                 "ClipboardActionToast.qml", "ClipboardUndoSnackbar.qml",
+                 "ClipboardView.js", "ClipboardKeys.js"):
         symlink(PLUGINS / "clipboard" / name, case / name)
+    symlink(SERVICES / "ClipboardParser.js", case.parent.parent / "services" / "ClipboardParser.js")
 
 
 def launcher_case(case: Path) -> None:

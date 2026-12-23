@@ -25,7 +25,6 @@
 - [shell-rules](../shell/AGENTS.md): 开发契约、五层架构红线与 Shell 按需路由
 - [shell-runtime-contracts](shell/runtime-contracts.md): 微内核宿主、五大几何插槽、槽仲裁、单一开关真相与 Quickshell 0.3.2 平台约束
 - [shell-performance-plan](shell/performance-plan.md): Nyxuri Shell 性能、资源治理与容器验收清单
-- [shell-performance-audit-2026-12-07](shell/performance-audit-2026-12-07.md): 静态性能盘点、热点与 qs-rs 评估（不含运行时验收）
 - [shell-startup-resource-map](shell/startup-resource-map.md): Shell 启动路径、按需资源 owner 与创建回收条件
 - [shell-known-issues](shell/known-issues.md): 已知问题、暂缓缺口与历史修复记录
 - [shell-architecture-matrix](shell/architecture-matrix.md): 五层纯 QML 架构边界分层、所有者与 import 白名单（S0-1）
@@ -34,7 +33,6 @@
 - [shell-loader-form](shell/loader-form.md): qs-import 扫描闭包缺陷根因与注册表 file:// URL 装载形态定案（S0-0）
 - [shell-development](shell/development.md): 纯 QML 调试循环、双 Shell 热切换与分类测试验证
 - [shell-references](shell/references.md): 上游参考树（Clavis / iNiR / Caelestia / Omarchy / end-4 / dux-shell）说明与重现指令
-- [shell-omarchy-parity](shell/omarchy-parity.md): Omarchy 资产逐项过堂台账（照抄/改造/拒绝三栏裁决，S1 整抄执行清单）
 - [shell-bar-island](shell/bar-island.md): Bar & Island 现行结构、样式/几何真值、运行态探针与停车清单
 - [shell-bar-config](shell/bar-config.md): Bar 自定义引擎契约——barConfigs schema、三层默认回退、最小化写入、版本链迁移、部件注册三处登记与注入协议（D4 卷）
 - [shell-design-system](shell/design-system.md): 全 Shell 设计契约唯一权威——type scale/圆角/间距/MCUT 色彩/动效/出生律与抄件宪章（D 卷基准）
@@ -52,36 +50,7 @@
 
 ## Reference
 
-- [operation-map](operation-map.md): 全部 CLI 命令目录（17 活动词 + enable/disable + help）
+- [operation-map](operation-map.md): 全部 CLI 命令目录（20 活动词 + enable/disable + help）
 - [delayed-decisions](delayed-decisions.md): 留待触发条件的事项、多合成器债务登记、被拒绝的规则
 - [i18n](i18n.md): 双语文案引擎（msg/text 协议）、宏变量替换与 translations.toml 契约
 - [roadmap](../ROADMAP.md): 全库唯一演进路线与活跃待办
-
-## Upstream（外部参考，冻结）
-
-上游母体与第三方资料，只作历史追溯与协议考据，不构成 Nyxuri 契约；本区免链接与内容维护。
-
-- [clavis-docs](upstream/clavis-docs.md): 母体 Clavis (91cdecb) 22 篇原版文档状态分级与索引
-- [clavis-docs/](upstream/clavis-docs/README.md): 上游原版文档本体
-- [quickshell](upstream/quickshell.md): Quickshell 0.3.1 完整官方参考手册
-- [noctalia/](upstream/noctalia/00_INDEX.md): Noctalia 上游 LLM 文档集
-
-## Archive（历史档案，冻结）
-
-已完成阶段的明细台账与时点审计，只进不改；现行契约请勿在此查找。
-
-- [shell-roadmap-ledger](archive/shell-roadmap-ledger.md): Shell 各阶段（R1–R12、P4、KM4、T3、KM4.5/4.6）任务分解与验收记录（追加式台账）
-- [shell-fixed-issues](archive/shell-fixed-issues.md): Shell 已修复问题历史归档（2026-12-19 冻结，自 known-issues 迁出）
-- [b9-baseline-matrix](archive/b9-baseline-matrix.md): B 卷 2026-11-14 全量表现差异矩阵冻结快照（B9 验收对照依据）
-- [roadmap-history](archive/roadmap-history.md): 全局路线历史全景、阶段 0–3 与主线 KM0–KM5 存档
-- [install-modes](archive/install-modes.md): standalone / repo / system 三模式与 update 分支（KM3.5 冻结，现行入口见 overview）
-- [assets-deploy](archive/assets-deploy.md): 壁纸旧旁路流水线（KM3.5 冻结，现为 wallpapers 单元）
-- [runtime-topology](archive/runtime-topology.md): 运行时进程树与 IPC 拓扑全图（KM3.5 冻结，速览见 overview）
-- [subpackages](archive/subpackages.md): 旧四子包职责与 import 约定（KM3.5 冻结，现为物理分层）
-- [packaging](archive/packaging.md): AUR 打包与 gen-deps 汇聚算法（KM3.5 冻结，现为根 packaging/）
-- [two-axis-config](archive/two-axis-config.md): 可选/有配置两轴独立（KM3.5 冻结，已并入 manifest-schema）
-- [tui-switcher](archive/tui-switcher.md): 双栏预设工作台（KM3.5 冻结，交互见 tui-charter）
-- [nvidia-patch](archive/nvidia-patch.md): GPU 设备诊断与默认驱动变量移除（KM3.5 冻结）
-- [agent-rules-provenance](archive/agent-rules-provenance.md): 规则历史事故溯源与回归测试集（KM3.5 冻结，被拒绝规则见 delayed-decisions）
-- [backup-snapshot](archive/backup-snapshot.md): 快照生命周期旧页（KM3.5 冻结，已并入 state-ops）
-- [uninstall](archive/uninstall.md): 勾选式卸载旧页（KM3.5 冻结，已并入 state-ops）
