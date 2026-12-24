@@ -14,9 +14,6 @@ ACTION_TOOLS_LIB="${NYXURI_ACTION_TOOLS_LIB:-${SHELL_DIR}/../nyxuri/scripts/acti
 if [ ! -r "${ACTION_TOOLS_LIB}" ] && [ -r /usr/share/nyxuri/nyxuri/scripts/action-tools.sh ]; then
     ACTION_TOOLS_LIB=/usr/share/nyxuri/nyxuri/scripts/action-tools.sh
 fi
-if [ -r "${ACTION_TOOLS_LIB}" ]; then
-    . "${ACTION_TOOLS_LIB}"
-fi
 
 # Named-module shim home: M3Shapes (the pure-QML stand-in for the retired
 # external shapes plugin) lives next to the vendored shape math it will
@@ -56,7 +53,7 @@ qml_cache_fingerprint() {
     qs_bin="$(readlink -f -- "${qs_bin}")" || return 1
     qs_content="$(sha256sum -- "${qs_bin}")" || return 1
     qs_stat="$(stat -L -c '%s:%i:%Y:%Z' -- "${qs_bin}")" || return 1
-    tree="$(cd -- "${SHELL_DIR}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | tar --null --no-recursion --files-from=- --sort=name --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 -cf - | sha256sum)" || return 1
+    tree="$(cd -- "${SHELL_DIR}" && find . -path './references' -prune -o -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | tar --null --no-recursion --files-from=- --sort=name --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 -cf - | sha256sum)" || return 1
     plugins_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nyxuri/plugins"
     plugins_tree="empty"
     if [ -d "${plugins_dir}" ] && [ -n "$(find "${plugins_dir}" -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print -quit)" ]; then
@@ -114,6 +111,27 @@ EOF
             export FONTCONFIG_FILE="${fc_file}"
         fi
     fi
+}
+
+prepare_timezone_env() {
+    [ "${TZ+x}" = "x" ] && return 0
+    local target zone=""
+    target="$(readlink -f /etc/localtime 2>/dev/null || true)"
+    case "$target" in
+        */zoneinfo/*)
+            zone="${target#*/zoneinfo/}"
+            ;;
+    esac
+    if [ -z "$zone" ] && [ -r /etc/timezone ]; then
+        zone="$(head -n 1 /etc/timezone 2>/dev/null | tr -d '[:space:]')"
+    fi
+    case "$zone" in
+        ""|*..*|*[!A-Za-z0-9_+./-]*)
+            return 0
+            ;;
+    esac
+    [ -f "/usr/share/zoneinfo/${zone}" ] || return 0
+    export TZ="$zone"
 }
 
 # The generated palette has to be written where the shell reads it. The two sides
@@ -178,6 +196,9 @@ done
 run_action_tool() {
     local action="${1:-}"
     shift || true
+    if ! declare -F action_tools_run >/dev/null 2>&1 && [ -r "${ACTION_TOOLS_LIB}" ]; then
+        . "${ACTION_TOOLS_LIB}"
+    fi
     if declare -F action_tools_run >/dev/null 2>&1; then
         action_tools_run "${action}" "$@"
         return $?
@@ -189,46 +210,96 @@ run_action_tool() {
     return 1
 }
 
+direct_ipc() {
+    [ "$#" -ge 2 ] || return 12
+    if [ "${NYXURI_QSIPC_DISABLE:-0}" = "1" ]; then
+        return 12
+    fi
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+            -*) return 12 ;;
+        esac
+    done
+    local helper="" candidate
+    for candidate in "${NYXURI_QSIPC_HELPER:-}" "${SHELL_DIR}/../nyxuri/host/qsipc.py" /usr/share/nyxuri/nyxuri/host/qsipc.py; do
+        if [ -n "${candidate}" ] && [ -f "${candidate}" ] && [ -r "${candidate}" ]; then
+            helper="${candidate}"
+            break
+        fi
+    done
+    [ -n "${helper}" ] || return 12
+    command -v python3 >/dev/null 2>&1 || return 12
+    python3 -S "${helper}" --shell-dir "${SHELL_DIR}" -- "$@"
+}
+
+ipc_call() {
+    local rc=0
+    direct_ipc "$@" || rc=$?
+    case "$rc" in
+        0) exit 0 ;;
+        10|11|12) exec qs -p "${SHELL_DIR}" ipc call "$@" ;;
+        *) exit "$rc" ;;
+    esac
+}
+
 if [ -n "$IPC_CALL" ]; then
     # Generic unit-IPC passthrough for compositor bindings: binds reference
     # this PATH-stable gateway instead of a quickshell config name.
-    exec qs -p "${SHELL_DIR}" ipc call "$@"
+    ipc_call "$@"
 fi
 
 if [ -n "$ACTION" ]; then
     case "$ACTION" in
         launcher)
-            exec qs -p "${SHELL_DIR}" ipc call spotlight toggle
+            ipc_call spotlight toggle
             ;;
         session)
-            exec qs -p "${SHELL_DIR}" ipc call power-menu toggle
+            ipc_call power-menu toggle
             ;;
         settings)
-            exec qs -p "${SHELL_DIR}" ipc call control-center toggle ""
+            ipc_call control-center toggle ""
             ;;
         clipboard)
-            exec qs -p "${SHELL_DIR}" ipc call clipboard toggle
+            ipc_call clipboard toggle
             ;;
         lock)
-            if ! qs -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
-                prepare_qml_cache
-                prepare_qt_font_env
-                qs -p "${SHELL_DIR}" --no-duplicate >/dev/null 2>&1 &
-                for _ in $(seq 1 30); do
-                    sleep 0.1
+            rc=0
+            NYXURI_IPC_TIMEOUT=2 direct_ipc lock open 2>/dev/null || rc=$?
+            if [ "$rc" -eq 0 ]; then
+                exit 0
+            fi
+            if [ "$rc" -eq 10 ] || [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
+                if qs -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
+                    exit 0
+                fi
+            fi
+            prepare_qml_cache
+            prepare_qt_font_env
+            prepare_timezone_env
+            qs -p "${SHELL_DIR}" --no-duplicate >/dev/null 2>&1 &
+            poll=0
+            while [ "$poll" -lt 30 ]; do
+                poll=$((poll + 1))
+                sleep 0.1
+                rc=0
+                NYXURI_IPC_TIMEOUT=2 direct_ipc lock open 2>/dev/null || rc=$?
+                if [ "$rc" -eq 0 ]; then
+                    exit 0
+                fi
+                if [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
                     if qs -p "${SHELL_DIR}" ipc call lock open 2>/dev/null; then
                         exit 0
                     fi
-                done
-                exit 1
-            fi
-            exit 0
+                fi
+            done
+            exit 1
             ;;
         wallpaper-random)
-            exec qs -p "${SHELL_DIR}" ipc call wallpaper random
+            ipc_call wallpaper random
             ;;
         wallpaper-picker)
-            exec qs -p "${SHELL_DIR}" ipc call control-center toggle "wallpaper"
+            ipc_call control-center toggle "wallpaper"
             ;;
         radial-launcher)
             run_action_tool "launcher"
@@ -237,31 +308,51 @@ if [ -n "$ACTION" ]; then
             run_action_tool "translate"
             ;;
         super-down)
-            qs -p "${SHELL_DIR}" ipc call super-key down >/dev/null 2>&1 || true
+            rc=0
+            NYXURI_IPC_TIMEOUT=2 direct_ipc super-key down >/dev/null 2>&1 || rc=$?
+            if [ "$rc" -eq 10 ] || [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
+                qs -p "${SHELL_DIR}" ipc call super-key down >/dev/null 2>&1 || true
+            fi
             exit 0
             ;;
         super-up)
-            qs -p "${SHELL_DIR}" ipc call super-key up >/dev/null 2>&1 || true
+            rc=0
+            NYXURI_IPC_TIMEOUT=2 direct_ipc super-key up >/dev/null 2>&1 || rc=$?
+            if [ "$rc" -eq 10 ] || [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
+                qs -p "${SHELL_DIR}" ipc call super-key up >/dev/null 2>&1 || true
+            fi
             exit 0
             ;;
         stage)
-            exec qs -p "${SHELL_DIR}" ipc call shell stage
+            ipc_call shell stage
             ;;
         status)
-            exec qs -p "${SHELL_DIR}" ipc call shell status
+            ipc_call shell status
             ;;
         check-ready)
-            if res=$(qs -p "${SHELL_DIR}" ipc call shell isReady 2>/dev/null); then
+            res=""
+            rc=0
+            res=$(NYXURI_IPC_TIMEOUT=2 direct_ipc shell isReady 2>/dev/null) || rc=$?
+            if [ "$rc" -eq 0 ]; then
                 if [ "$(printf '%s\n' "${res}" | tail -n1)" = "true" ]; then
                     exit 0
                 fi
                 exit 1
             fi
-            if qs -p "${SHELL_DIR}" ipc show >/dev/null 2>&1; then
-                exit 0
-            else
-                exit 1
+            if [ "$rc" -eq 11 ] || [ "$rc" -eq 12 ]; then
+                if res=$(qs -p "${SHELL_DIR}" ipc call shell isReady 2>/dev/null); then
+                    if [ "$(printf '%s\n' "${res}" | tail -n1)" = "true" ]; then
+                        exit 0
+                    fi
+                    exit 1
+                fi
+                if qs -p "${SHELL_DIR}" ipc show >/dev/null 2>&1; then
+                    exit 0
+                else
+                    exit 1
+                fi
             fi
+            exit 1
             ;;
         restart)
             # Hard restart of whichever shell is running. The lock gate, field
@@ -286,4 +377,5 @@ fi
 # Default: start Nyxuri Shell via quickshell
 prepare_qml_cache
 prepare_qt_font_env
+prepare_timezone_env
 exec qs -p "${SHELL_DIR}" --no-duplicate "$@"

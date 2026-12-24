@@ -29,10 +29,12 @@ class HotReloadScriptTest(unittest.TestCase):
             self.assertIn(token, text)
 
     def test_first_party_revision_frames_flow_through_scan(self):
-        scan = SCAN_SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("revision_of()", scan)
-        self.assertIn('emit_hex "$role" revision', scan)
-        self.assertIn('[[ "$role" == "firstparty" ]]', scan)
+        wrapper = SCAN_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("plugin-scan.py", wrapper)
+        scan = (SHELL_DIR / "scripts" / "system" / "plugin-scan.py").read_text(encoding="utf-8")
+        self.assertIn('b"revision"', scan)
+        self.assertIn('b"firstparty"', scan)
+        self.assertIn("sha256", scan)
         protocol = SCAN_PROTOCOL.read_text(encoding="utf-8")
         self.assertIn('"revision"', protocol)
         self.assertIn("group.revision", protocol)

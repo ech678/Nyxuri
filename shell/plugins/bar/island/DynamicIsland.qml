@@ -90,6 +90,7 @@ Item {
     }
 
     Component.onCompleted: {
+        root._lyricsHoldActive = root.lyricsFaceWanted;
         if (root.isPrimaryScreen) {
             ActionGateway.islandHost = root;
             Qt.callLater(function () {
@@ -249,6 +250,36 @@ Item {
     readonly property bool lyricsAutoSwitch: root.option("lyricsAutoSwitch") === true
     readonly property bool hasLyricsFace: root.activePlayer !== null && LyricsService.ready && PersonalizationConfig.islandShowLyrics
     readonly property bool lyricsLoadingHold: root.activePlayer !== null && PersonalizationConfig.islandShowLyrics && LyricsService.loading && (root.lyricsAutoSwitch || root.manualFocusId === "lyrics")
+    readonly property bool lyricsFaceWanted: root.hasLyricsFace || root.lyricsLoadingHold
+    readonly property bool lyricsFaceCandidate: root.activePlayer !== null && PersonalizationConfig.islandShowLyrics && (root.lyricsAutoSwitch || root.manualFocusId === "lyrics")
+    property bool _lyricsHoldActive: false
+
+    Timer {
+        id: lyricsHoldTimer
+        interval: 300
+        repeat: false
+        onTriggered: root._lyricsHoldActive = false
+    }
+
+    onLyricsFaceWantedChanged: {
+        if (root.lyricsFaceWanted) {
+            root._lyricsHoldActive = true;
+            lyricsHoldTimer.stop();
+        } else if (root.lyricsFaceCandidate) {
+            lyricsHoldTimer.restart();
+        } else {
+            lyricsHoldTimer.stop();
+            root._lyricsHoldActive = false;
+        }
+    }
+
+    onLyricsFaceCandidateChanged: {
+        if (!root.lyricsFaceCandidate) {
+            lyricsHoldTimer.stop();
+            root._lyricsHoldActive = false;
+        }
+    }
+
     // popupList is sorted newest-first (rebuildDerivedIndexes); end4's island
     // assumed an ascending mother list, so [length - 1] surfaced the oldest
     // popup and froze the notification face on it.
@@ -382,12 +413,17 @@ Item {
 
     readonly property var lyricsProviderEntry: ({
             id: "lyrics",
-            active: root.hasLyricsFace || root.lyricsLoadingHold,
+            active: root.hasLyricsFace || root.lyricsLoadingHold || root._lyricsHoldActive,
             autoSwitch: root.lyricsAutoSwitch,
             component: lyricsComponent,
-            width: root.lyricsWidth,
             railLength: 88
         })
+
+    function providerWidth(provider) {
+        if (provider && provider.id === "lyrics")
+            return root.lyricsWidth;
+        return provider?.width ?? root.idleWidth;
+    }
 
     readonly property var contentProviders: [
         {
@@ -482,7 +518,7 @@ Item {
     readonly property string activeContentId: root.displayedProvider?.id ?? "idle"
 
     implicitHeight: root.vertical ? root.railPillLength : root.pillHeight
-    implicitWidth: root.vertical ? root.railCrossSize : (root.displayedProvider?.width ?? root.idleWidth) + root.detachedBadgeExtent * 2
+    implicitWidth: root.vertical ? root.railCrossSize : root.providerWidth(root.displayedProvider) + root.detachedBadgeExtent * 2
 
     Behavior on implicitWidth {
         enabled: !root.vertical
@@ -505,7 +541,7 @@ Item {
         id: pill
         x: root.vertical ? 0 : (root.width - width) / 2
         y: 0
-        width: root.vertical ? root.railCrossSize : (root.displayedProvider?.width ?? root.idleWidth)
+        width: root.vertical ? root.railCrossSize : root.providerWidth(root.displayedProvider)
         height: root.vertical ? root.railPillLength : root.pillHeight
         // B-3: the island paints its own capsule (BarGroup runs it with
         // paintBackground: false and the blacklist keeps the group tint off).

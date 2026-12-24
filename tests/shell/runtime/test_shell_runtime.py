@@ -380,6 +380,7 @@ ShellRoot {
                 "outputReady": TemplateService.outputReady,
                 "pending": TemplateService.pendingRendered.length,
                 "hookRunning": TemplateService.hookRunning,
+                "forced": TemplateService.forcedHookIds,
                 "errors": TemplateService.renderErrors,
                 "activeMode": TemplateService.activeMode
             });
@@ -390,6 +391,10 @@ ShellRoot {
         }
         function enableTemplates(): string {
             TemplateService.setTemplateEnabled(["kitty", "btop", "starship"], true);
+            return "OK";
+        }
+        function retryTemplates(): string {
+            TemplateService.retryTemplate(["kitty", "btop", "starship"]);
             return "OK";
         }
         function enabledTemplates(): string {
@@ -698,17 +703,18 @@ ShellRoot {
         self.assertEqual(json.loads(self.call("templateState").stdout)["errors"], {})
         self.wait_for_queue_idle()
 
-        # Identical re-render: the rendered content already matches what is on
-        # disk, which is exactly the boot-time regeneration case (same
-        # wallpaper, byte-comparable engine output). FileView.setText no-ops
-        # on identical content and never emits onSaved, so this pass must
-        # still drain and the hooks must still run — otherwise the queue dies
-        # here and every later wallpaper switch silently does nothing.
         hooks_before = self.hook_invocation_count()
+        trace_before = self.hook_trace()
         self.assertEqual(self.call("rerender").stdout.strip(), "OK")
         self.wait_for_queue_idle()
-        self.assertGreater(self.hook_invocation_count(), hooks_before,
-                           "identical re-render did not run the post hooks")
+        self.assertEqual(self.hook_invocation_count(), hooks_before,
+                         "identical re-render ran the post hooks")
+        self.assertEqual(self.hook_trace(), trace_before,
+                         "identical re-render spawned hook processes")
+        state = json.loads(self.call("templateState").stdout)
+        self.assertEqual(state["errors"], {})
+        self.assertEqual(state["forced"], [])
+        self.assertFalse(state["hookRunning"])
         signals = self.hook_signal_arguments()
         self.assertTrue(signals, "template hooks never signalled the applications")
         for arguments in signals:
@@ -717,6 +723,19 @@ ShellRoot {
                               "the kitty reload signal must match the process name exactly")
         for path, marker in switched.values():
             self.assertIn(marker, path.read_text(encoding="utf-8"))
+
+        retry_hooks_before = self.hook_invocation_count()
+        retry_trace_before = self.hook_trace()
+        self.assertEqual(self.call("retryTemplates").stdout.strip(), "OK")
+        self.wait_for_queue_idle()
+        self.assertGreater(self.hook_invocation_count(), retry_hooks_before,
+                           "explicit retry did not run the post hooks")
+        self.assertEqual(len(self.hook_trace()), len(retry_trace_before) + 3,
+                         "explicit retry did not spawn every template hook")
+        state = json.loads(self.call("templateState").stdout)
+        self.assertEqual(state["errors"], {})
+        self.assertEqual(state["forced"], [])
+        self.assertFalse(state["hookRunning"])
 
         # ...and a following palette rewrite must still be followed.
         replacement.write_text(self._palette_modes_fixture())

@@ -422,5 +422,25 @@ class TestM3EControlsOffscreen(unittest.TestCase):
             self.assertTrue(data["ldColorDiff"])
 
 
+class TestM3ReadyGuards(unittest.TestCase):
+    def test_ready_callbacks_guard_destroyed_root(self) -> None:
+        names = (
+            "M3Button.qml",
+            "M3IconButton.qml",
+            "M3LoadingIndicator.qml",
+            "M3Slider.qml",
+            "M3SplitButton.qml",
+            "M3StateLayer.qml",
+            "M3Surface.qml",
+            "M3Switch.qml",
+            "M3TextField.qml",
+        )
+        for name in names:
+            source = (SHELL / "ui" / name).read_text(encoding="utf-8")
+            compact = "".join(source.split())
+            self.assertEqual(source.count("root._ready = true"), 1, name)
+            self.assertIn("Qt.callLater(()=>{if(root)root._ready=true;})", compact, name)
+
+
 if __name__ == "__main__":
     unittest.main()

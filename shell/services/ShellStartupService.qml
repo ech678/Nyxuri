@@ -22,6 +22,7 @@ Singleton {
     // Qt.callLater marker and is kept only as a comparison baseline.
     property double realFirstFrameTimestampMs: 0
     property string realFirstFrameSource: ""
+    property bool postFirstFrame: false
     property string failureReason: ""
 
     // Background startup work is deliberately serialized.  A singleton's
@@ -465,6 +466,7 @@ Singleton {
         root.realFirstFrameTimestampMs = Date.now();
         root.realFirstFrameSource = String(source || "unknown");
         console.log("[ShellStartup] REAL_FIRST_FRAME source:", root.realFirstFrameSource, "(elapsed:", (root.realFirstFrameTimestampMs - root.initTimestampMs) + "ms)");
+        root.postFirstFrame = true;
         if (root.backgroundRunning)
             root._scheduleBackgroundPump();
     }

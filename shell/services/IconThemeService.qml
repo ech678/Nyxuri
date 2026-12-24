@@ -48,21 +48,55 @@ Singleton {
                 "label": I18n.tr("System default"),
                 "value": ""
             })]
+    property var _iconCache: ({
+            revision: -1,
+            entriesRevision: -1,
+            icons: new Map(),
+            files: new Map(),
+            media: new Map()
+        })
+    property int _desktopEntriesRevision: 0
+
+    function _cacheFor(revision) {
+        const cache = root._iconCache;
+        if (cache.revision !== revision) {
+            cache.revision = revision;
+            cache.icons.clear();
+            cache.files.clear();
+            cache.media.clear();
+        }
+        return cache;
+    }
 
     function resolveIcon(name) {
         const revision = root.iconThemeRevision;
         if (!name)
             return "";
-        return Quickshell.iconPath(name, "image-missing") || "image://icon/" + name;
+        const cache = root._cacheFor(revision);
+        if (cache.icons.has(name))
+            return cache.icons.get(name);
+        const source = Quickshell.iconPath(name, "image-missing") || "image://icon/" + name;
+        if (cache.icons.size >= 512)
+            cache.icons.clear();
+        cache.icons.set(name, source);
+        return source;
     }
 
     function resolveFileIcons(candidates) {
         const revision = root.iconThemeRevision;
+        const cache = root._cacheFor(revision);
         const sources = [];
         for (const name of candidates) {
-            if (!Quickshell.hasThemeIcon(name))
-                continue;
-            const source = Quickshell.iconPath(name, true);
+            let source = "";
+            if (cache.files.has(name)) {
+                source = cache.files.get(name);
+            } else {
+                if (Quickshell.hasThemeIcon(name))
+                    source = Quickshell.iconPath(name, true) || "";
+                if (cache.files.size >= 512)
+                    cache.files.clear();
+                cache.files.set(name, source);
+            }
             if (source && sources.indexOf(source) === -1)
                 sources.push(source);
         }
@@ -73,8 +107,22 @@ Singleton {
         const revision = root.iconThemeRevision;
         if (!player)
             return "";
-        const entry = DesktopEntries.heuristicLookup(player.desktopEntry || "") || DesktopEntries.heuristicLookup(player.identity || "");
-        return entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
+        const cache = root._cacheFor(revision);
+        if (cache.entriesRevision !== root._desktopEntriesRevision) {
+            cache.entriesRevision = root._desktopEntriesRevision;
+            cache.media.clear();
+        }
+        const desktopEntry = player.desktopEntry || "";
+        const identity = player.identity || "";
+        const key = String(desktopEntry) + "\u0000" + String(identity);
+        if (cache.media.has(key))
+            return cache.media.get(key);
+        const entry = DesktopEntries.heuristicLookup(desktopEntry) || DesktopEntries.heuristicLookup(identity);
+        const source = entry && entry.icon ? Quickshell.iconPath(entry.icon, true) : "";
+        if (cache.media.size >= 512)
+            cache.media.clear();
+        cache.media.set(key, source);
+        return source;
     }
 
     function setCursorTheme(value) {
@@ -256,6 +304,14 @@ Singleton {
 
         function onCursorHideAfterInactiveMsChanged() {
             root.applyCursorSettings();
+        }
+    }
+
+    Connections {
+        target: DesktopEntries
+
+        function onApplicationsChanged() {
+            root._desktopEntriesRevision += 1;
         }
     }
 

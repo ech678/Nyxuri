@@ -115,6 +115,34 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
         # talks to the service instead.
         self.assertNotIn("stopRecording", content)
 
+    def test_dynamic_island_lyrics_provider_width_and_face_hold(self):
+        content = read_end4("DynamicIsland.qml")
+        self.assertIn("readonly property var lyricsProviderEntry", content)
+        self.assertNotIn("width: root.lyricsWidth", content)
+        entry = content[content.index("readonly property var lyricsProviderEntry"):content.index("function providerWidth(")]
+        self.assertNotIn("width:", entry)
+        self.assertIn("component: lyricsComponent", entry)
+        self.assertIn("railLength: 88", entry)
+        self.assertIn("active: root.hasLyricsFace || root.lyricsLoadingHold || root._lyricsHoldActive", entry)
+        self.assertIn("function providerWidth(provider)", content)
+        self.assertIn('if (provider && provider.id === "lyrics")', content)
+        self.assertIn("return root.lyricsWidth;", content)
+        self.assertIn("return provider?.width ?? root.idleWidth;", content)
+        self.assertEqual(content.count("root.providerWidth(root.displayedProvider)"), 2)
+        self.assertIn("implicitWidth: root.vertical ? root.railCrossSize : root.providerWidth(root.displayedProvider) + root.detachedBadgeExtent * 2", content)
+        self.assertIn("width: root.vertical ? root.railCrossSize : root.providerWidth(root.displayedProvider)", content)
+        for token in (
+            "readonly property bool lyricsFaceWanted: root.hasLyricsFace || root.lyricsLoadingHold",
+            "readonly property bool lyricsFaceCandidate:",
+            "property bool _lyricsHoldActive: false",
+            "interval: 300",
+            "onTriggered: root._lyricsHoldActive = false",
+            "root._lyricsHoldActive = root.lyricsFaceWanted",
+            "onLyricsFaceWantedChanged:",
+            "onLyricsFaceCandidateChanged:",
+        ):
+            self.assertIn(token, content)
+
     def test_di_idle_three_segments_and_bell_retired(self):
         """D1: three-segment idle face (avatar left / clock centered / status
         right) and the notification bell is gone — unread belongs to the

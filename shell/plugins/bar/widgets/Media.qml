@@ -97,7 +97,7 @@ Item {
     readonly property string displayedArtFilePath: artworkResolver.ready ? artworkResolver.displaySource : ""
 
     Timer {
-        running: root.isPlaying
+        running: root.isPlaying && (root.showProgressRing || root.vertical)
         interval: 1000
         repeat: true
         onTriggered: {
@@ -207,13 +207,18 @@ Item {
         implicitWidth: 26
         implicitHeight: 26
 
-        CircularProgress {
+        Loader {
             anchors.centerIn: parent
-            lineWidth: 2
-            value: root.trackProgress
-            implicitSize: 24
-            colSecondary: Appearance.colors.colSecondaryContainer
-            colPrimary: Appearance.m3colors.m3primary
+            active: root.vertical
+            sourceComponent: Component {
+                CircularProgress {
+                    lineWidth: 2
+                    value: root.trackProgress
+                    implicitSize: 24
+                    colSecondary: Appearance.colors.colSecondaryContainer
+                    colPrimary: Appearance.m3colors.m3primary
+                }
+            }
         }
 
         MaterialSymbol {
@@ -259,7 +264,7 @@ Item {
                 Image {
                     id: avatarImg
                     anchors.fill: parent
-                    source: AvatarService.avatarUrl
+                    source: root.idleMode === "avatar" ? AvatarService.avatarUrl : ""
                     sourceSize.width: avatarRect.width * 2
                     sourceSize.height: avatarRect.height * 2
                     fillMode: Image.PreserveAspectCrop
@@ -370,7 +375,7 @@ Item {
 
                     MediaCrossSlideImage {
                         anchors.fill: parent
-                        source: root.displayedArtFilePath
+                        source: root.showAlbumArt ? root.displayedArtFilePath : ""
                         transitionKey: root.artworkTransitionKey
                         downloaded: root.artDownloaded
                         artRadius: artRect.radius
@@ -389,14 +394,18 @@ Item {
                     color: root.mediaInk
                 }
 
-                CircularProgress {
-                    visible: root.showProgressRing
+                Loader {
                     anchors.centerIn: parent
-                    lineWidth: 2
-                    value: root.trackProgress
-                    implicitSize: root.artSize
-                    colSecondary: ColorUtils.transparentize(root.mediaInk, 0.25)
-                    colPrimary: Appearance.colors.colPrimary
+                    active: root.showProgressRing
+                    sourceComponent: Component {
+                        CircularProgress {
+                            lineWidth: 2
+                            value: root.trackProgress
+                            implicitSize: root.artSize
+                            colSecondary: ColorUtils.transparentize(root.mediaInk, 0.25)
+                            colPrimary: Appearance.colors.colPrimary
+                        }
+                    }
                 }
             }
 

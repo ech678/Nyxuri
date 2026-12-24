@@ -171,6 +171,11 @@ class TestAccountPageRebuild(unittest.TestCase):
         self.assertIn('title: I18n.tr("Account")', source,
                       "the window route-title shim only yields to page titles")
 
+    def test_root_anchors_guard_detached_parent(self):
+        source = _read("AccountPage.qml")
+        self.assertIn("anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined", source)
+        self.assertIn("anchors.top: parent ? parent.top : undefined", source)
+
     def test_window_contract_surface_survives(self):
         source = _read("AccountPage.qml")
         for token in (

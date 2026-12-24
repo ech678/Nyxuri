@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Effects
 import QtQuick.Layouts
 import qs.commons
@@ -172,8 +173,10 @@ Rectangle {
                 anchors.fill: parent
                 anchors.margins: avatarSurface.border.width
                 source: root.fallbackAvatarUrl
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                cache: false
                 visible: false
             }
 
@@ -182,6 +185,7 @@ Rectangle {
                 anchors.fill: parent
                 anchors.margins: avatarSurface.border.width
                 source: root.avatarUrl
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false

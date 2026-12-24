@@ -1009,6 +1009,32 @@ class PluginSourceRevisionTest(unittest.TestCase):
             first["shell.other"]["sourceRevision"])
 
 
+class PluginScanSourceLimitTest(unittest.TestCase):
+
+    def test_scan_emits_limit_for_oversized_qml_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            roots = {
+                "configroot": base / "config",
+                "firstparty": base / "shell",
+                "thirdparty": base / "data",
+            }
+            for value in roots.values():
+                value.mkdir(parents=True)
+            plugin = _write_plugin(
+                roots["thirdparty"],
+                "limit.plugin",
+                _overlay_manifest("limit.plugin", entry="Main.qml"),
+                files={"Main.qml": "import QtQuick\nItem {}\n"},
+            )
+            with open(plugin / "Huge.qml", "wb") as handle:
+                handle.truncate(2097153)
+            result = _run_scan(roots)
+            self.assertNotIn("limit.plugin", result["records"])
+            failed = {entry["id"]: entry["error"] for entry in result["failed"]}
+            self.assertIn("static handler scan limit", failed.get("limit.plugin", ""))
+
+
 class PluginBaselineReconciliationTest(unittest.TestCase):
 
     def setUp(self):

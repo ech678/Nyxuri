@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
@@ -547,6 +548,7 @@ Rectangle {
                     Image {
                         anchors.fill: parent
                         source: root.imageUrl
+                        sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                         asynchronous: true
                         cache: false
                         fillMode: Image.PreserveAspectFit

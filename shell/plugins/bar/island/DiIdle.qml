@@ -31,14 +31,23 @@ Item {
 
     property string weatherLeaseId: ""
     Component.onCompleted: {
-        weatherLeaseId = WeatherService.allocateLeaseId("di-idle");
-        WeatherService.acquire(weatherLeaseId);
+        diIdleRoot.syncWeatherLease();
         di.idleTextContentWidth = diIdleRoot.computedIdleWidth;
         di.idleRailContentLength = diIdleRoot.computedRailLength;
     }
     Component.onDestruction: {
         if (weatherLeaseId !== "")
             WeatherService.release(weatherLeaseId);
+    }
+    function syncWeatherLease() {
+        const wanted = diIdleRoot.satellite === "weather";
+        if (wanted && weatherLeaseId === "") {
+            weatherLeaseId = WeatherService.allocateLeaseId("di-idle");
+            WeatherService.acquire(weatherLeaseId);
+        } else if (!wanted && weatherLeaseId !== "") {
+            WeatherService.release(weatherLeaseId);
+            weatherLeaseId = "";
+        }
     }
     anchors.fill: parent
 
@@ -66,6 +75,7 @@ Item {
     }
     readonly property bool showAvatar: di && typeof di.option === "function" ? di.option("showAvatar") : true
     readonly property string satellite: di && typeof di.option === "function" ? di.option("satellite") : "clock"
+    onSatelliteChanged: diIdleRoot.syncWeatherLease()
 
     // Probe surface (scripts/dev/probe-bar.sh): the horizontal clock and the
     // avatar fallback are the two idle-face facts that cannot be read from the

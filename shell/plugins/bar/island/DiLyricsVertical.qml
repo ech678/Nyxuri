@@ -96,6 +96,7 @@ Item {
         DiLyricsArt {
             Layout.alignment: Qt.AlignHCenter
             visible: root.showMediaArt
+            mediaVisible: root.showMediaArt
             width: root.artSize
             height: root.artSize
             artUrl: root.artUrl

@@ -36,6 +36,8 @@ Item {
     property string _pagedKey: ""
     property string _pageKey: ""
     property var _pages: []
+    property var _wordMetrics: ({})
+    property var _pageWidths: ({})
     property bool _snapping: false
     property real _shift: 0
     property double _syncWallMs: Date.now()
@@ -199,6 +201,8 @@ Item {
             root._pagedKey = pagedSig;
             const chunks = hasWords ? root.words.map(w => String(w.text || "")) : plainChunks(root.text, budget);
             root._pages = paginate(chunks, budget);
+            root._wordMetrics = ({});
+            root._pageWidths = ({});
         }
 
         const livePosMs = root.playing ? (root.positionMs + Math.max(0, Date.now() - root._syncWallMs)) : root.positionMs;
@@ -231,10 +235,10 @@ Item {
             return;
         }
 
-        const beforeText = idx === page.first ? "" : list.slice(page.first, idx).map(w => w.text).join("");
-        const sungText = list.slice(page.first, idx + 1).map(w => w.text).join("");
-        const beforePx = beforeText.length > 0 ? widthOf(beforeText) : 0;
-        const targetPx = Math.min(root.maxPageWidth, widthOf(sungText));
+        const metrics = wordPageMetrics(page);
+        const offset = idx - page.first;
+        const beforePx = metrics[offset] ?? 0;
+        const targetPx = Math.min(root.maxPageWidth, metrics[offset + 1] ?? 0);
 
         const word = list[idx];
         const wordStart = Number(word.offsetMs) || 0;
@@ -270,7 +274,13 @@ Item {
         const timed = pages.length > 1;
         const pageIndex = timed ? Math.max(0, Math.min(pages.length - 1, Math.floor(relMs / span * pages.length))) : 0;
         const page = pages[pageIndex];
-        turnTo(root._lineKey + "/" + page.first, page.text, Math.ceil(widthOf(page.text)), false);
+        const pageId = root._lineKey + "/" + page.first;
+        let pageWidth = root._pageWidths[pageId];
+        if (pageWidth === undefined) {
+            pageWidth = Math.ceil(widthOf(page.text));
+            root._pageWidths[pageId] = pageWidth;
+        }
+        turnTo(pageId, page.text, pageWidth, false);
 
         if (!timed || !root.playing || pageIndex >= pages.length - 1)
             return;
@@ -279,6 +289,21 @@ Item {
             nextCueTimer.interval = Math.max(16, Math.min(60000, nextBoundary - relMs));
             nextCueTimer.start();
         }
+    }
+
+    function wordPageMetrics(page): var {
+        const key = root._lineKey + "/" + page.first;
+        const cached = root._wordMetrics[key];
+        if (cached)
+            return cached;
+        const prefixes = [0];
+        let text = "";
+        for (let i = page.first; i <= page.last; i += 1) {
+            text += String(root.words[i].text || "");
+            prefixes.push(widthOf(text));
+        }
+        root._wordMetrics[key] = prefixes;
+        return prefixes;
     }
 
     function turnTo(key, pageText, fillPx, isKaraoke): void {
@@ -310,6 +335,8 @@ Item {
         root._pagedKey = "";
         root._pageKey = "";
         root._pages = [];
+        root._wordMetrics = ({});
+        root._pageWidths = ({});
         outgoingFace.text = "";
         root._snapping = true;
         currentFace.text = "";

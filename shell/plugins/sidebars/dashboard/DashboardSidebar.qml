@@ -54,7 +54,7 @@ Item {
 
     // Independent floating card geometry: primarySurface -> notificationSurface -> drawerSurface
     readonly property real cardPad: Math.round(NexusStyle.padding.large * uiScale)
-    readonly property real naturalDrawerHeight: isInfoView ? Math.ceil((infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
+    readonly property real naturalDrawerHeight: isInfoView ? Math.ceil((infoDrawer && infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
     readonly property real primaryNaturalHeight: Math.ceil((sidebarContentLoader.item ? sidebarContentLoader.item.desiredPrimaryHeight : (isInfoView ? 300 : 620)) * uiScale + cardPad * 2)
     readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, availableTotalHeight))
     readonly property real availableAfterPrimary: Math.max(0, availableTotalHeight - targetPrimaryHeight - cardGap * 2)
@@ -66,7 +66,7 @@ Item {
     readonly property bool notificationsCompact: isInfoView && !emptyNotificationsCollapsed && maxNotificationHeight < Math.ceil(160 * uiScale)
     readonly property bool notificationsCollapsed: emptyNotificationsCollapsed || notificationsCompact
     readonly property real minNotificationHeight: isInfoView ? Math.ceil(160 * uiScale) : 0
-    readonly property real naturalNotificationHeight: Math.ceil(notificationList.desiredContentHeight * uiScale + cardPad * 2)
+    readonly property real naturalNotificationHeight: Math.ceil((notificationList ? notificationList.desiredContentHeight : 0) * uiScale + cardPad * 2)
     readonly property real targetNotificationHeight: {
         if (!isInfoView)
             return 0;
@@ -108,6 +108,8 @@ Item {
 
     property bool panelPresented: false
     property bool contentRetained: false
+    readonly property var notificationList: notificationLoader.item
+    readonly property var infoDrawer: drawerLoader.item
     property bool presentationOpen: false
     readonly property real revealProgress: revealController.spatialProgress
     readonly property bool contentReady: sidebarContentLoader.status === Loader.Ready && sidebarContentLoader.item !== null && sidebarContentLoader.item.readyForPresentation
@@ -238,12 +240,12 @@ Item {
         width: root.sidebarWidth
         height: root.notificationHeight
 
-        NotificationList {
-            id: notificationList
-
+        Loader {
+            id: notificationLoader
             anchors.fill: parent
             anchors.margins: NexusStyle.padding.large
-            collapsed: root.notificationsCollapsed
+            active: root.contentRetained
+            sourceComponent: notificationListComponent
         }
     }
 
@@ -263,42 +265,38 @@ Item {
         width: root.sidebarWidth
         height: root.drawerHeight
 
-        InfoToolDrawer {
-            id: infoDrawer
-
+        Loader {
+            id: drawerLoader
             anchors.fill: parent
             anchors.margins: NexusStyle.padding.large
-            active: root.contentOperational && root.isInfoView
+            active: root.contentRetained
+            sourceComponent: infoDrawerComponent
         }
     }
 
-    // Keep file selection alive when the sidebar content is unloaded.
-    FilePickerWindow {
-        id: profileImagePicker
-
-        property bool forAvatar: true
-
-        dialogTitle: forAvatar ? I18n.tr("Choose avatar", "AccountPage") : I18n.tr("Choose banner image", "AccountProfileHeader")
-        description: forAvatar ? I18n.tr("Choose an image for your user avatar", "FilePickerWindow") : ""
-        selectionPrompt: forAvatar ? I18n.tr("Choose an image", "FilePickerWindow") : dialogTitle
-        windowIconName: forAvatar ? "add_photo_alternate" : "wallpaper"
+    Loader {
+        id: profileImagePickerLoader
+        active: false
+        sourceComponent: profileImagePickerComponent
+        property bool pending: false
+        property bool pendingAvatar: true
 
         function chooseImage(avatar) {
-            forAvatar = avatar;
-            targetScreen = root.panelScreen;
-            WidgetState.closeAllPopups();
-            const banner = PersonalizationConfig.bannerSource || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "");
-            const parentFolder = banner.substring(0, banner.lastIndexOf("/"));
-            openAt(avatar ? picturesDir : (WallpaperSource.isImage(banner) ? parentFolder : PersonalizationConfig.wallpaperFolder));
+            if (!active) {
+                pendingAvatar = avatar;
+                pending = true;
+                active = true;
+                return;
+            }
+            if (item)
+                item.chooseImage(avatar);
         }
 
-        onAccepted: (path, isDirectory) => {
-            if (isDirectory)
-                return;
-            if (forAvatar)
-                AvatarService.setAvatar(path);
-            else
-                PersonalizationConfig.setBannerSource(path);
+        onLoaded: {
+            if (pending && item) {
+                item.chooseImage(pendingAvatar);
+                pending = false;
+            }
         }
     }
 
@@ -309,7 +307,7 @@ Item {
             anchors.fill: parent
             roleId: root.roleId
             screenName: root.panelScreen ? root.panelScreen.name : ""
-            onImageSelectionRequested: forAvatar => profileImagePicker.chooseImage(forAvatar)
+            onImageSelectionRequested: forAvatar => profileImagePickerLoader.chooseImage(forAvatar)
             onBannerColorRequested: {
                 WidgetState.closeAllPopups();
                 if (ActionGateway.wallpaperHost)
@@ -318,6 +316,55 @@ Item {
             weatherSourceOverride: root.weatherSourceOverride
             foreground: root.contentOperational
             presentationActive: root.contentOperational
+        }
+    }
+
+    Component {
+        id: notificationListComponent
+
+        NotificationList {
+            anchors.fill: parent
+            collapsed: root.notificationsCollapsed
+        }
+    }
+
+    Component {
+        id: infoDrawerComponent
+
+        InfoToolDrawer {
+            anchors.fill: parent
+            active: root.contentOperational && root.isInfoView
+        }
+    }
+
+    Component {
+        id: profileImagePickerComponent
+
+        FilePickerWindow {
+            property bool forAvatar: true
+
+            dialogTitle: forAvatar ? I18n.tr("Choose avatar", "AccountPage") : I18n.tr("Choose banner image", "AccountProfileHeader")
+            description: forAvatar ? I18n.tr("Choose an image for your user avatar", "FilePickerWindow") : ""
+            selectionPrompt: forAvatar ? I18n.tr("Choose an image", "FilePickerWindow") : dialogTitle
+            windowIconName: forAvatar ? "add_photo_alternate" : "wallpaper"
+
+            function chooseImage(avatar) {
+                forAvatar = avatar;
+                targetScreen = root.panelScreen;
+                WidgetState.closeAllPopups();
+                const banner = PersonalizationConfig.bannerSource || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "");
+                const parentFolder = banner.substring(0, banner.lastIndexOf("/"));
+                openAt(avatar ? picturesDir : (WallpaperSource.isImage(banner) ? parentFolder : PersonalizationConfig.wallpaperFolder));
+            }
+
+            onAccepted: (path, isDirectory) => {
+                if (isDirectory)
+                    return;
+                if (forAvatar)
+                    AvatarService.setAvatar(path);
+                else
+                    PersonalizationConfig.setBannerSource(path);
+            }
         }
     }
 }

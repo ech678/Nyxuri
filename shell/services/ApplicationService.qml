@@ -11,6 +11,15 @@ Singleton {
 
     property var applications: []
     property string _scopeSupport: "unknown"
+    property var _appIndex: ({
+            applications: null,
+            byId: new Map(),
+            byCommand: null
+        })
+    property var _iconCache: ({
+            revision: -1,
+            values: new Map()
+        })
     readonly property string settingsIconName: {
         // Re-evaluate availability after Qt has applied the selected theme.
         const revision = IconThemeService.iconThemeRevision;
@@ -153,11 +162,53 @@ Singleton {
             const byName = String(left.name || left.id).localeCompare(String(right.name || right.id));
             return byName !== 0 ? byName : String(left.id).localeCompare(String(right.id));
         });
+        root._appIndex.applications = null;
+        root._appIndex.byId.clear();
+        root._appIndex.byCommand = null;
         root.applications = next;
     }
 
     function getVisibleApplications() {
         return root.applications.slice();
+    }
+
+    function _ensureAppIndex() {
+        const applications = root.applications;
+        const index = root._appIndex;
+        if (index.applications === applications)
+            return index;
+        index.applications = applications;
+        index.byId.clear();
+        index.byCommand = null;
+        for (const application of applications) {
+            const id = String(application.id || "");
+            if (!index.byId.has(id))
+                index.byId.set(id, application);
+            const withSuffix = id + ".desktop";
+            if (!index.byId.has(withSuffix))
+                index.byId.set(withSuffix, application);
+            if (id.endsWith(".desktop")) {
+                const withoutSuffix = id.substring(0, id.length - 8);
+                if (!withoutSuffix.endsWith(".desktop") && !index.byId.has(withoutSuffix))
+                    index.byId.set(withoutSuffix, application);
+            }
+        }
+        return index;
+    }
+
+    function _commandIndex() {
+        const index = root._ensureAppIndex();
+        if (index.byCommand)
+            return index.byCommand;
+        const byCommand = new Map();
+        for (const application of root.applications) {
+            const command = String(application.execString || application.exec || "").trim().split(/\s+/)[0];
+            const commandName = command.substring(command.lastIndexOf("/") + 1);
+            if (commandName !== "" && !byCommand.has(commandName))
+                byCommand.set(commandName, application);
+        }
+        index.byCommand = byCommand;
+        return byCommand;
     }
 
     function findById(identifier) {
@@ -168,14 +219,8 @@ Singleton {
             return root.spaceApplication;
         if (value === root.settingsApplication.id)
             return root.settingsApplication;
-        const withoutSuffix = value.endsWith(".desktop") ? value.substring(0, value.length - ".desktop".length) : value;
-        for (const application of root.applications) {
-            const id = String(application.id || "");
-            if (id === value || id === withoutSuffix || id === withoutSuffix + ".desktop") {
-                return application;
-            }
-        }
-        return null;
+        const application = root._ensureAppIndex().byId.get(value);
+        return application || null;
     }
 
     function iconSource(iconName) {
@@ -185,8 +230,20 @@ Singleton {
             return value;
         if (value.startsWith("/"))
             return Paths.fileUrl(value);
-        const resolved = Quickshell.iconPath(value || "application-x-executable", "application-x-executable");
-        return resolved && resolved !== "" ? resolved : "image://icon/application-x-executable";
+        const key = value || "application-x-executable";
+        const cache = root._iconCache;
+        if (cache.revision !== revision) {
+            cache.revision = revision;
+            cache.values.clear();
+        }
+        if (cache.values.has(key))
+            return cache.values.get(key);
+        const resolved = Quickshell.iconPath(key, "application-x-executable");
+        const source = resolved && resolved !== "" ? resolved : "image://icon/application-x-executable";
+        if (cache.values.size >= 512)
+            cache.values.clear();
+        cache.values.set(key, source);
+        return source;
     }
 
     function iconSourceForEntry(entry) {
@@ -201,12 +258,9 @@ Singleton {
         const command = String(entry.exec || "").trim().split(/\s+/)[0];
         const commandName = command.substring(command.lastIndexOf("/") + 1);
         if (commandName) {
-            for (const candidate of root.applications) {
-                const candidateCommand = String(candidate.execString || candidate.exec || "").trim().split(/\s+/)[0];
-                if (candidateCommand.substring(candidateCommand.lastIndexOf("/") + 1) === commandName) {
-                    return root.iconSource(candidate.icon);
-                }
-            }
+            const candidate = root._commandIndex().get(commandName);
+            if (candidate)
+                return root.iconSource(candidate.icon);
         }
         return root.iconSource("");
     }

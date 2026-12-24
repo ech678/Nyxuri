@@ -432,14 +432,14 @@ Item {
         # AsNeeded scrollbar even when everything visibly fits. They must ceil,
         # and the shared flickable must ignore sub-pixel overflow entirely.
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("Math.ceil(mediaCard.implicitHeight * uiScale)", qs_sidebar)
+        self.assertIn("Math.ceil((mediaCard ? mediaCard.implicitHeight : 0) * uiScale)", qs_sidebar)
         self.assertIn("Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)", qs_sidebar)
         self.assertIn("Math.ceil((subViewLoader.item", qs_sidebar)
 
         db_sidebar = (DASHBOARD / "DashboardSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("Math.ceil((infoDrawer.implicitHeight", db_sidebar)
+        self.assertIn("Math.ceil((infoDrawer && infoDrawer.implicitHeight", db_sidebar)
         self.assertIn("Math.ceil((sidebarContentLoader.item", db_sidebar)
-        self.assertIn("Math.ceil(notificationList.desiredContentHeight * uiScale + cardPad * 2)", db_sidebar)
+        self.assertIn("Math.ceil((notificationList ? notificationList.desiredContentHeight : 0) * uiScale + cardPad * 2)", db_sidebar)
 
         qs = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
         self.assertIn("Math.ceil(outerPadding * 2", qs)

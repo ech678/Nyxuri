@@ -161,6 +161,7 @@ Item {
             id: content
             anchors.fill: parent
             context: root.context
+            active: root.lock ? root.lock.locked : false
             enabled: !root.exiting
         }
     }

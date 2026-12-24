@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import Qt5Compat.GraphicalEffects
 import Quickshell.Services.Notifications
 import qs.ui
@@ -85,6 +86,7 @@ Item {
 
         anchors.fill: parent
         source: root.imageSource
+        sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
         fillMode: Image.PreserveAspectCrop
         cache: false
         asynchronous: true

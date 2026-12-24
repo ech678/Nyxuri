@@ -199,7 +199,7 @@ Item {
     Accessible.onPressAction: root._activate()
 
     Component.onCompleted: Qt.callLater(() => {
-        root._ready = true;
+        if (root) root._ready = true;
     })
 
     Keys.onSpacePressed: event => {

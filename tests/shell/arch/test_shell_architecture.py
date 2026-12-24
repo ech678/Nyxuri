@@ -61,6 +61,13 @@ class TestCacheFingerprint(unittest.TestCase):
             self.assertNotEqual(first, fingerprint())
             source.write_text("Item { property int value: 1 }\n")
             self.assertEqual(first, fingerprint())
+            references = tree / "references"
+            references.mkdir()
+            reference = references / "B.qml"
+            reference.write_text("Item { property int reference: 1 }\n")
+            self.assertEqual(first, fingerprint())
+            reference.write_text("Item { property int reference: 2 }\n")
+            self.assertEqual(first, fingerprint())
             binary.write_text("#!/bin/sh\nexit 98\n")
             self.assertNotEqual(first, fingerprint())
 
@@ -590,8 +597,10 @@ class TestShellManagement(unittest.TestCase):
             self.assertIn("Cannot switch shell while screen is locked", msg)
 
         # 4. is_shell_locked properly resolves shell_dir containing shell.qml
+        from nyxuri.host import qsipc
         shell_bin = os.path.join(shell_dir, "nyxuri-shell")
-        with patch("subprocess.run") as mock_sub:
+        with patch("nyxuri.host.shell.qsipc.exchange", side_effect=qsipc.Fallback), \
+             patch("subprocess.run") as mock_sub:
             mock_sub.return_value = MagicMock(returncode=0, stdout="true")
             self.assertTrue(is_shell_locked("nyxuri-shell", shell_bin))
             mock_sub.assert_called_once_with(
@@ -1907,12 +1916,16 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn("clavis", color_svc)
         self.assertIn("--generated-home", color_svc)
         self.assertIn("--no-previews", color_svc)
+        self.assertIn("--from-modes", color_svc)
+        self.assertIn("applyCachedMode", color_svc)
         self.assertNotIn("--templates", color_svc)
         self.assertIn("systemThemeModeObserved", read("services/UiPreferences.qml"))
         template_svc = read("services/TemplateService.qml")
         self.assertNotIn("scheme-previews.json", template_svc)
         self.assertNotIn("clavis", template_svc)
         self.assertIn('"/nyxuri/palette-modes.json"', template_svc)
+        self.assertIn("renderingForceHook", template_svc)
+        self.assertIn("renderUnchanged()", template_svc)
 
         # 5. The generation script assembles palettes from matugen --json;
         # the Tera render path is retired.
@@ -1922,6 +1935,8 @@ class TestShellManagement(unittest.TestCase):
         generator = read("scripts/theme/generate-matugen-colors.sh")
         self.assertIn("--json hex", generator)
         self.assertIn("palette-modes.json", generator)
+        self.assertIn("palette-cache", generator)
+        self.assertIn("--from-modes", generator)
         self.assertNotIn("templates.", generator)
 
         # 6. LIFE008 registered with allowlist; auditor stays green.

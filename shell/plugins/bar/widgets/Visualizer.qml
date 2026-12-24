@@ -60,15 +60,18 @@ Item {
         id: barsRow
         visible: !root.vertical
         anchors.centerIn: parent
+        height: root.height
         spacing: root.dotSpacing
 
         Repeater {
-            model: root.barCount
+            model: root.vertical ? 0 : root.barCount
             Rectangle {
                 required property int index
                 width: root.dotSize
                 property real pointValue: {
-                    if (!root.visualActive || root.points.length === 0)
+                    if (!root.visualActive)
+                        return root.dotSize;
+                    if (root.points.length === 0)
                         return root.dotSize;
                     const idx = Math.floor(index * root.points.length / root.barCount);
                     const v = root.points[idx] ?? 0;
@@ -98,15 +101,18 @@ Item {
         id: barsColumn
         visible: root.vertical
         anchors.centerIn: parent
+        width: root.width
         spacing: root.dotSpacing
 
         Repeater {
-            model: root.barCount
+            model: root.vertical ? root.barCount : 0
             Rectangle {
                 required property int index
                 height: root.dotSize
                 property real pointValue: {
-                    if (!root.visualActive || root.points.length === 0)
+                    if (!root.visualActive)
+                        return root.dotSize;
+                    if (root.points.length === 0)
                         return root.dotSize;
                     const rawIndex = root.spectrumMirrored ? (root.barCount - 1 - index) : index;
                     const idx = Math.floor(rawIndex * root.points.length / root.barCount);

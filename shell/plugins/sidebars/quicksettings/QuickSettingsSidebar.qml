@@ -56,7 +56,7 @@ Item {
         })
 
     // Independent floating card geometry: mediaSurface -> primarySurface -> secondarySurface
-    readonly property real mediaHeight: Math.ceil(mediaCard.implicitHeight * uiScale)
+    readonly property real mediaHeight: Math.ceil((mediaCard ? mediaCard.implicitHeight : 0) * uiScale)
     readonly property real primaryNaturalHeight: Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
     readonly property real minPrimaryHeight: Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap))
     readonly property real secondaryReserve: hasSubView ? Math.min(Math.max(120, secondaryNaturalHeight), Math.max(0, availableTotalHeight - mediaHeight - cardGap - minPrimaryHeight)) : 0
@@ -103,6 +103,7 @@ Item {
 
     property bool panelPresented: false
     property bool contentRetained: false
+    readonly property var mediaCard: mediaLoader.item
     property bool presentationOpen: false
     readonly property real revealProgress: revealController.spatialProgress
     readonly property bool contentReady: quickSettingsLoader.status === Loader.Ready && quickSettingsLoader.item !== null && quickSettingsLoader.item.readyForPresentation
@@ -121,7 +122,8 @@ Item {
     }
 
     function beginClosing() {
-        mediaCard.closeOutputs();
+        if (mediaCard)
+            mediaCard.closeOutputs();
         presentationOpen = false;
         if (panelPresented)
             return;
@@ -135,7 +137,8 @@ Item {
             return;
         presentationOpen = false;
         panelPresented = false;
-        mediaCard.closeOutputs();
+        if (mediaCard)
+            mediaCard.closeOutputs();
         if (quickSettingsLoader.item)
             quickSettingsLoader.item.editMode = false;
         if (!PersonalizationConfig.keepSidebarsLoaded)
@@ -160,7 +163,8 @@ Item {
         if (requestedOpen) {
             preparePresentation();
         } else {
-            mediaCard.closeOutputs();
+            if (mediaCard)
+                mediaCard.closeOutputs();
             beginClosing();
         }
     }
@@ -201,21 +205,19 @@ Item {
         spatialProgress: revealController.spatialProgress
         effectsProgress: revealController.effectsProgress
         uiScale: root.uiScale
-        borderWidth: mediaCard.hasReadyArt ? 0 : 1
-        blurEnabled: !mediaCard.hasReadyArt
-        surfaceColor: mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
+        borderWidth: mediaCard && mediaCard.hasReadyArt ? 0 : 1
+        blurEnabled: !(mediaCard && mediaCard.hasReadyArt)
+        surfaceColor: mediaCard && mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
         x: root.cardX
         y: root.mediaTopY
         width: root.sidebarWidth
         height: root.mediaHeight
 
-        MediaPlayerCard {
-            id: mediaCard
-
+        Loader {
+            id: mediaLoader
             anchors.fill: parent
-            activeTracking: root.contentOperational
-            expanded: !PersonalizationConfig.sidebarMediaCardCompact
-            cardRadius: mediaSurface.cardRadius / root.uiScale
+            active: root.contentRetained
+            sourceComponent: mediaCardComponent
         }
     }
 
@@ -277,6 +279,17 @@ Item {
             roleId: root.roleId
             screen: root.panelScreen
             foreground: root.contentOperational && !root.hasSubView
+        }
+    }
+
+    Component {
+        id: mediaCardComponent
+
+        MediaPlayerCard {
+            anchors.fill: parent
+            activeTracking: root.contentOperational
+            expanded: !PersonalizationConfig.sidebarMediaCardCompact
+            cardRadius: mediaSurface.cardRadius / root.uiScale
         }
     }
 

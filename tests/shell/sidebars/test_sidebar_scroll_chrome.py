@@ -79,7 +79,7 @@ class SidebarScrollChromeTest(unittest.TestCase):
         self.assertIn("Math.max(0.75, Math.min(1.0, layoutHeight / 1300))", sidebar)
         self.assertIn("Math.round(NexusStyle.padding.large * uiScale)", sidebar)
         self.assertIn("Math.round(NexusStyle.spacing.medium * uiScale)", sidebar)
-        self.assertIn("Math.ceil((infoDrawer.implicitHeight", sidebar)
+        self.assertIn("Math.ceil((infoDrawer && infoDrawer.implicitHeight", sidebar)
         self.assertIn("Math.ceil((sidebarContentLoader.item ? sidebarContentLoader.item.desiredPrimaryHeight : (isInfoView ? 300 : 620)) * uiScale + cardPad * 2)", sidebar)
         self.assertIn("readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, availableTotalHeight))", sidebar)
         self.assertIn("readonly property real availableAfterPrimary: Math.max(0, availableTotalHeight - targetPrimaryHeight - cardGap * 2)", sidebar)

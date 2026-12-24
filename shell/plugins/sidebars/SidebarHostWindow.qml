@@ -192,6 +192,33 @@ PanelWindow {
     }
 
     readonly property bool anySidebarOpen: WidgetState.anySidebarOpen
+    readonly property bool panelsPresented: root.anyPanelPresented()
+    property bool _rolesOpen: false
+    property bool _postFrameReady: false
+    property bool _postFramePrewarmScheduled: false
+    onAnySidebarOpenChanged: {
+        if (root.anySidebarOpen)
+            root._rolesOpen = true;
+        else if (!root.panelsPresented)
+            root._rolesOpen = false;
+    }
+    onPanelsPresentedChanged: {
+        if (!root.panelsPresented && !root.anySidebarOpen)
+            root._rolesOpen = false;
+    }
+    readonly property bool rolesMounted: root._rolesOpen || root.anySidebarOpen
+        || root._postFrameReady
+        || (CompositorDriver.inOverview && PersonalizationConfig.overviewEnabled)
+    readonly property bool postFrameWanted: PersonalizationConfig.keepSidebarsLoaded && ShellStartupService.postFirstFrame && !root._postFrameReady
+    function prewarmAfterFirstFrame() {
+        if (!root.postFrameWanted || root._postFramePrewarmScheduled)
+            return;
+        root._postFramePrewarmScheduled = true;
+        Qt.callLater(() => {
+            root._postFrameReady = true;
+        });
+    }
+    onPostFrameWantedChanged: root.prewarmAfterFirstFrame()
     readonly property var fallbackScreen: BrightnessService.activeScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     // DPMS cycles can replace the Screen instance while preserving its name.
     property string retainedScreenName: ""
@@ -286,6 +313,7 @@ PanelWindow {
     }
 
     Component.onCompleted: {
+        root.prewarmAfterFirstFrame();
         root.syncExtensionRoles();
         WidgetState.refreshExtensionRoles(PluginRegistry.sidebarPanels);
         ActionGateway.sidebarHost = root;
@@ -412,6 +440,7 @@ PanelWindow {
                 required property var modelData
                 readonly property string roleId: modelData.id
                 anchors.fill: parent
+                active: root.rolesMounted
                 sourceComponent: root.roleComponents[modelData.component] || null
                 onLoaded: {
                     if (!item)

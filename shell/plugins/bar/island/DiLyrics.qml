@@ -114,9 +114,6 @@ Item {
     Connections {
         target: (diLyricsRoot.activePlayer instanceof QtObject) ? diLyricsRoot.activePlayer : null
         ignoreUnknownSignals: true
-        function onPositionChanged() {
-            primaryLine.syncPosition(LyricsService.currentPositionMs());
-        }
         function onIsPlayingChanged() {
             primaryLine.syncPosition(LyricsService.currentPositionMs());
         }
@@ -160,16 +157,26 @@ Item {
         }
 
         // ── Vertical rail lyrics layout ─────────────────────────────────────────
-        DiLyricsVertical {
+        Loader {
             anchors.fill: parent
+            active: di.vertical
             visible: di.vertical
-            di: diLyricsRoot.di
-            lyricText: diLyricsRoot.mainLyricText
-            artUrl: diLyricsRoot.artUrl
-            showMediaArt: diLyricsRoot.showMediaArt
-            isPlaying: diLyricsRoot.isPlaying
-            lyricColor: diLyricsRoot.lyricColor
-            accentColor: diLyricsRoot.accentColor
+            sourceComponent: verticalLyricsComponent
+        }
+
+        Component {
+            id: verticalLyricsComponent
+
+            DiLyricsVertical {
+                anchors.fill: parent
+                di: diLyricsRoot.di
+                lyricText: diLyricsRoot.mainLyricText
+                artUrl: diLyricsRoot.artUrl
+                showMediaArt: diLyricsRoot.showMediaArt
+                isPlaying: diLyricsRoot.isPlaying
+                lyricColor: diLyricsRoot.lyricColor
+                accentColor: diLyricsRoot.accentColor
+            }
         }
 
         // ── Horizontal capsule lyrics layout ────────────────────────────────────
@@ -181,6 +188,7 @@ Item {
             DiLyricsArt {
                 id: artDisc
                 visible: diLyricsRoot.showMediaArt
+                mediaVisible: diLyricsRoot.showMediaArt
                 x: diLyricsRoot.artLeadMargin
                 y: Math.round((parent.height - height) / 2)
                 width: diLyricsRoot.artSize

@@ -8,15 +8,25 @@ import qs.commons.i18n
 Item {
     id: root
 
+    property bool active: true
     property string weatherLeaseId: ""
     Component.onCompleted: {
-        weatherLeaseId = WeatherService.allocateLeaseId("lock-status");
-        WeatherService.acquire(weatherLeaseId);
+        root.syncWeatherLease();
     }
     Component.onDestruction: {
         if (weatherLeaseId !== "")
             WeatherService.release(weatherLeaseId);
     }
+    function syncWeatherLease() {
+        if (root.active && weatherLeaseId === "") {
+            weatherLeaseId = WeatherService.allocateLeaseId("lock-status");
+            WeatherService.acquire(weatherLeaseId);
+        } else if (!root.active && weatherLeaseId !== "") {
+            WeatherService.release(weatherLeaseId);
+            weatherLeaseId = "";
+        }
+    }
+    onActiveChanged: root.syncWeatherLease()
 
     readonly property var player: MediaService.active
     readonly property string title: player && player.trackTitle ? player.trackTitle : I18n.tr("No media")

@@ -27,8 +27,13 @@ Item {
             WidgetState.setSidebarOpen(root.roleId, true);
     }
 
-    Component.onCompleted: DisplayColor.setConsumer(root.roleId + "." + String(root.screen ? root.screen.name : "default"), true)
-    Component.onDestruction: DisplayColor.setConsumer(root.roleId + "." + String(root.screen ? root.screen.name : "default"), false)
+    readonly property string displayColorConsumerId: root.roleId + "." + String(root.screen ? root.screen.name : "default")
+    function syncDisplayColorConsumer() {
+        DisplayColor.setConsumer(root.displayColorConsumerId, root.foreground);
+    }
+    Component.onCompleted: root.syncDisplayColorConsumer()
+    onForegroundChanged: root.syncDisplayColorConsumer()
+    Component.onDestruction: DisplayColor.setConsumer(root.displayColorConsumerId, false)
 
     readonly property bool readyForPresentation: true
     readonly property bool capturesWheel: quickPanel.capturesWheel

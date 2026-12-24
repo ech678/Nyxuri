@@ -10,6 +10,7 @@ Item {
     id: root
 
     property string artUrl: ""
+    property bool mediaVisible: true
     property bool isPlaying: false
     property color fallbackBgColor: Appearance.colors.colLayer1
     property color fallbackFgColor: Appearance.colors.colOnLayer1
@@ -28,7 +29,7 @@ Item {
         Image {
             id: coverImage
             anchors.fill: parent
-            source: root.artUrl
+            source: root.mediaVisible ? root.artUrl : ""
             fillMode: Image.PreserveAspectCrop
             sourceSize.width: Math.max(32, artFrame.width * 2)
             sourceSize.height: Math.max(32, artFrame.height * 2)

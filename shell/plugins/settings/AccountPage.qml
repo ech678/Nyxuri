@@ -274,8 +274,8 @@ NexusPageBase {
     }
 
     ColumnLayout {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
+        anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined
+        anchors.top: parent ? parent.top : undefined
         width: root.cappedWidth
         spacing: M3Tokens.dp(2)
 
@@ -296,8 +296,10 @@ NexusPageBase {
                         id: pwImage
                         anchors.fill: parent
                         source: WallpaperSource.isImage(pwRoot.sourcePath) ? Paths.fileUrl(pwRoot.sourcePath) : ""
+                        sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
+                        cache: false
                         visible: source !== ""
                     }
                 }

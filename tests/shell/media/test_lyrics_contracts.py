@@ -194,6 +194,100 @@ class LyricsServiceContracts(unittest.TestCase):
         lyrics = read("services/LyricsService.qml")
         self.assertIn("PersonalizationConfig.islandInLayout && PersonalizationConfig.islandShowLyrics", lyrics)
 
+    def test_lyrics_service_adopts_metadata_before_ready_and_bounds_cache(self):
+        source = read("services/LyricsService.qml")
+        adopt = source[source.index("function adopt("):source.index("function reportError(")]
+        fields = (
+            "root.lines = parsed.lines;",
+            'root.source = String(source || "");',
+            "root.matched = matched === true;",
+            'root.translationKind = String(translationKind || "none");',
+            "root.trackKey = trackKey;",
+            'root.errorMessage = "";',
+            'root.state = "ready";',
+        )
+        positions = []
+        for field in fields:
+            self.assertIn(field, adopt)
+            positions.append(adopt.index(field))
+        self.assertEqual(positions, sorted(positions))
+        cache_write = source.index("root.cache[key] = {")
+        cache_trim = source.index("const cachedKeys = Object.keys(root.cache);")
+        adopt_call = source.index("root.adopt(key, parsed, document.source, document.matched === true, document.translation);")
+        self.assertLess(cache_write, cache_trim)
+        self.assertLess(cache_trim, adopt_call)
+        self.assertIn("if (cachedKeys.length > 32) {", source)
+        self.assertIn("for (let i = 0; i < cachedKeys.length - 32; i += 1)", source)
+        self.assertIn("delete root.cache[cachedKeys[i]];", source)
+
+    def test_di_lyrics_vertical_loader_preserves_bindings(self):
+        face = read("plugins/bar/island/DiLyrics.qml")
+        loader_at = face.index("sourceComponent: verticalLyricsComponent")
+        component_at = face.index("id: verticalLyricsComponent")
+        vertical_at = face.index("DiLyricsVertical {")
+        self.assertLess(loader_at, component_at)
+        self.assertLess(component_at, vertical_at)
+        loader_block = face[face.index("Loader {"):face.index("Component {", loader_at)]
+        for token in ("anchors.fill: parent", "active: di.vertical", "visible: di.vertical"):
+            self.assertIn(token, loader_block)
+        self.assertIn("visible: !di.vertical", face)
+        vertical_block = face[vertical_at:face.index("id: horizontalFace", vertical_at)]
+        for binding in (
+            "anchors.fill: parent",
+            "di: diLyricsRoot.di",
+            "lyricText: diLyricsRoot.mainLyricText",
+            "artUrl: diLyricsRoot.artUrl",
+            "showMediaArt: diLyricsRoot.showMediaArt",
+            "isPlaying: diLyricsRoot.isPlaying",
+            "lyricColor: diLyricsRoot.lyricColor",
+            "accentColor: diLyricsRoot.accentColor",
+        ):
+            self.assertIn(binding, vertical_block)
+
+    def test_di_lyrics_line_caches_word_and_page_widths(self):
+        line = read("plugins/bar/island/DiLyricsLine.qml")
+        for token in (
+            "property var _wordMetrics: ({})",
+            "property var _pageWidths: ({})",
+            "function wordPageMetrics(page): var",
+            'const key = root._lineKey + "/" + page.first;',
+            "root._wordMetrics[key] = prefixes;",
+            "const metrics = wordPageMetrics(page);",
+            "const beforePx = metrics[offset] ?? 0;",
+            "const targetPx = Math.min(root.maxPageWidth, metrics[offset + 1] ?? 0);",
+            "let pageWidth = root._pageWidths[pageId];",
+            "root._pageWidths[pageId] = pageWidth;",
+            "turnTo(pageId, page.text, pageWidth, false);",
+        ):
+            self.assertIn(token, line)
+        self.assertEqual(line.count("root._wordMetrics = ({});"), 2)
+        self.assertEqual(line.count("root._pageWidths = ({});"), 2)
+        self.assertNotIn('list.slice(page.first, idx).map(w => w.text).join("")', line)
+        self.assertNotIn("widthOf(sungText)", line)
+
+    def test_di_lyrics_spectrum_samples_levels_once_per_update(self):
+        spec = read("plugins/bar/island/DiLyricsSpectrum.qml")
+        for token in (
+            "property var levels: [0, 0, 0, 0]",
+            "property bool signal: false",
+            "readonly property bool hasSignal: root._acquired && IslandVisualizerService.cavaAvailable && root.signal",
+            "function applyPoints(points): void",
+            "root.applyPoints(IslandVisualizerService.points)",
+            "root.applyPoints([])",
+            "return root.levels[index] ?? 0;",
+            "function syncLease(): void",
+            "function onPointsChanged()",
+            "IslandVisualizerService.acquire()",
+            "IslandVisualizerService.release()",
+        ):
+            self.assertIn(token, spec)
+        self.assertEqual(spec.count("function applyPoints(points): void"), 1)
+        self.assertEqual(spec.count("Math.floor((i + 0.5) * points.length / 4)"), 1)
+        self.assertEqual(spec.count("root.applyPoints(IslandVisualizerService.points)"), 2)
+        self.assertEqual(spec.count("root.applyPoints([])"), 2)
+        self.assertNotIn("root.points", spec)
+        self.assertNotIn("some(p => Number(p) > 0)", spec)
+
     def test_bar_lyrics_ipc(self):
         bar = read("plugins/bar/host/BarIpc.qml")
         for token in (

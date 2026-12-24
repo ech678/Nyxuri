@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import "../../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons
 import qs.services
@@ -18,8 +19,10 @@ AccountProfileHeader {
                 id: pwImage
                 anchors.fill: parent
                 source: WallpaperSource.isImage(pwRoot.sourcePath) ? Paths.fileUrl(pwRoot.sourcePath) : ""
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                cache: false
                 visible: source !== ""
             }
         }

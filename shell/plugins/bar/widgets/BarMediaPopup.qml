@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import qs.commons
@@ -51,7 +52,10 @@ Rectangle {
 
                     anchors.fill: parent
                     source: root.player?.trackArtUrl ?? ""
+                    sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                     fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
                     visible: source !== "" && status === Image.Ready
                 }
             }

@@ -25,6 +25,7 @@ from nyxuri.system.env import ensure_nyxuri_shell_symlink, get_env, log_msg
 from nyxuri.system.shell_config import load_shell_config
 from nyxuri.deploy import engine
 from nyxuri.host import shell_paths
+from nyxuri.host import qsipc
 from nyxuri.host.shell_paths import find_default_custom_bin, find_pids, resolve_custom_bin
 
 READY_TIMEOUT_COLD = 60.0
@@ -304,6 +305,12 @@ def is_shell_locked(shell_name: str, bin_path: str = "") -> bool:
         effective_bin = bin_path or resolve_custom_bin()
         shell_dir = _shell_dir_from_bin(effective_bin)
         if shell_dir and (shell_dir / "shell.qml").is_file():
+            try:
+                _is_void, value = qsipc.exchange(str(shell_dir), "lock", "isLocked", timeout=1.0)
+            except Exception:
+                pass
+            else:
+                return value.strip().lower() in ("true", "1", "locked")
             try:
                 res = subprocess.run(
                     ["qs", "-p", str(shell_dir), "ipc", "call", "lock", "isLocked"],
