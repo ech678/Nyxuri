@@ -10,7 +10,6 @@ Item {
     property var parentModal: null
     property bool _filePickerRequested: false
     property string _pendingFilePath: ""
-    property bool _colorPickerRequested: false
     readonly property string previewSource: ""
     readonly property string source: PersonalizationConfig.bannerSource || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "")
 
@@ -25,9 +24,8 @@ Item {
         }
     }
     function chooseColor() {
-        root._colorPickerRequested = true;
-        if (colorPickerLoader.item)
-            colorPickerLoader.item.showFor("banner", "");
+        if (ActionGateway.wallpaperHost)
+            ActionGateway.wallpaperHost.openColorPicker("banner", "", root.parentModal);
     }
     function clear() {
         PersonalizationConfig.setBannerSource("");
@@ -37,9 +35,8 @@ Item {
         if (filePickerLoader.item)
             filePickerLoader.item.dismiss();
         root._filePickerRequested = false;
-        if (colorPickerLoader.item)
-            colorPickerLoader.item.close();
-        root._colorPickerRequested = false;
+        if (ActionGateway.wallpaperHost)
+            ActionGateway.wallpaperHost.closeColorPicker();
     }
     LazyLoader {
         id: filePickerLoader
@@ -74,18 +71,6 @@ Item {
                     Qt.callLater(() => {
                         root._filePickerRequested = false;
                     });
-            }
-        }
-    }
-    Loader {
-        id: colorPickerLoader
-        active: root._colorPickerRequested && StateProjection.isEnabled("wallpaper")
-        source: Qt.resolvedUrl("../wallpaper/WallpaperColorPicker.qml")
-        onLoaded: {
-            if (item) {
-                item.parentModal = root.parentModal;
-                if (root._colorPickerRequested)
-                    item.showFor("banner", "");
             }
         }
     }

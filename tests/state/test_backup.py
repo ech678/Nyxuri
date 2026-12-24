@@ -21,7 +21,7 @@ class TestUninstallNonInteractive(unittest.TestCase):
 
     def test_non_interactive_uninstall_uses_standard_scope_and_archives(self):
         """Non-interactive uninstall archives configs without removing user data."""
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
         from nyxuri.system.env import PROJECT_NAME
 
         with patch("sys.stdin.isatty", return_value=False), patch("builtins.print"):
@@ -34,14 +34,14 @@ class TestUninstallNonInteractive(unittest.TestCase):
         self.assertFalse((self.env.config_dir / "niri").exists(), "Original removed after archiving")
 
     def test_non_interactive_uninstall_purge_still_works(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
 
         with patch("sys.stdin.isatty", return_value=False):
             with patch("builtins.print"):
-                with patch("nyxuri.state.uninstall.prompt_confirm", return_value=True):
-                    with patch("nyxuri.state.uninstall.get_all_backups", return_value=[]):
-                        with patch("nyxuri.state.uninstall.remove_path"):
-                            with patch("nyxuri.state.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"):
+                with patch("nyxuri.host.uninstall.prompt_confirm", return_value=True):
+                    with patch("nyxuri.host.uninstall.get_all_backups", return_value=[]):
+                        with patch("nyxuri.host.uninstall.remove_path"):
+                            with patch("nyxuri.host.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"):
                                 result = uninstall_nyxuri("all")
 
         self.assertTrue(result)
@@ -58,7 +58,7 @@ class TestModeValidation(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_retired_mode_aliases_rejected(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
 
         for alias in ("standard", "restore", "purge", "safe", "1", "2", "3"):
             with patch("builtins.print"):
@@ -77,7 +77,7 @@ class TestBackupInteractiveFlag(unittest.TestCase):
 
     def test_interactive_false_suppresses_output(self):
         """backup_configs with interactive=False should not print backing_up/done messages."""
-        from nyxuri.state.backup import backup_configs
+        from nyxuri.host.backup import backup_configs
 
         with patch("builtins.print") as mock_print:
             with patch("nyxuri.deploy.deploy.discover_config_items", return_value=[]):
@@ -89,7 +89,7 @@ class TestBackupInteractiveFlag(unittest.TestCase):
 
     def test_interactive_true_prints_output(self):
         """backup_configs with interactive=True should print."""
-        from nyxuri.state.backup import backup_configs
+        from nyxuri.host.backup import backup_configs
 
         with patch("builtins.print") as mock_print:
             with patch("nyxuri.deploy.deploy.discover_config_items", return_value=[]):
@@ -113,7 +113,7 @@ class TestSnapshotRotation(unittest.TestCase):
 
     def test_excess_snapshots_pruned_oldest_first(self):
         """Beyond MAX_SNAPSHOTS, oldest (by name) are removed."""
-        from nyxuri.state.backup import _prune_old_snapshots, MAX_SNAPSHOTS
+        from nyxuri.host.backup import _prune_old_snapshots, MAX_SNAPSHOTS
 
         for i in range(MAX_SNAPSHOTS + 3):
             d = self.base_dir / f"snapshot_20260101_000000_{i:06d}"
@@ -131,7 +131,7 @@ class TestSnapshotRotation(unittest.TestCase):
 
     def test_at_or_below_limit_no_prune(self):
         """At or below MAX_SNAPSHOTS → nothing removed."""
-        from nyxuri.state.backup import _prune_old_snapshots, MAX_SNAPSHOTS
+        from nyxuri.host.backup import _prune_old_snapshots, MAX_SNAPSHOTS
 
         for i in range(MAX_SNAPSHOTS):
             d = self.base_dir / f"snapshot_20260101_000000_{i:06d}"
@@ -158,7 +158,7 @@ class TestRollbackSafety(unittest.TestCase):
 
     def test_oldest_snapshot_survives_pre_rollback_rotation(self):
         """At the limit, rollback keeps and restores the chosen oldest snapshot."""
-        from nyxuri.state.backup import MAX_SNAPSHOTS, rollback_configs
+        from nyxuri.host.backup import MAX_SNAPSHOTS, rollback_configs
 
         oldest = None
         for index in range(MAX_SNAPSHOTS):
@@ -182,7 +182,7 @@ class TestRollbackSafety(unittest.TestCase):
 
     def test_default_rollback_restores_snapshot_custom_bytes(self):
         """Rollback must not overlay snapshot custom files with current config."""
-        from nyxuri.state.backup import rollback_configs
+        from nyxuri.host.backup import rollback_configs
 
         snapshot = self.base_dir / "snapshot_20260101_000000"
         (snapshot / "niri").mkdir(parents=True)
@@ -203,7 +203,7 @@ class TestRollbackSafety(unittest.TestCase):
 
     def test_rollback_with_keep_custom_preserves_current_custom_bytes(self):
         """#56: rollback with keep_custom=True explicitly retains current custom files."""
-        from nyxuri.state.backup import rollback_configs
+        from nyxuri.host.backup import rollback_configs
 
         snapshot = self.base_dir / "snapshot_20260101_000000"
         (snapshot / "niri").mkdir(parents=True)
@@ -222,7 +222,7 @@ class TestRollbackSafety(unittest.TestCase):
 
     def test_rollback_fails_when_selected_source_disappears(self):
         """A selected snapshot removed during the safety backup is a hard failure."""
-        from nyxuri.state.backup import rollback_configs
+        from nyxuri.host.backup import rollback_configs
 
         snapshot = self.base_dir / "snapshot_20260101_000000"
         (snapshot / "niri").mkdir(parents=True)
@@ -232,9 +232,9 @@ class TestRollbackSafety(unittest.TestCase):
             shutil.rmtree(snapshot)
             return self.base_dir / "snapshot_20260102_000000"
 
-        with patch("nyxuri.state.backup.backup_configs", side_effect=remove_source), \
+        with patch("nyxuri.host.backup.backup_configs", side_effect=remove_source), \
              patch("nyxuri.deploy.deploy.discover_config_items", return_value=["niri"]), \
-             patch("nyxuri.state.backup.msg", side_effect=lambda key, *_args: key), \
+             patch("nyxuri.host.backup.msg", side_effect=lambda key, *_args: key), \
              patch("builtins.print") as mock_print:
             self.assertFalse(rollback_configs(str(snapshot)))
 
@@ -242,7 +242,7 @@ class TestRollbackSafety(unittest.TestCase):
 
     def test_rollback_fails_when_an_expected_item_disappears(self):
         """Rollback must not partly restore a snapshot whose item disappears."""
-        from nyxuri.state.backup import rollback_configs
+        from nyxuri.host.backup import rollback_configs
 
         snapshot = self.base_dir / "snapshot_20260101_000000"
         for item, content in (("niri", "historical niri"), ("kitty", "historical kitty")):
@@ -255,7 +255,7 @@ class TestRollbackSafety(unittest.TestCase):
             shutil.rmtree(snapshot / "niri")
             return self.base_dir / "snapshot_20260102_000000"
 
-        with patch("nyxuri.state.backup.backup_configs", side_effect=remove_niri), \
+        with patch("nyxuri.host.backup.backup_configs", side_effect=remove_niri), \
              patch("nyxuri.deploy.deploy.discover_config_items", return_value=["niri", "kitty"]), \
              patch("builtins.print"):
             self.assertFalse(rollback_configs(str(snapshot)))
@@ -264,7 +264,7 @@ class TestRollbackSafety(unittest.TestCase):
 
     def test_rollback_keeps_earlier_items_when_a_later_item_disappears(self):
         """All expected items must survive the safety backup before any restore."""
-        from nyxuri.state.backup import rollback_configs
+        from nyxuri.host.backup import rollback_configs
 
         snapshot = self.base_dir / "snapshot_20260101_000000"
         for item, content in (("niri", "historical niri"), ("kitty", "historical kitty")):
@@ -277,7 +277,7 @@ class TestRollbackSafety(unittest.TestCase):
             shutil.rmtree(snapshot / "kitty")
             return self.base_dir / "snapshot_20260102_000000"
 
-        with patch("nyxuri.state.backup.backup_configs", side_effect=remove_kitty), \
+        with patch("nyxuri.host.backup.backup_configs", side_effect=remove_kitty), \
              patch("nyxuri.deploy.deploy.discover_config_items", return_value=["niri", "kitty"]), \
              patch("builtins.print"):
             self.assertFalse(rollback_configs(str(snapshot)))
@@ -286,7 +286,7 @@ class TestRollbackSafety(unittest.TestCase):
 
     def test_rollback_fails_when_snapshot_has_no_restorable_items(self):
         """A snapshot that restores nothing must not report success."""
-        from nyxuri.state.backup import rollback_configs
+        from nyxuri.host.backup import rollback_configs
 
         snapshot = self.base_dir / "snapshot_20260101_000000"
         snapshot.mkdir()

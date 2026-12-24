@@ -22,9 +22,10 @@
 
 | 部署引擎 / 插件模型 (`nyxuri/deploy/`, `plugins/`) | `overview.md`, `plugin-model.md`, `file-preservation.md` | `python3 -m unittest tests/deploy/test_deploy.py tests/test_plugin_model.py` + 沙箱部署 |
 | 部署执行 / 状态校验 (`nyxuri/deploy/engine.py`, `nyxuri/state/`) | `plugin-model.md` | `python3 -m unittest tests/deploy/test_transaction.py` |
+| Python 分层 DAG / ops 服务边界 / DI 与缓存重置 (`nyxuri/`, `tests/test_architecture.py`) | `overview.md`, `testing.md` | `python3 -m unittest tests/test_architecture.py tests/test_check.py` + `tests/system/test_env_reset.py` |
 | 环境与系统供给 (`nyxuri/system/`, plugins-only 声明) | `manifest-schema.md`, `overview.md` | `python3 -m unittest tests/system/` |
-| 状态与快照 (`nyxuri/state/`) | `state-ops.md` | `python3 -m unittest tests/state/` |
-| CLI 入口与编排 (`nyxuri/cli.py`, `nyxuri/deploy/workflows.py`) | `operation-map.md`, `manifest-schema.md` | `python3 -m unittest tests/test_cli.py tests/test_ai_specs.py` |
+| 状态与快照 (`nyxuri/state/`, `nyxuri/host/backup.py`, `nyxuri/host/uninstall.py`) | `state-ops.md` | `python3 -m unittest tests/state/` |
+| CLI 入口与编排 (`nyxuri/cli.py`, `nyxuri/ops.py`, `nyxuri/host/workflows.py`) | `operation-map.md`, `manifest-schema.md` | `python3 -m unittest tests/test_cli.py tests/test_ai_specs.py` |
 | 终端 UI 与交互 (`nyxuri/tui/` 面板，`nyxuri/system/ask.py` 行式回退) | `tui-charter.md`, `tui-design-system.md` | `python3 -m unittest tests/tui/` + 交互冒烟，检查退出 trap |
 | 形态机制 (`nyxuri/deploy/forms.py`) | `forms.md`, `plugin-model.md` | `python3 -m unittest tests/deploy/test_forms.py tests/deploy/test_transaction.py` |
 | 双语文案 / 提示信息 (`translations.toml`, `nyxuri/system/i18n.py`) | `i18n.md`, `writing-voice.md` | `python3 -m unittest tests/test_i18n.py` |

@@ -241,8 +241,6 @@ Item {
         clip: true
         color: "transparent"
 
-        // Only the full-bleed background needs a rounded offscreen mask. The
-        // scrolling cards stay on the normal scene-graph path.
         Item {
             id: weatherBackgroundClip
 
@@ -306,6 +304,9 @@ Item {
             anchors.leftMargin: root.contentMargin
             anchors.rightMargin: root.contentMargin
             anchors.bottomMargin: root.contentMargin
+            maskCornerRadius: 26
+            maskTopCorners: true
+            maskBottomCorners: true
             contentWidth: width
             contentHeight: contentColumn.implicitHeight + 4 + flick.contentTopInset
 
@@ -386,7 +387,7 @@ Item {
                 Item {
 
                     width: 1
-                    height: 8
+                    height: 26
                 }
             }
         }

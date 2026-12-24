@@ -21,10 +21,6 @@ MaterialDialog {
 
     signal widgetSelected(string widgetId, string targetZone)
 
-    BarWidgetCatalog {
-        id: widgetCatalog
-    }
-
     dialogTitle: I18n.tr("Add widget")
     implicitWidth: 420
 
@@ -64,13 +60,13 @@ MaterialDialog {
 
                 PreferenceGroup {
                     Repeater {
-                        model: widgetCatalog.options().filter(opt => root.searchQuery === "" || String(opt.label || "").toLowerCase().includes(root.searchQuery) || String(opt.value || "").toLowerCase().includes(root.searchQuery))
+                        model: BarWidgetRegistry.options().filter(opt => root.searchQuery === "" || String(opt.label || "").toLowerCase().includes(root.searchQuery) || String(opt.value || "").toLowerCase().includes(root.searchQuery))
 
                         PreferenceAction {
                             required property var modelData
 
                             readonly property bool blockedSingleton: modelData.value === "island" && root.islandTaken
-                            readonly property bool blockedOrientation: root.barVertical && !widgetCatalog.supportsVertical(modelData.value)
+                            readonly property bool blockedOrientation: root.barVertical && !BarWidgetRegistry.supportsVertical(modelData.value)
                             readonly property bool blocked: blockedSingleton || blockedOrientation
 
                             icon: modelData.icon || "widgets"

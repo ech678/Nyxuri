@@ -3,7 +3,7 @@
 from typing import Optional
 
 from nyxuri.system.i18n import msg
-from nyxuri.tui.app import TaskScreen
+from nyxuri.tui.screens import TaskScreen
 from nyxuri.tui.flows.core import Session
 
 
@@ -16,7 +16,7 @@ def toggle_repo_inline(slug: str, enabled: bool) -> tuple[bool, str]:
     except (KeyError, ValueError, OSError) as exc:
         return False, str(exc) or msg("tui_repo_toggle_failed")
     key = "cli_repo_enabled" if enabled else "cli_repo_disabled"
-    from nyxuri.tui.app import plain
+    from nyxuri.tui.screens import plain
 
     return True, plain(msg(key, slug))
 
@@ -100,7 +100,7 @@ def restore_official_repo(s: Session) -> bool:
 
 def refresh_repos(s: Session, slug: str = "", *, force: bool = False) -> None:
     from nyxuri.deploy import repos as repo_mgr
-    from nyxuri.tui.app import plain
+    from nyxuri.tui.screens import plain
 
     title = msg("tui_repo_sync_title", slug) if slug else msg("tui_repo_sync_all_title")
 

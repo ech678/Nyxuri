@@ -40,8 +40,9 @@ class BarWidgetWiring567Contracts(unittest.TestCase):
 
     def test_sidebar_buttons_route_through_gateway(self):
         button = read("plugins/bar/widgets/SidebarButton.qml")
-        self.assertIn("WidgetState.dashboardSidebarOpen", button)
-        self.assertIn("WidgetState.quickSettingsOpen", button)
+        self.assertIn("WidgetState.isSidebarOpen(root.sidebarId)", button)
+        self.assertNotIn("WidgetState.dashboardSidebarOpen", button)
+        self.assertNotIn("WidgetState.quickSettingsOpen", button)
         self.assertIn('"quicksettings" : "dashboard"', button)
         self.assertIn("ActionGateway.requestSidebarToggle(root.sidebarId)", button)
         self.assertNotIn("ShellLayoutController", button)

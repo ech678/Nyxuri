@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
-import Qt5Compat.GraphicalEffects
 import QtQuick.Controls
 import qs.services
 import qs.commons

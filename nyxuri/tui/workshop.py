@@ -10,7 +10,7 @@ from textual.widgets import Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
-from nyxuri.tui.app import CANCEL
+from nyxuri.tui.screens import CANCEL
 from nyxuri.tui.repos_ui import (
     browse_row_content,
     format_origin_text,
@@ -165,6 +165,7 @@ class PluginsPane(Vertical):
         self._official_available = False
         self._catalog_entries: List[Dict[str, Any]] = []
         self._has_audit = "audit" in self.cache
+        self._audit_revision = 0
         self._active_tab = initial_tab if initial_tab in PLUGIN_TABS else "all"
         self._filtering = False
         self._filter_query = ""
@@ -805,17 +806,23 @@ class PluginsPane(Vertical):
     def _load_async(self) -> None:
         from nyxuri.deploy import engine
 
+        revision = self._audit_revision
+        if self._has_audit:
+            audit = dict(self.audit)
+        else:
+            try:
+                audit = engine.audit_plugins()
+            except Exception:
+                audit = {}
         try:
-            audit = engine.audit_plugins() if not self._has_audit else self.audit
-        except Exception:
-            audit = {}
-        try:
-            self.app.call_from_thread(self._apply_loaded, audit)
+            self.app.call_from_thread(self._apply_loaded, audit, revision)
         except RuntimeError:
             pass
 
-    def _apply_loaded(self, audit: Dict[str, str]) -> None:
-        if not self.is_attached:
+    def _apply_loaded(self, audit: Dict[str, str], revision: int) -> None:
+        if not self.is_attached or revision != self._audit_revision:
+            return
+        if self._has_audit and self.audit != audit:
             return
         self.audit = audit
         self._has_audit = True
@@ -840,6 +847,7 @@ class PluginsPane(Vertical):
         self._refresh_repo_data()
         self._forms_ok.clear()
         if re_audit:
+            self._audit_revision += 1
             self._has_audit = False
             self.cache.pop("audit", None)
         self.query_one("#plugins-filter", FilterStrip).update_items(self._filter_items())
@@ -915,6 +923,7 @@ class PluginsPane(Vertical):
             else:
                 self._dispatch("repo_refresh_all", "")
             return
+        self._audit_revision += 1
         self._has_audit = False
         self.cache.pop("audit", None)
         if self.on_busy:

@@ -301,6 +301,11 @@ ShellRoot {
                 "samplingLastSampleMs": 0,
                 "modules": [{"id": "dock\\nsecret=1", "enabled": true, "state": "/home/nyxuser/x"}],
                 "dependencies": [{"id": "wl-copy", "available": true, "probed": true}],
+                "services": [
+                    {"id": "svc\\nsecret=1", "state": "restarting", "restarts": 2,
+                     "maxRestarts": 5, "lastVerdict": "restart"},
+                    {"id": "", "state": "ready"}
+                ],
                 "errors": [{"source": "test", "message": "boom at /home/nyxuser/secret.txt\\ttabbed\\nlines "
                            + "x".repeat(2000)}],
                 "paths": {"config": "/home/nyxuser/.config/nyxuri", "data": "/tmp/data"}
@@ -815,6 +820,13 @@ ShellRoot {
         self.assertEqual(module["state"], "~/x")
         self.assertEqual(probe["paths"]["config"], "~/.config/nyxuri")
         self.assertEqual(probe["paths"]["data"], "/tmp/data")
+        self.assertEqual(probe["services"], [{
+            "id": "svc secret=1",
+            "state": "restarting",
+            "restarts": 2,
+            "maxRestarts": 5,
+            "lastVerdict": "restart",
+        }])
 
         # 2. End-to-end payload from the live singletons: schema keys are
         # exactly the allowlist, no raw home path and no environment leaks.
@@ -822,7 +834,7 @@ ShellRoot {
         payload = json.loads(raw.strip())
         self.assertEqual(set(payload.keys()), {
             "schemaVersion", "generatedAtMs", "shell", "compositor", "modules",
-            "dependencies", "errors", "sampling", "paths"
+            "dependencies", "services", "errors", "sampling", "paths"
         })
         self.assertNotIn(str(self.ctx.home), raw)
         self.assertNotIn("NIRI_SOCKET", raw)

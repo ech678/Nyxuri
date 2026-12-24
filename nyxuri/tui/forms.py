@@ -9,7 +9,7 @@ from textual.widgets import Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
-from nyxuri.tui.app import CANCEL
+from nyxuri.tui.screens import CANCEL
 from nyxuri.tui.widgets import SpineList
 
 

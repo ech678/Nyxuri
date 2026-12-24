@@ -5,11 +5,13 @@ import qs.ui
 import qs.commons.i18n
 
 // Connected category filter chips (StyledButtonGroup; hidden in staggered notes mode)
-Flickable {
+HorizontalFadeFlickable {
     id: root
 
     property var categories: []
     property string activeCategory: "all"
+    readonly property bool overflows: width > 0 && categoryGroup.implicitWidth > width + 0.5
+    readonly property real edgePadding: overflows ? fadeWidth : 0
 
     signal categorySelected(string value)
 
@@ -62,13 +64,30 @@ Flickable {
 
     Layout.fillWidth: true
     implicitHeight: categoryGroup.implicitHeight
-    contentWidth: categoryGroup.implicitWidth
+    fadeWidth: 20
+    contentWidth: categoryGroup.implicitWidth + edgePadding * 2
     contentHeight: categoryGroup.implicitHeight
     clip: true
     boundsBehavior: Flickable.StopAtBounds
+    onActiveCategoryChanged: Qt.callLater(root.revealActive)
+    onWidthChanged: Qt.callLater(root.revealActive)
+    onContentWidthChanged: Qt.callLater(root.revealActive)
+    Component.onCompleted: Qt.callLater(root.revealActive)
+
+    function revealActive() {
+        if (!root.overflows) {
+            root.contentX = 0;
+            return;
+        }
+        const index = root.categories.findIndex(entry => String(entry && entry.value !== undefined ? entry.value : "") === root.activeCategory);
+        if (index < 0)
+            return;
+        root.revealItem(categoryGroup.segmentItemAt(index), root.fadeWidth);
+    }
 
     StyledButtonGroup {
         id: categoryGroup
+        x: root.edgePadding
         model: root.categories
         currentValue: root.activeCategory
         buttonHeight: 32

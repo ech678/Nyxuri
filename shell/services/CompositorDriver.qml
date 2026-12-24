@@ -11,8 +11,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs.commons.i18n
+import qs.services
 import "../commons/CompositorModel.js" as CompositorModel
-import "../commons/DesktopEnv.js" as DesktopEnv
+import "../commons/CompositorSession.js" as CompositorSession
 
 Singleton {
     id: root
@@ -27,37 +28,27 @@ Singleton {
         id: emptyWorkspacesModel
     }
 
-    function _desktopIncludes(name) {
-        return DesktopEnv.sessionIncludes(Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP") || "", name);
+    function _envValue(name) {
+        return Quickshell.env(String(name || "")) || "";
     }
 
-    function _detectSessionCompositor() {
-        const umbrielEnv = String(Quickshell.env("UMBRIEL_SOCKET") || "");
-        const runtime = String(Quickshell.env("XDG_RUNTIME_DIR") || "");
-        const display = String(Quickshell.env("WAYLAND_DISPLAY") || "");
-        const hasUmbrielSocket = umbrielEnv.length > 0 || (root._desktopIncludes("umbriel") && runtime.length > 0 && display.length > 0);
-        const hasNiriSocket = String(Quickshell.env("NIRI_SOCKET") || "").length > 0;
-
-        // Nested compositor rule: an inner compositor inherits outer sockets;
-        // the desktop named by XDG_CURRENT_DESKTOP wins.
-        if (hasUmbrielSocket && (!hasNiriSocket || !root._desktopIncludes("niri")))
-            return "umbriel";
-        if (hasNiriSocket || root._desktopIncludes("niri"))
-            return "niri";
-        if (root._desktopIncludes("umbriel"))
-            return "umbriel";
-        return "";
+    readonly property string sessionDesktop: Quickshell.env("XDG_CURRENT_DESKTOP")
+        || Quickshell.env("XDG_SESSION_DESKTOP") || ""
+    readonly property var sessionResolution: {
+        const revision = PluginRegistry.registryRevision;
+        const entries = PluginRegistry.compositorPlugins;
+        return CompositorSession.resolve(entries, root._envValue, root.sessionDesktop);
     }
-
-    readonly property string sessionCompositor: root._detectSessionCompositor()
+    readonly property string sessionCompositor: root.sessionResolution ? root.sessionResolution.domain : ""
     readonly property string compositorLabel: {
         if (_driver && _driver.displayName)
             return _driver.displayName;
-        if (sessionCompositor === "umbriel")
-            return "Umbriel";
-        if (sessionCompositor === "niri")
-            return "Niri";
-        return I18n.tr("Compositor");
+        return CompositorSession.label(PluginRegistry.compositorPlugins, root.sessionResolution) || I18n.tr("Compositor");
+    }
+    readonly property var capabilities: CompositorSession.capabilities(PluginRegistry.compositorPlugins, root.sessionResolution)
+
+    function hasCapability(name) {
+        return root.capabilities.indexOf(String(name || "")) !== -1;
     }
 
     function attachDriver(driver) {

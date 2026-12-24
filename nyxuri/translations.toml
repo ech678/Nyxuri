@@ -660,6 +660,7 @@ zh = """{0} 桌面插件引擎 ({1})
   install [full|config]              应用配置（full = 含壁纸与钩子重放）
   update [--force|--no-deploy] [--to <tag|commit>]  更新引擎源码，并按需应用配置
   shell [get|set|switch|status]      查看或切换桌面外壳插槽（实验性）
+  tool [--exec|--json] <动作>        解析并执行工具动作（launcher/translate/wallpaper-picker）
   theme [toggle|dark|light|sync|status]  原生切换或同步深浅主题
   deps [core]                        核心依赖勾选单
   pkg <install|upgrade|remove|search|info|installed>  包管理直通
@@ -689,6 +690,7 @@ System & Domains:
   install [full|config]              Apply configs (full = wallpapers + hook replay)
   update [--force|--no-deploy] [--to <tag|commit>]  Update the engine source, optionally apply configs
   shell [get|set|switch|status]      Inspect or switch desktop shell slot (experimental)
+  tool [--exec|--json] <action>      Resolve or run a tool action (launcher/translate/wallpaper-picker)
   theme [toggle|dark|light|sync|status]  Switch or sync light/dark theme
   deps [core]                        Core dependencies checklist
   pkg <install|upgrade|remove|search|info|installed>  Direct package management

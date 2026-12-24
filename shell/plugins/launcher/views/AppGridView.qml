@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.services
@@ -14,6 +15,9 @@ GridView {
     required property var results
     required property int selectedIndex
     property bool searchActive: false
+    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real bottomSpacer: 0
+    readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
     readonly property int columns: Math.max(1, Math.min(PersonalizationConfig.spotlightGridColumns, Math.floor(width / style.appGridCellWidth)))
 
     signal selectionRequested(int index)
@@ -24,9 +28,26 @@ GridView {
     cellWidth: Math.min(width, root.style.appGridCellWidth)
     cellHeight: root.style.appGridCellHeight
     clip: true
+    layer.enabled: true
+    layer.effect: OpacityMask {
+        maskSource: Rectangle {
+            width: root.width
+            height: root.height
+            color: "white"
+            antialiasing: true
+            topLeftRadius: root.maskRadius
+            topRightRadius: root.maskRadius
+            bottomLeftRadius: root.maskRadius
+            bottomRightRadius: root.maskRadius
+        }
+    }
+    footer: Item {
+        width: root.width
+        height: root.bottomSpacer
+    }
     boundsBehavior: Flickable.StopAtBounds
     keyNavigationEnabled: false
-    interactive: !ActionGateway.externalDragActive
+    interactive: !LauncherState.externalDragActive
     highlight: Item {}
     highlightMoveDuration: root.style.resultScrollDuration
 
@@ -170,7 +191,7 @@ GridView {
         }
 
         PopupToolTip {
-            extraVisibleCondition: tileMouse.containsMouse && (appName.truncated || !!tile.modelData.appObject?.dragOnly) && !ActionGateway.externalDragActive
+            extraVisibleCondition: tileMouse.containsMouse && (appName.truncated || !!tile.modelData.appObject?.dragOnly) && !LauncherState.externalDragActive
             text: tile.modelData.appObject?.dragOnly ? tile.modelData.subtitle : tile.modelData.title
         }
     }

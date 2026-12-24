@@ -484,6 +484,20 @@ var GLOBAL_DEFAULTS = {
 // notification-host slot; a second instance would steal islandHost and
 // double its service consumers.
 var SINGLETON_IDS = ["island"];
+var PLUGIN_NAMESPACE_RE = /^[A-Za-z0-9][A-Za-z0-9.:-]*\.[A-Za-z0-9.:-]*$/;
+
+var _BUILTIN_SINGLETON_IDS = ["island"];
+
+function setPluginSingletonIds(ids) {
+    var out = _BUILTIN_SINGLETON_IDS.slice();
+    var list = Array.isArray(ids) ? ids : [];
+    for (var i = 0; i < list.length; i += 1) {
+        var id = String(list[i] || "");
+        if (id && out.indexOf(id) === -1)
+            out.push(id);
+    }
+    SINGLETON_IDS = out;
+}
 
 function isContainerId(id) {
     return CONTAINER_IDS.indexOf(String(id || "")) !== -1;
@@ -491,7 +505,7 @@ function isContainerId(id) {
 
 function isKnownId(id) {
     const key = String(id || "");
-    return IDS.indexOf(key) !== -1 || isContainerId(key);
+    return IDS.indexOf(key) !== -1 || isContainerId(key) || PLUGIN_NAMESPACE_RE.test(key);
 }
 
 // The single option entry point (D4a contract): widgets never read storage

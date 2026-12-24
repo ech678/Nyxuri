@@ -3,8 +3,8 @@
 from typing import Callable, Optional
 
 from nyxuri.system.i18n import msg
-from nyxuri.tui.app import TaskScreen
-from nyxuri.tui.flows.core import Session, _run_outcome_task, _unit_meta
+from nyxuri.tui.screens import TaskScreen
+from nyxuri.tui.flows.core import Session, run_outcome_task, _unit_meta
 from nyxuri.tui.record import is_ok
 
 
@@ -40,7 +40,7 @@ def _form_action(s: Session, verb: str, app: str, target: Optional[str], value: 
         if new_name:
             _run_form_step(s, msg("tui_step_save", app, new_name), app, (msg("tui_kv_form"), new_name), f.save_form, app, new_name)
     elif verb == "edit" and target:
-        edited = _run_outcome_task(s, msg("tui_step_edit", app, target), f.edit_form, app, target)
+        edited = run_outcome_task(s, msg("tui_step_edit", app, target), f.edit_form, app, target)
         if is_ok(edited) and s.confirm(
             [msg("tui_forms_edit_apply", app, target)],
             [msg("tui_choice_yes"), msg("tui_choice_no")],

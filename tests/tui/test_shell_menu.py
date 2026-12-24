@@ -1,10 +1,12 @@
 import asyncio
+import contextlib
+import io
 import pathlib
 import tomllib
 import unittest
 from unittest.mock import patch
 
-from nyxuri import cli
+from nyxuri.system import i18n
 from nyxuri.tui.flows import ops as flow_ops
 from tests.utils import TempEnv
 
@@ -55,9 +57,9 @@ def dispatched_commands(choices, texts=()):
         return True
 
     with TempEnv(), \
-         patch.object(flow_ops, "_run_outcome_task", side_effect=fake_task), \
-         patch("nyxuri.system.shell.missing_nyxuri_shell_packages", return_value=[]), \
-         patch("nyxuri.system.shell.probe_running_shell", return_value=("none", None)):
+         patch.object(flow_ops, "run_outcome_task", side_effect=fake_task), \
+         patch("nyxuri.host.shell.missing_nyxuri_shell_packages", return_value=[]), \
+         patch("nyxuri.host.shell.probe_running_shell", return_value=("none", None)):
         flow_ops.shell(FakeSession(choices, texts))
     return calls
 
@@ -74,26 +76,129 @@ class ShellMenuContracts(unittest.TestCase):
         calls = dispatched_commands([0, None])
         self.assertEqual(len(calls), 1)
         title, fn, args, _ = calls[0]
-        self.assertIs(fn, cli._cmd_shell)
-        self.assertEqual(args, (["status"],))
+        self.assertIs(fn, flow_ops._shell_status_task)
+        self.assertEqual(args, ())
 
     def test_shell_switch_targets(self):
         expectations = {
-            1: (["set", "noctalia"],),
-            2: (["set", "nyxuri-shell"],),
-            4: (["restart"],),
+            1: ("noctalia", None),
+            2: ("nyxuri-shell", None),
+            4: (),
         }
         for index, expected_args in expectations.items():
             calls = dispatched_commands([index, None])
             self.assertEqual(len(calls), 1, index)
-            self.assertIs(calls[0][1], cli._cmd_shell)
+            if index == 4:
+                self.assertIs(calls[0][1], flow_ops._shell_restart_task)
+            else:
+                self.assertIs(calls[0][1], flow_ops._shell_switch_task)
             self.assertEqual(calls[0][2], expected_args, index)
 
     def test_shell_custom_binary(self):
         calls = dispatched_commands([3, None], ["/tmp/custom-nyxuri-shell"])
         self.assertEqual(len(calls), 1)
-        self.assertIs(calls[0][1], cli._cmd_shell)
-        self.assertEqual(calls[0][2], (["set", "nyxuri-shell", "/tmp/custom-nyxuri-shell"],))
+        self.assertIs(calls[0][1], flow_ops._shell_switch_task)
+        self.assertEqual(calls[0][2], ("nyxuri-shell", "/tmp/custom-nyxuri-shell"))
+
+    def test_shell_status_task_renders_ops_snapshot(self):
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+        snapshot = {
+            "active": "nyxuri-shell",
+            "custom_bin": "/bin/sh",
+            "effective_bin": "/bin/sh",
+            "bin_ready": True,
+            "running_name": "none",
+            "running_pid": None,
+            "runtime": None,
+            "log_path": None,
+            "log_tail": [],
+        }
+        out = io.StringIO()
+        with TempEnv(), patch("nyxuri.ops.shell_snapshot", return_value=snapshot), \
+             contextlib.redirect_stdout(out):
+            rc = flow_ops._shell_status_task()
+        self.assertEqual(rc, 0)
+        text = out.getvalue()
+        self.assertIn("EXPERIMENTAL", text)
+        self.assertIn("Nyxuri Shell Binary: /bin/sh", text)
+
+    def test_shell_status_task_prints_shared_lines(self):
+        from nyxuri import ops
+
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+        snapshot = {
+            "active": "nyxuri-shell",
+            "custom_bin": "/bin/sh",
+            "effective_bin": "/bin/sh",
+            "bin_ready": True,
+            "running_name": "nyxuri-shell",
+            "running_pid": 4321,
+            "runtime": {
+                "stage": "IPC_READY",
+                "units": {"loaded": 3, "declared": 5},
+                "tripped_units": [{"unit": "shell.dock", "reason": "empty"}],
+            },
+            "log_path": None,
+            "log_tail": [],
+        }
+        out = io.StringIO()
+        with TempEnv(), patch("nyxuri.ops.shell_snapshot", return_value=snapshot), \
+             contextlib.redirect_stdout(out):
+            rc = flow_ops._shell_status_task()
+        self.assertEqual(rc, 0)
+        self.assertEqual(
+            out.getvalue().splitlines(),
+            [ops.SHELL_EXPERIMENTAL_NOTE, *ops.shell_status_lines(snapshot, tui_mode=True)],
+        )
+
+    def test_shell_switch_task_uses_ops_service(self):
+        out = io.StringIO()
+        with TempEnv(), patch("nyxuri.ops.shell_switch", return_value=(True, "ok")) as switch, \
+             contextlib.redirect_stdout(out):
+            rc = flow_ops._shell_switch_task("noctalia", None)
+        self.assertEqual(rc, 0)
+        switch.assert_called_once_with("noctalia", None)
+        self.assertIn("ok", out.getvalue())
+
+    def test_doctor_task_uses_ops_and_doctor(self):
+        out = io.StringIO()
+        with TempEnv(), \
+             patch("nyxuri.ops.audit_report", return_value=({"kitty": "Synced"}, None)) as report, \
+             patch("nyxuri.host.doctor.run_doctor") as checkup, \
+             contextlib.redirect_stdout(out):
+            rc = flow_ops._doctor_task()
+        self.assertEqual(rc, 0)
+        report.assert_called_once_with(None)
+        checkup.assert_called_once()
+        self.assertIn("kitty", out.getvalue())
+
+    def test_doctor_task_prints_shared_audit_lines(self):
+        from nyxuri import ops
+
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+        report = {"kitty": "Synced", "fish": "Drifted", "ghost": "Ghost"}
+        out = io.StringIO()
+        with TempEnv(), \
+             patch("nyxuri.ops.audit_report", return_value=(report, None)), \
+             patch("nyxuri.host.doctor.run_doctor"), \
+             contextlib.redirect_stdout(out):
+            rc = flow_ops._doctor_task()
+        self.assertEqual(rc, 0)
+        self.assertEqual(out.getvalue().splitlines(), ops.audit_lines(report, tui_mode=True))
+
+    def test_doctor_task_reports_unknown_plugin_on_stderr(self):
+        err = io.StringIO()
+        with TempEnv(), \
+             patch("nyxuri.ops.audit_report", return_value=({}, "bogus")), \
+             patch("nyxuri.host.doctor.run_doctor") as checkup, \
+             contextlib.redirect_stderr(err):
+            rc = flow_ops._doctor_task()
+        self.assertEqual(rc, 2)
+        self.assertIn("bogus", err.getvalue())
+        checkup.assert_not_called()
 
 
 class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
@@ -129,7 +234,7 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
             return True
 
         with TempEnv():
-            with patch.object(flow_ops, "_run_outcome_task", side_effect=fake_task), \
+            with patch.object(flow_ops, "run_outcome_task", side_effect=fake_task), \
                  patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
@@ -159,8 +264,8 @@ class ShellMenuPilotTest(unittest.IsolatedAsyncioTestCase):
                             break
 
         self.assertTrue(calls, "shell action never dispatched")
-        self.assertIs(calls[0][1], cli._cmd_shell)
-        self.assertEqual(calls[0][2], (["status"],))
+        self.assertIs(calls[0][1], flow_ops._shell_status_task)
+        self.assertEqual(calls[0][2], ())
 
 
 if __name__ == "__main__":

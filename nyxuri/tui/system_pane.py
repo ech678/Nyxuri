@@ -11,14 +11,14 @@ from textual.widgets import ContentSwitcher, Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
-from nyxuri.tui.app import CANCEL
+from nyxuri.tui.screens import CANCEL
 from nyxuri.tui.widgets import SpineList
 
 _SNAP_TS_RE = re.compile(r"(?:snapshot|pre_rollback)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})")
 
 
 def _format_snap_row(path: Path) -> Tuple[str, str, int]:
-    from nyxuri.state.backup import _read_snapshot_note
+    from nyxuri.host.backup import _read_snapshot_note
 
     m = _SNAP_TS_RE.search(path.name)
     if m:
@@ -296,7 +296,7 @@ class SystemPane(Vertical):
     # --- 1. Snapshots ---------------------------------------------------------
 
     def _load_snaps(self) -> None:
-        from nyxuri.state.backup import get_all_backups
+        from nyxuri.host.backup import get_all_backups
 
         try:
             self._snaps = list(reversed(get_all_backups()))
@@ -359,21 +359,21 @@ class SystemPane(Vertical):
     def snap_create(self) -> None:
         if self._busy:
             return
-        self._run_bg(self._do_snap_create)
+        self.run_bg(self._do_snap_create)
 
     def _do_snap_create(self) -> None:
-        from nyxuri.state import backup_configs
-        from nyxuri.tui.flows.core import _run_outcome_task
+        from nyxuri.host import backup_configs
+        from nyxuri.tui.flows.core import run_outcome_task
 
         note = self.session.text(msg("tui_snapshot_note"))
         if note is None:
             return
-        _run_outcome_task(
+        run_outcome_task(
             self.session,
             msg("snapshot_sub_create"),
             lambda n=note: bool(backup_configs(note=n, interactive=True)),
         )
-        self._post_refresh(self._load_snaps)
+        self.post_refresh(self._load_snaps)
 
     def snap_rollback(self, *, keep_custom: bool = False) -> None:
         if self._busy:
@@ -381,16 +381,16 @@ class SystemPane(Vertical):
         cli_idx = self._selected_snap_cli_index()
         if not cli_idx:
             return
-        self._run_bg(lambda: self._do_snap_rollback(cli_idx, keep_custom))
+        self.run_bg(lambda: self._do_snap_rollback(cli_idx, keep_custom))
 
     def _do_snap_rollback(self, cli_idx: str, keep_custom: bool) -> None:
-        from nyxuri.state import rollback_configs
-        from nyxuri.tui.flows.core import _run_outcome_task
+        from nyxuri.host import rollback_configs
+        from nyxuri.tui.flows.core import run_outcome_task
 
         key = "tui_snapshot_rollback_keep" if keep_custom else "snapshot_sub_rollback"
-        _run_outcome_task(self.session, msg(key), rollback_configs, cli_idx, keep_custom=keep_custom)
+        run_outcome_task(self.session, msg(key), rollback_configs, cli_idx, keep_custom=keep_custom)
         self.session.invalidate_workshop()
-        self._post_refresh(self._load_snaps)
+        self.post_refresh(self._load_snaps)
         if self.on_changed:
             try:
                 self.app.call_from_thread(self.on_changed)
@@ -403,14 +403,14 @@ class SystemPane(Vertical):
         cli_idx = self._selected_snap_cli_index()
         if not cli_idx:
             return
-        self._run_bg(lambda: self._do_snap_delete(cli_idx))
+        self.run_bg(lambda: self._do_snap_delete(cli_idx))
 
     def _do_snap_delete(self, cli_idx: str) -> None:
-        from nyxuri.state import delete_backup
-        from nyxuri.tui.flows.core import _run_outcome_task
+        from nyxuri.host import delete_backup
+        from nyxuri.tui.flows.core import run_outcome_task
 
-        _run_outcome_task(self.session, msg("snapshot_sub_delete"), delete_backup, cli_idx)
-        self._post_refresh(self._load_snaps)
+        run_outcome_task(self.session, msg("snapshot_sub_delete"), delete_backup, cli_idx)
+        self.post_refresh(self._load_snaps)
 
     # --- 2. Core Dependencies -------------------------------------------------
 
@@ -481,13 +481,13 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.system.pkg import install_selected_deps
-            from nyxuri.tui.flows.core import _run_outcome_task
+            from nyxuri.tui.flows.core import run_outcome_task
 
-            _run_outcome_task(self.session, msg("tui_step_deps"), install_selected_deps, chosen)
+            run_outcome_task(self.session, msg("tui_step_deps"), install_selected_deps, chosen)
             self._deps_loaded = False
-            self._post_refresh(lambda: self._ensure_sub_loaded("deps"))
+            self.post_refresh(lambda: self._ensure_sub_loaded("deps"))
 
-        self._run_bg(_work)
+        self.run_bg(_work)
 
     # --- 3. Packages ----------------------------------------------------------
 
@@ -632,7 +632,7 @@ class SystemPane(Vertical):
                 hold_on_output=True,
             )
 
-        self._run_bg(_work)
+        self.run_bg(_work)
 
     def pkg_upgrade(self) -> None:
         if self._busy:
@@ -643,7 +643,7 @@ class SystemPane(Vertical):
 
             _pkg_upgrade(self.session)
 
-        self._run_bg(_work)
+        self.run_bg(_work)
 
     def pkg_activate(self, _idx: Optional[int] = None) -> None:
         target = self._current_pkg_target()
@@ -653,7 +653,7 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.system import pkg
-            from nyxuri.tui.flows.core import _run_outcome_task
+            from nyxuri.tui.flows.core import run_outcome_task
             from nyxuri.tui.flows.ops import _pkg_run
             from nyxuri.tui.record import is_ok
 
@@ -664,17 +664,17 @@ class SystemPane(Vertical):
                     default=0,
                 ) != 1:
                     return
-                res = _run_outcome_task(self.session, msg("tui_pkg_remove_step", name), _pkg_run, "remove", [name])
+                res = run_outcome_task(self.session, msg("tui_pkg_remove_step", name), _pkg_run, "remove", [name])
                 if is_ok(res):
                     self._pkg_installed_names = [n for n in self._pkg_installed_names if n != name]
-                    self._post_refresh(self._render_pkg_list)
+                    self.post_refresh(self._render_pkg_list)
             else:
                 manager = pkg.preferred_manager()
                 if src == "aur" and manager == "pacman":
                     if self.on_status:
                         self.app.call_from_thread(self.on_status, "warn", msg("tui_pkg_no_aur"))
                     return
-                _run_outcome_task(
+                run_outcome_task(
                     self.session,
                     msg("tui_pkg_install_step", name),
                     pkg.install,
@@ -683,7 +683,7 @@ class SystemPane(Vertical):
                     manager=manager,
                 )
 
-        self._run_bg(_work)
+        self.run_bg(_work)
 
     # --- 4. Cache Cleaner -----------------------------------------------------
 
@@ -692,7 +692,7 @@ class SystemPane(Vertical):
 
         try:
             flat_roots = c.flatpak_cache_roots()
-            measured = c._measured_roots(flat_roots)
+            measured = c.measured_roots(flat_roots)
             sizes = {p: c.du(p) for p in measured}
             tasks = c.build_tasks(sizes, flat_roots)
         except Exception:
@@ -758,16 +758,16 @@ class SystemPane(Vertical):
 
         def _work() -> None:
             from nyxuri.system import clean as c
-            from nyxuri.tui.flows.core import _run_outcome_task
+            from nyxuri.tui.flows.core import run_outcome_task
 
-            c.DRY, c.ONLY_KEYS, c.WARN_COUNT, c.ACT_WARNED = False, None, 0, False
+            c.reset_state()
             args = ["-n"] if dry else ["--only", ",".join(chosen)]
-            _run_outcome_task(self.session, msg("tui_clean_title"), c.main, args)
+            run_outcome_task(self.session, msg("tui_clean_title"), c.main, args)
             if not dry:
                 self._clean_loaded = False
-                self._post_refresh(lambda: self._ensure_sub_loaded("clean"))
+                self.post_refresh(lambda: self._ensure_sub_loaded("clean"))
 
-        self._run_bg(_work)
+        self.run_bg(_work)
 
     # --- 5. Diagnostics -------------------------------------------------------
 
@@ -839,14 +839,14 @@ class SystemPane(Vertical):
             return
         from nyxuri.tui.flows.ops import doctor
 
-        self._run_bg(lambda: doctor(self.session))
+        self.run_bg(lambda: doctor(self.session))
 
     def doctor_bug(self) -> None:
         if self._busy:
             return
         from nyxuri.tui.flows.ops import bug
 
-        self._run_bg(lambda: bug(self.session))
+        self.run_bg(lambda: bug(self.session))
 
     # --- 6. Uninstall ---------------------------------------------------------
 
@@ -855,10 +855,10 @@ class SystemPane(Vertical):
             return
 
         def _work() -> None:
-            from nyxuri.state import uninstall_nyxuri
-            from nyxuri.tui.flows.core import _run_outcome_task
+            from nyxuri.host import uninstall_nyxuri
+            from nyxuri.tui.flows.core import run_outcome_task
 
-            _run_outcome_task(self.session, msg("tui_uninstall_title"), uninstall_nyxuri, "" if index == 0 else "all")
+            run_outcome_task(self.session, msg("tui_uninstall_title"), uninstall_nyxuri, "" if index == 0 else "all")
             self.session.invalidate_workshop()
             if self.on_changed:
                 try:
@@ -866,7 +866,7 @@ class SystemPane(Vertical):
                 except RuntimeError:
                     pass
 
-        self._run_bg(_work)
+        self.run_bg(_work)
 
     # --- Shared actions delegated from WorkspaceScreen ------------------------
 
@@ -987,7 +987,7 @@ class SystemPane(Vertical):
                 return True
         return False
 
-    def _run_bg(self, fn: Callable[[], None]) -> None:
+    def run_bg(self, fn: Callable[[], None]) -> None:
         self._busy = True
         self.run_worker(lambda: self._bg_wrap(fn), thread=True, exit_on_error=False)
 
@@ -1004,7 +1004,7 @@ class SystemPane(Vertical):
         finally:
             self._busy = False
 
-    def _post_refresh(self, fn: Callable[[], None]) -> None:
+    def post_refresh(self, fn: Callable[[], None]) -> None:
         try:
             self.app.call_from_thread(fn)
         except RuntimeError:

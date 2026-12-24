@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
@@ -27,6 +28,8 @@ RowLayout {
     property string actionError: ""
     property real _lastListPointerX: -1
     property real _lastListPointerY: -1
+    readonly property real viewportMaskRadius: NexusStyle.rounding.large
+    readonly property real bottomSpacer: NexusStyle.rounding.large + NexusStyle.spacing.small
 
     signal selectRequested(int idx)
     signal activateRequested(int idx, bool keepOpen, bool plainText, bool autoPaste)
@@ -59,6 +62,20 @@ RowLayout {
             id: listView
             anchors.fill: parent
             clip: true
+            readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
+            layer.enabled: true
+            layer.effect: OpacityMask {
+                maskSource: Rectangle {
+                    width: listView.width
+                    height: listView.height
+                    color: "white"
+                    antialiasing: true
+                    topLeftRadius: listView.maskRadius
+                    topRightRadius: listView.maskRadius
+                    bottomLeftRadius: listView.maskRadius
+                    bottomRightRadius: listView.maskRadius
+                }
+            }
             spacing: NexusStyle.spacing.extraSmall
             model: root.entries
             boundsBehavior: Flickable.StopAtBounds
@@ -67,6 +84,10 @@ RowLayout {
             highlightRangeMode: ListView.ApplyRange
             preferredHighlightBegin: 0
             preferredHighlightEnd: height
+            footer: Item {
+                width: listView.width
+                height: root.bottomSpacer
+            }
 
             ScrollBar.vertical: StyledScrollBar {}
             WheelScrollController {

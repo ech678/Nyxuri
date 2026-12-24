@@ -126,13 +126,9 @@ Item {
         }
     }
 
-    BarWidgetCatalog {
-        id: sharedCatalog
-    }
-
     BarCapsuleGroupDialog {
         id: capsuleGroupDialog
-        widgetCatalog: sharedCatalog
+        widgetCatalog: BarWidgetRegistry
         onMemberEditRequested: uid => root.openWidgetEditor(uid)
     }
 

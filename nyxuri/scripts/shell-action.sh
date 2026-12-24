@@ -6,6 +6,12 @@
 
 set -euo pipefail
 
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ACTION_TOOLS_LIB="${NYXURI_ACTION_TOOLS_LIB:-${SCRIPT_DIR}/action-tools.sh}"
+if [ -r "${ACTION_TOOLS_LIB}" ]; then
+    . "${ACTION_TOOLS_LIB}"
+fi
+
 action="${1:-}"
 
 state_root="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -48,61 +54,17 @@ if [ "$active_shell" = "nyxuri-shell" ]; then
     fi
 fi
 
-is_plugin_enabled() {
-    local pid="$1"
-    [ -r "$state_file" ] || return 0
-    if command -v jq >/dev/null 2>&1; then
-        local st
-        st=$(jq -r --arg p "$pid" '.plugins[$p].state // empty' "$state_file" 2>/dev/null)
-        [ "$st" != "disabled" ] && return 0
-        return 1
+run_action_tool() {
+    local action="${1:-}"
+    shift || true
+    if declare -F action_tools_run >/dev/null 2>&1; then
+        action_tools_run "${action}" "$@"
+        return $?
     fi
-    python3 -c "import json, sys; d=json.load(open('$state_file')).get('plugins', {}).get('$pid', {}); sys.exit(1 if d.get('state') == 'disabled' else 0)" 2>/dev/null
-}
-
-find_action_tool() {
-    local target_act="$1"
-    local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
-    local config_home="$HOME/.config"
-
-    # 1. Search living and data paths for third-party Nyxuri plugins
-    local dir
-    for dir in "$config_home/nyxuri/plugins" "$data_home/nyxuri/plugins"; do
-        [ -d "$dir" ] || continue
-        for p in "$dir"/*; do
-            [ -d "$p" ] || continue
-            is_plugin_enabled "${p##*/}" || continue
-            for exe in "$p"/*"$target_act"* "$p"/tools/*"$target_act"*; do
-                [ -f "$exe" ] || continue
-                case "$exe" in *.toml|*.json|*.txt|*.md|*.bak|*.backup*|*~) continue ;; esac
-                if [ -x "$exe" ] || [[ "$exe" == *.py || "$exe" == *.sh ]]; then
-                    printf "%s" "$exe"
-                    return 0
-                fi
-            done
-        done
-    done
-
-    # 2. Legacy Noctalia tools (only if noctalia is enabled)
-    if is_plugin_enabled "noctalia" && [ -d "$config_home/noctalia/tools" ]; then
-        for exe in "$config_home/noctalia/tools"/*"$target_act"*; do
-            [ -f "$exe" ] || continue
-            case "$exe" in *.toml|*.json|*.txt|*.md|*.bak|*.backup*|*~) continue ;; esac
-            if [ -x "$exe" ] || [[ "$exe" == *.py || "$exe" == *.sh ]]; then
-                local base="${exe##*/}"
-                local stem="${base%.*}"
-                is_plugin_enabled "$stem" || continue
-                printf "%s" "$exe"
-                return 0
-            fi
-        done
+    if command -v nyxuri >/dev/null 2>&1; then
+        exec nyxuri tool --exec "${action}" "$@"
     fi
-
-    # 3. Command on PATH
-    if command -v "$target_act" >/dev/null 2>&1; then
-        command -v "$target_act"
-        return 0
-    fi
+    printf 'Action tool resolver unavailable.\n' >&2
     return 1
 }
 
@@ -126,34 +88,13 @@ case "$action" in
         exec noctalia msg wallpaper-random
         ;;
     wallpaper-picker)
-        tool="$(find_action_tool "wallpaper-picker")" || {
-            echo "Wallpaper picker tool not found or disabled." >&2
-            exit 1
-        }
-        if [ -x "$tool" ]; then
-            exec "$tool"
-        fi
-        exec python3 "$tool"
+        run_action_tool "wallpaper-picker"
         ;;
     radial-launcher)
-        tool="$(find_action_tool "launcher")" || {
-            echo "Launcher tool not found or disabled." >&2
-            exit 1
-        }
-        if [ -x "$tool" ]; then
-            exec "$tool"
-        fi
-        exec python3 "$tool"
+        run_action_tool "launcher"
         ;;
     translate)
-        tool="$(find_action_tool "translate")" || {
-            echo "Translate tool not found or disabled." >&2
-            exit 1
-        }
-        if [ -x "$tool" ]; then
-            exec "$tool"
-        fi
-        exec python3 "$tool"
+        run_action_tool "translate"
         ;;
     super-down|super-up)
         exit 0

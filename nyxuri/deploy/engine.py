@@ -19,17 +19,27 @@ Runtime plugins declare payload-less existence (living area absent, no vault):
 
 import os
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from nyxuri.state import store
 from nyxuri.deploy import catalog
 from nyxuri.deploy.catalog import resolve_order
-from nyxuri.system.env import get_env, log_msg, remove_path
+from nyxuri.system.env import (
+    assert_contained,
+    get_env,
+    is_safe_leaf_name,
+    log_msg,
+    remove_path,
+    safe_child,
+)
+from nyxuri.system.pkg import DependencyProbe
 from nyxuri.deploy.atomic import CarryPolicy, hash_file
-from nyxuri.deploy.deploy import _phase_atomic_deployment, merge_deploy_plugin
+from nyxuri.deploy.apply import phase_atomic_deployment, merge_deploy_plugin
 from nyxuri.deploy.manifest import (
     ModuleManifest,
     REPO_META_NAMES,
@@ -37,8 +47,8 @@ from nyxuri.deploy.manifest import (
     living_path,
     payload_matches,
 )
-from nyxuri.deploy.forms import write_active_form
-from nyxuri.deploy.templates import _phase_render_templates
+from nyxuri.deploy.forms import _find_form_src, read_active_form, write_active_form
+from nyxuri.deploy.templates import render_templates
 
 STATE_SYNCED = "Synced"
 STATE_DRIFTED = "Drifted"
@@ -68,6 +78,14 @@ def set_event_sink(sink: Optional[EventSink]) -> None:
     _event_sink = sink
 
 
+def get_event_sink() -> Optional[EventSink]:
+    return _event_sink
+
+
+def reset_event_sink() -> None:
+    set_event_sink(None)
+
+
 def _emit(plugin_id: str, state: str) -> None:
     """Deliver one plugin-changed event; a failing sink never fails the plugin."""
     if _event_sink is None:
@@ -83,8 +101,6 @@ def _emit(plugin_id: str, state: str) -> None:
 
 def vault_dir(plugin_id: str) -> Path:
     """Flat file-mirror archive root for one plugin (plugin-model.md §7.3)."""
-    from nyxuri.system.env import is_safe_leaf_name, assert_contained
-
     parts = plugin_id.split(".")
     if not all(is_safe_leaf_name(p) for p in parts):
         raise ValueError(f"unsafe plugin id for vault: '{plugin_id}'")
@@ -243,8 +259,6 @@ def snapshot_files(dest: Path, manifest: ModuleManifest) -> Dict[str, str]:
 def missing_packages(manifest: ModuleManifest) -> List[str]:
     """Declared system packages absent from the machine (repo+AUR via the
     pacman database, Flatpak via its app list). Empty = preflight green."""
-    from nyxuri.system.pkg import DependencyProbe
-
     probe = DependencyProbe()
     missing = [
         name
@@ -256,8 +270,6 @@ def missing_packages(manifest: ModuleManifest) -> List[str]:
 
 
 def _active_form_name(plugin_id: str) -> str:
-    from nyxuri.deploy.forms import read_active_form
-
     try:
         return read_active_form(plugin_id)
     except Exception:
@@ -335,7 +347,7 @@ def replay_enabled_hooks() -> List[Step]:
             continue
         if not manifest.post_install:
             continue
-        ok = _run_plugin_hook(uid, manifest, manifest.post_install)
+        ok = run_plugin_hook(uid, manifest, manifest.post_install)
         results.append(Step(uid, ok, "hook-replayed" if ok else f"hook-failed: {manifest.post_install}"))
     return results
 
@@ -364,8 +376,6 @@ def plan_off(plugin_id: str) -> List[str]:
 def _move_into_vault(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.exists() or dst.is_symlink():
-        from datetime import datetime, timezone
-
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
         aside = get_env().state_dir / "recovered" / "vault" / stamp / dst.name
         try:
@@ -467,8 +477,6 @@ def _archive_drift(plugin_id: str, dest: Path, rel: str) -> None:
     src = dest / rel
     if not (src.exists() or src.is_symlink()):
         return
-    from datetime import datetime, timezone
-
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     try:
         _move_into_vault(src, vault_dir(plugin_id) / _DRIFT_DIRNAME / stamp / rel)
@@ -573,8 +581,6 @@ def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
 
 def _hook_script(plugin_id: str, spec: str):
     """Resolve ``<blueprint>/<plugin>/hooks/<spec>``; None when absent/malformed."""
-    from nyxuri.system.env import safe_child
-
     root = catalog.plugin_dir(plugin_id)
     if root is None or not spec:
         return None
@@ -582,7 +588,7 @@ def _hook_script(plugin_id: str, spec: str):
     return script if script is not None and script.is_file() else None
 
 
-def _run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> bool:
+def run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> bool:
     """Execute a declared plugin hook: ``<plugin>/hooks/<spec>`` in its blueprint.
 
     Hooks are the plugin's own behavior (KM3 contract, plugin-model.md §4) —
@@ -598,8 +604,6 @@ def _run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> boo
     if not os.access(script, os.X_OK):
         log_msg("WARN", f"hook for '{plugin_id}' is not executable: {script}")
         return False
-    import subprocess
-
     plugin_src = catalog.plugin_dir(plugin_id)
     hook_env = {
         **os.environ,
@@ -610,7 +614,7 @@ def _run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> boo
         "NYXURI_UNIT_SRC": str(plugin_src or ""),
         "NYXURI_UNIT_DEST": "" if (manifest.is_runtime or manifest.is_hook_only) else str(_plugin_dest(plugin_id, manifest)),
     }
-    root = Path(__import__("nyxuri").__file__).resolve().parent.parent
+    root = Path(__file__).resolve().parent.parent.parent
     hook_env["PYTHONPATH"] = str(root) + (
         os.pathsep + hook_env["PYTHONPATH"] if hook_env.get("PYTHONPATH") else ""
     )
@@ -687,7 +691,7 @@ def plugin_on(
         if missing and not _ensure_packages(plugin_id, manifest, missing, install_packages):
             return [Step(plugin_id, False, "missing-packages: " + ", ".join(missing))]
         if manifest.post_install:
-            replayed = _run_plugin_hook(plugin_id, manifest, manifest.post_install)
+            replayed = run_plugin_hook(plugin_id, manifest, manifest.post_install)
             results.append(
                 Step(
                     plugin_id,
@@ -697,8 +701,6 @@ def plugin_on(
             )
         return results
     if form is not None:
-        from nyxuri.system.env import is_safe_leaf_name
-
         if not is_safe_leaf_name(form):
             return [Step(plugin_id, False, "invalid-form: " + str(form))]
     results: List[Step] = []
@@ -722,8 +724,6 @@ def plugin_on(
             pass
         else:
             if form is not None and uid == plugin_id and not manifest.merge and not declaration_only:
-                from nyxuri.deploy.forms import _find_form_src
-
                 if _find_form_src(uid, form) is None:
                     results.append(Step(uid, False, "form-not-found: " + str(form)))
                     return results
@@ -740,7 +740,7 @@ def plugin_on(
                 if laid is None:
                     results.append(Step(uid, False, "deploy-failed"))
                     return results
-                _phase_render_templates(only_app=uid)
+                render_templates(only_app=uid)
                 previous = (store.get_plugin(uid) or {}).get("files")
                 files = dict(previous) if isinstance(previous, dict) else {}
                 files.update({rel: hash_file(dest / rel) for rel in laid})
@@ -756,10 +756,10 @@ def plugin_on(
                 policy = CarryPolicy(
                     baselines={uid: baseline}, unknown=False, carried={uid: {}}
                 )
-                if uid in _phase_atomic_deployment([uid], carry_policy=policy):
+                if uid in phase_atomic_deployment([uid], carry_policy=policy):
                     results.append(Step(uid, False, "deploy-failed"))
                     return results
-                _phase_render_templates(only_app=uid)
+                render_templates(only_app=uid)
                 files = snapshot_files(dest, manifest)
                 # Carried files stay user-owned: they must never enter the
                 # snapshot, or the next deploy would mistake them for
@@ -771,7 +771,7 @@ def plugin_on(
             # Runs BEFORE the state snapshot: a hook that lands files inside
             # the plugin's own living area makes them engine-managed, so
             # ``off`` wipes them through the normal white-paper path (KM3).
-            if not _run_plugin_hook(uid, manifest, manifest.post_install):
+            if not run_plugin_hook(uid, manifest, manifest.post_install):
                 hook_note = f"; hook-failed: {manifest.post_install}"
         if not runtime and not declaration_only and not manifest.merge:
             # Post-hook snapshot (hook products are engine-laid), minus the
@@ -830,7 +830,7 @@ def plugin_off(plugin_id: str, *, cascade: bool = False) -> List[Step]:
         foreign = [] if (runtime or declaration_only) else _wipe_plugin(uid, dest, rec, manifest,
                                                                         drifted_out=drifted)
         detail = "disabled"
-        if manifest.post_remove and not _run_plugin_hook(uid, manifest, manifest.post_remove):
+        if manifest.post_remove and not run_plugin_hook(uid, manifest, manifest.post_remove):
             detail += f"; hook-failed: {manifest.post_remove}"
         if archived:
             detail += f"; archived: {len(archived)}"

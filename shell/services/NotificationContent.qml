@@ -28,6 +28,7 @@ Item {
             readonly property var normalActions: root.manager.normalActions(delegateRoot.modelData)
             readonly property bool hasDefaultAction: root.manager.defaultAction(delegateRoot.modelData) !== null
             readonly property bool hasExpiry: delegateRoot.modelData && delegateRoot.modelData.popupExpiresAt > 0
+            readonly property bool actionOverflows: actionFlick.width > 0 && actionRow.implicitWidth > actionFlick.width + 0.5
             property real expiryProgress: 0
 
             function sanitizedBody() {
@@ -118,11 +119,15 @@ Item {
                         }
                     }
 
-                    StyledFlickable {
+                    HorizontalFadeFlickable {
+                        id: actionFlick
+
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34
                         visible: delegateRoot.normalActions.length > 0
-                        contentWidth: actionRow.implicitWidth
+                        fadeWidth: 20
+                        property real edgePadding: delegateRoot.actionOverflows ? fadeWidth : 0
+                        contentWidth: actionRow.implicitWidth + edgePadding * 2
                         contentHeight: height
                         flickableDirection: Flickable.HorizontalFlick
                         boundsBehavior: Flickable.StopAtBounds
@@ -131,6 +136,7 @@ Item {
                         RowLayout {
                             id: actionRow
 
+                            x: actionFlick.edgePadding
                             height: parent.height
                             spacing: 6
 
@@ -152,6 +158,10 @@ Item {
                                     pressedStateLayerOpacity: 0.12
                                     rippleColor: Appearance.colors.colOnSurfaceVariant
                                     Accessible.name: actionButton.modelData.text
+                                    onActiveFocusChanged: {
+                                        if (activeFocus)
+                                            actionFlick.revealItem(actionButton, actionFlick.fadeWidth);
+                                    }
                                     onClicked: root.manager.invokeAction(actionButton.modelData)
 
                                     contentItem: StyledText {

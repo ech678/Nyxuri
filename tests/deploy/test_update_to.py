@@ -137,19 +137,19 @@ class TestIssue139UpdateNeverClobbersUserFiles(unittest.TestCase):
         ctx.env.plugins_src = configs
         import nyxuri.deploy.deploy as _deploy_core
         import nyxuri.deploy.manifest as _deploy_manifest
-        _deploy_core._CONFIG_ITEMS_CACHE = []
-        _deploy_manifest._MANIFEST_CACHE = None
+        _deploy_core.clear_config_items_cache()
+        _deploy_manifest.clear_manifest_cache()
         return plugin
 
     def _run_update(self, flag=""):
-        from nyxuri.deploy.workflows import offer_overwrite_upgrade
+        from nyxuri.host.workflows import offer_overwrite_upgrade
 
         captured = {}
         with patch("sys.stdin.isatty", return_value=False), \
-             patch("nyxuri.deploy.workflows._enable_wallpapers", return_value=True), \
-             patch("nyxuri.deploy.workflows._enable_theme", return_value=True), \
-             patch("nyxuri.deploy.workflows.run_user_hooks", return_value=[]), \
-             patch("nyxuri.deploy.workflows.render_completion_screen") as screen:
+             patch("nyxuri.host.workflows.enable_wallpapers_plugin", return_value=True), \
+             patch("nyxuri.host.workflows.enable_theme_plugin", return_value=True), \
+             patch("nyxuri.host.workflows.run_user_hooks", return_value=[]), \
+             patch("nyxuri.host.workflows.render_completion_screen") as screen:
             ok = offer_overwrite_upgrade(flag)
         if screen.call_args:
             captured["preserved"] = screen.call_args.kwargs.get("preserved_lines") or []

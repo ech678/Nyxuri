@@ -100,6 +100,10 @@ console.log(JSON.stringify({
   pills: shouldPaintMaterialPill("clock", {styleContext: {tint: true}}),
   noTint: shouldPaintMaterialPill("clock", {styleContext: {tint: false}}),
   black: ["workspaces", "separator", "island", "powerButton"].map(name => shouldPaintMaterialPill(name, {styleContext: {tint: true}})),
+  overrideFalse: shouldPaintMaterialPill("probe.widget", {styleContext: {tint: true}, materialPillOverride: () => false}),
+  overrideTrue: shouldPaintMaterialPill("workspaces", {styleContext: {tint: true}, materialPillOverride: () => true}),
+  overrideUntinted: shouldPaintMaterialPill("probe.widget", {styleContext: {tint: false}, materialPillOverride: () => true}),
+  overrideUndefined: shouldPaintMaterialPill("probe.widget", {styleContext: {tint: true}, materialPillOverride: () => undefined}),
   icons: ["brightness", "volume", "workspace", "content", "other"].map(getScrollIcon),
   tips: ["brightness", "volume", "workspace", "content", "other"].map(scrollTooltipKey)
 }));
@@ -107,6 +111,10 @@ console.log(JSON.stringify({
         self.assertTrue(out["pills"])
         self.assertFalse(out["noTint"])
         self.assertEqual(out["black"], [False, False, False, False])
+        self.assertEqual(out["overrideFalse"], False)
+        self.assertEqual(out["overrideTrue"], True)
+        self.assertEqual(out["overrideUntinted"], False)
+        self.assertEqual(out["overrideUndefined"], True)
         self.assertEqual(out["icons"], ["light_mode", "volume_up", "workspaces", "swap_horiz", ""])
         self.assertEqual(out["tips"], [
             "Scroll to change brightness",
@@ -143,6 +151,41 @@ console.log(JSON.stringify({
             "function sameGroups(a, b)",
         ):
             self.assertIn(signature, content)
+
+    def test_material_pill_and_palette_wiring(self):
+        content = CONTENT_QML.read_text(encoding="utf-8")
+        for token in (
+            "function materialPillOverride(name)",
+            "return BarWidgetRegistry.materialPill(name);",
+            "function shouldPaintMaterialPill(name)",
+            "return BarLayoutEngine.shouldPaintMaterialPill(name, root);",
+            "const palette = BarWidgetRegistry.palette(name);",
+            "if (palette !== undefined)",
+            "return M3Palette.containerFor(palette);",
+            "return M3Palette.pillContainer(name);",
+            'BarClickActions.dispatch(action, command, "bar:empty-click")',
+        ):
+            self.assertIn(token, content)
+        capsule = bar_path("BarCapsule.qml").read_text(encoding="utf-8")
+        for token in (
+            'BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction")',
+            "BarWidgetRegistry.isPluginWidget(root.widgetName)",
+            "BarWidgetRegistry.palette",
+            "M3Palette.containerInk(root.pluginPalette)",
+        ):
+            self.assertIn(token, capsule)
+        self.assertNotIn("BarWidgetDefaults", capsule)
+        palette = (REPO / "shell" / "commons" / "M3Palette.qml").read_text(encoding="utf-8")
+        for token in (
+            'case "primary":',
+            'case "secondary":',
+            'case "tertiary":',
+            "function containerFor(token: string): color",
+            "return pillContainer(String(token || \"default\"));",
+            "function containerInk(token: string): color",
+            "return pillInk(String(token || \"default\"));",
+        ):
+            self.assertIn(token, palette)
 
 
 class BarOverflowTest(unittest.TestCase):

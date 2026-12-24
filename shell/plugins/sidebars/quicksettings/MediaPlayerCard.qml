@@ -425,9 +425,9 @@ Item {
 
         readonly property bool showTime: root.expanded && seekBar.seeking
 
-        x: root.expanded ? 0 : parent.width - 160
+        x: root.expanded ? 8 : parent.width - 160
         y: parent.height - (root.expanded ? 48 : 64)
-        width: root.expanded ? parent.width : 96
+        width: root.expanded ? parent.width - 16 : 96
         height: 48
 
         Behavior on x {

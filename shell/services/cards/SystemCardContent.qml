@@ -292,6 +292,7 @@ Item {
         id: networkComponent
 
         SystemNetworkCard {
+            inputRegionService: PopupInputRegionService
             network: SystemMonitorService.network
             aggregateDownloadHistory: SystemMonitorService.networkDownloadHistory
             aggregateUploadHistory: SystemMonitorService.networkUploadHistory
@@ -312,6 +313,7 @@ Item {
         id: storageComponent
 
         SystemStorageCard {
+            inputRegionService: PopupInputRegionService
             disks: SystemMonitorService.disks
             readHistories: SystemMonitorService.diskReadHistories
             writeHistories: SystemMonitorService.diskWriteHistories

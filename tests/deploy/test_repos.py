@@ -311,5 +311,31 @@ class TestRepoSyncAndCatalog(unittest.TestCase):
             self.assertEqual(split_by_id["clock"]["subpath"], "shell/clock")
 
 
+class TestCatalogStrListBoundaries(unittest.TestCase):
+    def test_catalog_tags_strip_and_scalar_kinds_are_ignored(self):
+        with TempEnv() as ctx:
+            cat_dir = ctx.home / "list-repo"
+            cat_dir.mkdir()
+            (cat_dir / "catalog.toml").write_text(
+                '[[plugin]]\n'
+                'id = "spaced"\n'
+                'name = "Spaced"\n'
+                'tags = [" clock ", "", "  ", "glass"]\n'
+                'kinds = "config"\n'
+                'subpath = "spaced"\n',
+                encoding="utf-8",
+            )
+            repos.add_repo("lists", str(cat_dir))
+            entry = {e["id"]: e for e in repos.discover_repo("lists")}["spaced"]
+            self.assertEqual(entry["tags"], ["clock", "glass"])
+            self.assertEqual(entry["kinds"], [])
+
+            meta_dir = ctx.home / "meta-repo"
+            _write_plugin(meta_dir, "meta", extra='tags = [" alpha ", " ", "beta"]\n')
+            repos.add_repo("meta", str(meta_dir))
+            meta_entry = {e["id"]: e for e in repos.discover_repo("meta")}["meta"]
+            self.assertEqual(meta_entry["tags"], ["alpha", "beta"])
+
+
 if __name__ == "__main__":
     unittest.main()

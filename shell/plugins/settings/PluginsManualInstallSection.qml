@@ -88,7 +88,7 @@ ColumnLayout {
                 id: refInputField
 
                 first: false
-                last: false
+                last: true
                 label: I18n.tr("Branch / ref (optional)")
                 placeholderText: "e.g. main"
                 onEditingFinished: value => root.installRef = value

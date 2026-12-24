@@ -45,10 +45,10 @@ while IFS= read -r -d '' frag; do
     "${qsb_command}" --qt6 -o "${output_file}" "${frag}"
     echo "Built ${output_file#"${project_dir}/"}"
     built=$((built + 1))
-done < <(find "${project_dir}/plugins" -path '*/shaders/frag/*.frag' -print0 | sort -z)
+done < <(find "${project_dir}/plugins" "${project_dir}/services" -path '*/shaders/frag/*.frag' -print0 | sort -z)
 
 if [[ "$built" -eq 0 ]]; then
-    echo "No fragment shaders found under plugins/*/shaders/frag" >&2
+    echo "No fragment shaders found under plugins/*/shaders/frag or services/shaders/frag" >&2
     exit 1
 fi
 echo "Compiled ${built} shader(s)"

@@ -1,7 +1,7 @@
 # State Ops — 快照生命周期与勾选式卸载
 
 > 状态域两件事：snapshot（30 个滚动快照，防灾回滚点）与 uninstall（勾选式清理）。
-> 源码：`nyxuri/state/backup.py`、`nyxuri/state/uninstall.py`；CLI 动词见
+> 源码：`nyxuri/host/backup.py`、`nyxuri/host/uninstall.py`；CLI 动词见
 > [operation-map](operation-map.md)。
 
 ---
@@ -40,9 +40,9 @@
 ## CLI 接口
 
 ```bash
-nyxuri snapshot [note]                  # 创建新快照（alias: backup）
+nyxuri snapshot [note]                  # 创建新快照
+nyxuri snapshot list                    # 列出所有可用快照（带序号与时间）
 nyxuri snapshot delete [index]          # 删除指定序号的快照
-nyxuri list                             # 列出所有可用快照（带序号与时间）
 nyxuri rollback [index] [--keep-custom] # 回滚到指定快照（默认精确恢复，可选显式保留自定义配置）
 ```
 
@@ -68,7 +68,7 @@ nyxuri rollback [index] [--keep-custom] # 回滚到指定快照（默认精确�
 ## CLI 适配
 
 - `nyxuri uninstall`（无参）→ 交互勾选清单（默认 standard 范围）
-- `nyxuri purge` / `uninstall --all` → 跳过勾选、全选 + 确认（等价完全卸载但补全历史遗留）
+- `nyxuri uninstall --all` → 跳过勾选、全选 + 确认（配置不归档；独立 `purge` 动词已退役）
 - 非交互式（管道，非 TTY）→ 默认全选 + 归档配置
 - 检测到 system 模式 → 清单末尾提示"源码包归 pacman 管，完全卸载请再跑 `sudo pacman -R nyxuri-git`"
 
@@ -82,14 +82,14 @@ nyxuri rollback [index] [--keep-custom] # 回滚到指定快照（默认精确�
 | standard 漏调 greeter 清理 | `[✓] Greeter` 默认勾 | standard 范围默认包含 greeter 插件项 |
 | 旧 quickphrase.conf 修改的清退 | `[✓] fcitx5-rime` 插件项 | `fcitx5-rime` 插件 `hooks/deactivate` 恢复热键并清理皮肤 |
 
-卸载时带钩子插件（`HOOK_PLUGINS = ("fcitx5-rime", "fish", "greeter", "noctalia")`）统一经 `engine.plugin_off(uid, cascade=True)` 调度执行其专属清理钩子。
+卸载时先动态发现“已启用且声明了 `post_install`/`post_remove` 钩子”的插件，勾选后统一经 `engine.plugin_off(uid, cascade=True)` 调度执行其专属清理钩子；没有固定 `HOOK_PLUGINS` 常量。
 
 ## 卸载执行顺序
 
 ```
-1. 插件钩子清理 FIRST   HOOK_PLUGINS (fcitx5-rime/greeter/fish/noctalia) 执行 plugin_off
+1. 插件钩子清理 FIRST   已启用且声明钩子的插件执行 plugin_off
                         （fcitx 读 state_dir 的 .prev 备份；greeter 的 sudo 在这步）
-2. configs              归档后删（交互）/ 直接删（purge）
+2. configs              归档后删（交互）/ 直接删（--all）
 3. nyx_dir              ~/.config/nyxuri/（快照 + 用户形态；连带清理历史小写 ~/.config/nyxniri）
 4. archives             只删预存的 Nyxuri_archive_*（保护 step 2 刚建的归档）
 5. wallpapers           <XDG 图片目录>/Wallpapers/（如 ~/图片/Wallpapers，经 get_pics_dir 解析；读 .nyxuri-managed.json / .nyxniri-managed.json 仅清理受管壁纸，绝不误伤用户私人壁纸）

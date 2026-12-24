@@ -5,7 +5,6 @@ import qs.services
 import qs.commons
 import qs.ui
 import "../../../services/BarDefaults.js" as BarDefaults
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarWidgetFiles.js" as BarWidgetFiles
 import "../common/BarStyle.js" as BarStyle
 
@@ -18,6 +17,15 @@ import "../common/BarStyle.js" as BarStyle
 // right-click live editing. Never nests inside another widget capsule.
 Item {
     id: root
+    readonly property int widgetRevision: BarWidgetRegistry.revision
+
+    function widgetSource(id) {
+        const pluginUrl = BarWidgetRegistry.sourceUrl(id);
+        if (pluginUrl !== "")
+            return pluginUrl;
+        const file = BarWidgetFiles.fileFor(id);
+        return file !== "" ? Qt.resolvedUrl("../" + file) : "";
+    }
 
     property var barAxes: PersonalizationConfig.barAxes
     property var widgetBar: null
@@ -191,7 +199,8 @@ Item {
     readonly property var autoFillOnColor: root.explicitColorOverride ? root.resolveOnTokenColor(root.overrides.color) : null
     readonly property bool hasContentOverride: root.resolveColorOverridden(root.overrides.textColor) || root.resolveColorOverridden(root.barAxes ? root.barAxes.widgetTextColor : "") || root.autoFillOnColor !== null
     readonly property bool contentColorOverridden: root.hasContentOverride
-    readonly property color tintDefaultInk: M3Palette.pillInk(root.isGroup ? root.groupTintBucket() : root.widgetName)
+    readonly property string pluginPalette: BarWidgetRegistry.isPluginWidget(root.widgetName) ? String(BarWidgetRegistry.palette(root.widgetName) || "default") : ""
+    readonly property color tintDefaultInk: root.isGroup ? M3Palette.pillInk(root.groupTintBucket()) : (root.pluginPalette !== "" ? M3Palette.containerInk(root.pluginPalette) : M3Palette.pillInk(root.widgetName))
     readonly property color defaultInk: root.paintMaterialPill ? root.tintDefaultInk : ColorUtils.ensureReadable(Appearance.colors.colOnLayer1, root.showsBackground ? root.resolvedFillColor : Appearance.colors.colLayer0, 4.5)
     readonly property color contentColor: {
         if (root.resolveColorOverridden(root.overrides.textColor))
@@ -289,8 +298,8 @@ Item {
     readonly property real endRadius: (root.segmentRole === "last" || root.segmentRole === "solo") ? root.fullRadius : root.midRadius
     readonly property bool separateCorners: root.isGroup || root.styleContext.capsuleSeparated || (root.styleContext.tint && root.paintMaterialPill)
 
-    readonly property real computedTL: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : (root.vertical ? root.endRadius : root.startRadius))
-    readonly property real computedBL: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : (root.vertical ? root.startRadius : root.endRadius))
+    readonly property real computedTL: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : root.startRadius)
+    readonly property real computedBL: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : (root.vertical ? root.endRadius : root.startRadius))
     readonly property real computedTR: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : (root.vertical ? root.startRadius : root.endRadius))
     readonly property real computedBR: root.overrideRadius >= 0 ? root.overrideRadius : (root.separateCorners ? root.fullRadius : root.endRadius)
 
@@ -330,7 +339,7 @@ Item {
     }
 
     function widgetConsumesRightClick(entry, item) {
-        const action = BarWidgetDefaults.option(entry ? entry.widgetId : "", entry, "rightClickAction");
+        const action = BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction");
         if (action && action !== "none")
             return true;
         if (item && item.consumesRightClick === true)
@@ -399,6 +408,10 @@ Item {
             hovered: groupHover.hovered
             color: root.contentColor
             layerRadius: root.computedTL
+            topLeftRadius: root.computedTL
+            topRightRadius: root.computedTR
+            bottomLeftRadius: root.computedBL
+            bottomRightRadius: root.computedBR
         }
 
         Item {
@@ -420,8 +433,8 @@ Item {
             Loader {
                 id: singleLoader
                 anchors.centerIn: parent
-                active: !root.hasManualContent && !root.isGroup && root.widgetName !== "" && BarWidgetFiles.fileFor(root.widgetName) !== ""
-                source: active ? Qt.resolvedUrl("../" + BarWidgetFiles.fileFor(root.widgetName)) : ""
+                active: root.widgetRevision >= 0 && !root.hasManualContent && !root.isGroup && root.widgetName !== "" && root.widgetSource(root.widgetName) !== ""
+                source: active ? root.widgetSource(root.widgetName) : ""
                 onLoaded: root.applyContext(item, root.widgetEntry)
             }
 
@@ -504,8 +517,8 @@ Item {
                             Loader {
                                 id: memberLoader
                                 anchors.centerIn: parent
-                                active: memberSlot.modelData && BarWidgetFiles.fileFor(memberSlot.modelData.widgetId) !== ""
-                                source: active ? Qt.resolvedUrl("../" + BarWidgetFiles.fileFor(memberSlot.modelData.widgetId)) : ""
+                                active: root.widgetRevision >= 0 && memberSlot.modelData && root.widgetSource(memberSlot.modelData.widgetId) !== ""
+                                source: active ? root.widgetSource(memberSlot.modelData.widgetId) : ""
                                 onLoaded: root.applyContext(item, memberSlot.modelData)
                             }
                         }

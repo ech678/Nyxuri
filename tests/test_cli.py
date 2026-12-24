@@ -153,12 +153,12 @@ class TestUpdateForcePath(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_force_deploys_wallpapers_and_replays_hooks(self):
-        from nyxuri.deploy.workflows import offer_overwrite_upgrade
+        from nyxuri.host.workflows import offer_overwrite_upgrade
 
-        with patch("nyxuri.deploy.workflows.deploy_selected_configs", return_value=[]), \
-             patch("nyxuri.deploy.workflows._enable_wallpapers", return_value=True) as mock_wp, \
-             patch("nyxuri.deploy.workflows.engine.replay_enabled_hooks") as replay, \
-             patch("nyxuri.deploy.workflows.render_completion_screen"):
+        with patch("nyxuri.host.workflows.deploy_selected_configs", return_value=[]), \
+             patch("nyxuri.host.workflows.enable_wallpapers_plugin", return_value=True) as mock_wp, \
+             patch("nyxuri.host.workflows.engine.replay_enabled_hooks") as replay, \
+             patch("nyxuri.host.workflows.render_completion_screen"):
             self.assertTrue(offer_overwrite_upgrade("--force"))
 
         mock_wp.assert_called_once_with()
@@ -176,29 +176,29 @@ class TestUserHookEntrypoints(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_force_update_runs_hooks_before_completion(self):
-        from nyxuri.deploy.workflows import offer_overwrite_upgrade
+        from nyxuri.host.workflows import offer_overwrite_upgrade
 
         events = []
-        with patch("nyxuri.deploy.workflows.deploy_selected_configs", side_effect=lambda **_: events.append("configs") or []), \
-             patch("nyxuri.deploy.workflows._enable_wallpapers", side_effect=lambda: events.append("wallpapers") or True), \
-             patch("nyxuri.deploy.workflows.engine.replay_enabled_hooks",
+        with patch("nyxuri.host.workflows.deploy_selected_configs", side_effect=lambda **_: events.append("configs") or []), \
+             patch("nyxuri.host.workflows.enable_wallpapers_plugin", side_effect=lambda: events.append("wallpapers") or True), \
+             patch("nyxuri.host.workflows.engine.replay_enabled_hooks",
                    side_effect=lambda: events.append("plugin-hooks")), \
-             patch("nyxuri.deploy.workflows.run_user_hooks", side_effect=lambda: events.append("hooks") or []), \
-             patch("nyxuri.deploy.workflows.render_completion_screen", side_effect=lambda *_, **__: events.append("completion")):
+             patch("nyxuri.host.workflows.run_user_hooks", side_effect=lambda: events.append("hooks") or []), \
+             patch("nyxuri.host.workflows.render_completion_screen", side_effect=lambda *_, **__: events.append("completion")):
             self.assertTrue(offer_overwrite_upgrade("--force"))
 
         self.assertEqual(events, ["configs", "wallpapers", "plugin-hooks", "hooks", "completion"])
 
     def test_failed_and_code_only_updates_skip_hooks(self):
-        from nyxuri.deploy.workflows import offer_overwrite_upgrade
+        from nyxuri.host.workflows import offer_overwrite_upgrade
 
-        with patch("nyxuri.deploy.workflows.deploy_selected_configs", return_value=["niri"]), \
-             patch("nyxuri.deploy.workflows.render_completion_screen"), \
-             patch("nyxuri.deploy.workflows.run_user_hooks") as hooks:
+        with patch("nyxuri.host.workflows.deploy_selected_configs", return_value=["niri"]), \
+             patch("nyxuri.host.workflows.render_completion_screen"), \
+             patch("nyxuri.host.workflows.run_user_hooks") as hooks:
             self.assertFalse(offer_overwrite_upgrade("--force"))
         hooks.assert_not_called()
 
-        with patch("nyxuri.deploy.workflows.run_user_hooks") as hooks:
+        with patch("nyxuri.host.workflows.run_user_hooks") as hooks:
             self.assertTrue(offer_overwrite_upgrade("--no-deploy"))
         hooks.assert_not_called()
 
@@ -331,20 +331,20 @@ class TestCheckNewDepsPostUpdate(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_no_missing_deps_no_action(self):
-        from nyxuri.deploy.workflows import check_new_deps_post_update
+        from nyxuri.host.workflows import check_new_deps_post_update
 
-        with patch("nyxuri.deploy.workflows.get_missing_deps", return_value=[]):
-            with patch("nyxuri.deploy.workflows.install_selected_deps") as mock_install:
+        with patch("nyxuri.host.workflows.get_missing_deps", return_value=[]):
+            with patch("nyxuri.host.workflows.install_selected_deps") as mock_install:
                 check_new_deps_post_update()
 
         mock_install.assert_not_called()
 
     def test_missing_deps_non_interactive_auto_installs(self):
-        from nyxuri.deploy.workflows import check_new_deps_post_update
+        from nyxuri.host.workflows import check_new_deps_post_update
 
-        with patch("nyxuri.deploy.workflows.get_missing_deps", return_value=["some-pkg"]):
+        with patch("nyxuri.host.workflows.get_missing_deps", return_value=["some-pkg"]):
             with patch("sys.stdin.isatty", return_value=False):
-                with patch("nyxuri.deploy.workflows.install_selected_deps") as mock_install:
+                with patch("nyxuri.host.workflows.install_selected_deps") as mock_install:
                     with patch("builtins.print"):
                         check_new_deps_post_update()
 
@@ -379,7 +379,7 @@ class TestPendingUpgradeBranch(unittest.TestCase):
              patch("nyxuri.cli.ensure_nyxuri_symlink"), \
              patch("nyxuri.cli.offer_overwrite_upgrade", return_value=offer_result) as mock_offer, \
              patch("nyxuri.cli.check_new_deps_post_update") as mock_check, \
-             patch("nyxuri.cli._launch_tui", return_value=0) as mock_tui, \
+             patch("nyxuri.cli.launch_tui", return_value=0) as mock_tui, \
              patch("builtins.print"):
             if tty:
                 try:
@@ -429,10 +429,10 @@ class TestDistroGuard(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_install_full_blocked_without_pacman(self):
-        from nyxuri.deploy.workflows import install_configs_workflow
+        from nyxuri.host.workflows import install_configs_workflow
 
-        with patch("nyxuri.deploy.workflows.shutil.which", return_value=None), \
-             patch("nyxuri.deploy.workflows.run_master_component_menu") as menu, \
+        with patch("nyxuri.host.workflows.shutil.which", return_value=None), \
+             patch("nyxuri.host.workflows.run_master_component_menu") as menu, \
              patch("builtins.print") as prn:
             result = install_configs_workflow("full")
 
@@ -442,11 +442,11 @@ class TestDistroGuard(unittest.TestCase):
         self.assertIn("pacman", printed)
 
     def test_install_config_mode_not_blocked(self):
-        from nyxuri.deploy.workflows import install_configs_workflow
+        from nyxuri.host.workflows import install_configs_workflow
 
-        with patch("nyxuri.deploy.workflows.shutil.which", return_value=None), \
+        with patch("nyxuri.host.workflows.shutil.which", return_value=None), \
              patch("sys.stdin.isatty", return_value=True), \
-             patch("nyxuri.deploy.workflows.run_master_component_menu", return_value=None), \
+             patch("nyxuri.host.workflows.run_master_component_menu", return_value=None), \
              patch("builtins.print"):
             result = install_configs_workflow("config")
 
@@ -458,18 +458,18 @@ class TestDistroGuard(unittest.TestCase):
         回归用例：R0-2 步 5 处决 ``detect`` 后，菜单曾因 ``m.detect`` 直接
         AttributeError 崩溃（`nyxuri` 主菜单 → 应用配置）。
         """
-        from nyxuri.deploy.workflows import run_master_component_menu
+        from nyxuri.host.workflows import run_master_component_menu
         from nyxuri.deploy.manifest import discover_manifest_apps
 
         probed = []
 
-        with patch("nyxuri.deploy.workflows.discover_optional_apps",
+        with patch("nyxuri.host.workflows.discover_optional_apps",
                    return_value=["zed"]), \
-             patch("nyxuri.deploy.workflows.discover_config_items",
+             patch("nyxuri.host.workflows.discover_config_items",
                    return_value=["zed"]), \
-             patch("nyxuri.deploy.workflows.DependencyProbe") as probe_cls, \
-             patch("nyxuri.deploy.workflows.CheckboxList") as chk, \
-             patch("nyxuri.deploy.workflows.discover_manifest_apps",
+             patch("nyxuri.host.workflows.DependencyProbe") as probe_cls, \
+             patch("nyxuri.host.workflows.CheckboxList") as chk, \
+             patch("nyxuri.host.workflows.discover_manifest_apps",
                    return_value=[("zed", discover_manifest_apps() and
                                   dict(discover_manifest_apps())["zed"])]):
             probe_cls.return_value.installed.side_effect = lambda name: probed.append(name) or True
@@ -495,7 +495,7 @@ class TestPreflightSudo(unittest.TestCase):
         return subprocess.CompletedProcess(command, returncode)
 
     def _preflight(self):
-        from nyxuri.deploy.workflows import _phase_preflight_check
+        from nyxuri.host.workflows import _phase_preflight_check
         _phase_preflight_check("full", [], False, False)
 
     def test_passwordless_sudo_skips_interactive_authentication(self):
@@ -506,7 +506,7 @@ class TestPreflightSudo(unittest.TestCase):
             return self._result(command)
 
         with patch("sys.stdin.isatty", return_value=True), \
-             patch("nyxuri.deploy.workflows.subprocess.run", side_effect=fake_run), \
+             patch("nyxuri.host.workflows.subprocess.run", side_effect=fake_run), \
              patch("sys.stdout"), \
              patch("builtins.print"):
             self._preflight()
@@ -523,7 +523,7 @@ class TestPreflightSudo(unittest.TestCase):
                     return self._result(command, 1 if len(calls) == 1 else 0)
 
                 with patch("sys.stdin.isatty", return_value=isatty), \
-                     patch("nyxuri.deploy.workflows.subprocess.run", side_effect=fake_run), \
+                     patch("nyxuri.host.workflows.subprocess.run", side_effect=fake_run), \
                      patch("sys.stdout"), \
                      patch("builtins.print"):
                     self._preflight()
@@ -540,7 +540,7 @@ class TestPreflightSudo(unittest.TestCase):
                     return self._result(command, 1)
 
                 with patch("sys.stdin.isatty", return_value=isatty), \
-                     patch("nyxuri.deploy.workflows.subprocess.run", side_effect=fake_run), \
+                     patch("nyxuri.host.workflows.subprocess.run", side_effect=fake_run), \
                      patch("sys.stdout"), \
                      patch("builtins.print"), \
                      self.assertRaises(SystemExit) as ctx:
@@ -776,8 +776,8 @@ class TestShellRestartDispatch(unittest.TestCase):
         return code, out.getvalue(), err.getvalue()
 
     def test_restart_reports_success_and_keeps_the_experimental_note(self):
-        with patch("nyxuri.system.shell.probe_running_shell", return_value=("nyxuri-shell", 7)), \
-             patch("nyxuri.system.shell.restart_shell",
+        with patch("nyxuri.host.shell.probe_running_shell", return_value=("nyxuri-shell", 7)), \
+             patch("nyxuri.host.shell.restart_shell",
                    return_value=(True, "nyxuri-shell restarted (PID: 9)")):
             code, out, _err = self._run("restart")
         self.assertEqual(code, 0)
@@ -785,8 +785,8 @@ class TestShellRestartDispatch(unittest.TestCase):
         self.assertIn("nyxuri-shell restarted (PID: 9)", out)
 
     def test_restart_failure_returns_1_on_stderr(self):
-        with patch("nyxuri.system.shell.probe_running_shell", return_value=("noctalia", 7)), \
-             patch("nyxuri.system.shell.restart_shell",
+        with patch("nyxuri.host.shell.probe_running_shell", return_value=("noctalia", 7)), \
+             patch("nyxuri.host.shell.restart_shell",
                    return_value=(False, "screen is locked")):
             code, out, err = self._run("restart")
         self.assertEqual(code, 1)
@@ -797,6 +797,129 @@ class TestShellRestartDispatch(unittest.TestCase):
         with self.assertRaises(SystemExit) as caught:
             self._run("restart", "noctalia")
         self.assertEqual(caught.exception.code, 2)
+
+
+class TestSharedRenderLines(unittest.TestCase):
+    def setUp(self):
+        self._ctx = TempEnv()
+        self._ctx.__enter__()
+        from nyxuri.system import i18n
+
+        self._old_lang = i18n.get_lang()
+        i18n.set_lang("en")
+
+    def tearDown(self):
+        from nyxuri.system import i18n
+
+        i18n.set_lang(self._old_lang)
+        self._ctx.__exit__()
+
+    def test_audit_lines_cover_tui_cli_and_plain_modes(self):
+        from nyxuri import ops
+        from nyxuri.system.env import ANSI_ESCAPE_RE, Colors
+        from nyxuri.system.i18n import msg
+
+        self.assertEqual(ops.audit_lines({}), [msg("cli_audit_clean")])
+        report = {"niri": "Drifted", "kitty": "Synced", "fish": "Ghost", "odd": "Other"}
+        tui = ops.audit_lines(report, tui_mode=True)
+        self.assertEqual(tui[0], msg("cli_audit_header"))
+        marks = {
+            "fish": (Colors.BOLD_RED, "[✗]"),
+            "kitty": (Colors.BOLD_GREEN, "[✓]"),
+            "niri": (Colors.BOLD_YELLOW, "[!]"),
+            "odd": (Colors.DIM, "[•]"),
+        }
+        for index, uid in enumerate(sorted(report), start=1):
+            color, mark = marks[uid]
+            self.assertEqual(tui[index], f"  {color}{mark}{Colors.RESET} {uid:<24}{report[uid]}")
+        self.assertEqual(tui[-2], msg("tui_audit_drifted_hint"))
+        self.assertEqual(tui[-1], msg("tui_audit_ghost_hint"))
+        cli = ops.audit_lines(report, tui_mode=False)
+        self.assertEqual(cli[1:-2], tui[1:-2])
+        self.assertEqual(cli[-2], msg("cli_audit_drifted_hint"))
+        self.assertEqual(cli[-1], msg("cli_audit_ghost_hint"))
+        plain = ops.audit_lines(report, tui_mode=True, color=False)
+        self.assertEqual(plain, [ANSI_ESCAPE_RE.sub("", line) for line in tui])
+        self.assertNotIn(Colors.RESET, "".join(plain))
+
+    def test_cli_audit_print_matches_shared_lines_for_tty_and_pipe(self):
+        import contextlib
+        import io
+
+        from nyxuri import ops
+        from nyxuri.cli import _cmd_doctor
+
+        report = {"kitty": "Synced", "fish": "Ghost"}
+        for owns in (True, False):
+            out = io.StringIO()
+            with patch("nyxuri.cli.engine.audit_plugins", return_value=report), \
+                 patch("nyxuri.cli.run_doctor"), \
+                 patch("nyxuri.system.ask.owns_tty", return_value=owns), \
+                 contextlib.redirect_stdout(out):
+                code = _cmd_doctor([])
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                out.getvalue().splitlines(),
+                ops.audit_lines(report, tui_mode=not owns),
+            )
+
+    def test_cli_doctor_unknown_plugin_keeps_stderr_and_exit_2(self):
+        import contextlib
+        import io
+
+        from nyxuri.cli import _cmd_doctor
+
+        err = io.StringIO()
+        with patch("nyxuri.ops.audit_report", return_value=({}, "missing")), \
+             contextlib.redirect_stderr(err):
+            code = _cmd_doctor(["missing"])
+        self.assertEqual(code, 2)
+        self.assertIn("missing", err.getvalue())
+
+    def test_shell_status_lines_cover_tui_cli_and_language_modes(self):
+        from nyxuri import ops
+        from nyxuri.system import i18n
+
+        snapshot = {
+            "active": "nyxuri-shell",
+            "custom_bin": "/bin/sh",
+            "effective_bin": "/bin/sh",
+            "bin_ready": True,
+            "running_name": "nyxuri-shell",
+            "running_pid": 4321,
+            "runtime": {
+                "stage": "IPC_READY",
+                "failure_reason": "x",
+                "units": {"loaded": 3, "declared": 5},
+                "tripped_units": [{"unit": "shell.dock", "reason": "empty"}],
+            },
+            "log_path": None,
+            "log_tail": [],
+        }
+        tui = ops.shell_status_lines(snapshot, tui_mode=True)
+        cli = ops.shell_status_lines(snapshot, tui_mode=False)
+        self.assertEqual(tui[0], "Active Shell: nyxuri-shell")
+        self.assertEqual(tui[1], "Running Instance: nyxuri-shell (PID 4321)")
+        self.assertEqual(cli[0], "Active Shell: nyxuri-shell")
+        self.assertEqual(cli[1], "Running Instance: nyxuri-shell (PID: 4321)")
+        for line in (
+            "Nyxuri Shell Binary: /bin/sh",
+            "Nyxuri Shell Status: Ready",
+            "Startup Stage: IPC_READY",
+            "Failure Reason: x",
+            "Loaded Units: 3/5",
+            "Tripped Units: shell.dock (empty)",
+        ):
+            self.assertIn(line, tui)
+            self.assertIn(line, cli)
+
+        i18n.set_lang("zh")
+        localized = ops.shell_status_lines(snapshot, tui_mode=True)
+        self.assertEqual(localized[0], "当前外壳: nyxuri-shell")
+        self.assertEqual(localized[1], "运行实例: nyxuri-shell (PID 4321)")
+        english_cli = ops.shell_status_lines(snapshot, tui_mode=False)
+        self.assertEqual(english_cli[0], "Active Shell: nyxuri-shell")
+        self.assertEqual(english_cli[1], "Running Instance: nyxuri-shell (PID: 4321)")
 
 
 class TestRepoAndUpdateCLI(unittest.TestCase):

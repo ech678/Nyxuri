@@ -9,7 +9,7 @@ import qs.services
 Singleton {
     id: root
 
-    readonly property bool supportedCompositor: CompositorDriver.sessionCompositor === "niri"
+    readonly property bool supportedCompositor: CompositorDriver.hasCapability("super-key-a11y")
     readonly property bool revealRequested: {
         const configs = PersonalizationConfig.barConfigs;
         if (!Array.isArray(configs))
@@ -59,7 +59,7 @@ Singleton {
         if (value === "ready") {
             root._watcherReady = true;
             root._warned = false;
-            LogService.debug("super-key", "Niri held-Super watcher ready");
+            LogService.debug("super-key", "Held-Super watcher ready");
             return;
         }
         if (value === "down") {
@@ -94,13 +94,13 @@ Singleton {
                 root._dependencyMissing = true;
                 if (!root._warned) {
                     root._warned = true;
-                    LogService.warn("super-key", "Niri held-Super reveal needs python-gobject (Gio); install it and restart the shell to enable");
+                    LogService.warn("super-key", "Held-Super reveal needs python-gobject (Gio); install it and restart the shell to enable");
                 }
                 return;
             }
             if (code !== 0 && !root._warned) {
                 root._warned = true;
-                LogService.warn("super-key", "Niri held-Super watcher exited (" + code + "); Retrying while Niri is the active compositor");
+                LogService.warn("super-key", "Held-Super watcher exited (" + code + "); Retrying while the active compositor declares super-key-a11y");
             }
             if (!root._destroying && root._started && root.shouldWatch)
                 retryTimer.restart();

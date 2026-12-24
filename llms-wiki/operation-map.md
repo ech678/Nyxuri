@@ -3,6 +3,7 @@
 > 命令分发在 `nyxuri/cli.py` 的 `COMMANDS` dict。退出码自动传播。
 > KM3.5 起 `COMMANDS` 收敛为 20 键；S1 起新增 `add` / `remove`、`update` 参数分派；
 > 仓库管理阶段新增分组动词 `repo`（= 23 键 = 20 活动词 + enable/disable 长动词 + help）；
+> 工具通道新增 `tool`（= 24 键；共享 resolver 声明化后保留的 CLI 入口）；
 > 旧命令别名 ×12 与倒计时表已处决——旧名就是普通 unknown command。
 > KM5：`install.sh` 退役为一次性引导（无参数透传，常驻入口 = `nyxuri/launcher.sh`）；
 > `migrations/` 与 nyxniri 兼容层（别名 / `NYXNIRI_*`）处决。
@@ -38,12 +39,13 @@
 | `update [--force\|--no-deploy] [--to <tag\|commit>]` | 拉新版本 + 重新部署（KM5：线性迁移机制已清算，账本即真相）；`--to` 锁到指定版本（system 模式 → 提示 pacman）。部署走所有权 carry（#139）：用户改动与自放文件原样搬入、Ghost 插件冻结并提示 `on` 收编；`--force` = 采纳模板侧（payload 名全部认领 + 账本重登记），不是清剿。**S1 参数分派**：带位置参数（插件 id）时此命令改走第三方插件更新，见插件动词表 |
 | `theme [toggle\|dark\|light\|sync\|status]` | 原生切换/同步深浅主题（纯 Python 调度 gsettings、GTK settings.ini、Noctalia IPC 与 Kitty 信号） |
 | `shell [get\|set <noctalia\|nyxuri-shell> [bin_path]\|switch [\|bin_path]\|restart\|deps [-y]\|status]` | 查看或切换桌面外壳运行插槽；`deps [-y]` 检查并安装核心运行依赖；`restart` 硬重启当前正在跑的外壳（谁在跑重启谁，锁屏/无图形会话/双端残局拒绝，不改账本偏好）。**[EXPERIMENTAL]** nyxuri-shell 开发中，输出带实验性警告 |
+| `tool [--exec\|--json] <action> [args...]` | 工具动作解析（`launcher` / `translate` / `wallpaper-picker`）：默认打印解析路径；`--exec` 按解析结果分派执行（含 manifest `args`，供 `nyxuri-shell`/`shell-action.sh` 经 `action-tools.sh` 共用）；`--json` 输出来源/路径/args。顺序：启用插件 `[[tools]]` 声明 → 兼容 legacy 目录名扫描（deprecated）→ `PATH`；未找到退出 1，未知动作退出 2 |
 | `deps [core]` | 装软件包：核心依赖勾选单（可选软件供给面已随 R0-2 步 5 处决，插件装包走 `on <plugin>`） |
 | `pkg <install\|upgrade\|remove\|search\|info\|installed>` | 包管理直通（Fish 与安装器共用）；搜索支持 `aur` / `pac` 前缀 |
 | `clean [-n] [--only <任务>]` | 缓存清理；`-n` 只预览，Fish 的 `clean` 指向此入口 |
 | `snapshot [note\|list\|delete [index]]` | 存档当前配置 / 列出 / 删除快照 |
 | `rollback [index]` | 从存档恢复 |
-| `uninstall [--all\|standard\|restore\|purge]` | 卸载（勾选式）；`--all` 等价三选一路径直达 |
+| `uninstall [--all]` | 卸载（勾选式）；`--all` 跳过勾选直达全选（配置不归档） |
 | `bug` | 导出诊断报告 |
 | `test` | 开发者沙箱部署测试（`HOME=$(mktemp -d) python3 -m nyxuri test` 的落点；install.sh 已不透传参数） |
 | `help` | 用法 |

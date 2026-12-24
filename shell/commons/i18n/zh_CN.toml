@@ -2522,6 +2522,15 @@
 "System Uptime" = "系统运行时间"
 "Time to empty" = "剩余使用时间"
 "cycles" = "次循环"
+"Status Bar" = "状态栏"
+"Desktop Cards" = "桌面卡片"
+"Lock Screen" = "锁屏"
+"Region Selector" = "区域选择器"
+"Niri" = "Niri"
+"Umbriel" = "Umbriel"
+"Niri compositor IPC driver, KDL integration, and compositor settings" = "Niri 合成器 IPC 驱动、KDL 集成与合成器设置"
+"Umbriel compositor IPC driver, TOML keybind projection, and compositor settings" = "Umbriel 合成器 IPC 驱动、TOML 快捷键投影与合成器设置"
+"Power menu, idle dim overlay, and automatic idle behaviors" = "电源菜单、空闲渐暗遮罩与自动空闲行为"
 
 [BluetoothDevicePage]
 "Disconnect" = "断开连接"
@@ -2546,6 +2555,8 @@
 "Connection status, layout rules, and TOML configuration" = "连接状态、布局规则与 TOML 配置"
 "Power" = "电源与空闲"
 "Idle dim, behaviors, and power actions" = "空闲渐暗、行为规则与电源动作"
+"Clipboard history layout and limit" = "剪贴板历史布局与上限"
+"Popup position, size, timeout, and opacity" = "弹窗位置、尺寸、超时与不透明度"
 
 [DefaultLockStatus]
 "Connected" = "网络已连接"
@@ -2619,6 +2630,9 @@
 [WeatherVisibilityCard]
 "Clear" = "清"
 
+
+[PowerPage]
+"Idle behaviors" = "空闲行为"
 
 [PluginsPage]
 "Built-in plugins" = "内置插件"

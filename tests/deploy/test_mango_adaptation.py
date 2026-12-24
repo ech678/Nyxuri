@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from nyxuri.system.env import get_env
 from nyxuri.deploy.manifest import discover_deployable_apps, discover_optional_apps, load_manifest
-from nyxuri.deploy.templates import _phase_render_templates
+from nyxuri.deploy.templates import render_templates
 from tests.utils import TempEnv
 
 _REPO = Path(__file__).resolve().parents[2]
@@ -54,6 +54,34 @@ class TestMangoAdaptation(unittest.TestCase):
         optional = discover_optional_apps()
         self.assertIn("mango", optional)
 
+    def test_compositor_discovery_root_injection_and_registry_reset(self):
+        import tempfile
+        from nyxuri.system.compositors import COMPOSITORS, discover_compositors
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            faux = root / "faux"
+            faux.mkdir()
+            (faux / "manifest.toml").write_text(
+                'schemaVersion = 1\nid = "faux"\ncategory = "compositor"\n'
+                'kinds = ["config"]\n[forms]\nreload = ["faux", "reload"]\n',
+                encoding="utf-8",
+            )
+            (faux / "config.conf").write_text("x\n", encoding="utf-8")
+            found = discover_compositors(root=root)
+            self.assertEqual(set(found), {"faux"})
+            self.assertEqual(found["faux"].config_relpath, "faux/config.conf")
+            self.assertEqual(found["faux"].reload_argv, ("faux", "reload"))
+            with patch("nyxuri.system.compositors.discover_compositors", side_effect=lambda: found) as disco:
+                COMPOSITORS.reset()
+                self.assertEqual(set(COMPOSITORS), {"faux"})
+                self.assertEqual(set(COMPOSITORS), {"faux"})
+                self.assertEqual(disco.call_count, 1)
+                COMPOSITORS.refresh()
+                self.assertEqual(disco.call_count, 2)
+            COMPOSITORS.reset()
+            self.assertIn("niri", COMPOSITORS)
+
     def test_mango_portals_conf_exists_and_routes_wlr(self):
         """Verify mango-portals.conf configures wlr screencast/screenshot."""
         portal_conf = _REPO / "plugins" / "xdg-desktop-portal" / "mango-portals.conf"
@@ -71,14 +99,14 @@ class TestMangoAdaptation(unittest.TestCase):
             "exec=/home/user/.config/mango/scripts/session-shell.sh\n",
             encoding="utf-8",
         )
-        _phase_render_templates(only_app="mango")
+        render_templates(only_app="mango")
         rendered = (dest_mango / "config.conf").read_text(encoding="utf-8")
         self.assertNotIn("/home/user", rendered)
         self.assertIn(str(env.home), rendered)
 
     def test_theme_sync_calls_mmsg_reload(self):
         """Theme sync should dispatch mmsg reload_config when mmsg is available."""
-        from nyxuri.system.theme import sync
+        from nyxuri.host.theme import sync
 
         calls = []
 
@@ -91,8 +119,8 @@ class TestMangoAdaptation(unittest.TestCase):
                 return "/usr/bin/mmsg"
             return None
 
-        with patch("nyxuri.system.theme.timed_run", side_effect=fake_timed_run), \
-             patch("nyxuri.system.theme.shutil.which", side_effect=fake_which), \
+        with patch("nyxuri.host.theme.timed_run", side_effect=fake_timed_run), \
+             patch("nyxuri.host.theme.shutil.which", side_effect=fake_which), \
              patch.dict("os.environ", {"XDG_CURRENT_DESKTOP": "mango"}):
             sync("dark")
 
@@ -104,7 +132,7 @@ class TestMangoAdaptation(unittest.TestCase):
         import contextlib
         import os
         from nyxuri.system import i18n
-        from nyxuri.system.doctor import _check_compositor
+        from nyxuri.host.doctor import _check_compositor
 
         i18n.set_lang("zh")  # the assertion matches the zh copy; never ambient LANG
         buf = StringIO()
@@ -168,6 +196,13 @@ class TestMangoAdaptation(unittest.TestCase):
         self.assertIn("mango-brightness.sh", COMPOSITORS["mango"].essential_scripts)
         self.assertNotIn("session-shell.sh", COMPOSITORS["niri"].essential_scripts)
         self.assertNotIn("session-shell.sh", COMPOSITORS["mango"].essential_scripts)
+        self.assertEqual(COMPOSITORS["niri"].outputs_cmd, ("niri", "msg", "outputs"))
+        self.assertEqual(COMPOSITORS["niri"].start_cmd, "niri-session")
+        self.assertTrue(COMPOSITORS["niri"].main)
+        self.assertEqual(COMPOSITORS["umbriel"].outputs_cmd, ("umbriel", "outputs", "--json"))
+        self.assertIsNone(COMPOSITORS["mango"].outputs_cmd)
+        self.assertFalse(COMPOSITORS["mango"].main)
+        self.assertEqual(COMPOSITORS["mango"].start_cmd, "mango")
 
         # Helper lookups. Unknown sessions resolve to the main WM, not the
         # ambient desktop — pin it so the host session can't leak in.
@@ -182,6 +217,9 @@ class TestMangoAdaptation(unittest.TestCase):
             self.assertEqual(portal_conf_name("sway"), "niri-portals.conf")
             self.assertEqual(session_wm("mango"), "mango")
             self.assertEqual(session_wm("gnome"), MAIN_WM)
+        with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "mango"}):
+            self.assertEqual(get_compositor().id, "mango")
+            self.assertEqual(get_compositor("unknown_wm").id, MAIN_WM)
         # Death sentence: the old tuple must not resurface in the engine.
         import subprocess
         from pathlib import Path
@@ -197,8 +235,99 @@ class TestMangoAdaptation(unittest.TestCase):
         self.assertNotIn('"mango"', templates_src, "templates.py must iterate COMPOSITORS polymorphically")
         self.assertNotIn("mango/config.conf", templates_src)
 
-        theme_src = (repo / "nyxuri" / "system" / "theme.py").read_text(encoding="utf-8")
+        theme_src = (repo / "nyxuri" / "host" / "theme.py").read_text(encoding="utf-8")
         self.assertNotIn('"mmsg"', theme_src, "theme.py must reload compositors through COMPOSITORS")
+
+    def test_main_wm_follows_manifest_declaration(self):
+        import tempfile
+        from nyxuri.system.compositors import (
+            COMPOSITORS,
+            discover_compositors,
+            get_compositor,
+            get_main_wm,
+        )
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            for cid, body in (
+                ("alpha", '[compositor]\nmain = true\nstart_cmd = "alpha-session"\n'),
+                ("beta", '[compositor]\noutputs_cmd = ["beta", "outputs"]\n'),
+            ):
+                plugin = root / cid
+                plugin.mkdir()
+                (plugin / "manifest.toml").write_text(
+                    f'schemaVersion = 1\nid = "{cid}"\ncategory = "compositor"\n'
+                    'kinds = ["config"]\n' + body,
+                    encoding="utf-8",
+                )
+                (plugin / "config.conf").write_text("x\n", encoding="utf-8")
+            found = discover_compositors(root=root)
+            self.assertEqual(found["alpha"].start_cmd, "alpha-session")
+            self.assertEqual(found["beta"].start_cmd, "beta")
+            self.assertEqual(found["beta"].outputs_cmd, ("beta", "outputs"))
+            with patch("nyxuri.system.compositors.discover_compositors", return_value=found):
+                COMPOSITORS.reset()
+                self.assertEqual(get_main_wm(), "alpha")
+                with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": ""}):
+                    self.assertEqual(get_compositor("unknown_wm").id, "alpha")
+                    self.assertEqual(get_compositor().id, "alpha")
+            COMPOSITORS.reset()
+            self.assertIn("niri", COMPOSITORS)
+
+    def test_empty_compositor_registry_uses_generic_fallback(self):
+        from nyxuri.system.compositors import (
+            COMPOSITORS,
+            FALLBACK_WM,
+            get_compositor,
+            get_main_wm,
+        )
+
+        with patch("nyxuri.system.compositors.discover_compositors", return_value={}):
+            COMPOSITORS.reset()
+            with patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": ""}):
+                from nyxuri.system.compositors import MAIN_WM
+                fallback = get_compositor()
+                self.assertEqual(get_main_wm(), FALLBACK_WM)
+                self.assertEqual(MAIN_WM, FALLBACK_WM)
+                self.assertEqual(fallback.id, FALLBACK_WM)
+                self.assertEqual(fallback.start_cmd, FALLBACK_WM)
+                self.assertIsNone(fallback.outputs_cmd)
+                self.assertFalse(fallback.main)
+                self.assertEqual(get_compositor("unknown_wm").id, FALLBACK_WM)
+            COMPOSITORS.reset()
+
+    def test_multiple_main_declarations_rejected(self):
+        import tempfile
+        from nyxuri.system.compositors import discover_compositors
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            for cid in ("alpha", "beta"):
+                plugin = root / cid
+                plugin.mkdir()
+                (plugin / "manifest.toml").write_text(
+                    f'schemaVersion = 1\nid = "{cid}"\ncategory = "compositor"\n'
+                    'kinds = ["config"]\n[compositor]\nmain = true\n',
+                    encoding="utf-8",
+                )
+            with self.assertRaisesRegex(ValueError, "multiple compositors declare main = true"):
+                discover_compositors(root=root)
+
+    def test_doctor_bug_report_mango_outputs_probe_not_defined(self):
+        import contextlib
+        import io
+        from nyxuri.host import doctor
+
+        with patch("nyxuri.host.doctor.shutil.which", return_value=None), \
+             patch("nyxuri.host.doctor.run_cmd", return_value=None), \
+             patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "mango"}), \
+             contextlib.redirect_stdout(io.StringIO()):
+            report = doctor.generate_bug_report()
+        self.assertIsNotNone(report)
+        self.assertIn(
+            "Mango WM (outputs probe not defined)",
+            report.read_text(encoding="utf-8"),
+        )
 
     def test_checkbox_list_radio_group_mutual_exclusion(self):
         """Line mode has no picker screen: selections resolve to the checked
@@ -224,7 +353,7 @@ class TestMangoAdaptation(unittest.TestCase):
 
     def test_run_master_component_menu_uses_radio_for_wms(self):
         """Master component menu creates radio entries for all supported WMs."""
-        from nyxuri.deploy.workflows import run_master_component_menu
+        from nyxuri.host.workflows import run_master_component_menu
         from nyxuri.system.ask import CheckboxList
         import os
 

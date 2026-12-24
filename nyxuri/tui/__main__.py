@@ -23,7 +23,7 @@ def _main() -> int:
         recover_interrupted_swaps()
     except Exception:
         pass
-    from nyxuri.system import shell as bridge
+    from nyxuri.host import shell as bridge
     bridge.wire()
     ensure_nyxuri_symlink()
     from nyxuri.tui import ensure_textual, main

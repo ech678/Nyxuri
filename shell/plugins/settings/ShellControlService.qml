@@ -212,6 +212,7 @@ Singleton {
                     "state": SystemMonitorService.state
                 }
             ]),
+            "services": ShellStartupService.serviceReportList(),
             "dependencies": [
                 {
                     "id": "wl-copy",

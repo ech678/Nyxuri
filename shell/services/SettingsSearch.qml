@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.commons.i18n
+import "SettingsSearchPolicy.js" as SearchPolicy
 
 // SettingsSearch — the settings deep-search state machine (S0-3a): the
 // runtime anchor registry plus the reveal loop that drives the active
@@ -25,15 +26,40 @@ Singleton {
     property string searchError: ""
     property string settledGeometry: ""
     property bool _retryQueued: false
+    property var _pendingAnchors: []
 
     function registerSearchAnchor(anchor) {
+        const decision = SearchPolicy.canRegister(PluginRegistry.settingsAnchors, searchAnchors, anchor);
+        if (!decision.ok) {
+            if (!PluginRegistry.ready && decision.reason.indexOf("not declared") >= 0) {
+                if (root._pendingAnchors.indexOf(anchor) < 0)
+                    root._pendingAnchors = root._pendingAnchors.concat([anchor]);
+                return false;
+            }
+            console.warn("[SettingsSearch] refused anchor registration: " + decision.reason);
+            return false;
+        }
+        if (root._pendingAnchors.indexOf(anchor) >= 0)
+            root._pendingAnchors = root._pendingAnchors.filter(item => item !== anchor);
         const next = Object.assign({}, searchAnchors);
         next[anchor.anchorId] = anchor;
         searchAnchors = next;
         retrySearch();
+        return true;
+    }
+
+    function flushPendingAnchors() {
+        if (root._pendingAnchors.length === 0)
+            return;
+        const pending = root._pendingAnchors;
+        root._pendingAnchors = [];
+        for (let i = 0; i < pending.length; i += 1)
+            root.registerSearchAnchor(pending[i]);
     }
 
     function unregisterSearchAnchor(anchor) {
+        if (root._pendingAnchors.indexOf(anchor) >= 0)
+            root._pendingAnchors = root._pendingAnchors.filter(item => item !== anchor);
         if (searchAnchors[anchor.anchorId] !== anchor)
             return;
         const next = Object.assign({}, searchAnchors);
@@ -47,6 +73,13 @@ Singleton {
         settledGeometry = "";
         searchDeadline.stop();
         root._retryQueued = false;
+    }
+
+    Connections {
+        target: PluginRegistry
+        function onPluginsChanged() {
+            root.flushPendingAnchors();
+        }
     }
 
     function reportSearchError(message) {

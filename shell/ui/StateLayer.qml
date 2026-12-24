@@ -26,6 +26,10 @@ Item {
     property real dragOpacity: Appearance.interaction.dragStateLayerOpacity
     property real selectedOpacity: Appearance.interaction.selectedStateLayerOpacity
     property real layerRadius: 0
+    property real topLeftRadius: root.layerRadius
+    property real topRightRadius: root.layerRadius
+    property real bottomLeftRadius: root.layerRadius
+    property real bottomRightRadius: root.layerRadius
 
     readonly property bool active: root.enabled && (root.pressed || root.dragged || root.hovered || root.focused || (root.selectedEnabled && root.selected))
     readonly property color activeColor: root.pressed ? root.pressedColor : root.dragged ? root.dragColor : root.hovered ? root.hoverColor : root.focused ? root.focusColor : (root.selectedEnabled && root.selected) ? root.selectedColor : root.color
@@ -34,6 +38,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.layerRadius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
         color: root.activeColor
         opacity: root.active ? root.activeOpacity : 0
 

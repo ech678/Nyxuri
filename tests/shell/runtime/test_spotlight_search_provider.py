@@ -51,7 +51,8 @@ vm.createContext(LocalSearch);
 """
         script += "vm.runInContext(" + json.dumps(local_search) + ", LocalSearch);\n"
         script += """
-const ActionGateway = {wallpaperHost: null, externalDragActive: false};
+const ActionGateway = {wallpaperHost: null};
+const LauncherState = {externalDragActive: false};
 let enabled = true;
 const StateProjection = {isEnabled: unit => {assert.equal(unit, 'wallpaper'); return enabled;}};
 const ApplicationService = {launcherApplications: []};
@@ -145,9 +146,9 @@ const current = host(['/images/forest.png']); setHost(current);
 emit(current, onWallpapersChanged); emit(current, onBusyChanged);
 assert.equal(root.results.length, 0);
 root.active = true; root.rebuild(); assert.equal(rows().length, 1);
-ActionGateway.externalDragActive = true;
+LauncherState.externalDragActive = true;
 setHost(null); assert.equal(rows().length, 1);
-ActionGateway.externalDragActive = false; onExternalDragActiveChanged();
+LauncherState.externalDragActive = false; onExternalDragActiveChanged();
 assert.equal(rows().length, 0);
 setHost(current); root.active = false; setHost(null);
 root.active = true; root.rebuild(); assert.equal(rows().length, 0);

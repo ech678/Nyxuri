@@ -1,38 +1,23 @@
 """Plugin Catalog: discovery, blueprint loading, and dependency ordering."""
 
-from pathlib import Path
-from typing import List, Tuple
-
 from nyxuri.system.env import get_env, safe_child
+from nyxuri.deploy.roots import (
+    METADATA_NAMES,
+    RESERVED_PREFIXES,
+    decisive_roots,
+    namespace_roots,
+    plugin_dir,
+    plugin_origin,
+    plugin_root,
+)
 from nyxuri.deploy.manifest import ModuleManifest, load_manifest
-
-_METADATA_NAMES = frozenset({"__pycache__"})
-SHELL_NAMESPACE = "shell."
-_RESERVED_PREFIXES = (SHELL_NAMESPACE, "nyxuri.")
-
-
-def _namespace_roots() -> List[Tuple[Path, str]]:
-    env = get_env()
-    return [
-        (env.plugins_src, ""),
-        (env.shell_units_src, SHELL_NAMESPACE),
-        (env.data_dir / "plugins", ""),
-    ]
-
-
-def _decisive_roots(plugin_id: str) -> List[Tuple[Path, str]]:
-    matches = [(root, p) for root, p in _namespace_roots() if plugin_id.startswith(p)]
-    if not matches:
-        return []
-    best = max(len(p) for _, p in matches)
-    return [(root, p) for root, p in matches if len(p) == best]
 
 
 def plugin_ids() -> list[str]:
     """Sorted ids of every directory plugin across all blueprint roots."""
     data_root = get_env().data_dir / "plugins"
     out: list[str] = []
-    for root, prefix in _namespace_roots():
+    for root, prefix in namespace_roots():
         if not root.is_dir():
             continue
         third_party = root == data_root
@@ -41,41 +26,14 @@ def plugin_ids() -> list[str]:
             for p in root.iterdir()
             if p.is_dir()
             and not p.is_symlink()
-            and p.name not in _METADATA_NAMES
-            and not (third_party and p.name.startswith(_RESERVED_PREFIXES))
+            and p.name not in METADATA_NAMES
+            and not (third_party and p.name.startswith(RESERVED_PREFIXES))
         )
     return sorted(out)
 
 
-def plugin_dir(plugin_id: str) -> Path | None:
-    for root, prefix in _decisive_roots(plugin_id):
-        src = safe_child(root, plugin_id[len(prefix):])
-        if src is not None and src.is_dir():
-            return src
-    return None
-
-
-def plugin_root(plugin_id: str) -> Path | None:
-    src = plugin_dir(plugin_id)
-    if src is not None:
-        return src
-    return safe_child(get_env().plugins_src, plugin_id)
-
-
-def plugin_origin(plugin_id: str) -> str:
-    src = plugin_dir(plugin_id)
-    if src is None:
-        return ""
-    env = get_env()
-    if src.is_relative_to(env.data_dir / "plugins"):
-        return "third-party"
-    if src.is_relative_to(env.shell_units_src):
-        return "shell"
-    return "official"
-
-
 def load_plugin(plugin_id: str) -> ModuleManifest:
-    for root, prefix in _decisive_roots(plugin_id):
+    for root, prefix in decisive_roots(plugin_id):
         src = safe_child(root, plugin_id[len(prefix):])
         if src is not None and src.is_dir():
             origin = "third-party" if root == get_env().data_dir / "plugins" else "official"

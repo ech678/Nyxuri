@@ -5,6 +5,7 @@ All Environment access is patched to point at a temp directory for the entire te
 """
 
 import os
+import re
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +16,32 @@ import nyxuri.system.env as core
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SHELL_DIR = REPO_ROOT / "shell"
 TESTS_SHELL_DIR = REPO_ROOT / "tests" / "shell"
+LANGUAGES_JS = SHELL_DIR / "commons" / "i18n" / "Languages.js"
+
+
+def shell_language_entries():
+    text = LANGUAGES_JS.read_text(encoding="utf-8")
+    source_match = re.search(r'SOURCE_LANGUAGE\s*=\s*"([^"]+)"', text)
+    entries = re.findall(r'\{\s*code:\s*"([^"]+)"\s*,\s*label:\s*"([^"]*)"\s*\}', text)
+    if not source_match or not entries:
+        raise AssertionError("cannot parse shell language list from Languages.js")
+    return {
+        "source": source_match.group(1),
+        "languages": [{"code": code, "label": label} for code, label in entries],
+    }
+
+
+def shell_language_codes():
+    return [entry["code"] for entry in shell_language_entries()["languages"]]
+
+
+def shell_source_language():
+    return shell_language_entries()["source"]
+
+
+def shell_translation_languages():
+    source = shell_source_language()
+    return [code for code in shell_language_codes() if code != source]
 
 REFERENCE_DIRS = ("references", "shell/references")
 
@@ -31,8 +58,8 @@ def is_reference_path(path) -> bool:
 class TempEnv:
     """Context manager that fully isolates the Nyxuri Environment to a temp HOME.
 
-    Patches core._ENV, os.environ["HOME"], and get_env() so that every module
-    that calls get_env() gets the temp environment — not the real one.
+    Resets the public environment and module caches, then patches os.environ["HOME"]
+    so that every module calling get_env() sees the temp environment.
     """
 
     def __init__(self):
@@ -66,22 +93,13 @@ class TempEnv:
         # Default sandbox protections: intercept external host-mutating runners
         import subprocess
         self._theme_run_patcher = patch(
-            "nyxuri.system.theme.timed_run",
+            "nyxuri.host.theme.timed_run",
             return_value=subprocess.CompletedProcess([], 0, "", "")
         )
         self._theme_run_patcher.start()
 
-        # Reset cached Environment so next get_env() picks up new HOME
-        core._ENV = None
-        # Reset module-level caches that leak across tests (isolation, §9).
-        # _PICS_DIR_CACHE especially: get_pics_dir() otherwise returns a path
-        # from a previously-deleted temp HOME, breaking wallpaper assertions.
-        core._PICS_DIR_CACHE = None
-        core._XDG_DIR_CACHE.clear()
-        import nyxuri.deploy.deploy as _deploy_core
-        import nyxuri.deploy.manifest as _deploy_manifest
-        _deploy_core._CONFIG_ITEMS_CACHE = []
-        _deploy_manifest._MANIFEST_CACHE = None
+        core.reset_environment()
+        _reset_module_caches()
 
         # Build the Environment with temp HOME, then force repo mode
         env = core.get_env()
@@ -90,6 +108,7 @@ class TempEnv:
         env.repo_dir = REPO_ROOT
         env.plugins_src = env.repo_dir / "plugins"
         env.shell_units_src = env.repo_dir / "shell" / "plugins"
+        core.set_environment(env)
         self.env = env
 
         return self
@@ -103,7 +122,21 @@ class TempEnv:
                 os.environ.pop(key, None)
             else:
                 os.environ[key] = val
-        # Reset cached Environment so subsequent code uses real HOME
-        core._ENV = None
+        core.reset_environment()
+        _reset_module_caches()
         self._tmp.cleanup()
         return False
+
+
+def _reset_module_caches() -> None:
+    import sys
+
+    from nyxuri.deploy import deploy, manifest
+    from nyxuri.system import compositors
+
+    manifest.clear_manifest_cache()
+    deploy.clear_config_items_cache()
+    compositors.COMPOSITORS.reset()
+    engine = sys.modules.get("nyxuri.deploy.engine")
+    if engine is not None:
+        engine.reset_event_sink()

@@ -6,9 +6,10 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from nyxuri.system.doctor import classify_gpu_devices
-from nyxuri.deploy.deploy import deploy_selected_configs, test_deploy
-from nyxuri.system.doctor import generate_bug_report
+from nyxuri.host.doctor import classify_gpu_devices
+from nyxuri.deploy.deploy import deploy_selected_configs
+from nyxuri.host.doctor import generate_bug_report
+from nyxuri.host.workflows import test_deploy
 from tests.utils import TempEnv
 
 # Realistic `LC_ALL=C lspci` snippets. Kernel-driver continuation lines omitted;
@@ -94,8 +95,7 @@ class TestGpuContracts(unittest.TestCase):
     def test_default_redeploy_removes_variables_and_preserves_custom(self):
         target = self._old_config()
         custom_pics = self.ctx.home / "media" / "pictures"
-        with patch("nyxuri.deploy.deploy._phase_post_install_services"), \
-             patch("nyxuri.system.env.get_pics_dir", return_value=custom_pics), \
+        with patch("nyxuri.system.env.get_pics_dir", return_value=custom_pics), \
              patch("nyxuri.deploy.templates.get_pics_dir", return_value=custom_pics), \
              patch("subprocess.run", side_effect=AssertionError("Unexpected external command")):
             self.assertEqual(deploy_selected_configs(items_to_deploy=["niri"]), [])
@@ -112,8 +112,7 @@ class TestGpuContracts(unittest.TestCase):
     def test_other_app_deploy_leaves_niri_untouched(self):
         target = self._old_config()
         before = {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in target.iterdir()}
-        with patch("nyxuri.deploy.deploy._phase_post_install_services"):
-            self.assertEqual(deploy_selected_configs(items_to_deploy=["kitty"]), [])
+        self.assertEqual(deploy_selected_configs(items_to_deploy=["kitty"]), [])
         self.assertEqual(
             {p.name: (p.read_bytes(), p.stat().st_mtime_ns) for p in target.iterdir()}, before,
         )
@@ -143,8 +142,8 @@ class TestGpuContracts(unittest.TestCase):
                     if error:
                         raise error
                     return subprocess.CompletedProcess(argv, code, stdout=stdout, stderr="")
-                with patch("nyxuri.system.doctor.shutil.which", side_effect=lambda name: "/usr/bin/lspci" if name == "lspci" else None), \
-                     patch("nyxuri.system.doctor.subprocess.run", side_effect=fake_run) as run:
+                with patch("nyxuri.host.doctor.shutil.which", side_effect=lambda name: "/usr/bin/lspci" if name == "lspci" else None), \
+                     patch("nyxuri.host.doctor.subprocess.run", side_effect=fake_run) as run:
                     report = generate_bug_report().read_text()
                 run.assert_called_once()
                 self.assertEqual(run.call_args.args, (["lspci"],))
@@ -163,8 +162,8 @@ class TestGpuContracts(unittest.TestCase):
         )
 
     def test_report_missing_lspci_is_unknown(self):
-        with patch("nyxuri.system.doctor.shutil.which", return_value=None), \
-             patch("nyxuri.system.doctor.subprocess.run") as run:
+        with patch("nyxuri.host.doctor.shutil.which", return_value=None), \
+             patch("nyxuri.host.doctor.subprocess.run") as run:
             report = generate_bug_report().read_text()
         run.assert_not_called()
         self.assertIn("PCI device classification: Unknown", report)

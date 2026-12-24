@@ -4,13 +4,13 @@ from typing import List, Optional
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import steps_succeeded
-from nyxuri.tui.app import TaskScreen
+from nyxuri.tui.screens import TaskScreen
 from nyxuri.tui.flows.core import (
     Cancelled,
     Session,
     _TaskReporter,
     _needs_root,
-    _run_outcome_task,
+    run_outcome_task,
     quiet_call,
 )
 from nyxuri.tui.record import is_ok
@@ -30,7 +30,7 @@ def _build_preflight_context(
         get_missing_deps,
         probe_mpvpaper_leak,
     )
-    from nyxuri.deploy.workflows import _configs_need_root
+    from nyxuri.host.workflows import _configs_need_root
 
     chosen_configs = list(selection.get("configs") or [])
     do_wallpapers = bool(selection.get("wallpapers"))
@@ -145,7 +145,7 @@ def _confirm_preflight(s: Session, info: dict, *, is_update: bool, mode: str) ->
 def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[dict]:
     """Run checklist + structured preflight confirmation + upfront sudo before TaskScreen."""
     from nyxuri.system.ask import CheckboxList
-    from nyxuri.deploy.workflows import build_master_component_entries, parse_master_selection
+    from nyxuri.host.workflows import build_master_component_entries, parse_master_selection
 
     entries = s.loading(
         msg("tui_loading_components"),
@@ -171,10 +171,9 @@ def _preflight_selection(s: Session, *, is_update: bool, mode: str) -> Optional[
 
 def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
     """Check and interactively install missing nyxuri-shell runtime packages in TUI."""
-    from nyxuri import cli
-    from nyxuri.system.shell import missing_nyxuri_shell_packages
+    from nyxuri.ops import install_shell_packages, missing_shell_packages
 
-    missing = s.loading(msg("tui_loading_deps"), missing_nyxuri_shell_packages)
+    missing = s.loading(msg("tui_loading_deps"), missing_shell_packages)
     if not missing:
         return True
     if s.confirm(
@@ -184,10 +183,10 @@ def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
         return False
     if not s.backend.ensure_sudo():
         return False
-    ok = _run_outcome_task(
+    ok = run_outcome_task(
         s,
         msg("tui_pkg_install_step", " ".join(missing)),
-        cli._install_shell_packages,
+        install_shell_packages,
         missing,
         automatic=True,
     )
@@ -195,7 +194,7 @@ def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
 
 
 def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
-    from nyxuri.deploy.workflows import install_configs_workflow
+    from nyxuri.host.workflows import install_configs_workflow
 
     def _work(task: TaskScreen):
         kwargs = {
@@ -229,7 +228,7 @@ def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
 
 def _express_selection() -> dict:
     from nyxuri.system.compositors import get_main_wm
-    from nyxuri.deploy.workflows import build_master_component_entries, parse_master_selection
+    from nyxuri.host.workflows import build_master_component_entries, parse_master_selection
 
     entries = build_master_component_entries(is_update=False, mode="full")
     main_wm = f"config_{get_main_wm()}"
@@ -247,40 +246,15 @@ def _express_selection() -> dict:
     return parse_master_selection(chosen_keys)
 
 
-def welcome_probe_line() -> str:
-    """Ultra-concise 1-line local environment summary for WelcomeScreen."""
-    import shutil
-    from nyxuri.system.compositors import COMPOSITORS
-    from nyxuri.system.env import get_env
-    from nyxuri.system.pkg import aur_helper
-
-    bits: List[str] = []
-    if shutil.which("pacman"):
-        bits.append("Arch")
-        helper = aur_helper()
-        if helper:
-            bits.append(helper)
-    else:
-        bits.append(msg("tui_env_nonarch"))
-
-    conf = get_env().config_dir
-    probe_names = sorted(set(COMPOSITORS.keys()) | {"kitty", "fish", "noctalia"})
-    existing = [name for name in probe_names if (conf / name).exists()]
-    if existing:
-        preview = ", ".join(existing[:3]) + ("…" if len(existing) > 3 else "")
-        bits.append(msg("tui_env_existing", preview))
-    return "   ".join(bits)
-
-
 def probe_overview_state() -> dict:
     """Fast background probe for OverviewPane (theme, running shell, audit issues)."""
     from nyxuri.deploy import engine
     from nyxuri.state import store
-    from nyxuri.system import shell as sh
-    from nyxuri.system import theme as t
+    from nyxuri.host import shell as sh
+    from nyxuri.host import theme as t
 
     try:
-        theme_mode = t._mode_from_system()
+        theme_mode = t.mode_from_system()
     except Exception:
         theme_mode = ""
     shell_name = store.active_shell()
@@ -306,10 +280,10 @@ def probe_overview_state() -> dict:
 
 def toggle_theme_inline() -> tuple[bool, str]:
     """Toggle dark/light theme quietly without opening TaskScreen."""
-    from nyxuri.system import theme as t
+    from nyxuri.host import theme as t
 
     try:
-        curr = t._mode_from_system()
+        curr = t.mode_from_system()
         target = "light" if curr == "dark" else "dark"
         return quiet_call(t.sync, target) == 0, target
     except Exception:

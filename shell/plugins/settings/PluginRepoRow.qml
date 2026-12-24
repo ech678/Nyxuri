@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
@@ -19,7 +20,7 @@ ColumnLayout {
     signal removeRequested(string slug)
 
     Layout.fillWidth: true
-    spacing: 0
+    spacing: M3Tokens.dp(2)
 
     readonly property bool isPending: PluginManagerService.busy && PluginManagerService.targetPluginId === root.modelData.slug
     readonly property bool isConfirmRemove: root.confirmingRemoveRepoSlug === root.modelData.slug

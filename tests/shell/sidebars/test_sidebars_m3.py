@@ -276,7 +276,9 @@ class TestSidebarsRefresh(unittest.TestCase):
         self.assertIn("id: primarySurface", db_sidebar)
         self.assertIn("id: notificationSurface", db_sidebar)
         self.assertIn("id: drawerSurface", db_sidebar)
-        self.assertIn("dashboardSidebar.blurBackgroundItems.concat(quickSettingsSidebar.blurBackgroundItems)", host_win)
+        self.assertIn("backgroundItem: root.primaryBlurBackgroundItem()", host_win)
+        self.assertIn("additionalBackgroundItems: root.blurBackgroundItems()", host_win)
+        self.assertIn("root.overviewMaskItem(0)", host_win)
 
     def test_subview_components_bind_foreground_to_content_operational(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")

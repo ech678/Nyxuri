@@ -20,6 +20,12 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 from nyxuri.state.store import custom_shell_bin, set_shell
+from nyxuri.system import pkg
+from nyxuri.system.env import ensure_nyxuri_shell_symlink, get_env, log_msg
+from nyxuri.system.shell_config import load_shell_config
+from nyxuri.deploy import engine
+from nyxuri.host import shell_paths
+from nyxuri.host.shell_paths import find_default_custom_bin, find_pids, resolve_custom_bin
 
 READY_TIMEOUT_COLD = 60.0
 READY_TIMEOUT_WARM = 20.0
@@ -43,9 +49,7 @@ def _has_qs_runtime() -> bool:
 
 def missing_nyxuri_shell_packages(*, include_optional: bool = False) -> list[str]:
     """Return missing runtime packages required by the experimental Nyxuri Shell."""
-    from nyxuri.system.pkg import DependencyProbe
-
-    probe = DependencyProbe()
+    probe = pkg.DependencyProbe()
     targets = NYXURI_SHELL_PACKAGES if include_optional else NYXURI_SHELL_REQUIRED_PACKAGES
     qs_override = os.environ.get("QS_BIN", "").strip()
     has_qs_override = bool(qs_override and os.path.isfile(qs_override) and os.access(qs_override, os.X_OK))
@@ -60,37 +64,6 @@ def missing_nyxuri_shell_packages(*, include_optional: bool = False) -> list[str
 
 def normalize_shell_name(name: str) -> str:
     return str(name).strip().lower()
-
-
-def find_default_custom_bin() -> str:
-    """Discover default nyxuri-shell binary from repo or PATH."""
-    repo_root = Path(__file__).resolve().parent.parent.parent
-    local_script = repo_root / "shell" / "nyxuri-shell"
-    if local_script.is_file() and os.access(local_script, os.X_OK):
-        return str(local_script)
-
-    from_path = shutil.which("nyxuri-shell")
-    if from_path and os.path.isfile(from_path) and os.access(from_path, os.X_OK):
-        return from_path
-
-    return ""
-
-
-def resolve_custom_bin(specified_bin: Optional[str] = None) -> str:
-    """Resolve effective nyxuri-shell executable path."""
-    if specified_bin and specified_bin.strip():
-        candidate = specified_bin.strip()
-        return candidate
-
-    from_env = os.environ.get("NYXURI_CUSTOM_SHELL_BIN")
-    if from_env and from_env.strip():
-        return from_env.strip()
-
-    recorded = custom_shell_bin()
-    if recorded and recorded.strip():
-        return recorded.strip()
-
-    return find_default_custom_bin()
 
 
 def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, str, str]:
@@ -123,133 +96,10 @@ def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, 
     return True, resolved, ""
 
 
-def find_pids(pattern: str) -> list[int]:
-    """Find running process IDs matching pattern using pure Python /proc parsing."""
-    pids = []
-    proc_dir = Path("/proc")
-    if not proc_dir.is_dir():
-        return pids
-
-    for entry in proc_dir.iterdir():
-        if not entry.name.isdigit():
-            continue
-        try:
-            cmdline_file = entry / "cmdline"
-            if not cmdline_file.is_file():
-                continue
-            raw = cmdline_file.read_bytes()
-            cmd = raw.replace(b"\x00", b" ").decode("utf-8", errors="ignore").strip()
-            if pattern in cmd and os.getpid() != int(entry.name):
-                pids.append(int(entry.name))
-        except (PermissionError, ProcessLookupError, FileNotFoundError):
-            continue
-    return pids
-
-
 def probe_running_shells() -> "list[Tuple[str, int]]":
-    """Inventory every running shell instance of both kinds.
-
-    probe_running_shell() answers "what is running"; this answers "what is
-    ALL running". A crashed switch can leave both shells alive, and a switch
-    may only declare a clean field after removing every non-target instance.
-    """
-    instances: "list[Tuple[str, int]]" = []
-    # Exclude only this process — never the parent. When the RUNNING shell
-    # dispatches a plugin switch (PluginControlService), this CLI's parent IS
-    # the qs instance the bridge must notify; excluding getppid() turned
-    # every shell-originated plugin-changed delivery into a silent no-op
-    # (2026-10-17 acceptance regression: toggles landed the state store but the
-    # desktop never re-projected). The wrapper exec's into qs, so a parent
-    # is never a lingering wrapper script, and non-shell parents (terminals,
-    # test runners) are filtered by classify() anyway.
-    my_pids = {os.getpid()}
-
-    def nyxuri_shell_dirs() -> "set[Path]":
-        dirs: "set[Path]" = set()
-        for raw in (resolve_custom_bin(), str(Path(__file__).resolve().parent.parent.parent / "shell")):
-            if not raw:
-                continue
-            path = Path(raw)
-            for probe in (path, path.parent):
-                try:
-                    resolved = probe.resolve()
-                except OSError:
-                    continue
-                if resolved.is_dir():
-                    dirs.add(resolved)
-        return dirs
-
-    known_shell_dirs = nyxuri_shell_dirs()
-
-    def qs_profile(args: "list[str]") -> "str | None":
-        for index, arg in enumerate(args):
-            if arg == "-p" and index + 1 < len(args):
-                return args[index + 1]
-            if arg.startswith("-p") and len(arg) > 2:
-                return arg[2:]
-            if arg.startswith("--path="):
-                return arg.split("=", 1)[1]
-        return None
-
-    def is_nyxuri_shell_env(pid: int) -> bool:
-        """Identify a shell whose argv lost its `-p <dir>` flag.
-
-        Quickshell can end up as a bare `/usr/bin/quickshell` (crash-recovery
-        child, process-title rewrite), and argv is then useless for
-        classification. The wrapper always exports both markers, so exactly
-        those two are required to avoid mistaking an unrelated quickshell for
-        ours. Reading another same-user process's environ is allowed.
-        """
-        try:
-            raw = Path(f"/proc/{pid}/environ").read_bytes()
-        except (PermissionError, ProcessLookupError, FileNotFoundError):
-            return False
-        markers = (b"NYXURI_ORIGINAL_CACHE_HOME=", b"NYXURI_SHELL_GENERATED_HOME=")
-        return all(marker in raw for marker in markers)
-
-    def classify(pid: int, args: "list[str]") -> "str | None":
-        prog = Path(args[0]).name
-        cmd = " ".join(args)
-        if any(bad in cmd for bad in ["nyxuri shell", "test_shell", "pytest", "shell_switcher"]):
-            return None
-        if prog in ("qs", "quickshell", "nyxuri-shell"):
-            if any(sub in args for sub in ["ipc", "kill", "--stop", "--check-ready", "--status", "--stage"]):
-                return None
-            if prog == "nyxuri-shell":
-                return "nyxuri-shell"
-            profile = qs_profile(args)
-            if profile:
-                try:
-                    if Path(profile).resolve() in known_shell_dirs:
-                        return "nyxuri-shell"
-                except OSError:
-                    pass
-            # Argv fallback: the running shell may have no `-p` left to read.
-            if is_nyxuri_shell_env(pid):
-                return "nyxuri-shell"
-            return None
-        if (prog == "noctalia" or args[0].endswith("/noctalia")) and "python" not in prog:
-            if "greeter" not in cmd:
-                return "noctalia"
-        return None
-
-    candidate_pids = sorted(set(
-        find_pids("qs") + find_pids("quickshell") + find_pids("nyxuri-shell") + find_pids("noctalia")
-    ))
-    for pid in candidate_pids:
-        if pid in my_pids:
-            continue
-        try:
-            raw = Path(f"/proc/{pid}/cmdline").read_bytes()
-            args = [a.decode("utf-8", errors="ignore") for a in raw.split(b"\x00") if a]
-            if not args:
-                continue
-            kind = classify(pid, args)
-            if kind:
-                instances.append((kind, pid))
-        except Exception:
-            continue
-    return instances
+    return shell_paths.probe_running_shells(
+        resolve_bin=resolve_custom_bin, find_pids_fn=find_pids
+    )
 
 
 def probe_running_shell() -> Tuple[str, Optional[int]]:
@@ -502,7 +352,6 @@ def _atomic_sync_script(src: Path, dest: Path) -> None:
 
 
 def ensure_compositor_gateway_scripts() -> None:
-    from nyxuri.system.env import get_env
     env = get_env()
 
     data_scripts_dir = Path(__file__).resolve().parent.parent / "scripts"
@@ -510,7 +359,7 @@ def ensure_compositor_gateway_scripts() -> None:
     central_dest_dir = env.config_dir / "nyxuri" / "scripts"
     central_dest_dir.mkdir(parents=True, exist_ok=True)
 
-    gateway_scripts = ("session-shell.sh", "shell-action.sh")
+    gateway_scripts = ("session-shell.sh", "shell-action.sh", "action-tools.sh")
     for script_name in gateway_scripts:
         src = data_scripts_dir / script_name
         dest = central_dest_dir / script_name
@@ -518,7 +367,6 @@ def ensure_compositor_gateway_scripts() -> None:
             _atomic_sync_script(src, dest)
 
     try:
-        from nyxuri.system.env import ensure_nyxuri_shell_symlink
         ensure_nyxuri_shell_symlink()
     except Exception:
         pass
@@ -540,8 +388,8 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
             pass
     elif norm == "nyxuri-shell":
         try:
-            from nyxuri.system.theme import _nyxuri_shell_ipc
-            val = _nyxuri_shell_ipc(["theme", "status"], timeout=1.0)
+            from nyxuri.host.theme import nyxuri_shell_ipc
+            val = nyxuri_shell_ipc(["theme", "status"], timeout=1.0)
             if val in ("dark", "light"):
                 mode = val
         except Exception:
@@ -549,7 +397,6 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
 
     if mode is None:
         try:
-            from nyxuri.system.shell_config import load_shell_config
             data = load_shell_config()
             val = data.get("theme", {}).get("mode")
             if val in ("dark", "light"):
@@ -559,8 +406,8 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
 
     if mode is None:
         try:
-            from nyxuri.system.theme import _mode_from_system
-            mode = _mode_from_system()
+            from nyxuri.host.theme import mode_from_system
+            mode = mode_from_system()
         except Exception:
             mode = "dark"
 
@@ -576,7 +423,6 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
             pass
     elif norm == "nyxuri-shell":
         try:
-            from nyxuri.system.shell_config import load_shell_config
             data = load_shell_config()
             if data:
                 wp_data = data.get("wallpaper", {})
@@ -600,11 +446,11 @@ def handoff_theme_state(target: str, mode: Optional[str], wallpaper: Optional[st
     norm = normalize_shell_name(target)
     if norm == "nyxuri-shell":
         try:
-            from nyxuri.system.theme import _nyxuri_shell_ipc
+            from nyxuri.host.theme import nyxuri_shell_ipc
             if mode in ("dark", "light"):
-                _nyxuri_shell_ipc(["theme", "set", mode], timeout=2.0)
+                nyxuri_shell_ipc(["theme", "set", mode], timeout=2.0)
             if wallpaper and os.path.exists(wallpaper):
-                _nyxuri_shell_ipc(["wallpaper", "set", wallpaper], timeout=2.0)
+                nyxuri_shell_ipc(["wallpaper", "set", wallpaper], timeout=2.0)
         except Exception:
             pass
     elif norm == "noctalia" and shutil.which("noctalia"):
@@ -617,7 +463,7 @@ def handoff_theme_state(target: str, mode: Optional[str], wallpaper: Optional[st
             pass
 
     try:
-        from nyxuri.system.theme import sync
+        from nyxuri.host.theme import sync
         sync(mode or "sync")
     except Exception:
         pass
@@ -824,52 +670,24 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
 # --- Shell Event Bridge ---
 
 def _shell_dir_from_bin(bin_path: str) -> Optional[Path]:
-    if not bin_path:
-        return None
-    try:
-        resolved = Path(bin_path).resolve()
-    except OSError:
-        return None
-    for candidate in (resolved.parent, resolved.parent.parent):
-        if (candidate / "shell.qml").is_file():
-            return candidate
-    return None
+    return shell_paths._shell_dir_from_bin(bin_path)
 
 
-def _shell_ipc_dir(pid: Optional[int] = None) -> Optional[Path]:
-    """The shell config dir a Quickshell IPC call must target (marker: shell.qml)."""
-    if pid is not None:
-        try:
-            raw = Path(f"/proc/{pid}/cmdline").read_bytes()
-        except OSError:
-            raw = b""
-        parts = [part.decode("utf-8", "replace") for part in raw.split(b"\0") if part]
-        for index, part in enumerate(parts):
-            if part != "-p" or index + 1 >= len(parts):
-                continue
-            candidate = Path(parts[index + 1])
-            if (candidate / "shell.qml").is_file():
-                return candidate
-    bin_path = resolve_custom_bin()
-    if not bin_path:
-        return None
-    return _shell_dir_from_bin(bin_path)
+def shell_ipc_dir(pid: Optional[int] = None) -> Optional[Path]:
+    return shell_paths._shell_ipc_dir(
+        pid, resolve_bin=resolve_custom_bin, dir_from_bin=_shell_dir_from_bin
+    )
 
 
 def running_shell_dir() -> Optional[Path]:
-    """Resolve the shell tree of a live nyxuri-shell process, if any."""
-    for name, pid in probe_running_shells():
-        if name != "nyxuri-shell":
-            continue
-        found = _shell_ipc_dir(pid)
-        if found is not None:
-            return found
-    return None
+    return shell_paths.running_shell_dir(
+        probe=probe_running_shells, ipc_dir=shell_ipc_dir
+    )
 
 
 def probe_nyxuri_shell_runtime(pid: Optional[int] = None, timeout: float = 1.5) -> Optional[dict]:
     """Query live nyxuri-shell startup stage, unit counts, and circuit-breaker state via IPC."""
-    shell_dir = _shell_ipc_dir(pid) if pid is not None else running_shell_dir()
+    shell_dir = shell_ipc_dir(pid) if pid is not None else running_shell_dir()
     if shell_dir is None:
         return None
     try:
@@ -901,13 +719,12 @@ def notify_plugin_changed(plugin_id: str, state: str) -> None:
     single source of truth and projects it. Without a running nyxuri-shell
     this is a no-op returning before any subprocess is spawned.
     """
-    from nyxuri.system.env import log_msg
     running = [pid for name, pid in probe_running_shells() if name == "nyxuri-shell"]
     if not running:
         return
     shell_dir = running_shell_dir()
     if shell_dir is None:
-        shell_dir = _shell_ipc_dir()
+        shell_dir = shell_ipc_dir()
     if shell_dir is None:
         log_msg("WARN", f"plugin-changed for {plugin_id}: shell dir not resolvable")
         return
@@ -919,5 +736,4 @@ def notify_plugin_changed(plugin_id: str, state: str) -> None:
 
 def wire() -> None:
     """Inject the delivery into the engine's event port."""
-    from nyxuri.deploy import engine
     engine.set_event_sink(notify_plugin_changed)

@@ -28,17 +28,57 @@ class IntentRoutingRegressionTest(unittest.TestCase):
         self.assertIn('requestSidebarOpenOnScreen("quicksettings", "settings", screenName)', brightness)
         self.assertNotIn('"display"', brightness)
         sidebar = self.read("plugins/sidebars/SidebarHostWindow.qml")
-        self.assertIn('String(view || "") === "drawer" ? "info"', sidebar)
+        self.assertIn("SidebarPolicy.openOnScreen(role, view)", sidebar)
+        self.assertIn("SidebarPolicy.normalizeTarget(target)", sidebar)
+        self.assertIn("SidebarPolicy.targetView(target)", sidebar)
 
     def test_gateway_weather_and_sidebar_alias_routing(self):
         gateway = self.read("services/ActionGateway.qml")
-        self.assertIn('role === "weather"', gateway)
+        self.assertIn("SidebarPolicy.openRequest(", gateway)
+        self.assertIn("SidebarPolicy.openOnScreen(target, view)", gateway)
+        self.assertNotIn('role === "weather"', gateway)
         self.assertIn('root.requestSidebarOpen(arg, "")', gateway)
 
     def test_application_scope_fallback(self):
         app = self.read("services/ApplicationService.qml")
         self.assertIn("_scopeSupport", app)
         self.assertIn('["env", "-C", String(workingDirectory), "--"]', app)
+
+    def test_external_drag_state_lives_in_launcher(self):
+        gateway = self.read("services/ActionGateway.qml")
+        self.assertNotIn("externalDragActive", gateway)
+        launcher_state = self.read("plugins/launcher/LauncherState.qml")
+        self.assertIn("pragma Singleton", launcher_state)
+        self.assertIn("property bool externalDragActive: false", launcher_state)
+        self.assertIn("singleton LauncherState 1.0 LauncherState.qml", self.read("plugins/launcher/qmldir"))
+        for rel in (
+            "plugins/launcher/LauncherWindow.qml",
+            "plugins/launcher/SpotlightAppDrag.qml",
+            "plugins/launcher/SpotlightAppProvider.qml",
+            "plugins/launcher/SpotlightSearchProvider.qml",
+            "plugins/launcher/views/AppGridView.qml",
+            "plugins/launcher/views/CaelestiaResultList.qml",
+        ):
+            text = self.read(rel)
+            self.assertNotIn("ActionGateway.externalDragActive", text, rel)
+            self.assertIn("LauncherState.externalDragActive", text, rel)
+        self.assertIn("target: LauncherState", self.read("plugins/launcher/LauncherWindow.qml"))
+        self.assertIn("target: LauncherState", self.read("plugins/launcher/SpotlightAppProvider.qml"))
+        self.assertIn("target: LauncherState", self.read("plugins/launcher/SpotlightSearchProvider.qml"))
+        self.assertIn('import ".."', self.read("plugins/launcher/views/CaelestiaResultList.qml"))
+
+    def test_power_settings_route_is_host_capability(self):
+        gateway = self.read("services/ActionGateway.qml")
+        self.assertIn("function requestHostSettings(host)", gateway)
+        self.assertIn('const route = host && host.settingsRouteId ? String(host.settingsRouteId) : "";', gateway)
+        self.assertIn('return route !== "" ? root.requestSettingsOpen(route) : false;', gateway)
+        self.assertIn("return root.requestHostSettings(root.powerHost);", gateway)
+        self.assertNotIn('requestSettingsOpen("power")', gateway)
+        self.assertIn('readonly property string settingsRouteId: "power"', self.read("plugins/power/IdleBackend.qml"))
+        content = self.read("plugins/sidebars/quicksettings/IdleContent.qml")
+        self.assertIn("ActionGateway.requestHostSettings(panelRoot.powerHost)", content)
+        self.assertNotIn("ActionGateway.requestPowerSettings()", content)
+        self.assertIn('id = "power"', self.read("plugins/power/manifest.toml"))
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,20 @@ Singleton {
         Qt.callLater(root.publishFloatingParallax);
     }
 
+    function syncSidebarExtensionRoles() {
+        SidebarPolicy.setExtensionRoles(PluginRegistry.sidebarPanels || []);
+    }
+
+    Component.onCompleted: root.syncSidebarExtensionRoles()
+
+    Connections {
+        target: PluginRegistry
+
+        function onPluginsChanged() {
+            root.syncSidebarExtensionRoles();
+        }
+    }
+
     function publishFloatingParallax() {
         // A live QML reload can still be using the previous native plugin.
         if (!CompositorDriver.connected || typeof CompositorDriver.setFloatingParallaxOffsets !== "function")
@@ -173,10 +187,9 @@ Singleton {
                     return 0.5;
                 return WallpaperMath.focusedColumnProgress(horizontalColumns, focusedHorizontalColumn, PersonalizationConfig.parallaxTiledColumnSpan);
             }
-            readonly property bool dashboardSidebarOnThisScreen: WidgetState.dashboardSidebarOpen && WidgetState.sidebarScreenName === screenName
-            readonly property bool quickSettingsSidebarOnThisScreen: WidgetState.quickSettingsOpen && WidgetState.sidebarScreenName === screenName
-            readonly property bool leftEdgeOpen: SidebarPolicy.edgeOpen("left", dashboardSidebarOnThisScreen, quickSettingsSidebarOnThisScreen, PersonalizationConfig.dashboardSidebarSide, PersonalizationConfig.quickSettingsSidebarSide)
-            readonly property bool rightEdgeOpen: SidebarPolicy.edgeOpen("right", dashboardSidebarOnThisScreen, quickSettingsSidebarOnThisScreen, PersonalizationConfig.dashboardSidebarSide, PersonalizationConfig.quickSettingsSidebarSide)
+            readonly property var sidebarStatesOnScreen: WidgetState.sidebarOpenStatesOnScreen(screenName)
+            readonly property bool leftEdgeOpen: SidebarPolicy.edgeOpen("left", sidebarStatesOnScreen, PersonalizationConfig.sidebarPositions)
+            readonly property bool rightEdgeOpen: SidebarPolicy.edgeOpen("right", sidebarStatesOnScreen, PersonalizationConfig.sidebarPositions)
             readonly property real sidebarStep: PersonalizationConfig.parallaxPreferredScale / Math.max(2, PersonalizationConfig.parallaxTiledColumnSpan) / 2
             readonly property real horizontalProgress: WallpaperMath.horizontalProgress(tiledProgress, PersonalizationConfig.parallaxFollowSidebars && leftEdgeOpen, PersonalizationConfig.parallaxFollowSidebars && rightEdgeOpen, sidebarStep)
             readonly property real floatingOffsetX: screenWidth > 1 && screenHeight > 1 && (manualParallaxActive || panoramaGeometry.active) ? WallpaperMath.floatingParallaxOffset(tiledProgress, leftEdgeOpen, rightEdgeOpen, PersonalizationConfig.parallaxFollowTiledColumns, PersonalizationConfig.parallaxFollowSidebars, 96) : 0

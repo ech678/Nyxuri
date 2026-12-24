@@ -1,4 +1,4 @@
-"""Configuration snapshot, backup, rollback, and uninstallation management."""
+"""Configuration snapshot, backup, and rollback management."""
 
 import datetime
 import re
@@ -12,6 +12,8 @@ from nyxuri.system.env import Colors, copy_path, get_env, log_msg, register_temp
 from nyxuri.system.i18n import msg
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, prompt_confirm
 from nyxuri.system.width import truncate_display
+from nyxuri.deploy import atomic as _deploy_atomic
+from nyxuri.deploy import deploy as _deploy_core
 
 
 _MANAGED_SNAPSHOT_RE = re.compile(r"^(?:snapshot|pre_rollback)_\d{8}_\d{6}(?:_\d+){0,2}$")
@@ -51,8 +53,6 @@ def backup_configs(
     note: str = "", interactive: bool = True, protected_snapshot: Optional[Path] = None
 ) -> Optional[Path]:
     """Create a complete snapshot of all active dotfiles configurations."""
-    from nyxuri.deploy.deploy import config_item_dest, discover_config_items
-
     env = get_env()
     base_dir = get_backup_base_dir()
     base_dir.mkdir(parents=True, exist_ok=True)
@@ -68,9 +68,9 @@ def backup_configs(
     tmp_dir = Path(tempfile.mkdtemp(prefix=".snapshot.", dir=base_dir))
     register_temp_path(tmp_dir)
 
-    items = discover_config_items()
+    items = _deploy_core.discover_config_items()
     for item in items:
-        cfg_path = config_item_dest(item)
+        cfg_path = _deploy_core.config_item_dest(item)
         if cfg_path.exists() or cfg_path.is_symlink():
             target = tmp_dir / item
             copy_path(cfg_path, target)
@@ -163,9 +163,6 @@ def rollback_configs(target_arg: str = "", keep_custom: bool = False) -> bool:
     Default restores exact historical bytes (preserve_custom=False, issue #56).
     Passing keep_custom=True explicitly retains current *__custom__* files.
     """
-    from nyxuri.deploy.atomic import atomic_replace_item
-    from nyxuri.deploy.deploy import config_item_dest, discover_config_items
-
     backups = list_backups()
     if not backups:
         return False
@@ -197,7 +194,7 @@ def rollback_configs(target_arg: str = "", keep_custom: bool = False) -> bool:
 
     env = get_env()
     expected_items = [
-        item for item in discover_config_items()
+        item for item in _deploy_core.discover_config_items()
         if (chosen_backup / item).exists() or (chosen_backup / item).is_symlink()
     ]
     if not expected_items:
@@ -231,8 +228,8 @@ def rollback_configs(target_arg: str = "", keep_custom: bool = False) -> bool:
 
     for item in expected_items:
         snap_item = chosen_backup / item
-        dest_item = config_item_dest(item)
-        if not atomic_replace_item(snap_item, dest_item, preserve_custom=keep_custom):
+        dest_item = _deploy_core.config_item_dest(item)
+        if not _deploy_atomic.atomic_replace_item(snap_item, dest_item, preserve_custom=keep_custom):
             print(msg("log_deploy_config_failed", item), file=sys.stderr)
             log_msg("ERROR", f"Failed to restore snapshot item {snap_item}")
             return False

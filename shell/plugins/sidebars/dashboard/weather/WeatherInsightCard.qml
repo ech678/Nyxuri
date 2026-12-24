@@ -29,6 +29,7 @@ Rectangle {
         }
         shape: root.shapeId
         color: root.shapeColor
+        radius: root.shapeId === MaterialShape.Shape.Square ? root.radius : Math.min(width, height) / 2
     }
 
     Item {

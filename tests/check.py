@@ -25,10 +25,49 @@ MAX_HOOK_CMD_TIMEOUT = 20
 _SHELL_FAST_TESTS = (
     "tests/shell/arch/test_shell_architecture.py",
     "tests/shell/plugins/test_plugin_manifests.py",
+    "tests/shell/plugins/test_plugin_decoupling.py",
+    "tests/shell/plugins/test_extensibility_contracts.py",
+    "tests/shell/plugins/test_host_contract.py",
+    "tests/shell/compositors/test_compositor_session_policy.py",
+    "tests/shell/runtime/test_sidebar_policy.py",
+    "tests/shell/arch/test_lifecycle_audit.py",
+    "tests/shell/arch/test_qml_structure.py",
     "tests/shell/ui/test_m3e_design_gates.py",
     "tests/shell/ui/test_m3e_controls.py",
     "tests/shell/ui/test_m3e_motion.py",
     "tests/shell/ui/test_type_scale.py",
+    "tests/shell/weather/test_weather_scroll_chrome.py",
+    "tests/shell/sidebars/test_sidebar_scroll_chrome.py",
+    "tests/shell/bar/test_bar_ui_radius_contracts.py",
+    "tests/shell/ui/test_rounded_viewport_masks.py",
+    "tests/shell/ui/test_file_picker_chrome.py",
+    "tests/shell/clipboard/test_clipboard_viewport_masks.py",
+)
+
+_TUI_FAST_TESTS = (
+    "tests/tui/test_shell_menu.py",
+    "tests/tui/test_upgrade_probe.py",
+)
+
+_TUI_CLI_CONTRACT_TESTS = (
+    "tests.tui.test_tui.TestTextualIsolation",
+    "tests.tui.test_tui.TestFlow.test_every_cli_verb_has_a_tui_entry",
+    "tests.tui.test_tui.TestFlow.test_cli_confirm_remove_formats_plugin_name",
+)
+
+_SHELL_CLI_OPS_TESTS = (
+    "tests.shell.runtime.test_shell.TestOpsShellService",
+    "tests.shell.runtime.test_shell.TestT4ShellDiagnosticsAndFailureFeedback",
+    "tests.shell.runtime.test_shell.TestShellManagement.test_cmd_shell_get",
+    "tests.shell.runtime.test_shell.TestShellManagement.test_cmd_shell_set",
+    "tests.shell.runtime.test_shell.TestShellManagement.test_cmd_shell_switch",
+    "tests.shell.runtime.test_shell.TestShellManagement.test_cmd_shell_status",
+)
+
+_TUI_CLEAN_TESTS = (
+    "tests.tui.test_tui.TestFlow.test_system_clean_empty_selection_never_opens_task_screen",
+    "tests.tui.test_tui.TestFlow.test_subpanes_borderless_centered_and_optically_aligned",
+    "tests.tui.test_tui.TestFlow.test_system_top_headers_clean_blank_zero_and_snap_empty_footer",
 )
 
 _LN_SYMLINK_RE = re.compile(r"\bln\s+(?:-[a-zA-Z]*s[a-zA-Z]*\b|--symbolic\b)")
@@ -131,6 +170,7 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
 
         if path.startswith("nyxuri/") and path.endswith(".py"):
             need_compileall = True
+            add_unit("tests/test_architecture.py")
 
         if path.startswith("nyxuri/deploy/") or path.startswith("plugins/"):
             add_unit(
@@ -140,8 +180,110 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
             )
             if path == "nyxuri/deploy/forms.py":
                 add_unit("tests/deploy/test_forms.py")
-            if path == "nyxuri/deploy/workflows.py":
-                add_unit("tests/test_cli.py", "tests/test_ai_specs.py")
+            if path in ("nyxuri/deploy/manifest.py", "nyxuri/deploy/roots.py"):
+                add_unit("tests/deploy/test_manifest.py", "tests/deploy/test_sources.py")
+            if path == "nyxuri/deploy/host_contract.py":
+                add_unit(
+                    "tests/deploy/test_host_contract.py",
+                    "tests/deploy/test_sources.py",
+                    "tests/shell/plugins/test_host_contract.py",
+                )
+            if path == "nyxuri/deploy/claim_utils.py":
+                add_unit(
+                    "tests/deploy/test_host_contract.py",
+                    "tests/deploy/test_repos.py",
+                )
+            if path == "nyxuri/deploy/sources.py":
+                add_unit("tests/deploy/test_sources.py", "tests/deploy/test_repos.py")
+            if path == "nyxuri/deploy/repos.py":
+                add_unit("tests/deploy/test_repos.py", "tests/deploy/test_sources.py")
+            if path == "nyxuri/deploy/source_utils.py":
+                add_unit(
+                    "tests/deploy/test_sources.py",
+                    "tests/deploy/test_repos.py",
+                    "tests/deploy/test_timeout_degrade.py",
+                    "tests/tui/test_upgrade_probe.py",
+                )
+            if path == "nyxuri/deploy/templates.py":
+                add_unit(
+                    "tests/deploy/test_forms.py",
+                    "tests/deploy/test_mango_adaptation.py",
+                    "tests/deploy/test_hardware.py",
+                )
+            if path == "nyxuri/deploy/engine.py":
+                add_unit("tests/deploy/test_shell_units.py", "tests/deploy/test_forms.py")
+            if path == "nyxuri/deploy/atomic.py":
+                add_unit(
+                    "tests/deploy/test_hardware.py",
+                    "tests/deploy/test_shell_units.py",
+                    "tests/deploy/test_mango_adaptation.py",
+                )
+        elif path.startswith("nyxuri/host/"):
+            if path in ("nyxuri/host/shell.py", "nyxuri/host/shell_paths.py"):
+                add_unit(
+                    "tests/system/test_doctor.py",
+                    "tests/system/test_shell_theme_handoff.py",
+                    "tests/deploy/test_shell_units.py",
+                    "tests/deploy/test_pr160_robustness.py",
+                    "tests/deploy/test_gateway_scripts.py",
+                    "tests/shell/runtime/test_shell.py",
+                    "tests/shell/runtime/test_shell_switcher.py",
+                    "tests/shell/arch/test_shell_architecture.py",
+                    "tests/tui/test_shell_menu.py",
+                    "tests/shell/compositors/test_compositor_plugins.py",
+                )
+            elif path == "nyxuri/host/theme.py":
+                add_unit(
+                    "tests/system/test_theme_engine.py",
+                    "tests/system/test_theme_sync.py",
+                    "tests/system/test_shell_theme_handoff.py",
+                    "tests/deploy/test_mango_adaptation.py",
+                )
+            elif path == "nyxuri/host/doctor.py":
+                add_unit(
+                    "tests/system/test_doctor.py",
+                    "tests/system/test_orbit_translate_pipeline.py",
+                    "tests/deploy/test_hardware.py",
+                    "tests/deploy/test_timeout_degrade.py",
+                    "tests/deploy/test_mango_adaptation.py",
+                    "tests/deploy/test_shell_units.py",
+                )
+            elif path == "nyxuri/host/backup.py":
+                add_unit(
+                    "tests/state/test_backup.py",
+                    "tests/state/test_uninstall.py",
+                    "tests/system/test_auto_yes.py",
+                    "tests/deploy/test_system_mode.py",
+                )
+            elif path == "nyxuri/host/uninstall.py":
+                add_unit(
+                    "tests/state/test_uninstall.py",
+                    "tests/state/test_backup.py",
+                    "tests/system/test_auto_yes.py",
+                    "tests/deploy/test_system_mode.py",
+                    "tests/deploy/test_transaction.py",
+                )
+            elif path == "nyxuri/host/workflows.py":
+                add_unit(
+                    "tests/test_cli.py",
+                    "tests/test_ai_specs.py",
+                    "tests/deploy/test_update_to.py",
+                    "tests/deploy/test_transaction.py",
+                    "tests/deploy/test_deploy.py",
+                    "tests/deploy/test_mango_adaptation.py",
+                )
+            elif path == "nyxuri/host/plugin_packages.py":
+                add_unit(
+                    "tests/system/test_deps.py",
+                    "tests/deploy/test_transaction.py",
+                    "tests/test_cli.py",
+                )
+            else:
+                add_unit(
+                    "tests/deploy/test_deploy.py",
+                    "tests/state/test_backup.py",
+                    "tests/test_cli.py",
+                )
         elif path.startswith("nyxuri/state/"):
             add_discover("tests/state")
             add_unit("tests/deploy/test_transaction.py")
@@ -150,16 +292,58 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                 "tests/system/test_pkg.py",
                 "tests/system/test_deps.py",
                 "tests/system/test_network.py",
+                "tests/system/test_auto_yes.py",
             )
             if path == "nyxuri/system/i18n.py":
                 add_unit("tests/test_i18n.py")
+                add_unit("tests/shell/runtime/test_i18n_catalog.py")
+            if path == "nyxuri/system/compositors.py":
+                add_unit(
+                    "tests/shell/compositors/test_compositor_plugins.py",
+                    "tests/deploy/test_mango_adaptation.py",
+                )
+            if path == "nyxuri/system/shell_config.py":
+                add_unit("tests/shell/runtime/test_config_stores.py")
+            if path == "nyxuri/system/clean.py":
+                add_unit(
+                    "tests/system/test_config_scripts.py",
+                    "tests/system/test_text_width.py",
+                    *_TUI_CLEAN_TESTS,
+                )
+            if path == "nyxuri/system/width.py":
+                add_unit("tests/system/test_text_width.py")
+            if path == "nyxuri/system/env.py":
+                add_unit("tests/test_lock.py", "tests/test_cli.py", "tests/system/test_env_reset.py")
+        elif path == "nyxuri/ops.py":
+            add_unit(
+                "tests/test_cli.py",
+                *_SHELL_CLI_OPS_TESTS,
+                *_TUI_FAST_TESTS,
+                *_TUI_CLI_CONTRACT_TESTS,
+            )
         elif path == "nyxuri/cli.py":
-            add_unit("tests/test_cli.py", "tests/test_ai_specs.py")
+            add_unit(
+                "tests/test_cli.py",
+                "tests/test_ai_specs.py",
+                *_SHELL_CLI_OPS_TESTS,
+                *_TUI_FAST_TESTS,
+                *_TUI_CLI_CONTRACT_TESTS,
+            )
         elif path.startswith("nyxuri/tui/"):
-            add_discover("tests/tui")
+            if path == "nyxuri/tui/flows/upgrade.py":
+                add_unit("tests/tui/test_upgrade_probe.py")
+            elif path == "nyxuri/tui/flows/ops.py":
+                add_unit("tests/tui/test_shell_menu.py")
+            else:
+                add_discover("tests/tui")
         elif path == "nyxuri/translations.toml":
-            add_unit("tests/test_i18n.py")
+            add_unit("tests/test_i18n.py", "tests/test_ai_specs.py")
         elif path.startswith("shell/"):
+            if path.startswith("shell/scripts/dev/probe-thirdparty"):
+                add_unit(
+                    "tests/shell/runtime/test_thirdparty_plugin_runtime.py",
+                    "tests/shell/plugins/test_extensibility_contracts.py",
+                )
             if fast:
                 add_unit(*_SHELL_FAST_TESTS)
             else:
@@ -177,6 +361,20 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
             add_unit("tests/test_check.py")
         elif path == "tests/test_ai_specs.py":
             add_unit("tests/test_ai_specs.py")
+        elif path == "tests/utils.py":
+            add_unit(
+                "tests/test_architecture.py",
+                "tests/test_cli.py",
+                "tests/deploy/test_deploy.py",
+                "tests/shell/runtime/test_shell.py",
+                "tests/system/test_env_reset.py",
+                "tests/tui/test_shell_menu.py",
+            )
+        elif path.startswith("tests/") and path.endswith(".py"):
+            if path.rsplit("/", 1)[-1].startswith("test_"):
+                add_unit(path)
+            else:
+                add_discover(path.rsplit("/", 1)[0])
 
     commands: list[list[str]] = []
     if need_compileall:

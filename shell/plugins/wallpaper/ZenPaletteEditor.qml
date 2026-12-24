@@ -62,6 +62,19 @@ ColumnLayout {
             onPaint: {
                 const ctx = getContext("2d");
                 ctx.reset();
+                const radius = Math.min(pad.radius, width / 2, height / 2);
+                ctx.beginPath();
+                ctx.moveTo(radius, 0);
+                ctx.lineTo(width - radius, 0);
+                ctx.quadraticCurveTo(width, 0, width, radius);
+                ctx.lineTo(width, height - radius);
+                ctx.quadraticCurveTo(width, height, width - radius, height);
+                ctx.lineTo(radius, height);
+                ctx.quadraticCurveTo(0, height, 0, height - radius);
+                ctx.lineTo(0, radius);
+                ctx.quadraticCurveTo(0, 0, radius, 0);
+                ctx.closePath();
+                ctx.clip();
                 ctx.fillStyle = "#22888888";
                 for (let y = 3; y < height; y += 6)
                     for (let x = 3; x < width; x += 6) {

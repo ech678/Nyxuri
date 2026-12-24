@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import qs.commons
 import "../commons/Toml.js" as Toml
+import "../commons/i18n/Languages.js" as Languages
 import "config/ConfigLayerEngine.js" as LayerEngine
 import "config/ConfigSchema.js" as ConfigSchema
 import "config/SchemaDefs.js" as SchemaDefs
@@ -84,7 +85,7 @@ Singleton {
         return {
             defaultWallpaperFolder: pics.startsWith("/") ? pics + "/Wallpapers" : Paths.dataHome + "/wallpapers",
             currentWallpaper: Paths.currentWallpaper,
-            systemLanguage: langEnv.startsWith("zh") ? "zh_CN" : "en_US",
+            systemLanguage: Languages.normalizeLanguage(langEnv),
             defaultRecordingVideoDirectory: movies + "/Recordings",
             defaultRecordingGifDirectory: pics + "/GIFs",
             defaultRecordingMicrophoneDirectory: music + "/Recordings/Microphone",

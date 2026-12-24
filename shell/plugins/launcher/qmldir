@@ -1,2 +1,3 @@
 singleton FileSearchService 1.0 FileSearchService.qml
 singleton SpotlightSearchService 1.0 SpotlightSearchService.qml
+singleton LauncherState 1.0 LauncherState.qml

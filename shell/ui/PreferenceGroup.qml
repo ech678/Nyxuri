@@ -10,6 +10,8 @@ import qs.ui
 ColumnLayout {
     id: root
 
+    property bool connectTop: true
+
     function syncEdges(): void {
         const visibleRows = [];
         for (let i = 0; i < children.length; i += 1) {
@@ -18,7 +20,7 @@ ColumnLayout {
                 visibleRows.push(child);
         }
         for (let i = 0; i < visibleRows.length; i += 1) {
-            visibleRows[i].first = (i === 0);
+            visibleRows[i].first = (i === 0) && root.connectTop;
             visibleRows[i].last = (i === visibleRows.length - 1);
         }
     }
@@ -27,6 +29,7 @@ ColumnLayout {
     spacing: M3Tokens.dp(2)
 
     onChildrenChanged: Qt.callLater(root.syncEdges)
+    onConnectTopChanged: Qt.callLater(root.syncEdges)
     Component.onCompleted: root.syncEdges()
 
     Instantiator {

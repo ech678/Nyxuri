@@ -273,11 +273,12 @@ class CatalogConsumersTest(unittest.TestCase):
     def test_card_uses_catalog_and_entries(self):
         modules = read(bar_file("BarModulesSection.qml"))
         grid = read(bar_file("BarSectionGrid.qml"))
-        self.assertIn("BarWidgetCatalog {", modules)
+        self.assertIn("widgetCatalog: BarWidgetRegistry", modules)
+        self.assertNotIn("BarWidgetCatalog {", modules)
         self.assertIn("PersonalizationConfig.barLayoutEntriesLeft", grid)
         self.assertNotIn("PersonalizationConfig.barComponentOptions", modules)
         picker = read(bar_file("BarWidgetPickerPopup.qml"))
-        self.assertIn("widgetCatalog.options()", picker)
+        self.assertIn("BarWidgetRegistry.options()", picker)
 
     def test_field_supports_entries_and_enabled_toggle(self):
         section = read(bar_file("BarSectionGrid.qml"))

@@ -4,6 +4,7 @@ import qs.services
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -175,6 +176,16 @@ PopupWindow {
                     anchors {
                         fill: parent
                         margins: popupBackground.padding
+                    }
+                    layer.enabled: true
+                    layer.effect: OpacityMask {
+                        maskSource: Rectangle {
+                            width: stackView.width
+                            height: stackView.height
+                            radius: Math.max(0, popupBackground.radius - popupBackground.padding)
+                            color: "white"
+                            antialiasing: true
+                        }
                     }
                     pushEnter: NoAnim {}
                     pushExit: NoAnim {}

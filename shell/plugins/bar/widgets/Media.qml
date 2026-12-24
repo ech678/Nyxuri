@@ -159,8 +159,8 @@ Item {
 
         Item {
             id: popupCardHost
-            implicitWidth: popupCard.implicitWidth + 16
-            implicitHeight: popupCard.implicitHeight + 16
+            implicitWidth: popupCard.implicitWidth
+            implicitHeight: popupCard.implicitHeight
             BarMediaPopup {
                 id: popupCard
                 player: root.activePlayer

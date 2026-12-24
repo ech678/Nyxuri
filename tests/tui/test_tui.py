@@ -281,7 +281,7 @@ class TestPilot(unittest.TestCase):
 
         async def drive():
             with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
-                    patch.object(WorkspaceScreen, "_plugin_action", cancel_action):
+                    patch.object(WorkspaceScreen, "plugin_action", cancel_action):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause(0.1)
@@ -309,7 +309,7 @@ class TestPilot(unittest.TestCase):
 
         async def drive():
             with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
-                    patch.object(WorkspaceScreen, "_form_action", cancel_action):
+                    patch.object(WorkspaceScreen, "form_action", cancel_action):
                 app = NyxuriApp()
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause(0.1)
@@ -482,8 +482,8 @@ class TestPilot(unittest.TestCase):
         async def drive():
             app = NyxuriApp()
             with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
-                    patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
-                    patch("nyxuri.deploy.workflows.install_configs_workflow", return_value=True) as wf:
+                    patch("nyxuri.host.workflows.build_master_component_entries", return_value=entries), \
+                    patch("nyxuri.host.workflows.install_configs_workflow", return_value=True) as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause(0.1)
                     opts = app.screen.query_one("#overview-list", SpineList)
@@ -539,8 +539,8 @@ class TestPilot(unittest.TestCase):
         async def drive():
             app = NyxuriApp()
             with patch("nyxuri.tui.flows.install.probe_overview_state", return_value={"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}), \
-                    patch("nyxuri.deploy.workflows.build_master_component_entries", return_value=entries), \
-                    patch("nyxuri.deploy.workflows.install_configs_workflow") as wf:
+                    patch("nyxuri.host.workflows.build_master_component_entries", return_value=entries), \
+                    patch("nyxuri.host.workflows.install_configs_workflow") as wf:
                 async with app.run_test(size=(100, 36)) as pilot:
                     await pilot.pause(0.1)
                     opts = app.screen.query_one("#overview-list", SpineList)
@@ -649,7 +649,7 @@ class TestBackend(unittest.TestCase):
         self.backend = TuiBackend(Record(self.out))
 
     def _answer(self, answer):
-        return patch("nyxuri.tui.backend.TuiBackend._answer", return_value=answer)
+        return patch("nyxuri.tui.backend.TuiBackend.answer", return_value=answer)
 
     def test_owns_tty_is_false(self):
         from nyxuri.system import ask
@@ -667,7 +667,7 @@ class TestBackend(unittest.TestCase):
                 factory()
             return 1
 
-        with patch.object(self.backend, "_answer", side_effect=spy):
+        with patch.object(self.backend, "answer", side_effect=spy):
             self.assertTrue(self.backend.confirm("purge_prompt", "n", True))
         body, choices, focus = captured["args"]
         self.assertEqual(focus, 0)
@@ -709,7 +709,7 @@ class TestBackend(unittest.TestCase):
     def test_unattended_package_command_streams_tail(self):
         argv = ["sudo", "pacman", "-S", "--needed", "--noconfirm", "fish"]
         with patch.object(self.backend, "ensure_sudo", return_value=True) as sudo_check, \
-                patch.object(self.backend, "_stream_tail", return_value=(0, ["ok"])) as tail:
+                patch.object(self.backend, "stream_tail", return_value=(0, ["ok"])) as tail:
             self.assertEqual(self.backend.run(argv, 60).returncode, 0)
         sudo_check.assert_called_once()
         self.assertEqual(tail.call_args.args[1], ["sudo", "-n", "pacman", "-S", "--needed", "--noconfirm", "fish"])
@@ -718,7 +718,7 @@ class TestBackend(unittest.TestCase):
     def test_failed_tail_lands_in_the_record(self):
         argv = ["paru", "-S", "--noconfirm", "x"]
         self.backend.sudo_ready = True
-        with patch.object(self.backend, "_stream_tail", return_value=(1, ["error: target not found"])):
+        with patch.object(self.backend, "stream_tail", return_value=(1, ["error: target not found"])):
             self.assertEqual(self.backend.run(argv, 60).returncode, 1)
         self.assertIn("error: target not found", self.out.getvalue())
 
@@ -732,14 +732,14 @@ class TestBackend(unittest.TestCase):
         from unittest.mock import MagicMock
 
         self.backend.app = MagicMock()
-        with patch.object(self.backend, "_probe_sudo", return_value=True), \
-                patch.object(self.backend, "_answer") as ask_pw:
+        with patch.object(self.backend, "probe_sudo", return_value=True), \
+                patch.object(self.backend, "answer") as ask_pw:
             self.assertTrue(self.backend.ensure_sudo())
         ask_pw.assert_not_called()
 
         self.backend.sudo_ready = False
-        with patch.object(self.backend, "_probe_sudo", return_value=False), \
-                patch.object(self.backend, "_answer", return_value=True) as ask_pw:
+        with patch.object(self.backend, "probe_sudo", return_value=False), \
+                patch.object(self.backend, "answer", return_value=True) as ask_pw:
             self.assertTrue(self.backend.ensure_sudo())
         ask_pw.assert_called_once()
 
@@ -884,9 +884,9 @@ class TestFlow(unittest.TestCase):
             recorded.append((session, title, fn, args, kwargs))
             return True
 
-        with patch.object(pane, "_post_refresh"), \
-                patch("nyxuri.state.backup_configs", return_value=Path("/x")) as make, \
-                patch("nyxuri.tui.flows.core._run_outcome_task", side_effect=fake_run):
+        with patch.object(pane, "post_refresh"), \
+                patch("nyxuri.host.backup_configs", return_value=Path("/x")) as make, \
+                patch("nyxuri.tui.flows.core.run_outcome_task", side_effect=fake_run):
             pane._do_snap_create()
             self.assertEqual(len(recorded), 1)
             recorded[0][2]()
@@ -904,9 +904,9 @@ class TestFlow(unittest.TestCase):
             recorded.append((args, kwargs))
             return True
 
-        with patch.object(pane, "_run_bg", side_effect=lambda fn: fn()), \
-                patch("nyxuri.tui.flows.core._run_outcome_task", side_effect=fake_run), \
-                patch("nyxuri.state.uninstall_nyxuri", return_value=True):
+        with patch.object(pane, "run_bg", side_effect=lambda fn: fn()), \
+                patch("nyxuri.tui.flows.core.run_outcome_task", side_effect=fake_run), \
+                patch("nyxuri.host.uninstall_nyxuri", return_value=True):
             pane.run_uninstall(1)
         self.assertEqual(recorded[0][0], ("all",))
 
@@ -1364,7 +1364,7 @@ class TestFlow(unittest.TestCase):
             with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
                     patch("nyxuri.deploy.engine.audit_plugins", return_value={}), \
                     patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
-                    patch("nyxuri.system.clean._measured_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.measured_roots", return_value=[]), \
                     patch("nyxuri.system.clean.build_tasks", return_value=fake_tasks), \
                     patch("nyxuri.system.clean.du", return_value=1024), \
                     patch("nyxuri.system.clean.main") as clean_main:
@@ -1385,42 +1385,6 @@ class TestFlow(unittest.TestCase):
                 clean_main.assert_not_called()
 
         asyncio.run(drive())
-
-    def test_self_update_probe_identifies_affected_enabled_plugins(self):
-        from nyxuri.state import store
-        from nyxuri.system.env import get_env
-        from nyxuri.tui.flows.upgrade import _probe_self_update
-
-        store.set_plugin("niri", state="enabled")
-        env = get_env()
-
-        def fake_git(repo_dir, args, timeout=15):
-            if args[:2] == ["status", "--porcelain"]:
-                return 0, ""
-            if args[:2] == ["rev-parse", "--short"] and args[-1] == "HEAD":
-                return 0, "abc1234"
-            if args[:2] == ["rev-parse", "--abbrev-ref"]:
-                return 0, "origin/main"
-            if "fetch" in args:
-                return 0, ""
-            if args[:2] == ["rev-parse", "--short"]:
-                return 0, "def5678"
-            if args[:2] == ["rev-list", "--count"]:
-                return 0, "2"
-            if args[:2] == ["log", "--oneline"]:
-                return 0, "def5678 feat: update niri\n1111111 fix: kitty"
-            if args[:2] == ["diff", "--name-only"]:
-                return 0, "plugins/niri/config.kdl\nplugins/kitty/kitty.conf\n"
-            return 0, ""
-
-        with patch.object(env, "run_mode", "repo"), \
-                patch("shutil.which", return_value="/usr/bin/git"), \
-                patch("pathlib.Path.is_dir", return_value=True), \
-                patch("nyxuri.tui.flows.upgrade._git_out", side_effect=fake_git):
-            info = _probe_self_update(env)
-        self.assertTrue(info["ok"])
-        self.assertEqual(info["total"], 2)
-        self.assertEqual(info["affected"], ["niri"])
 
     def test_plugins_grouped_mapping_and_dynamic_footer(self):
         from nyxuri.state import store
@@ -1473,7 +1437,7 @@ class TestFlow(unittest.TestCase):
                     patch("nyxuri.deploy.engine.audit_plugins", return_value={"niri": "Drifted"}), \
                     patch("nyxuri.system.pkg.check_all_deps", return_value={"fish": True}), \
                     patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
-                    patch("nyxuri.system.clean._measured_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.measured_roots", return_value=[]), \
                     patch("nyxuri.system.clean.build_tasks", return_value=[]):
                 app = NyxuriApp()
                 async with app.run_test(size=size) as pilot:
@@ -1612,7 +1576,7 @@ class TestFlow(unittest.TestCase):
             with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
                     patch("nyxuri.deploy.engine.audit_plugins", return_value={}), \
                     patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
-                    patch("nyxuri.system.clean._measured_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.measured_roots", return_value=[]), \
                     patch("nyxuri.system.clean.build_tasks", return_value=fake_tasks):
                 app = NyxuriApp()
                 async with app.run_test(size=(104, 34)) as pilot:

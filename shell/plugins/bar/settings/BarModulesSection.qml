@@ -17,10 +17,6 @@ Item {
 
     property string pickerTargetGroupUid: ""
 
-    BarWidgetCatalog {
-        id: widgetCatalog
-    }
-
     QtObject {
         id: listDrag
 
@@ -150,7 +146,7 @@ Item {
             id: sectionGrid
 
             Layout.fillWidth: true
-            widgetCatalog: widgetCatalog
+            widgetCatalog: BarWidgetRegistry
             dragCoordinator: listDrag
             onAddRequested: (zone, groupUid) => root.openPickerFor(zone, groupUid)
             onConfigureRequested: uid => root.widgetEditorRequested(uid)

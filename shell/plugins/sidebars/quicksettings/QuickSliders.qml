@@ -8,6 +8,8 @@ import qs.commons.i18n
 Rectangle {
     id: root
 
+    signal subViewRequested(string view, bool openSidebar)
+
     readonly property real gammaCutoff: 0.3
     property var screen: null
     property bool detailed: false
@@ -193,7 +195,7 @@ Rectangle {
                 WidgetState.volumeLocked = !WidgetState.volumeLocked;
             }
             onMenuRequested: {
-                WidgetState.quickSettingsView = WidgetState.quickSettingsView === "audio" ? "settings" : "audio";
+                root.subViewRequested("audio", false);
             }
         }
 
@@ -275,7 +277,7 @@ Rectangle {
             locked: WidgetState.micLocked
             onLockToggled: WidgetState.micLocked = !WidgetState.micLocked
             onMenuRequested: {
-                WidgetState.quickSettingsView = WidgetState.quickSettingsView === "microphone" ? "settings" : "microphone";
+                root.subViewRequested("microphone", false);
             }
         }
 

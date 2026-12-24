@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
@@ -172,8 +173,23 @@ Rectangle {
         }
 
         Item {
+            id: trendPane
+
             Layout.fillWidth: true
             Layout.fillHeight: true
+            layer.enabled: true
+            layer.effect: OpacityMask {
+                maskSource: Rectangle {
+                    width: trendPane.width
+                    height: trendPane.height
+                    color: "white"
+                    antialiasing: true
+                    topLeftRadius: 0
+                    topRightRadius: 0
+                    bottomLeftRadius: 26
+                    bottomRightRadius: 26
+                }
+            }
 
             StyledFlickable {
                 id: trendFlick

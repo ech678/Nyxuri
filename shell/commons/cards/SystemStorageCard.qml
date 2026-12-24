@@ -16,6 +16,7 @@ Item {
     property bool chartActive: visible
     property int updateInterval: 1000
     property string preferredDiskDevice: ""
+    property var inputRegionService: null
     readonly property var disk: {
         for (let index = 0; index < root.disks.length; index += 1) {
             if (String(root.disks[index].device || "") === root.preferredDiskDevice)
@@ -177,7 +178,7 @@ Item {
                 width: parent.width
                 height: 36
                 buttonHeight: 36
-                inputRegionService: PopupInputRegionService
+                inputRegionService: root.inputRegionService
                 minimumWidth: parent.width
                 maximumWidth: parent.width
                 menuMinimumWidth: Math.max(190, width)

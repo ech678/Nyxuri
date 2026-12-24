@@ -14,7 +14,7 @@ from textual.widgets import Input, Static
 
 from nyxuri.system.i18n import get_lang, msg
 from nyxuri.system.width import display_width, truncate_display
-from nyxuri.tui.app import CANCEL, make_hint
+from nyxuri.tui.screens import CANCEL, make_hint
 
 
 def format_timestamp(iso: str) -> str:

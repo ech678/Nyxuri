@@ -1,4 +1,5 @@
 import QtQuick
+import Qt5Compat.GraphicalEffects
 import qs.commons
 
 // Material 3 Expressive canonical interactive state layer + lightweight
@@ -183,6 +184,19 @@ Item {
         Item {
             anchors.fill: parent
             clip: true
+            layer.enabled: true
+            layer.effect: OpacityMask {
+                maskSource: Rectangle {
+                    width: root.width
+                    height: root.height
+                    color: "white"
+                    antialiasing: true
+                    topLeftRadius: root.topLeftRadius
+                    topRightRadius: root.topRightRadius
+                    bottomLeftRadius: root.bottomLeftRadius
+                    bottomRightRadius: root.bottomRightRadius
+                }
+            }
 
             Rectangle {
                 x: root.pressX - root.rippleRadius

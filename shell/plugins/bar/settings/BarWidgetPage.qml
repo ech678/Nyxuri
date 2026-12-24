@@ -49,17 +49,17 @@ Item {
     // bar, so their editor pages carry no overflow group.
     readonly property bool showOverflowGroup: root.entryAlive && ["spacer", "separator", "island"].indexOf(root.widgetId) === -1
 
-    BarWidgetCatalog {
-        id: widgetCatalog
-    }
-
     // The facade the options pages consume (dux `page` precedent): pages
     // never touch storage — they read and write through these helpers.
     function value(key) {
+        if (BarWidgetRegistry.isPluginWidget(root.widgetId))
+            return BarWidgetRegistry.option(root.widgetId, root.entry, key);
         return BarWidgetDefaults.option(root.widgetId, root.entry, key);
     }
 
     function defaultValue(key) {
+        if (BarWidgetRegistry.isPluginWidget(root.widgetId))
+            return BarWidgetRegistry.option(root.widgetId, null, key);
         return BarWidgetDefaults.option(root.widgetId, null, key);
     }
 
@@ -125,7 +125,7 @@ Item {
         anchors.fill: parent
         visible: root.embeddedHeader
         isSubPage: true
-        title: widgetCatalog.displayName(widgetCatalog.byId(root.widgetId))
+        title: BarWidgetRegistry.displayName(BarWidgetRegistry.byId(root.widgetId))
         onBackRequested: root.backRequested()
 
         Item {
@@ -167,7 +167,7 @@ Item {
                     // D4g batch two: capability note — factual today-state,
                     // not a promise (see the catalog header for the audit).
                     PreferenceInfo {
-                        visible: root.editingOnRail && !widgetCatalog.supportsVertical(root.widgetId)
+                        visible: root.editingOnRail && !BarWidgetRegistry.supportsVertical(root.widgetId)
                         label: I18n.tr("Vertical bar")
                         value: I18n.tr("This widget has no vertical face yet")
                         icon: "info"
@@ -202,8 +202,9 @@ Item {
                     id: optionsLoader
 
                     Layout.fillWidth: true
-                    active: root.entryAlive && widgetCatalog.hasOptions(root.widgetId)
-                    source: active ? Qt.resolvedUrl("../options/") + widgetCatalog.optionsFile(root.widgetId) : ""
+                    readonly property string pluginOptionsUrl: BarWidgetRegistry.optionsUrl(root.widgetId)
+                    active: root.entryAlive && BarWidgetRegistry.hasOptions(root.widgetId)
+                    source: active ? (pluginOptionsUrl !== "" ? pluginOptionsUrl : Qt.resolvedUrl("../options/") + BarWidgetRegistry.optionsFile(root.widgetId)) : ""
                     onLoaded: {
                         if (item)
                             item.page = root;

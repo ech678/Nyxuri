@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
@@ -14,10 +15,7 @@ Rectangle {
 
     width: 320
     height: 100
-    radius: Appearance.rounding.normal
-    color: Appearance.colors.colLayer1
-    border.color: Appearance.colors.colOutlineVariant
-    border.width: 1
+    color: "transparent"
 
     property var player: MprisController.barActivePlayer
     property bool isPlaying: player && player.isPlaying
@@ -32,13 +30,30 @@ Rectangle {
             Layout.preferredHeight: 64
             radius: Appearance.rounding.small
             color: Appearance.colors.colLayer2
-            clip: true
 
-            Image {
+            Item {
+                id: thumbMaskBox
+
                 anchors.fill: parent
-                source: root.player?.trackArtUrl ?? ""
-                fillMode: Image.PreserveAspectCrop
-                visible: source !== "" && status === Image.Ready
+                layer.enabled: true
+                layer.effect: OpacityMask {
+                    maskSource: Rectangle {
+                        width: thumbMaskBox.width
+                        height: thumbMaskBox.height
+                        radius: Appearance.rounding.small
+                        color: "white"
+                        antialiasing: true
+                    }
+                }
+
+                Image {
+                    id: thumbImage
+
+                    anchors.fill: parent
+                    source: root.player?.trackArtUrl ?? ""
+                    fillMode: Image.PreserveAspectCrop
+                    visible: source !== "" && status === Image.Ready
+                }
             }
 
             MaterialSymbol {
@@ -46,7 +61,7 @@ Rectangle {
                 text: "music_note"
                 iconSize: 28
                 color: Appearance.colors.colOnLayer2
-                visible: !root.player?.trackArtUrl
+                visible: !root.player?.trackArtUrl || thumbImage.status !== Image.Ready
             }
         }
 

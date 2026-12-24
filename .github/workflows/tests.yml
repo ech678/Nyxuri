@@ -1,0 +1,57 @@
+name: Architecture and docs
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Compile Python
+        run: python3 -m compileall -q nyxuri tests
+
+      - name: Check scan and probe scripts
+        run: bash -n shell/scripts/system/plugin-scan.sh shell/scripts/dev/probe-thirdparty.sh
+
+      - name: Architecture and docs gates
+        run: python3 -m unittest tests.test_architecture tests.test_check tests.test_ai_specs -v
+
+      - name: Portable Python and Node contracts
+        run: |
+          python3 -m unittest \
+            tests.deploy.test_host_contract \
+            tests.deploy.test_manifest \
+            tests.deploy.test_repos \
+            tests.deploy.test_sources \
+            tests.deploy.test_timeout_degrade \
+            tests.shell.plugins.test_host_contract \
+            tests.shell.plugins.test_plugin_scan_protocol \
+            tests.shell.plugins.test_plugin_settings_store \
+            tests.test_plugin_model \
+            tests.test_i18n \
+            tests.test_lock \
+            tests.system.test_env_reset \
+            tests.system.test_network \
+            -v

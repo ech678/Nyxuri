@@ -6,7 +6,7 @@ import subprocess
 import sys
 from typing import Dict, List, Optional
 
-from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm
+from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm, get_compositor
 from nyxuri.system.env import get_env, log_msg
 from nyxuri.system.steps import describe_steps, steps_succeeded
 from nyxuri.deploy import (
@@ -20,23 +20,65 @@ from nyxuri.deploy import (
     run_user_hooks,
 )
 from nyxuri.deploy.deploy import (
-    enable_theme_plugin as _enable_theme,
-    enable_wallpapers_plugin as _enable_wallpapers,
-    sync_gateway_scripts as _sync_gateway_scripts,
+    enable_theme_plugin,
+    enable_wallpapers_plugin,
+    test_deploy as _deploy_test,
     wallpapers_pack_present,
 )
 from nyxuri.system.pkg import (
     DependencyProbe,
     get_missing_deps,
     install_selected_deps,
-    plugin_package_installer,
 )
+from nyxuri.host.plugin_packages import plugin_package_installer
+from nyxuri.host.backup import backup_configs
+from nyxuri.state import store
 from nyxuri.deploy import catalog, engine
 from nyxuri.system.i18n import msg
 from nyxuri.system import ask
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, prompt_confirm
 from nyxuri.system.steps import format_steps
 from nyxuri.deploy.atomic import CarryPolicy
+
+
+def _auto_backup() -> None:
+    backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+
+
+def sync_gateway_scripts() -> None:
+    """Deploy the engine-owned gateway scripts (session-shell / shell-action).
+
+    No plugin payload carries them, so no ``plugin_on`` transaction does
+    either: every deploy path has to call this itself. Never blocks a deploy.
+    """
+    try:
+        from nyxuri.host.shell import ensure_compositor_gateway_scripts
+        ensure_compositor_gateway_scripts()
+    except Exception as e:
+        log_msg("WARN", f"Gateway scripts sync failed during deploy: {e}")
+
+
+def phase_post_install_services() -> None:
+    """Run built-in post-deployment work (gateway scripts sync and theme sync).
+
+    Plugin activation is user policy, not a deploy side effect: enabled plugins
+    replay their declared hooks via ``engine.replay_enabled_hooks()``
+    in the workflow; the retired module direct-calls are gone (KM3).
+    """
+    sync_gateway_scripts()
+
+    try:
+        from nyxuri.host.theme import sync
+        sync()
+        print(msg("log_gtk_theme_init"))
+    except Exception as e:
+        log_msg("WARN", f"Theme sync failed during deploy: {e}")
+
+
+def test_deploy() -> bool:
+    """Developer test command: fast idempotent re-deploy in current environment."""
+    return _deploy_test(post_install=phase_post_install_services)
+
 
 def build_master_component_entries(is_update: bool = False, mode: str = "full") -> List[CheckboxEntry]:
     """Build CheckboxEntry items for choosing configs, wallpapers, and backup behavior."""
@@ -207,7 +249,7 @@ def _phase_preflight_check(
         log_msg("INFO", "Sudo access verified upfront during pre-flight.")
 
 
-def _finish_successful_deploy(mode: str, **completion_args) -> None:
+def finish_successful_deploy(mode: str, **completion_args) -> None:
     """Run user hooks once, then render the matching completion screen."""
     completion_args["hook_diagnostics"] = run_user_hooks()
     render_completion_screen(mode, **completion_args)
@@ -333,7 +375,7 @@ def _emit_summary(
     if ok:
         comps = [c for c in (chosen_items or []) if c in COMPOSITORS]
         wm = comps[0] if comps else detect_preferred_wm()
-        start_cmd = "niri-session" if wm == "niri" else wm
+        start_cmd = get_compositor(wm).start_cmd or wm
         rows.append((msg("tui_kv_next"), msg("tui_summary_next_hint", start_cmd), None))
 
     reporter.summary(ok, headline, rows, sections)
@@ -350,8 +392,6 @@ def _plugin_tag(uid: str) -> str:
             return "merge"
     except Exception:
         pass
-    from nyxuri.state import store
-
     rec = store.get_plugin(uid) or {}
     return str(rec.get("form") or "default")
 
@@ -469,8 +509,6 @@ def install_configs_workflow(
     # 2. Deploy plugins (single activation pipeline)
     cur_step += 1
     if do_backup:
-        from nyxuri.state.backup import backup_configs
-
         if reporter is not None:
             reporter.phase(msg("tui_phase_snapshot"))
             reporter.step_start("snapshot", msg("tui_step_snapshot_creating"))
@@ -523,14 +561,12 @@ def install_configs_workflow(
             wallpaper_ok = steps_succeeded(steps_res)
 
     if not failed_items and plugins_to_enable:
-        from nyxuri.state import store
-
         store.mark_onboarded()
 
     # The compositor templates launch the shell through the gateway scripts,
     # and no plugin transaction above deploys them. Synced before the failure
     # check: the plugins that did enable still point at them.
-    _sync_gateway_scripts()
+    sync_gateway_scripts()
 
     if reporter is not None:
         hook_diags: List[str] = []
@@ -568,7 +604,7 @@ def install_configs_workflow(
         return False
 
     # Completion
-    _finish_successful_deploy(
+    finish_successful_deploy(
         mode=mode,
         chosen_items=chosen_configs,
         preserved_lines=[],
@@ -598,8 +634,11 @@ def offer_overwrite_upgrade(
         if reporter is not None:
             reporter.phase(msg("tui_phase_upgrade", len(items)))
             reporter.step_start("upgrade-deploy", msg("tui_phase_upgrade", len(items)))
+        _auto_backup()
         failed_items = deploy_selected_configs(
-            do_backup=True, items_to_deploy=items, carry_policy=force_policy
+            items_to_deploy=items,
+            carry_policy=force_policy,
+            post_install=phase_post_install_services,
         )
         if reporter is not None:
             reporter.step_finish("upgrade-deploy", "fail" if failed_items else "ok")
@@ -609,8 +648,8 @@ def offer_overwrite_upgrade(
             else:
                 render_completion_screen("update", failed_items=failed_items)
             return False
-        wallpaper_ok = _enable_wallpapers()
-        _enable_theme()
+        wallpaper_ok = enable_wallpapers_plugin()
+        enable_theme_plugin()
         engine.replay_enabled_hooks()
         # Re-baseline every deployed plugin so the drift the user just
         # reviewed clears instead of haunting doctor forever.
@@ -619,7 +658,7 @@ def offer_overwrite_upgrade(
             hook_diags = run_user_hooks()
             _emit_summary(reporter, mode="update", wallpaper_ok=wallpaper_ok, hook_diagnostics=hook_diags)
         else:
-            _finish_successful_deploy("update", wallpaper_ok=wallpaper_ok)
+            finish_successful_deploy("update", wallpaper_ok=wallpaper_ok)
         return True
     elif flag == "--no-deploy":
         return True
@@ -632,17 +671,20 @@ def offer_overwrite_upgrade(
         items = discover_config_items()
         carry_policy = _update_carry_policy(items)
         preserved: List[str] = []
+        _auto_backup()
         failed_items = deploy_selected_configs(
-            do_backup=True, preserved_log=preserved, carry_policy=carry_policy
+            preserved_log=preserved,
+            carry_policy=carry_policy,
+            post_install=phase_post_install_services,
         )
         if failed_items:
             render_completion_screen("update", failed_items=failed_items)
             return False
-        wallpaper_ok = _enable_wallpapers()
-        _enable_theme()
+        wallpaper_ok = enable_wallpapers_plugin()
+        enable_theme_plugin()
         engine.replay_enabled_hooks()
         _resnapshot_after_deploy(items, carry_policy)
-        _finish_successful_deploy(
+        finish_successful_deploy(
             "update",
             preserved_lines=preserved,
             wallpaper_ok=wallpaper_ok,
@@ -708,11 +750,13 @@ def offer_overwrite_upgrade(
             reporter.step_start("upgrade-deploy", msg("tui_phase_upgrade", len(chosen["configs"])))
         else:
             print(msg("upgrading_selected"))
+        if chosen["backup"]:
+            _auto_backup()
         failed_items = deploy_selected_configs(
-            do_backup=chosen["backup"],
             items_to_deploy=chosen["configs"],
             preserved_log=preserved,
             carry_policy=carry_policy,
+            post_install=phase_post_install_services,
         )
         if reporter is not None:
             reporter.step_finish("upgrade-deploy", "fail" if failed_items else "ok")
@@ -730,7 +774,7 @@ def offer_overwrite_upgrade(
             return False
     wallpaper_ok = None
     if chosen["wallpapers"]:
-        wallpaper_ok = _enable_wallpapers()
+        wallpaper_ok = enable_wallpapers_plugin()
     engine.replay_enabled_hooks()
     _resnapshot_after_deploy(chosen["configs"], carry_policy)
     if reporter is not None:
@@ -746,7 +790,7 @@ def offer_overwrite_upgrade(
             carried_groups=_carried_groups(chosen["configs"], carry_policy),
         )
     else:
-        _finish_successful_deploy(
+        finish_successful_deploy(
             "update",
             chosen_items=chosen["configs"],
             preserved_lines=preserved,

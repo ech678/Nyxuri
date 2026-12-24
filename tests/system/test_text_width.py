@@ -56,6 +56,45 @@ class TestTruncateDisplay(unittest.TestCase):
 
 
 class TestCleanHelpers(unittest.TestCase):
+    def test_import_does_not_resolve_home_or_exit(self):
+        import subprocess
+
+        code = (
+            "import pathlib\n"
+            "def _boom(cls):\n"
+            "    raise RuntimeError('no home')\n"
+            "pathlib.Path.home = classmethod(_boom)\n"
+            "import nyxuri.system.clean\n"
+            "print('imported')\n"
+        )
+        repo = Path(__file__).resolve().parents[2]
+        proc = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("imported", proc.stdout)
+
+    def test_reset_state_and_lazy_home(self):
+        import nyxuri.system.clean as clean
+
+        self.addCleanup(clean.reset_state)
+        clean.DRY = True
+        clean.ONLY_KEYS = {"cache"}
+        clean.WARN_COUNT = 3
+        clean.ACT_WARNED = True
+        clean.reset_state()
+        self.assertFalse(clean.DRY)
+        self.assertIsNone(clean.ONLY_KEYS)
+        self.assertEqual(clean.WARN_COUNT, 0)
+        self.assertFalse(clean.ACT_WARNED)
+
+        with patch.object(clean, "HOME", None), patch.object(Path, "home", return_value=Path("/lazy/home")):
+            self.assertEqual(clean.tilde("/lazy/home/.cache"), "~/.cache")
+
     def test_tilde_only_shortens_paths_actually_below_home(self):
         import nyxuri.system.clean as clean
 

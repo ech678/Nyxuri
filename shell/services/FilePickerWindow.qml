@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Effects
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -62,6 +63,9 @@ FloatingWindow {
     readonly property alias blurController: pickerBlurController
     readonly property alias blurBackground: outerBackground
     readonly property alias fileGridView: fileGrid
+    readonly property real fileGridInset: 10
+    readonly property real fileGridContainerRadius: Appearance.rounding.large
+    readonly property real fileGridRadius: Math.max(0, root.fileGridContainerRadius - root.fileGridInset)
 
     signal accepted(string path, bool isDirectory)
     signal rejected
@@ -576,7 +580,7 @@ FloatingWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: Appearance.rounding.large
+                        radius: root.fileGridContainerRadius
                         color: Appearance.colors.colSurfaceContainer
                         clip: true
 
@@ -610,8 +614,21 @@ FloatingWindow {
                             }
 
                             anchors.fill: parent
-                            anchors.margins: 10
+                            anchors.margins: root.fileGridInset
                             clip: true
+                            layer.enabled: true
+                            layer.effect: OpacityMask {
+                                maskSource: Rectangle {
+                                    width: fileGrid.width
+                                    height: fileGrid.height
+                                    color: "white"
+                                    antialiasing: true
+                                    topLeftRadius: root.fileGridRadius
+                                    topRightRadius: root.fileGridRadius
+                                    bottomLeftRadius: root.fileGridRadius
+                                    bottomRightRadius: root.fileGridRadius
+                                }
+                            }
                             // Keep the file picker virtualized tightly around the
                             // viewport. Large folders may expose thousands of
                             // entries; the delegate already owns its thumbnail
@@ -625,6 +642,10 @@ FloatingWindow {
                             onWidthChanged: Qt.callLater(fileGrid.refreshLayout)
                             onHeightChanged: Qt.callLater(fileGrid.refreshLayout)
                             onCellWidthChanged: Qt.callLater(fileGrid.refreshLayout)
+                            footer: Item {
+                                width: fileGrid.width
+                                height: M3Tokens.dp(24)
+                            }
 
                             delegate: RippleButton {
                                 id: fileItem

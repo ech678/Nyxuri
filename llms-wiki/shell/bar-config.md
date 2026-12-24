@@ -88,10 +88,11 @@ id 视图——禁用部件不算「在场」；upstream-fork `Config.options` �
   当前 schema 8 缺失的键走当前默认值，未知键不参与生效配置。
 - `PersonalizationConfig.loadFromObject` 直接读取解析树；`resolveBarLayouts`、
   `normalizedBarLayoutIds`、`configVersionDirty` 与旧 `island.enabled` 迁移种子均已删除。
-- 旧 id 与旧别名不再归一（见「id 命名」节）；只有当前 `BarWidgetDefaults.IDS` 与
-  `CONTAINER_IDS` 中的 id 可被持久化/渲染。
+- 旧 id 与旧别名不再归一（见「id 命名」节）；可持久化的是当前 `BarWidgetDefaults.IDS`、
+  `CONTAINER_IDS` 中的内建 id，以及含 `.` 的插件命名空间 id（第三方 `bar-widget` 插件 id；
+  未安装/禁用的插件 id 保留为 orphan 不渲染，重装/启用后恢复）。
 
-## 部件注册表：加部件 = 固定三处（D4a）
+## 部件注册表：加部件 = 固定三处 + 第四选项映射（D4a/D4b）
 
 | 登记 | 文件 | 职责 |
 | --- | --- | --- |
@@ -100,10 +101,27 @@ id 视图——禁用部件不算「在场」；upstream-fork `Config.options` �
 | 3 | `plugins/bar/common/BarWidgetFiles.js` | id → 组件文件（实例化映射；未知 id 落空并 warn，大小写兜底已处决） |
 
 - 三处 id 集合相等由 `test_d4a_bar_config.py` 契约钉死；**D4b 起第四注册点**（设置页
-  options 映射，见下节）由 `test_d4b_bar_config.py` 钉死。
+  options 映射，见下节）由 `test_d4b_bar_config.py` 钉死；加上 `services/BarClickActions.qml` 的点击
+  动作词表（`plugins/bar/common/BarWidgetActions.qml` 仅一方兼容 facade）与 i18n 条目，新增部件实际
+  需同步 4 个 id 承载面。
 - 旧三份分散目录已归一退役：`PersonalizationConfig.barComponentOptions`、
   `ui/DashboardBarWidgets.qml`、BarContent/VerticalBarContent 内联 url map。
-- 形状预留三方部件：注册表是纯数据，未来三方 id → file:// URL 直接可挂。
+- **第三方 bar widget 贡献**（`kinds=["bar-widget"]`）：插件在 manifest 声明 `[barWidget]`
+  （`icon`/可选 `options`/`orientations`/`verticalMode`/`defaults`/`materialPill`/`palette`）与
+  `entryPoints["bar-widget"]`，
+  或 `[[barWidgets]]` 声明单插件多 widget（每项自带 `id`/`entry`/`icon`/`options`/`orientations`/
+  `verticalMode`/`defaults`/`singleton`/`materialPill`/`palette`）。widget id 为含 `.` 的插件 id（多 widget 为 `<插件 id>` 或
+  `<插件 id>.<后缀>`）。`shell/services/BarWidgetRegistry.qml` 合并内建目录与
+  `PluginRegistry.barWidgets`（每行一个 widget），`BarContent`/`BarCapsule` 通过 `sourceUrl` 以绝对
+  `file://` 装载，`BarWidgetPage` 经 `optionsUrl` 装载插件 options 页，`BarLayoutEngine.filterLayout` 按
+  `isAvailable`（账本启用）过滤。`singleton = true` 的插件 widget 并入
+  `BarWidgetDefaults.SINGLETON_IDS`（由 `PersonalizationConfig.syncPluginSingletonIds` 随 registry 同步），
+  受全 bar 唯一约束。宿主点击动作由 `services/BarClickActions.qml` 承载，插件 widget 可
+  `import qs.services` 直接使用；`materialPill`（缺省 true）覆盖插件 widget 的 material 胶囊开关，
+  `palette`（`default`/`primary`/`secondary`/`tertiary`）经 `M3Palette.containerFor`/`containerInk` 决定
+  胶囊容器色与默认墨色；内建 widget 仍按既有黑名单与按 id 分桶。`consumesRightClick: true` 保留右键编辑。
+  内建 4 个注册点与 D4a/D4b/D4g 契约保持不变；禁用隐藏并保留配置，
+  卸载后 orphan 保留、重装恢复（详见 [extending](extending.md) §5 与 [manifest-schema](../manifest-schema.md)）。
 
 ## id 命名（D4a）
 
@@ -246,13 +264,23 @@ D4b 把 per-widget 轴从 `[bar]` 扁平键迁到 lane 条目 overrides，交付
 
 ### 点击与滚轮协议
 
-- 词表 `plugins/bar/common/BarWidgetActions.qml`（单例，qmldir 登记）：
+- 规范词表 `services/BarClickActions.qml`（宿主能力面单例，`import qs.services` 可访问）：
   `default/none/dashboard/quicksettings/launcher/overview/power-menu/lock/command`。
   `default` 返回 false（部件落回内建行为）；`command` 执行**argv 数组**经
   `ActionGateway.execute(args, "bar-widget:<id>")`——不存 shell 字符串、不 `sh -c`
   （shell/AGENTS.md 红线）；设置页输入按空白拆分、不支持引号（登记边界）。
-- 消费形状：`BarWidgetActions.dispatchMouse(widgetId, entry, button)` 一行接入；
-  L/M/R 各自一轴（clickAction/middleClickAction/rightClickAction）。
+- 插件感知解析：`BarClickActions.option(widgetId, entry, key)` 对插件 widget 走
+  `BarWidgetRegistry.option`（`entry.overrides` → manifest `defaults`），内建走
+  `BarWidgetDefaults.option`（`entry.overrides` → `DEFAULTS` → `GLOBAL_DEFAULTS`）；
+  `BarCapsule` 右键消费判定与 `BarContent` 空栏点击同样走该服务。
+- 消费形状：`BarClickActions.dispatchMouse(widgetId, entry, button)` 一行接入（第三方 widget 直接
+  `import qs.services`）；L/M/R 各自一轴（clickAction/middleClickAction/rightClickAction）。
+  一方旧名 `plugins/bar/common/BarWidgetActions.qml`（qmldir 登记）保留为委托 facade，
+  `ids`/`label`/`axisForButton`/`dispatch`/`dispatchMouse` API 不变。
+- 胶囊材质：manifest `materialPill`（缺省 true）覆盖插件 widget 的 `shouldPaintMaterialPill`；
+  `palette` 闭词表经 `M3Palette.containerFor` 映射容器色（`default`→primaryContainer、
+  `primary`→primary、`secondary`→secondaryContainer、`tertiary`→tertiaryContainer），
+  墨色由 `containerInk` 对应；bar 样式 `tint` 关闭时 material 胶囊仍不绘制。
 - 滚轮：`media.scrollAction`（none/volume，步进与 bar 边缘滚动一致 0.05）。
 
 ### 旧扁平轴与 Schema 8 冻结
@@ -557,7 +585,7 @@ schema 8 冻结（无版本链）。四个轴全部落在 `[[bar.configs]]` 条�
 | --- | --- | --- |
 | `autoHideSmart` | false | 智能隐藏（noctalia `smart_auto_hide` 语义）：本输出活跃工作区有窗→入 autoHide 通道（边缘条揭示），无窗→常驻+占位。`autoHideEnabled = autoHide \|\| fullscreenAutoHide \|\| (smart && workspaceHasWindows)`，完全复用既有 hideHold/掩码/边缘条机器；数据面 `CompositorDriver.activeWorkspaceForOutput` + `windowsForWorkspace`（wallpaper 服务同型消费）。无驱动环境（探针）读作常驻。设置面一个三态分段控件（关/开/智能）经 `setBarAutoHideMode` 写两键 |
 | `pushWindows` | false | 隐藏时占位：bar 显出期间保留 exclusiveZone（reservationShow/HideTimer 往返，D4d 既有机器）。原 `Config` 桥同名内部键升格为条目轴 |
-| `superReveal` | false | 按住 Super 显出：Bar.qml `superShow` + Workspaces 图标演示面（`superPressAndHeld`）双消费者都读所在 bar 的条目轴。原桥 `showWhenPressingSuper.enable` 升格；delay 100ms 降为共享常量 `BarDefaults.SUPER_REVEAL_DELAY_MS`；`GlobalStates.superDown` 由 `SuperKeyService`（Niri）或 `super-key` IPC（Umbriel/外部）生产，见下节 |
+| `superReveal` | false | 按住 Super 显出：Bar.qml `superShow` + Workspaces 图标演示面（`superPressAndHeld`）双消费者都读所在 bar 的条目轴。原桥 `showWhenPressingSuper.enable` 升格；delay 100ms 降为共享常量 `BarDefaults.SUPER_REVEAL_DELAY_MS`；`GlobalStates.superDown` 由 `SuperKeyService`（按 `[compositor].capabilities` 的 `super-key-a11y` 门控；niri 声明）或 `super-key` IPC（Umbriel/未声明能力的外部）生产，见下节 |
 | `peekOnWorkspaceSwitch` | false | 切工作区 peek：本输出活跃工作区切换→80ms 去抖→450ms 停留（常量 `PEEK_DEBOUNCE_MS`/`PEEK_STAY_MS`，一套节奏不设轴）。`peekShow` 接进 `mustShow` 链（复用 reveal 机器，无第二套滑出实现）；有效→有效的 id 转换才算切换（驱动连接/开关翻转不触发）；设置面仅在自动隐藏开启时可见 |
 
 ### 轨滚动区（D-9 对照）
@@ -581,8 +609,12 @@ ScrollHint 增 top/bottom 侧语义（贴中缝两端；箭头本就上下竖排
 - 设置面 Behavior 组：三态 picker 替换 Autohide toggle，五行（延迟/严格/占位/Super/
   peek）仅 mode≠off 可见——默认视图不增行；搜索锚 `bar.behavior.autohide` 登记 manifest。
 - **Held-Super 生产者（`superReveal`）**：
-  - **Niri（full session）**：`services/SuperKeyService.qml` 启动
-    `scripts/system/super-key-watch.py`，订阅 Niri 的
+  - **能力门控（`super-key-a11y`）**：`services/SuperKeyService.qml` 以
+    `CompositorDriver.hasCapability("super-key-a11y")` 判断当前会话合成器是否声明该能力
+    （`[compositor].capabilities`，niri 声明，umbriel/mango 不声明；`CompositorDriver.capabilities`
+    读自 `PluginRegistry.compositorPlugins` 选中行），不再按方言名判断。
+  - **Niri（full session）**：声明 `super-key-a11y` 后，`SuperKeyService` 启动
+    `scripts/system/super-key-watch.py`，订阅
     `org.freedesktop.a11y.Manager`（`org.freedesktop.a11y.KeyboardMonitor.WatchKeyboard`），
     把物理 `Super_L`/`Super_R` 的按下/松开映射为 `GlobalStates.superDown` 的
     `true/false`。`WatchKeyboard` 只监听、不 grab；watcher 不保存/记录其它按键，
@@ -592,7 +624,7 @@ ScrollHint 增 top/bottom 侧语义（贴中缝两端；箭头本就上下竖排
     `debug { dbus-interfaces-in-non-session-instances }` 显式开启）；无服务时 watcher
     静默待机并周期重试，不报错、不改变 Niri 26.04 可解析的配置语法（未添加
     press/release 绑定）。watcher 需要 `python-gobject`（Gio）。
-  - **Umbriel / 外部**：`shell-action.sh super-down|super-up` →
+  - **未声明能力的合成器（Umbriel / 第三方 / 外部）**：`shell-action.sh super-down|super-up` →
     `nyxuri-shell --action` → `qs ipc call super-key down|up` →
     `GlobalStates.superDown`。Umbriel `binds.toml` 直接绑定物理 `Super_L`/`Super_R`
     （`action` + `release` 两相）：Umbriel 裸 `Mod` 只有 release 相位，且 wlroots 在

@@ -51,7 +51,7 @@ deploy 时根据活动形态选源目录，四条分支 + 一条冻结：
   落账本 → reload。deploy-then-write。落账失败会报错返回 False——部署已落地、
   形态未记录，下次 update 按 default 重新部署。
 - **dest-missing reset** 是 sanctioned write-before-deploy：dest 已空，reset 后下次自愈。
-- **update 流程**（`_phase_atomic_deployment`）：形态本就正确，只在 dest-missing 时重置
+- **update 流程**（`phase_atomic_deployment`）：形态本就正确，只在 dest-missing 时重置
   落账；其余分支不重写。
 
 ## 一条 apply 路径
@@ -64,7 +64,7 @@ deploy 时根据活动形态选源目录，四条分支 + 一条冻结：
 ## use 的窄路径
 
 `use_form` 整型轴只跑该插件的 atomic swap + 模板渲染，**不走**全流水线——不触发
-`_phase_post_install_services`（fisher update / theme-sync / gtk 重渲染）。切个 kitty
+`phase_post_install_services`（fisher update / theme-sync / gtk 重渲染）。切个 kitty
 形态不该顺带跑 fisher，无关副作用违反「无熵」。
 
 ## update 同步语义（关键）

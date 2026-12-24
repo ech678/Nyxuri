@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import Quickshell
 import "../../commons/WallpaperSource.js" as WallpaperSource
+import "../../commons/SidebarPolicy.js" as SidebarPolicy
 import qs.commons
 import qs.ui
 import qs.services
@@ -65,48 +66,10 @@ NexusPageBase {
                 "label": I18n.tr("Window spread")
             });
         }
-        return options.concat([
-            {
-                "value": "dashboard:info",
-                "label": I18n.tr("Dashboard · Info")
-            },
-            {
-                "value": "dashboard:drawer",
-                "label": I18n.tr("Dashboard · Drawer")
-            },
-            {
-                "value": "dashboard:weather",
-                "label": I18n.tr("Dashboard · Weather")
-            },
-            {
-                "value": "quicksettings:settings",
-                "label": I18n.tr("Quick settings · Settings")
-            },
-            {
-                "value": "quicksettings:network",
-                "label": I18n.tr("Quick settings · Network")
-            },
-            {
-                "value": "quicksettings:bluetooth",
-                "label": I18n.tr("Quick settings · Bluetooth")
-            },
-            {
-                "value": "quicksettings:audio",
-                "label": I18n.tr("Quick settings · Audio")
-            },
-            {
-                "value": "quicksettings:microphone",
-                "label": I18n.tr("Quick settings · Microphone")
-            },
-            {
-                "value": "quicksettings:idle",
-                "label": I18n.tr("Quick settings · Idle")
-            },
-            {
-                "value": "quicksettings:night",
-                "label": I18n.tr("Quick settings · Night light")
-            }
-        ]);
+        return options.concat(SidebarPolicy.configTargetEntries().map(entry => ({
+            "value": entry.id,
+            "label": I18n.tr(entry.label)
+        })));
     }
     readonly property var colorModeOptions: [
         {

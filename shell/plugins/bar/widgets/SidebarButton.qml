@@ -22,7 +22,7 @@ Item {
     readonly property string widgetId: root.rightSide ? "rightSidebarButton" : "leftSidebarButton"
     readonly property string defaultIcon: root.rightSide ? "right_panel_open" : "space_dashboard"
     readonly property string sidebarId: root.rightSide ? "quicksettings" : "dashboard"
-    readonly property bool toggled: root.rightSide ? WidgetState.quickSettingsOpen : WidgetState.dashboardSidebarOpen
+    readonly property bool toggled: WidgetState.isSidebarOpen(root.sidebarId)
     readonly property bool circularWhenCompact: true
     readonly property string configuredIcon: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "iconName") || "")
     readonly property bool hasRightAction: String(BarWidgetDefaults.option(root.widgetId, root.widgetEntry, "rightClickAction") || "none") !== "none"

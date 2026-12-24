@@ -54,7 +54,6 @@ Rectangle {
             Layout.fillHeight: true
             radius: Appearance.rounding.full
             color: Appearance.colors.colSurfaceContainerHighest
-            clip: true
 
             Item {
                 anchors.fill: parent
@@ -68,8 +67,8 @@ Rectangle {
                     }
 
                     anchors.fill: parent
-                    anchors.leftMargin: 4
-                    anchors.rightMargin: 4
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 8
                     contentWidth: breadcrumbRow.implicitWidth
                     contentHeight: height
                     boundsBehavior: Flickable.StopAtBounds

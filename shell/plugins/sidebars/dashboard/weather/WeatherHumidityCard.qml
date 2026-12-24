@@ -146,6 +146,7 @@ WeatherInsightCard {
 
         anchors.fill: parent
         shape: root.shapeId
+        radius: root.shapeId === MaterialShape.Shape.Square ? root.radius : Math.min(width, height) / 2
         color: "white"
         visible: false
         layer.enabled: true

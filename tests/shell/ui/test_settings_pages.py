@@ -315,6 +315,16 @@ class TestThemePageRebuild(unittest.TestCase):
         manifest = (SETTINGS / "manifest.toml").read_text(encoding="utf-8")
         self.assertNotIn("theme.section.super-key-appearance", manifest)
 
+    def test_preview_card_state_layer_paints_above_the_preview(self):
+        source = _read("ThemePage.qml")
+        start = source.index("component ThemePreviewCard:")
+        block = source[start:source.index("    ColumnLayout {", start)]
+        self.assertLess(block.index("id: previewPane"), block.index("id: cardState"),
+                        "the preview must not cover the card's hover/ripple state layer")
+        self.assertLess(block.index("id: cardState"), block.index("id: cardMouse"),
+                        "the click target must stay on top of the state layer")
+        self.assertIn("onPressed: mouse => cardState.startRipple(mouse.x, mouse.y)", block)
+
     def test_inline_pre_m3_row_components_are_dead(self):
         source = _read_parts(THEME_PAGE_PARTS)
         for token in ("component Section:", "SearchSelectSettingRow", "ToggleSettingRow",
@@ -644,6 +654,36 @@ class TestPluginsPageRebuild(unittest.TestCase):
             "PluginManagerService.openPluginDir(",
         ):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
+
+    def test_plugin_row_blocks_share_the_two_dp_seam(self):
+        for name in ("PluginBuiltinRow.qml", "PluginThirdPartyRow.qml", "PluginRepoRow.qml"):
+            source = _read(name)
+            self.assertIn("import qs.commons", source, f"{name} needs M3Tokens for the seam")
+            self.assertIn("spacing: M3Tokens.dp(2)", source,
+                          f"{name} internal rows must keep the connected-group seam")
+            self.assertNotIn("spacing: 0", source,
+                             f"{name} internal rows touch at 0 spacing and notch at the corners")
+
+    def test_repo_section_closure_follows_visible_rows(self):
+        source = _read("PluginsReposSection.qml")
+        self.assertIn("readonly property bool hasRepos: (PluginManagerService.repos || []).length > 0", source)
+        self.assertIn('readonly property bool repoFormVisible: root.addRepoExpanded || root.editingRepoSlug !== ""', source)
+        self.assertIn("readonly property bool restoreVisible: PluginManagerService.officialRepoAvailable", source)
+        self.assertIn("last: !root.repoFormVisible && !root.restoreVisible && !root.hasRepos", source)
+        self.assertIn("visible: root.repoFormVisible", source)
+        self.assertIn("last: !root.restoreVisible && !root.hasRepos", source)
+        self.assertIn("visible: root.restoreVisible", source)
+        self.assertIn("last: !root.hasRepos", source)
+        self.assertNotIn("last: (PluginManagerService.repos || []).length === 0", source,
+                         "consecutive last rows reappear when restore/form visibility is ignored")
+
+    def test_form_input_groups_close_their_bottom_corner(self):
+        install = _read("PluginsManualInstallSection.qml")
+        self.assertRegex(install, r"id: urlInputField\s*\n\s*first: true")
+        self.assertRegex(install, r"id: refInputField\s*\n\s*first: false\s*\n\s*last: true")
+        repos = _read("PluginsReposSection.qml")
+        self.assertRegex(repos, r"id: repoSlugField\s*\n\s*first: true")
+        self.assertRegex(repos, r"id: repoRefField\s*\n\s*first: false\s*\n\s*last: true")
 
     def test_legacy_chrome_stays_out(self):
         source = _read_parts(PLUGINS_PAGE_PARTS)

@@ -20,7 +20,10 @@ from nyxuri.system.steps import steps_succeeded
 from nyxuri.system import ask
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, prompt_confirm
 from nyxuri.system.ask import drain as drain_stdin
-from nyxuri.state.backup import get_all_backups
+from nyxuri.host.backup import get_all_backups
+from nyxuri.state import store
+from nyxuri.deploy import catalog, engine
+from nyxuri.deploy.deploy import config_item_dest, discover_config_items
 
 
 def _rm_report(path: Path) -> None:
@@ -33,10 +36,6 @@ def _rm_report(path: Path) -> None:
 
 
 def uninstall_nyxuri(mode: str = "") -> bool:
-    from nyxuri.deploy.deploy import config_item_dest, discover_config_items
-    from nyxuri.state import store
-    from nyxuri.deploy import catalog, engine
-
     env = get_env()
     items = discover_config_items()
 

@@ -45,7 +45,7 @@ class TestAutoYesBoundaries(unittest.TestCase):
 
     def test_destructive_call_sites_are_marked(self):
         from nyxuri.system import net
-        from nyxuri.state import backup, uninstall
+        from nyxuri.host import backup, uninstall
 
         for module, key in (
             (uninstall, "purge_prompt"),

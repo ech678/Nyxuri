@@ -357,10 +357,10 @@ Singleton {
     property int spotlightGridColumns: 5
     property int spotlightIconSize: 56
     property var sidebarPositions: root.cloneMap(PersonalizationOptions.defaultSidebarPositions)
-    readonly property string dashboardSidebarSide: sidebarPositions.dashboard
-    readonly property string quickSettingsSidebarSide: sidebarPositions.quickSettings
+    readonly property string dashboardSidebarSide: root.sidebarSide("dashboard")
+    readonly property string quickSettingsSidebarSide: root.sidebarSide("quicksettings")
     readonly property var hotCornerIds: PersonalizationOptions.hotCornerIds
-    readonly property var hotCornerActionIds: ["disabled", "overview", "spread", "dashboard:info", "dashboard:drawer", "dashboard:weather", "quicksettings:settings", "quicksettings:network", "quicksettings:bluetooth", "quicksettings:audio", "quicksettings:microphone", "quicksettings:idle", "quicksettings:night"]
+    readonly property var hotCornerActionIds: ["disabled", "overview", "spread"].concat(SidebarPolicy.configTargets())
     property var hotCornerActions: root.cloneMap(PersonalizationOptions.defaultHotCornerActions)
     property bool desktopCardGridSnapEnabled: true
     property bool desktopCardGridVisibleWhileDragging: true
@@ -866,22 +866,31 @@ Singleton {
         setValue("spotlightIconSize", normalizedBoundedInt(value, 56, 36, 96));
     }
 
+    function sidebarSide(role) {
+        const entry = SidebarPolicy.role(role);
+        if (!entry)
+            return "";
+        return SidebarPolicy.normalizeSide(root.sidebarPositions[entry.positionKey], entry.defaultSide);
+    }
+
+    function setSidebarSide(role, value) {
+        const entry = SidebarPolicy.role(role);
+        if (!entry)
+            return;
+        const side = SidebarPolicy.normalizeSide(value, entry.defaultSide);
+        if (side === root.sidebarSide(entry.id))
+            return;
+        const next = root.cloneMap(root.sidebarPositions);
+        next[entry.positionKey] = side;
+        setValue("sidebarPositions", next);
+    }
+
     function setDashboardSidebarSide(value) {
-        const side = SidebarPolicy.normalizeSide(value, "left");
-        if (side !== root.dashboardSidebarSide)
-            setValue("sidebarPositions", {
-                dashboard: side,
-                quickSettings: root.quickSettingsSidebarSide
-            });
+        root.setSidebarSide("dashboard", value);
     }
 
     function setQuickSettingsSidebarSide(value) {
-        const side = SidebarPolicy.normalizeSide(value, "right");
-        if (side !== root.quickSettingsSidebarSide)
-            setValue("sidebarPositions", {
-                dashboard: root.dashboardSidebarSide,
-                quickSettings: side
-            });
+        root.setSidebarSide("quicksettings", value);
     }
 
     function setKeepSidebarsLoaded(value) {
@@ -1386,6 +1395,24 @@ Singleton {
     function withBarConfigs(mutator) { return PersonalizationBar.withBarConfigs(mutator); }
     function withBarConfig(barId, mutator) { return PersonalizationBar.withBarConfig(barId, mutator); }
     function singletonIdsInUse(configs, exceptConfig, exceptZone) { return PersonalizationBar.singletonIdsInUse(configs, exceptConfig, exceptZone); }
+
+    function syncPluginSingletonIds() {
+        const rows = PluginRegistry.barWidgets || [];
+        const ids = [];
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i] && rows[i].singleton === true)
+                ids.push(rows[i].id);
+        }
+        BarWidgetDefaults.setPluginSingletonIds(ids);
+    }
+
+    Connections {
+        target: PluginRegistry
+
+        function onPluginsChanged() {
+            root.syncPluginSingletonIds();
+        }
+    }
     function setBarLayouts(left, middle, right) { return PersonalizationBar.setBarLayouts(left, middle, right); }
     function setBarLaneEntries(zone, entries) { return PersonalizationBar.setBarLaneEntries(zone, entries); }
     function forEachEntryRecursive(config, callback) { return PersonalizationBar.forEachEntryRecursive(config, callback); }
@@ -1681,6 +1708,7 @@ Singleton {
     }
 
     Component.onCompleted: {
+        root.syncPluginSingletonIds();
         root.baselineTree = root.toJson();
         if (ConfigService.storeReady)
             root.finishLoad();

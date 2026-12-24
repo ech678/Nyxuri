@@ -122,6 +122,33 @@ class TestLifecycleAudit(unittest.TestCase):
         self.assertEqual(v.line_number, 2)
         self.assertIn("Domain 'launcher' cannot import domain 'settings'", v.message)
 
+    def test_arch002_cross_domain_dynamic_load(self):
+        target = self.fixtures_dir / "invalid" / "arch002_cross_domain_loader.qml"
+        violations = audit.check_file_violations(
+            target, self.shell_root, force=True, module_domain_override="launcher"
+        )
+        codes = [v.code for v in violations]
+        self.assertIn("ARCH002", codes)
+        v = next(v for v in violations if v.code == "ARCH002")
+        self.assertEqual(v.line_number, 5)
+        self.assertIn("Domain 'launcher' cannot load plugin domain 'settings'", v.message)
+
+    def test_arch002_host_dynamic_load_is_rejected(self):
+        target = self.fixtures_dir / "invalid" / "arch002_cross_domain_loader.qml"
+        violations = audit.check_file_violations(target, self.shell_root, force=True)
+        codes = [v.code for v in violations]
+        self.assertIn("ARCH002", codes)
+        v = next(v for v in violations if v.code == "ARCH002")
+        self.assertIn("Host cannot load plugin domain 'settings'", v.message)
+
+    def test_arch002_shared_layer_load_is_clean(self):
+        target = self.fixtures_dir / "invalid" / "arch002_cross_domain_loader.qml"
+        violations = audit.check_file_violations(
+            target, self.shell_root, force=True, module_domain_override="settings"
+        )
+        codes = [v.code for v in violations]
+        self.assertNotIn("ARCH002", codes)
+
     def test_excluded_paths(self):
         self.assertTrue(audit.is_path_excluded("references/clavis-15403b9/AppShell.qml"))
         self.assertTrue(audit.is_path_excluded("vendor/somelib/Module.qml"))

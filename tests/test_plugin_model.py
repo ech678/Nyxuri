@@ -60,7 +60,8 @@ class TestPluginModelContract(unittest.TestCase):
         self.assertIn("quickshell ipc unit reload", content)
         self.assertIn("shell.<domain>", content)
         self.assertIn("只读投影", content)
-        self.assertIn("绝对绝缘", content)
+        self.assertIn("插件间零静态/动态互载", content)
+        self.assertIn("共享能力上收", content)
         # The migrated microkernel taxonomy now lives on the shell side.
         shell_agents = (self.plugin_model_md.parent.parent / "shell" / "AGENTS.md").read_text(
             encoding="utf-8")

@@ -1,0 +1,110 @@
+import unittest
+
+from tests.utils import SHELL_DIR
+
+UI = SHELL_DIR / "ui"
+CLIPBOARD = SHELL_DIR / "plugins" / "clipboard"
+SERVICES = SHELL_DIR / "services"
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def block(source, marker):
+    start = source.index("{", source.index(marker))
+    depth = 0
+    for end in range(start, len(source)):
+        if source[end] == "{":
+            depth += 1
+        elif source[end] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:end + 1]
+    raise ValueError("unclosed block: " + marker)
+
+
+class HorizontalFadeFlickableTest(unittest.TestCase):
+    def test_shared_horizontal_flickable_fades_both_edges_only_when_overflowing(self):
+        source = read(UI / "HorizontalFadeFlickable.qml")
+        self.assertIn("import QtQuick.Effects", source)
+        self.assertIn("StyledFlickable {", source)
+        self.assertIn("property real fadeWidth: 24", source)
+        self.assertIn("readonly property bool horizontalOverflow: contentWidth > width + 0.5", source)
+        self.assertIn("if (width <= 0 || !horizontalOverflow)", source)
+        self.assertIn("function fadeShouldBeActive(isStart: bool): bool", source)
+        self.assertIn("function revealItem(item, margin)", source)
+        self.assertIn("flickableDirection: Flickable.HorizontalFlick", source)
+        self.assertIn("showVerticalScrollBar: false", source)
+        self.assertIn("layer.enabled: root.visible && (root.leftFadeOpacity < 1 || root.rightFadeOpacity < 1)", source)
+        self.assertIn("layer.effect: MultiEffect {", source)
+        self.assertIn("maskEnabled: true", source)
+        self.assertIn("maskSource: mask", source)
+        self.assertIn("orientation: Gradient.Horizontal", source)
+        self.assertIn("position: root.fadeFraction", source)
+        self.assertIn("position: 1 - root.fadeFraction", source)
+        self.assertIn("color: Qt.rgba(0, 0, 0, root.leftFadeOpacity)", source)
+        self.assertIn("color: Qt.rgba(0, 0, 0, root.rightFadeOpacity)", source)
+        self.assertIn("item.mapToItem(root.contentItem, 0, 0)", source)
+        self.assertIn("Behavior on leftFadeOpacity", source)
+        self.assertIn("Behavior on rightFadeOpacity", source)
+
+
+class ClipboardCategoryBarOverflowTest(unittest.TestCase):
+    def test_category_bar_uses_fade_flickable_with_safe_padding_and_keyboard_reveal(self):
+        source = read(CLIPBOARD / "ClipboardCategoryBar.qml")
+        self.assertIn("HorizontalFadeFlickable {", source)
+        self.assertIn("readonly property bool overflows: width > 0 && categoryGroup.implicitWidth > width + 0.5", source)
+        self.assertIn("readonly property real edgePadding: overflows ? fadeWidth : 0", source)
+        self.assertIn("fadeWidth: 20", source)
+        self.assertIn("contentWidth: categoryGroup.implicitWidth + edgePadding * 2", source)
+        self.assertIn("x: root.edgePadding", source)
+        self.assertIn("boundsBehavior: Flickable.StopAtBounds", source)
+        self.assertIn("onActiveCategoryChanged: Qt.callLater(root.revealActive)", source)
+        self.assertIn("Component.onCompleted: Qt.callLater(root.revealActive)", source)
+        self.assertIn("function revealActive()", source)
+        self.assertIn("root.categories.findIndex(", source)
+        self.assertIn("root.revealItem(categoryGroup.segmentItemAt(index), root.fadeWidth)", source)
+        self.assertIn("StyledButtonGroup {", source)
+        self.assertIn("onValueSelected: value => root.categorySelected(String(value || \"all\"))", source)
+        self.assertIn("signal categorySelected(string value)", source)
+        self.assertIn("function categoryDefinitions()", source)
+        self.assertEqual(source.count('value: "'), 7)
+
+    def test_shared_button_group_exposes_segments_and_accessible_names(self):
+        source = read(UI / "StyledButtonGroup.qml")
+        self.assertIn("function segmentItemAt(index)", source)
+        self.assertIn("return segmentRepeater.itemAt(index);", source)
+        self.assertIn("id: segmentRepeater", source)
+        self.assertIn("Accessible.role: Accessible.Button", source)
+        self.assertIn("Accessible.name: segment.labelText", source)
+        self.assertIn("Accessible.description: segment.tooltipText", source)
+        self.assertIn("onClicked: root.valueSelected(segment.segmentValue, segment.modelData)", source)
+        self.assertIn("hoverEnabled: true", source)
+
+
+class NotificationActionRowOverflowTest(unittest.TestCase):
+    def test_action_row_uses_fade_flickable_and_reveals_focused_actions(self):
+        source = read(SERVICES / "NotificationContent.qml")
+        self.assertIn("readonly property bool actionOverflows: actionFlick.width > 0 && actionRow.implicitWidth > actionFlick.width + 0.5", source)
+        self.assertIn("HorizontalFadeFlickable {", source)
+        self.assertIn("id: actionFlick", source)
+        self.assertIn("fadeWidth: 20", source)
+        self.assertIn("property real edgePadding: delegateRoot.actionOverflows ? fadeWidth : 0", source)
+        self.assertIn("contentWidth: actionRow.implicitWidth + edgePadding * 2", source)
+        self.assertIn("x: actionFlick.edgePadding", source)
+        self.assertIn("onActiveFocusChanged:", source)
+        self.assertIn("actionFlick.revealItem(actionButton, actionFlick.fadeWidth)", source)
+        self.assertIn("flickableDirection: Flickable.HorizontalFlick", source)
+        self.assertIn("boundsBehavior: Flickable.StopAtBounds", source)
+        self.assertIn("Accessible.name: actionButton.modelData.text", source)
+        self.assertIn("onClicked: root.manager.invokeAction(actionButton.modelData)", source)
+        self.assertIn("root.manager.invokeDefaultAction(delegateRoot.modelData.notificationId)", source)
+        self.assertIn("root.manager.dismissPopup(delegateRoot.modelData.notificationId)", source)
+        self.assertIn("StyledListView {", source)
+        self.assertIn("sanitizedBody()", source)
+        self.assertNotIn("contentWidth: actionRow.implicitWidth\n", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

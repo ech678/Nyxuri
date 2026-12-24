@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 
@@ -92,6 +93,16 @@ ConnectedRect {
                         color: M3Tokens.color.m3surfaceContainerLowest
                         border.width: M3Tokens.size.divider
                         border.color: M3Tokens.color.m3outlineVariant
+                        layer.enabled: root.previewMode === "barStyle"
+                        layer.effect: OpacityMask {
+                            maskSource: Rectangle {
+                                width: previewBox.width
+                                height: previewBox.height
+                                radius: previewBox.radius
+                                color: "white"
+                                antialiasing: true
+                            }
+                        }
 
                         Rectangle {
                             visible: root.previewMode === "edge"

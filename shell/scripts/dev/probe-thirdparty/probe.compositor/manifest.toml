@@ -1,0 +1,15 @@
+schemaVersion = 1
+id = "probe.compositor"
+kinds = ["service"]
+category = "compositor"
+label = "Probe Compositor"
+order = 503
+
+[entryPoints]
+service = "ProbeCompositorDriverState.qml"
+
+[compositor]
+
+[[compositor.session]]
+env = ["NYXURI_PROBE_COMPOSITOR"]
+priority = 100

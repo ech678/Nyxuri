@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -17,6 +18,7 @@ PopupWindow {
     property var barAxes: PersonalizationConfig.barAxes
     property string targetUid: ""
     property bool editGroup: false
+    readonly property string searchAnchorOwner: "shell.bar"
 
     signal dismissed
 
@@ -36,10 +38,7 @@ PopupWindow {
 
     implicitWidth: Math.min(480, Math.round(Screen.width * 0.85))
     implicitHeight: Math.min(620, Math.max(240, card.implicitHeight))
-
-    BarWidgetCatalog {
-        id: liveCatalog
-    }
+    readonly property real viewportRadius: 20
 
     BarWidgetPickerPopup {
         id: memberPicker
@@ -75,7 +74,7 @@ PopupWindow {
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: root.editGroup ? (String(root.entry?.overrides?.name || "") || I18n.tr("Capsule group")) : (liveCatalog.byId(root.entry?.widgetId) ? liveCatalog.displayName(liveCatalog.byId(root.entry.widgetId)) : String(root.entry?.widgetId || ""))
+                    text: root.editGroup ? (String(root.entry?.overrides?.name || "") || I18n.tr("Capsule group")) : (BarWidgetRegistry.byId(root.entry?.widgetId) ? BarWidgetRegistry.displayName(BarWidgetRegistry.byId(root.entry.widgetId)) : String(root.entry?.widgetId || ""))
                     font.pixelSize: NexusStyle.font.titleMedium
                     font.weight: Font.DemiBold
                     color: Appearance.m3colors.m3onSurface
@@ -107,11 +106,25 @@ PopupWindow {
                 contentHeight: editorHost.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                layer.enabled: true
+                layer.effect: OpacityMask {
+                    maskSource: Rectangle {
+                        width: flick.width
+                        height: flick.height
+                        color: "white"
+                        antialiasing: true
+                        topLeftRadius: flick.contentY > 0.5 ? root.viewportRadius : 0
+                        topRightRadius: flick.contentY > 0.5 ? root.viewportRadius : 0
+                        bottomLeftRadius: root.viewportRadius
+                        bottomRightRadius: root.viewportRadius
+                    }
+                }
 
                 Item {
                     id: editorHost
                     width: flick.width
-                    implicitHeight: groupEditorLoader.active && groupEditorLoader.item ? groupEditorLoader.item.implicitHeight : (widgetPageLoader.active && widgetPageLoader.item ? widgetPageLoader.item.implicitHeight : 0)
+                    readonly property real contentNaturalHeight: groupEditorLoader.active && groupEditorLoader.item ? groupEditorLoader.item.implicitHeight : (widgetPageLoader.active && widgetPageLoader.item ? widgetPageLoader.item.implicitHeight : 0)
+                    implicitHeight: contentNaturalHeight + bottomSpacer.height
 
                     Loader {
                         id: groupEditorLoader
@@ -119,7 +132,7 @@ PopupWindow {
                         active: root.editGroup && root.entry !== null
                         sourceComponent: BarCapsuleGroupEditor {
                             groupUid: root.targetUid
-                            widgetCatalog: liveCatalog
+                            widgetCatalog: BarWidgetRegistry
                             barAxes: root.barAxes
                             onMemberEditRequested: uid => {
                                 root.targetUid = uid;
@@ -144,6 +157,13 @@ PopupWindow {
                                 root.editGroup = true;
                             }
                         }
+                    }
+
+                    Item {
+                        id: bottomSpacer
+                        y: editorHost.contentNaturalHeight
+                        width: parent.width
+                        height: root.viewportRadius
                     }
                 }
             }

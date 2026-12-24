@@ -13,7 +13,7 @@ Item {
     onOrderChanged: rebuild()
 
     function rebuild() {
-        if (!active || ActionGateway.externalDragActive)
+        if (!active || LauncherState.externalDragActive)
             return;
         root.results = LocalSearch.appResults(ApplicationService.launcherApplications, query, {
             order: root.order,
@@ -38,9 +38,9 @@ Item {
     Component.onCompleted: rebuild()
 
     Connections {
-        target: ActionGateway
+        target: LauncherState
         function onExternalDragActiveChanged() {
-            if (!ActionGateway.externalDragActive)
+            if (!LauncherState.externalDragActive)
                 root.rebuild();
         }
     }

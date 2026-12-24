@@ -106,6 +106,7 @@ class TestFlatpakApps(unittest.TestCase):
 
     def test_flatpak_ids_never_leak_into_pacman(self):
         """pacman gets only 'flatpak'; the ID goes to the flatpak CLI."""
+        from nyxuri.deploy import catalog
         from nyxuri.system.pkg import FLATHUB_REMOTE_URL
         from nyxuri.system.pkg import plugin_package_installer
 
@@ -121,7 +122,10 @@ class TestFlatpakApps(unittest.TestCase):
                     with patch("nyxuri.system.pkg.ensure_aur_helper", return_value=None):
                         with patch("shutil.which", side_effect=lambda x: "/usr/bin/flatpak" if x == "flatpak" else None):
                             with patch("builtins.print"):
-                                plugin_package_installer("someflatpak", ["com.example.App"])
+                                plugin_package_installer(
+                                    "someflatpak", ["com.example.App"],
+                                    manifest_loader=catalog.load_plugin,
+                                )
 
         repo_cmds = [c for c in captured_cmds if c[:2] == ["sudo", "pacman"]]
         self.assertEqual(len(repo_cmds), 1, "exactly one repo batch expected")
@@ -145,6 +149,7 @@ class TestFlatpakApps(unittest.TestCase):
 
     def test_missing_flatpak_binary_skips_flatpak_cli(self):
         """Without the flatpak binary the runtime is still provisioned, but no CLI call."""
+        from nyxuri.deploy import catalog
         from nyxuri.system.pkg import plugin_package_installer
 
         captured_cmds = []
@@ -159,7 +164,10 @@ class TestFlatpakApps(unittest.TestCase):
                     with patch("nyxuri.system.pkg.ensure_aur_helper", return_value=None):
                         with patch("shutil.which", return_value=None):
                             with patch("builtins.print"):
-                                plugin_package_installer("someflatpak", ["com.example.App"])
+                                plugin_package_installer(
+                                    "someflatpak", ["com.example.App"],
+                                    manifest_loader=catalog.load_plugin,
+                                )
 
         self.assertFalse(
             any(c[:2] == ["flatpak", "install"] for c in captured_cmds),

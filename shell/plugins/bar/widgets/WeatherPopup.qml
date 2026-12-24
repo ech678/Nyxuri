@@ -33,16 +33,12 @@ StyledPopup {
         implicitWidth: Math.max(370, Math.round(390 * Appearance.fontSizeScale))
         spacing: Appearance.sizes.spacingSmall
 
-        Layout.topMargin: -8
-        Layout.leftMargin: -8
-        Layout.rightMargin: -8
-
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.max(128, Math.round(132 * Appearance.fontSizeScale))
 
-            topLeftRadius: Appearance.rounding.normal - 2
-            topRightRadius: Appearance.rounding.normal - 2
+            topLeftRadius: Appearance.rounding.large + 5 - 8
+            topRightRadius: Appearance.rounding.large + 5 - 8
             bottomLeftRadius: Appearance.rounding.normal
             bottomRightRadius: Appearance.rounding.normal
 

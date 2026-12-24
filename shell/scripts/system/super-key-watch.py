@@ -70,7 +70,7 @@ def run_watch() -> int:
         from gi.repository import Gio, GLib
     except Exception as exc:
         print(
-            "super-key-watch: python-gobject (Gio) is required for Niri Super reveal: "
+            "super-key-watch: python-gobject (Gio) is required for held-Super reveal: "
             + str(exc),
             file=sys.stderr,
         )

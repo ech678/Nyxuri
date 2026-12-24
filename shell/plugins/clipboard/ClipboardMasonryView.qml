@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.commons.i18n
@@ -23,6 +24,8 @@ Item {
     property real _totalContentHeight: 0
     property int _columnCount: 3
     property int _displayCap: 120
+    readonly property real viewportMaskRadius: NexusStyle.rounding.largeIncreased
+    readonly property real bottomSpacer: NexusStyle.rounding.largeIncreased + NexusStyle.spacing.small
     readonly property int edgeInset: 6
     property real _lastPointerX: -1
     property real _lastPointerY: -1
@@ -204,8 +207,22 @@ Item {
         id: flickable
         anchors.fill: parent
         clip: true
+        readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
+        layer.enabled: true
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: flickable.width
+                height: flickable.height
+                color: "white"
+                antialiasing: true
+                topLeftRadius: flickable.maskRadius
+                topRightRadius: flickable.maskRadius
+                bottomLeftRadius: flickable.maskRadius
+                bottomRightRadius: flickable.maskRadius
+            }
+        }
         contentWidth: width
-        contentHeight: root._totalContentHeight + (showMoreBtn.visible ? showMoreBtn.height + NexusStyle.spacing.medium : 0)
+        contentHeight: root._totalContentHeight + (showMoreBtn.visible ? showMoreBtn.height + NexusStyle.spacing.medium : 0) + root.bottomSpacer
         boundsBehavior: Flickable.StopAtBounds
 
         ScrollBar.vertical: StyledScrollBar {}

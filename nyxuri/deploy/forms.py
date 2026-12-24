@@ -34,6 +34,7 @@ from typing import List, Optional, Tuple
 from nyxuri.system import ask
 from nyxuri.system.env import STORAGE_NAME, Colors, Environment, get_env, is_safe_leaf_name, log_msg, safe_child, timed_run
 from nyxuri.system.i18n import msg
+from nyxuri.state.store import get_form_slots, get_plugin, set_form_slot, set_plugin
 
 
 _DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
@@ -96,7 +97,7 @@ def _open_dir(path: Path, *, create: bool = False) -> int:
     return os.open(path, _DIR_FLAGS)
 
 
-def _open_child_dir(parent_fd: int, name: str, *, create: bool = False) -> int:
+def open_child_dir(parent_fd: int, name: str, *, create: bool = False) -> int:
     try:
         return os.open(name, _DIR_FLAGS, dir_fd=parent_fd)
     except FileNotFoundError:
@@ -106,15 +107,15 @@ def _open_child_dir(parent_fd: int, name: str, *, create: bool = False) -> int:
     return os.open(name, _DIR_FLAGS, dir_fd=parent_fd)
 
 
-def _open_forms_dir(*, create: bool = False) -> int:
+def open_forms_dir(*, create: bool = False) -> int:
     """Open the user-forms storage dir (``~/.config/nyxuri/forms/``)."""
     config_fd = _open_dir(get_env().config_dir, create=create)
     try:
-        nyx_fd = _open_child_dir(config_fd, STORAGE_NAME, create=create)
+        nyx_fd = open_child_dir(config_fd, STORAGE_NAME, create=create)
     finally:
         os.close(config_fd)
     try:
-        return _open_child_dir(nyx_fd, "forms", create=create)
+        return open_child_dir(nyx_fd, "forms", create=create)
     finally:
         os.close(nyx_fd)
 
@@ -149,8 +150,6 @@ def read_active_form(app: str) -> str:
     """
     if not _is_deployable_app(app):
         raise InvalidActiveFormError("invalid form app")
-    from nyxuri.state.store import get_plugin
-
     rec = get_plugin(app)
     if rec and isinstance(rec.get("form"), str) and rec["form"]:
         return rec["form"]
@@ -168,8 +167,6 @@ def write_active_form(app: str, name: str) -> None:
         raise ValueError("invalid form app")
     if not _is_safe_component(name):
         raise ValueError("invalid form name")
-    from nyxuri.state.store import get_plugin, set_plugin
-
     rec = get_plugin(app)
     if rec:
         set_plugin(
@@ -362,7 +359,6 @@ def list_slots(app: str) -> dict:
 
 def get_active_slot(app: str, slot: str) -> str:
     """Return the currently active variant for a plugin's slot axis."""
-    from nyxuri.state.store import get_form_slots
     value = get_form_slots(app).get(slot)
     if value:
         return value
@@ -380,7 +376,6 @@ def _apply_slot(app: str, slot: str, variant: str) -> bool:
     """Hot-swap one declared slot axis (single-file atomic swap + state)."""
     from nyxuri.deploy.manifest import load_manifest_for, living_path
     from nyxuri.deploy.atomic import atomic_replace_item
-    from nyxuri.state.store import set_form_slot
 
     try:
         manifest = load_manifest_for(app)
@@ -443,7 +438,7 @@ def use_form(app: str, axis: Optional[str], value: str,
     that render a report.
     """
     if not axis:
-        from nyxuri.deploy.templates import _phase_render_templates
+        from nyxuri.deploy.templates import render_templates
         from nyxuri.deploy.atomic import atomic_replace_item
         from nyxuri.deploy.manifest import is_single_file_target, load_manifest_for, living_path
 
@@ -485,10 +480,10 @@ def use_form(app: str, axis: Optional[str], value: str,
         ):
             return False
 
-        _phase_render_templates(only_app=app)
-        from nyxuri.deploy.deploy import _apply_manifest_chmod
+        render_templates(only_app=app)
+        from nyxuri.deploy.atomic import apply_manifest_chmod
 
-        _apply_manifest_chmod(dest, whole_manifest)
+        apply_manifest_chmod(dest, whole_manifest)
         # The swap just reset every slot target to the new variant's template:
         # replay state-recorded slot choices on top through the same path.
         try:
@@ -556,7 +551,6 @@ def replay_active_forms(app: str, manifest) -> List[str]:
     """
     if not manifest.forms:
         return []
-    from nyxuri.state.store import get_form_slots
     slot_state = get_form_slots(app)
     if not slot_state:
         return []
@@ -756,9 +750,9 @@ def _ignore_custom_and_manifest(_src_dir, names):
 
 def _discard_staging_form(app: str, staging: str) -> None:
     try:
-        forms_fd = _open_forms_dir()
+        forms_fd = open_forms_dir()
         try:
-            user_fd = _open_child_dir(forms_fd, app)
+            user_fd = open_child_dir(forms_fd, app)
             try:
                 _remove_tree_at(user_fd, staging)
             finally:
@@ -812,9 +806,9 @@ def save_form(app: str, name: str) -> bool:
         with ExitStack() as stack:
             src_fd = os.open(dest, _DIR_FLAGS)
             stack.callback(os.close, src_fd)
-            forms_fd = _open_forms_dir(create=True)
+            forms_fd = open_forms_dir(create=True)
             stack.callback(os.close, forms_fd)
-            user_fd = _open_child_dir(forms_fd, app, create=True)
+            user_fd = open_child_dir(forms_fd, app, create=True)
             stack.callback(os.close, user_fd)
             try:
                 _remove_tree_at(user_fd, staging)
@@ -853,9 +847,9 @@ def delete_form(app: str, name: str) -> bool:
     if _check_user_form(app, name, "preset_delete_official_denied") is None:
         return False
     try:
-        forms_fd = _open_forms_dir()
+        forms_fd = open_forms_dir()
         try:
-            user_fd = _open_child_dir(forms_fd, app)
+            user_fd = open_child_dir(forms_fd, app)
             try:
                 _remove_tree_at(user_fd, name)
             finally:
@@ -885,9 +879,9 @@ def edit_form(app: str, name: str) -> bool:
         return False
     try:
         with ExitStack() as stack:
-            forms_fd = _open_forms_dir()
+            forms_fd = open_forms_dir()
             stack.callback(os.close, forms_fd)
-            user_parent_fd = _open_child_dir(forms_fd, app)
+            user_parent_fd = open_child_dir(forms_fd, app)
             stack.callback(os.close, user_parent_fd)
             target_fd = os.open(name, _DIR_FLAGS, dir_fd=user_parent_fd)
             stack.callback(os.close, target_fd)

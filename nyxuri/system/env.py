@@ -1,6 +1,7 @@
 """System runtime environment: paths, context, locking, logging, and security."""
 
 import atexit
+import contextlib
 import datetime
 import fcntl
 import os
@@ -12,10 +13,7 @@ import unicodedata
 from pathlib import Path
 from typing import Dict, Optional, Set
 
-# --- Project Identity & Constants ---
-PROJECT_NAME = "Nyxuri"
-CLI_CMD = "nyxuri"
-STORAGE_NAME = "nyxuri"
+from nyxuri.system.constants import CLI_CMD, PROJECT_NAME, STORAGE_NAME, Colors
 
 THEME_ENGINE = "noctalia"
 GREETER_PKG = "noctalia-greeter"
@@ -63,35 +61,6 @@ PENDING_UPGRADE_MENU_ENV = "NYXURI_PENDING_UPGRADE_MENU"
 def get_env_var(suffix: str, default: str | None = None) -> str | None:
     """Retrieve the NYXURI_<suffix> environment variable."""
     return os.environ.get(f"NYXURI_{suffix}", default)
-
-
-# --- ANSI Styling Palette ---
-class Colors:
-    RESET = "\033[0m"
-    BOLD = "\033[1m"
-    DIM = "\033[2m"
-
-    # Foreground colors
-    RED = "\033[31m"
-    GREEN = "\033[32m"
-    YELLOW = "\033[33m"
-    BLUE = "\033[34m"
-    PURPLE = "\033[35m"
-    CYAN = "\033[36m"
-    WHITE = "\033[37m"
-    DARK_GRAY = "\033[90m"
-
-    # Bold Foreground colors
-    BOLD_RED = "\033[1;31m"
-    BOLD_GREEN = "\033[1;32m"
-    BOLD_YELLOW = "\033[1;33m"
-    BOLD_BLUE = "\033[1;34m"
-    BOLD_PURPLE = "\033[1;35m"
-    BOLD_CYAN = "\033[1;36m"
-    BOLD_WHITE = "\033[1;37m"
-
-    # Cursor controls
-    CLEAR_SCREEN = "\033[H\033[J"
 
 
 # --- Temporary Paths Registry ---
@@ -239,8 +208,8 @@ def _detect_run_mode(root_dir: Path, cache_dir: Path):
     """Decide (run_mode, mode_label, repo_dir) from the package's root_dir.
 
     §5.2 — "where you run it is the mode it is". The .system-install marker wins
-    first so a system package at /usr/share/nyxuri (which also ships configs/
-    + assets/) is not mis-detected as 'repo'.
+    first so a system package at /usr/share/nyxuri (which also ships plugins/
+    + shell/) is not mis-detected as 'repo'.
     """
     if (root_dir / ".system-install").is_file():
         return ("system", "System Package", root_dir)
@@ -295,6 +264,30 @@ def get_env() -> Environment:
     if _ENV is None:
         _ENV = Environment()
     return _ENV
+
+
+def reset_environment() -> None:
+    global _ENV, _PICS_DIR_CACHE
+    _ENV = None
+    _PICS_DIR_CACHE = None
+    _XDG_DIR_CACHE.clear()
+
+
+def set_environment(env: Optional["Environment"]) -> None:
+    global _ENV
+    _ENV = env
+
+
+@contextlib.contextmanager
+def environment_context(env: Optional["Environment"] = None):
+    previous = _ENV
+    reset_environment()
+    set_environment(env)
+    try:
+        yield get_env()
+    finally:
+        reset_environment()
+        set_environment(previous)
 
 
 # --- Dynamic Version Extractor ---

@@ -8,7 +8,7 @@ Every test runs inside TempEnv — the real ~/.config is never touched.
 import unittest
 from unittest import mock
 
-from nyxuri.system import shell as bridge
+from nyxuri.host import shell as bridge
 from nyxuri.state import store
 from nyxuri.deploy import catalog, engine
 from tests.utils import TempEnv
@@ -96,7 +96,7 @@ class TestRuntimePluginEngine(unittest.TestCase):
             self._staged(ctx)
             events = []
             engine.set_event_sink(lambda uid, st: events.append((uid, st)))
-            self.addCleanup(engine.set_event_sink, None)
+            self.addCleanup(engine.reset_event_sink)
             steps = engine.plugin_on("shell.bar")
             self.assertEqual([s.ok for s in steps], [True], str(steps))
             rec = store.get_plugin("shell.bar")
@@ -120,7 +120,7 @@ class TestRuntimePluginEngine(unittest.TestCase):
             engine.plugin_on("shell.bar")
             events = []
             engine.set_event_sink(lambda uid, st: events.append((uid, st)))
-            self.addCleanup(engine.set_event_sink, None)
+            self.addCleanup(engine.reset_event_sink)
             steps = engine.plugin_off("shell.bar")
             self.assertTrue(steps[0].ok, str(steps))
             rec = store.get_plugin("shell.bar")
@@ -133,7 +133,7 @@ class TestRuntimePluginEngine(unittest.TestCase):
             self._staged(ctx)
             events = []
             engine.set_event_sink(lambda uid, st: events.append((uid, st)))
-            self.addCleanup(engine.set_event_sink, None)
+            self.addCleanup(engine.reset_event_sink)
             steps = engine.plugin_off("shell.bar")
             self.assertEqual(steps[0].detail, "already-disabled")
             self.assertEqual(events, [])
@@ -160,7 +160,7 @@ class TestRuntimePluginEngine(unittest.TestCase):
             ctx.env.plugins_src = configs
             events = []
             engine.set_event_sink(lambda uid, st: events.append(uid))
-            self.addCleanup(engine.set_event_sink, None)
+            self.addCleanup(engine.reset_event_sink)
             steps = engine.plugin_on("shell.bar")  # bar has no deps: solo
             self.assertTrue(all(s.ok for s in steps), str(steps))
 
@@ -205,9 +205,9 @@ class TestEventBridge(unittest.TestCase):
     """The outer layer's delivery: existing Quickshell IPC, zero new channel."""
 
     def test_wire_injects_the_sink(self):
-        self.addCleanup(engine.set_event_sink, None)
+        self.addCleanup(engine.reset_event_sink)
         bridge.wire()
-        self.assertIs(engine._event_sink, bridge.notify_plugin_changed)
+        self.assertIs(engine.get_event_sink(), bridge.notify_plugin_changed)
 
     def test_no_running_shell_spawns_nothing(self):
         with TempEnv() as ctx:

@@ -6,12 +6,11 @@ from contextlib import redirect_stderr, redirect_stdout
 from typing import Callable, List, Optional, Sequence
 
 from nyxuri.system.i18n import msg
-from nyxuri.tui.app import (
+from nyxuri.tui.screens import (
     CANCEL,
     ChooseScreen,
     ConfirmScreen,
     LoadingScreen,
-    NyxuriApp,
     TaskScreen,
     TextPromptScreen,
 )
@@ -63,7 +62,7 @@ class _TaskStream:
 
 
 class Session:
-    def __init__(self, app: NyxuriApp, record: Optional[Record] = None):
+    def __init__(self, app: "NyxuriApp", record: Optional[Record] = None):
         from nyxuri.system.env import PENDING_UPGRADE_ENV
 
         self.app = app
@@ -185,7 +184,7 @@ class _TaskReporter:
 
 
 def _needs_root(uids: List[str]) -> bool:
-    from nyxuri.deploy.workflows import _configs_need_root
+    from nyxuri.host.workflows import _configs_need_root
 
     return _configs_need_root(uids)
 
@@ -215,7 +214,7 @@ def _call_with_hold(s: Session, task: TaskScreen, fn: Callable, *args, **kwargs)
     return res
 
 
-def _run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
+def run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
     s.backend.dismissed = False
 
     def _work(task: TaskScreen):

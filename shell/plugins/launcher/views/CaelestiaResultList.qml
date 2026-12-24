@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
+import ".."
 
 // Fork & Trim from references/caelestia/modules/launcher/AppList.qml
 // Authentic Caelestia fluid tracking highlight (8% m3onSurface) + spring transitions + keyboard/mouse harmony.
@@ -20,6 +22,8 @@ Item {
     property bool controlHeld: false
     property bool keyboardNavActive: false
     property bool _pointerSelecting: false
+    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real bottomSpacer: 0
 
     onSelectedIndexChanged: {
         if (!_pointerSelecting)
@@ -38,16 +42,34 @@ Item {
         id: listView
         anchors.fill: parent
         clip: true
+        readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
+        layer.enabled: true
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: listView.width
+                height: listView.height
+                color: "white"
+                antialiasing: true
+                topLeftRadius: listView.maskRadius
+                topRightRadius: listView.maskRadius
+                bottomLeftRadius: listView.maskRadius
+                bottomRightRadius: listView.maskRadius
+            }
+        }
         spacing: NexusStyle.spacing.small
         model: root.results
         currentIndex: root.selectedIndex
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationEnabled: false
-        interactive: !ActionGateway.externalDragActive
+        interactive: !LauncherState.externalDragActive
         preferredHighlightBegin: 0
         preferredHighlightEnd: height
         highlightRangeMode: ListView.ApplyRange
         highlightFollowsCurrentItem: false
+        footer: Item {
+            width: listView.width
+            height: root.bottomSpacer
+        }
 
         ScrollBar.vertical: StyledScrollBar {}
         WheelScrollController {

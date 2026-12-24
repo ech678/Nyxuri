@@ -238,13 +238,20 @@ class TestLayeredTomlEngine(unittest.TestCase):
         cfg_dir = SHELL_DIR / "services" / "config"
         def load_pragma_lib(name):
             src = (cfg_dir / name).read_text(encoding="utf-8")
-            return "\n".join(line for line in src.splitlines() if not line.strip().startswith(".pragma"))
+            return "\n".join(
+                line for line in src.splitlines()
+                if not line.strip().startswith(".pragma") and not line.strip().startswith(".import ")
+            )
 
         bundle = (
             "const Engine = (() => {\n" + load_pragma_lib("ConfigLayerEngine.js")
             + "\nreturn { isPlainObject, deepEqual, deepMerge, diffAgainstBase, buildLayeredConfig, getAtPath, setAtPath, deleteAtPath, changedTopSections };\n})();\n"
             + "const Schema = (() => {\n" + load_pragma_lib("ConfigSchema.js")
             + "\nreturn { buildDefaults, normalizeTree };\n})();\n"
+            + "const SidebarPolicy = (() => {\n" + load_pragma_lib("../../commons/SidebarPolicy.js")
+            + "\nreturn { configTargets, normalizeSide, roles };\n})();\n"
+            + "const Languages = (() => {\n" + load_pragma_lib("../../commons/i18n/Languages.js")
+            + "\nreturn { SOURCE_LANGUAGE, normalizeLanguage, preferredLanguage, translationLanguages };\n})();\n"
             + "const Defs = (() => {\n" + load_pragma_lib("SchemaDefs.js")
             + "\nreturn { SCHEMA };\n})();\n"
             + script_body

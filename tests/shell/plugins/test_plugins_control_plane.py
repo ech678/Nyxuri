@@ -39,6 +39,8 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
     def test_spotlight_catalog_gates_disabled_units(self):
         source = (SERVICES / "SpotlightCatalog.qml").read_text(encoding="utf-8")
         self.assertIn("entry.pluginId && !StateProjection.isEnabledUnit(entry.pluginId)", source)
+        self.assertIn("entry.pluginId && !PluginRegistry.dependenciesReady(entry.pluginId)", source)
+        self.assertIn("SpotlightPolicy.entryGate(entry", source)
         self.assertIn("Connections {", source)
         self.assertIn("target: StateProjection", source)
         self.assertIn("function onUnitsChanged()", source)

@@ -15,7 +15,7 @@
 */
 import QtQuick
 import qs.services
-import "../../commons/ZenPalette.js" as Zen
+import "../commons/ZenPalette.js" as Zen
 
 ShaderEffect {
     id: root

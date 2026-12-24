@@ -19,7 +19,6 @@ from contextlib import redirect_stdout
 from unittest.mock import patch, MagicMock
 
 from nyxuri.state.store import active_shell, custom_shell_bin, set_shell
-from nyxuri.cli import _cmd_shell
 from tests.utils import REPO_ROOT, SHELL_DIR, TempEnv
 # Imports consolidated from the dissolved bugfix ledger.
 import contextlib
@@ -220,9 +219,9 @@ class TestShellManagement(unittest.TestCase):
         # 4. Units unified under plugins/ in uniform lowercase with all functional code preserved
         # KM4.5: plugins/<domain>/ = manifest.toml + code (one domain, one directory).
         expected_units = [
-            "bar", "desktopcards", "dock", "launcher", "lock",
-            "notifications", "power", "regionselector", "settings",
-            "sidebars", "wallpaper"
+            "bar", "clipboard", "desktopcards", "dock", "launcher", "lock",
+            "niri", "notifications", "power", "regionselector", "settings",
+            "sidebars", "umbriel", "wallpaper"
         ]
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "map")))
         # Support modules demolished at KM4.5: no fourth tree beside the units.
@@ -502,7 +501,8 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("widgetEntry: modelData", bc_content)
         with open(bar_file("BarCapsule.qml"), "r", encoding="utf-8") as f:
             capsule = f.read()
-        self.assertIn("BarWidgetFiles.fileFor(root.widgetName)", capsule)
+        self.assertIn("root.widgetSource(root.widgetName)", capsule)
+        self.assertIn("BarWidgetRegistry.sourceUrl(id)", capsule)
         self.assertIn("onLoaded: root.applyContext(item, root.widgetEntry)", capsule)
         self.assertIn("item.widgetEntry = entry", capsule)
 
@@ -580,10 +580,10 @@ class TestShellManagement(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(cards_dir, card)), f"Lock card missing: {card}")
 
         # 3. Hot switch refuses to switch when screen is locked (K06 invariant)
-        from nyxuri.system.shell import hot_switch_shell, is_shell_locked
-        with patch("nyxuri.system.shell.preflight_shell", return_value=(True, "/usr/bin/noctalia", "")), \
-             patch("nyxuri.system.shell.is_shell_locked", return_value=True), \
-             patch("nyxuri.system.shell.probe_running_shells", return_value=[("nyxuri-shell", 9999)]), \
+        from nyxuri.host.shell import hot_switch_shell, is_shell_locked
+        with patch("nyxuri.host.shell.preflight_shell", return_value=(True, "/usr/bin/noctalia", "")), \
+             patch("nyxuri.host.shell.is_shell_locked", return_value=True), \
+             patch("nyxuri.host.shell.probe_running_shells", return_value=[("nyxuri-shell", 9999)]), \
              patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}):
             ok, msg = hot_switch_shell("noctalia")
             self.assertFalse(ok)
@@ -694,7 +694,7 @@ class TestShellManagement(unittest.TestCase):
         with open(slot_path, "r", encoding="utf-8") as f:
             slot_content = f.read()
         self.assertIn('unit.kind === "popup:notification"', slot_content)
-        self.assertIn('StateProjection.isEnabled("bar")', slot_content)
+        self.assertIn('StateProjection.isEnabledUnit("shell.bar")', slot_content)
         self.assertIn("PersonalizationConfig.islandInLayout", slot_content)
         self.assertNotIn("PersonalizationConfig.islandEnabled", slot_content)
 
@@ -932,7 +932,9 @@ class TestShellManagement(unittest.TestCase):
         sb_file = os.path.join(shell_dir, "plugins", "sidebars", "SidebarHostWindow.qml")
         with open(sb_file, "r", encoding="utf-8") as f:
             sb_content = f.read()
-        self.assertIn("root.anySidebarOpen || dashboardSidebar.panelPresented || quickSettingsSidebar.panelPresented", sb_content)
+        self.assertIn("root.anySidebarOpen || root.anyPanelPresented()", sb_content)
+        self.assertNotIn("dashboardSidebar.panelPresented", sb_content)
+        self.assertNotIn("quickSettingsSidebar.panelPresented", sb_content)
 
         # 8. DynamicIsland exists and registers on gateway
         ks_file = bar_file("DynamicIsland.qml")
@@ -990,7 +992,7 @@ class TestShellManagement(unittest.TestCase):
     def test_r2_lifecycle_exit_sigterm_and_crash_recovery(self):
         """R2-03 Contract: SIGTERM exit bounding, early crash detection, and rollback safety."""
         from unittest.mock import MagicMock, patch
-        from nyxuri.system.shell import wait_shell_ready, stop_shell_process, hot_switch_shell
+        from nyxuri.host.shell import wait_shell_ready, stop_shell_process, hot_switch_shell
 
         # 1. Early crash detection in wait_shell_ready: exits immediately if proc.poll() is not None
         mock_dead_proc = MagicMock()
@@ -1010,11 +1012,11 @@ class TestShellManagement(unittest.TestCase):
             mock_kill.assert_any_call(12345, signal.SIGTERM)
 
         # 3. Crash recovery rolls back ledger and restores old shell
-        with patch("nyxuri.system.shell.probe_running_shells", return_value=[("noctalia", 1111)]), \
-             patch("nyxuri.system.shell.stop_all_shell_instances", return_value=True), \
-             patch("nyxuri.system.shell.stop_shell_process", return_value=True), \
-             patch("nyxuri.system.shell.spawn_shell") as mock_spawn, \
-             patch("nyxuri.system.shell.wait_shell_ready") as mock_wait, \
+        with patch("nyxuri.host.shell.probe_running_shells", return_value=[("noctalia", 1111)]), \
+             patch("nyxuri.host.shell.stop_all_shell_instances", return_value=True), \
+             patch("nyxuri.host.shell.stop_shell_process", return_value=True), \
+             patch("nyxuri.host.shell.spawn_shell") as mock_spawn, \
+             patch("nyxuri.host.shell.wait_shell_ready") as mock_wait, \
              patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}):
             # Target shell fails to become ready; rollback restores noctalia
             mock_crashed = MagicMock()
@@ -1165,13 +1167,18 @@ class TestShellManagement(unittest.TestCase):
         with open(storage_card, "r", encoding="utf-8") as f:
             storage_content = f.read()
             self.assertNotIn("import qs.plugins.settings", storage_content, "SystemStorageCard must not import settings")
-            self.assertIn("inputRegionService: PopupInputRegionService", storage_content, "SystemStorageCard must inject inputRegionService")
+            self.assertNotIn("PopupInputRegionService", storage_content, "SystemStorageCard must receive inputRegionService by injection")
+            self.assertIn("inputRegionService: root.inputRegionService", storage_content)
 
         network_card = os.path.join(shell_dir, "commons", "cards", "SystemNetworkCard.qml")
         with open(network_card, "r", encoding="utf-8") as f:
             network_content = f.read()
             self.assertNotIn("import qs.plugins.settings", network_content, "SystemNetworkCard must not import settings")
-            self.assertIn("inputRegionService: PopupInputRegionService", network_content, "SystemNetworkCard must inject inputRegionService")
+            self.assertNotIn("PopupInputRegionService", network_content, "SystemNetworkCard must receive inputRegionService by injection")
+            self.assertIn("inputRegionService: root.inputRegionService", network_content)
+        card_path = os.path.join(shell_dir, "services", "cards", "SystemCardContent.qml")
+        with open(card_path, "r", encoding="utf-8") as f:
+            self.assertIn("inputRegionService: PopupInputRegionService", f.read())
 
         notif_host = os.path.join(shell_dir, "plugins", "notifications", "NotificationPopupHost.qml")
         with open(notif_host, "r", encoding="utf-8") as f:
@@ -1555,8 +1562,12 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("function preferredLanguage(languages)", content)
         self.assertIn("function setLanguage(lang)", content)
         self.assertIn("function initialize()", content)
-        self.assertIn('code: "zh_CN"', content)
-        self.assertIn('code: "en_US"', content)
+        self.assertIn("Languages.supportedLanguages()", content)
+        self.assertIn("Languages.SOURCE_LANGUAGE", content)
+        with open(os.path.join(shell_dir, "commons", "i18n", "Languages.js"), "r", encoding="utf-8") as f:
+            languages_content = f.read()
+        self.assertIn('code: "zh_CN"', languages_content)
+        self.assertIn('code: "en_US"', languages_content)
 
         # 3. Translation catalog zh_CN.toml exists and has core mappings
         zh_toml = os.path.join(shell_dir, "commons", "i18n", "zh_CN.toml")
@@ -1604,7 +1615,7 @@ class TestShellManagement(unittest.TestCase):
         # 2. Units tier self-containment: expected domains exist
         units_dir = os.path.join(shell_dir, "plugins")
         expected_domains = [
-            "bar", "desktopcards", "dock", "launcher", "lock",
+            "bar", "clipboard", "desktopcards", "dock", "launcher", "lock",
             "niri", "notifications", "power", "regionselector", "settings",
             "sidebars", "umbriel", "wallpaper"
         ]
@@ -1629,11 +1640,11 @@ class TestShellManagement(unittest.TestCase):
         shell_dir = os.path.join(repo_root, "shell")
 
         # 1. Shader QSB integrity & ZenPaletteRenderer fix
-        zen_qsb = os.path.join(shell_dir, "plugins", "wallpaper", "shaders", "qsb", "zen-palette.frag.qsb")
+        zen_qsb = os.path.join(shell_dir, "services", "shaders", "qsb", "zen-palette.frag.qsb")
         self.assertTrue(os.path.isfile(zen_qsb), "zen-palette.frag.qsb must be precompiled")
         self.assertGreater(os.path.getsize(zen_qsb), 0)
 
-        zen_renderer = os.path.join(shell_dir, "plugins", "wallpaper", "ZenPaletteRenderer.qml")
+        zen_renderer = os.path.join(shell_dir, "services", "ZenPaletteRenderer.qml")
         with open(zen_renderer, "r", encoding="utf-8") as f:
             zr_code = f.read()
         self.assertNotIn("qrc:/", zr_code, "ZenPaletteRenderer must not use deleted qrc: paths")
@@ -1859,9 +1870,10 @@ class TestShellManagement(unittest.TestCase):
         # ActionGateway.wallpaperHost without static cross-plugin coupling.
         app = read("shell.qml")
         self.assertNotIn("pendingCycleAction", app)
-        self.assertIn("ActionGateway.wallpaperHost.runCatalogAction(action.method)", app)
+        self.assertNotIn("executeSearchAction", app)
         self.assertNotIn('import "plugins/wallpaper"', app)
-        self.assertIn("ActionGateway.executeIntent(action)", app)
+        self.assertIn("SpotlightCatalog.actionExecutor = ActionGateway.executeIntent", app)
+        self.assertIn('ActionGateway.registerIntentHandler("shortcut-map"', app)
         self.assertIn("ActionGateway.requestSidebarOpenOnScreen", app)
         self.assertNotIn('target: "lock"', app)
         self.assertNotIn('target: "spotlight"', app)
@@ -1881,6 +1893,7 @@ class TestShellManagement(unittest.TestCase):
 
         # 3. WallpaperService owns its catalog action surface.
         self.assertIn("function runCatalogAction", read("plugins/wallpaper/WallpaperService.qml"))
+        self.assertIn('ActionGateway.registerIntentHandler("wallpaper"', read("plugins/wallpaper/WallpaperBackground.qml"))
 
         # 4. Theme truth closure: system scheme changes reach themeMode; the
         # generated palette lives in nyxuri/ with no legacy fallback.

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import M3Shapes
 import qs.commons
 import qs.ui
@@ -29,6 +30,23 @@ Rectangle {
         anchors.bottomMargin: root.innerPad
 
         clip: true
+        footer: Item {
+            width: 1
+            height: listView.popup ? 0 : 16
+        }
+        layer.enabled: true
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: listView.width
+                height: listView.height
+                color: "white"
+                antialiasing: true
+                topLeftRadius: 16
+                topRightRadius: 16
+                bottomLeftRadius: 16
+                bottomRightRadius: 16
+            }
+        }
         popup: false
     }
 

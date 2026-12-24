@@ -391,7 +391,6 @@ def build_harness(root: Path) -> Path:
           "  function setSpotlightClipboardStyle(style) {}\n}\n")
     write(services / "ActionGateway.qml",
           "pragma Singleton\nimport QtQuick\nItem {\n"
-          "  property bool externalDragActive: false\n"
           "  property var clipboardHost: null\n"
           "  function requestSettingsOpen() {}\n"
           "  function requestSettingsSearch(id) {}\n}\n")
@@ -918,7 +917,7 @@ def launcher_case(case: Path) -> None:
     for name in ("SpotlightSearchBar.qml",
                  "SpotlightStyle.qml",
                  "SpotlightAppDrag.qml", "SpotlightSearchService.qml",
-                 "FileSearchService.qml"):
+                 "FileSearchService.qml", "LauncherState.qml"):
         symlink(PLUGINS / "launcher" / name, case / name)
 
     panel_src = (PLUGINS / "launcher" / "SpotlightResultsPanel.qml").read_text(encoding="utf-8")
@@ -956,6 +955,7 @@ def launcher_case(case: Path) -> None:
     write(case / "qmldir",
           "singleton FileSearchService 1.0 FileSearchService.qml\n"
           "singleton SpotlightSearchService 1.0 SpotlightSearchService.qml\n"
+          "singleton LauncherState 1.0 LauncherState.qml\n"
           "SpotlightSearchBar 1.0 SpotlightSearchBar.qml\n"
           "SpotlightResultsPanel 1.0 SpotlightResultsPanel.qml\n"
           "SpotlightStyle 1.0 SpotlightStyle.qml\n"

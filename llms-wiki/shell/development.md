@@ -80,6 +80,20 @@ python3 -m unittest tests.shell.bar.test_bar_runtime             # 无 Wayland �
 `tests/shell/bar/test_d4a_bar_config.py`、`tests/shell/runtime/test_config_stores.py` 与
 `tests/shell/runtime/test_fuzz_config.py`。
 
+### 2.6 开发期热重载
+
+```bash
+shell/scripts/dev/hot-reload.sh                # 自动：插件变更 -> plugin rescan；宿主 QML 变更 -> restart
+shell/scripts/dev/hot-reload.sh --dry-run      # 只打印动作，不派发
+shell/scripts/dev/hot-reload.sh --plugins-only # 只处理 shell/plugins/** 热重载
+qs ipc call plugin rescan                      # 手动触发重扫（第三方 + 一方插件 QML）
+```
+
+- **第三方 `~/.local/share/nyxuri/plugins/**`**：inotify 写源自动重扫（`inotifywait` 可用时）；无 inotify 用 `plugin rescan`。`sourceRevision` 取 manifest + 全部 `.qml`/`.js` 内容哈希。
+- **一方 `shell/plugins/**`**：写源后 `plugin rescan` 即可无重启重载该插件 QML（`sourceRevision` 取 manifest + `.qml`/`.js`/`qmldir` 元数据哈希）；`hot-reload.sh` 轮询自动触发。
+- **宿主 QML（`shell.qml`、`services/`、`commons/`、`ui/` 等）**：不做进程内重载；`hot-reload.sh` 检测到变化后调用 `NYXURI_DEV_RESTART_CMD`（若设置）或 `nyxuri shell restart`。仅改 Python CLI/引擎代码时重启 CLI 进程即可。
+- 真实验证：`tests/shell/runtime/test_hot_reload.py`（watcher 分派 dry-run）与 `tests/shell/plugins/test_plugin_scan_protocol.py::PluginSourceRevisionTest`（一方/三方 revision 变化）；`probe-thirdparty` 覆盖第三方 V1→V2。
+
 ### 3. 用户实机验收：双 Shell 切换
 
 以下操作改变当前桌面，仅供用户主动验收时执行。自动性能调查不得在宿主执行：
@@ -101,7 +115,7 @@ nyxuri-shell --action launcher       # 呼出应用搜索
 nyxuri-shell --action lock           # 锁屏
 nyxuri-shell --action restart        # 硬重启当前外壳（与 Mod+Alt+R 同一入口）
 
-# held-Super 显露生产者通道（Umbriel 绑定/手工调试；Niri 由 SuperKeyService 自动监听）
+# held-Super 显露生产者通道（未声明 super-key-a11y 的合成器绑定/手工调试；声明该能力的 Niri 由 SuperKeyService 自动监听）
 nyxuri-shell --action super-down     # 按下 Super（GlobalStates.superDown=true）
 nyxuri-shell --action super-up       # 松开 Super（GlobalStates.superDown=false）
 
@@ -158,6 +172,7 @@ python3 shell/scripts/dev/compile-i18n.py \
 | 代号 | 检查项 | 治理契约与修复要求 |
 |---|---|---|
 | `ARCH001` | 分层边界违规 | 必须遵循 `shell.qml`（装配）→ `plugins/` → `services/` → `commons/`/`ui/` 的单向依赖边界，`commons/` 与 `ui/` 绝对纯净 |
+| `ARCH002` | 动态跨域装载 | `Qt.resolvedUrl`/`Qt.createComponent`/`Loader.source` 字面量路径不得指向 `plugins/<other>/`；宿主与插件都不得按插件文件路径装载组件，共享能力放 `services/`/`commons/`/`ui/`；由 `test_lifecycle_audit.py` 与 `test_extensibility_contracts.py` 覆盖 |
 | `LIFE001` | 缺少 owner 声明 | `ActionGateway.execute(args, owner)` 必须传入非空 owner 标识 |
 | `LIFE002` | 缺少销毁/清理路径 | 创建 Process、网络请求、长期订阅、周期 Timer 的组件必须具备释放钩子 |
 | `LIFE003` | 纯展示层副作用 | `commons/` 与 `ui/` 严禁 Process、FileView、XMLHttpRequest、环境读取及业务服务引用 |
@@ -166,6 +181,8 @@ python3 shell/scripts/dev/compile-i18n.py \
 | `LIFE006` | 仅通过 visible 隐藏 | 弹窗与面板停用时必须真实卸载或断开流（`active: false`），禁止仅用 `visible: false` |
 | `LIFE007` | 事件循环空转 | 禁止 `Timer interval: 0` 隐式空转；帧级批处理统一走 `Qt.callLater` |
 | `LIFE008` | UI 层直接 I/O | `plugins/` 视图与 `shell.qml` 顶层装配禁止持有 `FileView`/`Process`；I/O 归 `*Service/*Config/*Backend/*State/*Catalog` 域文件或显式 allowlist，用户意图经 `ActionGateway` 派发 |
+
+跨层与扩展门禁（`tests/shell/plugins/test_extensibility_contracts.py`、`tests/shell/plugins/test_host_contract.py`、`tests/shell/compositors/test_compositor_session_policy.py`、`tests/shell/runtime/test_sidebar_policy.py`）：manifest 枚举 Python↔JS parity、action↔handler 可达、宿主 role 自注册/清理、第三方 Host Contract 与 Python 镜像 parity、barWidget/compositor schema、sidebar 单表与别名矩阵、动态跨插件装载为 0。Python 侧全 import SCC 为空由 `tests/test_architecture.py` 钉死。第三方真实挂载闭环用 `shell/scripts/dev/probe-thirdparty.sh`（隔离 HOME + headless Sway；缺 `sway`/`qs`/`dbus-daemon` 时对应测试 skip）。
 
 ```bash
 # 一键静态与生命周期集成检查

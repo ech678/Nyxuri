@@ -10,7 +10,6 @@ Scope {
     property bool active: false
     property string pendingPage: ""
     property string pendingSearchId: ""
-    property var todoService: null
 
     readonly property var activeWindow: controlCenterLoader.item
     property bool _inOpen: false

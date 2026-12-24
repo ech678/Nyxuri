@@ -1,5 +1,7 @@
 .pragma library
 
+.import "../../commons/SidebarPolicy.js" as SidebarPolicy
+
 var fillModes = [
     { value: "Stretch", label: "Stretch" },
     { value: "Fit", label: "Fit" },
@@ -192,10 +194,7 @@ var horizontalClockDigitDefaults = {
     periodM: { x: 1, y: 1, rotation: 2, colorRole: "primary", customColor: "" }
 };
 
-var defaultSidebarPositions = {
-    dashboard: "left",
-    quickSettings: "right"
-};
+var defaultSidebarPositions = SidebarPolicy.restoredPositions({});
 
 var hotCornerIds = ["top-left", "top-right", "bottom-left", "bottom-right"];
 

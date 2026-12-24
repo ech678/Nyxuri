@@ -6,6 +6,8 @@ function primaryImplicit(layout, vertical) {
 
 function filterLayout(entries, root) {
     let filtered = Array.from(entries ?? []).filter(entry => entry && entry.enabled !== false);
+    if (typeof root.widgetAvailable === "function")
+        filtered = filtered.filter(entry => root.widgetAvailable(entry.widgetId));
     if (!root.trayHasItems)
         filtered = filtered.filter(entry => entry.widgetId !== "tray");
     if (!root.batteryAvailable)
@@ -44,6 +46,11 @@ function sameGroups(a, b) {
 function shouldPaintMaterialPill(name, root) {
     if (!root.styleContext.tint)
         return false;
+    if (typeof root.materialPillOverride === "function") {
+        const override = root.materialPillOverride(name);
+        if (typeof override === "boolean")
+            return override;
+    }
     const blacklist = ["workspaces", "separator", "powerButton", "docktoPanel", "leftSidebarButton", "rightSidebarButton", "activeWindow", "island"];
     return !blacklist.includes(name);
 }

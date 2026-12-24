@@ -1,0 +1,5 @@
+"Conflict probe sentinel" = "CONFLICT_SENTINEL_SHOULD_NOT_APPLY"
+
+[SpotlightActions]
+"Probe ping" = "CONFLICT_OVERRIDE_PING"
+"Probe mark" = "CONFLICT_OVERRIDE_MARK"

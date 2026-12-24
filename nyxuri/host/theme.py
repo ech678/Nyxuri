@@ -20,21 +20,23 @@ import sys
 from pathlib import Path
 
 from nyxuri.system.env import get_env, get_env_var, timed_run
+from nyxuri.system import ask
+from nyxuri.system.compositors import detect_preferred_wm, get_compositor
+from nyxuri.system.shell_config import load_shell_config
+from nyxuri.state.store import active_shell
 
 
-def _mode_from_system() -> str:
+def mode_from_system() -> str:
     try:
-        from nyxuri.state.store import active_shell
         current_shell = active_shell()
     except Exception:
         current_shell = "noctalia"
 
     if current_shell == "nyxuri-shell":
-        res = _nyxuri_shell_ipc(["theme", "status"])
+        res = nyxuri_shell_ipc(["theme", "status"])
         if res in ("dark", "light"):
             return res
         try:
-            from nyxuri.system.shell_config import load_shell_config
             data = load_shell_config()
             mode = data.get("theme", {}).get("mode")
             if mode in ("dark", "light"):
@@ -50,7 +52,7 @@ def _mode_from_system() -> str:
                 return val
 
     if current_shell != "nyxuri-shell":
-        res = _nyxuri_shell_ipc(["theme", "status"])
+        res = nyxuri_shell_ipc(["theme", "status"])
         if res in ("dark", "light"):
             return res
 
@@ -89,7 +91,7 @@ def _write_ini(path: Path, key: str, value: str) -> None:
     os.replace(tmp, path)
 
 
-def _noctalia_set(mode: str) -> bool:
+def noctalia_set(mode: str) -> bool:
     """Hand an absolute mode to Noctalia; False when it cannot answer.
 
     A failed ``theme-mode-set`` doubles as the liveness probe — no separate
@@ -112,13 +114,13 @@ def _noctalia_toggle() -> "str | None":
     if current not in ("dark", "light"):
         return None
     target = "light" if current == "dark" else "dark"
-    return target if _noctalia_set(target) else None
+    return target if noctalia_set(target) else None
 
 
-def _nyxuri_shell_dir() -> Path | None:
+def nyxuri_shell_dir() -> Path | None:
     """Resolve the running Nyxuri Shell tree from a live process or its binary."""
     try:
-        from nyxuri.system.shell import _shell_dir_from_bin, resolve_custom_bin, running_shell_dir
+        from nyxuri.host.shell_paths import _shell_dir_from_bin, resolve_custom_bin, running_shell_dir
     except Exception:
         return None
     try:
@@ -136,11 +138,11 @@ def _nyxuri_shell_dir() -> Path | None:
     return _shell_dir_from_bin(resolved)
 
 
-def _nyxuri_shell_ipc(args: "list[str]", timeout: float = 3.0) -> "str | None":
+def nyxuri_shell_ipc(args: "list[str]", timeout: float = 3.0) -> "str | None":
     """Call the Nyxuri Shell IPC; None when qs, the binary, or IPC is absent."""
     if not shutil.which("qs"):
         return None
-    shell_dir = _nyxuri_shell_dir()
+    shell_dir = nyxuri_shell_dir()
     if shell_dir is None:
         return None
     res = timed_run(["qs", "-p", str(shell_dir), "ipc", "call", *args], timeout,
@@ -156,16 +158,16 @@ def _nyxuri_shell_toggle() -> "str | None":
     A successful ``theme status`` read doubles as the liveness probe, so the
     toggle costs exactly two IPC calls with no sleep-and-read-back window.
     """
-    current = _nyxuri_shell_ipc(["theme", "status"])
+    current = nyxuri_shell_ipc(["theme", "status"])
     if current not in ("dark", "light"):
         return None
     target = "light" if current == "dark" else "dark"
-    if _nyxuri_shell_ipc(["theme", "set", target]) is not None:
+    if nyxuri_shell_ipc(["theme", "set", target]) is not None:
         return target
     return None
 
 
-def _propagate(mode: str, toggle: bool) -> "tuple[str, str | None]":
+def propagate(mode: str, toggle: bool) -> "tuple[str, str | None]":
     """Hand the mode change to the shell that owns the runtime theme.
 
     Returns ``(channel, landed_mode)``: the channel name for feedback
@@ -181,7 +183,6 @@ def _propagate(mode: str, toggle: bool) -> "tuple[str, str | None]":
         return "shell-initiated", mode
 
     try:
-        from nyxuri.state.store import active_shell
         current_shell = active_shell()
     except Exception:
         current_shell = "noctalia"
@@ -195,9 +196,9 @@ def _propagate(mode: str, toggle: bool) -> "tuple[str, str | None]":
             if landed is not None:
                 return "noctalia", landed
             return "none", None
-        if _nyxuri_shell_ipc(["theme", "set", mode]) is not None:
+        if nyxuri_shell_ipc(["theme", "set", mode]) is not None:
             return "nyxuri-shell", mode
-        if _noctalia_set(mode):
+        if noctalia_set(mode):
             return "noctalia", mode
         return "none", mode
     if toggle:
@@ -208,9 +209,9 @@ def _propagate(mode: str, toggle: bool) -> "tuple[str, str | None]":
         if landed is not None:
             return "nyxuri-shell", landed
         return "none", None
-    if _noctalia_set(mode):
+    if noctalia_set(mode):
         return "noctalia", mode
-    if _nyxuri_shell_ipc(["theme", "set", mode]) is not None:
+    if nyxuri_shell_ipc(["theme", "set", mode]) is not None:
         return "nyxuri-shell", mode
     return "none", mode
 
@@ -233,7 +234,7 @@ def status() -> int:
         res = timed_run(["noctalia", "msg", "theme-mode-get"], 5, capture_output=True, text=True, check=False)
         if res is not None and res.returncode == 0:
             noctalia_mode = res.stdout.strip() or "unknown"
-    nyxuri_mode = _nyxuri_shell_ipc(["theme", "status"]) or "unknown"
+    nyxuri_mode = nyxuri_shell_ipc(["theme", "status"]) or "unknown"
     print(f"Current Scheme: {scheme} | Noctalia Mode: {noctalia_mode} | Nyxuri Mode: {nyxuri_mode}")
     return 0
 
@@ -260,17 +261,17 @@ def sync(mode: str = "sync") -> int:
         channel = "none"
         current: str
         if mode == "toggle":
-            channel, landed = _propagate("", True)
+            channel, landed = propagate("", True)
             if landed in ("dark", "light"):
                 current = landed
             else:
-                current = _mode_from_system()
+                current = mode_from_system()
                 current = "light" if current == "dark" else "dark"
         elif mode in ("dark", "light"):
             current = mode
-            channel, _ = _propagate(mode, False)
+            channel, _ = propagate(mode, False)
         else:
-            current = _mode_from_system()
+            current = mode_from_system()
         current = "light" if current == "light" else "dark"
         dark = current == "dark"
         scheme_val = "prefer-dark" if dark else "prefer-light"
@@ -296,12 +297,10 @@ def sync(mode: str = "sync") -> int:
             timed_run(["pkill", "-SIGUSR1", "-x", "kitty"], 2, check=False, capture_output=True)
 
         # Reload the currently active compositor
-        from nyxuri.system.compositors import detect_preferred_wm, get_compositor
         active_comp = get_compositor(detect_preferred_wm())
         _reload_compositor(active_comp, timeout=2)
 
-        from nyxuri.system import ask as _ask
-        if (sys.stdout.isatty() or not _ask.owns_tty()) and mode != "sync":
+        if (sys.stdout.isatty() or not ask.owns_tty()) and mode != "sync":
             channel_label = {"noctalia": "shell: noctalia",
                              "nyxuri-shell": "shell: nyxuri",
                              "shell-initiated": "shell: nyxuri (initiator)",

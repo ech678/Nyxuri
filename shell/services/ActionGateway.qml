@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.services
+import "../commons/SidebarPolicy.js" as SidebarPolicy
 
 Singleton {
     id: root
@@ -15,9 +16,7 @@ Singleton {
     property var clipboardHost: null
     property var wallpaperHost: null
     property var sceneHost: null
-    property var dockHost: null
     property var powerHost: null
-    property bool externalDragActive: false
     property var _intentHandlers: ({})
 
     function registerIntentHandler(target, handler) {
@@ -39,10 +38,15 @@ Singleton {
         return true;
     }
 
-    // Safety fact owned by the lock unit: true while a session lock is
-    // held. The slot host refuses to tear shell.lock down mid-lock, and
-    // the host freezes file watching for the same duration.
+    // Safety fact owned by the lock unit: true while a session lock is held.
+    // ActionGateway.unitProtected owns the teardown/disable guard for SlotHost
+    // and UnitControlService; file watching freezes for the same duration.
+    readonly property string lockUnitId: "shell.lock"
     readonly property bool lockEngaged: root.sessionLocker ? root.sessionLocker.active : false
+
+    function unitProtected(unitId) {
+        return root.lockEngaged && String(unitId || "") === root.lockUnitId;
+    }
 
     property string pendingSecurePowerAction: ""
 
@@ -123,58 +127,61 @@ Singleton {
         return true;
     }
 
+    function requestHostSettings(host) {
+        const route = host && host.settingsRouteId ? String(host.settingsRouteId) : "";
+        return route !== "" ? root.requestSettingsOpen(route) : false;
+    }
+
     function requestPowerSettings() {
-        return root.requestSettingsOpen("power");
+        return root.requestHostSettings(root.powerHost);
     }
 
     function requestSidebarToggle(target) {
         if (!root.sidebarHost)
             return false;
-        return root.sidebarHost.toggleSidebar(target || "dashboard") !== "INVALID_SIDE";
+        return root.sidebarHost.toggleSidebar(target || SidebarPolicy.defaultRole()) !== "INVALID_SIDE";
+    }
+
+    function refreshSidebarRoles(rows) {
+        SidebarPolicy.setExtensionRoles(rows);
     }
 
     function requestSidebarOpen(target, view) {
         if (!root.sidebarHost)
             return false;
-        let role = String(target || "dashboard").trim().toLowerCase();
-        let requestedView = String(view || "");
-        if (role === "weather") {
-            role = "dashboard";
-            requestedView = "weather";
-        } else if (role === "left" || role === "dashboard") {
-            role = "dashboard";
-            if (requestedView === "" || requestedView === "settings")
-                requestedView = "info";
-        } else if (role === "right" || role === "quicksettings" || role === "controlcenter") {
-            role = "quicksettings";
-            if (requestedView === "" || requestedView === "info")
-                requestedView = "settings";
-        }
+        const request = SidebarPolicy.openRequest(target || SidebarPolicy.defaultRole(), view);
+        if (!request)
+            return false;
         const screenName = root.sidebarHost.screen ? String(root.sidebarHost.screen.name || "") : "";
-        return root.requestSidebarOpenOnScreen(role, requestedView, screenName);
+        return root.requestSidebarOpenOnScreen(request.role, request.view, screenName);
     }
 
     function requestSidebarOpenOnScreen(target, view, screenName) {
         if (!root.sidebarHost)
             return false;
-        const result = String(root.sidebarHost.openOnScreen(target, view, screenName) || "");
+        const request = SidebarPolicy.openOnScreen(target, view);
+        if (!request)
+            return false;
+        const result = String(root.sidebarHost.openOnScreen(request.role, request.view, screenName) || "");
         return result !== "INVALID_SIDE" && result !== "INVALID_VIEW" && result !== "SCREEN_UNAVAILABLE";
     }
 
     function requestSidebarToggleOnScreen(target, screenName) {
         if (!root.sidebarHost)
             return false;
-        const role = String(target || "dashboard");
-        const open = root.sidebarHost.sidebarOpen(role);
+        const requested = target || SidebarPolicy.defaultRole();
+        const role = SidebarPolicy.normalizeTarget(requested);
+        if (role === "")
+            return false;
+        const open = root.sidebarHost.sidebarOpen(requested);
         if (open === null)
             return false;
         if (open) {
             root.sidebarHost.setSidebarOpen(role, false);
             return true;
         }
-        const views = role === "dashboard" ? ["info", "weather"] : ["settings", "network", "bluetooth", "audio", "microphone", "idle", "night"];
-        const currentView = role === "dashboard" ? String(WidgetState.dashboardSidebarView || "info") : String(WidgetState.quickSettingsView || "settings");
-        const view = views.indexOf(currentView) >= 0 ? currentView : views[0];
+        const currentView = SidebarPolicy.normalizeView(role, WidgetState.sidebarView(role));
+        const view = SidebarPolicy.targetView(requested) || currentView || SidebarPolicy.defaultView(role);
         return root.requestSidebarOpenOnScreen(role, view, String(screenName || ""));
     }
 
@@ -204,7 +211,7 @@ Singleton {
             return root.islandHost ? (root.islandHost.invoke(action.method) !== "ISLAND_UNAVAILABLE") : false;
         case "sidebar":
             {
-                const arg = Array.isArray(action.args) && action.args.length > 0 ? String(action.args[0] || "") : String(action.argument || "dashboard");
+                const arg = Array.isArray(action.args) && action.args.length > 0 ? String(action.args[0] || "") : String(action.argument || SidebarPolicy.defaultRole());
                 const method = String(action.method || "toggle");
                 if (method === "open") {
                     return root.requestSidebarOpen(arg, "");
@@ -215,7 +222,7 @@ Singleton {
                     const closed = String(root.sidebarHost.setSidebarOpen(arg, false) || "");
                     return closed !== "INVALID_SIDE";
                 }
-                return root.requestSidebarToggle(arg || "dashboard");
+                return root.requestSidebarToggle(arg || SidebarPolicy.defaultRole());
             }
         case "launcher":
             if (!root.launcherHost)

@@ -702,3 +702,15 @@ def atomic_replace_item(
             raise
         log_msg("ERROR", f"Atomic replace failed for directory {dest}: {e}")
         return False
+
+
+def apply_manifest_chmod(dest: Path, manifest) -> None:
+    for pattern in manifest.chmod:
+        if not pattern or os.path.isabs(pattern) or ".." in pattern.replace("\\", "/").split("/"):
+            continue
+        for p in dest.glob(pattern):
+            if p.is_file():
+                try:
+                    p.chmod(0o755)
+                except OSError:
+                    pass

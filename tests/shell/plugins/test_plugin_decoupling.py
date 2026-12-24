@@ -188,6 +188,8 @@ class TestPluginDecouplingContracts(unittest.TestCase):
         reg = (SHELL_DIR / "services" / "PluginRegistry.qml").read_text(encoding="utf-8")
         self.assertIn("property var pluginI18n:", reg)
         self.assertIn("*/i18n/*.toml", reg)
+        scan = (SHELL_DIR / "scripts" / "system" / "plugin-scan.sh").read_text(encoding="utf-8")
+        self.assertIn("*/i18n/*.toml", scan)
 
     def test_qml_cache_fingerprint_tracks_third_party_plugins(self):
         """Assert nyxuri-shell cache fingerprint changes when a third-party plugin QML file changes."""

@@ -460,15 +460,12 @@ Singleton {
     }
 
     Component.onCompleted: {
-        ActionGateway.dockHost = root;
         if (ConfigService.storeReady)
             root.loadFromConfigStore();
         root.rebuild();
     }
 
     Component.onDestruction: {
-        if (ActionGateway.dockHost === root)
-            ActionGateway.dockHost = null;
         launchTimeout.stop();
     }
 }

@@ -540,7 +540,7 @@ Rectangle {
                         maskSource: Rectangle {
                             width: previewImgBox.width
                             height: previewImgBox.height
-                            radius: NexusStyle.rounding.medium
+                            radius: M3Tokens.innerRadius(NexusStyle.rounding.large, NexusStyle.padding.small)
                         }
                     }
 
@@ -561,8 +561,23 @@ Rectangle {
                 anchors.fill: parent
                 visible: root.kind === "text" && !root.isColor && !root.waiting && root.failure === ""
                 clip: true
+                readonly property real maskRadius: Math.min(NexusStyle.rounding.medium, width / 2, height / 2)
+                readonly property real bottomSpacer: NexusStyle.rounding.medium + NexusStyle.spacing.medium
+                layer.enabled: true
+                layer.effect: OpacityMask {
+                    maskSource: Rectangle {
+                        width: textScroll.width
+                        height: textScroll.height
+                        color: "white"
+                        antialiasing: true
+                        topLeftRadius: 0
+                        topRightRadius: 0
+                        bottomLeftRadius: textScroll.maskRadius
+                        bottomRightRadius: textScroll.maskRadius
+                    }
+                }
                 contentWidth: root.wrapText ? width : Math.max(width, bodyText.implicitWidth)
-                contentHeight: bodyText.implicitHeight
+                contentHeight: bodyText.implicitHeight + textScroll.bottomSpacer
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: StyledScrollBar {}
                 WheelScrollController {

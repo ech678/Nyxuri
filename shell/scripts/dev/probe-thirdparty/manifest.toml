@@ -1,0 +1,62 @@
+schemaVersion = 1
+id = "probe-thirdparty"
+kinds = ["overlay"]
+label = "Probe Thirdparty"
+order = 500
+
+[entryPoints]
+overlay = "ProbeOverlayState.qml"
+
+[[settings]]
+id = "probe-thirdparty"
+source = "ProbePage.qml"
+title = "Probe Thirdparty"
+description = "Third-party probe settings"
+context = "ControlCenterWindow"
+icon = "science"
+group = "system"
+order = 500
+
+[[settings]]
+id = "probe-controls"
+controls = [
+  { key = "enabled", type = "switch", title = "Probe switch", default = true },
+  { key = "mode", type = "select", title = "Probe select", options = [ { value = "first", label = "First" }, { value = "second", label = "Second" } ] },
+  { key = "level", type = "spin", title = "Probe spin", min = 1, max = 5, step = 1 },
+  { key = "label", type = "text", title = "Probe text", default = "hello" }
+]
+title = "Probe Controls"
+description = "Third-party schema controls"
+context = "ControlCenterWindow"
+icon = "tune"
+group = "system"
+order = 502
+
+[[settings]]
+id = "probe-thirdparty.section.overlay"
+route = "probe-thirdparty"
+title = "Probe overlay"
+context = "ProbePage"
+icon = "science"
+
+[[actions]]
+id = "nyxuri:probe-thirdparty:ping"
+target = "probe-thirdparty"
+method = "ping"
+
+[actions.search]
+title = "Probe ping"
+description = "Third-party probe action"
+context = "SpotlightActions"
+icon = "science"
+
+[[actions]]
+id = "nyxuri:probe-thirdparty:mark"
+target = "probe-thirdparty"
+method = "mark"
+
+[actions.search]
+title = "Probe mark"
+description = "Third-party probe action with observable dispatch"
+context = "SpotlightActions"
+icon = "science"

@@ -28,7 +28,7 @@ def _quiet(fn, *args, **kwargs):
 class TestShellSwitcherClassification(unittest.TestCase):
 
     def test_third_party_quickshell_is_not_nyxuri_shell(self):
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
         with TempEnv():
             cmdline = b"quickshell\x00-p\x00/home/u/.config/quickshell\x00"
             real_read = Path.read_bytes
@@ -48,7 +48,7 @@ class TestShellSwitcherClassification(unittest.TestCase):
                 self.assertEqual(shell_switcher.probe_running_shells(), [])
 
     def test_already_active_keeps_the_running_bin(self):
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
         from nyxuri.state.store import custom_shell_bin, set_shell
         with TempEnv():
             old_bin = str(Path(tempfile.mkdtemp()) / "old-shell")
@@ -68,7 +68,7 @@ class TestShellSwitcherClassification(unittest.TestCase):
             self.assertEqual(custom_shell_bin(), old_bin)
 
     def test_failed_restore_returns_tuple_instead_of_raising(self):
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
         with TempEnv():
             attempts = {"n": 0}
 
@@ -101,7 +101,7 @@ class TestShellSwitcherClassification(unittest.TestCase):
         # re-projected). Reproduces the exact topology: a fake qs process
         # (binary exec, argv preserved verbatim in /proc) → child prober
         # whose getppid() is that qs.
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
         repo = Path(shell_switcher.__file__).resolve().parents[2]
         with TempEnv() as ctx:
             fake_wrapper = ctx.home / "nyxuri-shell"
@@ -112,7 +112,7 @@ class TestShellSwitcherClassification(unittest.TestCase):
             prober = ctx.home / "prober.py"
             prober.write_text(
                 "import json\n"
-                "from nyxuri.system import shell as shell_switcher\n"
+                "from nyxuri.host import shell as shell_switcher\n"
                 "print(json.dumps(shell_switcher.probe_running_shells()))\n",
                 encoding="utf-8")
             out_path = ctx.home / "probe-out.json"
@@ -188,6 +188,28 @@ class TestShellLauncherConfigRoot(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ORBIT-TRANSLATE-STARTED", result.stdout)
 
+    def test_launcher_tool_channel_boundaries(self):
+        wrapper = self._launcher().read_text(encoding="utf-8")
+        self.assertNotIn("NyxNiri", wrapper)
+        self.assertNotIn("find_action_tool", wrapper)
+        self.assertIn("action-tools.sh", wrapper)
+        self.assertIn("run_action_tool", wrapper)
+        self.assertIn("action_tools_run", wrapper)
+        for action in (
+            "launcher)", "session)", "settings)", "clipboard)", "lock)",
+            "wallpaper-random)", "wallpaper-picker)", "radial-launcher)",
+            "translate)", "super-down)", "super-up)", "stage)", "status)",
+            "check-ready)", "restart)", "stop)",
+        ):
+            self.assertIn(action, wrapper)
+        gateway = (SHELL_DIR.parent / "nyxuri" / "scripts" / "shell-action.sh").read_text(encoding="utf-8")
+        self.assertNotIn("find_action_tool", gateway)
+        self.assertIn("action-tools.sh", gateway)
+        self.assertIn("run_action_tool", gateway)
+        helper = (SHELL_DIR.parent / "nyxuri" / "scripts" / "action-tools.sh").read_text(encoding="utf-8")
+        self.assertIn("nyxuri.host.tools", helper)
+        self.assertIn("nyxuri tool --exec", helper)
+
 class TestRuntimeHomeContract(unittest.TestCase):
 
     def test_shell_and_python_resolve_the_same_runtime_home(self):
@@ -229,7 +251,7 @@ class TestShellRestart(unittest.TestCase):
         self._ctx.__exit__()
 
     def _restart(self, instances, **overrides):
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
         proc = MagicMock(pid=4321)
         proc.poll.return_value = None
         stub = {
@@ -285,7 +307,7 @@ class TestShellRestart(unittest.TestCase):
         mocks["spawn_shell"].assert_not_called()
 
     def test_no_wayland_session_is_refused_before_probing(self):
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
         with patch.object(shell_switcher, "probe_running_shells") as probe, \
              patch.object(shell_switcher, "spawn_shell") as spawn:
             result = shell_switcher.restart_shell()
@@ -330,7 +352,7 @@ class TestShellRestart(unittest.TestCase):
         """A shell spawned earlier by the same long-lived process (e.g. TUI)
         becomes a zombie when terminated until reaped; os.kill(pid, 0) still
         succeeds on zombies, which used to make stop_shell_process time out."""
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
 
         fake_shell = self._ctx.home / "fake-shell.sh"
         fake_shell.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
@@ -358,7 +380,7 @@ class TestShellRestart(unittest.TestCase):
 
     def test_restart_succeeds_for_direct_child_spawned_in_same_process(self):
         """Reproduces switching then immediately restarting inside one TUI session."""
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
 
         fake_shell = self._ctx.home / "fake-shell.sh"
         fake_shell.write_text("#!/bin/sh\nexec sleep 30\n", encoding="utf-8")
@@ -399,7 +421,7 @@ class TestShellRestart(unittest.TestCase):
                 pass
 
     def test_pid_exited_treats_zombie_stat_as_exited_and_alive_as_running(self):
-        from nyxuri.system import shell as shell_switcher
+        from nyxuri.host import shell as shell_switcher
 
         real_read_text = Path.read_text
 
@@ -410,8 +432,8 @@ class TestShellRestart(unittest.TestCase):
                 return real_read_text(self, *args, **kwargs)
             return _reader
 
-        with patch("nyxuri.system.shell.os.waitpid", side_effect=ChildProcessError), \
-             patch("nyxuri.system.shell.os.kill", return_value=None):
+        with patch("nyxuri.host.shell.os.waitpid", side_effect=ChildProcessError), \
+             patch("nyxuri.host.shell.os.kill", return_value=None):
             with patch.object(Path, "read_text", fake_stat("Z")):
                 self.assertTrue(shell_switcher._pid_exited(99999))
             with patch.object(Path, "read_text", fake_stat("S")):

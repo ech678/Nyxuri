@@ -22,6 +22,10 @@ class TestPlanCommands(unittest.TestCase):
         self.assertIn("tests/test_plugin_model.py", unit)
         self.assertIn("tests/deploy/test_transaction.py", unit)
         self.assertIn("tests/deploy/test_forms.py", unit)
+        manifest_cmds = check.plan_commands(["nyxuri/deploy/manifest.py"])
+        manifest_unit = next(c for c in manifest_cmds if c[:3] == ["python3", "-m", "unittest"])
+        self.assertIn("tests/deploy/test_manifest.py", manifest_unit)
+        self.assertIn("tests/test_architecture.py", manifest_unit)
 
     def test_system_routing_uses_split_suites(self):
         cmds = check.plan_commands(["nyxuri/system/pkg.py"])
@@ -29,7 +33,46 @@ class TestPlanCommands(unittest.TestCase):
         self.assertIn("tests/system/test_pkg.py", unit)
         self.assertIn("tests/system/test_deps.py", unit)
         self.assertIn("tests/system/test_network.py", unit)
+        self.assertIn("tests/system/test_auto_yes.py", unit)
         self.assertNotIn("tests/packaging/test_packaging.py", unit)
+        self.assertNotIn("tests/system/test_doctor.py", unit)
+        self.assertNotIn("tests/system/test_theme_sync.py", unit)
+        self.assertNotIn("tests/system/test_shell_theme_handoff.py", unit)
+
+    def test_host_routing_uses_moved_module_suites(self):
+        shell_cmds = check.plan_commands(["nyxuri/host/shell.py"])
+        shell_unit = next(c for c in shell_cmds if c[:3] == ["python3", "-m", "unittest"])
+        for target in (
+            "tests/shell/runtime/test_shell.py",
+            "tests/shell/runtime/test_shell_switcher.py",
+            "tests/shell/arch/test_shell_architecture.py",
+            "tests/system/test_doctor.py",
+            "tests/deploy/test_shell_units.py",
+        ):
+            self.assertIn(target, shell_unit)
+        theme_unit = next(
+            c for c in check.plan_commands(["nyxuri/host/theme.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/system/test_theme_sync.py", theme_unit)
+        backup_unit = next(
+            c for c in check.plan_commands(["nyxuri/host/backup.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/state/test_backup.py", backup_unit)
+        workflows_unit = next(
+            c for c in check.plan_commands(["nyxuri/host/workflows.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/test_cli.py", workflows_unit)
+        self.assertIn("tests/deploy/test_update_to.py", workflows_unit)
+        self.assertIn("tests/test_architecture.py", workflows_unit)
+        shell_config_unit = next(
+            c for c in check.plan_commands(["nyxuri/system/shell_config.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/shell/runtime/test_config_stores.py", shell_config_unit)
+        self.assertNotIn("tests/system/test_shell_theme_handoff.py", shell_config_unit)
 
     def test_shell_fast_vs_full(self):
         fast_cmds = check.plan_commands(["shell/shell.qml"], fast=True)
@@ -42,10 +85,23 @@ class TestPlanCommands(unittest.TestCase):
                     "unittest",
                     "tests/shell/arch/test_shell_architecture.py",
                     "tests/shell/plugins/test_plugin_manifests.py",
+                    "tests/shell/plugins/test_plugin_decoupling.py",
+                    "tests/shell/plugins/test_extensibility_contracts.py",
+                    "tests/shell/plugins/test_host_contract.py",
+                    "tests/shell/compositors/test_compositor_session_policy.py",
+                    "tests/shell/runtime/test_sidebar_policy.py",
+                    "tests/shell/arch/test_lifecycle_audit.py",
+                    "tests/shell/arch/test_qml_structure.py",
                     "tests/shell/ui/test_m3e_design_gates.py",
                     "tests/shell/ui/test_m3e_controls.py",
                     "tests/shell/ui/test_m3e_motion.py",
                     "tests/shell/ui/test_type_scale.py",
+                    "tests/shell/weather/test_weather_scroll_chrome.py",
+                    "tests/shell/sidebars/test_sidebar_scroll_chrome.py",
+                    "tests/shell/bar/test_bar_ui_radius_contracts.py",
+                    "tests/shell/ui/test_rounded_viewport_masks.py",
+                    "tests/shell/ui/test_file_picker_chrome.py",
+                    "tests/shell/clipboard/test_clipboard_viewport_masks.py",
                 ]
             ],
         )
@@ -71,6 +127,142 @@ class TestPlanCommands(unittest.TestCase):
         self.assertEqual(len(cmds), 1)
         self.assertIn("tests/test_ai_specs.py", cmds[0])
         self.assertIn("tests/packaging/test_packaging.py", cmds[0])
+
+    def test_cli_and_test_self_routing(self):
+        cli_cmds = check.plan_commands(["nyxuri/cli.py"])
+        self.assertNotIn(
+            ["python3", "-m", "unittest", "discover", "-s", "tests/tui", "-t", ".", "-q"], cli_cmds
+        )
+        self.assertTrue(any("tests/test_architecture.py" in c for c in cli_cmds))
+        cli_unit = next(c for c in cli_cmds if c[:3] == ["python3", "-m", "unittest"])
+        for target in (
+            "tests/test_cli.py",
+            "tests/test_ai_specs.py",
+            *check._SHELL_CLI_OPS_TESTS,
+            *check._TUI_FAST_TESTS,
+            *check._TUI_CLI_CONTRACT_TESTS,
+        ):
+            self.assertIn(target, cli_unit)
+        self_cmds = check.plan_commands(["tests/deploy/test_manifest.py"])
+        self.assertEqual(self_cmds, [["python3", "-m", "unittest", "tests/deploy/test_manifest.py"]])
+
+    def test_shared_helper_and_tui_fast_routing(self):
+        claim_unit = next(
+            c for c in check.plan_commands(["nyxuri/deploy/claim_utils.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/deploy/test_host_contract.py", claim_unit)
+        self.assertIn("tests/deploy/test_repos.py", claim_unit)
+
+        source_unit = next(
+            c for c in check.plan_commands(["nyxuri/deploy/source_utils.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        for target in (
+            "tests/deploy/test_sources.py",
+            "tests/deploy/test_repos.py",
+            "tests/deploy/test_timeout_degrade.py",
+            "tests/tui/test_upgrade_probe.py",
+        ):
+            self.assertIn(target, source_unit)
+
+        templates_unit = next(
+            c for c in check.plan_commands(["nyxuri/deploy/templates.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        for target in (
+            "tests/deploy/test_forms.py",
+            "tests/deploy/test_mango_adaptation.py",
+            "tests/deploy/test_hardware.py",
+        ):
+            self.assertIn(target, templates_unit)
+
+        self.assertEqual(
+            check.plan_commands(["nyxuri/tui/flows/upgrade.py"]),
+            [
+                ["python3", "-m", "compileall", "-q", "nyxuri"],
+                [
+                    "python3",
+                    "-m",
+                    "unittest",
+                    "tests/test_architecture.py",
+                    "tests/tui/test_upgrade_probe.py",
+                ],
+            ],
+        )
+        self.assertEqual(
+            check.plan_commands(["nyxuri/tui/flows/ops.py"]),
+            [
+                ["python3", "-m", "compileall", "-q", "nyxuri"],
+                [
+                    "python3",
+                    "-m",
+                    "unittest",
+                    "tests/test_architecture.py",
+                    "tests/tui/test_shell_menu.py",
+                ],
+            ],
+        )
+
+    def test_ops_clean_and_utils_routing(self):
+        ops_cmds = check.plan_commands(["nyxuri/ops.py"])
+        ops_unit = next(c for c in ops_cmds if c[:3] == ["python3", "-m", "unittest"])
+        for target in (
+            "tests/test_architecture.py",
+            "tests/test_cli.py",
+            *check._SHELL_CLI_OPS_TESTS,
+            *check._TUI_FAST_TESTS,
+            *check._TUI_CLI_CONTRACT_TESTS,
+        ):
+            self.assertIn(target, ops_unit)
+        self.assertNotIn(
+            ["python3", "-m", "unittest", "discover", "-s", "tests/tui", "-t", ".", "-q"], ops_cmds
+        )
+        clean_unit = next(
+            c for c in check.plan_commands(["nyxuri/system/clean.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        for target in (
+            "tests/system/test_config_scripts.py",
+            "tests/system/test_text_width.py",
+            *check._TUI_CLEAN_TESTS,
+        ):
+            self.assertIn(target, clean_unit)
+        self.assertNotIn("tests/tui/test_tui.py", clean_unit)
+        utils_unit = next(
+            c for c in check.plan_commands(["tests/utils.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/test_cli.py", utils_unit)
+        self.assertIn("tests/deploy/test_deploy.py", utils_unit)
+        self.assertIn("tests/system/test_env_reset.py", utils_unit)
+
+    def test_other_tui_changes_keep_full_suite(self):
+        for path in ("nyxuri/tui/screens.py", "nyxuri/tui/backend.py", "nyxuri/tui/workspace.py"):
+            cmds = check.plan_commands([path])
+            self.assertIn(
+                ["python3", "-m", "unittest", "discover", "-s", "tests/tui", "-t", ".", "-q"], cmds
+            )
+            unit = next(c for c in cmds if c[:3] == ["python3", "-m", "unittest"])
+            self.assertIn("tests/test_architecture.py", unit)
+
+    def test_test_module_and_helper_routing(self):
+        self.assertEqual(
+            check.plan_commands(["tests/tui/test_tui.py"]),
+            [["python3", "-m", "unittest", "tests/tui/test_tui.py"]],
+        )
+        self.assertEqual(
+            check.plan_commands(["tests/deploy/__init__.py"]),
+            [["python3", "-m", "unittest", "discover", "-s", "tests/deploy", "-t", ".", "-q"]],
+        )
+        self.assertEqual(
+            check.plan_commands(["tests/tui/__init__.py"]),
+            [["python3", "-m", "unittest", "discover", "-s", "tests/tui", "-t", ".", "-q"]],
+        )
+        self.assertEqual(
+            check.plan_commands(["tests/__init__.py"]),
+            [["python3", "-m", "unittest", "discover", "-s", "tests", "-t", ".", "-q"]],
+        )
 
     def test_porcelain_parser_handles_renames(self):
         out = " M ROADMAP.md\nR  old/a.py -> nyxuri/cli.py\n?? notes/todo.md\n"

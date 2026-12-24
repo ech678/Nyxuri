@@ -48,6 +48,7 @@ Singleton {
         switch (name) {
         case "media":
         case "tray":
+        case "secondary":
             return secondaryContainer;
         case "monitor":
         case "cpuUsage":
@@ -55,7 +56,9 @@ Singleton {
         case "cpuTemp":
         case "diskUsage":
         case "swapUsage":
+        case "tertiary":
             return tertiaryContainer;
+        case "primary":
         case "indicators":
         case "volume":
         case "microphone":
@@ -69,10 +72,15 @@ Singleton {
         }
     }
 
+    function containerFor(token: string): color {
+        return pillContainer(String(token || "default"));
+    }
+
     function pillInk(name: string): color {
         switch (name) {
         case "media":
         case "tray":
+        case "secondary":
             return ColorUtils.ensureReadable(secondaryContainerForeground, pillContainer(name), 4.5);
         case "monitor":
         case "cpuUsage":
@@ -80,7 +88,9 @@ Singleton {
         case "cpuTemp":
         case "diskUsage":
         case "swapUsage":
+        case "tertiary":
             return ColorUtils.ensureReadable(tertiaryContainerForeground, pillContainer(name), 4.5);
+        case "primary":
         case "indicators":
         case "volume":
         case "microphone":
@@ -92,6 +102,10 @@ Singleton {
         default:
             return ColorUtils.ensureReadable(primaryContainerForeground, pillContainer(name), 4.5);
         }
+    }
+
+    function containerInk(token: string): color {
+        return pillInk(String(token || "default"));
     }
 
     function pillAccent(name: string, accent: color): color {

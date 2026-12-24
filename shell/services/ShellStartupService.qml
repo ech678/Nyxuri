@@ -44,6 +44,7 @@ Singleton {
     property var _qmlLoaderRecords: ({})
     property var _qmlResourceRecords: []
     property var trippedUnits: ({})
+    property var serviceReports: ({})
 
     function _loaderKey(unitId, kind) {
         return String(unitId || "") + "::" + String(kind || "");
@@ -103,6 +104,16 @@ Singleton {
         root._qmlLoaderRecords = next;
     }
 
+    function isUnitLoaded(unitId) {
+        const records = root._qmlLoaderRecords;
+        for (const key in records) {
+            const record = records[key];
+            if (record && record.unit === unitId && record.loaded === true)
+                return true;
+        }
+        return false;
+    }
+
     function recordUnitTripped(unitId, kind, reason) {
         const key = String(unitId || "");
         if (!key)
@@ -134,6 +145,43 @@ Singleton {
 
     function trippedUnitList() {
         return Object.keys(root.trippedUnits).sort().map(key => root.trippedUnits[key]);
+    }
+
+    function recordServiceReport(unitId, state, restarts, maxRestarts, lastVerdict) {
+        const key = String(unitId || "");
+        if (!key)
+            return;
+        const nextState = String(state || "");
+        const nextRestarts = Math.max(0, Number(restarts) || 0);
+        const nextMaxRestarts = Math.max(0, Number(maxRestarts) || 0);
+        const nextVerdict = String(lastVerdict || "");
+        const previous = root.serviceReports[key];
+        if (previous && previous.state === nextState && previous.restarts === nextRestarts
+                && previous.maxRestarts === nextMaxRestarts
+                && previous.lastVerdict === nextVerdict)
+            return;
+        const next = Object.assign({}, root.serviceReports);
+        next[key] = {
+            "id": key,
+            "state": nextState,
+            "restarts": nextRestarts,
+            "maxRestarts": nextMaxRestarts,
+            "lastVerdict": nextVerdict
+        };
+        root.serviceReports = next;
+    }
+
+    function clearServiceReport(unitId) {
+        const key = String(unitId || "");
+        if (!key || root.serviceReports[key] === undefined)
+            return;
+        const next = Object.assign({}, root.serviceReports);
+        delete next[key];
+        root.serviceReports = next;
+    }
+
+    function serviceReportList() {
+        return Object.keys(root.serviceReports).sort().map(key => root.serviceReports[key]);
     }
 
     function unregisterQmlLoader(unitId, kind) {

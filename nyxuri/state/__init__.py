@@ -1,22 +1,5 @@
-"""State management — configuration snapshots and uninstall.
+"""State store — persistent plugin records, forms, sources, repos, and settings.
 
-backup: snapshot / rollback / delete (the "save state" verbs).
-uninstall: checkbox-style removal (§8). Path primitives copy_path /
-remove_path live in core (shared with deploy.atomic); re-exports here keep
-external imports shallow (§13).
+Backup and uninstall operations live in the host layer; state holds only the
+store primitives (``nyxuri.state.store``).
 """
-
-from nyxuri.state.backup import (
-    backup_configs,
-    rollback_configs,
-    list_backups,
-    delete_backup,
-    get_all_backups,
-    get_backup_base_dir,
-)
-from nyxuri.state.uninstall import uninstall_nyxuri
-
-__all__ = [
-    "backup_configs", "rollback_configs", "list_backups", "delete_backup",
-    "get_all_backups", "get_backup_base_dir", "uninstall_nyxuri",
-]

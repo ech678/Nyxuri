@@ -4,8 +4,9 @@ import os
 import subprocess
 from typing import List, Optional
 
+from nyxuri.deploy.source_utils import git_output
 from nyxuri.system.i18n import msg
-from nyxuri.tui.app import TaskScreen
+from nyxuri.tui.screens import TaskScreen
 from nyxuri.tui.flows.core import Cancelled, Session, _TaskReporter
 
 
@@ -21,20 +22,10 @@ def _head_rev(repo_dir) -> str:
 
 
 def _git_out(repo_dir, args: List[str], timeout: int = 15) -> tuple[int, str]:
-    env = {**os.environ, "LC_ALL": "C"}
-    try:
-        res = subprocess.run(
-            ["git", *args],
-            cwd=repo_dir,
-            capture_output=True,
-            text=True,
-            check=False,
-            env=env,
-            timeout=timeout,
-        )
-        return res.returncode, res.stdout.strip()
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return 1, str(exc)
+    res = git_output(args, cwd=repo_dir, timeout=timeout, env={"LC_ALL": "C"})
+    if res.timed_out or res.error:
+        return 1, res.error
+    return res.returncode, res.stdout.strip()
 
 
 def _probe_self_update(env) -> dict:
@@ -290,7 +281,7 @@ def _show_upgrade_diffs(s: Session, precomputed: Optional[dict] = None) -> None:
 
 def _select_upgrade_plugins(s: Session, data: dict) -> Optional[dict]:
     from nyxuri.system.ask import CheckboxEntry, CheckboxList
-    from nyxuri.deploy.workflows import parse_master_selection
+    from nyxuri.host.workflows import parse_master_selection
 
     changed_ids = [uid for uid, _, _ in data["diffs"]]
     changed_set = set(changed_ids)
@@ -349,7 +340,7 @@ def _select_upgrade_plugins(s: Session, data: dict) -> Optional[dict]:
 
 def pending_upgrade(s: Session, flag: str) -> None:
     from nyxuri.system.pkg import install_selected_deps
-    from nyxuri.deploy.workflows import check_new_deps_post_update, offer_overwrite_upgrade
+    from nyxuri.host.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
     if flag in ("--force", "--no-deploy"):
         def _work_flag(task: TaskScreen):

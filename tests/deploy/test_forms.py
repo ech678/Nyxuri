@@ -455,7 +455,7 @@ class TestFormOperations(unittest.TestCase):
             return fd
 
         with patch.object(desktop_forms.os, "open", side_effect=track_source_open), \
-             patch.object(desktop_forms, "_open_forms_dir", side_effect=OSError), \
+             patch.object(desktop_forms, "open_forms_dir", side_effect=OSError), \
              patch.object(desktop_forms.os, "close", wraps=os.close) as close:
             self.assertFalse(desktop_forms.save_form("kitty", "mine"))
 
@@ -474,7 +474,7 @@ class TestApplyNarrowPath(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_apply_skips_post_install_services(self):
-        with patch("nyxuri.deploy.deploy._phase_post_install_services") as svc:
+        with patch("nyxuri.host.workflows.phase_post_install_services") as svc:
             ok = desktop_forms.apply_form("kitty", "transparent")
         self.assertTrue(ok)
         svc.assert_not_called()
@@ -748,8 +748,8 @@ class TestEditForm(unittest.TestCase):
         self.env.forms_dir.mkdir(parents=True, exist_ok=True)
         forms_fd = os.open(self.env.forms_dir, os.O_RDONLY | os.O_DIRECTORY)
         real_close = os.close
-        with patch.object(desktop_forms, "_open_forms_dir", return_value=forms_fd), \
-             patch.object(desktop_forms, "_open_child_dir", side_effect=OSError), \
+        with patch.object(desktop_forms, "open_forms_dir", return_value=forms_fd), \
+             patch.object(desktop_forms, "open_child_dir", side_effect=OSError), \
              patch.object(desktop_forms.os, "close", wraps=real_close) as close:
             self.assertFalse(desktop_forms.edit_form("kitty", "mine"))
 
@@ -1028,8 +1028,7 @@ default = "default"
         self.assertEqual(forms.get_active_slot(self.app, "effects"), "xray")
 
         # Re-deploy configs (deploy_selected_configs)
-        with patch("nyxuri.deploy.deploy._phase_render_templates"), \
-             patch("nyxuri.deploy.deploy._phase_post_install_services"):
+        with patch("nyxuri.deploy.deploy.render_templates"):
             failed = deploy_selected_configs(items_to_deploy=[self.app])
             self.assertEqual(failed, [])
 
@@ -1042,8 +1041,7 @@ default = "default"
         target_file.write_text("// default blur")
         self.assertEqual(target_file.read_text(), "// default blur")
 
-        with patch("nyxuri.deploy.deploy._phase_render_templates"), \
-             patch("nyxuri.deploy.deploy._phase_post_install_services"):
+        with patch("nyxuri.deploy.deploy.render_templates"):
             failed = deploy_selected_configs(items_to_deploy=[self.app])
             self.assertEqual(failed, [])
 
@@ -1061,7 +1059,7 @@ class TestFormDurability(unittest.TestCase):
     def _sandbox(self, ctx):
         ctx.env.plugins_src = Path(tempfile.mkdtemp())
         import nyxuri.deploy.manifest as manifest
-        manifest._MANIFEST_CACHE = None
+        manifest.clear_manifest_cache()
         return ctx.env.plugins_src
 
     def _app(self, src, name, manifest_toml, files):

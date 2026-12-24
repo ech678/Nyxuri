@@ -372,9 +372,8 @@ class TestNiriRequiredIncludes(unittest.TestCase):
     def test_required_includes_survive_fresh_deploy(self):
         from nyxuri.deploy.deploy import deploy_selected_configs
 
-        with patch("nyxuri.deploy.deploy._phase_post_install_services"), \
-             patch("builtins.print"):
-            deploy_selected_configs(do_backup=False, items_to_deploy=["niri"])
+        with patch("builtins.print"):
+            deploy_selected_configs(items_to_deploy=["niri"])
 
         dest = self.env.config_dir / "niri"
         for name in self._required_includes():
@@ -821,8 +820,8 @@ class TestDeployRobustness(unittest.TestCase):
         ctx.env.plugins_src = Path(tempfile.mkdtemp())
         import nyxuri.deploy.manifest as manifest
         import nyxuri.deploy.deploy as deploy
-        manifest._MANIFEST_CACHE = None
-        deploy._CONFIG_ITEMS_CACHE = []
+        manifest.clear_manifest_cache()
+        deploy.clear_config_items_cache()
         return ctx.env.plugins_src
 
     def _app(self, src, name, manifest_toml, files):
@@ -834,6 +833,19 @@ class TestDeployRobustness(unittest.TestCase):
         text = f'schemaVersion = 1\nid = "{name}"\nkinds = ["config"]\n' + manifest_toml
         (root / "manifest.toml").write_text(text, encoding="utf-8")
         return root
+
+    def test_config_items_cache_reseeds_after_public_clear(self):
+        import nyxuri.deploy.deploy as deploy
+        import nyxuri.deploy.manifest as manifest
+        with TempEnv() as ctx:
+            src = self._sandbox(ctx)
+            self._app(src, "alpha", "packages = []\n", {"a.conf": "1\n"})
+            self.assertEqual(deploy.discover_config_items(), ["alpha"])
+            self._app(src, "beta", "packages = []\n", {"b.conf": "1\n"})
+            self.assertEqual(deploy.discover_config_items(), ["alpha"])
+            manifest.clear_manifest_cache()
+            deploy.clear_config_items_cache()
+            self.assertEqual(deploy.discover_config_items(), ["alpha", "beta"])
 
     def test_unrealizable_part_variant_is_reported(self):
         import nyxuri.deploy.deploy as deploy
@@ -850,8 +862,7 @@ class TestDeployRobustness(unittest.TestCase):
             slot.mkdir(parents=True)
             (slot / "default.kdl").write_text("// default-part\n", encoding="utf-8")
             update_state(forms={"demo": {"effects": "ghost"}})
-            with patch.object(deploy, "_phase_post_install_services"):
-                failed = _quiet(deploy.deploy_selected_configs, items_to_deploy=["demo"], preserved_log=[])
+            failed = _quiet(deploy.deploy_selected_configs, items_to_deploy=["demo"], preserved_log=[])
             self.assertEqual(failed, ["demo"])
 
     def test_absolute_or_empty_chmod_pattern_does_not_abort(self):
@@ -859,8 +870,7 @@ class TestDeployRobustness(unittest.TestCase):
         with TempEnv() as ctx:
             src = self._sandbox(ctx)
             self._app(src, "demo", 'chmod = ["/etc/*", ""]\n', {"config.kdl": "// c\n"})
-            with patch.object(deploy, "_phase_post_install_services"):
-                failed = _quiet(deploy.deploy_selected_configs, items_to_deploy=["demo"], preserved_log=[])
+            failed = _quiet(deploy.deploy_selected_configs, items_to_deploy=["demo"], preserved_log=[])
             self.assertEqual(failed, [])
             self.assertTrue((ctx.env.config_dir / "demo" / "config.kdl").is_file())
 
@@ -876,14 +886,13 @@ class TestDeployRobustness(unittest.TestCase):
                 'morphology = "hook-only"\noptional = true\n',
                 encoding="utf-8",
             )
-            with patch.object(deploy, "_phase_post_install_services"):
-                failed = _quiet(deploy.deploy_selected_configs, items_to_deploy=["greeter"], preserved_log=[])
+            failed = _quiet(deploy.deploy_selected_configs, items_to_deploy=["greeter"], preserved_log=[])
             self.assertEqual(failed, [])
             self.assertFalse((ctx.env.config_dir / "greeter").exists())
 
     def test_master_component_menu_excludes_hook_only_on_update_issue_156(self):
         """Issue #156: run_master_component_menu excludes hook-only plugins when is_update=True."""
-        from nyxuri.deploy.workflows import run_master_component_menu
+        from nyxuri.host.workflows import run_master_component_menu
         from nyxuri.system.ask import CheckboxList
         with TempEnv() as ctx:
             src = self._sandbox(ctx)

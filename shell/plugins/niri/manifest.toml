@@ -10,6 +10,22 @@ order = 5
 [entryPoints]
 service = "Driver.qml"
 
+[compositor]
+capabilities = ["super-key-a11y"]
+
+[[compositor.session]]
+desktop = "niri"
+env = ["NIRI_SOCKET"]
+priority = 30
+
+[[compositor.session]]
+desktop = "niri"
+priority = 5
+
+[[compositor.session]]
+env = ["NIRI_SOCKET"]
+priority = 0
+
 [[settings]]
 id = "compositor-niri"
 source = "NiriSettingsPage.qml"

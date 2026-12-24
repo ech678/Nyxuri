@@ -15,6 +15,62 @@ import sys
 from pathlib import Path
 
 
+class _FakeSystemBackend:
+    name = "fake"
+
+    def __init__(self, packages=(), satisfied=(), versions=None, install_result=True):
+        self.packages = set(packages)
+        self.satisfied = set(satisfied)
+        self.versions = dict(versions or {})
+        self.install_result = install_result
+        self.calls = []
+
+    def available(self):
+        return True
+
+    def preferred_manager(self):
+        return "fake-manager"
+
+    def command(self, action, packages=(), *, source="repo", automatic=False, manager=None):
+        self.calls.append(("command", action, list(packages), source, automatic, manager))
+        return ["fake", action, *packages]
+
+    def install(self, packages, *, source="repo", automatic=True, manager=None):
+        self.calls.append(("install", list(packages), source, automatic, manager))
+        return self.install_result
+
+    def filter_missing(self, packages):
+        self.calls.append(("filter_missing", list(packages)))
+        return list(packages)
+
+    def installed_packages(self):
+        return set(self.packages)
+
+    def satisfies(self, name):
+        return name in self.satisfied
+
+    def version(self, package):
+        return self.versions.get(package)
+
+
+class _FakeFlatpakBackend:
+    name = "fake-flatpak"
+
+    def __init__(self, apps=(), install_result=True):
+        self.apps = set(apps)
+        self.install_result = install_result
+        self.calls = []
+
+    def available(self):
+        return True
+
+    def install(self, app_ids):
+        self.calls.append(("install", list(app_ids)))
+        return self.install_result
+
+    def installed_apps(self):
+        return set(self.apps)
+
 
 class TestPackageAdapter(unittest.TestCase):
     def setUp(self):
@@ -32,7 +88,7 @@ class TestPackageAdapter(unittest.TestCase):
         ]
         for manager, source, expected in cases:
             with self.subTest(manager=manager, source=source), \
-                 patch("nyxuri.system.pkg._filter_missing_packages", side_effect=lambda pkgs: pkgs), \
+                 patch("nyxuri.system.pkg.filter_missing_packages", side_effect=lambda pkgs: pkgs), \
                  patch("nyxuri.system.pkg.subprocess.run") as run:
                 run.return_value = subprocess.CompletedProcess(expected, 0)
                 self.assertTrue(pkg.install(["fish", "fish"], source=source, manager=manager))
@@ -142,6 +198,99 @@ class TestPackageAdapter(unittest.TestCase):
         self.assertEqual(set(self.env.home.rglob("*")), before)
 
 
+class TestPackageBackendInjection(unittest.TestCase):
+    def test_fake_system_backend_drives_command_install_and_queries(self):
+        from nyxuri.system import pkg
+
+        fake = _FakeSystemBackend(packages={"fish"}, satisfied={"vim"})
+        with patch("nyxuri.system.pkg.subprocess.run",
+                   side_effect=AssertionError("fake backend must not spawn")):
+            self.assertEqual(
+                pkg.command("install", ["fish"], source="repo", automatic=True, backend=fake),
+                ["fake", "install", "fish"],
+            )
+            self.assertEqual(pkg.preferred_manager(backend=fake), "fake-manager")
+            self.assertEqual(pkg.filter_missing_packages(["vim", "fish"], backend=fake), ["vim", "fish"])
+            self.assertTrue(pkg.install(["fish"], source="repo", manager="fake-manager", backend=fake))
+            self.assertFalse(pkg.install(["fish"], backend=_FakeSystemBackend(install_result=False)))
+        self.assertEqual(fake.calls, [
+            ("command", "install", ["fish"], "repo", True, None),
+            ("filter_missing", ["vim", "fish"]),
+            ("install", ["fish"], "repo", True, "fake-manager"),
+        ])
+
+    def test_fake_flatpak_backend_drives_install_flatpaks(self):
+        from nyxuri.system import pkg
+
+        fake = _FakeFlatpakBackend(apps={"com.qq.QQ"})
+        failing = _FakeFlatpakBackend(install_result=False)
+        with patch("nyxuri.system.pkg.subprocess.run",
+                   side_effect=AssertionError("fake backend must not spawn")):
+            self.assertTrue(pkg.install_flatpaks(["com.qq.QQ", "com.qq.QQ"], backend=fake))
+            self.assertFalse(pkg.install_flatpaks(["com.other.App"], backend=failing))
+            self.assertTrue(pkg.install_flatpaks([], backend=fake))
+        self.assertEqual(fake.calls, [
+            ("install", ["com.qq.QQ"]),
+        ])
+        self.assertEqual(failing.calls, [("install", ["com.other.App"])])
+
+    def test_dependency_probe_uses_injected_backends(self):
+        from nyxuri.system.pkg import DependencyProbe
+
+        system = _FakeSystemBackend(packages={"fish"}, satisfied={"vim"}, versions={"mpvpaper": "1.8.0-1"})
+        flatpak = _FakeFlatpakBackend(apps={"com.example.App"})
+        probe = DependencyProbe(system_backend=system, flatpak_backend=flatpak)
+        with patch("shutil.which", return_value=None):
+            self.assertEqual(probe.packages, {"fish"})
+            self.assertEqual(probe.flatpaks, {"com.example.App"})
+            self.assertTrue(probe.installed("fish"))
+            self.assertTrue(probe.installed("vim"))
+            self.assertFalse(probe.installed("definitely-missing"))
+        from nyxuri.system.pkg import probe_mpvpaper_leak
+        with patch("nyxuri.system.pkg.shutil.which",
+                   side_effect=lambda name: "/usr/bin/mpvpaper" if name == "mpvpaper" else None):
+            self.assertEqual(probe_mpvpaper_leak(backend=system), "1.8.0-1")
+
+    def test_plugin_package_installer_uses_injected_backends(self):
+        from types import SimpleNamespace
+        from nyxuri.system.pkg import plugin_package_installer
+
+        system = _FakeSystemBackend()
+        flatpak = _FakeFlatpakBackend()
+        manifest = SimpleNamespace(
+            packages_repo=[], packages_aur=[], packages_flatpak=["com.example.App"],
+        )
+        with patch("nyxuri.system.pkg.subprocess.run",
+                   side_effect=AssertionError("fake backend must not spawn")), \
+             patch("builtins.print"):
+            ok = plugin_package_installer(
+                "probe", ["com.example.App"], manifest_loader=lambda pid: manifest,
+                backend=system, flatpak_backend=flatpak,
+            )
+        self.assertTrue(ok)
+        self.assertEqual(system.calls, [("install", ["flatpak"], "repo", True, None)])
+        self.assertEqual(flatpak.calls, [("install", ["com.example.App"])])
+
+    def test_plugin_package_installer_routes_aur_through_fake_backend(self):
+        from types import SimpleNamespace
+        from nyxuri.system.pkg import plugin_package_installer
+
+        system = _FakeSystemBackend()
+        manifest = SimpleNamespace(
+            packages_repo=[], packages_aur=["aur-pkg"], packages_flatpak=[],
+        )
+        with patch("nyxuri.system.pkg.subprocess.run",
+                   side_effect=AssertionError("fake backend must not spawn")), \
+             patch("nyxuri.system.pkg.ensure_aur_helper", return_value="paru"), \
+             patch("builtins.print"):
+            ok = plugin_package_installer(
+                "probe", ["aur-pkg"], manifest_loader=lambda pid: manifest,
+                backend=system,
+            )
+        self.assertTrue(ok)
+        self.assertEqual(system.calls, [("install", ["aur-pkg"], "aur", True, "paru")])
+
+
 class TestPackageArgv(unittest.TestCase):
 
     def test_scalar_packages_is_not_split_into_characters(self):
@@ -151,7 +300,7 @@ class TestPackageArgv(unittest.TestCase):
         self.assertEqual(argv[-1], "fish")
         self.assertNotIn("f", argv)
         with patch.object(pkg, "preferred_manager", return_value="pacman"), \
-             patch.object(pkg, "_filter_missing_packages", side_effect=lambda pkgs: pkgs), \
+             patch.object(pkg, "filter_missing_packages", side_effect=lambda pkgs: pkgs), \
              patch.object(pkg, "run", return_value=type("R", (), {"returncode": 0})()) as runner:
             pkg.install("fish")
         self.assertEqual(runner.call_args.args[0][-1], "fish")

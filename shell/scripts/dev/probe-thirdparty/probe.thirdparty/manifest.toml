@@ -1,0 +1,16 @@
+schemaVersion = 1
+id = "probe.thirdparty"
+kinds = ["bar-widget"]
+label = "Probe Bar Widget"
+order = 501
+
+[entryPoints]
+"bar-widget" = "ProbeBarWidgetState.qml"
+
+[barWidget]
+icon = "science"
+options = "ProbeBarOptions.qml"
+orientations = ["horizontal"]
+materialPill = true
+palette = "tertiary"
+defaults = { probeMode = "on" }

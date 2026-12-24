@@ -69,7 +69,7 @@ const assert = require('node:assert/strict');
 const events = [], later = [];
 const Qt = {callLater: fn => later.push(fn)};
 function flush() { while (later.length) later.shift()(); }
-const ActionGateway = {externalDragActive: false};
+const LauncherState = {externalDragActive: false};
 const SpotlightSearchService = {
     cancelActivation() { events.push('cancel'); },
     openUrl(url) { events.push('url:' + url); }
@@ -225,12 +225,12 @@ assert.equal(win.mode, 'apps'); assert.equal(events.includes('unload'), false);
     def test_drag_defers_close_and_unloaded_helpers_are_safe(self):
         self.run_steps("""
 assert.equal(win.resultNavigationStep(1), 0);
-ActionGateway.externalDragActive = true;
+LauncherState.externalDragActive = true;
 assert.equal(win.openSpotlight('apps'), false); assert.equal(win.panel, null);
-ActionGateway.externalDragActive = false;
+LauncherState.externalDragActive = false;
 win.openSpotlight('apps'); win.completeAnimation();
 win.syncPanel(); assert.equal(win.resultNavigationStep(1), 1);
-ActionGateway.externalDragActive = true;
+LauncherState.externalDragActive = true;
 win.requestClose(); assert.equal(win.closeAfterDrag, true);
 assert.equal(win.windowPhase, 'open'); assert.ok(win.panel);
 """)

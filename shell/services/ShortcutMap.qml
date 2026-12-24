@@ -9,6 +9,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "ShortcutMapLayout.js" as ShortcutMapLayout
 
 PanelWindow {
     id: root
@@ -137,50 +138,20 @@ PanelWindow {
                 orientation: ListView.Horizontal
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                readonly property var sectionColumns: {
-                    const columns = [];
-                    let blocks = [];
-                    let used = 0;
-                    const available = Math.max(120, height - 20);
-                    for (const section of root.sections) {
-                        let offset = 0;
-                        while (offset < section.entries.length) {
-                            const gap = blocks.length ? 36 : 0;
-                            const headerHeight = offset === 0 ? 56 : 0;
-                            const count = Math.floor((available - used - gap - headerHeight) / 58);
-                            if (count < 1) {
-                                columns.push(blocks);
-                                blocks = [];
-                                used = 0;
-                                continue;
-                            }
-                            const entries = section.entries.slice(offset, offset + count);
-                            const blockHeight = headerHeight + entries.length * 58;
-                            blocks.push({
-                                title: section.title,
-                                headerHeight: headerHeight,
-                                entries: entries,
-                                y: used + gap,
-                                height: blockHeight
-                            });
-                            used += gap + blockHeight;
-                            offset += entries.length;
-                        }
-                    }
-                    if (blocks.length)
-                        columns.push(blocks);
-                    return columns;
-                }
-                readonly property int columnWidth: Math.max(0, Math.min(560, width))
+                readonly property var columnMetrics: ShortcutMapLayout.layoutForViewportWidth(pages.width)
+                readonly property int columnWidth: Math.max(1, columnMetrics.columnWidth)
+                readonly property real columnSpacing: columnMetrics.columnSpacing
+                readonly property real pageStep: columnMetrics.pageStep
+                readonly property var sectionColumns: ShortcutMapLayout.packColumns(root.sections, Math.max(120, pages.height - 20))
                 model: sectionColumns
-                spacing: 40
+                spacing: columnSpacing
                 ScrollBar.horizontal: StyledScrollBar {
                     policy: ScrollBar.AsNeeded
                 }
                 focus: true
                 Keys.onEscapePressed: root.dismissed()
-                Keys.onRightPressed: contentX = Math.min(Math.max(0, contentWidth - width), contentX + width)
-                Keys.onLeftPressed: contentX = Math.max(0, contentX - width)
+                Keys.onRightPressed: contentX = ShortcutMapLayout.pageContentX(contentX, 1, contentWidth, width, pageStep)
+                Keys.onLeftPressed: contentX = ShortcutMapLayout.pageContentX(contentX, -1, contentWidth, width, pageStep)
                 WheelScrollController {
                     flickable: pages
                     orientation: Qt.Horizontal
@@ -219,18 +190,19 @@ PanelWindow {
                                     delegate: RowLayout {
                                         id: entryCell
                                         required property var modelData
+                                        readonly property var keyPlan: ShortcutMapLayout.keyColumnPlan(entryCell.width, keyRow.implicitWidth)
                                         width: pages.columnWidth
                                         height: 48
                                         spacing: 16
-                                        Flickable {
-                                            Layout.preferredWidth: entryCell.width * 0.46
+                                        Item {
+                                            Layout.preferredWidth: entryCell.keyPlan.keyWidth
                                             Layout.preferredHeight: 34
-                                            contentWidth: keyRow.width
-                                            contentHeight: height
-                                            clip: true
-                                            boundsBehavior: Flickable.StopAtBounds
                                             Row {
                                                 id: keyRow
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                transformOrigin: Item.Left
+                                                scale: entryCell.keyPlan.scale
                                                 spacing: 4
                                                 Repeater {
                                                     model: root.keys(entryCell.modelData.key)

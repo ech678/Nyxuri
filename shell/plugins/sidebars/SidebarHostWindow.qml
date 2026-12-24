@@ -12,21 +12,137 @@ import qs.ui
 PanelWindow {
     id: root
 
-    property string lastOpenedSidebar: "dashboard"
+    property string lastOpenedSidebar: SidebarPolicy.defaultRole()
     property string openingScreenName: ""
-    readonly property bool sameEdge: PersonalizationConfig.sidebarPositions.dashboard === PersonalizationConfig.sidebarPositions.quickSettings
+    property int _extensionRevision: 0
+    readonly property bool sameEdge: root._extensionRevision >= 0 && SidebarPolicy.positionsShareEdge(PersonalizationConfig.sidebarPositions)
+    property var rolePanels: ({})
+    readonly property var roleComponents: ({
+            "dashboard": dashboardSidebarComponent,
+            "quicksettings": quickSettingsSidebarComponent
+        })
+
+    readonly property var extensionPanels: {
+        const rows = PluginRegistry.sidebarPanels || [];
+        const out = [];
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || !row.id || !row.entryUrl)
+                continue;
+            if (!StateProjection.isEnabledUnit(row.unitId) || !PluginRegistry.dependenciesReady(row.unitId))
+                continue;
+            out.push({
+                id: row.id,
+                extension: true,
+                entryUrl: row.entryUrl,
+                width: Number(row.width) > 0 ? Number(row.width) : 420,
+                side: row.side === "right" ? "right" : "left",
+                sourceRevision: String(row.sourceRevision || ""),
+                component: ""
+            });
+        }
+        return out;
+    }
+
+    function panelFor(role) {
+        return root.rolePanels[role] || null;
+    }
+
+    function registerPanel(role, panel) {
+        const next = Object.assign({}, root.rolePanels);
+        if (panel)
+            next[role] = panel;
+        else
+            delete next[role];
+        root.rolePanels = next;
+    }
+
+    function rolePanelPresented(role) {
+        const panel = root.panelFor(role);
+        return !!(panel && panel.panelPresented === true);
+    }
+
+    function anyPanelPresented() {
+        const ids = SidebarPolicy.roleIds();
+        for (let i = 0; i < ids.length; ++i) {
+            if (root.rolePanelPresented(ids[i]))
+                return true;
+        }
+        return false;
+    }
+
+    function otherPanelPresented(role) {
+        const ids = SidebarPolicy.roleIds();
+        for (let i = 0; i < ids.length; ++i) {
+            if (ids[i] !== role && root.rolePanelPresented(ids[i]))
+                return true;
+        }
+        return false;
+    }
+
+    function blurBackgroundItems() {
+        const out = [];
+        const ids = SidebarPolicy.roleIds();
+        for (let i = 0; i < ids.length; ++i) {
+            const panel = root.panelFor(ids[i]);
+            const items = panel && panel.blurBackgroundItems ? panel.blurBackgroundItems : [];
+            for (let j = 0; j < items.length; ++j) {
+                if (items[j] && out.indexOf(items[j]) < 0)
+                    out.push(items[j]);
+            }
+        }
+        return out;
+    }
+
+    function primaryBlurBackgroundItem() {
+        const items = root.blurBackgroundItems();
+        return items.length > 0 ? items[0] : null;
+    }
+
+    function panelContains(panel, x, y) {
+        if (!panel)
+            return false;
+        if (typeof panel.containsPoint === "function")
+            return panel.containsPoint(x, y);
+        if (typeof panel.contains === "function")
+            return panel.contains(panel.mapFromItem(root, Qt.point(x, y)));
+        return false;
+    }
+
+    function overviewMaskItem(index) {
+        if (!CompositorDriver.inOverview)
+            return null;
+        const items = root.blurBackgroundItems();
+        return index >= 0 && index < items.length ? items[index] : null;
+    }
 
     function reconcileSidebars() {
         const positions = PersonalizationConfig.sidebarPositions;
-        const state = SidebarPolicy.resolveOpenState(WidgetState.dashboardSidebarOpen, WidgetState.quickSettingsOpen, lastOpenedSidebar, positions.dashboard, positions.quickSettings);
-        if (WidgetState.dashboardSidebarOpen && !state.dashboard && SystemCardDragSession.active)
-            SystemCardDragSession.requestCancel();
-        WidgetState.dashboardSidebarOpen = state.dashboard;
-        WidgetState.quickSettingsOpen = state.quickSettings;
+        const openStates = {};
+        const ids = SidebarPolicy.roleIds();
+        for (let i = 0; i < ids.length; ++i)
+            openStates[ids[i]] = WidgetState.isSidebarOpen(ids[i]);
+        const state = SidebarPolicy.resolveOpenState(openStates, lastOpenedSidebar, positions);
+        for (let i = 0; i < ids.length; ++i) {
+            const entry = SidebarPolicy.role(ids[i]);
+            if (entry && entry.closeCancelsDrag && openStates[ids[i]] && !state[ids[i]] && SystemCardDragSession.active)
+                SystemCardDragSession.requestCancel();
+        }
+        for (let j = 0; j < ids.length; ++j) {
+            if (WidgetState.isSidebarOpen(ids[j]) !== state[ids[j]])
+                WidgetState.setSidebarOpen(ids[j], state[ids[j]]);
+        }
     }
 
     function sidebarOpen(target) {
-        return SidebarPolicy.targetOpen(target, WidgetState.dashboardSidebarOpen, WidgetState.quickSettingsOpen, WidgetState.dashboardSidebarView);
+        const openStates = {};
+        const views = {};
+        const ids = SidebarPolicy.roleIds();
+        for (let i = 0; i < ids.length; ++i) {
+            openStates[ids[i]] = WidgetState.isSidebarOpen(ids[i]);
+            views[ids[i]] = WidgetState.sidebarView(ids[i]);
+        }
+        return SidebarPolicy.targetOpen(target, openStates, views);
     }
 
     function toggleSidebar(target) {
@@ -38,13 +154,12 @@ PanelWindow {
         const role = SidebarPolicy.normalizeTarget(target);
         if (role === "")
             return "INVALID_SIDE";
-        const requestedView = String(target || "").trim().toLowerCase();
-        if (open && requestedView === "weather")
-            WidgetState.dashboardSidebarView = requestedView;
-        if (role === "dashboard")
-            WidgetState.dashboardSidebarOpen = open;
-        else
-            WidgetState.quickSettingsOpen = open;
+        if (open) {
+            const requestedView = SidebarPolicy.targetView(target);
+            if (requestedView !== "")
+                WidgetState.setSidebarView(role, requestedView);
+        }
+        WidgetState.setSidebarOpen(role, !!open);
         const alias = String(target || "").trim().toLowerCase();
         const label = alias === "left" || alias === "right" ? alias : role;
         return label.toUpperCase() + (open ? "_OPEN" : "_CLOSED");
@@ -53,16 +168,15 @@ PanelWindow {
     function opened(role) {
         lastOpenedSidebar = role;
         reconcileSidebars();
-        const requested = BrightnessService.getScreenByName(openingScreenName || (role === "quicksettings" ? WidgetState.quickSettingsScreenName : ""));
+        const requested = BrightnessService.getScreenByName(openingScreenName || WidgetState.sidebarScreenNameFor(role));
         const nextScreen = requested || BrightnessService.activeScreen;
         if (nextScreen)
             retainedScreenName = nextScreen.name;
     }
 
     function openOnScreen(role, view, screenName) {
-        const normalizedView = role === "dashboard" && String(view || "") === "drawer" ? "info" : String(view || "");
-        const views = role === "dashboard" ? ["info", "weather"] : role === "quicksettings" ? ["settings", "network", "bluetooth", "audio", "microphone", "idle", "night"] : [];
-        if (views.indexOf(normalizedView) < 0)
+        const request = SidebarPolicy.openOnScreen(role, view);
+        if (!request)
             return "INVALID_VIEW";
         const requestedScreen = BrightnessService.getScreenByName(screenName);
         if (!requestedScreen)
@@ -70,18 +184,14 @@ PanelWindow {
 
         openingScreenName = requestedScreen.name;
         retainedScreenName = requestedScreen.name;
-        if (role === "dashboard") {
-            WidgetState.dashboardSidebarView = normalizedView;
-        } else {
-            WidgetState.quickSettingsScreenName = requestedScreen.name;
-            WidgetState.quickSettingsView = normalizedView;
-        }
+        WidgetState.setSidebarScreenName(request.role, requestedScreen.name);
+        WidgetState.setSidebarView(request.role, request.view);
         const result = setSidebarOpen(role, true);
         openingScreenName = "";
         return result;
     }
 
-    readonly property bool anySidebarOpen: WidgetState.dashboardSidebarOpen || WidgetState.quickSettingsOpen
+    readonly property bool anySidebarOpen: WidgetState.anySidebarOpen
     readonly property var fallbackScreen: BrightnessService.activeScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     // DPMS cycles can replace the Screen instance while preserving its name.
     property string retainedScreenName: ""
@@ -89,7 +199,7 @@ PanelWindow {
 
     screen: retainedScreen || fallbackScreen
     onScreenChanged: WidgetState.sidebarScreenName = screen ? screen.name : ""
-    visible: (retainedScreen !== null || fallbackScreen !== null) && (root.anySidebarOpen || dashboardSidebar.panelPresented || quickSettingsSidebar.panelPresented)
+    visible: (retainedScreen !== null || fallbackScreen !== null) && (root.anySidebarOpen || root.anyPanelPresented())
     color: "transparent"
 
     anchors {
@@ -108,7 +218,7 @@ PanelWindow {
     Binding {
         target: WidgetState
         property: "sidebarPresentationActive"
-        value: root.anySidebarOpen || dashboardSidebar.panelPresented || quickSettingsSidebar.panelPresented
+        value: root.anySidebarOpen || root.anyPanelPresented()
     }
 
     IpcHandler {
@@ -131,22 +241,40 @@ PanelWindow {
         item: (root.anySidebarOpen && !CompositorDriver.inOverview) ? interactionRegion : null
 
         Region {
-            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[0] : null
+            item: root.overviewMaskItem(0)
         }
         Region {
-            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[1] : null
+            item: root.overviewMaskItem(1)
         }
         Region {
-            item: CompositorDriver.inOverview ? dashboardSidebar.blurBackgroundItems[2] : null
+            item: root.overviewMaskItem(2)
         }
         Region {
-            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[0] : null
+            item: root.overviewMaskItem(3)
         }
         Region {
-            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[1] : null
+            item: root.overviewMaskItem(4)
         }
         Region {
-            item: CompositorDriver.inOverview ? quickSettingsSidebar.blurBackgroundItems[2] : null
+            item: root.overviewMaskItem(5)
+        }
+        Region {
+            item: root.overviewMaskItem(6)
+        }
+        Region {
+            item: root.overviewMaskItem(7)
+        }
+        Region {
+            item: root.overviewMaskItem(8)
+        }
+        Region {
+            item: root.overviewMaskItem(9)
+        }
+        Region {
+            item: root.overviewMaskItem(10)
+        }
+        Region {
+            item: root.overviewMaskItem(11)
         }
 
         HotCornerExclusionRegion {
@@ -158,29 +286,40 @@ PanelWindow {
     }
 
     Component.onCompleted: {
+        root.syncExtensionRoles();
+        WidgetState.refreshExtensionRoles(PluginRegistry.sidebarPanels);
+        ActionGateway.sidebarHost = root;
         if (root.fallbackScreen)
             root.retainedScreenName = root.fallbackScreen.name;
         WidgetState.sidebarScreenName = root.screen ? root.screen.name : "";
         root.reconcileSidebars();
     }
 
+    Component.onDestruction: {
+        if (ActionGateway.sidebarHost === root)
+            ActionGateway.sidebarHost = null;
+    }
+
+    function syncExtensionRoles() {
+        const rows = PluginRegistry.sidebarPanels || [];
+        SidebarPolicy.setExtensionRoles(rows);
+        if (typeof ActionGateway.refreshSidebarRoles === "function")
+            ActionGateway.refreshSidebarRoles(rows);
+        root._extensionRevision++;
+    }
+
     Connections {
         target: WidgetState
 
-        function onQuickSettingsScreenNameChanged() {
-            const requestedScreen = BrightnessService.getScreenByName(WidgetState.quickSettingsScreenName);
+        function onSidebarScreenChanged(role, screenName) {
+            const requestedScreen = BrightnessService.getScreenByName(screenName);
             if (requestedScreen)
                 root.retainedScreenName = requestedScreen.name;
         }
 
-        function onDashboardSidebarOpenChanged() {
-            if (WidgetState.dashboardSidebarOpen)
-                root.opened("dashboard");
-        }
-
-        function onQuickSettingsOpenChanged() {
-            if (WidgetState.quickSettingsOpen)
-                root.opened("quicksettings");
+        function onSidebarOpenChanged(role, open) {
+            if (open)
+                root.opened(role);
         }
     }
 
@@ -193,10 +332,45 @@ PanelWindow {
             // A settings change can move already visible panels onto the same
             // edge. Retire the losing surface immediately instead of overlapping.
             if (root.sameEdge) {
-                if (!WidgetState.dashboardSidebarOpen)
-                    dashboardSidebar.finishClosing();
-                if (!WidgetState.quickSettingsOpen)
-                    quickSettingsSidebar.finishClosing();
+                const ids = SidebarPolicy.roleIds();
+                for (let i = 0; i < ids.length; ++i) {
+                    if (WidgetState.isSidebarOpen(ids[i]))
+                        continue;
+                    const panel = root.panelFor(ids[i]);
+                    if (panel && typeof panel.finishClosing === "function")
+                        panel.finishClosing();
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: StateProjection
+
+        function onUnitsChanged() {
+            const rows = PluginRegistry.sidebarPanels || [];
+            for (let i = 0; i < rows.length; ++i) {
+                if ((!StateProjection.isEnabledUnit(rows[i].unitId) || !PluginRegistry.dependenciesReady(rows[i].unitId))
+                        && WidgetState.isSidebarOpen(rows[i].id))
+                    WidgetState.setSidebarOpen(rows[i].id, false);
+            }
+        }
+    }
+
+    Connections {
+        target: PluginRegistry
+
+        function onPluginsChanged() {
+            root.syncExtensionRoles();
+            WidgetState.refreshExtensionRoles(PluginRegistry.sidebarPanels);
+            const ids = SidebarPolicy.extensionIds();
+            const rows = PluginRegistry.sidebarPanels || [];
+            for (let i = 0; i < ids.length; ++i) {
+                if (!WidgetState.isSidebarOpen(ids[i]))
+                    continue;
+                const row = rows.find(entry => entry.id === ids[i]);
+                if (!row || !StateProjection.isEnabledUnit(row.unitId) || !PluginRegistry.dependenciesReady(row.unitId))
+                    WidgetState.setSidebarOpen(ids[i], false);
             }
         }
     }
@@ -213,34 +387,111 @@ PanelWindow {
         acceptedButtons: Qt.LeftButton
 
         onClicked: mouse => {
-            if (WidgetState.dashboardSidebarOpen && !dashboardSidebar.containsPoint(mouse.x, mouse.y))
-                WidgetState.dashboardSidebarOpen = false;
-
-            if (WidgetState.quickSettingsOpen && !quickSettingsSidebar.containsPoint(mouse.x, mouse.y))
-                WidgetState.quickSettingsOpen = false;
+            const ids = SidebarPolicy.roleIds();
+            for (let i = 0; i < ids.length; ++i) {
+                const role = ids[i];
+                if (!WidgetState.isSidebarOpen(role))
+                    continue;
+                const panel = root.panelFor(role);
+                if (!root.panelContains(panel, mouse.x, mouse.y))
+                    WidgetState.setSidebarOpen(role, false);
+            }
         }
     }
 
-    DashboardSidebar {
-        id: dashboardSidebar
-        presentationAllowed: !root.sameEdge || !quickSettingsSidebar.panelPresented
-
+    Item {
+        id: sidebarLayer
         anchors.fill: parent
-        panelScreen: root.screen
+
+        Repeater {
+            model: SidebarPolicy.roles().filter(entry => entry.extension !== true)
+
+            delegate: Loader {
+                id: sidebarLoader
+
+                required property var modelData
+                readonly property string roleId: modelData.id
+                anchors.fill: parent
+                sourceComponent: root.roleComponents[modelData.component] || null
+                onLoaded: {
+                    if (!item)
+                        return;
+                    item.roleId = sidebarLoader.roleId;
+                    item.panelScreen = Qt.binding(() => root.screen);
+                    item.presentationAllowed = Qt.binding(() => !root.sameEdge || !root.otherPanelPresented(sidebarLoader.roleId));
+                    root.registerPanel(sidebarLoader.roleId, item);
+                }
+                onItemChanged: {
+                    if (!item)
+                        root.registerPanel(sidebarLoader.roleId, null);
+                }
+                Component.onDestruction: root.registerPanel(sidebarLoader.roleId, null)
+            }
+        }
+
+        Repeater {
+            model: root.extensionPanels
+
+            delegate: Item {
+                id: extensionPanel
+
+                required property var modelData
+                readonly property string roleId: modelData.id
+                readonly property int panelWidth: modelData.width
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.left: modelData.side === "left" ? parent.left : undefined
+                anchors.right: modelData.side === "right" ? parent.right : undefined
+                width: modelData.width
+                visible: WidgetState.isSidebarOpen(extensionPanel.roleId)
+
+                Loader {
+                    id: extensionLoader
+
+                    anchors.fill: parent
+                    source: modelData.entryUrl
+                        + (modelData.sourceRevision ? "?v=" + encodeURIComponent(modelData.sourceRevision) : "")
+                    onLoaded: {
+                        if (!item)
+                            return;
+                        item.roleId = extensionPanel.roleId;
+                        if (item.panelWidth !== undefined)
+                            item.panelWidth = extensionPanel.panelWidth;
+                        if (item.panelScreen !== undefined)
+                            item.panelScreen = Qt.binding(() => root.screen);
+                        root.registerPanel(extensionPanel.roleId, item);
+                    }
+                    onItemChanged: {
+                        if (!item)
+                            root.registerPanel(extensionPanel.roleId, null);
+                    }
+                }
+
+                Component.onDestruction: root.registerPanel(extensionPanel.roleId, null)
+            }
+        }
     }
 
-    QuickSettingsSidebar {
-        id: quickSettingsSidebar
-        presentationAllowed: !root.sameEdge || !dashboardSidebar.panelPresented
+    Component {
+        id: dashboardSidebarComponent
 
-        anchors.fill: parent
-        panelScreen: root.screen
+        DashboardSidebar {
+            anchors.fill: parent
+        }
+    }
+
+    Component {
+        id: quickSettingsSidebarComponent
+
+        QuickSettingsSidebar {
+            anchors.fill: parent
+        }
     }
 
     CompositorBlurRegion {
         targetWindow: root
-        backgroundItem: dashboardSidebar.blurBackgroundItem
-        additionalBackgroundItems: dashboardSidebar.blurBackgroundItems.concat(quickSettingsSidebar.blurBackgroundItems)
+        backgroundItem: root.primaryBlurBackgroundItem()
+        additionalBackgroundItems: root.blurBackgroundItems()
         blurEnabled: PersonalizationConfig.sidebarBlurEnabled
     }
 

@@ -117,7 +117,7 @@ class TestCliLinkOwnership(unittest.TestCase):
         self._ctx.__exit__()
 
     def _uninstall_cli(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
 
         with patch("sys.stdin.isatty", return_value=False), \
              patch("builtins.print"):

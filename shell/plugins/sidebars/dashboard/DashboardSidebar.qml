@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../commons/WallpaperSource.js" as WallpaperSource
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import qs.commons
 import qs.services
 import qs.ui
@@ -13,15 +14,16 @@ Item {
 
     signal presentationClosed
 
+    property string roleId: "dashboard"
     property var panelScreen: null
     property bool presentationAllowed: true
     property var weatherSourceOverride: null
     property bool keepLoaded: PersonalizationConfig.keepSidebarsLoaded
 
-    readonly property bool requestedOpen: WidgetState.dashboardSidebarOpen
-    readonly property bool onLeft: PersonalizationConfig.dashboardSidebarSide === "left"
-    readonly property string activeView: WidgetState.dashboardSidebarView
-    readonly property bool isInfoView: activeView !== "weather"
+    readonly property bool requestedOpen: WidgetState.isSidebarOpen(root.roleId)
+    readonly property bool onLeft: PersonalizationConfig.sidebarSide(root.roleId) === "left"
+    readonly property string activeView: WidgetState.sidebarView(root.roleId) || SidebarPolicy.defaultView(root.roleId)
+    readonly property bool isInfoView: !SidebarPolicy.viewPrimaryOnly(root.roleId, root.activeView)
 
     // ScreenBarLayout avoidance insets
     readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
@@ -52,17 +54,26 @@ Item {
 
     // Independent floating card geometry: primarySurface -> notificationSurface -> drawerSurface
     readonly property real cardPad: Math.round(NexusStyle.padding.large * uiScale)
-    readonly property real targetDrawerHeight: isInfoView ? Math.ceil((infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
-    readonly property bool notificationsCollapsed: NotificationService.list.length === 0 && PersonalizationConfig.collapseEmptyNotifications
-    readonly property real minNotificationHeight: isInfoView ? (notificationsCollapsed ? Math.ceil(notificationList.implicitHeight * uiScale + cardPad * 2) : Math.ceil(160 * uiScale)) : 0
+    readonly property real naturalDrawerHeight: isInfoView ? Math.ceil((infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
     readonly property real primaryNaturalHeight: Math.ceil((sidebarContentLoader.item ? sidebarContentLoader.item.desiredPrimaryHeight : (isInfoView ? 300 : 620)) * uiScale + cardPad * 2)
-    readonly property real maxPrimaryHeight: isInfoView ? Math.max(0, availableTotalHeight - targetDrawerHeight - minNotificationHeight - cardGap * 2) : availableTotalHeight
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, maxPrimaryHeight))
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, availableTotalHeight))
+    readonly property real availableAfterPrimary: Math.max(0, availableTotalHeight - targetPrimaryHeight - cardGap * 2)
+    readonly property real targetDrawerHeight: isInfoView ? Math.min(naturalDrawerHeight, availableAfterPrimary) : 0
     readonly property real drawerTopY: Math.round(Math.max(root.topClearance, root.height - root.bottomClearance - targetDrawerHeight))
     readonly property real notificationTopY: Math.round(root.topClearance + targetPrimaryHeight + cardGap)
     readonly property real maxNotificationHeight: isInfoView ? Math.max(0, drawerTopY - cardGap - notificationTopY) : 0
+    readonly property bool emptyNotificationsCollapsed: NotificationService.list.length === 0 && PersonalizationConfig.collapseEmptyNotifications
+    readonly property bool notificationsCompact: isInfoView && !emptyNotificationsCollapsed && maxNotificationHeight < Math.ceil(160 * uiScale)
+    readonly property bool notificationsCollapsed: emptyNotificationsCollapsed || notificationsCompact
+    readonly property real minNotificationHeight: isInfoView ? Math.ceil(160 * uiScale) : 0
     readonly property real naturalNotificationHeight: Math.ceil(notificationList.desiredContentHeight * uiScale + cardPad * 2)
-    readonly property real targetNotificationHeight: isInfoView ? Math.round(Math.min(maxNotificationHeight, Math.max(Math.min(minNotificationHeight, maxNotificationHeight), naturalNotificationHeight))) : 0
+    readonly property real targetNotificationHeight: {
+        if (!isInfoView)
+            return 0;
+        if (notificationsCollapsed)
+            return maxNotificationHeight >= naturalNotificationHeight ? Math.round(naturalNotificationHeight) : 0;
+        return Math.round(Math.min(maxNotificationHeight, Math.max(Math.min(minNotificationHeight, maxNotificationHeight), naturalNotificationHeight)));
+    }
 
     property real primaryHeight: targetPrimaryHeight
     property real notificationHeight: targetNotificationHeight
@@ -291,27 +302,18 @@ Item {
         }
     }
 
-    Loader {
-        id: bannerColorPickerLoader
-        active: StateProjection.isEnabled("wallpaper")
-        source: Qt.resolvedUrl("../../wallpaper/WallpaperColorPicker.qml")
-        onLoaded: {
-            if (item)
-                item.requiresParentWindow = false;
-        }
-    }
-
     Component {
         id: dashboardSidebarContentComponent
 
         DashboardSidebarContent {
             anchors.fill: parent
+            roleId: root.roleId
             screenName: root.panelScreen ? root.panelScreen.name : ""
             onImageSelectionRequested: forAvatar => profileImagePicker.chooseImage(forAvatar)
             onBannerColorRequested: {
                 WidgetState.closeAllPopups();
-                if (bannerColorPickerLoader.item)
-                    bannerColorPickerLoader.item.showFor("banner", "");
+                if (ActionGateway.wallpaperHost)
+                    ActionGateway.wallpaperHost.openColorPicker("banner", "", null);
             }
             weatherSourceOverride: root.weatherSourceOverride
             foreground: root.contentOperational

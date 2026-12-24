@@ -13,14 +13,22 @@ from typing import List, Optional
 
 from nyxuri.system.env import (
     FCITX_THEME,
+    GREETER_ETC_CFG,
+    GREETER_PKG,
+    GREETER_SESSION_BIN,
     PROJECT_NAME,
     THEME_ENGINE,
+    check_path_occlusion,
     get_env_var,
 )
 from nyxuri.system import ask
-from nyxuri.system.compositors import COMPOSITORS, MAIN_WM, get_compositor, portal_conf_name, session_wm
+from nyxuri.system.compositors import COMPOSITORS, get_compositor, get_main_wm, portal_conf_name, session_wm
 from nyxuri.system.env import get_env, get_pics_dir, log_msg, timed_run
 from nyxuri.system.i18n import msg, text
+from nyxuri.state import store
+from nyxuri.deploy.deploy import discover_config_items
+from nyxuri.deploy.forms import _find_form_src, read_active_form
+from nyxuri.deploy.manifest import load_manifest
 
 
 def classify_gpu_devices(lspci_text: str) -> str:
@@ -74,15 +82,14 @@ def _check_wayland_session(env) -> None:
         print(msg("doctor_warn", text(f"会话: 缺少 {sess_file}", f"Session: {sess_file} is missing")))
 
 def _check_shell_provider(env) -> None:
-    from nyxuri.state.store import active_shell, custom_shell_bin
-    current = active_shell()
+    current = store.active_shell()
     if current == "noctalia":
         if shutil.which(THEME_ENGINE):
             print(msg("doctor_ok", text("桌面外壳: 当前选用 Noctalia", "Desktop Shell: Noctalia active")))
         else:
             print(msg("doctor_warn", text("桌面外壳: 当前选用 Noctalia 但未在 PATH 中找到", "Desktop Shell: Noctalia selected but missing from PATH")))
     else:
-        custom_bin = custom_shell_bin() or get_env_var("CUSTOM_SHELL_BIN", "")
+        custom_bin = store.custom_shell_bin() or get_env_var("CUSTOM_SHELL_BIN", "")
         if custom_bin and os.path.isfile(custom_bin) and os.access(custom_bin, os.X_OK):
             print(msg("doctor_ok", text(f"桌面外壳: Nyxuri Shell ({custom_bin}) 可用", f"Desktop Shell: Nyxuri Shell ({custom_bin}) available")))
         else:
@@ -91,7 +98,7 @@ def _check_shell_provider(env) -> None:
                 f"Desktop Shell: Nyxuri Shell ({custom_bin or 'not configured'}) not executable; will fallback to Noctalia",
             )))
     if os.environ.get("WAYLAND_DISPLAY"):
-        from nyxuri.system.shell import probe_nyxuri_shell_runtime, probe_running_shell
+        from nyxuri.host.shell import probe_nyxuri_shell_runtime, probe_running_shell
         running_name, running_pid = probe_running_shell()
         if running_name == "nyxuri-shell" and running_pid:
             runtime = probe_nyxuri_shell_runtime(running_pid)
@@ -123,8 +130,7 @@ def _check_shell_provider(env) -> None:
                 )))
 
 def _check_noctalia(env) -> None:
-    from nyxuri.state.store import active_shell
-    if active_shell() != "noctalia":
+    if store.active_shell() != "noctalia":
         return
     if not shutil.which(THEME_ENGINE):
         print(msg("doctor_err", text(f"{THEME_ENGINE}: 未在 PATH 中找到", f"{THEME_ENGINE}: not found in PATH")))
@@ -156,8 +162,7 @@ def _check_core_deps(env) -> None:
         tools = ", ".join(base_tools)
         print(msg("doctor_ok", text(f"核心依赖已安装: {tools}", f"Core dependencies installed: {tools}")))
 
-    from nyxuri.state.store import all_plugins
-    plugins_state = all_plugins()
+    plugins_state = store.all_plugins()
     xdg_curr = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
 
     for comp_id, comp in COMPOSITORS.items():
@@ -189,10 +194,9 @@ def _check_matugen(env) -> None:
 
 def _check_nyxuri_shell_deps(env) -> None:
     """Check core runtime packages required when nyxuri-shell is the active shell."""
-    from nyxuri.state.store import active_shell
-    from nyxuri.system.shell import NYXURI_SHELL_REQUIRED_PACKAGES, missing_nyxuri_shell_packages
+    from nyxuri.host.shell import NYXURI_SHELL_REQUIRED_PACKAGES, missing_nyxuri_shell_packages
 
-    if active_shell() != "nyxuri-shell":
+    if store.active_shell() != "nyxuri-shell":
         return
     missing = missing_nyxuri_shell_packages()
     if missing:
@@ -281,7 +285,6 @@ def _check_orbit(env) -> None:
                 continue
             if (p / "manifest.toml").is_file():
                 try:
-                    from nyxuri.deploy.manifest import load_manifest
                     m = load_manifest(p)
                     if "gtk-layer-shell" in (m.packages_repo + m.packages_aur):
                         has_orbit_plugin = True
@@ -403,7 +406,6 @@ def _check_disk_space(env) -> None:
 
 def _plugin_state(uid: str) -> str:
     """State of one plugin ('enabled' / 'disabled' / '' when never switched)."""
-    from nyxuri.state import store
     rec = store.get_plugin(uid)
     return (rec or {}).get("state", "")
 
@@ -472,7 +474,6 @@ def _check_vm(env) -> None:
 
 def _check_greeter(env) -> None:
     """Greeter state: session binary + /etc/greetd usage + service enabled."""
-    from nyxuri.system.env import GREETER_ETC_CFG, GREETER_PKG, GREETER_SESSION_BIN
     if shutil.which(GREETER_SESSION_BIN):
         print(msg("doctor_ok", text(f"{GREETER_PKG}: 已安装", f"{GREETER_PKG}: installed")))
     else:
@@ -502,7 +503,6 @@ def _check_greeter(env) -> None:
 
 def _check_path_occlusion(env) -> None:
     """System mode only: warn if a user-territory link shadows the package."""
-    from nyxuri.system.env import check_path_occlusion
     if env.run_mode == "system":
         check_path_occlusion()
 
@@ -513,8 +513,6 @@ def _check_form_drift(env) -> None:
     Lets users catch 'your kitty transparent form was removed upstream' even
     without running update — the dest is frozen, but doctor surfaces it.
     """
-    from nyxuri.deploy import discover_config_items
-    from nyxuri.deploy.forms import _find_form_src, read_active_form
     for app in discover_config_items():
         active = read_active_form(app)
         if active == "default":
@@ -618,7 +616,7 @@ def run_doctor() -> bool:
     return True
 
 
-def _run_cmd(cmd: List[str], timeout: int = 15):
+def run_cmd(cmd: List[str], timeout: int = 15):
     """Run a command with timeout; return None if binary missing or command fails."""
     if not shutil.which(cmd[0]):
         return None
@@ -657,7 +655,7 @@ def _format_tool_versions(tools_to_check: set, version_results: dict) -> str:
         if cmd == "wpctl":
             ver = next((l for l in res.stdout.splitlines() if "libwireplumber" in l.lower()), "")
             if not ver:
-                wp_fallback = _run_cmd(["pacman", "-Q", "wireplumber"])
+                wp_fallback = run_cmd(["pacman", "-Q", "wireplumber"])
                 ver = wp_fallback.stdout.strip() if wp_fallback else "installed"
         elif cmd == "mpvpaper":
             ver = res.stdout.splitlines()[0] if res.stdout.strip() else "installed"
@@ -704,10 +702,10 @@ def generate_bug_report() -> Optional[Path]:
     report_file = env.state_dir / f"nyxuri-bug-report-{timestamp}.md"
 
     active_comp = get_compositor()
-    outputs_cmd = list(active_comp.doctor_outputs_cmd) if active_comp.doctor_outputs_cmd else None
+    outputs_cmd = list(active_comp.outputs_cmd) if active_comp.outputs_cmd else None
 
     version_cmds = {}
-    tools_to_check = set((MAIN_WM, THEME_ENGINE, "fish", "starship", "kitty", "mpvpaper", "wpctl", "ddcutil", "brightnessctl", active_comp.id))
+    tools_to_check = set((get_main_wm(), THEME_ENGINE, "fish", "starship", "kitty", "mpvpaper", "wpctl", "ddcutil", "brightnessctl", active_comp.id))
     for cmd in tools_to_check:
         if not shutil.which(cmd):
             continue
@@ -720,16 +718,16 @@ def generate_bug_report() -> Optional[Path]:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         futures = {
-            "lspci": pool.submit(_run_cmd, ["lspci"]),
-            "journalctl": pool.submit(_run_cmd, ["journalctl", "--user", "-n", "30", "--no-pager"]),
-            "noctalia_status": pool.submit(_run_cmd, [THEME_ENGINE, "msg", "status"]),
-            "portal_status": pool.submit(_run_cmd, ["systemctl", "--user", "status", "xdg-desktop-portal"]),
-            "df_home": pool.submit(_run_cmd, ["df", "-h", str(env.home)]),
-            "portal_gtk": pool.submit(_run_cmd, ["pacman", "-Qq", "xdg-desktop-portal-gtk"]),
+            "lspci": pool.submit(run_cmd, ["lspci"]),
+            "journalctl": pool.submit(run_cmd, ["journalctl", "--user", "-n", "30", "--no-pager"]),
+            "noctalia_status": pool.submit(run_cmd, [THEME_ENGINE, "msg", "status"]),
+            "portal_status": pool.submit(run_cmd, ["systemctl", "--user", "status", "xdg-desktop-portal"]),
+            "df_home": pool.submit(run_cmd, ["df", "-h", str(env.home)]),
+            "portal_gtk": pool.submit(run_cmd, ["pacman", "-Qq", "xdg-desktop-portal-gtk"]),
         }
         if outputs_cmd:
-            futures["compositor_outputs"] = pool.submit(_run_cmd, outputs_cmd)
-        version_futures = {cmd: pool.submit(_run_cmd, vc) for cmd, vc in version_cmds.items()}
+            futures["compositor_outputs"] = pool.submit(run_cmd, outputs_cmd)
+        version_futures = {cmd: pool.submit(run_cmd, vc) for cmd, vc in version_cmds.items()}
         results = {key: fut.result() for key, fut in futures.items()}
         version_results = {cmd: fut.result() for cmd, fut in version_futures.items()}
 

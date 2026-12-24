@@ -16,6 +16,7 @@ event loop:
 """
 
 import os
+import re
 import unittest
 from pathlib import Path
 
@@ -105,11 +106,29 @@ class TestHostClosure(unittest.TestCase):
         self.assertIn("StateProjection.primed && root.slotActive(modelData)", slot)
         self.assertIn("source: modelData.entryUrl", slot)
         # The safety rule: a held session lock is never torn down mid-lock.
-        self.assertIn('unit.id === "lock" && ActionGateway.lockEngaged', slot)
+        self.assertIn("ActionGateway.unitProtected(unit.unitId)", slot)
+        self.assertNotIn('unit.unitId === "shell.lock"', slot)
         # Slot arbitration is kind-keyed (S1-3 seating rule): a third-party
         # popup:notification host yields to island exactly like the
         # first-party one.
         self.assertIn('unit.kind === "popup:notification"', slot)
+
+    def test_lock_protection_is_a_shared_gateway_predicate(self):
+        slot = read("shell.qml")
+        self.assertIn("ActionGateway.unitProtected(unit.unitId)", slot)
+        self.assertIn("ActionGateway.lockEngaged", slot)
+        control = read("services", "UnitControlService.qml")
+        self.assertIn("return !ActionGateway.unitProtected(unitId);", control)
+        self.assertNotIn('"shell.lock"', control)
+        gateway = read("services", "ActionGateway.qml")
+        for token in (
+            'readonly property string lockUnitId: "shell.lock"',
+            "readonly property bool lockEngaged: root.sessionLocker ? root.sessionLocker.active : false",
+            "function unitProtected(unitId)",
+            'return root.lockEngaged && String(unitId || "") === root.lockUnitId;',
+        ):
+            self.assertIn(token, gateway)
+        self.assertIn("UnitControlService.canToggle(", read("plugins", "settings", "PluginBuiltinRow.qml"))
 
     def test_slothost_carries_no_preheat_imports(self):
         """loader-form.md: the preheat list retires with the registry. Plugin
@@ -142,6 +161,8 @@ class TestHostClosure(unittest.TestCase):
         host = read("plugins", "settings", "SettingsPageHost.qml")
         self.assertIn("item.settingsRoute = pageLayer.route", host,
                       "the page host must inject the route id")
+        self.assertIn("pageLoader.route = page ? String(page.id || \"\") : \"\"", window,
+                      "the aggregator must forward the active route to the page host")
         page = read("plugins", "settings", "SchemaSettingsPage.qml")
         for atom in ("PreferenceToggle", "PreferenceSelect", "PreferenceSlider",
                      "PreferenceStepper", "PreferenceInput"):
@@ -157,6 +178,8 @@ class TestHostClosure(unittest.TestCase):
             os.path.join("plugins", "lock", "Lock.qml"): "ActionGateway.sessionLocker = root",
             os.path.join("plugins", "settings", "SettingsHost.qml"):
                 "ActionGateway.settingsHost = root",
+            os.path.join("plugins", "sidebars", "SidebarHostWindow.qml"):
+                "ActionGateway.sidebarHost = root",
             os.path.join("plugins", "bar", "island", "DynamicIsland.qml"):
                 "ActionGateway.islandHost = root",
         }
@@ -169,7 +192,7 @@ class TestEventLoop(unittest.TestCase):
     """One event, one channel, one projection."""
 
     def test_bridge_delivers_over_quickshell_ipc(self):
-        bridge = os.path.join(REPO_ROOT, "nyxuri", "system", "shell.py")
+        bridge = os.path.join(REPO_ROOT, "nyxuri", "host", "shell.py")
         with open(bridge, "r", encoding="utf-8") as f:
             content = f.read()
         self.assertIn('"ipc", "call", "unit", "reload"', content)
@@ -505,6 +528,59 @@ class TestIslandMergeContracts(unittest.TestCase):
         # url maps in BarContent/VerticalBarContent retired.
         bar_files = read("plugins", "bar", "common", "BarWidgetFiles.js")
         self.assertIn('island: "island/DynamicIsland.qml"', bar_files)
+
+
+class TestBarWidgetHostExtension(unittest.TestCase):
+    def test_bar_widget_vocabulary_parity_with_engine(self):
+        manifest_js = read("services", "PluginManifest.js")
+        for name in ("BAR_WIDGET_KEYS", "BAR_WIDGET_ITEM_KEYS",
+                     "BAR_WIDGET_ORIENTATIONS", "BAR_WIDGET_VERTICAL_MODES",
+                     "BAR_WIDGET_PALETTES"):
+            self.assertIn(f"var {name} =", manifest_js)
+        match = re.search(r"var BAR_WIDGET_PALETTES = \[(.*?)\];", manifest_js, re.S)
+        self.assertIsNotNone(match)
+        self.assertEqual(re.findall(r'"([^"]+)"', match.group(1)),
+                         list(engine_manifest._BAR_WIDGET_PALETTES))
+        match = re.search(r"var BAR_WIDGET_KEYS = \[(.*?)\];", manifest_js, re.S)
+        self.assertIsNotNone(match)
+        self.assertEqual(
+            sorted(re.findall(r'"([^"]+)"', match.group(1))),
+            sorted(engine_manifest._BAR_WIDGET_KEYS),
+        )
+
+    def test_registry_rows_and_consumers_carry_pill_metadata(self):
+        plugin_registry = read("services", "PluginRegistry.qml")
+        for token in ("materialPill: widget.materialPill !== false",
+                      'palette: widget.palette || "default"'):
+            self.assertIn(token, plugin_registry)
+        bar_registry = read("services", "BarWidgetRegistry.qml")
+        for token in ("function materialPill(widgetId)",
+                      "function palette(widgetId)",
+                      "materialPill: row.materialPill !== false",
+                      'palette: row.palette || "default"'):
+            self.assertIn(token, bar_registry)
+        content = read("plugins", "bar", "host", "BarContent.qml")
+        for token in ("function materialPillOverride(name)",
+                      "BarWidgetRegistry.materialPill(name)",
+                      "BarWidgetRegistry.palette(name)",
+                      "M3Palette.containerFor(palette)"):
+            self.assertIn(token, content)
+        self.assertIn("root.materialPillOverride(name)",
+                      read("plugins", "bar", "common", "BarLayoutEngine.js"))
+        self.assertIn("M3Palette.containerInk(root.pluginPalette)",
+                      read("plugins", "bar", "host", "BarCapsule.qml"))
+
+    def test_probe_bar_widget_declares_palette_and_uses_host_click_service(self):
+        fixture = Path(SHELL_DIR, "scripts", "dev", "probe-thirdparty", "probe.thirdparty")
+        m = engine_manifest.load_manifest(fixture)
+        self.assertIs(m.bar_widget["materialPill"], True)
+        self.assertEqual(m.bar_widget["palette"], "tertiary")
+        widget_qml = (fixture / "ProbeBarWidgetState.qml").read_text(encoding="utf-8")
+        self.assertIn("import qs.services", widget_qml)
+        self.assertIn("BarClickActions.axisForButton(Qt.LeftButton)", widget_qml)
+        self.assertIn("readonly property var ids: BarClickActions.ids",
+                      read("plugins", "bar", "common", "BarWidgetActions.qml"))
+        self.assertTrue(os.path.isfile(os.path.join(SHELL_DIR, "services", "BarClickActions.qml")))
 
 
 if __name__ == "__main__":

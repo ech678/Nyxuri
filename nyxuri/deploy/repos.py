@@ -27,7 +27,9 @@ from typing import Any
 from urllib.parse import urlparse
 
 from nyxuri.deploy import catalog
-from nyxuri.deploy.sources import (
+from nyxuri.deploy.claim_utils import str_list
+from nyxuri.deploy.roots import RESERVED_PREFIXES
+from nyxuri.deploy.source_utils import (
     _git,
     _git_env,
     _git_out,
@@ -53,9 +55,6 @@ REPO_TTL_SECONDS = 300.0
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 _SKIP_DIRS = frozenset({".git", ".github", "__pycache__"})
 _SCHEMA_VERSION = 1
-_RESERVED_PREFIXES = ("shell.", "nyxuri.")
-
-
 # --- paths & locks ------------------------------------------------------------
 
 
@@ -516,16 +515,10 @@ def refresh_all(*, force: bool = False, include_disabled: bool = False) -> list[
 # --- catalog discovery --------------------------------------------------------
 
 
-def _str_list(value: Any) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    return [str(v).strip() for v in value if isinstance(v, str) and v.strip()]
-
-
 def _check_compat(data: dict[str, Any], pid: str) -> tuple[bool, str]:
     if data.get("schemaVersion") != _SCHEMA_VERSION:
         return False, f"unsupported schemaVersion: {data.get('schemaVersion')}"
-    if not is_valid_plugin_id(pid) or pid.startswith(_RESERVED_PREFIXES):
+    if not is_valid_plugin_id(pid) or pid.startswith(RESERVED_PREFIXES):
         return False, f"invalid or reserved plugin id '{pid}'"
     if data.get("post_install") or data.get("post_remove"):
         return False, "lifecycle hooks are not accepted in third-party plugins"
@@ -597,9 +590,9 @@ def _entry_from_manifest(
     raw_desc = data.get("description", "")
     description = raw_desc if isinstance(raw_desc, (str, dict)) else ""
     label = data.get("label") or pid
-    kinds = _str_list(data.get("kinds"))
+    kinds = str_list(data.get("kinds"), allow_tuple=False, strip=True)
     category = str(data.get("category") or "").strip()
-    tags = _str_list(data.get("tags"))
+    tags = str_list(data.get("tags"), allow_tuple=False, strip=True)
     support = str(data.get("support") or ("official" if repo.get("official") else "community"))
     return _build_entry(
         repo,
@@ -705,8 +698,14 @@ def _parse_index_toml(
             raw_desc = local_meta.get("description", "")
         description = raw_desc if isinstance(raw_desc, (str, dict)) else ""
         category = str(row.get("category") or local_meta.get("category") or "").strip()
-        tags = _str_list(row.get("tags")) or _str_list(local_meta.get("tags"))
-        kinds = _str_list(row.get("kinds")) or _str_list(local_meta.get("kinds"))
+        tags = (
+            str_list(row.get("tags"), allow_tuple=False, strip=True)
+            or str_list(local_meta.get("tags"), allow_tuple=False, strip=True)
+        )
+        kinds = (
+            str_list(row.get("kinds"), allow_tuple=False, strip=True)
+            or str_list(local_meta.get("kinds"), allow_tuple=False, strip=True)
+        )
         support = str(
             row.get("support")
             or local_meta.get("support")

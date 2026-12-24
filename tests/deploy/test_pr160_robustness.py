@@ -191,10 +191,10 @@ class TestEngineDriftAndForms(unittest.TestCase):
 
 
 class TestShellBinResolution(unittest.TestCase):
-    """Tests for nyxuri.system.shell repo-local binary discovery."""
+    """Tests for nyxuri.host.shell repo-local binary discovery."""
 
     def test_find_default_custom_bin_resolves_repo_shell(self):
-        from nyxuri.system import shell
+        from nyxuri.host import shell
 
         repo_root = Path(shell.__file__).resolve().parent.parent.parent
         expected = repo_root / "shell" / "nyxuri-shell"

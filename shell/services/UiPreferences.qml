@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import qs.commons
 import "../commons/SpotlightSearch.js" as SpotlightSearch
+import "../commons/i18n/Languages.js" as Languages
 import qs.commons.i18n
 
 Singleton {
@@ -101,14 +102,10 @@ Singleton {
     property string recordingSystemAudioDirectory: defaultRecordingSystemAudioDirectory
 
     function normalizedLanguage(value) {
-        const s = String(value || "").trim().toLowerCase();
-        return s.startsWith("zh") ? "zh_CN" : "en_US";
+        return Languages.normalizeLanguage(value);
     }
 
-    readonly property string systemLanguage: {
-        const l = (Quickshell.env("LANG") || Quickshell.env("LC_ALL") || "en").toLowerCase();
-        return l.startsWith("zh") ? "zh_CN" : "en_US";
-    }
+    readonly property string systemLanguage: Languages.normalizeLanguage(Quickshell.env("LANG") || Quickshell.env("LC_ALL") || "")
 
     function setLauncherStyle(value) {
         const normalized = root.allowedValue(value, ["spotlight", "edge"], "spotlight");

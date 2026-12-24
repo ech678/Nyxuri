@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from nyxuri.system.env import get_env
+from nyxuri.system.i18n import get_lang, set_lang
 
 PLUGIN_STATES = ("enabled", "disabled")
 
@@ -139,6 +140,15 @@ def saved_lang() -> str:
 def set_saved_lang(lang: str) -> None:
     """Persist UI language preference into state.json."""
     update_state(lang="zh" if str(lang).startswith("zh") else "en")
+
+
+def apply_saved_lang() -> str:
+    if os.environ.get("NYXURI_LANG"):
+        return get_lang()
+    saved = saved_lang()
+    if saved:
+        set_lang(saved)
+    return get_lang()
 
 
 def is_onboarded() -> bool:

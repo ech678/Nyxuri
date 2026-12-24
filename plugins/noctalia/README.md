@@ -14,7 +14,7 @@ plugins/noctalia/
 ```
 
 GTK 模板位于 `plugins/theme/gtk-3.0.css` 与 `plugins/theme/gtk-4.0.css`，由主题模板渲染管线输出；
-应用主题模板位于 `plugins/theme/`，深浅系统写手统一归 `nyxuri/system/theme.py`（`nyxuri theme`）。
+应用主题模板位于 `plugins/theme/`，深浅系统写手统一归 `nyxuri/host/theme.py`（`nyxuri theme`）。
 
 ## 信号路径
 
@@ -36,7 +36,7 @@ GTK4 的 M3 配色通过 `@media (prefers-color-scheme)` 实时切换；GTK3 使
 
 | 文件 | 职责 |
 | --- | --- |
-| `nyxuri/system/theme.py` | 深浅切换系统写手（唯一） |
+| `nyxuri/host/theme.py` | 深浅切换系统写手（唯一） |
 | `nyxuri/cli.py` | `nyxuri theme` 子命令 |
 | `plugins/theme/` | GTK/M3 主题模板与调色板输出 |
 | `plugins/noctalia/tools/` | orbit 与 wallpaper picker |

@@ -45,7 +45,7 @@ suspendEnabled = false
 
 ## 4. Python CLI 对齐与 Schema 8 冻结
 
-- `nyxuri/system/shell_config.py`（纯标准库 `tomllib`）按同等优先级（`config.toml` → `conf.d/*.toml` → `overrides.toml`）为 `nyxuri/system/theme.py` 与 `nyxuri/system/shell.py` 供应只读有效配置（IPC 不可用时兜底）。
+- `nyxuri/system/shell_config.py`（纯标准库 `tomllib`）按同等优先级（`config.toml` → `conf.d/*.toml` → `overrides.toml`）为 `nyxuri/host/theme.py` 与 `nyxuri/host/shell.py` 供应只读有效配置（IPC 不可用时兜底）。
 - **Schema 8 是唯一格式**：不再提供 v2–v7 版本链或 `ConfigMigrations.js`；`ConfigService.schemaVersion = 8`，写入的 `config.toml`/`overrides.toml` 头戳与有效 `configVersion` 恒为 8。
 - 读取当前 schema 8 文件时，缺键走当前默认值，未知键/旧键不识别也不迁移；`PersonalizationConfig.loadFromObject` 直接消费解析后的树，没有 `resolveBarLayouts`/`configVersionDirty` 之类的迁移分支。
 - 运行时易变键（`idle.inhibited`、`preferences.dndEnabled`、`preferences.drawerGridLayout`、`preferences.systemCards`、`preferences.controlPlaneResourceSampling`、`wallpaper.recentColors`）在配置分层前被 `ConfigService._stripRuntimeKeys` 剥离，由 `SessionState` 独占持有于 `session.toml`。

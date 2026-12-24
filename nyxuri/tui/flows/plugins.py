@@ -4,7 +4,7 @@ from typing import List, Optional
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import describe_steps, steps_succeeded
-from nyxuri.tui.app import TaskScreen
+from nyxuri.tui.screens import TaskScreen
 from nyxuri.tui.flows.core import Session, _needs_root, _unit_meta
 
 
@@ -55,7 +55,7 @@ def _render_unit_steps(
 def _switch_on(s: Session, uid: str) -> None:
     from nyxuri.deploy import catalog, engine
     from nyxuri.state import store
-    from nyxuri.system.pkg import plugin_package_installer
+    from nyxuri.host.plugin_packages import plugin_package_installer
 
     enabled = {u for u, r in store.all_plugins().items() if r.get("state") == "enabled"}
     incoming = [u for u in engine.plan_on(uid) if u not in enabled]
@@ -211,7 +211,7 @@ def add_plugin(
     repo_label: str = "",
 ) -> Optional[str]:
     from nyxuri.deploy import engine, repos as repo_mgr, sources as lifecycle
-    from nyxuri.system.pkg import plugin_package_installer
+    from nyxuri.host.plugin_packages import plugin_package_installer
 
     manual = source is None
     if manual:

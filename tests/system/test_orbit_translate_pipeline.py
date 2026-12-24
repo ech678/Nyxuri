@@ -17,7 +17,7 @@ from pathlib import Path
 from nyxuri.state import store
 from nyxuri.deploy import catalog, engine
 from nyxuri.deploy import sources
-from nyxuri.system import doctor as sysdoctor
+from nyxuri.host import doctor as sysdoctor
 from tests.utils import TempEnv
 
 

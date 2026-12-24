@@ -1,8 +1,8 @@
 import QtQuick
 import qs.commons
 import qs.services
-import "../../commons/WallpaperSource.js" as WallpaperSource
-import "../../commons/WallpaperMath.js" as WallpaperMath
+import "../commons/WallpaperSource.js" as WallpaperSource
+import "../commons/WallpaperMath.js" as WallpaperMath
 
 Item {
     id: root

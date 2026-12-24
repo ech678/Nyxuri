@@ -4,17 +4,31 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 Item {
     id: root
 
+    property string roleId: "quicksettings"
     property var screen: null
     property bool foreground: false
     property bool editMode: false
+    readonly property string defaultView: SidebarPolicy.defaultView(root.roleId)
+    readonly property string activeView: WidgetState.sidebarView(root.roleId) || root.defaultView
 
-    Component.onCompleted: DisplayColor.setConsumer("quicksettings." + String(root.screen ? root.screen.name : "default"), true)
-    Component.onDestruction: DisplayColor.setConsumer("quicksettings." + String(root.screen ? root.screen.name : "default"), false)
+    function toggleView(view) {
+        WidgetState.setSidebarView(root.roleId, root.activeView === view ? root.defaultView : view);
+    }
+
+    function applySubViewRequest(view, openSidebar) {
+        root.toggleView(view);
+        if (openSidebar)
+            WidgetState.setSidebarOpen(root.roleId, true);
+    }
+
+    Component.onCompleted: DisplayColor.setConsumer(root.roleId + "." + String(root.screen ? root.screen.name : "default"), true)
+    Component.onDestruction: DisplayColor.setConsumer(root.roleId + "." + String(root.screen ? root.screen.name : "default"), false)
 
     readonly property bool readyForPresentation: true
     readonly property bool capturesWheel: quickPanel.capturesWheel
@@ -33,6 +47,9 @@ Item {
 
         anchors.fill: parent
         anchors.margins: root.outerPadding
+        maskCornerRadius: 20
+        maskTopCorners: false
+        maskBottomCorners: true
         contentWidth: width
         contentHeight: contentColumn.implicitHeight + sidebarScroll.contentTopInset
 
@@ -153,6 +170,7 @@ Item {
                 detailed: true
                 pullExpansion: sidebarScroll.detailExpansion
                 screen: root.screen
+                onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
             }
 
             AndroidQuickPanel {
@@ -162,6 +180,7 @@ Item {
                 Layout.topMargin: sidebarScroll.gapFor(2, 1)
                 editMode: root.editMode
                 pullExpansion: sidebarScroll.sectionExpansion
+                onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
             }
         }
     }

@@ -18,7 +18,7 @@ class TestFormDrift(unittest.TestCase):
         self._ctx.__exit__()
 
     def _run_drift(self):
-        from nyxuri.system.doctor import _check_form_drift
+        from nyxuri.host.doctor import _check_form_drift
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             _check_form_drift(self._ctx.env)
@@ -51,7 +51,7 @@ class TestDoctorShellRuntime(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_shell_provider_surfaces_runtime_stage_and_tripped_units(self):
-        from nyxuri.system.doctor import _check_shell_provider
+        from nyxuri.host.doctor import _check_shell_provider
 
         runtime = {
             "stage": "IPC_READY",
@@ -60,8 +60,8 @@ class TestDoctorShellRuntime(unittest.TestCase):
         }
         buf = io.StringIO()
         with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"}), \
-             patch("nyxuri.system.shell.probe_running_shell", return_value=("nyxuri-shell", 1234)), \
-             patch("nyxuri.system.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
+             patch("nyxuri.host.shell.probe_running_shell", return_value=("nyxuri-shell", 1234)), \
+             patch("nyxuri.host.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
              contextlib.redirect_stdout(buf):
             _check_shell_provider(self._ctx.env)
         out = buf.getvalue()
@@ -70,13 +70,13 @@ class TestDoctorShellRuntime(unittest.TestCase):
         self.assertIn("shell.dock", out)
 
     def test_shell_provider_reports_failed_startup_stage(self):
-        from nyxuri.system.doctor import _check_shell_provider
+        from nyxuri.host.doctor import _check_shell_provider
 
         runtime = {"stage": "FAILED", "failure_reason": "fatal qml error", "tripped_units": []}
         buf = io.StringIO()
         with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-1"}), \
-             patch("nyxuri.system.shell.probe_running_shell", return_value=("nyxuri-shell", 1234)), \
-             patch("nyxuri.system.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
+             patch("nyxuri.host.shell.probe_running_shell", return_value=("nyxuri-shell", 1234)), \
+             patch("nyxuri.host.shell.probe_nyxuri_shell_runtime", return_value=runtime), \
              contextlib.redirect_stdout(buf):
             _check_shell_provider(self._ctx.env)
         out = buf.getvalue()
@@ -93,7 +93,7 @@ class TestDoctorCompositorDeps(unittest.TestCase):
         self._ctx.__exit__()
 
     def _run(self, state: str) -> str:
-        from nyxuri.system import doctor
+        from nyxuri.host import doctor
         from nyxuri.system.compositors import Compositor
 
         fake = Compositor(
@@ -105,7 +105,7 @@ class TestDoctorCompositorDeps(unittest.TestCase):
         buf = io.StringIO()
         with patch.object(doctor, "COMPOSITORS", {"faux": fake}), \
              patch("nyxuri.state.store.all_plugins", return_value={"faux": {"state": state}}), \
-             patch("nyxuri.system.doctor.shutil.which", side_effect=lambda name: "/usr/bin/" + name), \
+             patch("nyxuri.host.doctor.shutil.which", side_effect=lambda name: "/usr/bin/" + name), \
              patch.dict(os.environ, {"XDG_CURRENT_DESKTOP": "unknown"}), \
              contextlib.redirect_stdout(buf):
             doctor._check_core_deps(self._ctx.env)

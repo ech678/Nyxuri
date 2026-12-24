@@ -47,7 +47,7 @@
 「源（Source）」概念已随 R0-2 删除——git URL 即源（S1 落地时兑现），引擎不设供给方抽象。
 
 ### 严正排除项
-* **系统软件包（pacman / AUR / Flatpak 包）**：不是插件！它们只是插件声明书里写的 `dependencies`。
+* **系统软件包（pacman / AUR / Flatpak 包）**：不是插件！它们只是插件声明书里写的 `packages` / `packages_aur` / `packages_flatpak`（`dependencies` 是插件之间的依赖，见 [manifest-schema](manifest-schema.md)）。
 * **仅声明单元（declaration-only，greeter 形态）**：是插件！`greeter` 这类
   「只声明副作用、无生活区」的可选单元（optional + packages + hooks + [privilege]，
   磁盘上只有 manifest 与 hooks/）；`on` = 装包 + hooks + 落状态，`off` = 纯落状态，
@@ -57,19 +57,26 @@
 
 ### 引擎分层契约（依赖方向冻结）
 
-P4 架构下，引擎收敛至 `deploy/`、`state/`、`system/`、`tui/` 四大清晰领域（`deploy/` + `state/` 是核心，`system/` 供环境与桌面副作用，`tui/` 是交互面）：**engine 是执行流编排，其余模块互不认识**。
+P4 架构下，引擎收敛至 `system/`、`state/`、`deploy/`、`host/`、`ops`、`tui/`、`cli` 的清晰分层（`system/` 供低层环境与工具，`state/` 只存状态，`deploy/` 管部署原语，`host/` 承载 shell/theme/doctor/快照/卸载与整装编排，`ops`/`tui`/`cli` 是上层表面）：**包级依赖 DAG 逐层向下冻结**（`system`→无、`state`→`system`、`deploy`→`system`/`state`、`host`→`system`/`state`/`deploy`、`ops`→`system`/`state`/`deploy`/`host`、`tui`/`cli` 依赖下方各层与 `ops`，`cli` 可懒加载 `tui`），**顶层与全 import（含函数内延迟 import、lazy export 与动态 import）图均无环**，由 `tests/test_architecture.py` 的 SCC 空门禁、包级 DAG 与函数内跨包 import 棘轮钉死；模块导入闭包保持最小，重编排经独立 ops/apply 模块而非反向 import。
 
 ```
 engine（部署执行流：原子置换、快照收存与安全网）
- ├─► catalog   唯一扫描插件蓝图与 manifest 的模块，内置拓扑依赖排序（Kahn 纯函数）；
- │             蓝图根：`plugins/` → 裸 ID，`shell/plugins/` → `shell.` 前缀
+ ├─► catalog   插件发现与依赖排序（Kahn 纯函数），消费 manifest；蓝图根经 deploy/roots.py 解析
+ │             （`plugins/` → 裸 ID，`shell/plugins/` → `shell.` 前缀）
+ ├─► manifest  manifest 闭词表与解析，只依赖 roots/env，不反向 import catalog
  └─► store     唯一读写 state.json 的模块（纯净状态域，纯标库 json）
 ```
 
-* 禁止绕过 store 直写 state.json，禁止绕过 catalog 直读蓝图；
-* `catalog` 保持纯粹，内置轻量拓扑排序（无外部依赖）；
-* deploy.atomic、Vault、事件通知、插件生命周期钩子（`post_install` / `post_remove`，
-  执行插件目录内 `hooks/<名字>` 脚本，注入 `PYTHONDONTWRITEBYTECODE=1`）只允许 engine 触碰；
+* 禁止绕过 store 直写 state.json；蓝图扫描以 `catalog`/`manifest` 为主入口，合成器注册（`system/compositors.py`）、
+  repo 索引（`deploy/repos.py`）与 `host/doctor.py` 的只读诊断是显式例外；
+* `deploy/roots.py` 是路径/保留前缀策略 leaf（不 import manifest/catalog/state）；`state.store` 导入闭包只含
+  `system.env`/`system.i18n`，`deploy.manifest` 导入闭包不含 catalog/atomic/deploy/forms/host（由 `tests/test_architecture.py` 钉死）；
+* `atomic` 由 engine 与 deploy 域内（forms/deploy）及 `host/backup.py` 回滚直接调用；Vault、事件通知、插件生命周期钩子
+  （`post_install` / `post_remove`，执行插件目录内 `hooks/<名字>` 脚本，注入 `PYTHONDONTWRITEBYTECODE=1`）归 engine；
+* `host/backup.py`、`host/uninstall.py` 是使用 deploy 原语的应用层操作（位于 host 域，允许 import system/state/deploy）；
+  `host/doctor.py`、`host/shell.py`、`host/theme.py` 是高层桌面编排（`theme` 的 shell 路径 helper 住 `host/shell_paths.py`），
+  `host/workflows.py` 承载 install/update 整装编排与组件选择；
+* `deploy/apply.py`（原子部署阶段与 merge）被 `engine` 与 `deploy.deploy` 共同消费；`deploy/source_utils.py` 是 deploy/tui 共用的 git/id/subpath leaf（含 `git_output`）；`deploy/host_contract.py` 是第三方 Host Contract 纯策略 leaf（与 `shell/services/PluginHostContract.js` parity）；`nyxuri/ops.py` 是 CLI/TUI 共用的服务层（`audit_report`、shell 快照/切换/重启、缺失依赖检查与安装、`audit_lines`/`shell_status_lines` 纯行格式化；无 `print`/`sys.exit`/参数解析），CLI 的打印助手与参数解析在 `cli.py`，TUI 直接消费 `ops` 而不引用 CLI handler；
 * doctor 三态状态校验（`audit_plugins`：`Synced` / `Drifted` / `Ghost`）是只读能力，
   收敛在 engine（受管文件元数据知识只此一家）。
 
@@ -266,7 +273,10 @@ off（`--enable` 顺带启用）。`remove` 撤回只认所有权记录；非管
 > **层次边界（KM4 已兑现）**：内核只关心本节三件事——同一账本、单一事件通道、
 > 点分 ID。插槽分类学与微内核宿主实现细节已迁归 [Shell 契约](../shell/AGENTS.md)。
 >
-> **设计初衷**：当前 Shell 中有不少借用的过渡组件，后续可能重写。微内核与几何插槽把组件和宿主隔开（绝对绝缘），替换一个组件不需要改动其他模块。
+> **设计初衷**：当前 Shell 中有不少借用的过渡组件，后续可能重写。微内核与几何插槽把组件和宿主隔开：
+> 插件间零静态/动态互载，共享能力上收 `services/`/`commons/`/`ui/`；替换一个组件不需要改动其他模块。
+> 运行期跨域协调走 `ActionGateway`（`[[actions]]`/`registerIntentHandler`），宿主按名规则仅保留 lock/compositor/island 三条白名单（见 [extending](shell/extending.md)）。
+> 第三方扩展由数据面声明：`bar-widget` 插件（`[barWidget]` 或 `[[barWidgets]]` 多 widget/singleton）经 `BarWidgetRegistry` 装载（`file://`、可用性过滤、配置 orphan 保留），`kinds=["sidebar"]` + `[sidebar]`/`[[sidebars]]` 经 `SidebarPolicy` 扩展角色并入 `SidebarHostWindow`（一插件可贡献多个面板），`category="compositor"` 插件经 `[compositor].session` 规则由 `CompositorSession` 选中，`kinds=["service"]` 可按 `[service]` 健康契约受 `ServiceHealth` 监督，`[[tools]]` 声明工具动作经 `nyxuri/host/tools.py` 唯一 resolver 解析；`dependencies` 安装期校验且 Shell 运行期按依赖拓扑排序并等待就绪；第三方与一方 `shell/plugins/**` QML/JS 源变更经 `plugin rescan` 热重载（宿主 QML 走开发期 restart 路径，见 [development](shell/development.md) §2.6）。第三方 settings/action/handler/widget/sidebar/依赖冲突由 Host Contract 在安装/更新与运行期拒绝（见 [manifest-schema](manifest-schema.md)）。
 
 Nyxuri Shell 绝非特权单体，其内部亦彻底插件化（宿主侧契约见 Shell AGENTS）。
 内核只冻结以下三条：
@@ -276,7 +286,7 @@ Nyxuri Shell 绝非特权单体，其内部亦彻底插件化（宿主侧契约�
    状态（Shell 私有开关字段已随 KM4 处决，见 §7）。
 2. **单一事件通道**：状态更新后只发一次 `plugin-changed` 事件。这是抽象端口，不是
    引擎命令——当前唯一投递实现是 `quickshell ipc unit reload`，由外层注入
-   （`nyxuri/system/shell.py`，CLI 入口 `wire()` 统一接线），引擎不
+   （`nyxuri/host/shell.py`，CLI 入口 `wire()` 统一接线），引擎不
    import、不 subprocess quickshell；无订阅者时为 no-op（测试与无 Shell 环境
    零负担）。
 3. **点分 ID 约定**：Shell 域插件以 `shell.<domain>` 命名（如 `nyxuri off
@@ -285,14 +295,14 @@ Nyxuri Shell 绝非特权单体，其内部亦彻底插件化（宿主侧契约�
    不特判任何前缀。
 
 **内核侧承载（KM4 落地，KM4.5 正名）**：Shell 插件物理住在 `shell/plugins/<domain>/`
-（文件树表达架构；KM4.5 后 `modules/` 已整体正名并入——manifest 与代码同目录，
-目录即插件，registry 仍只读 `iterdir` 的目录名，插件内文件布局对内核不可见），
+（文件树表达架构；manifest 与代码同目录，目录即插件），registry 扫描 `manifest.toml` 并消费
+`kinds` / `[entryPoints]` / `[[settings]]` / `[[actions]]` / 插件 `i18n/*.toml`；`state.json` 只存开关与形态。
 registry 以**命名空间根**解析——`plugins/` 产裸 ID，`shell/plugins/` 产 `shell.` 前缀 ID，
-前缀属于根不属于逐 ID 特判；manifest `name` 一律补齐为全点分 ID（账本键、Vault 路径、
-报告所见即 registry ID）。Shell 插件以 `runtime = true` 声明**运行态插件**：无载荷、
-无生活区、无 Vault 进出，`on`/`off` = 账本落记 + 一次事件，运行中的 Shell 据事件
-装载/卸载该域；`off` 永不触碰实机同名目录（无目标即无抹白），doctor 恒 `Synced`。
-deploy/deps 的包世界（`discover_manifest_apps`）只扫 `plugins/`，Shell 插件对包体系不可见。
+前缀属于根不属于逐 ID 特判；manifest `id` 必须等于根前缀 + 目录名（账本键、Vault 路径、报告所见即 registry ID）。
+Shell 运行态插件由 `kinds` 不含 `config` 表达（`runtime = true` 已退役）：无载荷、无生活区、无 Vault 进出，
+`on`/`off` = 账本落记 + 一次事件，运行中的 Shell 据事件装载/卸载该域；`off` 永不触碰实机同名目录（无目标即无抹白），
+doctor 恒 `Synced`。deploy/deps 的包世界（`discover_manifest_apps`）只扫 `plugins/`，Shell 插件对包体系不可见。
+第三方裸 id 不得与一方 Shell 域冲突；`shell.`/`nyxuri.` 为保留前缀。
 
 ---
 

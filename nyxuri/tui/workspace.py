@@ -11,7 +11,7 @@ from textual.widgets import ContentSwitcher, Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import pad_display, truncate_display
-from nyxuri.tui.app import CANCEL, KeymapScreen, Wordmark
+from nyxuri.tui.screens import CANCEL, KeymapScreen, Wordmark
 from nyxuri.tui.forms import FormsPane
 from nyxuri.tui.system_pane import SystemPane
 from nyxuri.tui.widgets import NavStrip, SpineList, ToastFooter
@@ -40,7 +40,7 @@ WORKSPACE_VERBS = {
     "doctor": "system",
     "bug": "system",
 }
-NON_TUI_VERBS = frozenset({"help", "test", "enable", "disable"})
+NON_TUI_VERBS = frozenset({"help", "test", "enable", "disable", "tool"})
 
 
 class OverviewPane(Vertical):
@@ -390,7 +390,7 @@ class WorkspaceScreen(Screen):
                 )
                 yield PluginsPane(
                     cache=self.session.workshop_cache,
-                    on_action=self._plugin_action,
+                    on_action=self.plugin_action,
                     on_open_forms=lambda uid: self.switch_to("forms", initial_app=uid),
                     on_status=self.notify_toast,
                     on_busy=self.begin_inline,
@@ -398,7 +398,7 @@ class WorkspaceScreen(Screen):
                     id="tab-plugins",
                 )
                 yield FormsPane(
-                    on_action=self._form_action,
+                    on_action=self.form_action,
                     on_status=self.notify_toast,
                     on_hint=lambda h: self._sync_footer_hint(h) if self.active_tab == "forms" else None,
                     id="tab-forms",
@@ -457,7 +457,7 @@ class WorkspaceScreen(Screen):
         self.query_one("#tab-forms", FormsPane).refresh_labels()
         self.query_one("#tab-system", SystemPane).refresh_labels()
 
-    def _plugin_action(self, verb: str, payload: Any) -> None:
+    def plugin_action(self, verb: str, payload: Any) -> None:
         from nyxuri.tui.flows.install import try_quick_plugin_on
         from nyxuri.tui.flows.plugins import (
             _plugin_doctor,
@@ -527,7 +527,7 @@ class WorkspaceScreen(Screen):
         elif verb == "repo_refresh_all":
             refresh_repos(self.session)
 
-    def _form_action(self, verb: str, app_name: str, target: Optional[str], value: Optional[str]) -> None:
+    def form_action(self, verb: str, app_name: str, target: Optional[str], value: Optional[str]) -> None:
         from nyxuri.tui.flows.forms import _form_action
         from nyxuri.tui.flows.install import quick_form_apply, quick_slot_apply
 
@@ -570,10 +570,12 @@ class WorkspaceScreen(Screen):
     def action_toggle_lang(self) -> None:
         if self._input_focused():
             return
+        from nyxuri.state.store import set_saved_lang
         from nyxuri.system.i18n import get_lang, set_lang
 
         nxt = "en" if get_lang() == "zh" else "zh"
-        set_lang(nxt, persist=True)
+        set_lang(nxt)
+        set_saved_lang(nxt)
         self.refresh_all()
         self.notify_toast("ok", "中文" if nxt == "zh" else "English")
 

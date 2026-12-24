@@ -18,6 +18,7 @@ Item {
     property color panelColor: Appearance.colors.colPrimaryContainer
     property bool chartActive: visible
     property int updateInterval: 1000
+    property var inputRegionService: null
     readonly property color leftColor: root.surfaceColor
     readonly property color leftForeground: Appearance.colors.colOnPrimary
     readonly property color rightColor: root.panelColor
@@ -205,7 +206,7 @@ Item {
                 width: parent.width
                 height: 36
                 buttonHeight: 36
-                inputRegionService: PopupInputRegionService
+                inputRegionService: root.inputRegionService
                 minimumWidth: parent.width
                 maximumWidth: parent.width
                 menuMinimumWidth: Math.max(190, width)

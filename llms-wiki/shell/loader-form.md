@@ -11,14 +11,18 @@
 
 1. 插件入口一律按**绝对 `file://` URL** 装载（`Loader.source` / `Qt.createComponent`）。
    禁用相对路径 source——它被 qs: URL 拦截器接管，落入缺陷区（见根因）。
+   第三方 `bar-widget` 贡献的组件与 options 页同样走绝对 `file://`：URL 由 `PluginRegistry`
+   校验/生成，`services/BarWidgetRegistry.qml` 提供，bar 宿主不拼接插件相对路径。
 2. 插件内部组件互访用**同目录隐式类型 + 相对目录 import**（`import "tools"`）；
-   **不得**用 `import qs.<自有模块根>` 引用自己或自己的子目录。
+   **不得**用 `import qs.<自有模块根>` 引用自己或自己的子目录；插件间零静态 import 与零动态装载
+   （`Qt.resolvedUrl`/`Loader.source` 指向他域由 ARCH002 拒绝），共享能力放 `services/`、`commons/`、`ui/`。
    **单例例外**：`pragma Singleton` 文件靠目录内 `qmldir` 的 `singleton` 登记
    才是真单例——隐式/相对解析没登记的 Singleton 文件只会拿到空壳类型对象
    （全部方法调用死于 `TypeError: ... is not a function`，见「单例登记」节）。
    qmldir 的唯一职责就是单例登记表，普通类型不列、继续隐式解析。
 3. `import qs.*` 模块 import 只指向启动扫描闭包内的共享层（`commons/` `ui/`
-   `services/`）——这些目录由 `shell.qml` 顶层 import 保证 qmldir 合成。
+   `services/`）——这些目录由 `shell.qml` 顶层 import 保证 qmldir 合成。第三方
+   bar widget / options 页只能 import 共享层，不得 import `qs.plugins.bar.*`。
 4. SlotHost 静态预热名单是本缺陷的补丁：S0-1 机械迁移期间保留（现状机制等价），
    S0-2 运行时注册表落地后随四件套一并退役（届时「新增插件 = 加目录 + manifest +
    代码，零宿主改动」不再受静态名单牵制）。
@@ -41,9 +45,12 @@
 
 S0-2 预热退役当天实机症状：launcher / settings（及 sidebars 局部）全部
 插件单例调用报 `Property 'x' of object Y is not a function`——同目录隐式
-引用拿到的是未登记的类型对象。修复 = 13 个插件目录补 `qmldir` 单例登记表
-（23 条），契约由 `tests/shell/plugins/test_plugin_manifests.py:TestSingletonRegistration`
-焊接（双向：pragma Singleton 必登记、登记必真单例、qmldir 只许单例行）。
+引用拿到的是未登记的类型对象。修复 = 插件目录补 `qmldir` 单例登记表；
+当前（2026-12）共 9 个 `qmldir` / 15 条 `singleton`（S0-2 当日 13 目录 / 23 条为历史快照）。
+契约由 `tests/shell/plugins/test_plugin_manifests.py:TestSingletonRegistration`
+焊接（双向：pragma Singleton 必登记、登记必真单例、qmldir 只许单例行），范围是
+`shell/plugins/**`；`services/`、`commons/`、`ui/` 的单例由 `shell.qml` 顶层 import 合成，
+不手写 `qmldir` 类型清单。
 S1 第三方插件自带其目录的 qmldir 即同形态成立。
 
 ## 根因（源码 + 行为双证）

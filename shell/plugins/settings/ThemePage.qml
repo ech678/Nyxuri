@@ -164,14 +164,6 @@ NexusPageBase {
             }
         }
 
-        M3StateLayer {
-            id: cardState
-            anchors.fill: parent
-            color: themeCard.active ? themeCard.selectedOnAccent : M3Tokens.color.m3onSurface
-            hovered: cardMouse.containsMouse
-            pressed: cardMouse.pressed
-        }
-
         StyledText {
             anchors.left: parent.left
             anchors.right: parent.right
@@ -253,6 +245,14 @@ NexusPageBase {
                 selectedFill: themeCard.selectedAccent
                 checkColor: themeCard.selectedOnAccent
             }
+        }
+
+        M3StateLayer {
+            id: cardState
+            anchors.fill: parent
+            color: themeCard.active ? themeCard.selectedOnAccent : M3Tokens.color.m3onSurface
+            hovered: cardMouse.containsMouse
+            pressed: cardMouse.pressed
         }
 
         MouseArea {

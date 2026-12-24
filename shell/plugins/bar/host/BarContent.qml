@@ -259,14 +259,26 @@ Item {
         return BarLayoutEngine.filterLayout(entries, root);
     }
 
-    readonly property var effectiveLeftLayout: filterLayout(root.barConfig ? root.barConfig.lanes.left : [])
-    readonly property var effectiveMiddleLayout: filterLayout(root.barConfig ? root.barConfig.lanes.middle : [])
-    readonly property var effectiveRightLayout: filterLayout(root.barConfig ? root.barConfig.lanes.right : [])
+    readonly property var effectiveLeftLayout: {
+        const revision = BarWidgetRegistry.revision;
+        return filterLayout(root.barConfig ? root.barConfig.lanes.left : []);
+    }
+    readonly property var effectiveMiddleLayout: {
+        const revision = BarWidgetRegistry.revision;
+        return filterLayout(root.barConfig ? root.barConfig.lanes.middle : []);
+    }
+    readonly property var effectiveRightLayout: {
+        const revision = BarWidgetRegistry.revision;
+        return filterLayout(root.barConfig ? root.barConfig.lanes.right : []);
+    }
     readonly property bool leftLaneFilled: root.effectiveLeftLayout.length > 0
     readonly property bool centerLaneFilled: root.effectiveMiddleLayout.length > 0
     readonly property bool rightLaneFilled: root.effectiveRightLayout.length > 0
 
     function getWidgetUrl(id) {
+        const pluginUrl = BarWidgetRegistry.sourceUrl(id);
+        if (pluginUrl !== "")
+            return pluginUrl;
         const file = BarWidgetFiles.fileFor(id);
         if (!file) {
             // Normalization rejects unknown ids at load, so this is a
@@ -277,9 +289,13 @@ Item {
         return Qt.resolvedUrl("../" + file);
     }
 
+    function widgetAvailable(id) {
+        return BarWidgetRegistry.isAvailable(id);
+    }
+
     // D4a property-injection protocol: hosts push the lane entry into
     // widgets that declare `widgetEntry`; the widget resolves its own axes
-    // through BarWidgetDefaults.option() and never touches storage. The
+    // through BarClickActions.option() (builtin/plugin aware) and never touches storage. The
     // orientation rides a binding so an edge flip re-lays the widgets live
     // (the single host is no longer recreated on a flip).
     function injectWidgetEntry(loader, entry) {
@@ -291,13 +307,18 @@ Item {
             loader.item.vertical = Qt.binding(() => root.axis.isVertical);
     }
 
+    function materialPillOverride(name) {
+        return BarWidgetRegistry.materialPill(name);
+    }
+
     function shouldPaintMaterialPill(name) {
         return BarLayoutEngine.shouldPaintMaterialPill(name, root);
     }
 
     function getMaterialPillColor(entryOrName) {
-        if (entryOrName && typeof entryOrName === "object" && entryOrName.widgetId === "capsuleGroup") {
-            const members = PersonalizationConfig.capsuleMembers(entryOrName);
+        const entry = (entryOrName && typeof entryOrName === "object") ? entryOrName : null;
+        if (entry && entry.widgetId === "capsuleGroup") {
+            const members = PersonalizationConfig.capsuleMembers(entry);
             for (let i = 0; i < members.length; i += 1) {
                 const mid = members[i].widgetId;
                 if (mid === "cpuUsage" || mid === "memoryUsage" || mid === "cpuTemp" || mid === "diskUsage" || mid === "swapUsage")
@@ -307,7 +328,10 @@ Item {
             }
             return M3Palette.pillContainer("default");
         }
-        const name = (entryOrName && typeof entryOrName === "object") ? entryOrName.widgetId : String(entryOrName || "");
+        const name = entry ? entry.widgetId : String(entryOrName || "");
+        const palette = BarWidgetRegistry.palette(name);
+        if (palette !== undefined)
+            return M3Palette.containerFor(palette);
         return M3Palette.pillContainer(name);
     }
 
@@ -366,7 +390,7 @@ Item {
     function performEmptyClick(action: string, command): void {
         if (!action || action === "none")
             return;
-        BarWidgetActions.dispatch(action, command, "bar:empty-click");
+        BarClickActions.dispatch(action, command, "bar:empty-click");
     }
 
     function performScrollAction(action: string, isUp: bool): void {

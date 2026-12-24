@@ -13,6 +13,9 @@ chmod = ["scripts/*.sh"]
 post_install = "setup-overrides"
 post_remove = "cleanup-overrides"
 
+[compositor]
+outputs_cmd = ["umbriel", "outputs", "--json"]
+
 [forms]
 reload = ["umbriel", "msg", "config-reload"]
 

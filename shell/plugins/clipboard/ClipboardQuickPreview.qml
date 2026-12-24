@@ -24,7 +24,7 @@ Rectangle {
     anchors.fill: parent
     visible: root.open && root.entryId !== ""
     color: Appearance.applyAlpha(Appearance.m3colors.m3scrim, 0.42)
-    radius: NexusStyle.rounding.large
+    radius: 0
     z: 20
 
     MouseArea {

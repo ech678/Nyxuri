@@ -183,7 +183,7 @@ class SettingsEnforcementTest(unittest.TestCase):
         # the same axes the lane editor already reads.
         self.assertIn('PersonalizationConfig.barAxes.position === "left" || PersonalizationConfig.barAxes.position === "right"', self.picker)
         self.assertIn("blockedOrientation", self.picker)
-        self.assertIn("widgetCatalog.supportsVertical(modelData.value)", self.picker)
+        self.assertIn("BarWidgetRegistry.supportsVertical(modelData.value)", self.picker)
         self.assertIn('I18n.tr("Not available on a vertical bar")', self.picker)
         self.assertIn("enabled: !blocked", self.picker)
 
@@ -195,7 +195,7 @@ class SettingsEnforcementTest(unittest.TestCase):
 
     def test_instance_page_shows_the_capability_note(self):
         self.assertIn("editingOnRail", self.widget_page)
-        self.assertIn("!widgetCatalog.supportsVertical(root.widgetId)", self.widget_page)
+        self.assertIn("!BarWidgetRegistry.supportsVertical(root.widgetId)", self.widget_page)
         self.assertIn('I18n.tr("Vertical bar")', self.widget_page)
         self.assertIn('I18n.tr("This widget has no vertical face yet")', self.widget_page)
 
@@ -354,7 +354,7 @@ class RailDefaultLayoutTest(unittest.TestCase):
 
     def test_island_arbitration_has_no_orientation_gate(self):
         self.assertIn(
-            'if (unit.kind === "popup:notification" && StateProjection.isEnabled("bar") && PersonalizationConfig.islandInLayout)',
+            'if (unit.kind === "popup:notification" && StateProjection.isEnabledUnit("shell.bar") && PersonalizationConfig.islandInLayout)',
             self.host,
         )
         self.assertNotIn("bar.vertical", self.host)

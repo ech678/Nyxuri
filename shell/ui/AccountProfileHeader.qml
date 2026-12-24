@@ -170,6 +170,7 @@ Rectangle {
             Image {
                 id: fallbackAvatar
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 source: root.fallbackAvatarUrl
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -179,6 +180,7 @@ Rectangle {
             Image {
                 id: profileAvatar
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 source: root.avatarUrl
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -189,6 +191,7 @@ Rectangle {
             Rectangle {
                 id: avatarMask
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 radius: Appearance.rounding.full
                 visible: false
                 layer.enabled: true
@@ -196,6 +199,7 @@ Rectangle {
 
             MultiEffect {
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 source: profileAvatar.status === Image.Ready ? profileAvatar : fallbackAvatar
                 maskEnabled: true
                 maskSource: avatarMask

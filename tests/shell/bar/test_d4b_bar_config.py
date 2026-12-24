@@ -253,7 +253,8 @@ class ClickActionsTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.actions = read(bar_file("BarWidgetActions.qml"))
+        cls.actions = read(os.path.join(SERVICES_DIR, "BarClickActions.qml"))
+        cls.facade = read(bar_file("BarWidgetActions.qml"))
         cls.qmldir = read(bar_file("common/qmldir"))
 
     def test_singleton_registered(self):
@@ -276,6 +277,33 @@ class ClickActionsTest(unittest.TestCase):
     def test_dispatch_goes_through_the_gateway(self):
         for target in ("dashboard", "quicksettings", "launcher", "overview", "power-menu", "lock"):
             self.assertIn(target, self.actions)
+
+    def test_option_resolution_is_plugin_aware(self):
+        for token in (
+            "if (BarWidgetRegistry.isPluginWidget(widgetId))",
+            "return BarWidgetRegistry.option(widgetId, entry, key);",
+            "return BarWidgetDefaults.option(widgetId, entry, key);",
+            "root.option(widgetId, entry, axis)",
+            'root.option(widgetId, entry, "clickCommand")',
+        ):
+            self.assertIn(token, self.actions)
+        self.assertIn(
+            'BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction")',
+            read(bar_file("host/BarCapsule.qml")),
+        )
+        self.assertIn('BarClickActions.dispatch(action, command, "bar:empty-click")',
+                      read(bar_file("host/BarContent.qml")))
+
+    def test_bar_widget_actions_facade_delegates_to_host_service(self):
+        for token in (
+            "pragma Singleton",
+            "readonly property var ids: BarClickActions.ids",
+            "return BarClickActions.label(id);",
+            "return BarClickActions.axisForButton(button);",
+            "return BarClickActions.dispatch(action, command, owner);",
+            "return BarClickActions.dispatchMouse(widgetId, entry, button);",
+        ):
+            self.assertIn(token, self.facade)
 
     def test_widgets_dispatch_via_the_shared_helper(self):
         for name in ("ClockWidget.qml", "BatteryIndicator.qml", "WeatherBar.qml",

@@ -49,6 +49,7 @@ Rectangle {
         anchors.fill: parent
         shape: MaterialShape.Square
         color: Appearance.colors.colWeatherCardSurface
+        radius: root.radius
     }
 
     function titleIconPath() {

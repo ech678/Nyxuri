@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 
@@ -114,6 +115,19 @@ ColumnLayout {
         height: implicitHeight
         clip: true
         visible: height > 0 || root.expanded
+        layer.enabled: height > 0
+        layer.effect: OpacityMask {
+            maskSource: Rectangle {
+                width: bodyHost.width
+                height: bodyHost.height
+                color: "white"
+                antialiasing: true
+                topLeftRadius: M3Tokens.shape.extraSmall
+                topRightRadius: M3Tokens.shape.extraSmall
+                bottomLeftRadius: M3Tokens.shape.extraLarge
+                bottomRightRadius: M3Tokens.shape.extraLarge
+            }
+        }
 
         Behavior on implicitHeight {
             M3SpatialAnim {
@@ -124,6 +138,7 @@ ColumnLayout {
         PreferenceGroup {
             id: innerGroup
 
+            connectTop: false
             visible: root.bodyComponent === null
             anchors.top: parent.top
             anchors.left: parent.left

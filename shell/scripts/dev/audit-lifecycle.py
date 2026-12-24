@@ -566,6 +566,53 @@ def check_file_violations(
                         )
                     )
 
+    dynamic_load_res = (
+        re.compile(r'Qt\.resolvedUrl\(\s*["\']([^"\']+\.(?:qml|js))["\']\s*\)'),
+        re.compile(r'Qt\.createComponent\(\s*["\']([^"\']+\.(?:qml|js))["\']\s*\)'),
+        re.compile(r'\bsource\s*:\s*["\']([^"\']+\.(?:qml|js))["\']\s*'),
+    )
+    current_domain = (
+        module_domain_override
+        if module_domain_override is not None
+        else (parts[1].lower() if rel_path.startswith("plugins/") and len(parts) >= 3 else "")
+    )
+    if rel_path.startswith("plugins/"):
+        dynamic_base = posixpath.dirname(rel_path)
+    elif module_domain_override is not None:
+        dynamic_base = f"plugins/{module_domain_override}"
+    else:
+        dynamic_base = posixpath.dirname(rel_path)
+    seen_dynamic = set()
+    for idx, line in enumerate(lines, 1):
+        stripped = line.strip()
+        if stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+            continue
+        for pattern in dynamic_load_res:
+            for match in pattern.finditer(line):
+                raw_target = match.group(1)
+                if raw_target.startswith("file://"):
+                    resolved = raw_target[len("file://"):]
+                elif raw_target.startswith("/"):
+                    resolved = raw_target
+                else:
+                    resolved = posixpath.normpath(posixpath.join(dynamic_base, raw_target))
+                target_domain = _plugins_domain_of(resolved)
+                if not target_domain or target_domain == current_domain:
+                    continue
+                marker = (idx, raw_target)
+                if marker in seen_dynamic:
+                    continue
+                seen_dynamic.add(marker)
+                actor = f"Domain '{current_domain}'" if current_domain else "Host"
+                violations.append(
+                    AuditViolation(
+                        "ARCH002",
+                        rel_path,
+                        idx,
+                        f"Forbidden cross-domain dynamic load: {actor} cannot load plugin domain '{target_domain}' via '{raw_target}'; move shared capability to qs.services or commons/ui",
+                    )
+                )
+
     return violations
 
 

@@ -21,6 +21,9 @@ ColumnLayout {
     property string repoFormName: ""
     property string repoFormRef: ""
     property bool repoFormEnabled: true
+    readonly property bool hasRepos: (PluginManagerService.repos || []).length > 0
+    readonly property bool repoFormVisible: root.addRepoExpanded || root.editingRepoSlug !== ""
+    readonly property bool restoreVisible: PluginManagerService.officialRepoAvailable
 
     Layout.fillWidth: true
     spacing: M3Tokens.dp(2)
@@ -99,7 +102,7 @@ ColumnLayout {
     // Repository form toggle (Add custom)
     PreferenceAction {
         first: false
-        last: !root.addRepoExpanded && root.editingRepoSlug === "" && (PluginManagerService.repos || []).length === 0
+        last: !root.repoFormVisible && !root.restoreVisible && !root.hasRepos
         icon: "add"
         text: root.editingRepoSlug !== "" ? I18n.tr("Editing repository: %1").arg(root.editingRepoSlug) : I18n.tr("Add custom repository")
         subtext: I18n.tr("Add a Git URL or read-only local directory of plugins")
@@ -116,10 +119,10 @@ ColumnLayout {
 
     // Add / Edit repository form
     ConnectedRect {
-        visible: root.addRepoExpanded || root.editingRepoSlug !== ""
+        visible: root.repoFormVisible
         Layout.fillWidth: true
         first: false
-        last: (PluginManagerService.repos || []).length === 0
+        last: !root.restoreVisible && !root.hasRepos
         implicitHeight: repoFormLayout.implicitHeight + NexusStyle.padding.medium * 2
 
         ColumnLayout {
@@ -167,7 +170,7 @@ ColumnLayout {
                 id: repoRefField
 
                 first: false
-                last: false
+                last: true
                 label: I18n.tr("Branch / ref (optional)")
                 placeholderText: "e.g. main"
                 onEditingFinished: value => root.repoFormRef = value
@@ -215,9 +218,9 @@ ColumnLayout {
 
     // Restore official preset option (shown only if user removed it)
     PreferenceAction {
-        visible: PluginManagerService.officialRepoAvailable
+        visible: root.restoreVisible
         first: false
-        last: (PluginManagerService.repos || []).length === 0
+        last: !root.hasRepos
         icon: "restore"
         text: I18n.tr("Restore official community repository option")
         subtext: "https://github.com/ech678/nyxuri-plugins"

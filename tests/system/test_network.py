@@ -41,7 +41,7 @@ class TestRawFetchDigest(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_digest_mismatch_never_moves_downloaded_file(self):
-        from nyxuri.system.net import _ProcessAttempt, fetch_raw_with_fallback
+        from nyxuri.system.net import ProcessAttempt, fetch_raw_with_fallback
 
         target = self._ctx.home / "bootstrap.fish"
         url = "https://example.invalid/org/repo/commit/file.fish"
@@ -54,10 +54,10 @@ class TestRawFetchDigest(unittest.TestCase):
                  "-o", str(tmp_path), url],
             )
             tmp_path.write_text("unexpected", encoding="utf-8")
-            return _ProcessAttempt(0, "200")
+            return ProcessAttempt(0, "200")
 
         with patch("nyxuri.system.net.RAW_MIRROR_TEMPLATES", [("test", url)]), \
-             patch("nyxuri.system.net._run_cancellable_process", side_effect=fake_process), \
+             patch("nyxuri.system.net.run_cancellable_process", side_effect=fake_process), \
              redirect_stdout(io.StringIO()):
             self.assertFalse(fetch_raw_with_fallback("org/repo", "commit", "file.fish", target, "0" * 64))
 
@@ -166,7 +166,7 @@ class TestDirtyTreeReturnValue(unittest.TestCase):
             return mock
 
         with patch("shutil.which", return_value="/usr/bin/git"):
-            with patch("nyxuri.system.net._run_git_transfer") as mock_transfer:
+            with patch("nyxuri.system.net.run_git_transfer") as mock_transfer:
                 mock_transfer.return_value = MagicMock(returncode=0)
                 with redirect_stdout(io.StringIO()):
                     result = safe_git_pull(fake_repo)
@@ -235,7 +235,7 @@ class TestSafeGitPullCommandShape(unittest.TestCase):
     """safe_git_pull 构造的 pull 命令必须含完整网络超时 flag（§9 参数形状契约）。
 
     mock 打在 subprocess.run 层（紧贴被测代码），让命令流经 _with_git_progress
-    构造逻辑，而非在 _run_git_transfer 层截断绕过构造（见 AGENTS.md §9 反例）。
+    构造逻辑，而非在 run_git_transfer 层截断绕过构造（见 AGENTS.md §9 反例）。
     """
 
     def setUp(self):
