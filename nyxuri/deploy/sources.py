@@ -19,7 +19,6 @@ from nyxuri.system.steps import steps_succeeded
 from nyxuri.state import store
 from nyxuri.deploy import catalog, engine, host_contract
 from nyxuri.deploy.source_utils import (
-    _git,
     _git_env,
     _git_ok,
     _git_out,

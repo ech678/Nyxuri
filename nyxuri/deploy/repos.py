@@ -33,7 +33,6 @@ from nyxuri.deploy.source_utils import (
     _git,
     _git_env,
     _git_out,
-    _normalize_subpath,
     _split_source_spec,
     is_valid_plugin_id,
 )

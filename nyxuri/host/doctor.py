@@ -2,6 +2,7 @@
 
 import concurrent.futures
 import datetime
+import json
 import os
 import platform
 import re
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from nyxuri.system.env import (
+    ANSI_ESCAPE_RE,
     FCITX_THEME,
     GREETER_ETC_CFG,
     GREETER_PKG,
@@ -83,51 +85,135 @@ def _check_wayland_session(env) -> None:
 
 def _check_shell_provider(env) -> None:
     current = store.active_shell()
+    custom_bin = store.custom_shell_bin() or get_env_var("CUSTOM_SHELL_BIN", "")
+    binary_ready = bool(custom_bin and os.path.isfile(custom_bin) and os.access(custom_bin, os.X_OK))
     if current == "noctalia":
         if shutil.which(THEME_ENGINE):
             print(msg("doctor_ok", text("桌面外壳: 当前选用 Noctalia", "Desktop Shell: Noctalia active")))
         else:
             print(msg("doctor_warn", text("桌面外壳: 当前选用 Noctalia 但未在 PATH 中找到", "Desktop Shell: Noctalia selected but missing from PATH")))
     else:
-        custom_bin = store.custom_shell_bin() or get_env_var("CUSTOM_SHELL_BIN", "")
-        if custom_bin and os.path.isfile(custom_bin) and os.access(custom_bin, os.X_OK):
+        if binary_ready:
             print(msg("doctor_ok", text(f"桌面外壳: Nyxuri Shell ({custom_bin}) 可用", f"Desktop Shell: Nyxuri Shell ({custom_bin}) available")))
         else:
             print(msg("doctor_warn", text(
                 f"桌面外壳: Nyxuri Shell ({custom_bin or '未配置'}) 不可执行，将回退 Noctalia",
                 f"Desktop Shell: Nyxuri Shell ({custom_bin or 'not configured'}) not executable; will fallback to Noctalia",
             )))
+    running_name = ""
+    running_pid = None
     if os.environ.get("WAYLAND_DISPLAY"):
-        from nyxuri.host.shell import probe_nyxuri_shell_runtime, probe_running_shell
+        from nyxuri.host.shell import (
+            probe_nyxuri_shell_diagnostics,
+            probe_nyxuri_shell_runtime,
+            probe_running_shell,
+            shell_ipc_dir,
+            shell_log_path,
+        )
         running_name, running_pid = probe_running_shell()
         if running_name == "nyxuri-shell" and running_pid:
             runtime = probe_nyxuri_shell_runtime(running_pid)
             if runtime is None:
-                print(msg("doctor_warn", text(
-                    "桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应",
-                    "Desktop Shell: Nyxuri Shell process is running but IPC status did not respond",
-                )))
-                return
-            stage = str(runtime.get("stage") or "unknown")
-            failure_reason = str(runtime.get("failure_reason") or "").strip()
-            tripped = runtime.get("tripped_units") or []
-            units = runtime.get("units") or {}
-            if stage == "FAILED" or failure_reason:
-                print(msg("doctor_err", text(
-                    f"桌面外壳: Nyxuri Shell 启动失败 ({failure_reason or stage})",
-                    f"Desktop Shell: Nyxuri Shell startup failed ({failure_reason or stage})",
-                )))
-            elif "loaded" in units and "declared" in units:
-                print(msg("doctor_ok", text(
-                    f"桌面外壳运行态: {stage} · 已装载单元 {units['loaded']}/{units['declared']}",
-                    f"Desktop Shell runtime: {stage} · {units['loaded']}/{units['declared']} units loaded",
-                )))
-            if tripped:
-                summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
-                print(msg("doctor_warn", text(
-                    f"桌面外壳熔断单元: {summary}",
-                    f"Desktop Shell tripped units: {summary}",
-                )))
+                resolved = False
+                try:
+                    resolved = shell_ipc_dir(running_pid) is not None
+                except Exception:
+                    resolved = False
+                if resolved:
+                    print(msg("doctor_err", text(
+                        f"桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应（可运行 nyxuri shell restart；日志: {shell_log_path('nyxuri-shell')}）",
+                        f"Desktop Shell: Nyxuri Shell process is running but IPC status did not respond (run: nyxuri shell restart; log: {shell_log_path('nyxuri-shell')})",
+                    )))
+                else:
+                    print(msg("doctor_warn", text(
+                        "桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应",
+                        "Desktop Shell: Nyxuri Shell process is running but IPC status did not respond",
+                    )))
+            else:
+                stage = str(runtime.get("stage") or "unknown")
+                failure_reason = str(runtime.get("failure_reason") or "").strip()
+                tripped = runtime.get("tripped_units") or []
+                units = runtime.get("units") or {}
+                if stage == "FAILED" or failure_reason:
+                    print(msg("doctor_err", text(
+                        f"桌面外壳: Nyxuri Shell 启动失败 ({failure_reason or stage})；可运行 nyxuri shell restart；日志: {shell_log_path('nyxuri-shell')}",
+                        f"Desktop Shell: Nyxuri Shell startup failed ({failure_reason or stage}); run: nyxuri shell restart; log: {shell_log_path('nyxuri-shell')}",
+                    )))
+                elif "loaded" in units and "declared" in units:
+                    print(msg("doctor_ok", text(
+                        f"桌面外壳运行态: {stage} · 已装载单元 {units['loaded']}/{units['declared']}",
+                        f"Desktop Shell runtime: {stage} · {units['loaded']}/{units['declared']} units loaded",
+                    )))
+                if tripped:
+                    summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
+                    print(msg("doctor_warn", text(
+                        f"桌面外壳熔断单元: {summary}",
+                        f"Desktop Shell tripped units: {summary}",
+                    )))
+                diagnostics = probe_nyxuri_shell_diagnostics(running_pid)
+                if isinstance(diagnostics, dict) and diagnostics.get("status") != "unavailable":
+                    services = diagnostics.get("services") or []
+                    unhealthy = [
+                        entry for entry in services
+                        if isinstance(entry, dict) and entry.get("state") in ("restarting", "tripped")
+                    ]
+                    if unhealthy:
+                        summary = ", ".join(
+                            f"{entry.get('id', '?')} ({entry.get('state')}, restarts {entry.get('restarts')}/{entry.get('maxRestarts')})"
+                            for entry in unhealthy
+                        )
+                        level = "doctor_err" if any(entry.get("state") == "tripped" for entry in unhealthy) else "doctor_warn"
+                        print(msg(level, text(
+                            f"桌面外壳服务健康: {summary}",
+                            f"Desktop Shell service health: {summary}",
+                        )))
+                    rejected = [
+                        entry for entry in diagnostics.get("errors") or []
+                        if isinstance(entry, dict) and str(entry.get("source") or "").startswith("plugin:")
+                    ]
+                    if rejected:
+                        summary = "; ".join(
+                            f"{str(entry.get('source') or '').split(':', 1)[-1]}: {entry.get('message', '')}"
+                            for entry in rejected
+                        )
+                        print(msg("doctor_warn", text(
+                            f"桌面外壳插件被拒绝: {summary}",
+                            f"Desktop Shell rejected plugins: {summary}",
+                        )))
+        if current == "nyxuri-shell" and running_name != "nyxuri-shell":
+            print(msg("doctor_err", text(
+                f"桌面外壳: 当前设置为 Nyxuri Shell，但运行的是 {running_name or 'none'}（下一步: nyxuri shell status / nyxuri shell switch nyxuri-shell；日志: {shell_log_path('nyxuri-shell')}）",
+                f"Desktop Shell: Nyxuri Shell is selected but the running shell is {running_name or 'none'} (next: nyxuri shell status / nyxuri shell switch nyxuri-shell; log: {shell_log_path('nyxuri-shell')})",
+            )))
+        elif current == "noctalia" and running_name == "nyxuri-shell":
+            print(msg("doctor_err", text(
+                "桌面外壳: 当前设置为 Noctalia，但 Nyxuri Shell 正在运行（下一步: nyxuri shell switch noctalia）",
+                "Desktop Shell: Noctalia is selected but Nyxuri Shell is running (next: nyxuri shell switch noctalia)",
+            )))
+        elif current == "noctalia" and running_name == "none":
+            print(msg("doctor_warn", text(
+                "桌面外壳: 当前选用 Noctalia，但未检测到运行中的外壳",
+                "Desktop Shell: Noctalia is selected but no running shell was detected",
+            )))
+        elif current == "noctalia" and running_name == "noctalia" and running_pid:
+            print(msg("doctor_ok", text(
+                f"桌面外壳运行态: noctalia (PID {running_pid})",
+                f"Desktop Shell runtime: noctalia (PID {running_pid})",
+            )))
+    from nyxuri.host.shell import read_startup_record, startup_record_issue
+    startup = read_startup_record()
+    issue = startup_record_issue(startup, active=current, running_name=running_name)
+    if issue:
+        message = str(issue.get("message") or "")
+        if issue.get("log_path"):
+            message += f" (log: {issue['log_path']})"
+        if issue.get("hint"):
+            message += f"; next: {issue['hint']}"
+        level = "doctor_err" if issue.get("severity") == "error" else "doctor_warn"
+        print(msg(level, text(
+            f"桌面外壳上次启动: {message}",
+            f"Desktop Shell last startup: {message}",
+        )))
 
 def _check_noctalia(env) -> None:
     if store.active_shell() != "noctalia":
@@ -566,54 +652,185 @@ DOCTOR_SECTIONS = [
 ]
 
 
-class _OutputTally:
-    """Lightweight stdout proxy to count diagnostics results without altering check signatures."""
-    def __init__(self, target):
+class _DoctorCollector:
+    def __init__(self, target, *, color: bool = True, json_output: bool = False):
         self.target = target
+        self.color = color
+        self.json_output = json_output
+        self.checks: List[dict] = []
+        self.sections: List[dict] = []
+        self.current_section: Optional[str] = None
+        self.current_label = ""
+        self.current_check: Optional[str] = None
+        self._current_entries: List[dict] = []
+        self._buffer = ""
         self.ok = 0
         self.warn = 0
         self.err = 0
+        self.info = 0
+
+    def _emit(self, text: str) -> None:
+        if self.json_output or self.target is None:
+            return
+        if not self.color:
+            text = ANSI_ESCAPE_RE.sub("", text)
+        self.target.write(text)
 
     def write(self, s: str):
-        if "[✓]" in s:
-            self.ok += s.count("[✓]")
-        if "[!]" in s:
-            self.warn += s.count("[!]")
-        if "[✗]" in s:
-            self.err += s.count("[✗]")
-        return self.target.write(s)
+        if not isinstance(s, str):
+            s = str(s)
+        self._buffer += s
+        while "\n" in self._buffer:
+            line, self._buffer = self._buffer.split("\n", 1)
+            self._consume_line(line + "\n")
+        return len(s)
 
     def flush(self):
-        return self.target.flush()
+        if self._buffer:
+            line = self._buffer
+            self._buffer = ""
+            self._consume_line(line)
+        if self.target is not None and hasattr(self.target, "flush"):
+            self.target.flush()
+
+    def _consume_line(self, line: str) -> None:
+        if self.current_check is not None:
+            parsed = self._parse_entry(line.rstrip("\r\n"))
+            if parsed is not None:
+                self._current_entries.append(parsed)
+        self._emit(line)
+
+    def _parse_entry(self, raw: str) -> Optional[dict]:
+        stripped = ANSI_ESCAPE_RE.sub("", raw).strip()
+        if not stripped:
+            return None
+        match = re.match(r"^\[(✓|!|✗|•)\]\s*(.*)$", stripped)
+        if match:
+            mark = match.group(1)
+            severity = {"✓": "ok", "!": "warn", "✗": "error", "•": "info"}[mark]
+            message = match.group(2).strip()
+        else:
+            severity = "info"
+            message = stripped
+        if not message:
+            return None
+        label, sep, detail = message.partition(": ")
+        if not sep:
+            label, detail = message, ""
+        return {
+            "severity": severity,
+            "label": label.strip(),
+            "detail": detail.strip(),
+            "message": message,
+        }
+
+    def begin_section(self, section_id: str, label: str) -> None:
+        self.current_section = section_id
+        self.current_label = label
+
+    def begin_check(self, name: str) -> None:
+        self.current_check = name
+        self._current_entries = []
+
+    def end_check(self, name: str) -> None:
+        entries = self._current_entries
+        self._current_entries = []
+        self.current_check = None
+        base = name[7:] if name.startswith("_check_") else name
+        total = len(entries)
+        for index, entry in enumerate(entries, start=1):
+            severity = entry["severity"]
+            if severity == "ok":
+                self.ok += 1
+            elif severity == "warn":
+                self.warn += 1
+            elif severity == "error":
+                self.err += 1
+            else:
+                self.info += 1
+            self.checks.append({
+                "id": base if total == 1 else f"{base}.{index}",
+                "check": name,
+                "section": self.current_section or "",
+                "severity": severity,
+                "label": entry["label"],
+                "detail": entry["detail"],
+                "message": entry["message"],
+            })
+
+    def end_section(self) -> None:
+        section_id = self.current_section or ""
+        ids = [entry["id"] for entry in self.checks if entry["section"] == section_id]
+        self.sections.append({"id": section_id, "label": self.current_label, "checks": ids})
+        self.current_section = None
 
 
-def run_doctor() -> bool:
+def _plain_section_label(raw: str) -> str:
+    plain = ANSI_ESCAPE_RE.sub("", str(raw or "")).strip()
+    return re.sub(r"^::\s*\[\d+/\d+\]\s*", "", plain).strip()
+
+
+def run_doctor(*, json_output: bool = False, color: Optional[bool] = None, strict: bool = False) -> dict:
     """Execute comprehensive system health diagnosis."""
-    print(msg("running_doctor"))
     env = get_env()
-    tally = _OutputTally(sys.stdout)
+    stream = sys.stdout
+    if color is None:
+        try:
+            is_tty = bool(stream.isatty())
+        except Exception:
+            is_tty = False
+        color = is_tty and not os.environ.get("NO_COLOR")
+    collector = _DoctorCollector(None if json_output else stream, color=bool(color), json_output=json_output)
     orig_stdout = sys.stdout
-    sys.stdout = tally
+    sys.stdout = collector
     try:
+        if not json_output:
+            collector.write(msg("running_doctor") + "\n")
         for sec_key, checks in DOCTOR_SECTIONS:
-            sys.stdout.write(f"{msg(sec_key)}\n")
+            section_label = _plain_section_label(msg(sec_key))
+            section_id = sec_key[11:] if sec_key.startswith("doctor_sec_") else sec_key
+            collector.begin_section(section_id, section_label)
+            if not json_output:
+                collector.write(msg(sec_key) + "\n")
             for check in checks:
+                collector.begin_check(check.__name__)
                 try:
                     check(env)
                 except subprocess.TimeoutExpired:
                     # One stalled probe must not kill the whole diagnosis.
-                    print(msg("doctor_warn", msg("check_probe_timeout")))
+                    collector.write(msg("doctor_warn", msg("check_probe_timeout")) + "\n")
                 except Exception as exc:
-                    print(msg("doctor_warn", text(f"检查项异常: {check.__name__} ({exc})",
-                                                 f"Check raised: {check.__name__} ({exc})")))
+                    collector.write(msg("doctor_warn", text(f"检查项异常: {check.__name__} ({exc})",
+                                                              f"Check raised: {check.__name__} ({exc})")) + "\n")
+                finally:
+                    collector.end_check(check.__name__)
+            collector.end_section()
+        collector.flush()
+        exit_code = 1 if (collector.err > 0 or (strict and collector.warn > 0)) else 0
+        if not json_output:
+            collector.write(f"\n{msg('doctor_summary_tally', collector.ok, collector.warn, collector.err)}\n")
+            collector.write(msg("all_done") + "\n")
+            collector.write(msg("reboot_hint") + "\n")
     finally:
         sys.stdout = orig_stdout
-
-    print(f"\n{msg('doctor_summary_tally', tally.ok, tally.warn, tally.err)}")
-    print(msg("all_done"))
-    print(msg("reboot_hint"))
+    payload = {
+        "schemaVersion": 1,
+        "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "ok": exit_code == 0,
+        "strict": bool(strict),
+        "exit_code": exit_code,
+        "summary": {
+            "ok": collector.ok,
+            "warn": collector.warn,
+            "error": collector.err,
+            "info": collector.info,
+            "total": len(collector.checks),
+        },
+        "sections": collector.sections,
+        "checks": collector.checks,
+    }
     log_msg("INFO", "System Doctor executed")
-    return True
+    return payload
 
 
 def run_cmd(cmd: List[str], timeout: int = 15):
@@ -693,6 +910,126 @@ def _format_health_checks(env, results: dict) -> str:
     return "\n".join(health_lines)
 
 
+def _mask_home(text: str, home: Path) -> str:
+    value = ANSI_ESCAPE_RE.sub("", str(text or ""))
+    candidates = {str(home), str(Path.home())}
+    for candidate in sorted((item for item in candidates if len(item) > 1), key=len, reverse=True):
+        value = value.replace(candidate, "~")
+    return re.sub(r"/home/[^/\s\"'`]+", "~", value)
+
+
+def _redact_sensitive(text: str, home: Path) -> str:
+    value = _mask_home(text, home)
+    value = re.sub(r"(https?://)[^/\s:@]+:[^/\s@]+@", r"\1***@", value)
+    value = re.sub(
+        r"(?i)\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|COOKIE|AUTH)[A-Z0-9_]*)\s*[=:]\s*(\S+)",
+        r"\1=***",
+        value,
+    )
+    return value
+
+
+def _bounded_text(text: str, home: Path, *, max_lines: int = 40, max_chars: int = 4000, line_chars: int = 240, keep_tail: bool = True) -> str:
+    lines = _redact_sensitive(text, home).splitlines()
+    if max_lines > 0:
+        selected = lines[-max_lines:] if keep_tail else lines[:max_lines]
+    else:
+        selected = lines
+    clipped = [line[:line_chars] for line in selected]
+    joined = "\n".join(clipped)
+    if len(joined) > max_chars:
+        joined = joined[: max(0, max_chars - 16)].rstrip() + "\n... (truncated)"
+    return joined
+
+
+def _collect_shell_bug_section(env) -> str:
+    from nyxuri.host import shell as shell_bridge
+
+    active = store.active_shell()
+    running_name = ""
+    running_pid = None
+    runtime = None
+    diagnostics = None
+    diagnostics_reason = ""
+    if shutil.which("qs"):
+        try:
+            running_name, running_pid = shell_bridge.probe_running_shell()
+        except Exception:
+            running_name, running_pid = "unknown", None
+        if running_name == "nyxuri-shell" and running_pid:
+            try:
+                runtime = shell_bridge.probe_nyxuri_shell_runtime(running_pid)
+            except Exception:
+                runtime = None
+            if runtime is not None:
+                try:
+                    diagnostics = shell_bridge.probe_nyxuri_shell_diagnostics(running_pid)
+                except Exception:
+                    diagnostics = None
+    else:
+        diagnostics_reason = "qs not found in PATH"
+    startup = shell_bridge.read_startup_record()
+    issue = shell_bridge.startup_record_issue(startup, active=active, running_name=running_name or None)
+    session_log_path = shell_bridge.shell_log_path("nyxuri-shell")
+    tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=20)
+    lines = ["## 10. Nyxuri Shell", ""]
+    lines.append(f"- **Active Shell**: {active}")
+    running_desc = running_name or ("unknown" if shutil.which("qs") else "not probed (qs missing)")
+    if running_pid:
+        running_desc += f" (PID {running_pid})"
+    lines.append(f"- **Running Instance**: {running_desc}")
+    if isinstance(runtime, dict):
+        lines.append(f"- **Startup Stage**: {runtime.get('stage', 'unknown')}")
+        failure_reason = str(runtime.get("failure_reason") or "").strip()
+        if failure_reason:
+            lines.append(f"- **Failure Reason**: {failure_reason}")
+        units = runtime.get("units") or {}
+        if isinstance(units, dict) and "loaded" in units and "declared" in units:
+            lines.append(f"- **Units Loaded**: {units['loaded']}/{units['declared']}")
+        tripped = runtime.get("tripped_units") or []
+        if isinstance(tripped, list) and tripped:
+            lines.append("- **Tripped Units**: " + ", ".join(
+                f"{entry.get('unit', '?')} ({entry.get('reason', '?')})" for entry in tripped if isinstance(entry, dict)
+            ))
+    else:
+        lines.append("- **Startup Stage**: unavailable (not running or IPC did not respond)")
+    if issue:
+        lines.append(f"- **Startup Issue**: {issue.get('severity')} — {issue.get('message')}")
+        if issue.get("log_path"):
+            lines.append(f"- **Startup Log**: {issue['log_path']}")
+        if issue.get("next_steps"):
+            lines.append("- **Next Steps**: " + "; ".join(issue["next_steps"]))
+    lines.extend(["", "### Last Startup Record", ""])
+    if startup:
+        record_text = json.dumps(startup, ensure_ascii=False, indent=2)
+    else:
+        record_text = f"No startup record found at {shell_bridge.startup_record_path()}"
+    lines.extend(["```json", _bounded_text(record_text, env.home, max_lines=60, max_chars=3000, line_chars=300, keep_tail=False), "```", ""])
+    lines.extend(["### Shell Diagnostics (Sanitized)", ""])
+    if isinstance(diagnostics, dict) and diagnostics.get("status") != "unavailable":
+        diagnostics_text = json.dumps(diagnostics, ensure_ascii=False, indent=2)
+    else:
+        reason = diagnostics_reason
+        if not reason:
+            if isinstance(diagnostics, dict) and diagnostics.get("reason"):
+                reason = str(diagnostics.get("reason"))
+            elif running_name == "nyxuri-shell":
+                reason = "diagnostics IPC did not respond"
+            else:
+                reason = "Nyxuri Shell is not running or IPC did not respond"
+        diagnostics_text = json.dumps({"available": False, "reason": reason}, ensure_ascii=False, indent=2)
+    lines.extend(["```json", _bounded_text(diagnostics_text, env.home, max_lines=120, max_chars=6000, line_chars=300, keep_tail=False), "```", ""])
+    lines.extend(["### Shell Session Log (Last 20 Lines)", ""])
+    if tail:
+        log_text = "\n".join(tail)
+    elif session_log_path.is_file():
+        log_text = "(empty)"
+    else:
+        log_text = f"No session log found at {session_log_path}"
+    lines.extend(["```text", _bounded_text(log_text, env.home, max_lines=20, max_chars=3000), "```", ""])
+    return "\n".join(lines)
+
+
 def generate_bug_report() -> Optional[Path]:
     """Generate a clean, standardized Markdown bug report aggregating system state."""
     print(msg("generating_report"))
@@ -768,6 +1105,7 @@ def generate_bug_report() -> Optional[Path]:
     if journal_res:
         journal = journal_res.stdout.strip() if journal_res.stdout.strip() else "journalctl log access unavailable"
     recent_log = _read_log_tail(env.state_dir / "install.log", 30, missing_text="No log found.")
+    shell_section = _collect_shell_bug_section(env)
 
     report = (
         f"# {PROJECT_NAME} Diagnostic Bug Report\n\n"
@@ -796,10 +1134,16 @@ def generate_bug_report() -> Optional[Path]:
         f"## 8. Systemd User Journal (Last 30 Lines)\n\n"
         f"```text\n{journal}\n```\n\n"
         f"## 9. {PROJECT_NAME} Installer Log (Last 30 Lines)\n\n"
-        f"```text\n{recent_log}\n```\n"
+        f"```text\n{recent_log}\n```\n\n"
+        f"{shell_section}\n"
     )
 
+    report = _redact_sensitive(report, env.home)
     report_file.write_text(report, encoding="utf-8")
+    try:
+        os.chmod(report_file, 0o600)
+    except OSError:
+        pass
     print(msg("report_done", str(report_file)))
     log_msg("INFO", f"Exported diagnostic bug report to {report_file}")
     return report_file

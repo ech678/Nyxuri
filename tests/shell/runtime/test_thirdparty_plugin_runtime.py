@@ -14,6 +14,7 @@ EXPECTED_PASS = (
     "third-party bar widget hidden while disabled",
     "third-party compositor inactive while disabled",
     "third-party sidebar panel inactive while disabled",
+    "disabled third-party sidebar refuses open",
     "third-party overlay mounted after enable",
     "third-party QML hot reload applied without shell restart",
     "third-party bar widget mounted after enable",
@@ -38,6 +39,7 @@ EXPECTED_PASS = (
     "third-party bar widget unmounted after disable",
     "third-party compositor unmounted after disable",
     "third-party sidebar panel unmounted after disable",
+    "disabled third-party sidebar refuses toggle",
     "shell log free of QML errors",
 )
 PROBE_TIMEOUT_SECONDS = 300

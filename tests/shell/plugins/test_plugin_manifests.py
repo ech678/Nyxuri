@@ -15,8 +15,12 @@ event loop:
   - StateProjection is a read-only projection defaulting to enabled
 """
 
+import json
 import os
 import re
+import shutil
+import subprocess
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -175,17 +179,30 @@ class TestHostClosure(unittest.TestCase):
 
     def test_unit_roots_self_register_on_gateway(self):
         expectations = {
-            os.path.join("plugins", "lock", "Lock.qml"): "ActionGateway.sessionLocker = root",
+            os.path.join("plugins", "lock", "Lock.qml"): (
+                'ActionGateway.registerHost("sessionLocker", root, "shell.lock")',
+                'ActionGateway.unregisterHost("sessionLocker", root, "shell.lock")',
+            ),
             os.path.join("plugins", "settings", "SettingsHost.qml"):
-                "ActionGateway.settingsHost = root",
+                (
+                    'ActionGateway.registerHost("settingsHost", root, "shell.settings")',
+                    'ActionGateway.unregisterHost("settingsHost", root, "shell.settings")',
+                ),
             os.path.join("plugins", "sidebars", "SidebarHostWindow.qml"):
-                "ActionGateway.sidebarHost = root",
+                (
+                    'ActionGateway.registerHost("sidebarHost", root, "shell.sidebars")',
+                    'ActionGateway.unregisterHost("sidebarHost", root, "shell.sidebars")',
+                ),
             os.path.join("plugins", "bar", "island", "DynamicIsland.qml"):
-                "ActionGateway.islandHost = root",
+                (
+                    'ActionGateway.registerHost("islandHost", root, "shell.bar")',
+                    'ActionGateway.unregisterHost("islandHost", root, "shell.bar")',
+                ),
         }
-        for rel, marker in expectations.items():
-            self.assertIn(marker, read(*rel.split(os.sep)),
-                          f"unit root must self-register: {rel}")
+        for rel, markers in expectations.items():
+            content = read(*rel.split(os.sep))
+            for marker in markers:
+                self.assertIn(marker, content, f"unit root must self-register: {rel}")
 
 
 class TestEventLoop(unittest.TestCase):
@@ -560,15 +577,24 @@ class TestBarWidgetHostExtension(unittest.TestCase):
                       'palette: row.palette || "default"'):
             self.assertIn(token, bar_registry)
         content = read("plugins", "bar", "host", "BarContent.qml")
-        for token in ("function materialPillOverride(name)",
-                      "BarWidgetRegistry.materialPill(name)",
+        for token in ("function capsuleMembersFor(entry)",
+                      "function paletteFor(name)",
                       "BarWidgetRegistry.palette(name)",
-                      "M3Palette.containerFor(palette)"):
+                      "function materialPillOverride(name)",
+                      "BarWidgetRegistry.materialPill(name)",
+                      "function capsulePaint(entryOrName)",
+                      "BarLayoutEngine.capsulePaint(entryOrName, root)",
+                      "M3Palette.pillContainer(root.capsulePaint(entryOrName).palette)",
+                      "pillPalette: root.capsulePaint(modelData).palette"):
             self.assertIn(token, content)
-        self.assertIn("root.materialPillOverride(name)",
-                      read("plugins", "bar", "common", "BarLayoutEngine.js"))
-        self.assertIn("M3Palette.containerInk(root.pluginPalette)",
-                      read("plugins", "bar", "host", "BarCapsule.qml"))
+        engine = read("plugins", "bar", "common", "BarLayoutEngine.js")
+        self.assertIn('import "BarCapsulePaintPolicy.js" as CapsulePaint', engine)
+        self.assertIn("function capsulePaint(entryOrName, root)", engine)
+        capsule = read("plugins", "bar", "host", "BarCapsule.qml")
+        self.assertIn("M3Palette.pillInk(root.pillPalette)", capsule)
+        self.assertNotIn("groupTintBucket", capsule)
+        self.assertIn("function resolve(entryOrName, context)",
+                      read("plugins", "bar", "common", "BarCapsulePaintPolicy.js"))
 
     def test_probe_bar_widget_declares_palette_and_uses_host_click_service(self):
         fixture = Path(SHELL_DIR, "scripts", "dev", "probe-thirdparty", "probe.thirdparty")
@@ -581,6 +607,75 @@ class TestBarWidgetHostExtension(unittest.TestCase):
         self.assertIn("readonly property var ids: BarClickActions.ids",
                       read("plugins", "bar", "common", "BarWidgetActions.qml"))
         self.assertTrue(os.path.isfile(os.path.join(SHELL_DIR, "services", "BarClickActions.qml")))
+
+
+class TestNiriActionNamesParity(unittest.TestCase):
+
+    def _action_names(self):
+        return [entry["name"] for entry in json.loads(read("scripts", "system", "niri-actions.json"))]
+
+    def _catalog(self):
+        return tomllib.loads(read("commons", "i18n", "zh_CN.toml"))
+
+    def test_action_names_follow_the_binds_truth(self):
+        source = read("plugins", "niri", "NiriActionNames.js")
+        self.assertNotIn('case "', source)
+        self.assertIn('return I18n.tr(name, "NiriActions");', source)
+        names = self._action_names()
+        self.assertTrue(names)
+        for name in names:
+            self.assertNotIn(f'"{name}"', source)
+        catalog = self._catalog()
+        actions = catalog["NiriActions"]
+        self.assertEqual(set(actions), set(names))
+        for name in names:
+            self.assertNotEqual(actions[name], name)
+        for stale in ("Island: cancel record", "Island: close all others", "Island: current style",
+                      "Island: dashboard", "Island: hub", "Island: lyrics", "Island: tools",
+                      "Sidebar drawer: toggle", "Sidebar drawer"):
+            self.assertNotIn(stale, catalog)
+
+    def test_command_names_match_their_catalog_section(self):
+        source = read("plugins", "niri", "NiriActionNames.js")
+        commands = set(re.findall(r'I18n\.tr\("((?:[^"\\]|\\.)*)", "NiriCommands"\)', source))
+        self.assertTrue(commands)
+        section = self._catalog()["NiriCommands"]
+        self.assertEqual(set(section), commands)
+        for key, value in section.items():
+            self.assertNotEqual(value, key)
+
+    def test_translated_and_command_names_resolve_through_the_catalogs(self):
+        node = shutil.which("node")
+        if not node:
+            raise unittest.SkipTest("node is required for JS contract checks")
+        catalog = self._catalog()
+        names = self._action_names()
+        payload = {"names": names,
+                   "zh": {"NiriActions": catalog["NiriActions"], "NiriCommands": catalog["NiriCommands"]}}
+        scripts = []
+        for relative in ("commons/i18n/Translations.js", "plugins/niri/NiriActionNames.js"):
+            text = read(*relative.split("/"))
+            scripts.append("\n".join(line for line in text.splitlines()
+                                     if not line.strip().startswith((".pragma", ".import"))))
+        tail = "const payload = " + json.dumps(payload, ensure_ascii=False) + ";\n" + """
+const I18n = { tr, t };
+const assert = require("node:assert/strict");
+setLanguage("zh_CN");
+loadTranslations("zh_CN", payload.zh);
+for (const name of payload.names) {
+    const text = translated(name);
+    assert.equal(text, tr(name, "NiriActions"));
+    assert.notEqual(text, name);
+}
+assert.equal(translated("Unknown action"), "Unknown action");
+assert.equal(commandName('spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.1+ -l 1.0"'), tr("Increase volume", "NiriCommands"));
+assert.equal(commandName('spawn "playerctl" "previous"'), tr("Previous track", "NiriCommands"));
+assert.equal(commandName('spawn-sh "echo hi"'), "");
+console.log(JSON.stringify({ count: payload.names.length }));
+"""
+        result = subprocess.run([node, "-"], input="\n".join(scripts) + "\n" + tail,
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(json.loads(result.stdout)["count"], len(names))
 
 
 if __name__ == "__main__":

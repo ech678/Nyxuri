@@ -307,32 +307,30 @@ Item {
             loader.item.vertical = Qt.binding(() => root.axis.isVertical);
     }
 
+    function capsuleMembersFor(entry) {
+        if (!entry || entry.widgetId !== "capsuleGroup")
+            return [];
+        return PersonalizationConfig.capsuleMembers(entry).filter(member => member && member.enabled !== false);
+    }
+
+    function paletteFor(name) {
+        return BarWidgetRegistry.palette(name);
+    }
+
     function materialPillOverride(name) {
         return BarWidgetRegistry.materialPill(name);
     }
 
-    function shouldPaintMaterialPill(name) {
-        return BarLayoutEngine.shouldPaintMaterialPill(name, root);
+    function capsulePaint(entryOrName) {
+        return BarLayoutEngine.capsulePaint(entryOrName, root);
+    }
+
+    function shouldPaintMaterialPill(entryOrName) {
+        return root.capsulePaint(entryOrName).paint;
     }
 
     function getMaterialPillColor(entryOrName) {
-        const entry = (entryOrName && typeof entryOrName === "object") ? entryOrName : null;
-        if (entry && entry.widgetId === "capsuleGroup") {
-            const members = PersonalizationConfig.capsuleMembers(entry);
-            for (let i = 0; i < members.length; i += 1) {
-                const mid = members[i].widgetId;
-                if (mid === "cpuUsage" || mid === "memoryUsage" || mid === "cpuTemp" || mid === "diskUsage" || mid === "swapUsage")
-                    return M3Palette.pillContainer("monitor");
-                if (mid === "volume" || mid === "microphone" || mid === "network" || mid === "bluetooth" || mid === "keyboardLayout" || mid === "notificationHistory")
-                    return M3Palette.pillContainer("indicators");
-            }
-            return M3Palette.pillContainer("default");
-        }
-        const name = entry ? entry.widgetId : String(entryOrName || "");
-        const palette = BarWidgetRegistry.palette(name);
-        if (palette !== undefined)
-            return M3Palette.containerFor(palette);
-        return M3Palette.pillContainer(name);
+        return M3Palette.pillContainer(root.capsulePaint(entryOrName).palette);
     }
 
     property Item liveEditorAnchor: null
@@ -668,8 +666,9 @@ Item {
                             segmentRole: root.leftSegmentRoles[index] ?? "solo"
                             widgetName: modelData.widgetId
                             widgetEntry: modelData
-                            paintMaterialPill: root.shouldPaintMaterialPill(modelData.widgetId)
+                            paintMaterialPill: root.shouldPaintMaterialPill(modelData)
                             bgColor: root.getMaterialPillColor(modelData)
+                            pillPalette: root.capsulePaint(modelData).palette
                             onEditRequested: (anchor, uid, isGrp) => root.openLiveEditor(anchor, uid, isGrp)
                         }
                     }
@@ -777,8 +776,9 @@ Item {
                             widgetName: modelData.widgetId
                             widgetEntry: modelData
                             paintBackground: modelData.widgetId !== "island"
-                            paintMaterialPill: root.shouldPaintMaterialPill(modelData.widgetId)
+                            paintMaterialPill: root.shouldPaintMaterialPill(modelData)
                             bgColor: root.getMaterialPillColor(modelData)
+                            pillPalette: root.capsulePaint(modelData).palette
                             onEditRequested: (anchor, uid, isGrp) => root.openLiveEditor(anchor, uid, isGrp)
                         }
                     }
@@ -885,8 +885,9 @@ Item {
                             segmentRole: root.rightSegmentRoles[index] ?? "solo"
                             widgetName: modelData.widgetId
                             widgetEntry: modelData
-                            paintMaterialPill: root.shouldPaintMaterialPill(modelData.widgetId)
+                            paintMaterialPill: root.shouldPaintMaterialPill(modelData)
                             bgColor: root.getMaterialPillColor(modelData)
+                            pillPalette: root.capsulePaint(modelData).palette
                             onEditRequested: (anchor, uid, isGrp) => root.openLiveEditor(anchor, uid, isGrp)
                         }
                     }

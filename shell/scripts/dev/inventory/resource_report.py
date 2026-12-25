@@ -7,7 +7,6 @@ import argparse
 import json
 import statistics
 from pathlib import Path
-from typing import Iterable
 
 
 RESOURCE_FIELDS = (

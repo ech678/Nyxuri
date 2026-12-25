@@ -591,8 +591,8 @@ console.log(JSON.stringify({
             "WidgetState.setSidebarView",
             "WidgetState.setSidebarScreenName",
             "WidgetState.isSidebarOpen",
-            "ActionGateway.sidebarHost = root",
-            "ActionGateway.sidebarHost = null",
+            'ActionGateway.registerHost("sidebarHost", root, "shell.sidebars")',
+            'ActionGateway.unregisterHost("sidebarHost", root, "shell.sidebars")',
         ):
             self.assertIn(token, host)
         reconcile = host[host.index("function reconcileSidebars"):host.index("function sidebarOpen")]

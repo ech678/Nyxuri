@@ -11,7 +11,8 @@ BAR_DIR = REPO_ROOT / "shell" / "plugins" / "bar"
 
 _COMMON = (
     "BarStyle.js", "BarColorHelper.js", "BarModel.js", "BarLayoutEngine.js",
-    "BarOverflow.js", "SegmentRoles.js", "OverflowLayout.js", "CenterLayout.js", "BarWidgetFiles.js",
+    "BarOverflow.js", "BarCapsulePaintPolicy.js", "SegmentRoles.js", "OverflowLayout.js",
+    "CenterLayout.js", "BarWidgetFiles.js",
     "AxisContext.qml", "BarHoverPill.qml", "RoundCorner.qml", "StyledPopup.qml",
     "StyledPopupValueRow.qml", "StyledRectangle.qml", "Box.qml", "Circle.qml",
     "Pill.qml", "Colorizer.qml", "FadeLoader.qml", "MaskMultiEffect.qml",

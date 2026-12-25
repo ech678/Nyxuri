@@ -10,22 +10,16 @@ from textual.screen import Screen
 from nyxuri.system.i18n import msg
 from nyxuri.tui.screens import (
     CANCEL,
-    TAIL_LINES,
     THEME,
     WORDMARK,
     ChooseScreen,
     ChecklistScreen,
     ConfirmScreen,
-    KeymapScreen,
     LoadingScreen,
     PasswordPromptScreen,
     TaskScreen,
     TextPromptScreen,
     WelcomeScreen,
-    Wordmark,
-    hint_line,
-    make_hint,
-    plain,
 )
 
 class NyxuriApp(App):

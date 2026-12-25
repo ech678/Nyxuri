@@ -114,10 +114,9 @@ Scope {
     // Unit self-registration (unit-model.md §6): the settings unit owns its
     // gateway presence and its IPC surface; both exist exactly while the
     // unit is loaded.
-    Component.onCompleted: ActionGateway.settingsHost = root
+    Component.onCompleted: ActionGateway.registerHost("settingsHost", root, "shell.settings")
     Component.onDestruction: {
-        if (ActionGateway.settingsHost === root)
-            ActionGateway.settingsHost = null;
+        ActionGateway.unregisterHost("settingsHost", root, "shell.settings");
     }
 
     function diagnosticsJson(): string {

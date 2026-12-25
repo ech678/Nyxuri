@@ -19,7 +19,10 @@ Singleton {
     }
 
     function syncSidebarExtensionRoles() {
-        SidebarPolicy.setExtensionRoles(PluginRegistry.sidebarPanels || []);
+        SidebarPolicy.setExtensionRoles(SidebarPolicy.visibleExtensionRows(
+            PluginRegistry.sidebarPanels,
+            unitId => StateProjection.isEnabledUnit(unitId),
+            unitId => PluginRegistry.dependenciesReady(unitId)));
     }
 
     Component.onCompleted: root.syncSidebarExtensionRoles()
@@ -28,6 +31,14 @@ Singleton {
         target: PluginRegistry
 
         function onPluginsChanged() {
+            root.syncSidebarExtensionRoles();
+        }
+    }
+
+    Connections {
+        target: StateProjection
+
+        function onUnitsChanged() {
             root.syncSidebarExtensionRoles();
         }
     }

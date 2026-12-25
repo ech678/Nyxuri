@@ -92,7 +92,7 @@ Item {
     Component.onCompleted: {
         root._lyricsHoldActive = root.lyricsFaceWanted;
         if (root.isPrimaryScreen) {
-            ActionGateway.islandHost = root;
+            ActionGateway.registerHost("islandHost", root, "shell.bar");
             Qt.callLater(function () {
                 // Deferred: the host may be torn down between queue and run
                 // (lane rebuilds recreate the island); a dead instance must
@@ -107,8 +107,7 @@ Item {
     }
 
     Component.onDestruction: {
-        if (ActionGateway.islandHost === root) {
-            ActionGateway.islandHost = null;
+        if (ActionGateway.unregisterHost("islandHost", root, "shell.bar")) {
             if (GlobalStates.osdKind !== "")
                 GlobalStates.osdKind = "";
         }

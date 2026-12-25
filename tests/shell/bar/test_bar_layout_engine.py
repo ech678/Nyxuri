@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -8,15 +9,25 @@ from tests.shell.bar._bar import bar_file, bar_path, bar_files
 REPO = REPO_ROOT
 BAR_DIR = REPO / "shell" / "plugins" / "bar"
 ENGINE_JS = bar_path("BarLayoutEngine.js")
+POLICY_JS = bar_path("BarCapsulePaintPolicy.js")
 OVERFLOW_JS = bar_path("BarOverflow.js")
 CONTENT_QML = bar_path("BarContent.qml")
 
 
+def _strip_js(text):
+    return "\n".join(
+        line for line in text.splitlines()
+        if not line.strip().startswith((".pragma", ".import"))
+    )
+
+
 def run_engine(expr):
-    lines = ENGINE_JS.read_text(encoding="utf-8").splitlines()
-    if lines and lines[0].strip() == ".pragma library":
-        lines = lines[1:]
-    result = subprocess.run(["node", "-"], input="\n".join(lines) + "\n" + expr,
+    script = (
+        "const CapsulePaint = (() => {\n%s\nreturn { resolve, builtinBucket };\n})();\n%s\n%s"
+        % (_strip_js(POLICY_JS.read_text(encoding="utf-8")),
+           _strip_js(ENGINE_JS.read_text(encoding="utf-8")), expr)
+    )
+    result = subprocess.run(["node", "-"], input=script,
                             capture_output=True, text=True, check=True)
     return json.loads(result.stdout.strip().splitlines()[-1])
 
@@ -134,7 +145,8 @@ console.log(JSON.stringify({
             "return BarOverflow.measure(entries, repeater, zone, root, BarLayoutEngine, OverflowLayout);",
             "return BarOverflow.sameGroups(a, b);",
             "return BarLayoutEngine.filterLayout(entries, root);",
-            "return BarLayoutEngine.shouldPaintMaterialPill(name, root);",
+            "return BarLayoutEngine.capsulePaint(entryOrName, root);",
+            "return root.capsulePaint(entryOrName).paint;",
             "return BarLayoutEngine.getScrollIcon(action);",
         ):
             self.assertIn(call, content)
@@ -155,25 +167,33 @@ console.log(JSON.stringify({
     def test_material_pill_and_palette_wiring(self):
         content = CONTENT_QML.read_text(encoding="utf-8")
         for token in (
+            "function capsuleMembersFor(entry)",
+            "return PersonalizationConfig.capsuleMembers(entry).filter(member => member && member.enabled !== false);",
+            "function paletteFor(name)",
+            "return BarWidgetRegistry.palette(name);",
             "function materialPillOverride(name)",
             "return BarWidgetRegistry.materialPill(name);",
-            "function shouldPaintMaterialPill(name)",
-            "return BarLayoutEngine.shouldPaintMaterialPill(name, root);",
-            "const palette = BarWidgetRegistry.palette(name);",
-            "if (palette !== undefined)",
-            "return M3Palette.containerFor(palette);",
-            "return M3Palette.pillContainer(name);",
+            "function capsulePaint(entryOrName)",
+            "return BarLayoutEngine.capsulePaint(entryOrName, root);",
+            "function shouldPaintMaterialPill(entryOrName)",
+            "return root.capsulePaint(entryOrName).paint;",
+            "function getMaterialPillColor(entryOrName)",
+            "return M3Palette.pillContainer(root.capsulePaint(entryOrName).palette);",
+            "paintMaterialPill: root.shouldPaintMaterialPill(modelData)",
+            "bgColor: root.getMaterialPillColor(modelData)",
+            "pillPalette: root.capsulePaint(modelData).palette",
             'BarClickActions.dispatch(action, command, "bar:empty-click")',
         ):
             self.assertIn(token, content)
         capsule = bar_path("BarCapsule.qml").read_text(encoding="utf-8")
         for token in (
             'BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction")',
-            "BarWidgetRegistry.isPluginWidget(root.widgetName)",
-            "BarWidgetRegistry.palette",
-            "M3Palette.containerInk(root.pluginPalette)",
+            "property string pillPalette: \"\"",
+            "M3Palette.pillInk(root.pillPalette)",
         ):
             self.assertIn(token, capsule)
+        self.assertNotIn("groupTintBucket", capsule)
+        self.assertNotIn("pluginPalette", capsule)
         self.assertNotIn("BarWidgetDefaults", capsule)
         palette = (REPO / "shell" / "commons" / "M3Palette.qml").read_text(encoding="utf-8")
         for token in (
@@ -186,6 +206,87 @@ console.log(JSON.stringify({
             "return pillInk(String(token || \"default\"));",
         ):
             self.assertIn(token, palette)
+
+
+class BarCapsulePaintPolicyTest(unittest.TestCase):
+    def test_group_palette_material_pill_aggregation_and_overrides(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node required")
+        policy = _strip_js(POLICY_JS.read_text(encoding="utf-8"))
+        script = "const Policy = (() => {\n%s\nreturn { resolve, builtinBucket };\n})();\n" % policy + """
+const palettes = {
+  "probe.one": "tertiary",
+  "probe.two": "tertiary",
+  "probe.other": "primary",
+  "probe.plain": "default",
+  "probe.off": "secondary"
+};
+const pills = {
+  "probe.one": true,
+  "probe.two": true,
+  "probe.other": true,
+  "probe.plain": true,
+  "probe.off": false
+};
+const ctx = {
+  tint: true,
+  paletteFor: id => palettes[id],
+  materialPillFor: id => pills[id]
+};
+const withMembers = (members, extra) => Object.assign({}, ctx, {members: members}, extra || {});
+const pair = (overrides, members, extra) => Policy.resolve(
+  {widgetId: "capsuleGroup", overrides: overrides || {}}, withMembers(members, extra));
+const cases = {
+  standaloneBuiltin: Policy.resolve("clock", ctx),
+  standaloneBlacklisted: Policy.resolve({widgetId: "workspaces"}, ctx),
+  standalonePlugin: Policy.resolve({widgetId: "probe.one"}, ctx),
+  standalonePluginOff: Policy.resolve({widgetId: "probe.off"}, ctx),
+  standaloneUntinted: Policy.resolve({widgetId: "probe.one"}, withMembers([], {tint: false})),
+  groupBuiltinMonitor: pair({}, [{widgetId: "cpuUsage"}, {widgetId: "clock"}]),
+  groupBuiltinDefault: pair({}, [{widgetId: "clock"}]),
+  groupPluginAgreed: pair({}, [{widgetId: "probe.one"}, {widgetId: "probe.two"}]),
+  groupPluginMixed: pair({}, [{widgetId: "probe.one"}, {widgetId: "probe.other"}]),
+  groupPluginDefault: pair({}, [{widgetId: "probe.plain"}]),
+  groupPluginBuiltin: pair({}, [{widgetId: "probe.one"}, {widgetId: "cpuUsage"}]),
+  groupAllOff: pair({}, [{widgetId: "probe.off"}, {widgetId: "probe.off"}]),
+  groupOneOff: pair({}, [{widgetId: "probe.off"}, {widgetId: "probe.one"}]),
+  groupOverridePalette: pair({palette: "secondary"}, [{widgetId: "cpuUsage"}]),
+  groupOverrideDefaultPalette: pair({palette: "default"}, [{widgetId: "cpuUsage"}]),
+  groupOverridePillOff: pair({materialPill: false}, [{widgetId: "probe.one"}]),
+  groupOverridePillOn: pair({materialPill: true}, [{widgetId: "probe.off"}]),
+  groupOverrideUntinted: pair({materialPill: true}, [{widgetId: "probe.one"}], {tint: false}),
+  groupDisabledMemberIgnored: pair({}, [{widgetId: "probe.one"}, {widgetId: "probe.off", enabled: false}]),
+  groupEmpty: pair({}, []),
+  buckets: [["cpuUsage"], ["volume"], ["clock"], ["clock", "volume"]].map(ids => Policy.builtinBucket(ids))
+};
+console.log(JSON.stringify(cases));
+"""
+        result = subprocess.run([node, "-"], input=script, capture_output=True, text=True)
+        if result.returncode != 0:
+            self.fail(result.stderr)
+        out = json.loads(result.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["standaloneBuiltin"], {"group": False, "paint": True, "palette": "clock"})
+        self.assertEqual(out["standaloneBlacklisted"], {"group": False, "paint": False, "palette": "workspaces"})
+        self.assertEqual(out["standalonePlugin"], {"group": False, "paint": True, "palette": "tertiary"})
+        self.assertEqual(out["standalonePluginOff"], {"group": False, "paint": False, "palette": "secondary"})
+        self.assertEqual(out["standaloneUntinted"], {"group": False, "paint": False, "palette": "tertiary"})
+        self.assertEqual(out["groupBuiltinMonitor"], {"group": True, "paint": True, "palette": "monitor"})
+        self.assertEqual(out["groupBuiltinDefault"], {"group": True, "paint": True, "palette": "default"})
+        self.assertEqual(out["groupPluginAgreed"], {"group": True, "paint": True, "palette": "tertiary"})
+        self.assertEqual(out["groupPluginMixed"], {"group": True, "paint": True, "palette": "default"})
+        self.assertEqual(out["groupPluginDefault"], {"group": True, "paint": True, "palette": "default"})
+        self.assertEqual(out["groupPluginBuiltin"], {"group": True, "paint": True, "palette": "monitor"})
+        self.assertEqual(out["groupAllOff"], {"group": True, "paint": False, "palette": "secondary"})
+        self.assertEqual(out["groupOneOff"], {"group": True, "paint": True, "palette": "default"})
+        self.assertEqual(out["groupOverridePalette"], {"group": True, "paint": True, "palette": "secondary"})
+        self.assertEqual(out["groupOverrideDefaultPalette"], {"group": True, "paint": True, "palette": "default"})
+        self.assertEqual(out["groupOverridePillOff"], {"group": True, "paint": False, "palette": "tertiary"})
+        self.assertEqual(out["groupOverridePillOn"], {"group": True, "paint": True, "palette": "secondary"})
+        self.assertEqual(out["groupOverrideUntinted"], {"group": True, "paint": False, "palette": "tertiary"})
+        self.assertEqual(out["groupDisabledMemberIgnored"], {"group": True, "paint": True, "palette": "tertiary"})
+        self.assertEqual(out["groupEmpty"], {"group": True, "paint": True, "palette": "default"})
+        self.assertEqual(out["buckets"], ["monitor", "indicators", "default", "indicators"])
 
 
 class BarOverflowTest(unittest.TestCase):

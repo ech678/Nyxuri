@@ -151,9 +151,11 @@ class I18nCatalogIntegrity(unittest.TestCase):
             if not key:
                 continue
             ctx = _decode(ctx_raw) if ctx_raw else ""
-            in_ctx = ctx in self.sections and key in self.sections[ctx]
-            if not in_ctx and key not in self.globals:
-                missing.append(f"{key!r}" + (f" (ctx {ctx!r})" if ctx else ""))
+            if ctx:
+                if ctx not in self.sections or key not in self.sections[ctx]:
+                    missing.append(f"{key!r} (ctx {ctx!r})")
+            elif key not in self.globals:
+                missing.append(f"{key!r}")
         self.assertEqual(missing, [], "Literal I18n.tr/qsTr keys with no dictionary entry "
                                       "(component would render English forever)")
 

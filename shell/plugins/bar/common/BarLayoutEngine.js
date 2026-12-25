@@ -1,5 +1,7 @@
 .pragma library
 
+.import "BarCapsulePaintPolicy.js" as CapsulePaint
+
 function primaryImplicit(layout, vertical) {
     return vertical ? layout.implicitHeight : layout.implicitWidth;
 }
@@ -43,16 +45,19 @@ function sameGroups(a, b) {
     return true;
 }
 
-function shouldPaintMaterialPill(name, root) {
-    if (!root.styleContext.tint)
-        return false;
-    if (typeof root.materialPillOverride === "function") {
-        const override = root.materialPillOverride(name);
-        if (typeof override === "boolean")
-            return override;
-    }
-    const blacklist = ["workspaces", "separator", "powerButton", "docktoPanel", "leftSidebarButton", "rightSidebarButton", "activeWindow", "island"];
-    return !blacklist.includes(name);
+function capsulePaint(entryOrName, root) {
+    const entry = entryOrName && typeof entryOrName === "object" ? entryOrName : {widgetId: String(entryOrName || "")};
+    const members = root && typeof root.capsuleMembersFor === "function" ? root.capsuleMembersFor(entry) : [];
+    return CapsulePaint.resolve(entry, {
+        tint: !!(root && root.styleContext && root.styleContext.tint === true),
+        members: members,
+        paletteFor: root ? root.paletteFor : undefined,
+        materialPillFor: root ? root.materialPillOverride : undefined
+    });
+}
+
+function shouldPaintMaterialPill(entryOrName, root) {
+    return capsulePaint(entryOrName, root).paint;
 }
 
 function getScrollIcon(action) {

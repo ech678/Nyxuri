@@ -23,6 +23,18 @@ NexusPageBase {
     Component.onCompleted: ShellControlService.setPageMounted(true)
     Component.onDestruction: ShellControlService.setPageMounted(false)
 
+    function serviceReports() {
+        return typeof ShellStartupService.serviceReportList === "function" ? ShellStartupService.serviceReportList() : [];
+    }
+
+    function unhealthyServices() {
+        return root.serviceReports().filter(entry => entry.state === "restarting" || entry.state === "tripped");
+    }
+
+    function serviceBannerTone() {
+        return root.serviceReports().some(entry => entry.state === "tripped") ? "error" : "warning";
+    }
+
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
@@ -144,9 +156,52 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
+            visible: root.unhealthyServices().length > 0
+            tone: root.serviceBannerTone()
+            message: I18n.tr("Unhealthy") + ": " + root.unhealthyServices().map(entry => entry.id + " (" + entry.state + " · " + entry.restarts + "/" + entry.maxRestarts + ")").join(", ")
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
             visible: (PluginRegistry.failedPlugins || []).length > 0
             tone: "warning"
             message: I18n.tr("Plugin manifest rejected: %1").arg((PluginRegistry.failedPlugins || []).map(entry => entry.id + ": " + entry.error).join("; "))
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: ColorExtractionService.paletteError.length > 0
+            tone: "error"
+            message: I18n.tr("Unable to read the generated palette") + ": " + ColorExtractionService.paletteError
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: ColorExtractionService.generationError.length > 0
+            tone: "error"
+            message: I18n.tr("Color extraction failed") + ": " + ColorExtractionService.generationError
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: TemplateService.paletteError.length > 0 || TemplateService.mirrorError.length > 0
+            tone: "error"
+            message: TemplateService.paletteError.length > 0 ? I18n.tr("Unable to read the generated palette") + ": " + TemplateService.paletteError : I18n.tr("Failed to write the Noctalia palette mirror") + ": " + TemplateService.mirrorError
+        }
+
+        InlineStatusBanner {
+            Layout.fillWidth: true
+            visible: Object.keys(TemplateService.renderErrors || {}).length > 0
+            tone: "warning"
+            message: I18n.tr("Template operation failed") + ": " + Object.keys(TemplateService.renderErrors || {}).map(id => id + ": " + String(TemplateService.renderErrors[id] || "")).join("; ")
+        }
+
+        PreferenceAction {
+            visible: ColorExtractionService.paletteError.length > 0 || ColorExtractionService.generationError.length > 0
+            icon: "refresh"
+            text: I18n.tr("Retry")
+            subtext: I18n.tr("Re-generate dynamic Material 3 palette from the active wallpaper")
+            onClicked: ColorExtractionService.regenerateFromCurrentWallpaper()
         }
 
         StyledText {

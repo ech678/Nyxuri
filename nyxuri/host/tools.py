@@ -9,6 +9,7 @@ from typing import Iterable, Optional
 from nyxuri.deploy import manifest as manifest_engine
 from nyxuri.deploy.manifest import TOOL_ACTIONS
 from nyxuri.deploy.roots import METADATA_NAMES
+from nyxuri.state import store
 from nyxuri.system.env import get_env
 
 TOOL_LABELS = {
@@ -18,6 +19,7 @@ TOOL_LABELS = {
 }
 
 _LEGACY_SKIP_SUFFIXES = (".toml", ".json", ".txt", ".md", ".bak")
+_DEFAULT_ENABLED_KINDS = frozenset({"official", "shell"})
 
 
 @dataclass(frozen=True)
@@ -32,28 +34,45 @@ class ToolResolution:
 
 
 def _state_plugins(env) -> dict:
-    path = env.state_dir / "state.json"
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    if env is get_env():
+        data = store.read_state()
+    else:
+        path = env.state_dir / "state.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
     if not isinstance(data, dict):
         return {}
-    plugins = data.get("plugins")
+    plugins = data.get(store.PLUGINS_KEY)
     return plugins if isinstance(plugins, dict) else {}
 
 
-def is_plugin_enabled(plugin_id: str, plugins: Optional[dict] = None) -> bool:
-    if plugins is None:
-        plugins = _state_plugins(get_env())
-    record = plugins.get(plugin_id)
+def _enabled_record(record, fallback: bool) -> bool:
     if record is None:
-        return True
+        return fallback
     if isinstance(record, str):
         return record != "disabled"
     if isinstance(record, dict):
         return record.get("state") != "disabled"
-    return True
+    return fallback
+
+
+def is_plugin_enabled(plugin_id: str, plugins: Optional[dict] = None, *, kind: str = "thirdparty") -> bool:
+    if plugins is None:
+        plugins = _state_plugins(get_env())
+    record = plugins.get(plugin_id) if isinstance(plugins, dict) else None
+    return _enabled_record(record, kind in _DEFAULT_ENABLED_KINDS)
+
+
+def _manifest_declares_tools(plugin_dir: Path) -> bool:
+    if not (plugin_dir / "manifest.toml").is_file():
+        return False
+    try:
+        parsed = manifest_engine.load_manifest(plugin_dir, origin="third-party")
+    except Exception:
+        return True
+    return bool(parsed.tools)
 
 
 def _plugin_roots(env):
@@ -152,7 +171,9 @@ def _legacy_lookup(action: str, env, plugins: dict) -> Optional[Path]:
         for plugin_dir in plugin_dirs:
             if not plugin_dir.is_dir():
                 continue
-            if not is_plugin_enabled(plugin_dir.name, plugins):
+            if not is_plugin_enabled(plugin_dir.name, plugins, kind="thirdparty"):
+                continue
+            if _manifest_declares_tools(plugin_dir):
                 continue
             matches = sorted(plugin_dir.glob(f"*{action}*"))
             tools_dir = plugin_dir / "tools"
@@ -161,13 +182,13 @@ def _legacy_lookup(action: str, env, plugins: dict) -> Optional[Path]:
             for candidate in matches:
                 if candidate.is_file() and _legacy_acceptable(candidate):
                     return candidate
-    if is_plugin_enabled("noctalia", plugins):
+    if is_plugin_enabled("noctalia", plugins, kind="official"):
         tools_dir = env.config_dir / "noctalia" / "tools"
         if tools_dir.is_dir():
             for candidate in sorted(tools_dir.glob(f"*{action}*")):
                 if not candidate.is_file() or not _legacy_acceptable(candidate):
                     continue
-                if is_plugin_enabled(candidate.stem, plugins):
+                if _enabled_record(plugins.get(candidate.stem), True):
                     return candidate
     return None
 
@@ -180,7 +201,7 @@ def resolve_tool(action: str, *, env=None, plugins: Optional[dict] = None) -> Op
         plugins = _state_plugins(env)
     declared = []
     for rank, kind, src, parsed in _iter_manifests(env):
-        if not is_plugin_enabled(parsed.id, plugins):
+        if not is_plugin_enabled(parsed.id, plugins, kind=kind):
             continue
         for tool in parsed.tools:
             if tool.get("action") == action:

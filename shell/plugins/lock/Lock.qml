@@ -123,15 +123,14 @@ Scope {
     // Unit self-registration (unit-model.md §6): the lock unit owns its
     // gateway presence and its IPC surface; both exist exactly while the
     // unit is loaded.
-    Component.onCompleted: ActionGateway.sessionLocker = root
+    Component.onCompleted: ActionGateway.registerHost("sessionLocker", root, "shell.lock")
     Component.onDestruction: {
         preLockCapture.cancel();
         preLockCapture.clear();
         GlobalStates.screenLocked = false;
         SystemIdentityService.setUptimeConsumer("lock-screen", false);
         SystemMonitorService.clearConsumer("lock-screen");
-        if (ActionGateway.sessionLocker === root)
-            ActionGateway.sessionLocker = null;
+        ActionGateway.unregisterHost("sessionLocker", root, "shell.lock");
     }
 
     IpcHandler {

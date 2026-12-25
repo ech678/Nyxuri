@@ -538,16 +538,46 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
             self.assertIn(token, palette)
         content = _read("plugins", "bar", "host", "BarContent.qml")
         for token in (
+            "function capsuleMembersFor(entry)",
+            "function paletteFor(name)",
+            "return BarWidgetRegistry.palette(name);",
             "function materialPillOverride(name)",
             "return BarWidgetRegistry.materialPill(name);",
-            "const palette = BarWidgetRegistry.palette(name);",
-            "return M3Palette.containerFor(palette);",
+            "function capsulePaint(entryOrName)",
+            "return BarLayoutEngine.capsulePaint(entryOrName, root);",
+            "function shouldPaintMaterialPill(entryOrName)",
+            "return root.capsulePaint(entryOrName).paint;",
+            "function getMaterialPillColor(entryOrName)",
+            "return M3Palette.pillContainer(root.capsulePaint(entryOrName).palette);",
+            "pillPalette: root.capsulePaint(modelData).palette",
         ):
             self.assertIn(token, content)
         engine = _read("plugins", "bar", "common", "BarLayoutEngine.js")
-        self.assertIn("root.materialPillOverride(name)", engine)
+        for token in (
+            'import "BarCapsulePaintPolicy.js" as CapsulePaint',
+            "CapsulePaint.resolve(entry, {",
+            "root.materialPillOverride",
+            "function capsulePaint(entryOrName, root)",
+            "function shouldPaintMaterialPill(entryOrName, root)",
+        ):
+            self.assertIn(token, engine)
         capsule = _read("plugins", "bar", "host", "BarCapsule.qml")
-        self.assertIn("M3Palette.containerInk(root.pluginPalette)", capsule)
+        for token in (
+            "property string pillPalette: \"\"",
+            "M3Palette.pillInk(root.pillPalette)",
+        ):
+            self.assertIn(token, capsule)
+        self.assertNotIn("groupTintBucket", capsule)
+        self.assertNotIn("pluginPalette", capsule)
+        policy = _read("plugins", "bar", "common", "BarCapsulePaintPolicy.js")
+        for token in (
+            'var GROUP_ID = "capsuleGroup"',
+            "function builtinBucket(memberIds)",
+            "function groupPalette(overrides, memberIds, context)",
+            "function groupMaterialPill(overrides, memberIds, context)",
+            "function resolve(entryOrName, context)",
+        ):
+            self.assertIn(token, policy)
         registry = _read("services", "BarWidgetRegistry.qml")
         for token in (
             "function materialPill(widgetId)",
@@ -913,21 +943,34 @@ class TestHostExtensibilityContracts(unittest.TestCase):
 
     def test_host_roles_self_register_and_clean_up(self):
         providers = {
-            "sessionLocker": ("plugins", "lock", "Lock.qml"),
-            "settingsHost": ("plugins", "settings", "SettingsHost.qml"),
-            "sidebarHost": ("plugins", "sidebars", "SidebarHostWindow.qml"),
-            "islandHost": ("plugins", "bar", "island", "DynamicIsland.qml"),
-            "launcherHost": ("plugins", "launcher", "LauncherHost.qml"),
-            "clipboardHost": ("plugins", "clipboard", "ClipboardHost.qml"),
-            "wallpaperHost": ("plugins", "wallpaper", "WallpaperBackground.qml"),
-            "sceneHost": ("plugins", "wallpaper", "WallpaperBackground.qml"),
-            "powerHost": ("plugins", "power", "IdleHost.qml"),
+            "sessionLocker": ("shell.lock", ("plugins", "lock", "Lock.qml")),
+            "settingsHost": ("shell.settings", ("plugins", "settings", "SettingsHost.qml")),
+            "sidebarHost": ("shell.sidebars", ("plugins", "sidebars", "SidebarHostWindow.qml")),
+            "islandHost": ("shell.bar", ("plugins", "bar", "island", "DynamicIsland.qml")),
+            "launcherHost": ("shell.launcher", ("plugins", "launcher", "LauncherHost.qml")),
+            "clipboardHost": ("shell.clipboard", ("plugins", "clipboard", "ClipboardHost.qml")),
+            "wallpaperHost": ("shell.wallpaper", ("plugins", "wallpaper", "WallpaperBackground.qml")),
+            "sceneHost": ("shell.wallpaper", ("plugins", "wallpaper", "WallpaperBackground.qml")),
+            "powerHost": ("shell.power", ("plugins", "power", "IdleHost.qml")),
         }
-        for role, parts in providers.items():
+        for role, (owner, parts) in providers.items():
             text = _read(*parts)
-            self.assertIn(f"ActionGateway.{role} =", text, role)
-            self.assertIn(f"ActionGateway.{role} = null", text, role)
+            self.assertIn(f'ActionGateway.registerHost("{role}"', text, role)
+            self.assertIn(f'ActionGateway.unregisterHost("{role}"', text, role)
+            self.assertIn(f'"{owner}"', text, role)
         gateway = _read("services", "ActionGateway.qml")
+        for token in (
+            "function registerHost(role, host, owner)",
+            "function unregisterHost(role, host, owner)",
+            "function registerIntentHandler(target, handler, owner)",
+            "function unregisterIntentHandler(target, owner)",
+            "function unregisterHandlersFor(owner)",
+            "Policy.checkHostRegistration(role, owner)",
+            "Policy.checkIntentRegistration(key, owner, existingOwner)",
+            "Policy.checkIntentRemoval(key, owner, existing.owner)",
+            "Policy.unregisterHandlersFor(root._intentHandlers, owner)",
+        ):
+            self.assertIn(token, gateway)
         self.assertNotIn("dockHost", gateway)
         shell = SHELL_QML.read_text(encoding="utf-8")
         self.assertNotIn("modelData.id ===", shell)
@@ -936,6 +979,105 @@ class TestHostExtensibilityContracts(unittest.TestCase):
         self.assertNotIn("executeSearchAction", shell)
         self.assertIn("registerIntentHandler", shell)
         self.assertIn("registerIntentHandler", _read("plugins", "wallpaper", "WallpaperBackground.qml"))
+
+    def test_action_gateway_owner_policy(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is required for JS contract checks")
+
+        def module(name, path, exports):
+            text = Path(path).read_text(encoding="utf-8")
+            lines = [
+                line for line in text.splitlines()
+                if not line.strip().startswith(".pragma") and not line.strip().startswith(".import")
+            ]
+            return "const %s = (() => {\n%s\nreturn { %s };\n})();" % (name, "\n".join(lines), exports)
+
+        script = "\n".join([
+            module(
+                "HostContract",
+                SHELL_DIR / "services" / "PluginHostContract.js",
+                "isReservedTarget, RESERVED_ACTION_TARGETS",
+            ),
+            module(
+                "Policy",
+                SHELL_DIR / "services" / "ActionGatewayPolicy.js",
+                "HOST_ROLE_DOMAINS, RESERVED_INTENT_OWNERS, hostOwner, isFirstPartyOwner, "
+                "checkHostRegistration, checkIntentRegistration, checkIntentRemoval, unregisterHandlersFor",
+            ),
+            """
+const out = {
+  owners: ["sessionLocker", "settingsHost", "sidebarHost", "islandHost", "launcherHost",
+           "clipboardHost", "wallpaperHost", "sceneHost", "powerHost", "dockHost"].map(role => [role, Policy.hostOwner(role)]),
+  hostOk: Policy.checkHostRegistration("sessionLocker", "shell.lock"),
+  hostWrongOwner: Policy.checkHostRegistration("sessionLocker", "io.github.evil"),
+  hostMissingOwner: Policy.checkHostRegistration("sessionLocker", ""),
+  hostUnknown: Policy.checkHostRegistration("dockHost", "shell.dock"),
+  intentReservedOk: Policy.checkIntentRegistration("wallpaper", "shell.wallpaper", undefined),
+  intentReservedAlias: Policy.checkIntentRegistration("shortcut-map", "shell", undefined),
+  intentReservedThirdParty: Policy.checkIntentRegistration("wallpaper", "io.github.evil", undefined),
+  intentReservedSwitch: Policy.checkIntentRegistration("lock", "shell.lock", undefined),
+  intentReservedNoOwner: Policy.checkIntentRegistration("shortcut-map", "", undefined),
+  intentNewOk: Policy.checkIntentRegistration("probe.intent", "io.github.probe", undefined),
+  intentSameOwner: Policy.checkIntentRegistration("probe.intent", "io.github.probe", "io.github.probe"),
+  intentConflict: Policy.checkIntentRegistration("probe.intent", "io.github.other", "io.github.probe"),
+  intentFirstPartyGuard: Policy.checkIntentRegistration("probe.intent", "io.github.other", "shell.bar"),
+  intentFirstPartyTakeover: Policy.checkIntentRegistration("probe.intent", "shell.bar", "io.github.probe"),
+  intentLegacyOk: Policy.checkIntentRegistration("probe.intent", undefined, undefined),
+  removalOwned: Policy.checkIntentRemoval("wallpaper", "shell.wallpaper", "shell.wallpaper"),
+  removalMissingOwner: Policy.checkIntentRemoval("wallpaper", undefined, "shell.wallpaper"),
+  removalWrongOwner: Policy.checkIntentRemoval("wallpaper", "io.github.evil", "shell.wallpaper"),
+  removalLegacy: Policy.checkIntentRemoval("probe.intent", undefined, ""),
+  removalLegacyOwnerMismatch: Policy.checkIntentRemoval("probe.intent", "io.github.probe", ""),
+  removalMissing: Policy.checkIntentRemoval("probe.intent", "io.github.probe", undefined),
+  cleanup: Policy.unregisterHandlersFor({
+    "wallpaper": {owner: "shell.wallpaper", handler: 1},
+    "probe.intent": {owner: "io.github.probe", handler: 2},
+    "probe.other": {owner: "io.github.other", handler: 3}
+  }, "io.github.probe")
+};
+console.log(JSON.stringify(out));
+""",
+        ])
+        result = subprocess.run([node, "-"], input=script, capture_output=True, text=True)
+        if result.returncode != 0:
+            self.fail(result.stderr)
+        out = json.loads(result.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["owners"], [
+            ["sessionLocker", "shell.lock"],
+            ["settingsHost", "shell.settings"],
+            ["sidebarHost", "shell.sidebars"],
+            ["islandHost", "shell.bar"],
+            ["launcherHost", "shell.launcher"],
+            ["clipboardHost", "shell.clipboard"],
+            ["wallpaperHost", "shell.wallpaper"],
+            ["sceneHost", "shell.wallpaper"],
+            ["powerHost", "shell.power"],
+            ["dockHost", ""],
+        ])
+        self.assertEqual(out["hostOk"], {"ok": True, "reason": ""})
+        self.assertEqual(out["hostWrongOwner"], {"ok": False, "reason": "reserved-host"})
+        self.assertEqual(out["hostMissingOwner"], {"ok": False, "reason": "missing-owner"})
+        self.assertEqual(out["hostUnknown"], {"ok": False, "reason": "unknown-role"})
+        self.assertEqual(out["intentReservedOk"], {"ok": True, "reason": ""})
+        self.assertEqual(out["intentReservedAlias"], {"ok": True, "reason": ""})
+        self.assertEqual(out["intentReservedThirdParty"], {"ok": False, "reason": "reserved-target-owner"})
+        self.assertEqual(out["intentReservedSwitch"], {"ok": False, "reason": "reserved-target"})
+        self.assertEqual(out["intentReservedNoOwner"], {"ok": False, "reason": "reserved-target-owner"})
+        self.assertEqual(out["intentNewOk"], {"ok": True, "reason": ""})
+        self.assertEqual(out["intentSameOwner"], {"ok": True, "reason": ""})
+        self.assertEqual(out["intentConflict"], {"ok": False, "reason": "owner-conflict"})
+        self.assertEqual(out["intentFirstPartyGuard"], {"ok": False, "reason": "first-party-owned"})
+        self.assertEqual(out["intentFirstPartyTakeover"], {"ok": False, "reason": "owner-conflict"})
+        self.assertEqual(out["intentLegacyOk"], {"ok": True, "reason": ""})
+        self.assertEqual(out["removalOwned"], {"ok": True, "reason": ""})
+        self.assertEqual(out["removalMissingOwner"], {"ok": False, "reason": "owner-required"})
+        self.assertEqual(out["removalWrongOwner"], {"ok": False, "reason": "owner-mismatch"})
+        self.assertEqual(out["removalLegacy"], {"ok": True, "reason": ""})
+        self.assertEqual(out["removalLegacyOwnerMismatch"], {"ok": False, "reason": "owner-mismatch"})
+        self.assertEqual(out["removalMissing"], {"ok": False, "reason": "missing-handler"})
+        self.assertTrue(out["cleanup"]["removed"])
+        self.assertEqual(sorted(out["cleanup"]["handlers"].keys()), ["probe.other", "wallpaper"])
 
     def test_shortcut_map_and_wallpaper_components_stay_in_host_or_domain(self):
         self.assertTrue((SHELL_DIR / "services" / "ShortcutMap.qml").is_file())

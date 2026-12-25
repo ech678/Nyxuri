@@ -38,6 +38,7 @@ Item {
     property bool paintBackground: true
     property bool paintMaterialPill: false
     property color bgColor: Appearance.colors.colLayer1
+    property string pillPalette: ""
     property bool inOverflow: false
     property bool overflowHidden: false
 
@@ -199,8 +200,7 @@ Item {
     readonly property var autoFillOnColor: root.explicitColorOverride ? root.resolveOnTokenColor(root.overrides.color) : null
     readonly property bool hasContentOverride: root.resolveColorOverridden(root.overrides.textColor) || root.resolveColorOverridden(root.barAxes ? root.barAxes.widgetTextColor : "") || root.autoFillOnColor !== null
     readonly property bool contentColorOverridden: root.hasContentOverride
-    readonly property string pluginPalette: BarWidgetRegistry.isPluginWidget(root.widgetName) ? String(BarWidgetRegistry.palette(root.widgetName) || "default") : ""
-    readonly property color tintDefaultInk: root.isGroup ? M3Palette.pillInk(root.groupTintBucket()) : (root.pluginPalette !== "" ? M3Palette.containerInk(root.pluginPalette) : M3Palette.pillInk(root.widgetName))
+    readonly property color tintDefaultInk: root.pillPalette !== "" ? M3Palette.pillInk(root.pillPalette) : M3Palette.pillInk(root.widgetName)
     readonly property color defaultInk: root.paintMaterialPill ? root.tintDefaultInk : ColorUtils.ensureReadable(Appearance.colors.colOnLayer1, root.showsBackground ? root.resolvedFillColor : Appearance.colors.colLayer0, 4.5)
     readonly property color contentColor: {
         if (root.resolveColorOverridden(root.overrides.textColor))
@@ -214,17 +214,6 @@ Item {
     }
     readonly property bool iconColorOverridden: root.resolveColorOverridden(root.overrides.iconColor) || root.contentColorOverridden
     readonly property color iconColor: root.resolveColorOverridden(root.overrides.iconColor) ? root.resolveTokenColor(root.overrides.iconColor, root.contentColor) : root.contentColor
-
-    function groupTintBucket() {
-        for (let i = 0; i < root.enabledGroupMembers.length; i += 1) {
-            const id = root.enabledGroupMembers[i].widgetId;
-            if (id === "cpuUsage" || id === "memoryUsage" || id === "cpuTemp" || id === "diskUsage" || id === "swapUsage")
-                return "monitor";
-            if (id === "volume" || id === "microphone" || id === "network" || id === "bluetooth" || id === "keyboardLayout" || id === "notificationHistory")
-                return "indicators";
-        }
-        return "default";
-    }
 
     // Content & loader plumbing (consumed by LaneOverflowHost, OverflowLayout & probe-bar).
     readonly property Item singleItem: !root.isGroup ? singleLoader.item : null

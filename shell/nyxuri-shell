@@ -38,27 +38,19 @@ export NYXURI_ORIGINAL_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 export XDG_CACHE_HOME="${NYXURI_ORIGINAL_CACHE_HOME}/nyxuri-shell"
 rm -f "${SHELL_DIR}/.qmlls.ini"
 
-# The tree part hashes a normalized GNU-tar stream of the contents of every
-# qml/js/qmldir/manifest.toml. Paths are NUL-delimited and sorted bytewise;
-# tar metadata is fixed so mtimes, ownership, and permissions do not affect the
-# result. This is intentionally content-sensitive: restoring the old bytes
-# restores the tree fingerprint even if the file's mtime is different. The
-# pipeline is protected by pipefail, so a read/find/tar failure never reuses a
-# cache fingerprint. The qs identity includes its executable bytes, resolved
-# path, and stat data. Hashing the executable avoids starting a second Qt
-# process just to print its version on every launch.
 qml_cache_fingerprint() {
     local qs_bin qs_content qs_stat tree plugins_dir plugins_tree qs_id
     qs_bin="$(command -v qs)" || return 1
     qs_bin="$(readlink -f -- "${qs_bin}")" || return 1
     qs_content="$(sha256sum -- "${qs_bin}")" || return 1
     qs_stat="$(stat -L -c '%s:%i:%Y:%Z' -- "${qs_bin}")" || return 1
-    tree="$(cd -- "${SHELL_DIR}" && find . -path './references' -prune -o -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | tar --null --no-recursion --files-from=- --sort=name --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 -cf - | sha256sum)" || return 1
+    tree="$(cd -- "${SHELL_DIR}" && find . -path './references' -prune -o -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | xargs -0 -r -P4 -n 64 sha256sum --zero | LC_ALL=C sort -z | sha256sum)" || return 1
     plugins_dir="${XDG_DATA_HOME:-$HOME/.local/share}/nyxuri/plugins"
     plugins_tree="empty"
-    if [ -d "${plugins_dir}" ] && [ -n "$(find "${plugins_dir}" -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print -quit)" ]; then
-        plugins_tree="$(cd -- "${plugins_dir}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | tar --null --no-recursion --files-from=- --sort=name --format=gnu --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=0644 -cf - | sha256sum)" || return 1
+    if [ -d "${plugins_dir}" ]; then
+        plugins_tree="$(cd -- "${plugins_dir}" && find . -type f \( -name '*.qml' -o -name '*.js' -o -name qmldir -o -name manifest.toml \) -print0 | LC_ALL=C sort -z | xargs -0 -r -P4 -n 64 sha256sum --zero | LC_ALL=C sort -z | sha256sum)" || return 1
         plugins_tree="${plugins_tree%% *}"
+        [ "${plugins_tree}" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" ] && plugins_tree="empty"
     fi
     qs_id="$(printf '%s\n%s\n%s\n%s' "${SHELL_DIR}" "${qs_bin}" "${qs_stat}" "${qs_content%% *}" | sha256sum)" || return 1
     printf '%s|%s|%s' "${qs_id%% *}" "${tree%% *}" "${plugins_tree}" | sha256sum | cut -c1-16

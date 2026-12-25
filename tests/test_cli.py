@@ -626,8 +626,8 @@ class TestCoreVerbs(unittest.TestCase):
             captured.update(plugin=plugin, form=form, installer=install_packages)
             return [Step(plugin, True, "enabled")]
 
-        with patch("nyxuri.cli.engine.plugin_on", side_effect=fake_unit_on), \
-             patch("nyxuri.cli.engine.missing_packages", return_value=[]):
+        with patch("nyxuri.deploy.engine.plugin_on", side_effect=fake_unit_on), \
+             patch("nyxuri.deploy.engine.missing_packages", return_value=[]):
             code, out, _ = self._run("on", "kitty", "--form", "dark")
         self.assertEqual(code, 0)
         self.assertEqual(captured["plugin"], "kitty")
@@ -643,16 +643,16 @@ class TestCoreVerbs(unittest.TestCase):
     def test_on_reports_missing_packages_failure(self):
         from nyxuri.deploy.engine import Step
         steps = [Step("kitty", False, "missing-packages: kitty, fish")]
-        with patch("nyxuri.cli.engine.plugin_on", return_value=steps), \
-             patch("nyxuri.cli.engine.missing_packages", return_value=[]):
+        with patch("nyxuri.deploy.engine.plugin_on", return_value=steps), \
+             patch("nyxuri.deploy.engine.missing_packages", return_value=[]):
             code, out, _ = self._run("on", "kitty")
         self.assertEqual(code, 1)
         self.assertIn("missing declared packages: kitty, fish", out)
 
     def test_off_forwards_cascade_flag(self):
         from nyxuri.deploy.engine import Step
-        with patch("nyxuri.cli.engine.plan_off", return_value=["kitty"]) as plan, \
-             patch("nyxuri.cli.engine.plugin_off",
+        with patch("nyxuri.deploy.engine.plan_off", return_value=["kitty"]) as plan, \
+             patch("nyxuri.deploy.engine.plugin_off",
                    return_value=[Step("kitty", True, "disabled")]) as off:
             code, out, _ = self._run("off", "kitty", "--cascade")
         plan.assert_called_once_with("kitty")
@@ -661,8 +661,8 @@ class TestCoreVerbs(unittest.TestCase):
         self.assertIn("disabled", out)
 
     def test_off_blocked_without_cascade_never_transacts(self):
-        with patch("nyxuri.cli.engine.plan_off", return_value=["kitty", "bar"]) as plan, \
-             patch("nyxuri.cli.engine.plugin_off") as off:
+        with patch("nyxuri.deploy.engine.plan_off", return_value=["kitty", "bar"]) as plan, \
+             patch("nyxuri.deploy.engine.plugin_off") as off:
             code, _, err = self._run("off", "kitty")
         plan.assert_called_once_with("kitty")
         off.assert_not_called()
@@ -696,18 +696,18 @@ class TestCoreVerbs(unittest.TestCase):
         self.assertEqual(header_cols[2][0], tokens[2][0], "Form column must start on the row grid")
 
     def test_doctor_bare_prints_audit_then_checkup(self):
-        with patch("nyxuri.cli.engine.audit_plugins",
+        with patch("nyxuri.deploy.engine.audit_plugins",
                    return_value={"kitty": "Synced", "fish": "Ghost"}) as audit, \
              patch("nyxuri.cli.run_doctor", return_value=True) as checkup:
             code, out, _ = self._run("doctor")
         audit.assert_called_once_with(None)
         checkup.assert_called_once()
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 1)
         self.assertIn("Synced", out)
         self.assertIn("Ghost", out)
 
     def test_doctor_unit_arg_skips_system_checkup(self):
-        with patch("nyxuri.cli.engine.audit_plugins", return_value={}) as audit, \
+        with patch("nyxuri.deploy.engine.audit_plugins", return_value={}) as audit, \
              patch("nyxuri.cli.run_doctor", return_value=True) as checkup:
             code, _, _ = self._run("doctor", "kitty")
         audit.assert_called_once_with("kitty")
@@ -850,17 +850,19 @@ class TestSharedRenderLines(unittest.TestCase):
         from nyxuri.cli import _cmd_doctor
 
         report = {"kitty": "Synced", "fish": "Ghost"}
-        for owns in (True, False):
+        for owns, is_tty in ((True, True), (True, False), (False, False)):
             out = io.StringIO()
-            with patch("nyxuri.cli.engine.audit_plugins", return_value=report), \
+            if is_tty:
+                out.isatty = lambda: True
+            with patch("nyxuri.deploy.engine.audit_plugins", return_value=report), \
                  patch("nyxuri.cli.run_doctor"), \
                  patch("nyxuri.system.ask.owns_tty", return_value=owns), \
                  contextlib.redirect_stdout(out):
                 code = _cmd_doctor([])
-            self.assertEqual(code, 0)
+            self.assertEqual(code, 1)
             self.assertEqual(
                 out.getvalue().splitlines(),
-                ops.audit_lines(report, tui_mode=not owns),
+                ops.audit_lines(report, tui_mode=not owns, color=is_tty),
             )
 
     def test_cli_doctor_unknown_plugin_keeps_stderr_and_exit_2(self):

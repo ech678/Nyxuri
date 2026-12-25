@@ -72,6 +72,7 @@ class ActionToolResolverTest(unittest.TestCase):
             )
             tool = plugin / "tools" / "translate.py"
             _write_exec(tool, "#!/bin/sh\n")
+            _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
             with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
                 resolution = tools.resolve_tool("translate")
             self.assertIsNotNone(resolution)
@@ -93,6 +94,7 @@ class ActionToolResolverTest(unittest.TestCase):
             _write_exec(plugin / "run.py", "#!/bin/sh\n")
             living = ctx.home / ".config" / "translate-home" / "run.py"
             _write_exec(living, "#!/bin/sh\n")
+            _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
             with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
                 resolution = tools.resolve_tool("translate")
             self.assertIsNotNone(resolution)
@@ -110,6 +112,81 @@ class ActionToolResolverTest(unittest.TestCase):
             _write_state(ctx.home, {"orbit-translate": {"state": "disabled"}})
             with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
                 self.assertIsNone(tools.resolve_tool("translate"))
+
+    def test_enabled_defaults_follow_plugin_kind_and_store(self):
+        with TempEnv():
+            self.assertFalse(tools.is_plugin_enabled("io.example.installed", kind="thirdparty"))
+            self.assertFalse(tools.is_plugin_enabled("io.example.installed", kind="configroot"))
+            self.assertTrue(tools.is_plugin_enabled("noctalia", kind="official"))
+            self.assertTrue(tools.is_plugin_enabled("shell.bar", kind="shell"))
+            self.assertTrue(tools.is_plugin_enabled(
+                "io.example.installed", {"io.example.installed": "enabled"}, kind="thirdparty"))
+            self.assertFalse(tools.is_plugin_enabled(
+                "io.example.installed", {"io.example.installed": "disabled"}, kind="thirdparty"))
+            with patch(
+                "nyxuri.host.tools.store.read_state",
+                return_value={"plugins": {"io.example.installed": {"state": "enabled"}}},
+            ) as read_state:
+                self.assertTrue(tools.is_plugin_enabled("io.example.installed"))
+                self.assertEqual(read_state.call_count, 1)
+
+    def test_thirdparty_tool_stays_off_without_enabled_record(self):
+        with TempEnv() as ctx:
+            plugin = ctx.env.data_dir / "plugins" / "orbit-translate"
+            _write_manifest(
+                plugin,
+                "orbit-translate",
+                '[[tools]]\nid = "translate"\naction = "translate"\nentry = "run.py"\n',
+            )
+            _write_exec(plugin / "run.py", "#!/bin/sh\n")
+            with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
+                self.assertIsNone(tools.resolve_tool("translate"))
+                _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
+                resolution = tools.resolve_tool("translate")
+            self.assertIsNotNone(resolution)
+            self.assertEqual(resolution.plugin_id, "orbit-translate")
+
+    def test_config_root_tool_stays_off_without_enabled_record(self):
+        with TempEnv() as ctx:
+            plugin = ctx.env.config_dir / "nyxuri" / "plugins" / "orbit-translate"
+            _write_manifest(
+                plugin,
+                "orbit-translate",
+                '[[tools]]\nid = "translate"\naction = "translate"\nentry = "run.py"\n',
+            )
+            _write_exec(plugin / "run.py", "#!/bin/sh\n")
+            with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
+                self.assertIsNone(tools.resolve_tool("translate"))
+                _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
+                resolution = tools.resolve_tool("translate")
+            self.assertIsNotNone(resolution)
+            self.assertEqual(resolution.source, "manifest")
+
+    def test_official_and_shell_tools_default_to_enabled(self):
+        with TempEnv() as ctx:
+            fake_repo = ctx.home / "fake-repo"
+            official = fake_repo / "plugins" / "official-tool"
+            _write_manifest(
+                official,
+                "official-tool",
+                '[[tools]]\nid = "official-launcher"\naction = "launcher"\nentry = "tools/run.py"\n',
+            )
+            _write_exec(official / "tools" / "run.py", "#!/bin/sh\n")
+            _write_exec(ctx.home / ".config" / "official-tool" / "tools" / "run.py", "#!/bin/sh\n")
+            shell = fake_repo / "shell" / "plugins" / "shelltool"
+            _write_manifest(
+                shell,
+                "shell.shelltool",
+                '[[tools]]\nid = "shell-translate"\naction = "translate"\nentry = "tools/run.py"\n',
+            )
+            _write_exec(shell / "tools" / "run.py", "#!/bin/sh\n")
+            ctx.env.plugins_src = fake_repo / "plugins"
+            ctx.env.shell_units_src = fake_repo / "shell" / "plugins"
+            with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
+                launcher = tools.resolve_tool("launcher")
+                translator = tools.resolve_tool("translate")
+            self.assertEqual(launcher.plugin_id, "official-tool")
+            self.assertEqual(translator.plugin_id, "shell.shelltool")
 
     def test_config_root_tool_uses_deployed_living_path_only(self):
         with TempEnv() as ctx:
@@ -142,6 +219,8 @@ class ActionToolCompatFallbackTest(unittest.TestCase):
             legacy = plugin / "orbit-translate.py"
             _write_exec(legacy, "#!/bin/sh\n")
             with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
+                self.assertIsNone(tools.resolve_tool("translate"))
+                _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
                 resolution = tools.resolve_tool("translate")
                 self.assertIsNotNone(resolution)
                 self.assertEqual(resolution.source, "legacy")
@@ -160,11 +239,27 @@ class ActionToolCompatFallbackTest(unittest.TestCase):
             declared = plugin / "tools" / "run.py"
             _write_exec(declared, "#!/bin/sh\n")
             _write_exec(plugin / "orbit-translate.py", "#!/bin/sh\n")
+            _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
             with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
                 resolution = tools.resolve_tool("translate")
             self.assertIsNotNone(resolution)
             self.assertEqual(resolution.source, "manifest")
             self.assertEqual(resolution.path, str(declared))
+
+    def test_manifest_tool_declaration_blocks_legacy_scan(self):
+        with TempEnv() as ctx:
+            plugin = ctx.env.data_dir / "plugins" / "orbit-translate"
+            _write_manifest(
+                plugin,
+                "orbit-translate",
+                '[[tools]]\nid = "launcher"\naction = "launcher"\nentry = "run.py"\n',
+            )
+            _write_exec(plugin / "run.py", "#!/bin/sh\n")
+            _write_exec(plugin / "orbit-translate.py", "#!/bin/sh\n")
+            _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
+            with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}):
+                self.assertIsNone(tools.resolve_tool("translate"))
+                self.assertEqual(tools.resolve_tool("launcher").source, "manifest")
 
     def test_legacy_noctalia_tools_resolve_until_disabled(self):
         with TempEnv() as ctx:
@@ -213,6 +308,7 @@ class ActionToolScriptsTest(unittest.TestCase):
                 plugin / "tools" / "translate.py",
                 '#!/bin/sh\nprintf "RUN:%s\\n" "$*"\n',
             )
+            _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
             result = subprocess.run(
                 ["bash", str(SHELL_ACTION), "translate"],
                 capture_output=True, text=True,
@@ -232,6 +328,7 @@ class ActionToolScriptsTest(unittest.TestCase):
             tool = plugin / "tools" / "translate.py"
             tool.parent.mkdir(parents=True, exist_ok=True)
             tool.write_text('#!/usr/bin/env python3\nprint("PYTHON-TOOL")\n', encoding="utf-8")
+            _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
             result = subprocess.run(
                 ["bash", str(SHELL_ACTION), "translate"],
                 capture_output=True, text=True,
@@ -280,6 +377,7 @@ class ActionToolScriptsTest(unittest.TestCase):
                 '[[tools]]\nid = "probe-launcher"\naction = "launcher"\nentry = "tools/run.sh"\n',
             )
             _write_exec(plugin / "tools" / "run.sh", '#!/bin/sh\nprintf "DECLARED-LAUNCHER\\n"\n')
+            _write_state(ctx.home, {"probe-launcher": {"state": "enabled"}})
             result = subprocess.run(
                 ["bash", str(NYXURI_SHELL), "--action", "radial-launcher"],
                 capture_output=True, text=True,
@@ -308,6 +406,7 @@ class ActionToolScriptsTest(unittest.TestCase):
             )
             tool = plugin / "tools" / "run.py"
             _write_exec(tool, "#!/bin/sh\n")
+            _write_state(ctx.home, {"orbit-translate": {"state": "enabled"}})
             stdout = io.StringIO()
             with patch.dict(os.environ, {"PATH": str(_empty_bin(ctx.home))}), \
                     contextlib.redirect_stdout(stdout):

@@ -1,8 +1,6 @@
 """Persistent Textual application and shared vertical-spine / modal primitives."""
 
-from contextlib import contextmanager
 from dataclasses import replace
-from pathlib import Path
 import re
 import threading
 import time
@@ -10,7 +8,7 @@ from typing import Any, Callable, List, Optional, Sequence
 
 from rich.text import Text
 from textual import events
-from textual.app import App, ComposeResult
+from textual.app import ComposeResult
 from textual.binding import Binding, BindingsMap
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content

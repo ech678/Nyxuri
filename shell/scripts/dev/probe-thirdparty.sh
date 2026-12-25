@@ -422,6 +422,13 @@ else
     else
         echo "PASS: third-party sidebar panel inactive while disabled"
     fi
+    sidebar_disabled_open=$(qs -p "$shell_root" ipc call sidebar open probe-notes 2>/dev/null | tail -1 || true)
+    if [ "$sidebar_disabled_open" = "INVALID_SIDE" ]; then
+        echo "PASS: disabled third-party sidebar refuses open"
+    else
+        echo "FAIL: disabled third-party sidebar open returned '$sidebar_disabled_open'" >&2
+        fail=1
+    fi
 
     printf '{"plugins":{"probe-thirdparty":{"state":"enabled"},"probe.thirdparty":{"state":"enabled"},"probe.compositor":{"state":"enabled"},"probe.conflict":{"state":"enabled"},"probe.sidebar":{"state":"enabled"}}}' > "$XDG_STATE_HOME/nyxuri/state.json"
     qs -p "$shell_root" ipc call unit reload >/dev/null 2>&1 || true
@@ -752,6 +759,13 @@ else
         echo "PASS: third-party sidebar panel unmounted after disable"
     else
         echo "FAIL: third-party sidebar panel did not unmount" >&2
+        fail=1
+    fi
+    disabled_toggle=$(qs -p "$shell_root" ipc call sidebar toggle probe-notes 2>/dev/null | tail -1 || true)
+    if [ "$disabled_toggle" = "INVALID_SIDE" ]; then
+        echo "PASS: disabled third-party sidebar refuses toggle"
+    else
+        echo "FAIL: disabled third-party sidebar toggle returned '$disabled_toggle'" >&2
         fail=1
     fi
 fi

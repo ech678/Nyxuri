@@ -390,7 +390,7 @@ class TestShellManagement(unittest.TestCase):
         gw_path = os.path.join(shell_dir, "services", "ActionGateway.qml")
         with open(gw_path, "r", encoding="utf-8") as f:
             gw_content = f.read()
-        self.assertIn("property var settingsHost: null", gw_content)
+        self.assertIn("readonly property var settingsHost: root._hostValues.settingsHost || null", gw_content)
         self.assertIn("root.settingsHost.toggle", gw_content)
 
         # 2. SettingsHost self-registers on the gateway (plugin-model.md §6):
@@ -399,8 +399,8 @@ class TestShellManagement(unittest.TestCase):
         sh_path = os.path.join(shell_dir, "plugins", "settings", "SettingsHost.qml")
         with open(sh_path, "r", encoding="utf-8") as f:
             sh_content = f.read()
-        self.assertIn("ActionGateway.settingsHost = root", sh_content)
-        self.assertIn("ActionGateway.settingsHost = null", sh_content)
+        self.assertIn('ActionGateway.registerHost("settingsHost", root, "shell.settings")', sh_content)
+        self.assertIn('ActionGateway.unregisterHost("settingsHost", root, "shell.settings")', sh_content)
         app_path = os.path.join(shell_dir, "shell.qml")
         with open(app_path, "r", encoding="utf-8") as f:
             app_content = f.read()
@@ -949,7 +949,7 @@ class TestShellManagement(unittest.TestCase):
         ks_file = bar_file("DynamicIsland.qml")
         with open(ks_file, "r", encoding="utf-8") as f:
             ks_content = f.read()
-        self.assertIn("ActionGateway.islandHost = root", ks_content)
+        self.assertIn('ActionGateway.registerHost("islandHost", root, "shell.bar")', ks_content)
 
         # 9. ShellStartupService defines valid stages
         sss_file = os.path.join(shell_dir, "services", "ShellStartupService.qml")

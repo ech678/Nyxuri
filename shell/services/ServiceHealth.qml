@@ -27,6 +27,7 @@ Item {
     property double _armedAt: 0
     property bool _trippedHere: false
     property string _reportedUnit: ""
+    property bool _enabled: false
 
     function _report(state) {
         if (!root.unit)
@@ -34,6 +35,46 @@ Item {
         root._reportedUnit = root.unit.unitId;
         ShellStartupService.recordServiceReport(
             root.unit.unitId, state, root.restarts, root.maxRestarts, root.lastVerdict);
+    }
+
+    function _clearReport() {
+        if (root._reportedUnit !== "")
+            ShellStartupService.clearServiceReport(root._reportedUnit);
+        root._reportedUnit = "";
+    }
+
+    function _enabledNow() {
+        return root.supervised && !!root.unit && StateProjection.isEnabledUnit(root.unit.unitId);
+    }
+
+    function _rearm() {
+        const enabled = root._enabledNow();
+        root._enabled = enabled;
+        root._clearReport();
+        root._armedAt = 0;
+        root.restarts = 0;
+        root._trippedHere = false;
+        root.lastVerdict = "";
+        const loader = root.slot();
+        if (loader && loader.tripped === true && enabled)
+            loader.tripped = false;
+        if (enabled)
+            tick.start();
+        else
+            tick.stop();
+        Qt.callLater(root.evaluate);
+    }
+
+    function _syncFromLedger() {
+        const decision = Policy.ledgerSync({
+            enabled: root._enabledNow(),
+            wasEnabled: root._enabled,
+            tripped: root._trippedHere,
+            running: tick.running,
+            reported: root._reportedUnit !== ""
+        });
+        if (decision.rearm)
+            root._rearm();
     }
 
     function slot() {
@@ -65,11 +106,13 @@ Item {
     }
 
     function evaluate() {
-        if (!root.supervised) {
+        if (!root._enabledNow()) {
+            root._enabled = false;
             root._armedAt = 0;
-            if (root._reportedUnit !== "")
-                ShellStartupService.clearServiceReport(root._reportedUnit);
-            root._reportedUnit = "";
+            root.restarts = 0;
+            root._trippedHere = false;
+            root._clearReport();
+            tick.stop();
             return;
         }
         const loader = root.slot();
@@ -157,37 +200,32 @@ Item {
     }
 
     onUnitChanged: {
-        if (root._reportedUnit !== "")
-            ShellStartupService.clearServiceReport(root._reportedUnit);
-        root._reportedUnit = "";
-        root.restarts = 0;
-        root._armedAt = 0;
-        root.lastVerdict = "";
-        if (root.supervised)
-            tick.start();
-        else
-            tick.stop();
-        Qt.callLater(root.evaluate);
+        root._rearm();
     }
 
     Connections {
         target: PluginRegistry
 
         function onPluginsChanged() {
-            root._armedAt = 0;
-            Qt.callLater(root.evaluate);
+            root._syncFromLedger();
+        }
+    }
+
+    Connections {
+        target: StateProjection
+
+        function onUnitsChanged() {
+            root._syncFromLedger();
         }
     }
 
     Component.onCompleted: {
-        if (root.supervised)
-            tick.start();
+        root._syncFromLedger();
         Qt.callLater(root.evaluate);
     }
 
     Component.onDestruction: {
         tick.stop();
-        if (root._reportedUnit !== "")
-            ShellStartupService.clearServiceReport(root._reportedUnit);
+        root._clearReport();
     }
 }

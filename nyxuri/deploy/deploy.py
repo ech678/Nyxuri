@@ -7,7 +7,6 @@ assets (wallpapers), manifest (app discovery), forms
 ``post_install`` hook; modules/state/deps are lazy-imported to avoid cycles.
 """
 
-import os
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -20,7 +19,7 @@ from nyxuri.system import ask
 from nyxuri.system.ask import banner as show_logo
 from nyxuri.system.steps import steps_succeeded
 
-from nyxuri.deploy.apply import _item_src, phase_atomic_deployment, merge_deploy_plugin
+from nyxuri.deploy.apply import _item_src, phase_atomic_deployment
 from nyxuri.deploy.atomic import CarryPolicy
 from nyxuri.deploy.manifest import (
     discover_deployable_apps,

@@ -125,7 +125,7 @@ function setExtensionRoles(rows) {
         var row = list[i];
         if (!row || typeof row !== "object")
             continue;
-        var id = String(row.id || "");
+        var id = String(row.id || "").trim().toLowerCase();
         if (!id || ROLES[id] !== undefined || next[id] !== undefined)
             continue;
         var side = row.side === "left" ? "left" : (row.side === "right" ? "right" : "");
@@ -165,8 +165,50 @@ function extensionIds() {
     return EXTENSION_ORDER.slice();
 }
 
+function visibleExtensionRows(rows, isEnabledUnit, dependenciesReady) {
+    var list = Array.isArray(rows) ? rows : [];
+    var out = [];
+    for (var i = 0; i < list.length; i += 1) {
+        var row = list[i];
+        if (!row || typeof row !== "object" || !row.id || !row.entryUrl)
+            continue;
+        if (typeof isEnabledUnit === "function" && !isEnabledUnit(row.unitId))
+            continue;
+        if (typeof dependenciesReady === "function" && !dependenciesReady(row.unitId))
+            continue;
+        out.push(row);
+    }
+    return out;
+}
+
 function normalizeSide(value, fallback) {
     return value === "left" || value === "right" ? value : fallback;
+}
+
+function roleSide(roleId, positions) {
+    const entry = resolveRole(roleId);
+    if (!entry)
+        return "";
+    const config = positionConfig(positions);
+    const value = Object.prototype.hasOwnProperty.call(config, entry.positionKey)
+        ? config[entry.positionKey]
+        : config[entry.sideKey];
+    return normalizeSide(value, entry.defaultSide);
+}
+
+function edgePeerPresented(roleId, presented, positions) {
+    const entry = resolveRole(roleId);
+    if (!entry)
+        return false;
+    const side = roleSide(entry.id, positions);
+    const source = presented && typeof presented === "object" ? presented : {};
+    const ids = roleIds();
+    for (let i = 0; i < ids.length; ++i) {
+        const id = ids[i];
+        if (id !== entry.id && openFlag(source[id]) && roleSide(id, positions) === side)
+            return true;
+    }
+    return false;
 }
 
 function roleIds() {
@@ -475,17 +517,17 @@ function edgeOpen(side, dashboard, quickSettings, dashboardSide, quickSettingsSi
 function positionsShareEdge(positions) {
     const config = positionConfig(positions);
     const seen = {};
-    let shared = false;
-    roles().forEach(function (entry) {
+    for (let i = 0; i < ROLE_ORDER.length; ++i) {
+        const entry = ROLES[ROLE_ORDER[i]];
         const sideValue = Object.prototype.hasOwnProperty.call(config, entry.positionKey)
             ? config[entry.positionKey]
             : config[entry.sideKey];
         const side = normalizeSide(sideValue, entry.defaultSide);
         if (seen[side])
-            shared = true;
+            return true;
         seen[side] = true;
-    });
-    return shared;
+    }
+    return false;
 }
 
 function targetOpen(target, dashboard, quicksettings, view, quickSettingsView) {
@@ -522,6 +564,8 @@ function openOnScreen(target, view) {
     const entry = resolveRole(target);
     if (!entry)
         return null;
+    if (entry.extension === true)
+        return { role: entry.id, view: "" };
     const normalized = normalizeView(entry.id, view);
     if (normalized === "")
         return null;
@@ -532,6 +576,8 @@ function openRequest(target, view) {
     const entry = resolveRole(target);
     if (!entry)
         return null;
+    if (entry.extension === true)
+        return { role: entry.id, view: "" };
     const implied = targetView(target);
     let normalized = implied !== "" ? implied : normalizeView(entry.id, view);
     if (normalized === "" && String(view || "").trim() === "")

@@ -41,11 +41,10 @@ Scope {
     }
 
     Component.onCompleted: {
-        ActionGateway.powerHost = idleBackend;
+        ActionGateway.registerHost("powerHost", idleBackend, "shell.power");
     }
 
     Component.onDestruction: {
-        if (ActionGateway.powerHost === idleBackend)
-            ActionGateway.powerHost = null;
+        ActionGateway.unregisterHost("powerHost", idleBackend, "shell.power");
     }
 }

@@ -87,7 +87,8 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
             "loader.serviceRestarting = true",
             "loader.tripped = true",
             "root.host.slotFor(root.unit.unitId, root.unit.kind)",
-            "if (root.supervised)",
+            "function _enabledNow()",
+            "root.supervised && !!root.unit && StateProjection.isEnabledUnit(root.unit.unitId)",
             "ShellStartupService.recordUnitTripped(root.unit.unitId, \"service\", \"service-health\")",
             "root.maxRestarts",
             "root.backoffMs",
@@ -103,6 +104,7 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
         for token in (
             "function contract(raw)",
             "function verdict(state)",
+            "function ledgerSync(state)",
             "DEFAULT_READY_PROPERTY",
             "DEFAULT_ERROR_PROPERTY",
             "DEFAULT_TIMEOUT_MS",
@@ -124,19 +126,67 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
         control = _read(SHELL_DIR / "plugins" / "settings" / "ShellControlService.qml")
         self.assertIn('"services": ShellStartupService.serviceReportList()', control)
 
+    def test_service_health_rearms_on_ledger_and_plugin_changes(self):
+        health = _read(SERVICE_HEALTH)
+        for token in (
+            "function _clearReport()",
+            "function _rearm()",
+            "function _enabledNow()",
+            "function _syncFromLedger()",
+            "Policy.ledgerSync(",
+            "enabled: root._enabledNow(),",
+            "wasEnabled: root._enabled,",
+            "tripped: root._trippedHere,",
+            "running: tick.running,",
+            "reported: root._reportedUnit !== \"\"",
+            "root._enabled = enabled;",
+            "root._enabled = false;",
+            "root._clearReport();",
+            "root._armedAt = 0;",
+            "root.restarts = 0;",
+            "root._trippedHere = false;",
+            "root.lastVerdict = \"\";",
+            "loader.tripped = false;",
+            "tick.start();",
+            "tick.stop();",
+            "Qt.callLater(root.evaluate);",
+            "target: StateProjection",
+            "function onUnitsChanged() {",
+            "root._rearm();",
+            "root._syncFromLedger();",
+            "if (!root._enabledNow()) {",
+        ):
+            self.assertIn(token, health)
+        rearm = health[health.index("function _rearm()"):health.index("function _syncFromLedger()")]
+        self.assertLess(rearm.index("root._clearReport()"), rearm.index("tick.start()"))
+        self.assertLess(rearm.index("loader.tripped = false"), rearm.index("Qt.callLater(root.evaluate)"))
+        sync = health[health.index("function _syncFromLedger()"):health.index("function slot()")]
+        self.assertIn("if (decision.rearm)", sync)
+        self.assertIn("root._clearReport();", health[health.index("Component.onDestruction:"):])
+        units_hook = health[health.index("target: StateProjection"):]
+        self.assertIn("onUnitsChanged()", units_hook)
+        self.assertIn("root._syncFromLedger();", units_hook)
+        plugins_hook = health[health.index("target: PluginRegistry"):health.index("target: StateProjection")]
+        self.assertIn("root._syncFromLedger();", plugins_hook)
+
     def test_third_party_sidebar_host_wiring(self):
         host = _read(HOST_WINDOW)
         for token in (
             "readonly property var extensionPanels:",
-            "readonly property var extensionPanels:",
             "PluginRegistry.sidebarPanels",
+            "SidebarPolicy.visibleExtensionRows(",
+            "StateProjection.isEnabledUnit(unitId)",
+            "PluginRegistry.dependenciesReady(unitId)",
             "model: root.extensionPanels",
             "anchors.left: modelData.side === \"left\" ? parent.left : undefined",
             "anchors.right: modelData.side === \"right\" ? parent.right : undefined",
             "item.panelWidth = extensionPanel.panelWidth;",
             "?v=\" + encodeURIComponent(modelData.sourceRevision)",
             "visible: WidgetState.isSidebarOpen(extensionPanel.roleId)",
-            "WidgetState.refreshExtensionRoles(PluginRegistry.sidebarPanels);",
+            "SidebarPolicy.setExtensionRoles(rows);",
+            "WidgetState.refreshExtensionRoles(rows);",
+            "ActionGateway.refreshSidebarRoles(rows);",
+            "root.syncExtensionRoles();",
             "root.overviewMaskItem(11)",
         ):
             self.assertIn(token, host)
@@ -185,7 +235,7 @@ class ServiceHealthPolicyBehaviorTest(unittest.TestCase):
         code = _read(SERVICE_POLICY).replace(".pragma library", "")
         script = (
             "const Policy = (() => {\n" + code
-            + "\nreturn { contract, verdict, MAX_RESTARTS, DEFAULT_BACKOFF_MS }; })();\n"
+            + "\nreturn { contract, verdict, ledgerSync, MAX_RESTARTS, DEFAULT_BACKOFF_MS }; })();\n"
             + body
         )
         result = subprocess.run([node, "-"], input=script, capture_output=True, text=True)
@@ -261,6 +311,29 @@ console.log(JSON.stringify(cases));
             "customMaxRestart": "restart",
             "customMaxExhausted": "trip",
         })
+
+    def test_ledger_sync_rearm_matrix(self):
+        out = self._node("""
+const cases = {
+  healthyRunning: Policy.ledgerSync({ enabled: true, wasEnabled: true, tripped: false, running: true, reported: true }),
+  healthyStopped: Policy.ledgerSync({ enabled: true, wasEnabled: true, tripped: false, running: false, reported: false }),
+  tripped: Policy.ledgerSync({ enabled: true, wasEnabled: true, tripped: true, running: false, reported: true }),
+  enabled: Policy.ledgerSync({ enabled: true, wasEnabled: false, tripped: false, running: false, reported: false }),
+  disabledFromEnabled: Policy.ledgerSync({ enabled: false, wasEnabled: true, tripped: false, running: true, reported: true }),
+  disabledSettled: Policy.ledgerSync({ enabled: false, wasEnabled: false, tripped: false, running: false, reported: false }),
+  disabledReported: Policy.ledgerSync({ enabled: false, wasEnabled: false, tripped: false, running: false, reported: true }),
+  disabledRunning: Policy.ledgerSync({ enabled: false, wasEnabled: false, tripped: false, running: true, reported: false })
+};
+console.log(JSON.stringify(cases));
+""")
+        self.assertEqual(out["healthyRunning"], {"rearm": False, "reason": ""})
+        self.assertEqual(out["healthyStopped"], {"rearm": True, "reason": "stopped"})
+        self.assertEqual(out["tripped"], {"rearm": True, "reason": "tripped"})
+        self.assertEqual(out["enabled"], {"rearm": True, "reason": "enabled"})
+        self.assertEqual(out["disabledFromEnabled"], {"rearm": True, "reason": "disabled"})
+        self.assertEqual(out["disabledSettled"], {"rearm": False, "reason": ""})
+        self.assertEqual(out["disabledReported"], {"rearm": True, "reason": "disabled"})
+        self.assertEqual(out["disabledRunning"], {"rearm": True, "reason": "disabled"})
 
 
 class DiagnosticsServicesSanitizeTest(unittest.TestCase):

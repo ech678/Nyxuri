@@ -14,10 +14,9 @@ Scope {
 
     // Cross-domain handle for the gateway (bar launcher button): the unit
     // registers itself, the gateway only knows "ask the launcher to toggle".
-    Component.onCompleted: ActionGateway.launcherHost = root
+    Component.onCompleted: ActionGateway.registerHost("launcherHost", root, "shell.launcher")
     Component.onDestruction: {
-        if (ActionGateway.launcherHost === root)
-            ActionGateway.launcherHost = null;
+        ActionGateway.unregisterHost("launcherHost", root, "shell.launcher");
     }
 
     readonly property var launcherItem: UiPreferences.launcherStyle === "edge" ? edgeLoader.item : spotlightLoader.item

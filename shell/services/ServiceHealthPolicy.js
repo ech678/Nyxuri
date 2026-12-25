@@ -56,3 +56,18 @@ function verdict(state) {
         return "none";
     return restarts < maxRestarts ? "restart" : "trip";
 }
+
+function ledgerSync(state) {
+    var input = state && typeof state === "object" ? state : {};
+    var enabled = input.enabled === true;
+    var wasEnabled = input.wasEnabled === true;
+    if (enabled !== wasEnabled)
+        return {rearm: true, reason: enabled ? "enabled" : "disabled"};
+    if (input.tripped === true)
+        return {rearm: true, reason: "tripped"};
+    if (enabled)
+        return input.running === true ? {rearm: false, reason: ""} : {rearm: true, reason: "stopped"};
+    if (input.running === true || input.reported === true)
+        return {rearm: true, reason: "disabled"};
+    return {rearm: false, reason: ""};
+}

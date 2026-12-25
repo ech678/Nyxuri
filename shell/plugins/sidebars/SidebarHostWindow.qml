@@ -14,35 +14,29 @@ PanelWindow {
 
     property string lastOpenedSidebar: SidebarPolicy.defaultRole()
     property string openingScreenName: ""
-    property int _extensionRevision: 0
-    readonly property bool sameEdge: root._extensionRevision >= 0 && SidebarPolicy.positionsShareEdge(PersonalizationConfig.sidebarPositions)
+    readonly property bool sameEdge: SidebarPolicy.positionsShareEdge(PersonalizationConfig.sidebarPositions)
     property var rolePanels: ({})
     readonly property var roleComponents: ({
             "dashboard": dashboardSidebarComponent,
             "quicksettings": quickSettingsSidebarComponent
         })
 
-    readonly property var extensionPanels: {
-        const rows = PluginRegistry.sidebarPanels || [];
-        const out = [];
-        for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-            if (!row || !row.id || !row.entryUrl)
-                continue;
-            if (!StateProjection.isEnabledUnit(row.unitId) || !PluginRegistry.dependenciesReady(row.unitId))
-                continue;
-            out.push({
-                id: row.id,
-                extension: true,
-                entryUrl: row.entryUrl,
-                width: Number(row.width) > 0 ? Number(row.width) : 420,
-                side: row.side === "right" ? "right" : "left",
-                sourceRevision: String(row.sourceRevision || ""),
-                component: ""
-            });
-        }
-        return out;
+    function visibleExtensionRows() {
+        return SidebarPolicy.visibleExtensionRows(
+            PluginRegistry.sidebarPanels,
+            unitId => StateProjection.isEnabledUnit(unitId),
+            unitId => PluginRegistry.dependenciesReady(unitId));
     }
+
+    readonly property var extensionPanels: root.visibleExtensionRows().map(row => ({
+            id: String(row.id || "").trim().toLowerCase(),
+            extension: true,
+            entryUrl: row.entryUrl,
+            width: Number(row.width) > 0 ? Number(row.width) : 420,
+            side: row.side === "right" ? "right" : "left",
+            sourceRevision: String(row.sourceRevision || ""),
+            component: ""
+        }))
 
     function panelFor(role) {
         return root.rolePanels[role] || null;
@@ -72,12 +66,11 @@ PanelWindow {
     }
 
     function otherPanelPresented(role) {
+        const presented = {};
         const ids = SidebarPolicy.roleIds();
-        for (let i = 0; i < ids.length; ++i) {
-            if (ids[i] !== role && root.rolePanelPresented(ids[i]))
-                return true;
-        }
-        return false;
+        for (let i = 0; i < ids.length; ++i)
+            presented[ids[i]] = root.rolePanelPresented(ids[i]);
+        return SidebarPolicy.edgePeerPresented(role, presented, PersonalizationConfig.sidebarPositions);
     }
 
     function blurBackgroundItems() {
@@ -185,7 +178,8 @@ PanelWindow {
         openingScreenName = requestedScreen.name;
         retainedScreenName = requestedScreen.name;
         WidgetState.setSidebarScreenName(request.role, requestedScreen.name);
-        WidgetState.setSidebarView(request.role, request.view);
+        if (request.view !== "")
+            WidgetState.setSidebarView(request.role, request.view);
         const result = setSidebarOpen(role, true);
         openingScreenName = "";
         return result;
@@ -315,8 +309,7 @@ PanelWindow {
     Component.onCompleted: {
         root.prewarmAfterFirstFrame();
         root.syncExtensionRoles();
-        WidgetState.refreshExtensionRoles(PluginRegistry.sidebarPanels);
-        ActionGateway.sidebarHost = root;
+        ActionGateway.registerHost("sidebarHost", root, "shell.sidebars");
         if (root.fallbackScreen)
             root.retainedScreenName = root.fallbackScreen.name;
         WidgetState.sidebarScreenName = root.screen ? root.screen.name : "";
@@ -324,16 +317,23 @@ PanelWindow {
     }
 
     Component.onDestruction: {
-        if (ActionGateway.sidebarHost === root)
-            ActionGateway.sidebarHost = null;
+        ActionGateway.unregisterHost("sidebarHost", root, "shell.sidebars");
     }
 
     function syncExtensionRoles() {
-        const rows = PluginRegistry.sidebarPanels || [];
+        const rows = root.visibleExtensionRows();
+        const ids = SidebarPolicy.extensionIds();
+        for (let i = 0; i < ids.length; ++i) {
+            if (!WidgetState.isSidebarOpen(ids[i]))
+                continue;
+            const row = rows.find(entry => entry.id && String(entry.id).trim().toLowerCase() === ids[i]);
+            if (!row)
+                WidgetState.setSidebarOpen(ids[i], false);
+        }
         SidebarPolicy.setExtensionRoles(rows);
+        WidgetState.refreshExtensionRoles(rows);
         if (typeof ActionGateway.refreshSidebarRoles === "function")
             ActionGateway.refreshSidebarRoles(rows);
-        root._extensionRevision++;
     }
 
     Connections {
@@ -376,12 +376,8 @@ PanelWindow {
         target: StateProjection
 
         function onUnitsChanged() {
-            const rows = PluginRegistry.sidebarPanels || [];
-            for (let i = 0; i < rows.length; ++i) {
-                if ((!StateProjection.isEnabledUnit(rows[i].unitId) || !PluginRegistry.dependenciesReady(rows[i].unitId))
-                        && WidgetState.isSidebarOpen(rows[i].id))
-                    WidgetState.setSidebarOpen(rows[i].id, false);
-            }
+            root.syncExtensionRoles();
+            root.reconcileSidebars();
         }
     }
 
@@ -390,16 +386,7 @@ PanelWindow {
 
         function onPluginsChanged() {
             root.syncExtensionRoles();
-            WidgetState.refreshExtensionRoles(PluginRegistry.sidebarPanels);
-            const ids = SidebarPolicy.extensionIds();
-            const rows = PluginRegistry.sidebarPanels || [];
-            for (let i = 0; i < ids.length; ++i) {
-                if (!WidgetState.isSidebarOpen(ids[i]))
-                    continue;
-                const row = rows.find(entry => entry.id === ids[i]);
-                if (!row || !StateProjection.isEnabledUnit(row.unitId) || !PluginRegistry.dependenciesReady(row.unitId))
-                    WidgetState.setSidebarOpen(ids[i], false);
-            }
+            root.reconcileSidebars();
         }
     }
 
@@ -447,7 +434,7 @@ PanelWindow {
                         return;
                     item.roleId = sidebarLoader.roleId;
                     item.panelScreen = Qt.binding(() => root.screen);
-                    item.presentationAllowed = Qt.binding(() => !root.sameEdge || !root.otherPanelPresented(sidebarLoader.roleId));
+                    item.presentationAllowed = Qt.binding(() => !root.otherPanelPresented(sidebarLoader.roleId));
                     root.registerPanel(sidebarLoader.roleId, item);
                 }
                 onItemChanged: {

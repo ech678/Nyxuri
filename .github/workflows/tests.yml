@@ -55,3 +55,44 @@ jobs:
             tests.system.test_env_reset \
             tests.system.test_network \
             -v
+
+  shell-static:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check shell scripts
+        run: |
+          find shell plugins -name '*.sh' -not -path 'shell/references/*' -print0 | xargs -0 -r -n1 bash -n
+          bash -n shell/nyxuri-shell
+
+      - name: Shell lifecycle audit
+        run: python3 shell/scripts/dev/audit-lifecycle.py --check --scope all
+
+      - name: Shell static gates
+        run: |
+          python3 -m unittest \
+            tests.shell.arch.test_shell_architecture \
+            tests.shell.arch.test_qml_structure \
+            tests.shell.arch.test_refactor_cleanup \
+            tests.shell.arch.test_lifecycle_audit \
+            tests.shell.arch.test_resource_integrity \
+            tests.shell.runtime.test_i18n_catalog \
+            tests.shell.plugins.test_plugin_manifests \
+            tests.shell.plugins.test_extensibility_contracts \
+            tests.shell.plugins.test_plugin_decoupling \
+            tests.shell.plugins.test_search_catalog \
+            tests.shell.compositors.test_compositor_plugins \
+            tests.shell.ui.test_m3e_design_gates \
+            -v

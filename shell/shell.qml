@@ -56,8 +56,10 @@ ShellRoot {
         }
 
         onVisibleChanged: {
-            if (visible)
+            if (visible) {
                 ShellStartupService.recordRealFirstFrame("plugin-scan-error");
+                ShellStartupService.recordFailure("plugin scan failed: " + PluginRegistry.scanError);
+            }
         }
     }
 
@@ -69,7 +71,7 @@ ShellRoot {
             ActionGateway.registerIntentHandler("shortcut-map", action => {
                 ShortcutMapService.open();
                 return true;
-            });
+            }, "shell");
             SpotlightCatalog.islandAvailable = Qt.binding(() => Boolean(ActionGateway.islandHost));
             // These services initialize themselves when their singleton is first
             // instantiated. Calling them here used to duplicate work: FontService

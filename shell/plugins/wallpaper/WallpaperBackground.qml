@@ -10,17 +10,15 @@ Item {
     }
 
     Component.onCompleted: {
-        ActionGateway.wallpaperHost = WallpaperService;
-        ActionGateway.sceneHost = WallpaperSceneService;
-        ActionGateway.registerIntentHandler("wallpaper", action => WallpaperService.runCatalogAction(String(action.method || "")));
+        ActionGateway.registerHost("wallpaperHost", WallpaperService, "shell.wallpaper");
+        ActionGateway.registerHost("sceneHost", WallpaperSceneService, "shell.wallpaper");
+        ActionGateway.registerIntentHandler("wallpaper", action => WallpaperService.runCatalogAction(String(action.method || "")), "shell.wallpaper");
         WallpaperService.registerColorPicker(bannerColorPicker);
     }
     Component.onDestruction: {
-        ActionGateway.unregisterIntentHandler("wallpaper");
-        if (ActionGateway.wallpaperHost === WallpaperService)
-            ActionGateway.wallpaperHost = null;
-        if (ActionGateway.sceneHost === WallpaperSceneService)
-            ActionGateway.sceneHost = null;
+        ActionGateway.unregisterIntentHandler("wallpaper", "shell.wallpaper");
+        ActionGateway.unregisterHost("wallpaperHost", WallpaperService, "shell.wallpaper");
+        ActionGateway.unregisterHost("sceneHost", WallpaperSceneService, "shell.wallpaper");
         WallpaperService.unregisterColorPicker(bannerColorPicker);
     }
 }

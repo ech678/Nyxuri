@@ -4,37 +4,96 @@ import QtQuick
 import Quickshell
 import qs.services
 import "../commons/SidebarPolicy.js" as SidebarPolicy
+import "ActionGatewayPolicy.js" as Policy
 
 Singleton {
     id: root
 
-    property var sessionLocker: null
-    property var settingsHost: null
-    property var sidebarHost: null
-    property var islandHost: null
-    property var launcherHost: null
-    property var clipboardHost: null
-    property var wallpaperHost: null
-    property var sceneHost: null
-    property var powerHost: null
+    property var _hostValues: ({})
+    property var _hostOwners: ({})
+    readonly property var sessionLocker: root._hostValues.sessionLocker || null
+    readonly property var settingsHost: root._hostValues.settingsHost || null
+    readonly property var sidebarHost: root._hostValues.sidebarHost || null
+    readonly property var islandHost: root._hostValues.islandHost || null
+    readonly property var launcherHost: root._hostValues.launcherHost || null
+    readonly property var clipboardHost: root._hostValues.clipboardHost || null
+    readonly property var wallpaperHost: root._hostValues.wallpaperHost || null
+    readonly property var sceneHost: root._hostValues.sceneHost || null
+    readonly property var powerHost: root._hostValues.powerHost || null
     property var _intentHandlers: ({})
 
-    function registerIntentHandler(target, handler) {
+    function registerHost(role, host, owner) {
+        const check = Policy.checkHostRegistration(role, owner);
+        if (!host || !check.ok) {
+            console.warn("[ActionGateway] Refused host registration:", role, "owner:", owner, "reason:", check.reason || "invalid-host");
+            return false;
+        }
+        const key = String(role);
+        const nextValues = Object.assign({}, root._hostValues);
+        nextValues[key] = host;
+        const nextOwners = Object.assign({}, root._hostOwners);
+        nextOwners[key] = String(owner).trim();
+        root._hostValues = nextValues;
+        root._hostOwners = nextOwners;
+        return true;
+    }
+
+    function unregisterHost(role, host, owner) {
+        const key = String(role || "");
+        const current = root._hostValues[key];
+        if (current === undefined || current === null)
+            return false;
+        if (host !== undefined && host !== null && current !== host)
+            return false;
+        if (String(owner || "").trim() !== String(root._hostOwners[key] || ""))
+            return false;
+        const nextValues = Object.assign({}, root._hostValues);
+        delete nextValues[key];
+        const nextOwners = Object.assign({}, root._hostOwners);
+        delete nextOwners[key];
+        root._hostValues = nextValues;
+        root._hostOwners = nextOwners;
+        return true;
+    }
+
+    function registerIntentHandler(target, handler, owner) {
         if (!target || typeof handler !== "function")
             return false;
+        const key = String(target);
+        const existing = root._intentHandlers[key];
+        const existingOwner = existing && typeof existing === "object" ? existing.owner : undefined;
+        const check = Policy.checkIntentRegistration(key, owner, existingOwner);
+        if (!check.ok) {
+            console.warn("[ActionGateway] Refused intent handler for", key, "owner:", owner, "reason:", check.reason);
+            return false;
+        }
         const next = Object.assign({}, root._intentHandlers);
-        next[String(target)] = handler;
+        next[key] = {handler: handler, owner: String(owner || "").trim()};
         root._intentHandlers = next;
         return true;
     }
 
-    function unregisterIntentHandler(target) {
+    function unregisterIntentHandler(target, owner) {
         const key = String(target || "");
-        if (!key || root._intentHandlers[key] === undefined)
+        const existing = root._intentHandlers[key];
+        if (!key || existing === undefined)
             return false;
+        const check = Policy.checkIntentRemoval(key, owner, existing.owner);
+        if (!check.ok) {
+            console.warn("[ActionGateway] Refused intent handler removal for", key, "owner:", owner, "reason:", check.reason);
+            return false;
+        }
         const next = Object.assign({}, root._intentHandlers);
         delete next[key];
         root._intentHandlers = next;
+        return true;
+    }
+
+    function unregisterHandlersFor(owner) {
+        const result = Policy.unregisterHandlersFor(root._intentHandlers, owner);
+        if (!result.removed)
+            return false;
+        root._intentHandlers = result.handlers;
         return true;
     }
 
@@ -201,9 +260,9 @@ Singleton {
         if (!action || !action.target)
             return false;
         const target = String(action.target);
-        const handler = root._intentHandlers[target];
-        if (typeof handler === "function")
-            return Boolean(handler(action));
+        const entry = root._intentHandlers[target];
+        if (entry && typeof entry.handler === "function")
+            return Boolean(entry.handler(action));
         switch (target) {
         case "lock":
             return root.powerAction("lock", "launcher:search");
