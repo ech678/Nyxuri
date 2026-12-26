@@ -735,12 +735,16 @@ class TestTypeAnnotationsIntegrity(unittest.TestCase):
 
     def test_all_nyxuri_type_annotations_resolve(self):
         import importlib
+        import importlib.util
         import inspect
         import pkgutil
         import nyxuri
 
+        has_textual = importlib.util.find_spec("textual") is not None
         errors = []
         for _, modname, _ in pkgutil.walk_packages(nyxuri.__path__, prefix="nyxuri."):
+            if not has_textual and (modname == "nyxuri.tui" or modname.startswith("nyxuri.tui.")):
+                continue
             mod = importlib.import_module(modname)
             for name, obj in inspect.getmembers(mod):
                 if (inspect.isfunction(obj) or inspect.isclass(obj)) and getattr(obj, "__module__", "") == modname:
@@ -777,6 +781,7 @@ class TestShellRestartDispatch(unittest.TestCase):
 
     def test_restart_reports_success_and_keeps_the_experimental_note(self):
         with patch("nyxuri.host.shell.probe_running_shell", return_value=("nyxuri-shell", 7)), \
+             patch("nyxuri.ops.missing_shell_packages", return_value=[]), \
              patch("nyxuri.host.shell.restart_shell",
                    return_value=(True, "nyxuri-shell restarted (PID: 9)")):
             code, out, _err = self._run("restart")

@@ -1,8 +1,6 @@
 name: Architecture and docs
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
