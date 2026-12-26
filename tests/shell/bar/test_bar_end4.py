@@ -207,6 +207,7 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertIn('visible: root.supportsLabels && root.resolvedLabelMode !== "none"', options)
         self.assertIn('visible: root.isEnd4Style && root.resolvedLabelMode !== "none"', options)
         self.assertIn('if (root.labelMode === "none")\n                return false;', content)
+        self.assertNotIn("GlobalStates.screenLocked", content)
         self.assertIn("font.pixelSize: Math.max(8, basePixelSize - shrinkSteps * 2)", content)
         num_item = content.split("component NumberWorkspaceItem", 1)[1].split("component TrailingIndicator", 1)[0]
         self.assertNotIn("wsId:", num_item)

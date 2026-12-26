@@ -580,6 +580,16 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("function open()", lock_content)
         self.assertIn("function isLocked()", lock_content)
         self.assertIn("password.conf", lock_content)
+        # Prevent capturePending from latching forever when preLockCapture is busy,
+        # and keep GlobalStates.screenLocked scoped strictly to sessionLock.locked.
+        self.assertIn("const requestId = preLockCapture.capture();", lock_content)
+        self.assertIn("if (requestId <= 0)", lock_content)
+        self.assertLess(
+            lock_content.index("activeCaptureRequestId = requestId;"),
+            lock_content.index("capturePending = true;"),
+        )
+        self.assertIn("GlobalStates.screenLocked = locked;", lock_content)
+        self.assertNotIn("GlobalStates.screenLocked = root.active;", lock_content)
 
         # 2. Lock cards exist
         cards_dir = os.path.join(shell_dir, "plugins", "lock", "cards")

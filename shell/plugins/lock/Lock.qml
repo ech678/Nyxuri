@@ -32,13 +32,19 @@ Scope {
         if (sessionLock.locked || capturePending)
             return "ALREADY_LOCKED";
 
+        const requestId = preLockCapture.capture();
+        if (requestId <= 0) {
+            console.warn("[Lock] Pre-lock capture is busy; refusing to latch capturePending");
+            return "BUSY";
+        }
+
         sessionStyle = PersonalizationConfig.lockScreenStyle;
         internalContext.authRevealed = false;
         internalContext.currentText = "";
         internalContext.unlockInProgress = false;
         internalContext.showFailure = false;
+        activeCaptureRequestId = requestId;
         capturePending = true;
-        activeCaptureRequestId = preLockCapture.capture();
         return "LOCKED";
     }
 
@@ -50,6 +56,7 @@ Scope {
         if (!capturePending || captureRequestId !== activeCaptureRequestId)
             return;
 
+        activeCaptureRequestId = 0;
         sessionLock.locked = true;
         capturePending = false;
         writeLockMarker();
@@ -115,7 +122,6 @@ Scope {
     }
 
     onActiveChanged: {
-        GlobalStates.screenLocked = root.active;
         SystemIdentityService.setUptimeConsumer("lock-screen", root.active);
         SystemMonitorService.setConsumerModules("lock-screen", root.active ? ["cpu", "memory", "disk"] : []);
     }
@@ -127,6 +133,8 @@ Scope {
     Component.onDestruction: {
         preLockCapture.cancel();
         preLockCapture.clear();
+        capturePending = false;
+        activeCaptureRequestId = 0;
         GlobalStates.screenLocked = false;
         SystemIdentityService.setUptimeConsumer("lock-screen", false);
         SystemMonitorService.clearConsumer("lock-screen");
@@ -256,6 +264,10 @@ Scope {
         id: sessionLock
 
         signal unlock
+
+        onLockedChanged: {
+            GlobalStates.screenLocked = locked;
+        }
 
         onSecureStateChanged: {
             if (secure)
