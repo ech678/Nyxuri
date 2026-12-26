@@ -8,7 +8,6 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 Item {
     id: root
@@ -496,7 +495,7 @@ Item {
         id: chartColumn
 
         anchors.fill: parent
-        spacing: 8
+        spacing: M3Tokens.spacing.small
 
         Item {
             Layout.alignment: Qt.AlignLeft
@@ -683,7 +682,7 @@ Item {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 10
+                spacing: M3Tokens.dp(10)
 
                 Repeater {
                     model: [({
@@ -707,10 +706,10 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: Appearance.rounding.extraSmall
-                            color: coordItem.editing ? Appearance.colors.colLayer2 : "transparent"
+                            radius: M3Tokens.shape.extraSmall
+                            color: coordItem.editing ? M3Tokens.color.m3surfaceContainerHigh : "transparent"
                             border.width: coordItem.editing ? 1 : 0
-                            border.color: root.coordinateInvalid ? Appearance.colors.colError : Appearance.applyAlpha(Appearance.colors.colOnSurfaceVariant, 0.28)
+                            border.color: root.coordinateInvalid ? M3Tokens.color.m3error : Appearance.applyAlpha(M3Tokens.color.m3onSurfaceVariant, 0.28)
                         }
 
                         StyledText {
@@ -719,9 +718,9 @@ Item {
                             anchors.centerIn: parent
                             visible: !coordItem.editing
                             text: root.coordinateText(coordItem.modelData.index)
-                            color: coordMouse.containsMouse ? Appearance.colors.colOnSurface : Appearance.colors.colOnSurfaceVariant
-                            font.family: Fonts.mono
-                            font.pixelSize: NexusStyle.font.monoSmall
+                            color: coordMouse.containsMouse ? M3Tokens.color.m3onSurface : M3Tokens.color.m3onSurfaceVariant
+                            font.family: M3Tokens.font.mono
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoSmall)
                             font.weight: Font.Medium
                         }
 
@@ -730,17 +729,17 @@ Item {
 
                             anchors.fill: parent
                             visible: coordItem.editing
-                            renderType: Fonts.renderType
-                            font.hintingPreference: Fonts.hintingPreference
+                            renderType: M3Tokens.font.renderType
+                            font.hintingPreference: M3Tokens.font.hintingPreference
                             text: root.coordinateDraft
-                            color: Appearance.colors.colOnSurface
-                            selectedTextColor: Appearance.colors.colOnPrimary
-                            selectionColor: Appearance.colors.colPrimary
+                            color: M3Tokens.color.m3onSurface
+                            selectedTextColor: M3Tokens.color.m3onPrimary
+                            selectionColor: M3Tokens.color.m3primary
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             selectByMouse: true
-                            font.family: Fonts.mono
-                            font.pixelSize: NexusStyle.font.monoSmall
+                            font.family: M3Tokens.font.mono
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoSmall)
                             padding: 0
                             leftPadding: 0
                             rightPadding: 0
@@ -783,14 +782,11 @@ Item {
                     }
                 }
 
-                IconButton {
-                    controlSize: 28
-                    iconName: "content_copy"
-                    iconSize: 16
-                    iconColor: Appearance.colors.colOnSurfaceVariant
+                M3.IconButton {
+                    size: "xs"
+                    variant: "standard"
+                    icon: "content_copy"
                     accessibleName: I18n.tr("Copy coordinates")
-                    hoverStateLayerColor: Appearance.colors.colLayer2Hover
-                    pressedStateLayerColor: Appearance.colors.colLayer2Active
                     onClicked: root.copyCoordinateList()
                 }
             }

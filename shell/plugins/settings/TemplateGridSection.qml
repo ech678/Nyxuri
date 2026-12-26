@@ -5,7 +5,6 @@ pragma ComponentBehavior: Bound
 // per-tile live rendering/error states, and inline custom-template form.
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import qs.commons
 import qs.services
@@ -14,7 +13,6 @@ import qs.commons.i18n
 import "TemplateGridSectionMath.js" as TemplateGridSectionMath
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 import "components"
 
 ColumnLayout {
@@ -38,7 +36,7 @@ ColumnLayout {
     signal deleteRequested(var templateEntry)
 
     Layout.fillWidth: true
-    spacing: NexusStyle.spacing.medium
+    spacing: M3Tokens.spacing.medium
 
     function toggleAddForm() {
         if (root.addExpanded) {
@@ -184,7 +182,7 @@ ColumnLayout {
         first: true
         last: true
         Layout.fillWidth: true
-        implicitHeight: addFormColumn.implicitHeight + NexusStyle.padding.large * 2
+        implicitHeight: addFormColumn.implicitHeight + M3Tokens.padding.large * 2
 
         ColumnLayout {
             id: addFormColumn
@@ -192,19 +190,19 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.spacing.medium
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.medium
             enabled: !TemplateService.busy
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.spacing.small
+                spacing: M3Tokens.spacing.small
 
                 MaterialSymbol {
                     text: "note_add"
-                    iconSize: NexusStyle.icon.medium
-                    color: Appearance.m3colors.m3primary
+                    iconSize: M3Tokens.size.iconM
+                    color: M3Tokens.color.m3primary
                 }
 
                 ColumnLayout {
@@ -214,54 +212,52 @@ ColumnLayout {
                     StyledText {
                         Layout.fillWidth: true
                         text: I18n.tr("Add template")
-                        color: Appearance.m3colors.m3onSurface
-                        font.pixelSize: NexusStyle.font.bodyLarge
-                        font.weight: NexusStyle.font.titleWeight
+                        color: M3Tokens.color.m3onSurface
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
+                        font.weight: M3Tokens.type.emphasized.titleLarge.weight
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: root.formSourcePath !== "" ? root.shortPath(root.formSourcePath) : I18n.tr("Choose a UTF-8 template file using color placeholders")
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        color: M3Tokens.color.m3onSurfaceVariant
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         elide: Text.ElideMiddle
                     }
                 }
 
-                ActionButton {
+                M3.Button {
+                    size: "s"
+                    variant: "tonal"
+                    icon: "folder_open"
                     text: I18n.tr("Choose file")
-                    iconName: "folder_open"
                     onClicked: templateFilePicker.openAt(Paths.homeDir)
                 }
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.spacing.small
+                spacing: M3Tokens.spacing.small
 
-                MaterialFilledTextField {
-                    Layout.preferredWidth: Math.min(220, Math.round(addFormColumn.width * 0.36))
-                    implicitHeight: 58
-                    topPadding: 22
-                    bottomPadding: 8
-                    labelText: I18n.tr("Template ID")
+                M3.TextField {
+                    Layout.preferredWidth: Math.min(M3Tokens.dp(220), Math.round(addFormColumn.width * 0.36))
+                    variant: "filled"
+                    label: I18n.tr("Template ID")
                     text: root.formId
                     error: root.formIdError
-                    onTextEdited: {
+                    onTextEdited: editedText => {
                         root._formIdTouched = true;
-                        root.formId = text;
+                        root.formId = editedText;
                     }
                 }
 
-                MaterialFilledTextField {
+                M3.TextField {
                     Layout.fillWidth: true
-                    implicitHeight: 58
-                    topPadding: 22
-                    bottomPadding: 8
-                    labelText: I18n.tr("Output path")
+                    variant: "filled"
+                    label: I18n.tr("Output path")
                     text: root.formOutputPath
                     error: root.formOutputError
-                    onTextEdited: root.formOutputPath = text
+                    onTextEdited: editedText => root.formOutputPath = editedText
                 }
             }
 
@@ -269,42 +265,21 @@ ColumnLayout {
                 Layout.fillWidth: true
                 visible: root.formOutputError
                 text: I18n.tr("Use an absolute path, ~/ or $HOME/ (not a directory)")
-                color: Appearance.m3colors.m3error
-                font.pixelSize: NexusStyle.font.labelSmall
+                color: M3Tokens.color.m3error
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                 wrapMode: Text.Wrap
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.spacing.extraSmall
+                spacing: M3Tokens.spacing.extraSmall
 
-                RippleButton {
-                    Layout.preferredWidth: hookToggleRow.implicitWidth + NexusStyle.padding.small * 2
-                    Layout.preferredHeight: 32
-                    leftPadding: NexusStyle.padding.small
-                    rightPadding: NexusStyle.padding.small
-                    topPadding: 0
-                    bottomPadding: 0
-                    buttonRadius: NexusStyle.rounding.small
-                    containerColor: "transparent"
+                M3.Button {
+                    size: "xs"
+                    variant: "text"
+                    icon: root.formAdvanced ? "expand_less" : "expand_more"
+                    text: I18n.tr("Advanced options")
                     onClicked: root.formAdvanced = !root.formAdvanced
-
-                    contentItem: RowLayout {
-                        id: hookToggleRow
-                        spacing: NexusStyle.spacing.extraSmall
-
-                        MaterialSymbol {
-                            text: root.formAdvanced ? "expand_less" : "expand_more"
-                            iconSize: NexusStyle.icon.small
-                            color: Appearance.m3colors.m3onSurfaceVariant
-                        }
-
-                        StyledText {
-                            text: I18n.tr("Advanced options")
-                            color: Appearance.m3colors.m3onSurfaceVariant
-                            font.pixelSize: NexusStyle.font.bodySmall
-                        }
-                    }
                 }
 
                 Item {
@@ -312,23 +287,21 @@ ColumnLayout {
                 }
             }
 
-            MaterialFilledTextField {
+            M3.TextField {
                 Layout.fillWidth: true
                 visible: root.formAdvanced
-                implicitHeight: 58
-                topPadding: 22
-                bottomPadding: 8
-                labelText: I18n.tr("Run command after generation")
+                variant: "filled"
+                label: I18n.tr("Run command after generation")
                 text: root.formHook
-                onTextEdited: root.formHook = text
+                onTextEdited: editedText => root.formHook = editedText
             }
 
             StyledText {
                 Layout.fillWidth: true
                 visible: root.formAdvanced
                 text: I18n.tr("This command runs every time the theme regenerates. Only enable trusted templates.")
-                color: Appearance.m3colors.m3onSurfaceVariant
-                font.pixelSize: NexusStyle.font.bodySmall
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                 wrapMode: Text.Wrap
             }
 
@@ -341,28 +314,32 @@ ColumnLayout {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.spacing.small
+                spacing: M3Tokens.spacing.small
 
                 Item {
                     Layout.fillWidth: true
                 }
 
-                InlineBusyIndicator {
+                M3.LoadingIndicator {
                     Layout.alignment: Qt.AlignVCenter
-                    width: implicitWidth
-                    height: implicitHeight
-                    busy: TemplateService.adding
+                    size: M3Tokens.dp(18)
+                    contained: false
+                    running: TemplateService.adding
+                    visible: TemplateService.adding
                 }
 
-                ActionButton {
+                M3.Button {
+                    size: "s"
+                    variant: "text"
                     text: I18n.tr("Cancel")
                     enabled: !TemplateService.adding
                     onClicked: root.dismissAddForm()
                 }
 
-                ActionButton {
+                M3.Button {
+                    size: "s"
+                    variant: "filled"
                     text: I18n.tr("Add")
-                    filled: true
                     enabled: root.formCanSubmit
                     onClicked: TemplateService.add(root.formId.trim(), root.formSourcePath, root.formOutputPath.trim(), root.formHook)
                 }
@@ -373,7 +350,7 @@ ColumnLayout {
     // ── Search, filter & action toolbar row ─────────────────────────────────
     RowLayout {
         Layout.fillWidth: true
-        spacing: NexusStyle.spacing.small
+        spacing: M3Tokens.spacing.small
 
         NexusSearchBar {
             id: templateSearch
@@ -381,33 +358,52 @@ ColumnLayout {
             placeholderText: I18n.tr("Search templates")
         }
 
-        InlineBusyIndicator {
+        M3.LoadingIndicator {
             Layout.alignment: Qt.AlignVCenter
+            size: M3Tokens.dp(18)
+            contained: false
             visible: TemplateService.renderingId !== ""
-            width: visible ? 18 : 0
-            height: visible ? 18 : 0
-            busy: TemplateService.renderingId !== ""
+            running: visible
         }
 
-        IconButton {
-            variant: root.showOnlyActive ? "filled" : "tonal"
-            selected: root.showOnlyActive
-            iconName: "filter_list"
-            tooltipText: root.showOnlyActive ? I18n.tr("Show all") : I18n.tr("Show enabled only")
-            onClicked: root.showOnlyActive = !root.showOnlyActive
-        }
+        M3.IconButton {
+            id: filterActiveBtn
 
-        IconButton {
+            size: "s"
             variant: "tonal"
-            iconName: "refresh"
-            tooltipText: I18n.tr("Refresh templates")
-            onClicked: TemplateService.refresh()
+            toggleable: true
+            autoToggle: false
+            checked: root.showOnlyActive
+            icon: "filter_list"
+            accessibleName: root.showOnlyActive ? I18n.tr("Show all") : I18n.tr("Show enabled only")
+            onClicked: root.showOnlyActive = !root.showOnlyActive
+
+            PopupToolTip {
+                extraVisibleCondition: filterActiveBtn.hovered
+                text: filterActiveBtn.accessibleName
+            }
         }
 
-        ActionButton {
-            filled: !root.addExpanded
+        M3.IconButton {
+            id: refreshBtn
+
+            size: "s"
+            variant: "tonal"
+            icon: "refresh"
+            accessibleName: I18n.tr("Refresh templates")
+            onClicked: TemplateService.refresh()
+
+            PopupToolTip {
+                extraVisibleCondition: refreshBtn.hovered
+                text: refreshBtn.accessibleName
+            }
+        }
+
+        M3.Button {
+            size: "s"
+            variant: root.addExpanded ? "tonal" : "filled"
             text: root.addExpanded ? I18n.tr("Cancel") : I18n.tr("Add")
-            iconName: root.addExpanded ? "close" : "add"
+            icon: root.addExpanded ? "close" : "add"
             enabled: !TemplateService.busy && PersonalizationConfig.ready
             onClicked: root.toggleAddForm()
         }
@@ -416,38 +412,26 @@ ColumnLayout {
     // ── Category filter chips ───────────────────────────────────────────────
     Flow {
         Layout.fillWidth: true
-        spacing: NexusStyle.spacing.extraSmall
+        spacing: M3Tokens.spacing.extraSmall
 
         Repeater {
             model: [""].concat(root.availableCategories)
 
-            delegate: RippleButton {
+            delegate: M3.Button {
                 id: catChip
 
                 required property string modelData
                 readonly property bool active: root.searchText.trim() === "" && root.selectedCategory === modelData
 
-                leftPadding: NexusStyle.padding.large
-                rightPadding: NexusStyle.padding.large
-                topPadding: 0
-                bottomPadding: 0
-                implicitWidth: Math.max(52, catLabel.implicitWidth + leftPadding + rightPadding)
-                implicitHeight: 32
-                buttonRadius: NexusStyle.rounding.full
-                containerColor: active ? Appearance.m3colors.m3primary : Appearance.m3colors.m3surfaceContainerHigh
+                size: "xs"
+                variant: "tonal"
+                toggleable: true
+                autoToggle: false
+                checked: active
+                text: root.categoryLabel(catChip.modelData)
                 onClicked: {
                     templateSearch.clear();
                     root.selectedCategory = catChip.modelData;
-                }
-
-                contentItem: StyledText {
-                    id: catLabel
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    text: root.categoryLabel(catChip.modelData)
-                    color: catChip.active ? Appearance.m3colors.m3onPrimary : Appearance.m3colors.m3onSurfaceVariant
-                    font.pixelSize: NexusStyle.font.labelMedium
-                    font.weight: NexusStyle.font.labelMediumWeight
                 }
             }
         }
@@ -459,8 +443,8 @@ ColumnLayout {
 
         Layout.fillWidth: true
         columns: root.width < 520 ? 2 : 3
-        columnSpacing: NexusStyle.spacing.small
-        rowSpacing: NexusStyle.spacing.small
+        columnSpacing: M3Tokens.spacing.small
+        rowSpacing: M3Tokens.spacing.small
         visible: root.filteredEntries.length > 0
 
         Repeater {
@@ -481,22 +465,22 @@ ColumnLayout {
 
                 Layout.fillWidth: true
                 Layout.preferredHeight: 60
-                radius: NexusStyle.rounding.large
+                radius: M3Tokens.shape.large
                 // Strict M3 surface pairing: checked tiles use an elevated clean
                 // card with a primary outline and a primary/onPrimary check badge,
                 // so extreme palettes (e.g. primary=#000, primaryContainer=#151c26)
                 // never collapse into dark bricks with invisible icons.
                 color: hasError
-                    ? Appearance.m3colors.m3errorContainer
+                    ? M3Tokens.color.m3errorContainer
                     : active
-                        ? Appearance.m3colors.m3surfaceContainerLowest
-                        : Appearance.m3colors.m3surfaceContainer
+                        ? M3Tokens.color.m3surfaceContainerLowest
+                        : M3Tokens.color.m3surfaceContainer
                 border.width: hasError || active ? 1.5 : 1
                 border.color: hasError
-                    ? Appearance.m3colors.m3error
+                    ? M3Tokens.color.m3error
                     : active
-                        ? Appearance.applyAlpha(Appearance.m3colors.m3primary, 0.7)
-                        : Appearance.applyAlpha(Appearance.m3colors.m3outlineVariant, 0.45)
+                        ? Appearance.applyAlpha(M3Tokens.color.m3primary, 0.7)
+                        : Appearance.applyAlpha(M3Tokens.color.m3outlineVariant, 0.45)
 
                 Behavior on color {
                     M3.ColorAnim {
@@ -511,6 +495,8 @@ ColumnLayout {
                 }
 
                 M3.StateLayer {
+                    id: tileState
+
                     anchors.fill: parent
                     color: tile.hasError
                         ? M3Tokens.color.m3onErrorContainer
@@ -524,6 +510,9 @@ ColumnLayout {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
+                    onPressed: mouse => tileState.startRipple(mouse.x, mouse.y)
+                    onReleased: tileState.finishRipple()
+                    onCanceled: tileState.clearRipple()
                     onClicked: root.toggleEntry(tile.modelData)
                 }
 
@@ -538,34 +527,34 @@ ColumnLayout {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: NexusStyle.padding.large
-                    anchors.rightMargin: NexusStyle.padding.medium
-                    spacing: NexusStyle.spacing.small
+                    anchors.leftMargin: M3Tokens.padding.large
+                    anchors.rightMargin: M3Tokens.padding.medium
+                    spacing: M3Tokens.spacing.small
 
                     MaterialSymbol {
                         Layout.alignment: Qt.AlignVCenter
                         text: tile.hasError ? "error" : tile.modelData.icon
-                        iconSize: NexusStyle.icon.small
+                        iconSize: M3Tokens.size.iconS
                         fill: tile.active || tile.hasError ? 1 : 0
                         color: tile.hasError
-                            ? Appearance.m3colors.m3onErrorContainer
+                            ? M3Tokens.color.m3onErrorContainer
                             : tile.active
-                                ? Appearance.m3colors.m3onSurface
-                                : Appearance.m3colors.m3onSurfaceVariant
+                                ? M3Tokens.color.m3onSurface
+                                : M3Tokens.color.m3onSurfaceVariant
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        spacing: 1
+                        spacing: M3Tokens.dp(1)
 
                         StyledText {
                             Layout.fillWidth: true
                             text: tile.modelData.title
                             color: tile.hasError
-                                ? Appearance.m3colors.m3onErrorContainer
-                                : Appearance.m3colors.m3onSurface
-                            font.pixelSize: NexusStyle.font.bodyMedium
+                                ? M3Tokens.color.m3onErrorContainer
+                                : M3Tokens.color.m3onSurface
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                             font.weight: Font.Medium
                             elide: Text.ElideRight
                         }
@@ -574,31 +563,38 @@ ColumnLayout {
                             Layout.fillWidth: true
                             text: root.entrySubtitle(tile.modelData)
                             color: tile.hasError
-                                ? Appearance.applyAlpha(Appearance.m3colors.m3onErrorContainer, 0.85)
-                                : Appearance.m3colors.m3onSurfaceVariant
-                            font.pixelSize: NexusStyle.font.labelSmall
+                                ? Appearance.applyAlpha(M3Tokens.color.m3onErrorContainer, 0.85)
+                                : M3Tokens.color.m3onSurfaceVariant
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                             elide: Text.ElideMiddle
                         }
                     }
 
                     // Trailing state: rendering spinner, retry, user actions, or M3 check badge.
-                    InlineBusyIndicator {
+                    M3.LoadingIndicator {
                         Layout.alignment: Qt.AlignVCenter
+                        size: M3Tokens.dp(18)
+                        contained: false
                         visible: tile.rendering
-                        width: visible ? 18 : 0
-                        height: visible ? 18 : 0
-                        busy: tile.rendering
+                        running: visible
                     }
 
-                    IconButton {
+                    M3.IconButton {
+                        id: retryBtn
+
                         visible: tile.hasError && !tile.rendering
                         Layout.alignment: Qt.AlignVCenter
-                        controlSize: 28
-                        iconSize: 18
-                        iconName: "refresh"
-                        iconColor: Appearance.m3colors.m3onErrorContainer
-                        tooltipText: I18n.tr("Retry")
+                        size: "xs"
+                        variant: "standard"
+                        tone: "onErrorContainer"
+                        icon: "refresh"
+                        accessibleName: I18n.tr("Retry")
                         onClicked: TemplateService.retryTemplate(tile.modelData.memberIds)
+
+                        PopupToolTip {
+                            extraVisibleCondition: retryBtn.hovered
+                            text: retryBtn.accessibleName
+                        }
                     }
 
                     RowLayout {
@@ -608,29 +604,41 @@ ColumnLayout {
                         Layout.alignment: Qt.AlignVCenter
                         spacing: 0
 
-                        IconButton {
-                            controlSize: 26
-                            iconSize: 16
-                            iconName: "folder_open"
-                            tooltipText: I18n.tr("Open template location")
+                        M3.IconButton {
+                            id: openLocBtn
+
+                            size: "xs"
+                            variant: "standard"
+                            icon: "folder_open"
+                            accessibleName: I18n.tr("Open template location")
                             onClicked: {
                                 if (tile.modelData.members.length > 0)
                                     TemplateService.openLocation(tile.modelData.members[0]);
+                            }
+                            PopupToolTip {
+                                extraVisibleCondition: openLocBtn.hovered
+                                text: openLocBtn.accessibleName
                             }
                             HoverHandler {
                                 id: openBtnHover
                             }
                         }
 
-                        IconButton {
-                            controlSize: 26
-                            iconSize: 16
-                            iconName: "delete"
-                            tooltipText: I18n.tr("Delete template")
+                        M3.IconButton {
+                            id: deleteBtn
+
+                            size: "xs"
+                            variant: "standard"
+                            icon: "delete"
+                            accessibleName: I18n.tr("Delete template")
                             enabled: !TemplateService.busy && PersonalizationConfig.ready
                             onClicked: {
                                 if (tile.modelData.members.length > 0)
                                     root.deleteRequested(tile.modelData.members[0]);
+                            }
+                            PopupToolTip {
+                                extraVisibleCondition: deleteBtn.hovered
+                                text: deleteBtn.accessibleName
                             }
                             HoverHandler {
                                 id: deleteBtnHover
@@ -643,17 +651,17 @@ ColumnLayout {
                         Layout.preferredWidth: 20
                         Layout.preferredHeight: 20
                         Layout.alignment: Qt.AlignVCenter
-                        radius: NexusStyle.rounding.full
-                        color: tile.active ? Appearance.m3colors.m3primary : "transparent"
+                        radius: M3Tokens.shape.full
+                        color: tile.active ? M3Tokens.color.m3primary : "transparent"
                         border.width: tile.active ? 0 : 1.5
-                        border.color: Appearance.m3colors.m3outline
+                        border.color: M3Tokens.color.m3outline
 
                         MaterialSymbol {
                             anchors.centerIn: parent
                             visible: tile.active
                             text: "check"
                             iconSize: 14
-                            color: Appearance.m3colors.m3onPrimary
+                            color: M3Tokens.color.m3onPrimary
                         }
                     }
                 }
@@ -667,7 +675,7 @@ ColumnLayout {
         first: true
         last: true
         Layout.fillWidth: true
-        implicitHeight: emptyLabel.implicitHeight + NexusStyle.padding.extraLarge * 2
+        implicitHeight: emptyLabel.implicitHeight + M3Tokens.padding.extraLarge * 2
 
         StyledText {
             id: emptyLabel
@@ -675,8 +683,8 @@ ColumnLayout {
             text: root.searchText.trim() !== "" || root.selectedCategory !== "" || root.showOnlyActive
                 ? I18n.tr("No matching templates")
                 : I18n.tr("No available templates")
-            color: Appearance.m3colors.m3onSurfaceVariant
-            font.pixelSize: NexusStyle.font.bodyMedium
+            color: M3Tokens.color.m3onSurfaceVariant
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
         }
     }
 
@@ -690,9 +698,11 @@ ColumnLayout {
             first: true
             last: !root.showUnavailable
             Layout.fillWidth: true
-            implicitHeight: unavailableHeader.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: unavailableHeader.implicitHeight + M3Tokens.padding.medium * 2
 
             M3.StateLayer {
+                id: unavailState
+
                 anchors.fill: parent
                 color: M3Tokens.color.m3onSurface
                 hovered: unavailMouse.containsMouse
@@ -704,6 +714,9 @@ ColumnLayout {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => unavailState.startRipple(mouse.x, mouse.y)
+                onReleased: unavailState.finishRipple()
+                onCanceled: unavailState.clearRipple()
                 onClicked: root.showUnavailable = !root.showUnavailable
             }
 
@@ -712,27 +725,27 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.spacing.small
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.spacing.small
 
                 MaterialSymbol {
                     text: "visibility_off"
-                    iconSize: NexusStyle.icon.small
-                    color: Appearance.m3colors.m3onSurfaceVariant
+                    iconSize: M3Tokens.size.iconS
+                    color: M3Tokens.color.m3onSurfaceVariant
                 }
 
                 StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Unavailable or other compositor (%1)").arg(root.unavailableEntries.length)
-                    color: Appearance.m3colors.m3onSurfaceVariant
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                 }
 
                 MaterialSymbol {
                     text: root.showUnavailable ? "expand_less" : "expand_more"
-                    iconSize: NexusStyle.icon.small
-                    color: Appearance.m3colors.m3onSurfaceVariant
+                    iconSize: M3Tokens.size.iconS
+                    color: M3Tokens.color.m3onSurfaceVariant
                 }
             }
         }
@@ -748,7 +761,7 @@ ColumnLayout {
                 first: false
                 last: index === root.unavailableEntries.length - 1
                 Layout.fillWidth: true
-                implicitHeight: unavailContent.implicitHeight + NexusStyle.padding.medium * 2
+                implicitHeight: unavailContent.implicitHeight + M3Tokens.padding.medium * 2
 
                 PopupToolTip {
                     extraVisibleCondition: unavailRowHover.hovered
@@ -765,14 +778,14 @@ ColumnLayout {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: NexusStyle.padding.largeIncreased
-                    anchors.rightMargin: NexusStyle.padding.largeIncreased
-                    spacing: NexusStyle.spacing.small
+                    anchors.leftMargin: M3Tokens.padding.largeIncreased
+                    anchors.rightMargin: M3Tokens.padding.largeIncreased
+                    spacing: M3Tokens.spacing.small
 
                     MaterialSymbol {
                         text: unavailRow.modelData.valid ? unavailRow.modelData.icon : "error_outline"
-                        iconSize: NexusStyle.icon.small
-                        color: unavailRow.modelData.valid ? Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3error
+                        iconSize: M3Tokens.size.iconS
+                        color: unavailRow.modelData.valid ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3error
                     }
 
                     ColumnLayout {
@@ -782,8 +795,8 @@ ColumnLayout {
                         StyledText {
                             Layout.fillWidth: true
                             text: unavailRow.modelData.title
-                            color: Appearance.m3colors.m3onSurface
-                            font.pixelSize: NexusStyle.font.bodyMedium
+                            color: M3Tokens.color.m3onSurface
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                             elide: Text.ElideRight
                         }
 
@@ -792,22 +805,28 @@ ColumnLayout {
                             text: !unavailRow.modelData.valid
                                 ? (unavailRow.modelData.error || I18n.tr("Missing file"))
                                 : I18n.tr("Only used on %1").arg(unavailRow.modelData.compositor)
-                            color: unavailRow.modelData.valid ? Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3error
-                            font.pixelSize: NexusStyle.font.labelSmall
+                            color: unavailRow.modelData.valid ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3error
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                             elide: Text.ElideRight
                         }
                     }
 
-                    IconButton {
+                    M3.IconButton {
+                        id: unavailDeleteBtn
+
                         visible: unavailRow.modelData.origin === "user"
-                        controlSize: 28
-                        iconSize: 18
-                        iconName: "delete"
-                        tooltipText: I18n.tr("Delete template")
+                        size: "xs"
+                        variant: "standard"
+                        icon: "delete"
+                        accessibleName: I18n.tr("Delete template")
                         enabled: !TemplateService.busy && PersonalizationConfig.ready
                         onClicked: {
                             if (unavailRow.modelData.members.length > 0)
                                 root.deleteRequested(unavailRow.modelData.members[0]);
+                        }
+                        PopupToolTip {
+                            extraVisibleCondition: unavailDeleteBtn.hovered
+                            text: unavailDeleteBtn.accessibleName
                         }
                     }
                 }

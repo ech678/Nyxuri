@@ -109,10 +109,13 @@ Item {
     property bool _ready: false
 
     signal accepted()
+    signal editingFinished()
     signal trailingClicked()
     signal textEdited(string editedText)
 
     readonly property alias inputItem: textInput
+    property alias validator: textInput.validator
+    property alias inputMethodHints: textInput.inputMethodHints
 
     function clear() {
         textInput.clear();
@@ -397,6 +400,7 @@ Item {
                     root.textEdited(textInput.text);
                 }
                 onAccepted: root.accepted()
+                onEditingFinished: root.editingFinished()
                 Keys.onEscapePressed: event => {
                     textInput.focus = false;
                     event.accepted = true;

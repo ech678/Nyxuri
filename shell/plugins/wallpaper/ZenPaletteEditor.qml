@@ -24,7 +24,6 @@ import qs.ui
 import "../../commons/ZenPalette.js" as Zen
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 ColumnLayout {
     id: root
@@ -47,14 +46,14 @@ ColumnLayout {
         next[key] = value;
         root.edited(next);
     }
-    spacing: 8
+    spacing: M3Tokens.spacing.small
     Rectangle {
         id: pad
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.minimumHeight: 250
-        radius: Appearance.rounding.normal
-        color: Appearance.colors.colLayer2Base
+        radius: M3Tokens.shape.medium
+        color: M3Tokens.color.m3surfaceContainerHigh
         clip: true
         Canvas {
             id: grid
@@ -199,35 +198,61 @@ ColumnLayout {
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.margins: 8
-            IconButton {
-                iconName: "add"
-                tooltipText: I18n.tr("Add color")
+            M3.IconButton {
+                id: addColorBtn
+                size: "xs"
+                variant: "standard"
+                icon: "add"
+                accessibleName: I18n.tr("Add color")
                 enabled: root.paletteState.count < 3
                 onClicked: root.edited(Zen.resize(root.paletteState, root.paletteState.count + 1))
+
+                PopupToolTip {
+                    extraVisibleCondition: addColorBtn.hovered
+                    text: addColorBtn.accessibleName
+                }
             }
-            IconButton {
-                iconName: "remove"
-                tooltipText: I18n.tr("Remove color")
+            M3.IconButton {
+                id: removeColorBtn
+                size: "xs"
+                variant: "standard"
+                icon: "remove"
+                accessibleName: I18n.tr("Remove color")
                 enabled: root.paletteState.count > 1
                 onClicked: root.edited(Zen.resize(root.paletteState, root.paletteState.count - 1))
+
+                PopupToolTip {
+                    extraVisibleCondition: removeColorBtn.hovered
+                    text: removeColorBtn.accessibleName
+                }
             }
-            IconButton {
-                iconName: "shuffle"
+            M3.IconButton {
+                id: shuffleColorBtn
+                size: "xs"
+                variant: "standard"
+                icon: "shuffle"
                 enabled: root.paletteState.count > 1
-                tooltipText: root.algorithmNames[root.paletteState.algorithm]
+                accessibleName: root.algorithmNames[root.paletteState.algorithm]
                 onClicked: {
                     const choices = Zen.algorithms(root.paletteState.count);
                     root.change("algorithm", choices[(choices.indexOf(root.paletteState.algorithm) + 1) % choices.length]);
+                }
+
+                PopupToolTip {
+                    extraVisibleCondition: shuffleColorBtn.hovered
+                    text: shuffleColorBtn.accessibleName
                 }
             }
         }
     }
     RowLayout {
         Layout.fillWidth: true
-        spacing: 4
-        IconButton {
-            iconName: "chevron_left"
-            Accessible.name: I18n.tr("Previous presets")
+        spacing: M3Tokens.spacing.extraSmall
+        M3.IconButton {
+            size: "xs"
+            variant: "standard"
+            icon: "chevron_left"
+            accessibleName: I18n.tr("Previous presets")
             enabled: root.page > 0
             onClicked: root.page--
         }
@@ -254,7 +279,7 @@ ColumnLayout {
                         required property int index
                         width: presetViewport.width
                         height: presetViewport.height
-                        spacing: 4
+                        spacing: M3Tokens.spacing.extraSmall
                         Repeater {
                             model: presetPage.index === 4 ? 9 : 8
                             Item {
@@ -318,9 +343,11 @@ ColumnLayout {
                 }
             }
         }
-        IconButton {
-            iconName: "chevron_right"
-            Accessible.name: I18n.tr("Next presets")
+        M3.IconButton {
+            size: "xs"
+            variant: "standard"
+            icon: "chevron_right"
+            accessibleName: I18n.tr("Next presets")
             enabled: root.page < 4
             onClicked: root.page++
         }
@@ -444,7 +471,7 @@ ColumnLayout {
                     required property int index
                     width: 4
                     height: 4
-                    radius: 2
+                    radius: M3Tokens.dp(2)
                     x: knob.width / 2 - width / 2 + knob.ringRadius * Math.sin(index * Math.PI / 8)
                     y: knob.height / 2 - height / 2 - knob.ringRadius * Math.cos(index * Math.PI / 8)
                     color: UiPreferences.darkMode ? "#4dffffff" : "#4d000000"
@@ -462,7 +489,7 @@ ColumnLayout {
                 height: width
                 property real amount: root.paletteState.grain
                 property bool dark: UiPreferences.darkMode
-                property color base: Appearance.colors.colLayer2Base
+                property color base: M3Tokens.color.m3surfaceContainerHigh
                 onAmountChanged: requestPaint()
                 onDarkChanged: requestPaint()
                 onBaseChanged: requestPaint()
@@ -502,7 +529,7 @@ ColumnLayout {
             Rectangle {
                 width: 6
                 height: indicatorHover.hovered || knobMouse.pressed ? 14 : 12
-                radius: 2
+                radius: M3Tokens.dp(2)
                 x: knob.width / 2 + knob.ringRadius * Math.sin(root.paletteState.grain * Math.PI * 2) - width / 2
                 y: knob.height / 2 - knob.ringRadius * Math.cos(root.paletteState.grain * Math.PI * 2) - height / 2
                 rotation: root.paletteState.grain * 360

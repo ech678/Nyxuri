@@ -12,8 +12,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 MaterialDialog {
     id: root
@@ -126,7 +126,7 @@ MaterialDialog {
     contentComponent: ColumnLayout {
         id: formColumn
 
-        spacing: NexusStyle.padding.extraSmall / 2
+        spacing: M3Tokens.dp(2)
 
         Component.onCompleted: {
             root._nameInput = nameInput;
@@ -217,12 +217,14 @@ MaterialDialog {
     }
 
     actionsComponent: RowLayout {
-        spacing: Metrics.spacingS
+        spacing: M3Tokens.spacing.small
 
-        ActionButton {
+        M3.Button {
             visible: root.editIndex >= 0
+            size: "s"
+            variant: "text"
+            tone: "error"
             text: I18n.tr("Delete")
-            contentColor: Appearance.colors.colError
             onClicked: {
                 const idx = root.editIndex;
                 root.close();
@@ -234,13 +236,16 @@ MaterialDialog {
             Layout.fillWidth: true
         }
 
-        ActionButton {
+        M3.Button {
+            size: "s"
+            variant: "text"
             text: I18n.tr("Cancel")
             onClicked: root.close()
         }
 
-        ActionButton {
-            filled: true
+        M3.Button {
+            size: "s"
+            variant: "filled"
             text: I18n.tr("Save")
             onClicked: {
                 const rawTimeout = root._timeoutInput ? String(root._timeoutInput.field.text || "").trim() : String(root.timeoutValue);

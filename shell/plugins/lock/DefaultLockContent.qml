@@ -6,7 +6,6 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 Item {
     id: root
@@ -381,21 +380,27 @@ Item {
                     }
                 }
 
-                InlineBusyIndicator {
+                M3.LoadingIndicator {
                     anchors.centerIn: parent
-                    busy: root.busy && root.context.currentText.length === 0
-                    spinnerColor: "#20252B"
+                    size: M3Tokens.size.iconM
+                    contained: false
+                    running: root.busy && root.context.currentText.length === 0
+                    visible: running
+                    indicatorColor: "#20252B"
                 }
             }
         }
     }
 
-    InlineBusyIndicator {
+    M3.LoadingIndicator {
         anchors.top: authRow.bottom
         anchors.topMargin: 12 * root.uiScale
         anchors.horizontalCenter: parent.horizontalCenter
-        busy: root.busy && root.context.currentText.length > 0
-        spinnerColor: "#F5F7FA"
+        size: M3Tokens.size.iconM
+        contained: false
+        running: root.busy && root.context.currentText.length > 0
+        visible: running
+        indicatorColor: "#F5F7FA"
         opacity: root.authOpacity
     }
 

@@ -6,8 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 ColumnLayout {
     id: root
@@ -39,7 +39,7 @@ ColumnLayout {
         first: true
         last: false
         Layout.fillWidth: true
-        implicitHeight: browseSearchLayout.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: browseSearchLayout.implicitHeight + M3Tokens.padding.medium * 2
 
         ColumnLayout {
             id: browseSearchLayout
@@ -47,13 +47,13 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.padding.small
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.padding.small
+                spacing: M3Tokens.padding.small
 
                 PreferenceInput {
                     id: catalogSearchField
@@ -66,8 +66,10 @@ ColumnLayout {
                     onEditingFinished: value => root.catalogQueryEdited(value)
                 }
 
-                ActionButton {
-                    iconName: "refresh"
+                M3.Button {
+                    size: "s"
+                    variant: "tonal"
+                    icon: "refresh"
                     text: PluginManagerService.busy && PluginManagerService.activeOp === "repo-refresh" ? I18n.tr("Syncing…") : I18n.tr("Refresh")
                     enabled: !PluginManagerService.busy && root.enabledRepos.length > 0
                     onClicked: PluginManagerService.refreshRepos("", true)
@@ -76,14 +78,18 @@ ColumnLayout {
 
             Flow {
                 Layout.fillWidth: true
-                spacing: NexusStyle.padding.extraSmall
+                spacing: M3Tokens.padding.extraSmall
 
                 Repeater {
                     model: ["all", "official", "available", "installed"].concat(root.availableCategories)
 
-                    delegate: ActionButton {
+                    delegate: M3.Button {
                         required property string modelData
-                        filled: root.catalogFilter === modelData
+                        size: "xs"
+                        variant: "tonal"
+                        toggleable: true
+                        autoToggle: false
+                        checked: root.catalogFilter === modelData
                         text: {
                             if (modelData === "all")
                                 return I18n.tr("All");
@@ -123,7 +129,7 @@ ColumnLayout {
         first: false
         last: true
         Layout.fillWidth: true
-        implicitHeight: emptyCatalogCol.implicitHeight + NexusStyle.padding.large * 2
+        implicitHeight: emptyCatalogCol.implicitHeight + M3Tokens.padding.large * 2
 
         ColumnLayout {
             id: emptyCatalogCol
@@ -131,32 +137,35 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.padding.small
 
             StyledText {
                 Layout.fillWidth: true
                 text: root.enabledRepos.length === 0 ? I18n.tr("No plugin repositories are enabled. Repositories are optional and never loaded automatically.") : I18n.tr("No plugins found in cached repositories. Click Refresh to sync enabled repositories.")
-                color: Appearance.m3colors.m3onSurfaceVariant
-                font.pixelSize: NexusStyle.font.bodySmall
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                 wrapMode: Text.Wrap
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.padding.small
+                spacing: M3Tokens.padding.small
 
-                ActionButton {
-                    iconName: "source"
+                M3.Button {
+                    size: "s"
+                    variant: "text"
+                    icon: "source"
                     text: I18n.tr("Manage repositories")
                     onClicked: root.manageReposRequested()
                 }
 
-                ActionButton {
-                    filled: true
+                M3.Button {
+                    size: "s"
+                    variant: "filled"
                     visible: PluginManagerService.officialRepoAvailable
-                    iconName: "add"
+                    icon: "add"
                     text: I18n.tr("Add community repo")
                     enabled: !PluginManagerService.busy
                     onClicked: PluginManagerService.addRepo("official", "", "", "", false)

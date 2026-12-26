@@ -121,14 +121,15 @@ PanelWindow {
                     root.dismissFinished();
             }
 
-            Rectangle {
+            M3.Surface {
                 id: menuBackground
 
                 anchors.centerIn: parent
                 width: actionRow.implicitWidth + 56
                 height: actionRow.implicitHeight + 56
-                radius: Appearance.rounding.extraLarge
-                color: Appearance.colors.colLayer0
+                radius: M3Tokens.shape.extraLarge
+                tonalElevation: 2
+                animateRadius: false
 
             MouseArea {
                 anchors.fill: parent
@@ -138,7 +139,7 @@ PanelWindow {
                 id: actionRow
 
                 anchors.centerIn: parent
-                spacing: 16
+                spacing: M3Tokens.spacing.large
 
                 Repeater {
                     id: actionRepeater
@@ -175,7 +176,7 @@ PanelWindow {
                         }
                     ]
 
-                    delegate: Rectangle {
+                    delegate: M3.Surface {
                         id: actionButton
 
                         required property int index
@@ -189,8 +190,19 @@ PanelWindow {
 
                         Layout.preferredWidth: root.buttonSize
                         Layout.preferredHeight: root.buttonSize
-                        radius: Appearance.rounding.large
-                        color: actionMouse.pressed ? Appearance.colors.colPrimaryActive : (actionButton.selected ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1)
+                        radius: M3Tokens.shape.large
+                        animateRadius: false
+                        colorAnimSpeed: M3Motion.fast
+                        surfaceColor: actionButton.selected ? M3Tokens.color.m3primary : M3Tokens.color.m3surfaceContainerHigh
+
+                        M3.StateLayer {
+                            id: actionState
+
+                            anchors.fill: parent
+                            color: actionButton.selected ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
+                            hovered: actionMouse.containsMouse
+                            pressed: actionMouse.pressed
+                        }
 
                         Rectangle {
                             anchors.top: parent.top
@@ -198,22 +210,22 @@ PanelWindow {
                             anchors.margins: 8
                             width: 18
                             height: 18
-                            radius: Appearance.rounding.small
-                            color: actionButton.selected ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer2
+                            radius: M3Tokens.shape.small
+                            color: actionButton.selected ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHighest
 
-                            StyledText {
+                            M3.Label {
                                 anchors.centerIn: parent
-                                text: actionButton.modelData.key
-                                font.family: Fonts.mono
-                                font.pixelSize: NexusStyle.font.monoSmall
+                                role: "labelSmall"
+                                fontKind: "mono"
                                 font.weight: Font.Bold
-                                color: actionButton.selected ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurfaceVariant
+                                text: actionButton.modelData.key
+                                color: actionButton.selected ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
                             }
                         }
 
                         ColumnLayout {
                             anchors.centerIn: parent
-                            spacing: 5
+                            spacing: M3Tokens.dp(5)
 
                             Item {
                                 Layout.alignment: Qt.AlignHCenter
@@ -227,7 +239,7 @@ PanelWindow {
                                     text: actionButton.modelData.icon
                                     iconSize: 54
                                     fill: 0
-                                    color: actionButton.selected ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+                                    color: actionButton.selected ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
                                     scale: actionMouse.pressed ? 50 / 54 : (actionButton.selected ? 1 : 44 / 54)
                                     transformOrigin: Item.Center
                                     smooth: true
@@ -249,13 +261,12 @@ PanelWindow {
                                 }
                             }
 
-                            StyledText {
+                            M3.Label {
                                 Layout.alignment: Qt.AlignHCenter
-                                text: actionButton.modelData.label
-                                color: actionButton.selected ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
-                                font.family: Fonts.ui
-                                font.pixelSize: NexusStyle.font.bodyLarge
+                                role: "bodyLarge"
                                 font.weight: Font.DemiBold
+                                text: actionButton.modelData.label
+                                color: actionButton.selected ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
                             }
                         }
 
@@ -266,13 +277,10 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onEntered: root.selectedIndex = actionButton.index
+                            onPressed: mouse => actionState.startRipple(mouse.x, mouse.y)
+                            onReleased: actionState.finishRipple()
+                            onCanceled: actionState.clearRipple()
                             onClicked: root.trigger(actionButton.modelData.action)
-                        }
-
-                        Behavior on color {
-                            M3.ColorAnim {
-                                speed: M3Motion.fast
-                            }
                         }
                     }
                 }

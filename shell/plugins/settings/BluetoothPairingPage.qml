@@ -6,10 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 // Pair new device subpage (T3 M4): NexusPageBase subpage with its own back
 // arrow; the discovery lease follows page-readiness, presentation and radio
@@ -113,7 +111,7 @@ NexusPageBase {
         required property int index
 
         Layout.fillWidth: true
-        implicitHeight: nearbyRowLayout.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: nearbyRowLayout.implicitHeight + M3Tokens.padding.medium * 2
         first: nearbyRow.index === 0
         last: nearbyRow.index === nearbyList.count - 1
 
@@ -181,10 +179,11 @@ NexusPageBase {
                 }
             }
 
-            MaterialLoadingIndicator {
+            M3.LoadingIndicator {
                 visible: nearbyRow.modelData.pairing
-                Layout.preferredWidth: visible ? NexusStyle.icon.medium : 0
-                Layout.preferredHeight: visible ? NexusStyle.icon.medium : 0
+                Layout.preferredWidth: visible ? M3Tokens.size.iconM : 0
+                Layout.preferredHeight: visible ? M3Tokens.size.iconM : 0
+                size: M3Tokens.size.iconM
                 running: visible
                 contained: false
                 accessibleName: I18n.tr("Pairing %1").arg(nearbyRow.modelData.name)
@@ -212,65 +211,67 @@ NexusPageBase {
             first: true
             last: true
             visible: BluetoothPairingAgent.promptActive
-            implicitHeight: Math.max(140, pairingPromptContent.implicitHeight + NexusStyle.padding.medium * 2)
-            color: Appearance.colors.colSurfaceContainerHigh
+            implicitHeight: Math.max(140, pairingPromptContent.implicitHeight + M3Tokens.padding.medium * 2)
+            color: M3Tokens.color.m3surfaceContainerHigh
 
             ColumnLayout {
                 id: pairingPromptContent
 
                 anchors.fill: parent
-                anchors.margins: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.small
+                anchors.margins: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.padding.small
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: NexusStyle.padding.small
+                    spacing: M3Tokens.padding.small
 
                     MaterialSymbol {
                         text: BluetoothPairingAgent.requestKind === "pin" ? "pin" : "lock"
-                        iconSize: NexusStyle.icon.medium
+                        iconSize: M3Tokens.size.iconM
                         fill: 1
-                        color: Appearance.colors.colPrimary
+                        color: M3Tokens.color.m3primary
                     }
 
-                    StyledText {
+                    M3.Label {
                         Layout.fillWidth: true
+                        role: "bodyLarge"
                         text: BluetoothPairingAgent.requestLabel
-                        font.pixelSize: NexusStyle.font.bodyLarge
-                        color: Appearance.colors.colOnSurface
+                        color: M3Tokens.color.m3onSurface
                     }
 
-                    StyledText {
+                    M3.Label {
                         visible: BluetoothPairingAgent.deviceName.length > 0
+                        role: "bodySmall"
                         text: BluetoothPairingAgent.deviceName
-                        font.pixelSize: NexusStyle.font.bodySmall
-                        color: Appearance.colors.colOnSurfaceVariant
+                        color: M3Tokens.color.m3onSurfaceVariant
                     }
                 }
 
-                StyledText {
+                M3.Label {
                     visible: BluetoothPairingAgent.passkey.length > 0
+                    role: "displayMedium"
+                    fontKind: "numeric"
                     text: BluetoothPairingAgent.passkey
-                    font.pixelSize: NexusStyle.font.displayMedium
                     font.weight: Font.DemiBold
                     font.features: {
                         "tnum": 1
                     }
-                    color: Appearance.colors.colPrimary
+                    color: M3Tokens.color.m3primary
                 }
 
-                MaterialFilledTextField {
+                M3.TextField {
                     id: pairingCodeField
 
                     Layout.fillWidth: true
+                    variant: "filled"
                     visible: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin"
-                    labelText: BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("PIN code") : I18n.tr("Passkey")
+                    label: BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("PIN code") : I18n.tr("Passkey")
                     placeholderText: I18n.tr("Numbers only")
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: NexusStyle.padding.small
+                    spacing: M3Tokens.padding.small
 
                     Item {
                         Layout.fillWidth: true
@@ -326,13 +327,14 @@ NexusPageBase {
             icon: BluetoothService.discovering ? "radar" : "search_off"
             label: BluetoothService.discovering ? I18n.tr("Searching for nearby devices") : I18n.tr("Waiting for Bluetooth scan")
 
-            MaterialLoadingIndicator {
+            M3.LoadingIndicator {
                 anchors.right: parent.right
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
                 anchors.verticalCenter: parent.verticalCenter
                 visible: BluetoothService.discovering
-                implicitWidth: visible ? NexusStyle.icon.medium : 0
-                implicitHeight: visible ? NexusStyle.icon.medium : 0
+                implicitWidth: visible ? M3Tokens.size.iconM : 0
+                implicitHeight: visible ? M3Tokens.size.iconM : 0
+                size: M3Tokens.size.iconM
                 running: visible
                 contained: false
                 accessibleName: I18n.tr("Searching for nearby Bluetooth devices")

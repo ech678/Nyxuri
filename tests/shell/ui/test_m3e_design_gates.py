@@ -47,22 +47,29 @@ M3_REQUIRED_FILES = (
 # Measured 2026-12-26 Pre-Step-3 baseline caps. Lower after each surface
 # migration; never raise.
 BASELINE_CAPS = {
-    "metrics_refs": (r"\bMetrics\.", 219),
+    "metrics_refs": (r"\bMetrics\.", 198),
     "sizes_refs": (r"\bSizes\.", 0),
     "m3_palette_refs": (r"\bM3Palette\.", 0),
     "animations_refs": (r"\bAnimations\.", 0),
-    "appearance_rounding": (r"\bAppearance\.rounding\b", 156),
-    "appearance_spacing": (r"\bAppearance\.spacing\b", 71),
-    "number_animation": (r"\bNumberAnimation\b", 27),
+    "appearance_rounding": (r"\bAppearance\.rounding\b", 140),
+    "appearance_spacing": (r"\bAppearance\.spacing\b", 69),
+    "number_animation": (r"\bNumberAnimation\b", 25),
     "color_animation": (r"\bColorAnimation\b", 0),
-    "hardcoded_duration": (r"\bduration\s*:\s*\d+", 23),
+    "hardcoded_duration": (r"\bduration\s*:\s*\d+", 21),
     "legacy_anim_factory": (r"\.(?:numberAnimation|colorAnimation)\.createObject\b", 0),
     "element_move_anim": (r"\bElementMoveAnimation\b", 0),
-    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 35),
-    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 209),
-    "nexus_style_refs": (r"\bNexusStyle\.", 1071),
-    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 96),
+    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 33),
+    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 192),
+    "nexus_style_refs": (r"\bNexusStyle\.", 862),
+    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 70),
 }
+
+ZERO_LEGACY_DIRS = (
+    "plugins/settings",
+    "plugins/wallpaper",
+    "plugins/power",
+    "ui/preferences",
+)
 
 
 def _legacy_qml_files() -> list[Path]:
@@ -326,6 +333,27 @@ class TestGlobalRatchetCaps(unittest.TestCase):
             + "\n  ".join(violations),
         )
 
+    def test_completed_d5_surfaces_stay_zero_legacy(self) -> None:
+        checks = (
+            ("legacy_ui_imports", re.compile(BASELINE_CAPS["legacy_ui_imports"][0])),
+            ("nexus_style_refs", re.compile(BASELINE_CAPS["nexus_style_refs"][0])),
+            ("metrics_refs", re.compile(BASELINE_CAPS["metrics_refs"][0])),
+        )
+        violations = []
+        for rel_dir in ZERO_LEGACY_DIRS:
+            for path in sorted((SHELL / rel_dir).rglob("*.qml")):
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                for label, pat in checks:
+                    hits = len(pat.findall(text))
+                    if hits:
+                        violations.append(f"{path.relative_to(REPO_ROOT)}: {label}={hits}")
+        self.assertEqual(
+            violations,
+            [],
+            "Completed D5 surfaces must stay free of legacy imports/tokens:\n  "
+            + "\n  ".join(violations),
+        )
+
 
 class TestShellUiImportCompleteness(unittest.TestCase):
     """Every shell QML file referencing qs.ui* types must import the owning module."""
@@ -379,6 +407,93 @@ class TestShellUiImportCompleteness(unittest.TestCase):
                 if hits:
                     missing.append(f"{rel}: missing `import {mod_name}` for {hits}")
         self.assertEqual(missing, [], "Missing qs.ui* imports:\n  " + "\n  ".join(missing))
+
+    def test_no_legacy_props_on_m3_controls(self) -> None:
+        forbidden_by_type = {
+            "M3.Button": ("iconName", "filled", "contentColor", "tooltipText", "buttonRadius", "containerColor"),
+            "M3.IconButton": (
+                "iconName",
+                "tooltipText",
+                "controlSize",
+                "iconColor",
+                "normalContainerColor",
+                "hoverStateLayerColor",
+                "pressedStateLayerColor",
+                "selected",
+            ),
+            "M3.TextField": ("labelText", "trailingContent", "trailingContentWidth"),
+            "M3.LoadingIndicator": ("busy", "spinnerColor"),
+            "M3.ButtonGroup": (
+                "currentValue",
+                "onValueSelected",
+                "iconOnly",
+                "buttonHeight",
+                "buttonMinWidth",
+                "horizontalPadding",
+            ),
+        }
+        derived_pat = re.compile(r"\bcomponent\s+([A-Z]\w*)\s*:\s*(M3\.[A-Z]\w*)\s*\{")
+        declared_prop_pat = re.compile(r"^\s*(?:readonly\s+|required\s+)?property\s+\S+\s+(\w+)\b")
+        violations: list[str] = []
+
+        for path in live_files(SHELL, (".qml",)):
+            rel = path.relative_to(SHELL)
+            if len(rel.parts) >= 2 and rel.parts[:2] in (("scripts", "dev"), ("ui", "legacy")):
+                continue
+            raw = path.read_text(encoding="utf-8", errors="ignore")
+            code = re.sub(r"/\*.*?\*/", "", raw, flags=re.S)
+            code = re.sub(r"//.*", "", code)
+            lines = code.splitlines()
+
+            type_map: dict[str, set[str]] = {k: set(v) for k, v in forbidden_by_type.items()}
+            for m in derived_pat.finditer(code):
+                comp_name, base_type = m.group(1), m.group(2)
+                if base_type not in forbidden_by_type:
+                    continue
+                brace_start = m.end() - 1
+                depth = 1
+                pos = brace_start + 1
+                while pos < len(code) and depth > 0:
+                    ch = code[pos]
+                    if ch == "{":
+                        depth += 1
+                    elif ch == "}":
+                        depth -= 1
+                    pos += 1
+                body_lines = code[brace_start + 1 : pos - 1].splitlines()
+                declared = set()
+                bdepth = 0
+                for bln in body_lines:
+                    if bdepth == 0:
+                        pm = declared_prop_pat.match(bln)
+                        if pm:
+                            declared.add(pm.group(1))
+                    bdepth += bln.count("{") - bln.count("}")
+                type_map[comp_name] = set(forbidden_by_type[base_type]) - declared
+
+            type_pats = [
+                (name, re.compile(rf"(?<![.\w]){re.escape(name)}\s*\{{"))
+                for name in type_map
+            ]
+            for i, ln in enumerate(lines, 1):
+                for name, pat in type_pats:
+                    if not pat.search(ln):
+                        continue
+                    bad_props = type_map[name]
+                    if not bad_props:
+                        continue
+                    depth = ln.count("{") - ln.count("}")
+                    j = i
+                    while j < len(lines) and depth > 0:
+                        bln = lines[j]
+                        if depth == 1:
+                            for prop in bad_props:
+                                if re.search(rf"^\s*{prop}\s*:", bln):
+                                    violations.append(f"{rel}:{j + 1}: {name} uses legacy property '{prop}'")
+                        depth += bln.count("{") - bln.count("}")
+                        j += 1
+
+        self.assertEqual(violations, [], "Legacy properties passed to M3 controls:\n  " + "\n  ".join(violations))
 
 
 if __name__ == "__main__":

@@ -1198,7 +1198,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertFalse(os.path.exists(island_notif_dir), "island/notifications directory must be removed to avoid duplication")
 
         # 4. SplitMenuButton is in ui/ as a pure UI control
-        split_btn = os.path.join(shell_dir, "ui", "legacy", "SplitMenuButton.qml")
+        split_btn = os.path.join(shell_dir, "ui", "SplitMenuButton.qml")
         self.assertTrue(os.path.isfile(split_btn), "SplitMenuButton must exist in ui/")
         with open(split_btn, "r", encoding="utf-8") as f:
             btn_content = f.read()

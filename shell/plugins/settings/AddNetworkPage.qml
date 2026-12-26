@@ -8,7 +8,6 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 import "components"
 
 // Add network page (M3 Expressive): atom rows inside the network config modal. The
@@ -169,10 +168,12 @@ StyledFlickable {
                 Layout.fillWidth: true
             }
 
-            MaterialLoadingIndicator {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
+            M3.LoadingIndicator {
+                Layout.preferredWidth: M3Tokens.dp(32)
+                Layout.preferredHeight: M3Tokens.dp(32)
+                size: M3Tokens.dp(32)
                 contained: false
+                running: root.submitting
                 visible: root.submitting
             }
 

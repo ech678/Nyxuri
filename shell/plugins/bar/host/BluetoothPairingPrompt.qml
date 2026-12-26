@@ -7,7 +7,7 @@ import qs.ui
 import qs.commons
 import qs.commons.i18n
 import "../common"
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 PanelWindow {
     id: root
@@ -85,12 +85,13 @@ PanelWindow {
                 color: Appearance.colors.colPrimary
             }
 
-            MaterialFilledTextField {
+            M3.TextField {
                 id: codeField
 
                 Layout.fillWidth: true
+                variant: "filled"
                 visible: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin"
-                labelText: BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("PIN code") : I18n.tr("Passkey")
+                label: BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("PIN code") : I18n.tr("Passkey")
                 placeholderText: I18n.tr("Numbers only")
             }
 

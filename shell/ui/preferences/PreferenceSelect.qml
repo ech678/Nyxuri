@@ -4,7 +4,6 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 // Dropdown select row (Caelestia Nexus proportions on M3Tokens): clicking the
 // row opens the tonal SplitMenuButton dropdown; reset button is lazy-loaded.

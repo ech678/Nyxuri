@@ -6,8 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 ColumnLayout {
     id: root
@@ -37,7 +37,7 @@ ColumnLayout {
         first: true
         last: root.builtinPlugins.length === 0
         Layout.fillWidth: true
-        implicitHeight: builtinNoticeRow.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: builtinNoticeRow.implicitHeight + M3Tokens.padding.medium * 2
 
         RowLayout {
             id: builtinNoticeRow
@@ -45,21 +45,21 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.padding.small
 
             MaterialSymbol {
                 text: "verified_user"
-                iconSize: NexusStyle.icon.medium
-                color: Appearance.m3colors.m3primary
+                iconSize: M3Tokens.size.iconM
+                color: M3Tokens.color.m3primary
             }
 
             StyledText {
                 Layout.fillWidth: true
                 text: I18n.tr("System built-in plugins provide core desktop capabilities. They can be disabled but cannot be uninstalled.", "PluginsPage")
-                color: Appearance.m3colors.m3onSurfaceVariant
-                font.pixelSize: NexusStyle.font.bodySmall
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                 wrapMode: Text.Wrap
             }
         }
@@ -90,7 +90,7 @@ ColumnLayout {
 
     // Third-party Plugins Section
     PreferenceHeader {
-        Layout.topMargin: NexusStyle.spacing.medium
+        Layout.topMargin: M3Tokens.spacing.medium
         text: I18n.tr("Third-party plugins", "PluginsPage")
     }
 
@@ -101,7 +101,7 @@ ColumnLayout {
         first: true
         last: false
         Layout.fillWidth: true
-        implicitHeight: toolbarRow.implicitHeight + NexusStyle.padding.small * 2
+        implicitHeight: toolbarRow.implicitHeight + M3Tokens.padding.small * 2
 
         RowLayout {
             id: toolbarRow
@@ -109,28 +109,31 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.padding.small
 
             StyledText {
                 Layout.fillWidth: true
                 text: PluginManagerService.updateCount > 0 ? I18n.tr("%1 update(s) available", "PluginsPage").arg(PluginManagerService.updateCount) : I18n.tr("%1 third-party plugin(s) installed", "PluginsPage").arg(root.thirdPartyPlugins.length)
-                color: PluginManagerService.updateCount > 0 ? Appearance.m3colors.m3primary : Appearance.m3colors.m3onSurfaceVariant
-                font.pixelSize: NexusStyle.font.bodySmall
+                color: PluginManagerService.updateCount > 0 ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
             }
 
-            ActionButton {
-                iconName: "refresh"
+            M3.Button {
+                size: "s"
+                variant: "text"
+                icon: "refresh"
                 text: PluginManagerService.activeQuery === "updates" ? I18n.tr("Checking…") : I18n.tr("Check all updates")
                 enabled: !PluginManagerService.queryBusy
                 onClicked: PluginManagerService.checkUpdates("")
             }
 
-            ActionButton {
-                filled: true
+            M3.Button {
+                size: "s"
+                variant: "filled"
                 visible: PluginManagerService.updateCount > 0
-                iconName: "download"
+                icon: "download"
                 text: PluginManagerService.busy && PluginManagerService.activeOp === "update-all" ? I18n.tr("Updating…") : I18n.tr("Update all (%1)").arg(PluginManagerService.updateCount)
                 enabled: !PluginManagerService.busy
                 onClicked: PluginManagerService.updateAllPlugins()

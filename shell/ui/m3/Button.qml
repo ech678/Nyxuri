@@ -10,6 +10,7 @@ Item {
 
     property string size: "s"              // "xs" | "s" | "m" | "l" | "xl"
     property string variant: "filled"      // "filled" | "tonal" | "elevated" | "outlined" | "text"
+    property string tone: "default"        // "default" | "error"
     property string shape: "round"         // "round" | "square"
     property bool toggleable: false
     property bool autoToggle: true
@@ -111,22 +112,23 @@ Item {
                 return "transparent";
             return Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledButtonContainer);
         }
+        const isErr = root.tone === "error";
         if (root.effectiveToggleable) {
             if (root.isSelected) {
                 switch (root.variant) {
                 case "tonal":
-                    return M3Tokens.color.m3secondary;
+                    return isErr ? M3Tokens.color.m3error : M3Tokens.color.m3secondary;
                 case "outlined":
                     return M3Tokens.color.m3inverseSurface;
                 default: // filled, elevated
-                    return M3Tokens.color.m3primary;
+                    return isErr ? M3Tokens.color.m3error : M3Tokens.color.m3primary;
                 }
             } else {
                 switch (root.variant) {
                 case "filled":
                     return M3Tokens.color.m3surfaceContainer;
                 case "tonal":
-                    return M3Tokens.color.m3secondaryContainer;
+                    return isErr ? M3Tokens.color.m3errorContainer : M3Tokens.color.m3secondaryContainer;
                 case "elevated":
                     return M3Tokens.color.m3surfaceContainerLow;
                 default: // outlined
@@ -136,57 +138,64 @@ Item {
         }
         switch (root.variant) {
         case "tonal":
-            return M3Tokens.color.m3secondaryContainer;
+            return isErr ? M3Tokens.color.m3errorContainer : M3Tokens.color.m3secondaryContainer;
         case "elevated":
             return M3Tokens.color.m3surfaceContainerLow;
         case "outlined":
         case "text":
             return "transparent";
         default: // filled
-            return M3Tokens.color.m3primary;
+            return isErr ? M3Tokens.color.m3error : M3Tokens.color.m3primary;
         }
     }
 
     readonly property color _contentColor: {
         if (!root.enabled)
             return Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent);
+        const isErr = root.tone === "error";
         if (root.effectiveToggleable) {
             if (root.isSelected) {
                 switch (root.variant) {
                 case "tonal":
-                    return M3Tokens.color.m3onSecondary;
+                    return isErr ? M3Tokens.color.m3onError : M3Tokens.color.m3onSecondary;
                 case "outlined":
                     return M3Tokens.color.m3inverseOnSurface;
                 default: // filled, elevated
-                    return M3Tokens.color.m3onPrimary;
+                    return isErr ? M3Tokens.color.m3onError : M3Tokens.color.m3onPrimary;
                 }
             } else {
                 switch (root.variant) {
                 case "elevated":
-                    return M3Tokens.color.m3primary;
+                    return isErr ? M3Tokens.color.m3error : M3Tokens.color.m3primary;
                 case "tonal":
-                    return M3Tokens.color.m3onSecondaryContainer;
+                    return isErr ? M3Tokens.color.m3onErrorContainer : M3Tokens.color.m3onSecondaryContainer;
                 default: // filled, outlined
-                    return M3Tokens.color.m3onSurfaceVariant;
+                    return isErr ? M3Tokens.color.m3error : M3Tokens.color.m3onSurfaceVariant;
                 }
             }
         }
         switch (root.variant) {
         case "tonal":
-            return M3Tokens.color.m3onSecondaryContainer;
+            return isErr ? M3Tokens.color.m3onErrorContainer : M3Tokens.color.m3onSecondaryContainer;
         case "elevated":
         case "text":
-            return M3Tokens.color.m3primary;
+            return isErr ? M3Tokens.color.m3error : M3Tokens.color.m3primary;
         case "outlined":
-            return M3Tokens.color.m3onSurfaceVariant;
+            return isErr ? M3Tokens.color.m3error : M3Tokens.color.m3onSurfaceVariant;
         default: // filled
-            return M3Tokens.color.m3onPrimary;
+            return isErr ? M3Tokens.color.m3onError : M3Tokens.color.m3onPrimary;
         }
+    }
+
+    readonly property color _stateLayerColor: {
+        if (root.isSelected || root.variant === "filled" || root.variant === "tonal")
+            return root._contentColor;
+        return root.tone === "error" ? M3Tokens.color.m3error : M3Tokens.color.m3primary;
     }
 
     readonly property bool _showOutline: root.variant === "outlined" && !(root.enabled && root.isSelected)
     readonly property color _outlineColor: root.enabled
-        ? M3Tokens.color.m3outlineVariant
+        ? (root.tone === "error" ? M3Tokens.color.m3error : M3Tokens.color.m3outline)
         : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContainer)
 
     readonly property real _extraHitY: Math.max(0, (M3Tokens.size.touchTarget - root.containerHeight) / 2)
@@ -249,7 +258,7 @@ Item {
         enabled: root.enabled
         elevation: root.elevation
         surfaceColor: root._containerColor
-        stateLayerColor: root._contentColor
+        stateLayerColor: root._stateLayerColor
         hovered: root.hovered
         focused: root.activeFocus
         pressed: root.pressed

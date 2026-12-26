@@ -8,8 +8,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 // Wallpaper page (M3 rebuild): NexusPageBase scaffold. The preview heroes,
 // cycle/fill/transition button groups and the Bézier easing editor stay
@@ -237,8 +237,8 @@ NexusPageBase {
 
         Rectangle {
             anchors.fill: parent
-            radius: Appearance.rounding.normal
-            color: preview.sourceIsColor ? preview.sourcePath : Appearance.colors.colLayer2
+            radius: M3Tokens.shape.medium
+            color: preview.sourceIsColor ? preview.sourcePath : M3Tokens.color.m3surfaceContainerHigh
         }
 
         WallpaperImageViewport {
@@ -259,7 +259,7 @@ NexusPageBase {
 
             anchors.fill: parent
             anchors.margins: 1
-            radius: Appearance.rounding.normal - 1
+            radius: M3Tokens.innerRadius(M3Tokens.shape.medium, 1)
             color: Appearance.m3colors.m3scrim
             visible: false
             layer.enabled: true
@@ -283,7 +283,7 @@ NexusPageBase {
         }
     }
 
-    component EasingActionGroup: StyledButtonGroup {
+    component EasingActionGroup: M3.ButtonGroup {
         id: group
 
         property bool playing: false
@@ -293,32 +293,54 @@ NexusPageBase {
         signal replayClicked
         signal flipClicked
 
-        iconOnly: true
-        buttonHeight: 38
-        buttonMinWidth: 44
-        horizontalPadding: 23
-        currentValue: group.playing ? "play" : ""
-        model: [({
-                    "value": "play",
-                    "icon": group.playing ? "pause" : "play_arrow",
-                    "tooltip": group.playing ? I18n.tr("Pause") : I18n.tr("Play")
-                }), ({
-                    "value": "replay",
-                    "icon": "keyboard_double_arrow_left",
-                    "tooltip": I18n.tr("Reverse")
-                }), ({
-                    "value": "flip",
-                    "icon": "swap_vert",
-                    "tooltip": I18n.tr("Flip"),
-                    "enabled": group.flipEnabled
-                })]
-        onValueSelected: value => {
-            if (value === "play")
-                group.playClicked();
-            else if (value === "replay")
-                group.replayClicked();
-            else if (value === "flip")
-                group.flipClicked();
+        variant: "connected"
+        size: "s"
+        selectionMode: "none"
+
+        M3.IconButton {
+            id: playBtn
+            size: "s"
+            variant: "tonal"
+            toggleable: true
+            autoToggle: false
+            checked: group.playing
+            icon: group.playing ? "pause" : "play_arrow"
+            accessibleName: group.playing ? I18n.tr("Pause") : I18n.tr("Play")
+            onClicked: group.playClicked()
+
+            PopupToolTip {
+                extraVisibleCondition: playBtn.hovered
+                text: playBtn.accessibleName
+            }
+        }
+
+        M3.IconButton {
+            id: replayBtn
+            size: "s"
+            variant: "tonal"
+            icon: "keyboard_double_arrow_left"
+            accessibleName: I18n.tr("Reverse")
+            onClicked: group.replayClicked()
+
+            PopupToolTip {
+                extraVisibleCondition: replayBtn.hovered
+                text: replayBtn.accessibleName
+            }
+        }
+
+        M3.IconButton {
+            id: flipBtn
+            size: "s"
+            variant: "tonal"
+            icon: "swap_vert"
+            enabled: group.flipEnabled
+            accessibleName: I18n.tr("Flip")
+            onClicked: group.flipClicked()
+
+            PopupToolTip {
+                extraVisibleCondition: flipBtn.hovered
+                text: flipBtn.accessibleName
+            }
         }
     }
 
@@ -378,7 +400,7 @@ NexusPageBase {
 
             first: true
             Layout.fillWidth: true
-            implicitHeight: currentWallpaperColumn.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: currentWallpaperColumn.implicitHeight + M3Tokens.padding.medium * 2
 
             SettingsSearchAnchor {
                 target: currentWallpaperCard
@@ -391,13 +413,13 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.medium
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.padding.medium
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: NexusStyle.padding.large
+                    spacing: M3Tokens.padding.large
 
                     WallpaperPreview {
                         Layout.alignment: Qt.AlignVCenter
@@ -414,14 +436,14 @@ NexusPageBase {
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        spacing: NexusStyle.padding.medium
+                        spacing: M3Tokens.padding.medium
 
                         StyledText {
                             Layout.fillWidth: true
                             text: root.currentWallpaperPath !== "" ? WallpaperService.basename(root.currentWallpaperPath) : I18n.tr("No wallpaper selected")
-                            color: Appearance.m3colors.m3onSurface
-                            font.pixelSize: NexusStyle.font.titleLarge
-                            font.weight: NexusStyle.font.titleWeight
+                            color: M3Tokens.color.m3onSurface
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.titleLarge.size)
+                            font.weight: M3Tokens.type.emphasized.titleLarge.weight
                             horizontalAlignment: Text.AlignLeft
                             elide: Text.ElideMiddle
                         }
@@ -429,16 +451,19 @@ NexusPageBase {
                         StyledText {
                             Layout.fillWidth: true
                             text: WallpaperService.sourceKind(root.currentWallpaperPath) === "palette" ? WallpaperService.primaryColor(root.currentWallpaperPath) : root.currentWallpaperPath
-                            color: Appearance.m3colors.m3outline
-                            font.family: Fonts.mono
-                            font.pixelSize: NexusStyle.font.bodyMedium
+                            color: M3Tokens.color.m3outline
+                            font.family: M3Tokens.font.mono
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                             horizontalAlignment: Text.AlignLeft
                             elide: Text.ElideMiddle
                             visible: root.currentWallpaperPath !== ""
                         }
 
-                        StyledButtonGroup {
+                        M3.ButtonGroup {
                             Layout.alignment: Qt.AlignLeft
+                            variant: "connected"
+                            size: "s"
+                            selectionMode: "none"
                             model: [({
                                         "value": "previous",
                                         "label": I18n.tr("Previous")
@@ -449,27 +474,34 @@ NexusPageBase {
                                         "value": "next",
                                         "label": I18n.tr("Next")
                                     })]
-                            currentValue: ""
-                            onValueSelected: value => {
-                                if (value === "previous")
+                            onItemClicked: idx => {
+                                if (idx === 0)
                                     WallpaperService.cyclePrevious(root.selectedDesktopOutput);
-                                else if (value === "random")
+                                else if (idx === 1)
                                     WallpaperService.cycleRandom(root.selectedDesktopOutput);
-                                else
+                                else if (idx === 2)
                                     WallpaperService.cycleNext(root.selectedDesktopOutput);
                             }
                         }
                     }
                 }
 
-                StyledButtonGroup {
+                M3.ButtonGroup {
                     id: fillModeButtonGroup
 
                     Layout.alignment: Qt.AlignHCenter
+                    variant: "connected"
+                    size: "s"
+                    selectionMode: "single"
+                    selectionRequired: true
                     model: root.desktopFillModeOptions
-                    currentValue: root.currentDesktopFillMode
+                    selectedIndex: root.desktopFillModeOptions.findIndex(o => o.value === root.currentDesktopFillMode)
                     Component.onCompleted: root.fillModeGroupRestingWidth = implicitWidth
-                    onValueSelected: value => WallpaperService.setWallpaperFillModeForScreen(root.selectedDesktopOutput, value)
+                    onItemClicked: idx => {
+                        const opt = root.desktopFillModeOptions[idx];
+                        if (opt)
+                            WallpaperService.setWallpaperFillModeForScreen(root.selectedDesktopOutput, opt.value);
+                    }
                 }
             }
         }
@@ -499,7 +531,7 @@ NexusPageBase {
 
             first: true
             Layout.fillWidth: true
-            implicitHeight: transitionTypeColumn.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: transitionTypeColumn.implicitHeight + M3Tokens.padding.medium * 2
 
             SettingsSearchAnchor {
                 target: transitionTypeCard
@@ -512,15 +544,15 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.small
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.padding.small
 
                 StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Transition type")
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                 }
 
                 Item {
@@ -532,22 +564,36 @@ NexusPageBase {
                         id: transitionButtonColumn
 
                         anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: NexusStyle.padding.extraSmall
+                        spacing: M3Tokens.padding.extraSmall
 
-                        StyledButtonGroup {
+                        M3.ButtonGroup {
+                            readonly property var items: PersonalizationConfig.transitionTypes.slice(0, 5)
                             Layout.alignment: Qt.AlignHCenter
-                            model: PersonalizationConfig.transitionTypes.slice(0, 5)
-                            currentValue: PersonalizationConfig.wallpaperTransitionType
-                            horizontalPadding: 24
-                            onValueSelected: value => WallpaperService.setWallpaperTransitionType(value)
+                            variant: "connected"
+                            size: "s"
+                            selectionMode: "single"
+                            selectionRequired: false
+                            model: items
+                            selectedIndex: items.findIndex(o => o.value === PersonalizationConfig.wallpaperTransitionType)
+                            onItemClicked: idx => {
+                                if (items[idx])
+                                    WallpaperService.setWallpaperTransitionType(items[idx].value);
+                            }
                         }
 
-                        StyledButtonGroup {
+                        M3.ButtonGroup {
+                            readonly property var items: PersonalizationConfig.transitionTypes.slice(5)
                             Layout.alignment: Qt.AlignHCenter
-                            model: PersonalizationConfig.transitionTypes.slice(5)
-                            currentValue: PersonalizationConfig.wallpaperTransitionType
-                            horizontalPadding: 24
-                            onValueSelected: value => WallpaperService.setWallpaperTransitionType(value)
+                            variant: "connected"
+                            size: "s"
+                            selectionMode: "single"
+                            selectionRequired: false
+                            model: items
+                            selectedIndex: items.findIndex(o => o.value === PersonalizationConfig.wallpaperTransitionType)
+                            onItemClicked: idx => {
+                                if (items[idx])
+                                    WallpaperService.setWallpaperTransitionType(items[idx].value);
+                            }
                         }
                     }
                 }
@@ -570,7 +616,7 @@ NexusPageBase {
 
             last: true
             Layout.fillWidth: true
-            implicitHeight: easingColumn.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: easingColumn.implicitHeight + M3Tokens.padding.medium * 2
 
             ColumnLayout {
                 id: easingColumn
@@ -578,26 +624,26 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.medium
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.padding.medium
 
                 StyledText {
                     Layout.fillWidth: true
                     text: I18n.tr("Easing curve")
-                    color: Appearance.m3colors.m3onSurface
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3onSurface
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                 }
 
                 RowLayout {
                     id: bezierControls
 
                     Layout.fillWidth: true
-                    spacing: NexusStyle.padding.large
+                    spacing: M3Tokens.padding.large
                     enabled: root.sharedTransitionParametersEnabled
 
                     readonly property real controlsWidth: 172
-                    readonly property real chartSide: Math.min(420, Math.max(240, root.cappedWidth - NexusStyle.padding.largeIncreased * 2 - controlsWidth - spacing))
+                    readonly property real chartSide: Math.min(420, Math.max(240, root.cappedWidth - M3Tokens.padding.largeIncreased * 2 - controlsWidth - spacing))
 
                     BezierCurveEditor {
                         id: easingCurveEditor
@@ -615,7 +661,7 @@ NexusPageBase {
                     ColumnLayout {
                         Layout.preferredWidth: bezierControls.controlsWidth
                         Layout.alignment: Qt.AlignTop | Qt.AlignLeft
-                        spacing: NexusStyle.padding.medium
+                        spacing: M3Tokens.padding.medium
 
                         EasingActionGroup {
                             Layout.alignment: Qt.AlignLeft
@@ -626,32 +672,16 @@ NexusPageBase {
                             onFlipClicked: easingCurveEditor.flipCurve()
                         }
 
-                        RippleButton {
+                        M3.Button {
                             id: editBezierButton
 
                             Layout.alignment: Qt.AlignLeft
-                            Layout.preferredWidth: 154
-                            Layout.preferredHeight: 44
+                            size: "s"
+                            variant: "tonal"
+                            icon: "edit"
+                            text: I18n.tr("Edit Bézier curve")
                             enabled: easingCurveEditor.editable
-                            opacity: enabled ? 1 : 0.45
-                            buttonRadius: 13
-                            containerColor: Appearance.colors.colPrimaryContainer
-                            rippleColor: Appearance.colors.colOnPrimaryContainer
-                            stateLayerColor: Appearance.colors.colPrimaryContainerHover
-                            pressedStateLayerColor: Appearance.colors.colPrimaryContainerActive
-                            Accessible.name: I18n.tr("Edit Bézier curve")
                             onClicked: easingCurveEditor.openCoordinateEditor()
-
-                            contentItem: ButtonLabel {
-                                iconName: "edit"
-                                primaryText: I18n.tr("Edit Bézier curve")
-                                spacing: 8
-                                iconSize: 19
-                                iconFill: 1
-                                iconColor: Appearance.colors.colOnPrimaryContainer
-                                primaryColor: Appearance.colors.colOnPrimaryContainer
-                                primaryPixelSize: 14
-                            }
                         }
 
                         SplitMenuButton {
@@ -738,7 +768,7 @@ NexusPageBase {
 
             first: true
             Layout.fillWidth: true
-            implicitHeight: overviewPreviewColumn.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: overviewPreviewColumn.implicitHeight + M3Tokens.padding.medium * 2
 
             SettingsSearchAnchor {
                 target: overviewPreviewCard
@@ -751,9 +781,9 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.medium
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.padding.medium
 
                 WallpaperPreview {
                     Layout.alignment: Qt.AlignHCenter
@@ -767,11 +797,20 @@ NexusPageBase {
                     onClearWallpaper: WallpaperService.clearOverviewWallpaper(root.selectedOverviewOutput)
                 }
 
-                StyledButtonGroup {
+                M3.ButtonGroup {
+                    readonly property string activeMode: root.selectedOverviewOutput !== "" ? PersonalizationConfig.overviewMonitorFillMode(root.selectedOverviewOutput) : PersonalizationConfig.overviewWallpaperFillMode
                     Layout.alignment: Qt.AlignHCenter
+                    variant: "connected"
+                    size: "s"
+                    selectionMode: "single"
+                    selectionRequired: true
                     model: PersonalizationConfig.fillModes
-                    currentValue: root.selectedOverviewOutput !== "" ? PersonalizationConfig.overviewMonitorFillMode(root.selectedOverviewOutput) : PersonalizationConfig.overviewWallpaperFillMode
-                    onValueSelected: value => WallpaperService.setOverviewFillModeForScreen(root.selectedOverviewOutput, value)
+                    selectedIndex: PersonalizationConfig.fillModes.findIndex(o => o.value === activeMode)
+                    onItemClicked: idx => {
+                        const opt = PersonalizationConfig.fillModes[idx];
+                        if (opt)
+                            WallpaperService.setOverviewFillModeForScreen(root.selectedOverviewOutput, opt.value);
+                    }
                 }
             }
         }
@@ -811,7 +850,7 @@ NexusPageBase {
             first: true
             last: true
             Layout.fillWidth: true
-            implicitHeight: overviewTransitionColumn.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: overviewTransitionColumn.implicitHeight + M3Tokens.padding.medium * 2
 
             ColumnLayout {
                 id: overviewTransitionColumn
@@ -819,22 +858,38 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.extraSmall
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.padding.extraSmall
 
-                StyledButtonGroup {
+                M3.ButtonGroup {
+                    readonly property var items: PersonalizationConfig.transitionTypes.slice(0, 5)
                     Layout.alignment: Qt.AlignHCenter
-                    model: PersonalizationConfig.transitionTypes.slice(0, 5)
-                    currentValue: PersonalizationConfig.overviewTransitionType
-                    onValueSelected: value => PersonalizationConfig.setOverviewTransitionType(value)
+                    variant: "connected"
+                    size: "s"
+                    selectionMode: "single"
+                    selectionRequired: false
+                    model: items
+                    selectedIndex: items.findIndex(o => o.value === PersonalizationConfig.overviewTransitionType)
+                    onItemClicked: idx => {
+                        if (items[idx])
+                            PersonalizationConfig.setOverviewTransitionType(items[idx].value);
+                    }
                 }
 
-                StyledButtonGroup {
+                M3.ButtonGroup {
+                    readonly property var items: PersonalizationConfig.transitionTypes.slice(5, 9)
                     Layout.alignment: Qt.AlignHCenter
-                    model: PersonalizationConfig.transitionTypes.slice(5, 9)
-                    currentValue: PersonalizationConfig.overviewTransitionType
-                    onValueSelected: value => PersonalizationConfig.setOverviewTransitionType(value)
+                    variant: "connected"
+                    size: "s"
+                    selectionMode: "single"
+                    selectionRequired: false
+                    model: items
+                    selectedIndex: items.findIndex(o => o.value === PersonalizationConfig.overviewTransitionType)
+                    onItemClicked: idx => {
+                        if (items[idx])
+                            PersonalizationConfig.setOverviewTransitionType(items[idx].value);
+                    }
                 }
             }
         }

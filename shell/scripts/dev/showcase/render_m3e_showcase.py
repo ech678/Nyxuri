@@ -76,6 +76,7 @@ def _build_import_tree(root: Path) -> None:
         "StyledListView.qml",
         "StyledFlickable.qml",
         "WheelScrollController.qml",
+        "SplitMenuButton.qml",
     )
     ui_files = []
     for name in ui_names:

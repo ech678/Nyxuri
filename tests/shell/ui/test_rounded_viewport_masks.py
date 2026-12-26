@@ -95,7 +95,7 @@ class SpotlightViewportMaskTest(unittest.TestCase):
 
 class SplitMenuPopupMaskTest(unittest.TestCase):
     def test_popup_list_gets_rounded_viewport_footer_and_concentric_rows(self):
-        source = read(UI / "legacy" / "SplitMenuButton.qml")
+        source = read(UI / "SplitMenuButton.qml")
         self.assertIn("import Qt5Compat.GraphicalEffects", source)
         self.assertRegex(source, r"menuListSpacer:\s*M3Tokens\.dp\(16\)")
         self.assertRegex(

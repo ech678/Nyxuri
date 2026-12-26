@@ -49,7 +49,7 @@ class BluetoothPairingContracts(unittest.TestCase):
             "BluetoothPairingAgent.accept()",
             "BluetoothPairingAgent.reject()",
             "MouseArea",
-            "MaterialFilledTextField",
+            "M3.TextField",
         ):
             self.assertIn(token, prompt, "prompt window missing " + token)
         bar = read("plugins/bar/Bar.qml")

@@ -5,7 +5,6 @@ import QtQuick.Window
 import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
-import qs.ui
 import qs.ui.m3 as M3
 
 // M3 Expressive tonal split menu button for settings rows:
@@ -216,7 +215,7 @@ Item {
     TextMetrics {
         id: labelMetrics
 
-        font.family: Fonts.ui
+        font.family: M3Tokens.font.ui
         font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelLarge.size)
         font.weight: M3Tokens.type.baseline.labelLarge.weight
         text: root.currentLabelText
@@ -225,7 +224,7 @@ Item {
     TextMetrics {
         id: menuLabelMetrics
 
-        font.family: Fonts.ui
+        font.family: M3Tokens.font.ui
         font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
         font.weight: M3Tokens.type.baseline.bodyMedium.weight
         text: root._cachedLongestLabel
@@ -313,7 +312,7 @@ Item {
                     Layout.fillWidth: true
                     text: root.currentLabelText
                     color: root.buttonTextColor
-                    font.family: Fonts.ui
+                    font.family: M3Tokens.font.ui
                     font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelLarge.size)
                     font.weight: M3Tokens.type.baseline.labelLarge.weight
                     elide: Text.ElideRight
@@ -492,9 +491,9 @@ Item {
                                     verticalAlignment: TextInput.AlignVCenter
                                     selectByMouse: true
                                     clip: true
-                                    font.family: Fonts.ui
+                                    font.family: M3Tokens.font.ui
                                     font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
-                                    font.hintingPreference: Fonts.hintingPreference
+                                    font.hintingPreference: M3Tokens.font.hintingPreference
                                     onTextChanged: {
                                         if (root._searchQuery !== text) {
                                             root._searchQuery = text;
@@ -503,13 +502,13 @@ Item {
                                     }
                                     Keys.onEscapePressed: optionsPopup.close()
 
-                                    Text {
+                                    M3.Label {
                                         anchors.fill: parent
                                         verticalAlignment: Text.AlignVCenter
                                         visible: searchField.text.length === 0
+                                        role: "bodyMedium"
                                         text: root.searchPlaceholder || I18n.tr("Search")
                                         color: M3Tokens.color.m3onSurfaceVariant
-                                        font: searchField.font
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -605,7 +604,7 @@ Item {
                                             Layout.fillWidth: true
                                             text: option.modelData.label
                                             color: option.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
-                                            font.family: Fonts.ui
+                                            font.family: M3Tokens.font.ui
                                             font.pixelSize: M3Tokens.scaledSize(option.selected ? M3Tokens.type.emphasized.bodyMedium.size : M3Tokens.type.baseline.bodyMedium.size)
                                             font.weight: option.selected ? M3Tokens.type.emphasized.bodyMedium.weight : M3Tokens.type.baseline.bodyMedium.weight
                                             elide: Text.ElideRight
@@ -637,7 +636,7 @@ Item {
                             visible: root.searchable && root.filteredModel.length === 0
                             text: I18n.tr("No matching results")
                             color: M3Tokens.color.m3onSurfaceVariant
-                            font.family: Fonts.ui
+                            font.family: M3Tokens.font.ui
                             font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                             horizontalAlignment: Text.AlignHCenter
                             elide: Text.ElideRight

@@ -47,6 +47,8 @@ Item {
     property real rippleProgress: 0
     property real rippleOpacity: 0
     readonly property real rippleRadius: root._endRadiusAtPress * root.rippleProgress
+    readonly property real _rippleCenterX: root.pressX + (root.width * 0.5 - root.pressX) * root.rippleProgress * 0.45
+    readonly property real _rippleCenterY: root.pressY + (root.height * 0.5 - root.pressY) * root.rippleProgress * 0.45
     property real _endRadiusAtPress: 0
     property bool _rippleHeld: false
     property bool _rippleExplicit: false
@@ -252,22 +254,22 @@ Item {
                 // masked by software offscreen backend).
                 fillColor: Qt.alpha(root.pressedColor, 1.0)
                 fillGradient: RadialGradient {
-                    centerX: root.pressX
-                    centerY: root.pressY
+                    centerX: root._rippleCenterX
+                    centerY: root._rippleCenterY
                     centerRadius: Math.max(0.5, root.rippleRadius)
-                    focalX: root.pressX
-                    focalY: root.pressY
+                    focalX: root._rippleCenterX
+                    focalY: root._rippleCenterY
 
                     GradientStop {
                         position: 0.0
                         color: root.pressedColor
                     }
                     GradientStop {
-                        position: 0.77
+                        position: 0.65
                         color: root.pressedColor
                     }
                     GradientStop {
-                        position: 0.90
+                        position: 0.95
                         color: Qt.alpha(root.pressedColor, 0.0)
                     }
                     GradientStop {

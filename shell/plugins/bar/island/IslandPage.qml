@@ -7,8 +7,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../options"
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 // Island page shell (T3 M4 + B8.4): overview renders as a NexusPageBase over
 // the M1 atom suite; the horizontal-clock subpage loads through the routed
@@ -301,27 +301,18 @@ Item {
             elide: Text.ElideRight
         }
 
-        MaterialFilledTextField {
+        M3.TextField {
             id: directoryField
 
             Layout.fillWidth: true
-            labelText: I18n.tr("Save location")
+            variant: "filled"
+            label: I18n.tr("Save location")
             text: directorySetting.value
-            trailingContentWidth: NexusStyle.icon.medium + NexusStyle.padding.small * 2
+            trailingIcon: "folder_open"
+            trailingClickable: true
+            onTrailingClicked: root.openDirectoryPicker(directorySetting.settingKey, directoryField)
             onAccepted: root.saveDirectory(directorySetting.settingKey, text, directoryField)
             onEditingFinished: root.saveDirectory(directorySetting.settingKey, text, directoryField)
-
-            trailingContent: Component {
-                IconButton {
-                    anchors.centerIn: parent
-                    iconName: "folder_open"
-                    accessibleName: I18n.tr("Choose folder")
-                    tooltipText: I18n.tr("Choose folder")
-                    controlSize: NexusStyle.icon.medium + NexusStyle.padding.small * 2
-                    iconSize: NexusStyle.icon.medium
-                    onClicked: root.openDirectoryPicker(directorySetting.settingKey, directoryField)
-                }
-            }
         }
     }
 

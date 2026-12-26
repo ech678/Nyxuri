@@ -80,6 +80,8 @@ Window {
     M3.Button { id: btnL; size: "l"; text: "Large" }
     M3.Button { id: btnXL; size: "xl"; text: "XL" }
     M3.Button { id: btnText; size: "s"; variant: "text"; text: "Cancel" }
+    M3.Button { id: btnOutlined; size: "s"; variant: "outlined"; text: "Out" }
+    M3.Button { id: btnErrText; size: "s"; variant: "text"; tone: "error"; text: "Delete" }
     M3.Button { id: btnElev; size: "s"; variant: "elevated"; text: "Elev" }
     M3.Button { id: btnElevHover; size: "s"; variant: "elevated"; text: "ElevH"; forceHovered: true }
     M3.Button { id: btnElevDis; size: "s"; variant: "elevated"; text: "ElevD"; enabled: false }
@@ -97,6 +99,8 @@ Window {
     M3.IconButton { id: ibL; size: "l"; icon: "settings" }
     M3.IconButton { id: ibXL; size: "xl"; icon: "settings" }
     M3.IconButton { id: ibToggle; size: "s"; variant: "filled"; toggleable: true; icon: "star" }
+    M3.IconButton { id: ibErr; size: "s"; variant: "standard"; tone: "error"; icon: "delete" }
+    M3.IconButton { id: ibOnErrCont; size: "xs"; variant: "standard"; tone: "onErrorContainer"; icon: "refresh" }
 
     // --- M3.ButtonGroup (model + declarative) ---
     M3.ButtonGroup {
@@ -191,6 +195,7 @@ Window {
     // --- M3.LoadingIndicator ---
     M3.LoadingIndicator { id: ldDefault; running: true; contained: false }
     M3.LoadingIndicator { id: ldContained; running: false; contained: true }
+    M3.LoadingIndicator { id: ldSmall; size: 18; running: false; contained: false }
 
     Timer {
         interval: 80
@@ -273,6 +278,7 @@ Window {
                 slFlow.startRipple(40, 24);
                 const slFlowReanchorX = slFlow.pressX;
                 const slFlowReanchorY = slFlow.pressY;
+                const slFlowDriftX = slFlow._rippleCenterX;
                 const slFlowHoverActive = slFlow.active;
                 slFlow.visible = false;
                 slFlow.pressed = false;
@@ -299,6 +305,7 @@ Window {
                     slNoRippleTintPressed: slNoRipple._tintPressed,
                     slFlowAutoActive: slFlowAutoActive,
                     slFlowReanchor: [slFlowReanchorX, slFlowReanchorY],
+                    slFlowDriftTowardCenter: slFlowDriftX > slFlowReanchorX,
                     slFlowHoverActive: slFlowHoverActive,
                     slFlowReset: [slFlowResetProgress, slFlowResetOpacity, slFlowResetActive],
 
@@ -306,6 +313,9 @@ Window {
                     btnSDenseH: btnSDenseH,
                     touchTargetDense: touchTargetDense,
                     btnTextHPad: btnText.horizontalPadding,
+                    btnOutlinedBorderIsOutline: String(btnOutlined._outlineColor) === String(M3Tokens.color.m3outline),
+                    btnOutlinedStateIsPrimary: String(btnOutlined._stateLayerColor) === String(M3Tokens.color.m3primary),
+                    btnErrTextIsError: String(btnErrText._contentColor) === String(M3Tokens.color.m3error),
                     btnElevLevels: [btnElev.elevation, btnElevHover.elevation, btnElevDis.elevation],
                     btnSResolvedRound: btnS.targetTopLeftRadius,
                     btnSPressedRadius: btnPress.targetTopLeftRadius,
@@ -319,6 +329,8 @@ Window {
                     ibSWidths: [ibSNarrow.baseWidth, ibSDefault.baseWidth, ibSWide.baseWidth],
                     ibFillBefore: ibFillBefore,
                     ibFillAfter: ibFillAfter,
+                    ibErrIsError: String(ibErr._contentColor) === String(M3Tokens.color.m3error),
+                    ibOnErrContMatches: String(ibOnErrCont._contentColor) === String(M3Tokens.color.m3onErrorContainer),
 
                     grpSpacings: [grpStdXS.groupSpacing, grpStdS.groupSpacing, grpStdM.groupSpacing, grpConn.groupSpacing],
                     grpWidthDeltas: [delta0, delta1, delta2],
@@ -355,8 +367,12 @@ Window {
                     tfNotchGaps: [tfOutlinedEmptyGap, tfOutlinedFocusGap],
                     tfErrorFooter: tfError.footerMessage,
                     tfErrorIcon: tfError.effectiveTrailingIcon,
+                    tfHasEditingFinished: typeof tfOutlined.editingFinished === "function",
+                    tfHasValidator: tfOutlined.validator !== undefined,
+                    tfHasInputHints: tfOutlined.inputMethodHints !== undefined,
 
                     ldSizes: [ldDefault.clampedSize, ldDefault.activeSize],
+                    ldSmallSize: ldSmall.clampedSize,
                     ldShapeCount: ldDefault.shapes.length,
                     ldDefaultActive: ldDefault.activeMotion,
                     ldContainedActive: ldContained.activeMotion,
@@ -472,6 +488,7 @@ class TestM3EControlsOffscreen(unittest.TestCase):
             self.assertTrue(data["slNoRippleTintPressed"])
             self.assertTrue(data["slFlowAutoActive"])
             self.assertEqual(data["slFlowReanchor"], [40, 24])
+            self.assertTrue(data["slFlowDriftTowardCenter"])
             self.assertTrue(data["slFlowHoverActive"])
             self.assertEqual(data["slFlowReset"], [0, 0, False])
 
@@ -480,6 +497,9 @@ class TestM3EControlsOffscreen(unittest.TestCase):
             self.assertEqual(data["btnSDenseH"], 34)
             self.assertGreaterEqual(data["touchTargetDense"], 48)
             self.assertEqual(data["btnTextHPad"], 12)
+            self.assertTrue(data["btnOutlinedBorderIsOutline"])
+            self.assertTrue(data["btnOutlinedStateIsPrimary"])
+            self.assertTrue(data["btnErrTextIsError"])
             self.assertEqual(data["btnElevLevels"], [1, 2, 0])
             self.assertEqual(data["btnSResolvedRound"], 20)
             self.assertNotEqual(data["btnSResolvedRound"], 9999)
@@ -495,6 +515,8 @@ class TestM3EControlsOffscreen(unittest.TestCase):
             self.assertEqual(data["ibSWidths"], [32, 40, 52])
             self.assertEqual(data["ibFillBefore"], 0)
             self.assertEqual(data["ibFillAfter"], 1)
+            self.assertTrue(data["ibErrIsError"])
+            self.assertTrue(data["ibOnErrContMatches"])
 
             # M3.ButtonGroup (model + fillWidth + declarative)
             self.assertEqual(data["grpSpacings"], [18, 12, 8, 2])
@@ -541,9 +563,13 @@ class TestM3EControlsOffscreen(unittest.TestCase):
             self.assertGreater(data["tfNotchGaps"][1], 0)
             self.assertEqual(data["tfErrorFooter"], "Required")
             self.assertEqual(data["tfErrorIcon"], "error")
+            self.assertTrue(data["tfHasEditingFinished"])
+            self.assertTrue(data["tfHasValidator"])
+            self.assertTrue(data["tfHasInputHints"])
 
             # M3.LoadingIndicator
             self.assertEqual(data["ldSizes"], [48, 38])
+            self.assertEqual(data["ldSmallSize"], 18)
             self.assertEqual(data["ldShapeCount"], 7)
             self.assertTrue(data["ldDefaultActive"])
             self.assertFalse(data["ldContainedActive"])

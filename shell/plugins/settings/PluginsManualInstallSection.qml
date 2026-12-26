@@ -6,8 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 ColumnLayout {
     id: root
@@ -25,7 +25,7 @@ ColumnLayout {
 
     // Manual install section (preserved anchor + context)
     PreferenceHeader {
-        Layout.topMargin: NexusStyle.spacing.medium
+        Layout.topMargin: M3Tokens.spacing.medium
         text: I18n.tr("Manual install", "PluginsPage")
     }
 
@@ -54,7 +54,7 @@ ColumnLayout {
         Layout.fillWidth: true
         first: false
         last: true
-        implicitHeight: installLayout.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: installLayout.implicitHeight + M3Tokens.padding.medium * 2
 
         ColumnLayout {
             id: installLayout
@@ -62,9 +62,9 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.padding.small
 
             PreferenceInput {
                 id: urlInputField
@@ -98,13 +98,15 @@ ColumnLayout {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.padding.small
+                spacing: M3Tokens.padding.small
 
                 Item {
                     Layout.fillWidth: true
                 }
 
-                ActionButton {
+                M3.Button {
+                    size: "s"
+                    variant: "text"
                     text: I18n.tr("Cancel")
                     onClicked: {
                         root.installExpanded = false;
@@ -117,9 +119,10 @@ ColumnLayout {
                     }
                 }
 
-                ActionButton {
-                    filled: true
-                    iconName: "download"
+                M3.Button {
+                    size: "s"
+                    variant: "filled"
+                    icon: "download"
                     text: PluginManagerService.busy && PluginManagerService.activeOp === "install" ? I18n.tr("Installing…") : I18n.tr("Install")
                     enabled: !PluginManagerService.busy && (urlInputField.field.text.trim().length > 0 || root.installSourceUrl.trim().length > 0)
                     onClicked: {

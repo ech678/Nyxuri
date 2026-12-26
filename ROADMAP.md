@@ -11,7 +11,7 @@
 - [x] Phase 4（Settings 首站）+ Phase 5：响应式主从壳、实时搜索、原子换血、密度/动效旋钮
 - [x] D5-Pre 底座重整：`shell/ui/` 分区（`m3/`、`preferences/`、`legacy/`）+ 18 单域归位 + 退役 3 单例 + 根治 `M3.Label`/Elevation/FocusIndicator/真缺口 `TextField`/滑块气泡 + 棘轮封顶
 - [x] D5-1：修复 `M3.StateLayer` 两段式涟漪（对标 `QmlMaterial`）与复位 bug + 全库 `qs.ui*` 导入完备门禁
-- [ ] D5-2：Settings(12) + Wallpaper(5) + Power(2) + `ui/preferences/` 收净，首批删除归零 legacy 控件
+- [x] D5-2：Settings(12) + Wallpaper(5) + Power(2) + `ui/preferences/` 收净（0 legacy / 0 `NexusStyle` / 0 `Metrics`），`SplitMenuButton` 晋升出 `legacy/`，首批物理删除 `ButtonLabel`/`InlineBusyIndicator`/`MaterialFilledTextField`（`legacy/` 14→10）
 - [ ] D5-3：Sidebars(29) + `NotificationContent` 换血（`M3.*` + `M3Tokens` + 补齐点击涟漪）
 - [ ] D5-4：Launcher(6) + Clipboard(8) + Lock(3) + Dock(2) 换血（锁屏 `Metrics` 常量下沉）
 - [ ] D5-5：Bar(17) + FilePicker + `ui/` 共享件收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）

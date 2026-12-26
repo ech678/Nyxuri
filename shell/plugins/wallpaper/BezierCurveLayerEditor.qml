@@ -10,7 +10,6 @@ import qs.services
 import qs.commons.i18n
 import "BezierCurveMath.js" as BezierCurveMath
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 FloatingWindow {
     id: root
@@ -422,7 +421,7 @@ FloatingWindow {
                 }
 
                 ctx.save();
-                roundedPath(0, 0, w, h, Appearance.rounding.normal - 1);
+                roundedPath(0, 0, w, h, M3Tokens.innerRadius(M3Tokens.shape.medium, 1));
                 ctx.clip();
 
                 ctx.fillStyle = Appearance.m3colors.m3surfaceContainerLowest;
@@ -619,14 +618,14 @@ FloatingWindow {
                 id: infoColumn
 
                 anchors.fill: parent
-                spacing: 2
+                spacing: M3Tokens.dp(2)
 
                 StyledText {
                     Layout.fillWidth: true
                     text: "P1 " + root.formatNumber(root.renderX1) + ", " + root.formatNumber(root.renderY1)
-                    color: Appearance.colors.colSubtext
-                    font.family: Fonts.mono
-                    font.pixelSize: NexusStyle.font.monoSmall
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.family: M3Tokens.font.mono
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoSmall)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 9
                     elide: Text.ElideNone
@@ -636,9 +635,9 @@ FloatingWindow {
                 StyledText {
                     Layout.fillWidth: true
                     text: "P2 " + root.formatNumber(root.renderX2) + ", " + root.formatNumber(root.renderY2)
-                    color: Appearance.colors.colSubtext
-                    font.family: Fonts.mono
-                    font.pixelSize: NexusStyle.font.monoSmall
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.family: M3Tokens.font.mono
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoSmall)
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 9
                     elide: Text.ElideNone
@@ -652,28 +651,28 @@ FloatingWindow {
             anchors.top: parent.top
             anchors.rightMargin: 14
             anchors.topMargin: 14
-            spacing: 8
+            spacing: M3Tokens.spacing.small
 
             EditorIconButton {
-                iconName: "content_copy"
+                icon: "content_copy"
                 tooltipText: I18n.tr("Copy")
                 onClicked: root.copyCurve()
             }
 
             EditorIconButton {
-                iconName: "save"
+                icon: "save"
                 tooltipText: I18n.tr("Save")
                 onClicked: root.saveCurve()
             }
 
             EditorIconButton {
-                iconName: "center_focus_strong"
+                icon: "center_focus_strong"
                 tooltipText: I18n.tr("Reset view")
                 onClicked: root.resetView()
             }
 
             EditorIconButton {
-                iconName: "close"
+                icon: "close"
                 tooltipText: I18n.tr("Close")
                 onClicked: root.dismiss()
             }
@@ -790,13 +789,17 @@ FloatingWindow {
         }
     }
 
-    component EditorIconButton: IconButton {
-        controlSize: 36
-        iconSize: 20
-        iconColor: Appearance.colors.colOnSurface
-        normalContainerColor: Appearance.colors.colLayer2
-        hoverStateLayerColor: Appearance.colors.colLayer4
-        pressedStateLayerColor: Appearance.colors.colLayer4Active
+    component EditorIconButton: M3.IconButton {
+        id: editorBtn
+        property string tooltipText: ""
+        size: "s"
+        variant: "tonal"
+        accessibleName: editorBtn.tooltipText
+
+        PopupToolTip {
+            extraVisibleCondition: editorBtn.hovered && editorBtn.tooltipText.length > 0
+            text: editorBtn.tooltipText
+        }
     }
 
     component MainFab: Item {
@@ -824,23 +827,38 @@ FloatingWindow {
             }
         }
 
-        RippleButton {
-            id: mainFabButton
-
+        M3.Surface {
             anchors.fill: parent
-            buttonRadius: Math.min(width / 2, fab.currentRadius)
-            containerColor: Appearance.colors.colPrimary
-            rippleColor: Appearance.colors.colOnPrimary
-            stateLayerColor: Appearance.colors.colPrimaryHover
-            pressedStateLayerColor: Appearance.colors.colPrimaryActive
-            onClicked: fab.clicked()
+            radius: Math.min(width / 2, fab.currentRadius)
+            animateRadius: false
+            surfaceColor: M3Tokens.color.m3primary
+            elevation: 3
 
-            contentItem: MaterialSymbol {
+            M3.StateLayer {
+                id: fabState
+                anchors.fill: parent
+                color: M3Tokens.color.m3onPrimary
+                hovered: fabMouse.containsMouse
+                pressed: fabMouse.pressed
+            }
+
+            MaterialSymbol {
                 anchors.centerIn: parent
                 text: "add"
                 iconSize: 28 - 5 * fab.morphProgress
-                color: Appearance.colors.colOnPrimary
+                color: M3Tokens.color.m3onPrimary
                 rotation: 45 * fab.morphProgress
+            }
+
+            MouseArea {
+                id: fabMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => fabState.startRipple(mouse.x, mouse.y)
+                onReleased: fabState.finishRipple()
+                onCanceled: fabState.clearRipple()
+                onClicked: fab.clicked()
             }
         }
     }
@@ -885,29 +903,51 @@ FloatingWindow {
             }
         }
 
-        RippleButton {
-            id: miniButton
-
+        M3.Surface {
             anchors.fill: parent
-            buttonRadius: height / 2
-            containerColor: Appearance.colors.colPrimaryContainer
-            rippleColor: Appearance.colors.colOnPrimaryContainer
-            stateLayerColor: Appearance.colors.colPrimaryContainerHover
-            pressedStateLayerColor: Appearance.colors.colPrimaryContainerActive
-            enabled: miniFab.enabled
-            onClicked: miniFab.clicked()
+            radius: height / 2
+            animateRadius: false
+            surfaceColor: M3Tokens.color.m3primaryContainer
+            elevation: 2
 
-            contentItem: ButtonLabel {
+            M3.StateLayer {
+                id: miniState
+                anchors.fill: parent
+                color: M3Tokens.color.m3onPrimaryContainer
+                hovered: miniMouse.containsMouse
+                pressed: miniMouse.pressed
+            }
+
+            RowLayout {
                 id: contentRow
+                anchors.centerIn: parent
+                spacing: M3Tokens.spacing.small
 
-                iconName: miniFab.iconName
-                primaryText: miniFab.labelText
-                spacing: 8
-                iconSize: 20
-                iconFill: miniButton.pointerHovered ? 1 : 0
-                iconColor: Appearance.colors.colOnPrimaryContainer
-                primaryColor: Appearance.colors.colOnPrimaryContainer
-                primaryPixelSize: 13
+                MaterialSymbol {
+                    text: miniFab.iconName
+                    iconSize: M3Tokens.size.iconS
+                    fill: miniMouse.containsMouse ? 1 : 0
+                    color: M3Tokens.color.m3onPrimaryContainer
+                }
+
+                M3.Label {
+                    role: "labelLarge"
+                    text: miniFab.labelText
+                    color: M3Tokens.color.m3onPrimaryContainer
+                    maximumLineCount: 1
+                }
+            }
+
+            MouseArea {
+                id: miniMouse
+                anchors.fill: parent
+                enabled: miniFab.enabled
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => miniState.startRipple(mouse.x, mouse.y)
+                onReleased: miniState.finishRipple()
+                onCanceled: miniState.clearRipple()
+                onClicked: miniFab.clicked()
             }
         }
     }
@@ -916,10 +956,10 @@ FloatingWindow {
         id: inputBox
 
         implicitHeight: 92
-        radius: Appearance.rounding.normal
-        color: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainerHigh, 0.92)
+        radius: M3Tokens.shape.medium
+        color: Appearance.applyAlpha(M3Tokens.color.m3surfaceContainerHigh, 0.92)
         border.width: 1
-        border.color: root.manualInputInvalid ? Appearance.colors.colError : Appearance.applyAlpha(Appearance.colors.colOnSurfaceVariant, 0.22)
+        border.color: root.manualInputInvalid ? M3Tokens.color.m3error : Appearance.applyAlpha(M3Tokens.color.m3onSurfaceVariant, 0.22)
 
         function focusInput() {
             manualInput.forceActiveFocus();
@@ -929,7 +969,7 @@ FloatingWindow {
         RowLayout {
             anchors.fill: parent
             anchors.margins: 12
-            spacing: 8
+            spacing: M3Tokens.spacing.small
 
             Item {
                 Layout.fillWidth: true
@@ -942,10 +982,10 @@ FloatingWindow {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: 56
-                    radius: Appearance.rounding.small
+                    radius: M3Tokens.shape.small
                     color: "transparent"
                     border.width: 1
-                    border.color: root.manualInputInvalid ? Appearance.colors.colError : manualInput.activeFocus ? Appearance.colors.colPrimary : Appearance.applyAlpha(Appearance.colors.colOnSurfaceVariant, 0.32)
+                    border.color: root.manualInputInvalid ? M3Tokens.color.m3error : manualInput.activeFocus ? M3Tokens.color.m3primary : Appearance.applyAlpha(M3Tokens.color.m3onSurfaceVariant, 0.32)
                 }
 
                 Rectangle {
@@ -953,7 +993,7 @@ FloatingWindow {
                     y: outlinedInputLabel.y + outlinedInputLabel.height / 2 - 8
                     width: outlinedInputLabel.implicitWidth + 8
                     height: 16
-                    color: Appearance.m3colors.m3surfaceContainerHigh
+                    color: M3Tokens.color.m3surfaceContainerHigh
                 }
 
                 StyledText {
@@ -962,9 +1002,9 @@ FloatingWindow {
                     x: 14
                     y: 0
                     text: "x1, y1, x2, y2"
-                    color: root.manualInputInvalid ? Appearance.colors.colError : manualInput.activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodySmall
+                    color: root.manualInputInvalid ? M3Tokens.color.m3error : manualInput.activeFocus ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
+                    font.family: M3Tokens.font.ui
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                 }
 
                 TextField {
@@ -972,14 +1012,14 @@ FloatingWindow {
 
                     anchors.fill: outlinedInputFrame
                     text: root.manualInputText
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colOnSurface
-                    selectedTextColor: Appearance.colors.colOnPrimary
-                    selectionColor: Appearance.colors.colPrimary
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3onSurface
+                    selectedTextColor: M3Tokens.color.m3onPrimary
+                    selectionColor: M3Tokens.color.m3primary
                     selectByMouse: true
-                    font.family: Fonts.mono
-                    font.pixelSize: NexusStyle.font.monoSmall
+                    font.family: M3Tokens.font.mono
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.monoSmall)
                     leftPadding: 16
                     rightPadding: 12
                     topPadding: 14
@@ -1000,7 +1040,7 @@ FloatingWindow {
             }
 
             EditorIconButton {
-                iconName: "check"
+                icon: "check"
                 tooltipText: I18n.tr("Apply to draft")
                 onClicked: root.applyManualInput()
             }

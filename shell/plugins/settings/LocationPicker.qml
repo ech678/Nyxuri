@@ -6,7 +6,6 @@ import qs.ui
 import qs.commons.i18n
 import "../../commons/WeatherVisuals.js" as WeatherVisuals
 import qs.ui.m3 as M3
-import qs.ui.legacy
 import "components"
 
 ColumnLayout {
@@ -366,8 +365,11 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
-        InlineBusyIndicator {
-            busy: WeatherService.loading || WeatherService.geocodingLoading || root.resolving
+        M3.LoadingIndicator {
+            size: M3Tokens.size.iconS
+            contained: false
+            running: WeatherService.loading || WeatherService.geocodingLoading || root.resolving
+            visible: running
         }
 
         M3.Button {

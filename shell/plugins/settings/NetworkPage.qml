@@ -9,7 +9,6 @@ import qs.services
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 import "components"
 
 // Network page (T3 M4): NexusPageBase scaffold + M1 atom rows. Wired and
@@ -226,8 +225,8 @@ NexusPageBase {
                 StyledText {
                     Layout.fillWidth: true
                     text: root.nearbyWifiDetails(wifiListRow.modelData)
-                    color: Appearance.m3colors.m3outline
-                    font.pixelSize: NexusStyle.font.labelSmall
+                    color: M3Tokens.color.m3outline
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                     elide: Text.ElideRight
                 }
             }
@@ -235,17 +234,17 @@ NexusPageBase {
             MaterialSymbol {
                 visible: wifiListRow.modelData.known
                 text: "bookmark"
-                iconSize: NexusStyle.icon.small
+                iconSize: M3Tokens.size.iconS
                 fill: 1
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: M3Tokens.color.m3onSurfaceVariant
             }
 
             MaterialSymbol {
                 visible: wifiListRow.modelData.isSecure
                 text: "lock"
-                iconSize: NexusStyle.icon.small
+                iconSize: M3Tokens.size.iconS
                 fill: 1
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: M3Tokens.color.m3onSurfaceVariant
             }
         }
     }
@@ -484,10 +483,12 @@ NexusPageBase {
                             anchors.centerIn: parent
                             visible: root.initialLoading
                             opacity: visible ? 1 : 0
-                            spacing: NexusStyle.padding.small
+                            spacing: M3Tokens.padding.small
 
-                            MaterialLoadingIndicator {
+                            M3.LoadingIndicator {
                                 anchors.horizontalCenter: parent.horizontalCenter
+                                contained: false
+                                size: M3Tokens.dp(40)
                                 running: root.initialLoading
                                 accessibleName: I18n.tr("Searching for nearby networks")
                             }
@@ -495,8 +496,8 @@ NexusPageBase {
                             StyledText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: I18n.tr("Searching for nearby networks")
-                                color: Appearance.m3colors.m3onSurface
-                                font.pixelSize: NexusStyle.font.bodyMedium
+                                color: M3Tokens.color.m3onSurface
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                             }
 
                             Behavior on opacity {
@@ -507,21 +508,21 @@ NexusPageBase {
                         Column {
                             anchors.centerIn: parent
                             visible: !root.initialLoading && root.nearbyNetworks.length === 0
-                            spacing: NexusStyle.padding.small
+                            spacing: M3Tokens.padding.small
 
                             MaterialSymbol {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "search_off"
-                                iconSize: NexusStyle.icon.medium
+                                iconSize: M3Tokens.size.iconM
                                 fill: 1
-                                color: Appearance.m3colors.m3onSurfaceVariant
+                                color: M3Tokens.color.m3onSurfaceVariant
                             }
 
                             StyledText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: I18n.tr("No nearby networks found")
-                                color: Appearance.m3colors.m3onSurfaceVariant
-                                font.pixelSize: NexusStyle.font.bodyMedium
+                                color: M3Tokens.color.m3onSurfaceVariant
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                             }
                         }
                     }
@@ -529,7 +530,7 @@ NexusPageBase {
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: root.passwordTarget !== null
-                        spacing: NexusStyle.padding.extraSmall
+                        spacing: M3Tokens.padding.extraSmall
 
                         OutlinedTextField {
                             id: nearbyPassword

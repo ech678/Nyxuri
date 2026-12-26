@@ -163,7 +163,7 @@ NexusPageBase {
         // ── Status & Feedback Banners ─────────────────────────────────────────
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: PluginManagerService.lastError.length > 0
             tone: "error"
             message: PluginManagerService.lastError
@@ -171,7 +171,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: PluginManagerService.queryError.length > 0
             tone: "warning"
             message: PluginManagerService.queryError
@@ -179,7 +179,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: PluginManagerService.lastOutput.length > 0 && PluginManagerService.lastError.length === 0
             tone: "info"
             message: PluginManagerService.lastOutput
@@ -187,7 +187,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: UnitControlService.lastError.length > 0
             tone: "error"
             message: UnitControlService.lastError
@@ -195,7 +195,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: StateProjection.degraded
             tone: "error"
             message: I18n.tr("The unit ledger is unreadable; every unit is shown as enabled.")
@@ -203,7 +203,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: ShellStartupService.trippedUnitList().length > 0
             tone: "error"
             message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", "))
@@ -211,7 +211,7 @@ NexusPageBase {
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: NexusStyle.spacing.small
+            Layout.topMargin: M3Tokens.spacing.small
             visible: (PluginRegistry.failedPlugins || []).length > 0
             tone: "warning"
             message: I18n.tr("Plugin manifest rejected: %1").arg((PluginRegistry.failedPlugins || []).map(entry => entry.id + ": " + entry.error).join("; "))

@@ -8,7 +8,6 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 Rectangle {
     id: root
@@ -244,22 +243,36 @@ Rectangle {
             }
         }
 
-        RippleButton {
-            id: avatarButton
+        M3.StateLayer {
+            id: avatarState
 
             anchors.fill: parent
-            padding: 0
-            focusPolicy: Qt.StrongFocus
-            buttonRadius: Appearance.rounding.full
-            containerColor: "transparent"
-            stateLayerEnabled: false
-            rippleColor: Appearance.colors.colOnImage
+            radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+            color: Appearance.colors.colOnImage
+            hovered: avatarButton.containsMouse
+            pressed: avatarButton.pressed
+            focused: avatarButton.activeFocus
+        }
+
+        MouseArea {
+            id: avatarButton
+
+            readonly property bool pointerHovered: containsMouse
+
+            anchors.fill: parent
+            activeFocusOnTab: true
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            Accessible.role: Accessible.Button
             Accessible.name: root.avatarActionLabel
+            Accessible.onPressAction: root.avatarActivated()
+            onPressed: mouse => avatarState.startRipple(mouse.x, mouse.y)
+            onReleased: avatarState.finishRipple()
+            onCanceled: avatarState.clearRipple()
             onClicked: {
                 focus = false;
                 root.avatarActivated();
             }
-            contentItem: Item {}
         }
     }
 
@@ -327,33 +340,82 @@ Rectangle {
             }
         }
 
-        RippleButton {
+        M3.Surface {
+            id: networkBtn
+
             Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
             visible: root.showNetworkStatus
             Layout.maximumWidth: Math.max(48, profileDetails.width * 0.4)
-            implicitWidth: networkContent.implicitWidth + Appearance.spacing.large * 2
-            implicitHeight: 48
-            buttonRadius: Appearance.rounding.full
-            containerColor: "transparent"
-            stateLayerColor: Appearance.colors.colSecondaryContainer
-            pressedStateLayerColor: Appearance.colors.colSecondaryContainer
-            hoverStateLayerOpacity: 0.5
-            focusStateLayerOpacity: 0.5
-            pressedStateLayerOpacity: 0.7
-            rippleColor: Appearance.colors.colPrimary
+            implicitWidth: networkContent.implicitWidth + M3Tokens.padding.large * 2
+            implicitHeight: M3Tokens.dp(48)
+            radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+            animateRadius: false
+            surfaceColor: "transparent"
+            Accessible.role: Accessible.Button
             Accessible.name: root.networkStatusDetail.length > 0 ? root.networkStatusText + ", " + root.networkStatusDetail : root.networkStatusText
-            onClicked: root.networkActivated()
+            Accessible.onPressAction: root.networkActivated()
 
-            contentItem: ButtonLabel {
+            M3.StateLayer {
+                id: networkState
+
+                anchors.fill: parent
+                color: M3Tokens.color.m3primary
+                hovered: networkMouse.containsMouse
+                pressed: networkMouse.pressed
+            }
+
+            RowLayout {
                 id: networkContent
 
-                iconName: root.networkIconName
-                primaryText: root.networkStatusText
-                supportingText: root.networkStatusDetail
-                maximumTextWidth: 180
-                iconColor: Appearance.colors.colPrimary
-                primaryPixelSize: NexusStyle.font.bodyMedium
-                primaryWeight: Font.DemiBold
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - M3Tokens.padding.large * 2)
+                spacing: M3Tokens.spacing.small
+
+                MaterialSymbol {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: root.networkIconName
+                    iconSize: M3Tokens.size.iconS
+                    fill: 1
+                    color: M3Tokens.color.m3primary
+                }
+
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.maximumWidth: M3Tokens.dp(180)
+                    spacing: 0
+
+                    M3.Label {
+                        Layout.fillWidth: true
+                        role: "bodyMedium"
+                        emphasized: true
+                        text: root.networkStatusText
+                        color: M3Tokens.color.m3onSurface
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
+
+                    M3.Label {
+                        Layout.fillWidth: true
+                        visible: root.networkStatusDetail.length > 0
+                        role: "labelSmall"
+                        text: root.networkStatusDetail
+                        color: M3Tokens.color.m3onSurfaceVariant
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
+                }
+            }
+
+            MouseArea {
+                id: networkMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onPressed: mouse => networkState.startRipple(mouse.x, mouse.y)
+                onReleased: networkState.finishRipple()
+                onCanceled: networkState.clearRipple()
+                onClicked: root.networkActivated()
             }
         }
     }

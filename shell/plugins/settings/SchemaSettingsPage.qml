@@ -38,7 +38,7 @@ NexusPageBase {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         width: root.cappedWidth
-        spacing: 2
+        spacing: M3Tokens.dp(2)
 
         Repeater {
             model: root.controls

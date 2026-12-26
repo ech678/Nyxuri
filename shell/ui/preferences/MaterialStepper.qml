@@ -4,7 +4,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 
-Rectangle {
+M3.Surface {
     id: root
 
     property int value: 0
@@ -26,23 +26,23 @@ Rectangle {
         root.valueModified(normalized);
     }
 
-    implicitWidth: 180
-    implicitHeight: Metrics.controlHeightL
-    radius: Appearance.rounding.full
-    color: Appearance.colors.colLayer2
+    implicitWidth: M3Tokens.dp(180)
+    implicitHeight: M3Tokens.dp(44)
+    tonalElevation: 3
+    radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+    animateRadius: false
 
     StepButton {
         anchors.left: parent.left
         increase: false
     }
 
-    StyledText {
+    M3.Label {
         anchors.centerIn: parent
+        role: "titleLarge"
+        fontKind: "numeric"
         text: root.value
-        color: Appearance.colors.colOnLayer2
-        font.family: Fonts.numeric
-        font.pixelSize: NexusStyle.font.titleLarge
-        font.weight: Font.Medium
+        color: M3Tokens.color.m3onSurface
     }
 
     StepButton {
@@ -50,29 +50,39 @@ Rectangle {
         increase: true
     }
 
-    component StepButton: Rectangle {
+    component StepButton: Item {
         id: button
 
         required property bool increase
         readonly property bool canChange: increase ? root.value < root.to : root.value > root.from
+        readonly property real outerRadius: root.radius
 
-        width: Math.min(54, Math.max(32, Math.floor(root.width * 0.3)))
+        width: Math.min(M3Tokens.dp(54), Math.max(M3Tokens.dp(32), Math.floor(root.width * 0.3)))
         height: root.height
-        topLeftRadius: !button.increase ? root.radius : 0
-        bottomLeftRadius: !button.increase ? root.radius : 0
-        topRightRadius: button.increase ? root.radius : 0
-        bottomRightRadius: button.increase ? root.radius : 0
-        color: !canChange ? "transparent" : pointer.pressed ? Appearance.colors.colLayer2Active : pointer.containsMouse ? Appearance.colors.colLayer2Hover : "transparent"
-        opacity: canChange ? 1 : 0.38
+        opacity: canChange ? 1 : M3Tokens.stateOpacity.disabledContent
         Accessible.role: Accessible.Button
         Accessible.name: increase ? I18n.tr("Increase") : I18n.tr("Decrease")
         Accessible.onPressAction: root.setValue(root.value + (increase ? root.stepSize : -root.stepSize))
 
+        M3.StateLayer {
+            id: btnState
+
+            anchors.fill: parent
+            enabled: button.canChange
+            color: M3Tokens.color.m3onSurface
+            hovered: pointer.containsMouse
+            pressed: pointer.pressed
+            topLeftRadius: !button.increase ? button.outerRadius : 0
+            bottomLeftRadius: !button.increase ? button.outerRadius : 0
+            topRightRadius: button.increase ? button.outerRadius : 0
+            bottomRightRadius: button.increase ? button.outerRadius : 0
+        }
+
         MaterialSymbol {
             anchors.centerIn: parent
             text: button.increase ? "add" : "remove"
-            iconSize: Metrics.iconM
-            color: Appearance.colors.colOnLayer2
+            iconSize: M3Tokens.size.iconM
+            color: M3Tokens.color.m3onSurface
             font.weight: Font.Medium
         }
 
@@ -85,7 +95,12 @@ Rectangle {
             enabled: button.canChange
             hoverEnabled: true
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onPressed: repeated = false
+            onPressed: mouse => {
+                repeated = false;
+                btnState.startRipple(mouse.x, mouse.y);
+            }
+            onReleased: btnState.finishRipple()
+            onCanceled: btnState.clearRipple()
             onClicked: {
                 if (!repeated)
                     root.setValue(root.value + (button.increase ? root.stepSize : -root.stepSize));
@@ -99,12 +114,6 @@ Rectangle {
                     pointer.repeated = true;
                     root.setValue(root.value + (button.increase ? root.stepSize : -root.stepSize));
                 }
-            }
-        }
-
-        Behavior on color {
-            M3.ColorAnim {
-                speed: M3Motion.fast
             }
         }
     }

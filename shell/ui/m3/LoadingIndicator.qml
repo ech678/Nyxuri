@@ -16,7 +16,7 @@ Item {
     property string accessibleName: "Loading"
     property int shapeIndex: 0
 
-    readonly property real clampedSize: Math.max(M3Tokens.dp(24), Math.min(M3Tokens.dp(240), root.size))
+    readonly property real clampedSize: Math.max(M3Tokens.dp(16), Math.min(M3Tokens.dp(240), root.size))
     readonly property real activeSize: Math.round(root.clampedSize * (38 / 48))
     readonly property bool activeMotion: root.running && M3Motion.activeFor(root)
 

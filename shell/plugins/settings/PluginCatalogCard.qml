@@ -6,8 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 ConnectedRect {
     id: catalogCard
@@ -21,7 +21,7 @@ ConnectedRect {
     Layout.fillWidth: true
     first: false
     last: catalogCard.index === catalogCard.totalCount - 1
-    implicitHeight: catalogCol.implicitHeight + NexusStyle.padding.medium * 2
+    implicitHeight: catalogCol.implicitHeight + M3Tokens.padding.medium * 2
 
     readonly property bool isIncompatible: catalogCard.modelData.compatible === false
     readonly property bool isInstalled: catalogCard.modelData.installed === true
@@ -35,33 +35,37 @@ ConnectedRect {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: NexusStyle.padding.largeIncreased
-        anchors.rightMargin: NexusStyle.padding.largeIncreased
-        spacing: NexusStyle.padding.extraSmall
+        anchors.leftMargin: M3Tokens.padding.largeIncreased
+        anchors.rightMargin: M3Tokens.padding.largeIncreased
+        spacing: M3Tokens.padding.extraSmall
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: NexusStyle.padding.small
+            spacing: M3Tokens.padding.small
 
             StyledText {
                 Layout.fillWidth: true
                 text: catalogCard.modelData.name || catalogCard.modelData.id
-                color: Appearance.m3colors.m3onSurface
-                font.pixelSize: NexusStyle.font.titleSmall
+                color: M3Tokens.color.m3onSurface
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.titleSmall.size)
+                font.weight: M3Tokens.type.baseline.titleSmall.weight
                 elide: Text.ElideRight
             }
 
-            ActionButton {
+            M3.Button {
                 visible: catalogCard.isInstalled
-                iconName: "check_circle"
+                size: "s"
+                variant: "text"
+                icon: "check_circle"
                 text: I18n.tr("Installed")
                 enabled: false
             }
 
-            ActionButton {
+            M3.Button {
                 visible: !catalogCard.isInstalled && !catalogCard.isIncompatible
-                filled: true
-                iconName: "download"
+                size: "s"
+                variant: "filled"
+                icon: "download"
                 text: catalogCard.isInstalling ? I18n.tr("Installing…") : I18n.tr("Install")
                 enabled: !PluginManagerService.busy
                 onClicked: PluginManagerService.installPlugin(catalogCard.modelData.url, catalogCard.enableOnInstall, catalogCard.modelData.subpath || "", catalogCard.modelData.ref || "")
@@ -72,8 +76,8 @@ ConnectedRect {
             Layout.fillWidth: true
             visible: catalogCard.descriptionText.length > 0
             text: catalogCard.descriptionText
-            color: Appearance.m3colors.m3onSurfaceVariant
-            font.pixelSize: NexusStyle.font.bodySmall
+            color: M3Tokens.color.m3onSurfaceVariant
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
             wrapMode: Text.Wrap
         }
 
@@ -96,8 +100,8 @@ ConnectedRect {
                     meta.push("#" + catalogCard.modelData.subpath);
                 return meta.join(" · ");
             }
-            color: Appearance.m3colors.m3outline
-            font.pixelSize: NexusStyle.font.labelSmall
+            color: M3Tokens.color.m3outline
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
             elide: Text.ElideRight
         }
 
@@ -105,8 +109,8 @@ ConnectedRect {
             Layout.fillWidth: true
             visible: catalogCard.isIncompatible
             text: I18n.tr("Incompatible: %1").arg(catalogCard.modelData.error || "")
-            color: Appearance.m3colors.m3error
-            font.pixelSize: NexusStyle.font.labelSmall
+            color: M3Tokens.color.m3error
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
             wrapMode: Text.Wrap
         }
     }

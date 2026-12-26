@@ -9,7 +9,7 @@ import qs.services
 import qs.ui
 import "../../commons/ZenPalette.js" as Zen
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -71,27 +71,36 @@ Item {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 18
-                spacing: 12
+                spacing: M3Tokens.spacing.medium
                 RowLayout {
                     Layout.fillWidth: true
                     StyledText {
                         Layout.fillWidth: true
                         text: I18n.tr("Wallpaper palette")
-                        font.family: Fonts.ui
-                        font.pixelSize: NexusStyle.font.titleLarge
-                        color: Appearance.colors.colOnSurface
+                        font.family: M3Tokens.font.ui
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.titleLarge.size)
+                        color: M3Tokens.color.m3onSurface
                     }
-                    IconButton {
-                        iconName: "close"
-                        tooltipText: I18n.tr("Close")
+                    M3.IconButton {
+                        id: closeBtn
+
+                        size: "s"
+                        variant: "standard"
+                        icon: "close"
+                        accessibleName: I18n.tr("Close")
                         onClicked: root.close()
+
+                        PopupToolTip {
+                            extraVisibleCondition: closeBtn.hovered
+                            text: closeBtn.accessibleName
+                        }
                     }
                 }
                 RowLayout {
                     id: paletteBody
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 24
+                    spacing: M3Tokens.spacing.extraLarge
 
                     readonly property bool expanded: width >= 860
 
@@ -132,7 +141,7 @@ Item {
                             Rectangle {
                                 id: previewMask
                                 anchors.fill: parent
-                                radius: Appearance.rounding.large
+                                radius: M3Tokens.shape.large
                                 color: "black"
                                 visible: false
                                 layer.enabled: true
@@ -161,7 +170,9 @@ Item {
                     Item {
                         Layout.fillWidth: true
                     }
-                    ActionButton {
+                    M3.Button {
+                        size: "s"
+                        variant: "filled"
                         text: I18n.tr("Save")
                         onClicked: {
                             if (WallpaperPaletteSession.commit(root.sessionToken)) {

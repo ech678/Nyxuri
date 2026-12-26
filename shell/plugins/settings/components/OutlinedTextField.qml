@@ -1,67 +1,49 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Layouts
-import qs.commons
 import qs.commons.i18n
-import qs.ui
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
-ColumnLayout {
+// Thin compatibility wrapper over canonical M3.TextField (outlined variant)
+// for network/location settings forms. Zero legacy dependencies.
+Item {
     id: root
 
     property alias text: field.text
-    property alias labelText: field.labelText
+    property alias labelText: field.label
     property alias placeholderText: field.placeholderText
-    property alias echoMode: field.echoMode
+    property int echoMode: TextInput.Normal
     property alias validator: field.validator
     property alias inputMethodHints: field.inputMethodHints
     property alias readOnly: field.readOnly
-    property string supportingText: ""
-    property string errorText: ""
-    property bool error: errorText.length > 0
+    property alias supportingText: field.supportingText
+    property alias errorText: field.errorText
+    property bool error: root.errorText.length > 0
     property bool passwordToggle: false
     property bool passwordVisible: false
-    readonly property alias fieldItem: field
+    readonly property alias fieldItem: field.inputItem
 
     signal accepted
     signal editingFinished
 
-    spacing: Metrics.spacingXXS
+    implicitWidth: field.implicitWidth
+    implicitHeight: field.implicitHeight
 
-    MaterialTextField {
+    M3.TextField {
         id: field
 
-        Layout.fillWidth: true
+        anchors.left: parent.left
+        anchors.right: parent.right
+        y: 0
+        variant: "outlined"
         error: root.error
-        echoMode: root.passwordToggle && !root.passwordVisible ? TextInput.Password : TextInput.Normal
-        trailingContent: root.passwordToggle ? passwordButtonComponent : null
+        echoMode: root.passwordToggle
+            ? (root.passwordVisible ? TextInput.Normal : TextInput.Password)
+            : root.echoMode
+        trailingIcon: root.passwordToggle ? (root.passwordVisible ? "visibility_off" : "visibility") : ""
+        trailingClickable: root.passwordToggle
+        onTrailingClicked: root.passwordVisible = !root.passwordVisible
         onAccepted: root.accepted()
         onEditingFinished: root.editingFinished()
-    }
-
-    StyledText {
-        Layout.fillWidth: true
-        Layout.leftMargin: Metrics.spacingL
-        Layout.rightMargin: Metrics.spacingL
-        visible: root.error || root.supportingText.length > 0
-        text: root.error ? root.errorText : root.supportingText
-        color: root.error ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodySmall
-        font.weight: Font.Normal
-        wrapMode: Text.Wrap
-    }
-
-    Component {
-        id: passwordButtonComponent
-
-        IconButton {
-            controlSize: Metrics.touchTarget
-            iconName: root.passwordVisible ? "visibility_off" : "visibility"
-            iconSize: Metrics.iconM
-            accessibleName: root.passwordVisible ? I18n.tr("Hide password") : I18n.tr("Show password")
-            onClicked: root.passwordVisible = !root.passwordVisible
-        }
     }
 }

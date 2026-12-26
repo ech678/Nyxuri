@@ -159,7 +159,7 @@ assert.equal(root.familyAvailable('Zulu'), false);
 """)
 
     def test_select_label_survives_empty_to_populated_model(self):
-        select = (ROOT / "shell/ui/legacy/SplitMenuButton.qml").read_text(encoding="utf-8")
+        select = (ROOT / "shell/ui/SplitMenuButton.qml").read_text(encoding="utf-8")
         self.run_js(function(select, "labelFor") + """
 let model = [];
 const savedValue = 'Alpha';

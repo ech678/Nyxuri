@@ -4,8 +4,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 // Power & Idle settings page owned by shell.power (S0-3a).
 // Renders Idle status, fullscreen Idle Dim stepper, and the drag-reorderable
@@ -130,7 +130,7 @@ NexusPageBase {
         ConnectedRect {
             last: true
             Layout.fillWidth: true
-            implicitHeight: statusRow.implicitHeight + NexusStyle.padding.medium * 2
+            implicitHeight: statusRow.implicitHeight + M3Tokens.padding.medium * 2
 
             RowLayout {
                 id: statusRow
@@ -138,9 +138,9 @@ NexusPageBase {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: NexusStyle.padding.largeIncreased
-                anchors.rightMargin: NexusStyle.padding.largeIncreased
-                spacing: NexusStyle.padding.small
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.padding.small
 
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -149,25 +149,25 @@ NexusPageBase {
                     StyledText {
                         Layout.fillWidth: true
                         text: I18n.tr("Current idle time")
-                        color: Appearance.m3colors.m3onSurface
-                        font.pixelSize: NexusStyle.font.bodyMedium
+                        color: M3Tokens.color.m3onSurface
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                         elide: Text.ElideRight
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: I18n.tr("Elapsed time since last input activity")
-                        color: Appearance.m3colors.m3outline
-                        font.pixelSize: NexusStyle.font.labelSmall
+                        color: M3Tokens.color.m3outline
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                         elide: Text.ElideRight
                     }
                 }
 
                 StyledText {
                     text: root.liveStatusText
-                    font.family: Fonts.mono
-                    font.pixelSize: NexusStyle.font.bodyMedium
-                    color: (IdleInhibitorService.isInhibited || (root.backend && root.backend.idleSeconds > 0)) ? Appearance.m3colors.m3primary : Appearance.m3colors.m3onSurfaceVariant
+                    font.family: M3Tokens.font.mono
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                    color: (IdleInhibitorService.isInhibited || (root.backend && root.backend.idleSeconds > 0)) ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
                 }
             }
         }
@@ -240,9 +240,9 @@ NexusPageBase {
                     first: index === 0
                     last: false
                     Layout.fillWidth: true
-                    implicitHeight: rowLayout.implicitHeight + NexusStyle.padding.medium * 2
+                    implicitHeight: rowLayout.implicitHeight + M3Tokens.padding.medium * 2
                     opacity: isDraggingMe ? 0.55 : 1.0
-                    color: (root.dropTargetIndex === index && root.dragIndex !== -1 && root.dragIndex !== index) ? Appearance.m3colors.m3secondaryContainer : Appearance.m3colors.m3surfaceContainer
+                    color: (root.dropTargetIndex === index && root.dragIndex !== -1 && root.dragIndex !== index) ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainer
 
                     RowLayout {
                         id: rowLayout
@@ -250,9 +250,9 @@ NexusPageBase {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: NexusStyle.padding.medium
-                        anchors.rightMargin: NexusStyle.padding.largeIncreased
-                        spacing: NexusStyle.padding.small
+                        anchors.leftMargin: M3Tokens.padding.medium
+                        anchors.rightMargin: M3Tokens.padding.largeIncreased
+                        spacing: M3Tokens.padding.small
 
                         Item {
                             Layout.preferredWidth: 28
@@ -262,8 +262,8 @@ NexusPageBase {
                             MaterialSymbol {
                                 anchors.centerIn: parent
                                 text: "drag_indicator"
-                                iconSize: NexusStyle.icon.small
-                                color: dragArea.containsMouse ? Appearance.m3colors.m3onSurface : Appearance.m3colors.m3outline
+                                iconSize: M3Tokens.size.iconS
+                                color: dragArea.containsMouse ? M3Tokens.color.m3onSurface : M3Tokens.color.m3outline
                             }
 
                             MouseArea {
@@ -317,42 +317,46 @@ NexusPageBase {
                             StyledText {
                                 Layout.fillWidth: true
                                 text: behaviorRow.modelData.name
-                                color: Appearance.m3colors.m3onSurface
-                                font.pixelSize: NexusStyle.font.bodyMedium
+                                color: M3Tokens.color.m3onSurface
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
                                 elide: Text.ElideRight
                             }
 
                             StyledText {
                                 Layout.fillWidth: true
                                 text: behaviorRow.subtitleText
-                                color: behaviorRow.isActive ? Appearance.m3colors.m3primary : Appearance.m3colors.m3outline
-                                font.pixelSize: NexusStyle.font.labelSmall
+                                color: behaviorRow.isActive ? M3Tokens.color.m3primary : M3Tokens.color.m3outline
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                                 elide: Text.ElideRight
                             }
                         }
 
-                        IconButton {
+                        M3.IconButton {
+                            id: editBehaviorBtn
+
                             Layout.alignment: Qt.AlignVCenter
-                            width: NexusStyle.icon.small + NexusStyle.padding.small
-                            height: NexusStyle.icon.small + NexusStyle.padding.small
-                            controlSize: NexusStyle.icon.small + NexusStyle.padding.small
-                            iconSize: NexusStyle.icon.small
-                            iconName: "settings"
+                            size: "xs"
+                            variant: "standard"
+                            icon: "settings"
                             accessibleName: I18n.tr("Configure %1").arg(behaviorRow.modelData.name)
-                            tooltipText: I18n.tr("Edit behavior")
                             onClicked: root.openEditDialog(behaviorRow.index, behaviorRow.modelData)
+
+                            PopupToolTip {
+                                extraVisibleCondition: editBehaviorBtn.hovered
+                                text: I18n.tr("Edit behavior")
+                            }
                         }
 
-                        StyledSwitch {
+                        M3.Switch {
                             id: behaviorSwitch
 
                             Layout.alignment: Qt.AlignVCenter
                             checked: behaviorRow.modelData.enabled === true
-                            Accessible.name: behaviorRow.modelData.name
-                            onToggled: {
+                            accessibleName: behaviorRow.modelData.name
+                            onToggled: checked => {
                                 if (root.backend)
                                     root.backend.updateBehavior(behaviorRow.index, {
-                                        "enabled": behaviorSwitch.checked
+                                        "enabled": checked
                                     });
                             }
                         }

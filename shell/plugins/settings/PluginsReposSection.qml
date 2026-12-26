@@ -6,8 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
 ColumnLayout {
     id: root
@@ -67,7 +67,7 @@ ColumnLayout {
         first: true
         last: false
         Layout.fillWidth: true
-        implicitHeight: reposIntroRow.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: reposIntroRow.implicitHeight + M3Tokens.padding.medium * 2
 
         RowLayout {
             id: reposIntroRow
@@ -75,21 +75,21 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.padding.small
 
             MaterialSymbol {
                 text: "source"
-                iconSize: NexusStyle.icon.medium
-                color: Appearance.m3colors.m3primary
+                iconSize: M3Tokens.size.iconM
+                color: M3Tokens.color.m3primary
             }
 
             StyledText {
                 Layout.fillWidth: true
                 text: I18n.tr("Subscribe to Git collection repos or local plugin directories. Every repository — including the optional community preset — can be disabled, edited, or removed.", "PluginsPage")
-                color: Appearance.m3colors.m3onSurfaceVariant
-                font.pixelSize: NexusStyle.font.bodySmall
+                color: M3Tokens.color.m3onSurfaceVariant
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                 wrapMode: Text.Wrap
             }
         }
@@ -125,7 +125,7 @@ ColumnLayout {
         Layout.fillWidth: true
         first: false
         last: !root.restoreVisible && !root.hasRepos
-        implicitHeight: repoFormLayout.implicitHeight + NexusStyle.padding.medium * 2
+        implicitHeight: repoFormLayout.implicitHeight + M3Tokens.padding.medium * 2
 
         ColumnLayout {
             id: repoFormLayout
@@ -133,9 +133,9 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: NexusStyle.padding.largeIncreased
-            anchors.rightMargin: NexusStyle.padding.largeIncreased
-            spacing: NexusStyle.padding.small
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.padding.small
 
             PreferenceInput {
                 id: repoSlugField
@@ -180,13 +180,15 @@ ColumnLayout {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.padding.small
+                spacing: M3Tokens.padding.small
 
                 Item {
                     Layout.fillWidth: true
                 }
 
-                ActionButton {
+                M3.Button {
+                    size: "s"
+                    variant: "text"
                     text: I18n.tr("Cancel")
                     onClicked: {
                         root.addRepoExpanded = false;
@@ -195,9 +197,10 @@ ColumnLayout {
                     }
                 }
 
-                ActionButton {
-                    filled: true
-                    iconName: root.editingRepoSlug !== "" ? "save" : "add"
+                M3.Button {
+                    size: "s"
+                    variant: "filled"
+                    icon: root.editingRepoSlug !== "" ? "save" : "add"
                     text: root.editingRepoSlug !== "" ? I18n.tr("Save") : I18n.tr("Add")
                     enabled: !PluginManagerService.busy && (root.editingRepoSlug !== "" || (repoSlugField.field.text.trim().length > 0 || root.repoFormSlug.trim().length > 0)) && (repoUrlField.field.text.trim().length > 0 || root.repoFormUrl.trim().length > 0)
                     onClicked: {
