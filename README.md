@@ -148,7 +148,6 @@ nyxuri on <plugin>             # turn a plugin on
 nyxuri off <plugin>            # turn it off and clean up
 nyxuri use <plugin> <form>     # switch forms
 nyxuri doctor                  # check what's off
-nyxhelp                        # cheat sheet (nyxhelp keys for keybinds)
 ```
 
 > [!NOTE]

@@ -1,4 +1,4 @@
-快速查看：`nyxhelp keys`。Niri 完整按键覆盖层按 <kbd>Super</kbd> + <kbd>/</kbd>。
+Niri 完整按键覆盖层按 <kbd>Super</kbd> + <kbd>/</kbd>。
 
 ---
 

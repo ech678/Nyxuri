@@ -148,7 +148,6 @@ nyxuri on <插件>               # 开启插件
 nyxuri off <插件>              # 关闭并清理干净
 nyxuri use <插件> <形态>       # 切换形态
 nyxuri doctor                  # 看看哪里不对
-nyxhelp                        # 速查菜单（nyxhelp keys 看快捷键）
 ```
 
 > [!NOTE]

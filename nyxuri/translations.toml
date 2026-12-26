@@ -121,10 +121,6 @@ en = "Next steps"
 zh = "启动桌面 : 运行 niri-session"
 en = "Start Desktop : Run niri-session"
 
-[summary_next_manual]
-zh = "速查手册 : 运行 nyxhelp"
-en = "Quick Manual  : Run nyxhelp"
-
 [summary_next_panel]
 zh = "控制面板 : 运行 {CLI_CMD}"
 en = "Control Panel : Run {CLI_CMD}"
@@ -2042,8 +2038,8 @@ zh = "部署未完全成功"
 en = "Installation incomplete"
 
 [tui_summary_next_hint]
-zh = "启动桌面 {0} · 速查 nyxhelp · 诊断 nyxuri doctor"
-en = "Start {0} · Manual nyxhelp · Check nyxuri doctor"
+zh = "启动桌面 {0} · 诊断 nyxuri doctor"
+en = "Start {0} · Check nyxuri doctor"
 
 [tui_snapshot_none]
 zh = "还没有任何快照"

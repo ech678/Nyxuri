@@ -79,14 +79,17 @@ were retired in favour of `use` / `--form`.
 
 ---
 
-## Quick reference: nyxhelp
+## Fish shell helpers
 
-`nyxhelp` is an `fzf`-based cheat sheet covering the CLI, shell helpers and core keybindings:
+Provided in `plugins/fish/config.fish`:
 
-| Command | Description |
+| Helper | Description |
 | :--- | :--- |
-| `nyxhelp` | Two-pane interactive cheat menu |
-| `nyxhelp keys` | Niri keybindings |
-| `nyxhelp proxy` | Proxy control (`proxy_on [port]`, `proxy_off`, `proxy_status`) |
-| `nyxhelp pkg` | Package shortcuts (`up`, `in`, `se`, `un`, `clean`) |
-| `nyxhelp all` | Full cheat sheet |
+| `proxy_on [port\|addr]` | Enable terminal proxy (default `127.0.0.1:7890`) |
+| `proxy_off` | Clear proxy environment variables |
+| `proxy_status` | Check proxy env, connectivity and IP location |
+| `up` / `update` | Alias for `nyxuri pkg upgrade` |
+| `in [pkg]` | Install package(s), or launch `se` when given no arguments |
+| `se [keyword]` | Fuzzy-search and install packages (`aur` / `pac` prefix supported) |
+| `un [keyword]` | Fuzzy-search and remove installed packages |
+| `clean [-n]` | Alias for `nyxuri clean` (`-n` previews only) |

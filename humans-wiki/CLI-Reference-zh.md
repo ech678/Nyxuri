@@ -76,14 +76,17 @@
 
 ---
 
-## 终端速查手册 nyxhelp
+## Fish 终端助手
 
-`nyxhelp` 是基于 `fzf` 的简明速查，覆盖 CLI、Shell 助手和核心快捷键：
+定义于 `plugins/fish/config.fish`：
 
 | 指令 | 作用 |
 | :--- | :--- |
-| `nyxhelp` | 双栏交互式速查菜单 |
-| `nyxhelp keys` | Niri 快捷键 |
-| `nyxhelp proxy` | 代理控制（`proxy_on [port]`、`proxy_off`、`proxy_status`） |
-| `nyxhelp pkg` | 包管理快捷指令（`up`、`in`、`se`、`un`、`clean`） |
-| `nyxhelp all` | 完整速查手册 |
+| `proxy_on [port\|addr]` | 开启终端代理（默认 `127.0.0.1:7890`） |
+| `proxy_off` | 清除代理环境变量 |
+| `proxy_status` | 检查代理环境变量、连通性与 IP 归属 |
+| `up` / `update` | `nyxuri pkg upgrade` 快捷入口 |
+| `in [pkg]` | 安装软件包；无参数时自动打开 `se` |
+| `se [keyword]` | 模糊搜索并安装软件包（支持 `aur` / `pac` 前缀） |
+| `un [keyword]` | 模糊搜索并卸载已安装包 |
+| `clean [-n]` | `nyxuri clean` 快捷入口（`-n` 仅预览） |

@@ -17,6 +17,6 @@ nyxuri                    # open the panel, pick plugins to install
 | :--- | :--- | :--- |
 | Plugins, Configs & Customization | Directory tree, personal-change preservation, hooks architecture | [Read guide](Configuration) |
 | Forms & Slot Axes | Official Kitty/Niri forms, slot axes, private forms | [Read guide](Forms) |
-| Complete Keybindings | Window & column navigation, shell action gateway, nyxhelp | [Read guide](Keybindings) |
+| Complete Keybindings | Window & column navigation, shell action gateway | [Read guide](Keybindings) |
 | CLI Reference Manual | Plugins, install, update, snapshot rollback, doctor, uninstall commands | [Read guide](CLI-Reference) |
 | Troubleshooting Guide | DDC bus conflict, hybrid GPU video artifacts, CSS cleanups | [Read guide](Troubleshooting) |

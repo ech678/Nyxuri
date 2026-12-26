@@ -1,4 +1,4 @@
-Quick reference: `nyxhelp keys`. For Niri's full overlay, press <kbd>Super</kbd> + <kbd>/</kbd>.
+For Niri's full overlay, press <kbd>Super</kbd> + <kbd>/</kbd>.
 
 ---
 
