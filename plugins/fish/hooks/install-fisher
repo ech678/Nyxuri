@@ -30,6 +30,30 @@ MARKER_FILES = (
     "functions/fisher.fish", "completions/fisher.fish",
     "conf.d/autopair.fish", "conf.d/fzf.fish",
 )
+FISHER_SUBDIRS = ("functions", "completions", "conf.d", "themes")
+
+
+def _overlay_staged_tree(stage_dir: Path, fish_dir: Path) -> None:
+    """Atomically overlay Fisher-generated subdirs from a clean staging tree."""
+    for subdir in FISHER_SUBDIRS:
+        src_root = stage_dir / subdir
+        if not src_root.is_dir():
+            continue
+        for src in sorted(src_root.rglob("*")):
+            if not src.is_file() or src.is_symlink():
+                continue
+            rel = src.relative_to(stage_dir)
+            dst = fish_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(prefix=f".{dst.name}.", dir=dst.parent)
+            os.close(fd)
+            tmp = Path(tmp_name)
+            try:
+                shutil.copy2(src, tmp)
+                os.replace(tmp, dst)
+            except BaseException:
+                tmp.unlink(missing_ok=True)
+                raise
 
 
 def _sha256(path: Path) -> str:
@@ -79,21 +103,30 @@ def main() -> int:
         ):
             print("[!] Fisher bootstrap download failed; skipped")
             return 1
-        plugins = PLUGINS[1:] if fisher_file.is_file() else PLUGINS
+        plugins = PLUGINS
         temp_config = Path(tempfile.mkdtemp(prefix="fisher."))
+        # Owned partial repair (e.g. functions/ survived a config swap while
+        # completions/ or conf.d/ were retired): stage into a clean dir so an
+        # isolated XDG_CONFIG_HOME never collides with preserved functions/.
+        stage_dir = Path(tempfile.mkdtemp(prefix="fisher-stage.")) if owned else None
+        target_dir = stage_dir if stage_dir is not None else fish_dir
         try:
             result = subprocess.run(
                 ["fish", "-c",
                  "set --global fisher_path $argv[2]; source -- $argv[1]; fisher install $argv[3..-1]",
-                 "--", str(bootstrap), str(fish_dir), *plugins],
+                 "--", str(bootstrap), str(target_dir), *plugins],
                 check=False, timeout=60,
                 env={**os.environ, "XDG_CONFIG_HOME": str(temp_config)},
             )
+            if result.returncode == 0 and stage_dir is not None:
+                _overlay_staged_tree(stage_dir, fish_dir)
         except (OSError, subprocess.TimeoutExpired) as exc:
             print(f"[!] pinned Fisher install failed: {exc}")
             return 1
         finally:
             shutil.rmtree(temp_config, ignore_errors=True)
+            if stage_dir is not None:
+                shutil.rmtree(stage_dir, ignore_errors=True)
         if result.returncode != 0:
             print("[!] pinned Fisher install failed")
             return 1

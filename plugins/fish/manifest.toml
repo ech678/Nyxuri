@@ -9,4 +9,12 @@ post_remove = "remove-fisher"
 # Runtime exemptions: fish_variables is fish's own universal-variable store;
 # functions/ is entirely Fisher's territory (the template lays nothing there
 # — a preserve directory must never mix payload, it would freeze forever).
-preserve = ["fish_variables", "functions"]
+# completions/ and conf.d/ mix template files, so list Fisher's marker files
+# individually to keep the pinned set intact across offline config swaps.
+preserve = [
+    "fish_variables",
+    "functions",
+    "completions/fisher.fish",
+    "conf.d/autopair.fish",
+    "conf.d/fzf.fish",
+]

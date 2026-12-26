@@ -262,6 +262,61 @@ class TestFisherHookLockfile(unittest.TestCase):
              patch("builtins.print"):
             self.assertEqual(self.hook.main(), 0)
 
+    def test_repair_partial_install_uses_staging_and_full_pins(self):
+        """Owned partial state (functions/ kept, completions/ & conf.d/ missing)
+        stages a full pinned install and overlays cleanly without wiping user files."""
+        self._write_lockfile("\n".join(self.hook.PLUGINS) + "\n")
+        (self.fish_dir / "functions" / "fisher.fish").write_text("owned", encoding="utf-8")
+        (self.fish_dir / "functions" / "_autopair_backspace.fish").write_text("stale", encoding="utf-8")
+        user_fn = self.fish_dir / "functions" / "my_custom.fish"
+        user_fn.write_text("user code", encoding="utf-8")
+        calls = []
+
+        def fake_run(cmd, *args, **kwargs):
+            calls.append(cmd)
+            stage_dir = Path(cmd[5])
+            for rel in self.hook.MARKER_FILES:
+                target = stage_dir / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(f"staged:{rel}", encoding="utf-8")
+            ap = stage_dir / "functions" / "_autopair_backspace.fish"
+            ap.write_text("fresh", encoding="utf-8")
+            return MagicMock(returncode=0)
+
+        with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
+             patch.object(self.hook, "_sha256", return_value=self.hook.BOOTSTRAP_SHA256), \
+             patch.object(self.hook, "fetch_raw_with_fallback", return_value=True), \
+             patch.object(self.hook.subprocess, "run", side_effect=fake_run), \
+             patch("builtins.print"):
+            self.assertEqual(self.hook.main(), 0)
+
+        self.assertEqual(calls[0][6:], list(self.hook.PLUGINS))
+        self.assertNotEqual(Path(calls[0][5]).resolve(), self.fish_dir.resolve())
+        for rel in self.hook.MARKER_FILES:
+            self.assertEqual((self.fish_dir / rel).read_text(encoding="utf-8"), f"staged:{rel}")
+        self.assertEqual(
+            (self.fish_dir / "functions" / "_autopair_backspace.fish").read_text(encoding="utf-8"),
+            "fresh",
+        )
+        self.assertEqual(user_fn.read_text(encoding="utf-8"), "user code")
+
+    def test_repair_failure_leaves_fish_dir_untouched(self):
+        """A failed staged repair must leave existing fish files untouched."""
+        self._write_lockfile("\n".join(self.hook.PLUGINS) + "\n")
+        existing = self.fish_dir / "functions" / "_autopair_backspace.fish"
+        (self.fish_dir / "functions" / "fisher.fish").write_text("owned", encoding="utf-8")
+        existing.write_text("original", encoding="utf-8")
+
+        with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
+             patch.object(self.hook, "_sha256", return_value=self.hook.BOOTSTRAP_SHA256), \
+             patch.object(self.hook, "fetch_raw_with_fallback", return_value=True), \
+             patch.object(self.hook.subprocess, "run", return_value=MagicMock(returncode=1)), \
+             patch("builtins.print"):
+            self.assertNotEqual(self.hook.main(), 0)
+
+        self.assertEqual(existing.read_text(encoding="utf-8"), "original")
+        self.assertFalse((self.fish_dir / "completions" / "fisher.fish").exists())
+
 
 class TestFisherHookLegacyCleanup(unittest.TestCase):
     """The fish plugin's off-hook retires the module-era ownership record only."""
