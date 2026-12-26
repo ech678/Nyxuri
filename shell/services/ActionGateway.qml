@@ -324,7 +324,11 @@ Singleton {
         }
 
         try {
-            Quickshell.execDetached(args);
+            const cacheHome = String(Paths.xdgCacheHome || "");
+            const launchArgs = cacheHome
+                ? ["env", "-u", "QML_DISK_CACHE_PATH", "XDG_CACHE_HOME=" + cacheHome].concat(args)
+                : args;
+            Quickshell.execDetached(launchArgs);
             return true;
         } catch (err) {
             console.error("[ActionGateway] Failed to execute:", JSON.stringify(args), "Error:", err);
