@@ -1,11 +1,12 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
-import "../components"
+import qs.ui.m3 as M3
 
 // Settings modal dialog for inspecting & customizing a capsuleGroup.
 MaterialDialog {
@@ -22,7 +23,7 @@ MaterialDialog {
             root.open();
     }
 
-    implicitWidth: 500
+    implicitWidth: M3Tokens.dp(500)
     dialogTitle: {
         const entry = PersonalizationConfig.barEntryByUid(root.groupUid);
         const name = entry && entry.overrides && entry.overrides.name ? String(entry.overrides.name) : "";
@@ -40,8 +41,8 @@ MaterialDialog {
     }
 
     contentComponent: Item {
-        implicitWidth: 452
-        implicitHeight: Math.min(480, Math.max(180, flick.contentHeight))
+        implicitWidth: M3Tokens.dp(452)
+        implicitHeight: Math.min(M3Tokens.dp(480), Math.max(M3Tokens.dp(180), flick.contentHeight))
 
         Flickable {
             id: flick
@@ -67,7 +68,15 @@ MaterialDialog {
     }
 
     actionsComponent: RowLayout {
-        DialogButton {
+        Layout.fillWidth: true
+
+        Item {
+            Layout.fillWidth: true
+        }
+
+        M3.Button {
+            size: "s"
+            variant: "filled"
             text: I18n.tr("Done")
             onClicked: root.close()
         }

@@ -256,10 +256,12 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
         grid = read(bar_file("BarSectionGrid.qml"))
         modules = read(bar_file("BarModulesSection.qml"))
         widget_page = read(bar_file("BarWidgetPage.qml"))
-        self.assertIn("capsuleGroups", grid)
-        self.assertIn("columns: 3", grid)
+        self.assertIn("capsuleGroup", grid)
+        self.assertIn("columns: root.threeColumn ? 3 : 1", grid)
         self.assertIn("ungroupBarCapsuleGroup", grid)
         self.assertIn("ejectFromBarCapsuleGroup", grid)
+        self.assertIn("groupBarEntriesInZone", grid)
+        self.assertIn("createBarCapsuleGroup", modules)
         self.assertIn("groupEntryWithAdjacent", widget_page)
         self.assertIn("BarSectionGrid", modules)
         self.assertIn("dropTargetAt", modules)
@@ -270,7 +272,7 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
     def test_per_widget_visual_freedom_and_capsule_decoupling(self):
         scale = read(bar_file("BarScale.qml"))
         capsule = read(bar_file("BarCapsule.qml"))
-        appearance = read(bar_file("BarAppearanceSection.qml"))
+        appearance = read(bar_file("BarLayoutSection.qml")) + "\n" + read(bar_file("BarStyleSection.qml"))
         page = read(bar_file("BarWidgetPage.qml"))
         style_section = read(bar_file("BarWidgetStyleSection.qml"))
         group_editor = read(bar_file("BarCapsuleGroupEditor.qml"))
@@ -336,7 +338,7 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
         self.assertIn("function fontFamilyFor(widgetBar, widgetEntry)", scale)
         self.assertIn("function fontWeightFor(widgetBar, widgetEntry, fallbackWeight)", scale)
 
-        appearance = read(bar_file("BarAppearanceSection.qml"))
+        appearance = read(bar_file("BarLayoutSection.qml")) + "\n" + read(bar_file("BarStyleSection.qml"))
         for token in (
             "setBarWidgetOutlineColor",
             "setBarWidgetOutlineOpacity",

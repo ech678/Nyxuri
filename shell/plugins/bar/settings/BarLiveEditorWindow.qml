@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
@@ -8,7 +9,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 // Unified live right-click editor window for any Bar widget or capsuleGroup.
 // Embeds the exact same BarWidgetPage / BarCapsuleGroupEditor used in Settings.
@@ -37,8 +38,8 @@ PopupWindow {
     anchor.adjustment: PopupAdjustment.SlideX | PopupAdjustment.SlideY
     color: "transparent"
 
-    implicitWidth: Math.min(480, Math.round(Screen.width * 0.85))
-    implicitHeight: Math.min(620, Math.max(240, card.implicitHeight))
+    implicitWidth: Math.min(M3Tokens.dp(480), Math.round(Screen.width * 0.85))
+    implicitHeight: Math.min(M3Tokens.dp(620), Math.max(M3Tokens.dp(240), card.implicitHeight))
     readonly property real viewportRadius: 20
 
     BarWidgetPickerPopup {
@@ -51,39 +52,49 @@ PopupWindow {
         }
     }
 
-    Rectangle {
+    M3.Surface {
         id: card
 
         width: root.implicitWidth
-        implicitHeight: Math.min(620, headerRow.implicitHeight + flick.contentHeight + NexusStyle.padding.large * 3)
-        radius: Appearance.rounding.windowRounding
-        color: Appearance.m3colors.m3surfaceContainer
-        border.width: 1
-        border.color: Appearance.m3colors.m3outlineVariant
+        implicitHeight: Math.min(M3Tokens.dp(620), headerRow.implicitHeight + flick.contentHeight + M3Tokens.padding.large * 3)
+        radius: M3Tokens.shape.extraLarge
+        surfaceColor: M3Tokens.color.m3surfaceContainer
+        elevation: 3
+        border.width: M3Tokens.size.divider
+        border.color: M3Tokens.color.m3outlineVariant
+        animateRadius: false
         focus: true
         Keys.onEscapePressed: root.dismissed()
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: NexusStyle.padding.large
-            spacing: NexusStyle.padding.medium
+            anchors.margins: M3Tokens.padding.large
+            spacing: M3Tokens.spacing.medium
 
             RowLayout {
                 id: headerRow
-                Layout.fillWidth: true
-                spacing: NexusStyle.padding.small
 
-                StyledText {
+                Layout.fillWidth: true
+                spacing: M3Tokens.spacing.small
+
+                M3.Label {
                     Layout.fillWidth: true
-                    text: root.editGroup ? (String(root.entry?.overrides?.name || "") || I18n.tr("Capsule group")) : (BarWidgetRegistry.byId(root.entry?.widgetId) ? BarWidgetRegistry.displayName(BarWidgetRegistry.byId(root.entry.widgetId)) : String(root.entry?.widgetId || ""))
-                    font.pixelSize: NexusStyle.font.titleMedium
-                    font.weight: Font.DemiBold
-                    color: Appearance.m3colors.m3onSurface
+                    role: "titleMedium"
+                    emphasized: true
+                    color: M3Tokens.color.m3onSurface
+                    text: root.editGroup
+                        ? (String(root.entry?.overrides?.name || "") || I18n.tr("Capsule group"))
+                        : (BarWidgetRegistry.byId(root.entry?.widgetId) ? BarWidgetRegistry.displayName(BarWidgetRegistry.byId(root.entry.widgetId)) : String(root.entry?.widgetId || ""))
+                    elide: Text.ElideRight
                 }
 
-                IconButton {
+                M3.IconButton {
+                    id: groupJumpBtn
                     visible: !root.editGroup && PersonalizationConfig.barEntryParentGroupUid(root.targetUid) !== ""
-                    iconName: "workspaces"
+                    size: "xs"
+                    variant: "standard"
+                    icon: "workspaces"
+                    accessibleName: I18n.tr("Edit parent capsule group")
                     onClicked: {
                         const parentUid = PersonalizationConfig.barEntryParentGroupUid(root.targetUid);
                         if (parentUid) {
@@ -91,10 +102,19 @@ PopupWindow {
                             root.editGroup = true;
                         }
                     }
+
+                    PopupToolTip {
+                        extraVisibleCondition: groupJumpBtn.hovered
+                        text: groupJumpBtn.accessibleName
+                    }
                 }
 
-                IconButton {
-                    iconName: "close"
+                M3.IconButton {
+                    id: closeBtn
+                    size: "xs"
+                    variant: "standard"
+                    icon: "close"
+                    accessibleName: I18n.tr("Close")
                     onClicked: root.dismissed()
                 }
             }

@@ -602,7 +602,7 @@ class BarB9_7SettingsSweepTest(unittest.TestCase):
         self.assertNotIn("gapsOut", layout)
 
     def test_settings_page_rows_and_gates(self):
-        appearance = read_bar_file("BarAppearanceSection.qml")
+        appearance = read_bar_file("BarLayoutSection.qml") + "\n" + read_bar_file("BarStyleSection.qml")
         behavior = read_bar_file("BarBehaviorSection.qml")
         modules = read_bar_file("BarModulesSection.qml")
         self.assertIn("setBarBackplate", appearance)

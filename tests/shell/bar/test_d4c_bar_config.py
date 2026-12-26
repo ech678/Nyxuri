@@ -193,7 +193,7 @@ class ConsumptionTest(unittest.TestCase):
     SETTINGS_SURFACE_FILES = (
         "BarManagerCard.qml", "BarSectionGrid.qml", "BarWidgetPickerPopup.qml",
         "BarModulesSection.qml",
-        "BarAppearanceSection.qml", "BarBehaviorSection.qml",
+        "BarLayoutSection.qml", "BarStyleSection.qml", "BarSegmentedRow.qml", "BarBehaviorSection.qml",
         "GeneralBarPage.qml", "BarWidgetPage.qml",
     )
 
@@ -303,7 +303,7 @@ class SettingsPageTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.page = read(bar_file("BarAppearanceSection.qml"))
+        cls.page = read(bar_file("BarLayoutSection.qml")) + "\n" + read(bar_file("BarStyleSection.qml"))
         cls.behavior = read(bar_file("BarBehaviorSection.qml"))
 
     def test_d4c_rows_exist(self):

@@ -14,7 +14,7 @@ ColumnLayout {
 
     property var page: null
 
-    spacing: NexusStyle.padding.extraSmall / 2
+    spacing: M3Tokens.dp(2)
 
     IslandCoreSection {
         Layout.fillWidth: true

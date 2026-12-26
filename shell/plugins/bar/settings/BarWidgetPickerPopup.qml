@@ -1,68 +1,93 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
+import qs.commons.i18n
 import qs.services
 import qs.ui
-import qs.commons.i18n
+import qs.ui.m3 as M3
 import qs.ui.preferences
-import qs.ui.legacy
 
-// Widget picker dialog for BarLaneSection's "Add widget" button. Lists the
-// shared BarWidgetCatalog entries, enforces the cross-bar island singleton
-// rule, and emits widgetSelected(widgetId, targetZone).
+// Live-search widget picker dialog (Noctalia WidgetAddPopup pattern on pure M3E):
+// auto-focuses the outlined search field, filters as you type, guards the
+// cross-bar island singleton and vertical-bar compatibility.
 MaterialDialog {
     id: root
 
     property string targetZone: "left"
     property string searchQuery: ""
     readonly property bool islandTaken: PersonalizationConfig.anyBarUsesWidget("island")
-    // D4g batch two: the picker targets the selected bar, so a rail disables
-    // the widgets the catalog verdict gives no rail face. Settings-side
-    // only — the engine keeps mounting whatever the lane holds.
     readonly property bool barVertical: PersonalizationConfig.barAxes.position === "left" || PersonalizationConfig.barAxes.position === "right"
+    readonly property var filteredOptions: {
+        const q = root.searchQuery.trim().toLowerCase();
+        const opts = BarWidgetRegistry.options();
+        if (q === "")
+            return opts;
+        return opts.filter(opt => String(opt.label || "").toLowerCase().includes(q) || String(opt.value || "").toLowerCase().includes(q));
+    }
 
     signal widgetSelected(string widgetId, string targetZone)
 
     dialogTitle: I18n.tr("Add widget")
-    implicitWidth: 420
+    implicitWidth: M3Tokens.dp(440)
+
+    onOpened: root.searchQuery = ""
 
     contentComponent: Item {
-        implicitWidth: 360
-        implicitHeight: Math.min(440, searchInput.implicitHeight + flick.contentHeight + NexusStyle.padding.small)
+        id: pickerBody
 
-        PreferenceInput {
-            id: searchInput
+        implicitWidth: M3Tokens.dp(384)
+        implicitHeight: Math.min(M3Tokens.dp(440), M3Tokens.dp(8) + searchField.implicitHeight + M3Tokens.spacing.small + Math.max(M3Tokens.dp(120), flick.contentHeight))
+
+        Component.onCompleted: Qt.callLater(() => searchField.focusInput())
+
+        M3.TextField {
+            id: searchField
+
             anchors.top: parent.top
+            anchors.topMargin: M3Tokens.dp(8)
             anchors.left: parent.left
             anchors.right: parent.right
+            variant: "outlined"
             label: I18n.tr("Search widgets")
             placeholderText: I18n.tr("Filter by name or id...")
-            value: root.searchQuery
-            emptyIsValid: true
-            onEditingFinished: value => root.searchQuery = String(value || "").trim().toLowerCase()
+            leadingIcon: "search"
+            trailingIcon: root.searchQuery.length > 0 ? "close" : ""
+            trailingClickable: true
+            text: root.searchQuery
+            onTextEdited: edited => root.searchQuery = String(edited || "")
+            onTrailingClicked: {
+                root.searchQuery = "";
+                searchField.clear();
+                searchField.focusInput();
+            }
         }
 
         Flickable {
             id: flick
 
-            anchors.top: searchInput.bottom
-            anchors.topMargin: NexusStyle.padding.extraSmall
+            anchors.top: searchField.bottom
+            anchors.topMargin: M3Tokens.spacing.small
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             contentWidth: width
             contentHeight: listCol.implicitHeight
             clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
             ColumnLayout {
                 id: listCol
 
                 width: flick.width
-                spacing: NexusStyle.padding.extraSmall / 2
+                spacing: M3Tokens.dp(2)
 
                 PreferenceGroup {
+                    visible: root.filteredOptions.length > 0
+
                     Repeater {
-                        model: BarWidgetRegistry.options().filter(opt => root.searchQuery === "" || String(opt.label || "").toLowerCase().includes(root.searchQuery) || String(opt.value || "").toLowerCase().includes(root.searchQuery))
+                        model: root.filteredOptions
 
                         PreferenceAction {
                             required property var modelData
@@ -73,7 +98,11 @@ MaterialDialog {
 
                             icon: modelData.icon || "widgets"
                             text: modelData.label
-                            subtext: blockedSingleton ? I18n.tr("Already placed on a bar") : blockedOrientation ? I18n.tr("Not available on a vertical bar") : ""
+                            subtext: blockedSingleton
+                                ? I18n.tr("Already placed on a bar")
+                                : blockedOrientation
+                                    ? I18n.tr("Not available on a vertical bar")
+                                    : String(modelData.value || "")
                             trailingIcon: blocked ? "block" : "add"
                             enabled: !blocked
                             onClicked: {
@@ -82,6 +111,17 @@ MaterialDialog {
                             }
                         }
                     }
+                }
+
+                M3.Label {
+                    visible: root.filteredOptions.length === 0
+                    Layout.fillWidth: true
+                    Layout.topMargin: M3Tokens.padding.large
+                    Layout.bottomMargin: M3Tokens.padding.large
+                    horizontalAlignment: Text.AlignHCenter
+                    role: "bodyMedium"
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    text: I18n.tr("No widgets match “%1”").arg(root.searchQuery.trim())
                 }
             }
         }
@@ -94,21 +134,11 @@ MaterialDialog {
             Layout.fillWidth: true
         }
 
-        RippleButton {
-            buttonText: I18n.tr("Close")
-            buttonRadius: NexusStyle.rounding.full
-            horizontalPadding: NexusStyle.padding.large
-            verticalPadding: NexusStyle.padding.small
-            colBackground: Appearance.m3colors.m3secondaryContainer
-            colBackgroundHover: Appearance.m3colors.m3secondaryContainer
+        M3.Button {
+            size: "s"
+            variant: "tonal"
+            text: I18n.tr("Close")
             onClicked: root.close()
-
-            contentItem: StyledText {
-                text: I18n.tr("Close")
-                color: Appearance.m3colors.m3onSecondaryContainer
-                font.pixelSize: NexusStyle.font.labelLarge
-                font.weight: NexusStyle.font.labelLargeWeight
-            }
         }
     }
 }

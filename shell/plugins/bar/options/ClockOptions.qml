@@ -22,7 +22,7 @@ ColumnLayout {
         }
     ]
 
-    spacing: NexusStyle.padding.extraSmall / 2
+    spacing: M3Tokens.dp(2)
 
     PreferenceHeader {
         first: true
@@ -94,7 +94,7 @@ ColumnLayout {
             label: I18n.tr("Custom font family")
             subtext: I18n.tr("Empty inherits shell UI font")
             value: String(root.page.value("customFont") ?? "")
-            placeholderText: Appearance.font.main
+            placeholderText: M3Tokens.font.ui
             modified: root.page.isModified("customFont")
             onEditingFinished: text => root.page.set("customFont", String(text ?? "").trim())
             onResetRequested: root.page.reset("customFont")

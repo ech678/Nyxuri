@@ -51,7 +51,7 @@ BASELINE_CAPS = {
     "sizes_refs": (r"\bSizes\.", 0),
     "m3_palette_refs": (r"\bM3Palette\.", 0),
     "animations_refs": (r"\bAnimations\.", 0),
-    "appearance_rounding": (r"\bAppearance\.rounding\b", 140),
+    "appearance_rounding": (r"\bAppearance\.rounding\b", 136),
     "appearance_spacing": (r"\bAppearance\.spacing\b", 69),
     "number_animation": (r"\bNumberAnimation\b", 25),
     "color_animation": (r"\bColorAnimation\b", 0),
@@ -59,9 +59,9 @@ BASELINE_CAPS = {
     "legacy_anim_factory": (r"\.(?:numberAnimation|colorAnimation)\.createObject\b", 0),
     "element_move_anim": (r"\bElementMoveAnimation\b", 0),
     "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 33),
-    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 192),
-    "nexus_style_refs": (r"\bNexusStyle\.", 856),
-    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 69),
+    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 189),
+    "nexus_style_refs": (r"\bNexusStyle\.", 720),
+    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 62),
 }
 
 ZERO_LEGACY_DIRS = (
@@ -69,6 +69,8 @@ ZERO_LEGACY_DIRS = (
     "plugins/wallpaper",
     "plugins/power",
     "ui/preferences",
+    "plugins/bar/settings",
+    "plugins/bar/options",
 )
 
 

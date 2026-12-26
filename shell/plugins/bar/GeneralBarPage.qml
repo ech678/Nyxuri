@@ -1,16 +1,20 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
+import qs.commons.i18n
 import qs.services
 import qs.ui
-import qs.commons.i18n
-import "settings"
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import "settings"
 
-// Bar & Island settings plugin root.
-// Clean 3-tab surface: Appearance | Modules | Behavior (plus Island & per-widget subpages).
+// Bar & Island settings plugin root (pure M3 Expressive):
+// - Compact multi-bar switcher header (BarManagerCard)
+// - 4 orthogonal left-aligned tabs: Layout | Style | Widgets | Behavior
+// - Consistent canonical 800dp width across every tab (zero layout jump)
+// - Secondary tuning lives inside standard collapsed PreferenceCollapsibleGroups
 Item {
     id: root
 
@@ -24,12 +28,15 @@ Item {
     signal compactBackRequested
 
     property string currentSection: "overview"
-    property string barTab: "appearance"
+    property string barTab: "layout"
+    property bool _styleActivated: false
     property bool _modulesActivated: false
     property bool _behaviorActivated: false
 
     onBarTabChanged: {
-        if (root.barTab === "modules")
+        if (root.barTab === "style")
+            root._styleActivated = true;
+        else if (root.barTab === "modules")
             root._modulesActivated = true;
         else if (root.barTab === "behavior")
             root._behaviorActivated = true;
@@ -37,6 +44,37 @@ Item {
 
     property string widgetEditorUid: ""
     property string pendingIslandSection: ""
+
+    readonly property var tabOptions: [
+        {
+            "label": I18n.tr("Layout"),
+            "icon": "dock_to_bottom",
+            "value": "layout"
+        },
+        {
+            "label": I18n.tr("Style"),
+            "icon": "palette",
+            "value": "style"
+        },
+        {
+            "label": I18n.tr("Widgets"),
+            "icon": "widgets",
+            "value": "modules"
+        },
+        {
+            "label": I18n.tr("Behavior"),
+            "icon": "tune",
+            "value": "behavior"
+        }
+    ]
+
+    readonly property int activeTabIndex: {
+        for (let i = 0; i < root.tabOptions.length; ++i) {
+            if (root.tabOptions[i].value === root.barTab)
+                return i;
+        }
+        return 0;
+    }
 
     function openSection(section) {
         if (section === "island" || section === "island-clock") {
@@ -68,12 +106,14 @@ Item {
         if (searchRequestSerial !== serial) {
             searchRequestSerial = serial;
             const targetId = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id) : "";
-            if (targetId.indexOf("bar.modules.") === 0)
+            if (targetId === "bar.appearance.capsules")
+                root.barTab = "style";
+            else if (targetId.indexOf("bar.modules.") === 0)
                 root.barTab = "modules";
             else if (targetId.indexOf("bar.behavior.") === 0)
                 root.barTab = "behavior";
             else
-                root.barTab = "appearance";
+                root.barTab = "layout";
             root.currentSection = island ? "island" : "overview";
         }
         if (island !== (root.currentSection === "island"))
@@ -101,7 +141,7 @@ Item {
     }
 
     function showTab(tab) {
-        const target = (tab === "modules" || tab === "behavior") ? tab : "appearance";
+        const target = (tab === "style" || tab === "modules" || tab === "behavior") ? tab : "layout";
         if (root.barTab === target)
             return;
         root.barTab = target;
@@ -155,53 +195,59 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 width: barPage.cappedWidth
-                spacing: 0
+                spacing: M3Tokens.spacing.large
 
                 BarManagerCard {
                     Layout.fillWidth: true
-                    Layout.bottomMargin: NexusStyle.padding.small
+                    Layout.bottomMargin: M3Tokens.spacing.small
                 }
 
                 M3.ButtonGroup {
                     id: barTabBar
 
-                    readonly property var tabList: [
-                        { "label": I18n.tr("Appearance"), "value": "appearance" },
-                        { "label": I18n.tr("Modules"), "value": "modules" },
-                        { "label": I18n.tr("Behavior"), "value": "behavior" }
-                    ]
-
                     Layout.alignment: Qt.AlignLeft
-                    Layout.bottomMargin: M3Tokens.padding.small
                     variant: "connected"
                     size: "s"
                     buttonVariant: "tonal"
                     selectionMode: "single"
                     selectionRequired: true
-                    model: tabList
-                    selectedIndex: root.barTab === "modules" ? 1 : (root.barTab === "behavior" ? 2 : 0)
-                    onItemClicked: idx => root.showTab(String(barTabBar.tabList[idx].value))
+                    model: root.tabOptions
+                    selectedIndex: root.activeTabIndex
+                    onItemClicked: idx => root.showTab(String(root.tabOptions[idx].value))
                 }
 
-                // Single stable layout child keeping all three tabs non-zero width across flips.
+                // Single stable layout child keeping all four tabs non-zero width across flips.
                 Item {
                     id: tabHost
 
                     Layout.fillWidth: true
                     implicitHeight: {
+                        if (root.barTab === "style")
+                            return styleLoader.item ? styleLoader.item.implicitHeight : 0;
                         if (root.barTab === "modules")
                             return modulesLoader.item ? modulesLoader.item.implicitHeight : 0;
                         if (root.barTab === "behavior")
                             return behaviorLoader.item ? behaviorLoader.item.implicitHeight : 0;
-                        return appearanceSection.implicitHeight;
+                        return layoutSection.implicitHeight;
                     }
                     z: 1
 
-                    BarAppearanceSection {
-                        id: appearanceSection
+                    BarLayoutSection {
+                        id: layoutSection
                         anchors.top: parent.top
                         width: parent.width
-                        visible: root.barTab === "appearance"
+                        visible: root.barTab === "layout"
+                    }
+
+                    Loader {
+                        id: styleLoader
+                        anchors.top: parent.top
+                        width: parent.width
+                        active: root.barTab === "style" || root._styleActivated
+                        visible: root.barTab === "style"
+                        onLoaded: SettingsSearch.retrySearch()
+
+                        sourceComponent: BarStyleSection {}
                     }
 
                     Loader {

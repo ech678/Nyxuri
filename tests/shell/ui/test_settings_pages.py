@@ -60,8 +60,10 @@ ANCHOR_IDS = {
         "plugins.section.thirdparty",
         "plugins.section.install",
     ),
-    "BarAppearanceSection.qml": (
+    "BarLayoutSection.qml": (
         "bar.appearance.position",
+    ),
+    "BarStyleSection.qml": (
         "bar.appearance.capsules",
     ),
     "BarBehaviorSection.qml": (
@@ -649,35 +651,41 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
         self.assertIn("property string barTab", source)
         self.assertIn("M3.ButtonGroup {", source,
                       "the appearance/modules tab switcher must stay a connected button group")
-        self.assertIn("BarAppearanceSection {", source)
+        self.assertIn("BarLayoutSection {", source)
+        self.assertIn("BarStyleSection {", source)
         self.assertIn("BarModulesSection {", source)
         self.assertIn("BarBehaviorSection {", source)
         self.assertIn("function showTab(", source)
 
     def test_search_anchor_ids_are_stable(self):
-        for name in ("BarAppearanceSection.qml", "BarModulesSection.qml", "BarBehaviorSection.qml", "options/TrayOptions.qml"):
+        for name in ("BarLayoutSection.qml", "BarStyleSection.qml", "BarModulesSection.qml", "BarBehaviorSection.qml", "options/TrayOptions.qml"):
             source = _read(name.rsplit("/", 1)[-1])
             for anchor_id in ANCHOR_IDS[name]:
                 self.assertIn('anchorId: "%s"' % anchor_id, source,
                               f"anchor missing or rewritten in {name}: {anchor_id}")
 
     def test_atom_groups_present(self):
-        appearance = _read("BarAppearanceSection.qml")
+        layout = _read("BarLayoutSection.qml")
+        style = _read("BarStyleSection.qml")
         modules = _read("BarModulesSection.qml")
         behavior = _read("BarBehaviorSection.qml")
         manager = _read("BarManagerCard.qml")
-        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceVisualPicker",
-                     "PreferenceToggle", "PreferenceSelect", "PreferenceSlider"):
-            self.assertIn(atom, appearance, f"BarAppearanceSection must use the atom: {atom}")
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceCollapsibleGroup",
+                     "PreferenceToggle", "PreferenceSlider", "BarSegmentedRow"):
+            self.assertIn(atom, layout, f"BarLayoutSection must use the atom: {atom}")
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle",
+                     "PreferenceSelect", "PreferenceSlider", "BarSegmentedRow"):
+            self.assertIn(atom, style, f"BarStyleSection must use the atom: {atom}")
         for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceAction", "BarSectionGrid"):
             self.assertIn(atom, modules, f"BarModulesSection must use the atom: {atom}")
-        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle", "PreferenceSelect", "PreferenceSlider"):
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle",
+                     "PreferenceSelect", "PreferenceSlider", "BarSegmentedRow"):
             self.assertIn(atom, behavior, f"BarBehaviorSection must use the atom: {atom}")
-        for atom in ("PreferenceHeader", "PreferenceGroup", "ConnectedRect"):
-            self.assertIn(atom, manager, f"BarManagerCard must use the atom: {atom}")
-        self.assertEqual(appearance.count("inputRegionService: PopupInputRegionService"), 12,
-                         "appearance selects must register the popup input region")
-        self.assertEqual(behavior.count("inputRegionService: PopupInputRegionService"), 5,
+        for atom in ("M3.ButtonGroup", "ConnectedRect", "M3.Switch", "M3.TextField"):
+            self.assertIn(atom, manager, f"BarManagerCard must use the M3E atom: {atom}")
+        self.assertEqual(style.count("inputRegionService: PopupInputRegionService"), 6,
+                         "style selects must register the popup input region")
+        self.assertEqual(behavior.count("inputRegionService: PopupInputRegionService"), 4,
                          "behavior selects must register the popup input region")
         self.assertEqual(modules.count("inputRegionService: PopupInputRegionService"), 0,
                          "the modules selects moved to the per-widget options pages")
@@ -696,10 +704,10 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
                            "drag ghost must live inside the section wrapper")
 
     def test_business_owners_unchanged(self):
-        appearance = _read("BarAppearanceSection.qml")
+        appearance = _read("BarLayoutSection.qml") + "\n" + _read("BarStyleSection.qml")
         grid = _read("BarSectionGrid.qml")
         modules = _read("BarModulesSection.qml")
-        for owner in ("PersonalizationConfig.setBarPosition(", "edgeChoices"):
+        for owner in ("PersonalizationConfig.setBarPosition(", "edgeOptions"):
             self.assertIn(owner, appearance, f"business owner dropped: {owner}")
         for owner in (
             "PersonalizationConfig.removeBarEntry(",
@@ -715,7 +723,7 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
         self.assertIn("PersonalizationConfig.barLayoutEntriesRight", grid)
 
     def test_legacy_chrome_stays_out(self):
-        for name in ("GeneralBarPage.qml", "BarAppearanceSection.qml", "BarModulesSection.qml", "BarBehaviorSection.qml"):
+        for name in ("GeneralBarPage.qml", "BarLayoutSection.qml", "BarStyleSection.qml", "BarSegmentedRow.qml", "BarModulesSection.qml", "BarBehaviorSection.qml"):
             source = _read(name)
             for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow", "StyledSwitch",
                                               "EdgePositionSelector"):
@@ -991,9 +999,9 @@ class TestHorizontalClockPageRebuild(unittest.TestCase):
 
     def test_semantic_pickers_survive(self):
         source = _read("HorizontalClockPage.qml")
-        self.assertIn("StyledButtonGroup {", source, "the live-digit picker stays segmented")
+        self.assertIn("M3.ButtonGroup {", source, "the live-digit picker stays connected")
         self.assertIn("HorizontalClockPreview {", source)
-        self.assertIn("MaterialTextField {", source, "the custom hex field stays")
+        self.assertIn("M3.TextField {", source, "the custom hex field stays")
 
     def test_business_owners_unchanged(self):
         source = _read("HorizontalClockPage.qml")

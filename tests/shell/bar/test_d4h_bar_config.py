@@ -224,10 +224,10 @@ class SettingsPageTest(unittest.TestCase):
 
     def test_mode_derivation_and_writer(self):
         self.assertIn(
-            'currentValue: root.axes.autoHideSmart ? "smart" : (root.axes.autoHide ? "on" : "off")',
+            'readonly property string autoHideModeValue: root.axes.autoHideSmart ? "smart" : (root.axes.autoHide ? "on" : "off")',
             self.behavior,
         )
-        self.assertIn("onSelected: value => PersonalizationConfig.setBarAutoHideMode(String(value))", self.behavior)
+        self.assertIn("onItemClicked: idx => PersonalizationConfig.setBarAutoHideMode(String(root.autoHideOptions[idx].value))", self.behavior)
 
     def test_three_state_select_choices(self):
         for key in ("off", "on", "smart"):

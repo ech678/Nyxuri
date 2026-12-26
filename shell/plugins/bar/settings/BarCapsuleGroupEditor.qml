@@ -1,15 +1,16 @@
 pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
 import "../../../services/BarDefaults.js" as BarDefaults
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarColorHelper.js" as BarColorHelper
-import qs.ui.preferences
-import qs.ui.legacy
 
 // Shared editor for capsuleGroup containers, hosted both in the settings
 // BarCapsuleGroupDialog and in the desktop right-click BarLiveEditorWindow.
@@ -19,6 +20,7 @@ ColumnLayout {
     property string groupUid: ""
     property var widgetCatalog: null
     property var barAxes: PersonalizationConfig.barAxes
+
     signal memberEditRequested(string uid)
     signal ungrouped
     signal addMemberRequested
@@ -41,6 +43,11 @@ ColumnLayout {
         if (meta && root.widgetCatalog)
             return root.widgetCatalog.displayName(meta);
         return String(widgetId || "");
+    }
+
+    function widgetIcon(widgetId) {
+        const meta = root.widgetCatalog ? root.widgetCatalog.byId(widgetId) : null;
+        return meta ? String(meta.icon || "widgets") : "widgets";
     }
 
     readonly property var fillColors: [
@@ -137,7 +144,7 @@ ColumnLayout {
         return BarColorHelper.selectValue(root.val(key), "");
     }
 
-    spacing: NexusStyle.padding.extraSmall / 2
+    spacing: M3Tokens.dp(2)
 
     PreferenceHeader {
         first: true
@@ -183,56 +190,118 @@ ColumnLayout {
     }
 
     PreferenceGroup {
+        PreferenceInfo {
+            visible: root.members.length === 0
+            icon: "widgets"
+            label: I18n.tr("No widgets in this group yet")
+            subtext: I18n.tr("Use “Add widget to capsule” above to add members")
+        }
+
         Repeater {
             model: root.members
 
             delegate: ConnectedRect {
+                id: memberRow
+
                 required property var modelData
                 required property int index
 
                 Layout.fillWidth: true
-                implicitHeight: Math.max(48, rowLayout.implicitHeight + NexusStyle.padding.small * 2)
+                implicitHeight: Math.max(M3Tokens.dp(48), rowLayout.implicitHeight + M3Tokens.padding.small * 2)
 
                 RowLayout {
                     id: rowLayout
-                    anchors.fill: parent
-                    anchors.leftMargin: NexusStyle.padding.largeIncreased
-                    anchors.rightMargin: NexusStyle.padding.medium
-                    spacing: NexusStyle.padding.small
 
-                    StyledText {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: M3Tokens.padding.largeIncreased
+                    anchors.rightMargin: M3Tokens.padding.small
+                    spacing: M3Tokens.dp(2)
+
+                    MaterialSymbol {
+                        text: root.widgetIcon(memberRow.modelData.widgetId)
+                        iconSize: M3Tokens.size.iconS
+                        fill: 1
+                        color: memberRow.modelData.enabled === false ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3primary
+                    }
+
+                    M3.Label {
                         Layout.fillWidth: true
-                        text: root.widgetLabel(modelData.widgetId)
-                        color: Appearance.m3colors.m3onSurface
-                        opacity: modelData.enabled === false ? 0.5 : 1.0
+                        Layout.leftMargin: M3Tokens.spacing.extraSmall
+                        role: "bodyMedium"
+                        color: M3Tokens.color.m3onSurface
+                        text: root.widgetLabel(memberRow.modelData.widgetId)
+                        opacity: memberRow.modelData.enabled === false ? M3Tokens.stateOpacity.disabledContent : 1.0
                         elide: Text.ElideRight
                     }
 
-                    IconButton {
-                        iconName: "arrow_upward"
-                        enabled: index > 0
-                        onClicked: PersonalizationConfig.moveBarEntry(modelData.uid, "left", index - 1, root.groupUid)
+                    M3.IconButton {
+                        id: upBtn
+                        size: "xs"
+                        widthVariant: "narrow"
+                        variant: "standard"
+                        icon: "arrow_upward"
+                        enabled: memberRow.index > 0
+                        accessibleName: I18n.tr("Move up")
+                        onClicked: PersonalizationConfig.moveBarEntry(memberRow.modelData.uid, "left", memberRow.index - 1, root.groupUid)
                     }
 
-                    IconButton {
-                        iconName: "arrow_downward"
-                        enabled: index + 1 < root.members.length
-                        onClicked: PersonalizationConfig.moveBarEntry(modelData.uid, "left", index + 1, root.groupUid)
+                    M3.IconButton {
+                        id: downBtn
+                        size: "xs"
+                        widthVariant: "narrow"
+                        variant: "standard"
+                        icon: "arrow_downward"
+                        enabled: memberRow.index + 1 < root.members.length
+                        accessibleName: I18n.tr("Move down")
+                        onClicked: PersonalizationConfig.moveBarEntry(memberRow.modelData.uid, "left", memberRow.index + 1, root.groupUid)
                     }
 
-                    IconButton {
-                        iconName: "open_in_full"
-                        onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(modelData.uid)
+                    M3.IconButton {
+                        id: ejectBtn
+                        size: "xs"
+                        widthVariant: "narrow"
+                        variant: "standard"
+                        icon: "open_in_full"
+                        accessibleName: I18n.tr("Move out of capsule group")
+                        onClicked: PersonalizationConfig.ejectFromBarCapsuleGroup(memberRow.modelData.uid)
+
+                        PopupToolTip {
+                            extraVisibleCondition: ejectBtn.hovered
+                            text: ejectBtn.accessibleName
+                        }
                     }
 
-                    IconButton {
-                        iconName: "tune"
-                        onClicked: root.memberEditRequested(modelData.uid)
+                    M3.IconButton {
+                        id: editBtn
+                        size: "xs"
+                        widthVariant: "narrow"
+                        variant: "standard"
+                        icon: "tune"
+                        accessibleName: I18n.tr("Edit widget")
+                        onClicked: root.memberEditRequested(memberRow.modelData.uid)
+
+                        PopupToolTip {
+                            extraVisibleCondition: editBtn.hovered
+                            text: editBtn.accessibleName
+                        }
                     }
 
-                    IconButton {
-                        iconName: "delete"
-                        onClicked: PersonalizationConfig.removeBarEntry(modelData.uid)
+                    M3.IconButton {
+                        id: delBtn
+                        size: "xs"
+                        widthVariant: "narrow"
+                        variant: "standard"
+                        tone: "error"
+                        icon: "delete"
+                        accessibleName: I18n.tr("Remove widget")
+                        onClicked: PersonalizationConfig.removeBarEntry(memberRow.modelData.uid)
+
+                        PopupToolTip {
+                            extraVisibleCondition: delBtn.hovered
+                            text: delBtn.accessibleName
+                        }
                     }
                 }
             }
@@ -245,6 +314,7 @@ ColumnLayout {
 
     PreferenceGroup {
         PreferenceSlider {
+            icon: "view_week"
             label: I18n.tr("Member spacing")
             from: -1
             to: 24
@@ -257,6 +327,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
+            icon: "padding"
             label: I18n.tr("Horizontal padding")
             from: -1
             to: 24
@@ -269,6 +340,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
+            icon: "vertical_align_center"
             label: I18n.tr("Vertical inset")
             from: -1
             to: 12
@@ -281,6 +353,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
+            icon: "rounded_corner"
             label: I18n.tr("Corner radius")
             from: -1
             to: 32
@@ -293,6 +366,7 @@ ColumnLayout {
         }
 
         PreferenceToggle {
+            icon: "unfold_less"
             text: I18n.tr("Collapse into accordion")
             subtext: I18n.tr("Show only the anchor widget until hovered")
             checked: root.val("accordion") === true
@@ -303,8 +377,10 @@ ColumnLayout {
 
         PreferenceSelect {
             visible: root.val("accordion") === true
+            icon: "compare_arrows"
             label: I18n.tr("Anchor edge")
             currentValue: String(root.val("accordionDirection") || "end")
+            inputRegionService: PopupInputRegionService
             model: [
                 {
                     value: "end",
@@ -327,6 +403,7 @@ ColumnLayout {
 
     PreferenceGroup {
         PreferenceSelect {
+            icon: "format_color_fill"
             label: I18n.tr("Background color")
             model: root.fillColors
             currentValue: root.selectColorValue("color")
@@ -347,6 +424,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
+            icon: "tonality"
             label: I18n.tr("Background opacity")
             from: -0.01
             to: 1.0
@@ -359,6 +437,7 @@ ColumnLayout {
         }
 
         PreferenceSelect {
+            icon: "format_color_text"
             label: I18n.tr("Text color")
             model: root.inkColors
             currentValue: root.selectColorValue("textColor")
@@ -379,6 +458,7 @@ ColumnLayout {
         }
 
         PreferenceSelect {
+            icon: "palette"
             label: I18n.tr("Icon color")
             model: root.inkColors
             currentValue: root.selectColorValue("iconColor")
@@ -399,6 +479,7 @@ ColumnLayout {
         }
 
         PreferenceSlider {
+            icon: "line_weight"
             label: I18n.tr("Outline width")
             from: -1
             to: 4
@@ -412,6 +493,7 @@ ColumnLayout {
 
         PreferenceSelect {
             visible: Number(root.val("borderWidth")) > 0 || (Number(root.val("borderWidth")) < 0 && root.barAxes.widgetOutlineEnabled)
+            icon: "border_color"
             label: I18n.tr("Outline color")
             model: root.fillColors
             currentValue: root.selectColorValue("borderColor")

@@ -374,7 +374,7 @@ class SettingsSurfaceTest(unittest.TestCase):
         self.assertIn("signal widgetEditorRequested(string entryUid)", section)
 
     def test_appearance_section_keeps_frame_axes_only(self):
-        section = read(bar_file("BarAppearanceSection.qml"))
+        section = read(bar_file("BarLayoutSection.qml")) + "\n" + read(bar_file("BarStyleSection.qml"))
         self.assertNotIn("setBarDividerStyle", section)
         self.assertNotIn("setTimeDateFormat", section)
 

@@ -39,13 +39,19 @@ Item {
     // without a catalog rail face get the capability note.
     readonly property bool editingOnRail: root.entryAlive && (root.barAxes.position === "left" || root.barAxes.position === "right")
     readonly property bool hasOverrides: !!(root.entry && root.entry.overrides && Object.keys(root.entry.overrides).length > 0)
-    readonly property bool hasStyleOverrides: {
+    readonly property int styleOverrideCount: {
         const o = root.entry && root.entry.overrides ? root.entry.overrides : null;
         if (!o)
-            return false;
+            return 0;
         const keys = ["color", "textColor", "iconColor", "opacity", "radius", "fontScale", "iconScale", "padding", "verticalInset", "borderWidth", "borderColor"];
-        return keys.some(k => o[k] !== undefined);
+        let n = 0;
+        for (let i = 0; i < keys.length; ++i) {
+            if (o[keys[i]] !== undefined)
+                n += 1;
+        }
+        return n;
     }
+    readonly property bool hasStyleOverrides: root.styleOverrideCount > 0
     // dux OverflowLayout.pinned: spacer/separator/island never leave the
     // bar, so their editor pages carry no overflow group.
     readonly property bool showOverflowGroup: root.entryAlive && ["spacer", "separator", "island"].indexOf(root.widgetId) === -1
@@ -154,6 +160,7 @@ Item {
 
                 PreferenceGroup {
                     PreferenceToggle {
+                        icon: "visibility"
                         text: I18n.tr("Show in bar")
                         checked: root.entryAlive && root.entry.enabled !== false
                         onToggled: checked => PersonalizationConfig.setBarEntryEnabled(root.widgetUid, checked)
@@ -225,6 +232,7 @@ Item {
                     visible: root.showOverflowGroup
 
                     PreferenceSelect {
+                        icon: "more_horiz"
                         label: I18n.tr("When the bar is full")
                         model: [
                             {
@@ -252,6 +260,7 @@ Item {
                     }
 
                     PreferenceSlider {
+                        icon: "low_priority"
                         label: I18n.tr("Overflow priority")
                         value: root.entry && root.entry.overrides && root.entry.overrides.overflowPriority !== undefined ? root.entry.overrides.overflowPriority : 0
                         valueLabel: Math.round(root.entry && root.entry.overrides && root.entry.overrides.overflowPriority !== undefined ? root.entry.overrides.overflowPriority : 0)
@@ -270,6 +279,7 @@ Item {
                     entry: root.entry
                     barAxes: root.barAxes
                     hasStyleOverrides: root.hasStyleOverrides
+                    overrideCount: root.styleOverrideCount
                     onOverrideRequested: (key, value) => root.set(key, value)
                 }
             }

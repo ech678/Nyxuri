@@ -42,7 +42,7 @@ ColumnLayout {
         return trimmed.split(/\s+/).filter(s => s.length > 0);
     }
 
-    spacing: NexusStyle.padding.extraSmall / 2
+    spacing: M3Tokens.dp(2)
 
     PreferenceHeader {
         first: true

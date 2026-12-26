@@ -3,31 +3,26 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
+import qs.commons.i18n
 import qs.services
 import qs.ui
-import qs.commons.i18n
-import "../options"
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import "../options"
 
-// Island page shell (T3 M4 + B8.4): overview renders as a NexusPageBase over
-// the M1 atom suite; the horizontal-clock subpage loads through the routed
-// Loader and renders its own subpage title + back arrow. B8.4 retired the
-// zero-consumer style/overlay/position/mouse/media/keyhole controls; what is
-// left is the component gate, the optional idle satellite, the keyboard OSD
-// toggles (now wired to KeyboardIndicators) and the horizontal clock editor.
+// Island page shell (pure M3 Expressive): overview renders as a NexusPageBase
+// over shared preference atoms; horizontal-clock subpage loads through the
+// routed Loader with its own back arrow.
 Item {
     id: root
 
     readonly property bool rendersPageTitle: true
 
-    // B1 tab merge: the island rides the Bar tab as a subpage, so the
-    // scaffold's back arrow (isSubPage) must reach the hosting page through
-    // this re-exposed signal — GeneralBarPage connects it to its overview.
     signal backRequested
 
     property int searchRequestSerial: -1
     readonly property var searchLeaf: currentSection === "overview" ? overviewPage.flickable : pageLoader.item ? (pageLoader.item.searchLeaf || pageLoader.item) : root
+
     function openSearchPath(path, serial) {
         const section = path.length ? path[0] : "overview";
         if (searchRequestSerial !== serial) {
@@ -63,11 +58,13 @@ Item {
         root.editingDirectoryField = field;
         directoryPicker.openAt(root.directoryValue(key));
     }
+
     onCurrentSectionChanged: {
         if (SettingsSearch.searchTarget && !SettingsSearch.applyingSearch && searchRequestSerial === SettingsSearch.searchSerial)
             SettingsSearch.cancelSearch();
         SettingsSearch.retrySearch();
     }
+
     property string currentSection: "overview"
 
     function openSection(section) {
@@ -122,6 +119,7 @@ Item {
                     PreferenceToggle {
                         id: popupMasterToggle
 
+                        icon: "notifications"
                         text: I18n.tr("Show popup notifications")
                         checked: PersonalizationConfig.keyboardShowPopup
                         onToggled: PersonalizationConfig.setKeyboardShowPopup(checked)
@@ -134,6 +132,7 @@ Item {
                     }
 
                     PreferenceToggle {
+                        icon: "keyboard"
                         enabled: PersonalizationConfig.keyboardShowPopup
                         text: I18n.tr("Layout changes")
                         checked: PersonalizationConfig.keyboardPopupLayout
@@ -141,6 +140,7 @@ Item {
                     }
 
                     PreferenceToggle {
+                        icon: "keyboard_capslock"
                         enabled: PersonalizationConfig.keyboardShowPopup
                         text: I18n.tr("Caps Lock changes")
                         checked: PersonalizationConfig.keyboardPopupCaps
@@ -148,6 +148,7 @@ Item {
                     }
 
                     PreferenceToggle {
+                        icon: "pin"
                         enabled: PersonalizationConfig.keyboardShowPopup
                         text: I18n.tr("Num Lock changes")
                         checked: PersonalizationConfig.keyboardPopupNum
@@ -155,7 +156,7 @@ Item {
                     }
                 }
 
-                // Horizontal clock (preview preserved per user request)
+                // Horizontal clock (preview preserved)
                 PreferenceHeader {
                     text: I18n.tr("Horizontal clock")
                 }
@@ -165,7 +166,7 @@ Item {
                         id: clockPreviewCard
 
                         Layout.fillWidth: true
-                        implicitHeight: clockPreview.implicitHeight + NexusStyle.padding.medium * 2
+                        implicitHeight: clockPreview.implicitHeight + M3Tokens.padding.medium * 2
 
                         HorizontalClockPreview {
                             id: clockPreview
@@ -173,9 +174,9 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: NexusStyle.padding.small
-                            anchors.rightMargin: NexusStyle.padding.small
-                            implicitHeight: Math.max(42, width * 42 / 220)
+                            anchors.leftMargin: M3Tokens.padding.small
+                            anchors.rightMargin: M3Tokens.padding.small
+                            implicitHeight: Math.max(M3Tokens.dp(42), width * 42 / 220)
                         }
 
                         SettingsSearchAnchor {
@@ -186,6 +187,7 @@ Item {
                     }
 
                     PreferenceToggle {
+                        icon: "event_busy"
                         text: I18n.tr("Hide date")
                         checked: PersonalizationConfig.islandHideDate
                         onToggled: PersonalizationConfig.setIslandHideDate(checked)
@@ -208,7 +210,7 @@ Item {
                         id: recordingCard
 
                         Layout.fillWidth: true
-                        implicitHeight: recordingColumn.implicitHeight + NexusStyle.padding.medium * 2
+                        implicitHeight: recordingColumn.implicitHeight + M3Tokens.padding.medium * 2
 
                         ColumnLayout {
                             id: recordingColumn
@@ -216,9 +218,9 @@ Item {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: NexusStyle.padding.largeIncreased
-                            anchors.rightMargin: NexusStyle.padding.largeIncreased
-                            spacing: NexusStyle.padding.medium
+                            anchors.leftMargin: M3Tokens.padding.largeIncreased
+                            anchors.rightMargin: M3Tokens.padding.largeIncreased
+                            spacing: M3Tokens.spacing.medium
 
                             RecordingDirectoryField {
                                 settingTitle: I18n.tr("Video recording")
@@ -291,13 +293,13 @@ Item {
         property string value: ""
 
         Layout.fillWidth: true
-        spacing: NexusStyle.padding.extraSmall
+        spacing: M3Tokens.spacing.extraSmall
 
-        StyledText {
+        M3.Label {
             Layout.fillWidth: true
+            role: "bodyMedium"
+            color: M3Tokens.color.m3onSurface
             text: directorySetting.settingTitle
-            color: Appearance.m3colors.m3onSurface
-            font.pixelSize: NexusStyle.font.bodyMedium
             elide: Text.ElideRight
         }
 

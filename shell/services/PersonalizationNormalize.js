@@ -2,7 +2,9 @@
 
 function optionExists(options, value) {
     for (let i = 0; i < options.length; i += 1) {
-        if (options[i].value === value)
+        const entry = options[i];
+        const candidate = (entry !== null && typeof entry === "object") ? entry.value : entry;
+        if (candidate === value)
             return true;
     }
     return false;

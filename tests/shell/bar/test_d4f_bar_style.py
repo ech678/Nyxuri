@@ -123,23 +123,28 @@ class SingleStyleResolverTest(unittest.TestCase):
 
 
 class AppearanceUiStructureTest(unittest.TestCase):
-    """D4f/v8 settings UI ordering across BarAppearanceSection and BarBehaviorSection."""
+    """D4f/v8 settings UI ordering across BarLayoutSection, BarStyleSection, and BarBehaviorSection."""
 
     @classmethod
     def setUpClass(cls):
-        cls.appearance = read(bar_file("BarAppearanceSection.qml"))
+        cls.layout = read(bar_file("BarLayoutSection.qml"))
+        cls.style = read(bar_file("BarStyleSection.qml"))
+        cls.appearance = cls.layout + "\n" + cls.style
         cls.behavior = read(bar_file("BarBehaviorSection.qml"))
         cls.picker = read(os.path.join(BAR_DIR, "components", "PreferenceVisualPicker.qml"))
 
     def test_section_order_and_clean_separation(self):
-        idx_form = self.appearance.index('I18n.tr("Form & position")')
-        idx_sizing = self.appearance.index('I18n.tr("Sizing & rhythm")')
-        idx_canvas = self.appearance.index('I18n.tr("Bar canvas")')
-        idx_capsules = self.appearance.index('I18n.tr("Widget capsules")')
-        self.assertLess(idx_form, idx_sizing)
-        self.assertLess(idx_sizing, idx_canvas)
+        self.assertLess(
+            self.layout.index('I18n.tr("Form & position")'),
+            self.layout.index('I18n.tr("Sizing & rhythm")'),
+        )
+        idx_canvas = self.style.index('I18n.tr("Bar canvas")')
+        idx_capsules = self.style.index('I18n.tr("Widget capsules")')
+        idx_typo = self.style.index('I18n.tr("Typography")')
         self.assertLess(idx_canvas, idx_capsules)
-        self.assertIn('previewMode: "edge"', self.appearance)
+        self.assertLess(idx_capsules, idx_typo)
+        self.assertIn('I18n.tr("Screen edge")', self.appearance)
+        self.assertIn('PersonalizationConfig.setBarPosition(', self.appearance)
         self.assertIn('PersonalizationConfig.setBarShellMode(', self.appearance)
         self.assertIn('PersonalizationConfig.setBarCapsuleRadius(', self.appearance)
         self.assertIn('PersonalizationConfig.setBarWidgetRadius(', self.appearance)

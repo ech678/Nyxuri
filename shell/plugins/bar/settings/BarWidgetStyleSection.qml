@@ -13,13 +13,14 @@ PreferenceCollapsibleGroup {
     property var entry: null
     property var barAxes: PersonalizationConfig.barAxes
     property bool hasStyleOverrides: false
+    property int overrideCount: 0
     signal overrideRequested(string key, var value)
 
     function set(key, value) {
         root.overrideRequested(key, value);
     }
     title: I18n.tr("Style & Appearance")
-    subtitle: root.hasStyleOverrides ? I18n.tr("Custom style overrides active") : I18n.tr("Using bar defaults")
+    subtitle: root.overrideCount > 0 ? I18n.tr("%1 custom overrides active").arg(root.overrideCount) : (root.hasStyleOverrides ? I18n.tr("Custom style overrides active") : I18n.tr("Using bar defaults"))
     icon: "palette"
     expanded: false
 
@@ -114,6 +115,7 @@ PreferenceCollapsibleGroup {
     ]
 
     PreferenceSelect {
+        icon: "format_color_fill"
         label: I18n.tr("Background color")
         model: root.styleColors
         currentValue: {
@@ -145,6 +147,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSelect {
+        icon: "format_color_text"
         label: I18n.tr("Text color")
         model: root.inkColors
         currentValue: {
@@ -176,6 +179,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSelect {
+        icon: "palette"
         label: I18n.tr("Icon color")
         model: root.inkColors
         currentValue: {
@@ -207,6 +211,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSlider {
+        icon: "tonality"
         label: I18n.tr("Background opacity")
         value: Math.round((root.entry?.overrides?.opacity ?? root.barAxes.widgetTransparency ?? 1) * 100)
         valueLabel: root.entry?.overrides?.opacity === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.opacity * 100) + " %"
@@ -219,6 +224,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSlider {
+        icon: "rounded_corner"
         label: I18n.tr("Corner radius")
         value: root.entry?.overrides?.radius ?? -1
         valueLabel: (root.entry?.overrides?.radius ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.radius) + " px"
@@ -231,6 +237,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSlider {
+        icon: "format_size"
         label: I18n.tr("Font size scale")
         value: root.entry?.overrides?.fontScale ?? 1.0
         valueLabel: root.entry?.overrides?.fontScale === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.fontScale * 100) + " %"
@@ -246,6 +253,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSlider {
+        icon: "apps"
         label: I18n.tr("Icon size scale")
         value: root.entry?.overrides?.iconScale ?? 1.0
         valueLabel: root.entry?.overrides?.iconScale === undefined ? I18n.tr("Auto") : Math.round(root.entry.overrides.iconScale * 100) + " %"
@@ -261,6 +269,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSlider {
+        icon: "padding"
         label: I18n.tr("Padding")
         value: root.entry?.overrides?.padding ?? -1
         valueLabel: (root.entry?.overrides?.padding ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.padding) + " px"
@@ -273,6 +282,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSlider {
+        icon: "vertical_align_center"
         label: I18n.tr("Vertical inset")
         value: root.entry?.overrides?.verticalInset ?? -1
         valueLabel: (root.entry?.overrides?.verticalInset ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.verticalInset) + " px"
@@ -285,6 +295,7 @@ PreferenceCollapsibleGroup {
     }
 
     PreferenceSlider {
+        icon: "line_weight"
         label: I18n.tr("Border width")
         value: root.entry?.overrides?.borderWidth ?? -1
         valueLabel: (root.entry?.overrides?.borderWidth ?? -1) < 0 ? I18n.tr("Auto") : Math.round(root.entry.overrides.borderWidth) + " px"
@@ -298,6 +309,7 @@ PreferenceCollapsibleGroup {
 
     PreferenceSelect {
         visible: (root.entry?.overrides?.borderWidth ?? -1) > 0 || ((root.entry?.overrides?.borderWidth ?? -1) < 0 && root.barAxes.widgetOutlineEnabled)
+        icon: "border_color"
         label: I18n.tr("Border color")
         model: root.styleColors
         currentValue: {

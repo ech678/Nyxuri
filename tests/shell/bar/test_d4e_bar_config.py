@@ -248,9 +248,12 @@ class SettingsSurfaceE4Test(unittest.TestCase):
         for token in ("BarSectionGrid", "BarWidgetPickerPopup",
                       "PersonalizationConfig.resetBarLanes", "PersonalizationConfig.moveBarEntry"):
             self.assertIn(token, mods)
-        with open(bar_file("BarAppearanceSection.qml"), encoding="utf-8") as f:
-            app = f.read()
-        for token in ("PreferenceGroup", "PreferenceVisualPicker",
+        with open(bar_file("BarLayoutSection.qml"), encoding="utf-8") as f:
+            layout_src = f.read()
+        with open(bar_file("BarStyleSection.qml"), encoding="utf-8") as f:
+            style_src = f.read()
+        app = layout_src + "\n" + style_src
+        for token in ("PreferenceGroup", "BarSegmentedRow",
                       "PersonalizationConfig.setBarShellMode",
                       "PersonalizationConfig.setBarIconScale",
                       "PersonalizationConfig.applyBarDensityPreset"):

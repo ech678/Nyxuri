@@ -16,7 +16,7 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertIn("topLeftRadius: flick.contentY > 0.5 ? root.viewportRadius : 0", text)
         self.assertIn("topRightRadius: flick.contentY > 0.5 ? root.viewportRadius : 0", text)
         self.assertIn("contentHeight: editorHost.implicitHeight", text)
-        self.assertIn("headerRow.implicitHeight + flick.contentHeight + NexusStyle.padding.large * 3", text)
+        self.assertIn("headerRow.implicitHeight + flick.contentHeight + M3Tokens.padding.large * 3", text)
         self.assertIn("id: bottomSpacer", text)
         self.assertIn("height: root.viewportRadius", text)
         self.assertIn("y: editorHost.contentNaturalHeight", text)

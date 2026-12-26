@@ -49,7 +49,7 @@ _ISLAND = (
     "IslandPage.qml", "HorizontalClockPage.qml", "HorizontalClockPreview.qml",
 )
 _SETTINGS = (
-    "BarAppearanceSection.qml", "BarBehaviorSection.qml", "BarCapsuleGroupDialog.qml",
+    "BarLayoutSection.qml", "BarStyleSection.qml", "BarSegmentedRow.qml", "BarBehaviorSection.qml", "BarCapsuleGroupDialog.qml",
     "BarCapsuleGroupEditor.qml", "BarLiveEditorWindow.qml", "BarManagerCard.qml",
     "BarModulesSection.qml", "BarSectionGrid.qml", "BarWidgetPage.qml",
     "BarWidgetStyleSection.qml",
