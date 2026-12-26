@@ -14,6 +14,7 @@ COLUMN = 72
 _SCREEN_CONTROL = re.compile(r"\x1b\[(?:H|J|2J|K|2K|\?25[hl])|\r(?!\n)")
 _CLI_PREFIX = re.compile(r"^(\s*(?:\x1b\[[0-9;]*m)*)::\s+")
 _CLI_BRACKET_MARK = re.compile(r"\[((?:\x1b\[[0-9;]*m)*)(✓|✗|!|·|•|\?)((?:\x1b\[[0-9;]*m)*)\]")
+_LONG_RULE = re.compile(r"^(?:\x1b\[[0-9;]*m)*\s*─{6,}\s*(?:\x1b\[[0-9;]*m)*$")
 
 
 def is_ok(value: object) -> bool:
@@ -35,7 +36,7 @@ MARKS = {
 
 def sanitize_line(line: str) -> str:
     cleaned = _SCREEN_CONTROL.sub("", line).rstrip()
-    if not cleaned:
+    if not cleaned or _LONG_RULE.match(cleaned):
         return ""
     cleaned = _CLI_PREFIX.sub(r"\1● ", cleaned)
 

@@ -197,6 +197,19 @@ def repo_row_content(repo: Dict[str, Any], total_w: int) -> Content:
     return Content.assemble(mark, " ", truncate_display(label, max(8, total_w - 2)))
 
 
+class _ToggleField(Static, can_focus=True):
+    """Focusable inline toggle field supporting Space/Enter."""
+
+    def __init__(self, content: Content, on_toggle, **kwargs):
+        super().__init__(content, **kwargs)
+        self._on_toggle = on_toggle
+
+    def on_key(self, event) -> None:
+        if event.key in ("space", "enter"):
+            self._on_toggle()
+            event.stop()
+
+
 class RepoFormScreen(ModalScreen):
     """Single-layer rounded dialog for adding or editing a plugin repository."""
 
@@ -269,20 +282,26 @@ class RepoFormScreen(ModalScreen):
                         id="repo-ref",
                     )
                 if self.mode == "add":
-                    with Horizontal(classes="repo-toggle-row"):
+                    with Horizontal(classes="repo-toggle-row", id="repo-toggle-row"):
                         yield Static(msg("tui_repo_enabled"), classes="repo-field-label", markup=False)
-                        yield Static(self._render_toggle(), id="repo-enabled-toggle")
+                        yield _ToggleField(self._render_toggle(), self._flip_enabled, id="repo-enabled-toggle")
                 yield Static("", id="repo-form-error", classes="error-line", markup=False)
-            yield make_hint(msg("tui_repo_form_hint"))
+            hint_key = "tui_repo_edit_hint" if self.mode == "edit" else "tui_repo_form_hint"
+            yield make_hint(msg(hint_key))
+
+    def _flip_enabled(self) -> None:
+        self._enabled = not self._enabled
+        self.query_one("#repo-enabled-toggle", Static).update(self._render_toggle())
 
     def on_mount(self) -> None:
         target = "#repo-url" if self.mode == "edit" else "#repo-slug"
         self.query_one(target, Input).focus()
 
     def on_click(self, event) -> None:
-        if getattr(event.widget, "id", "") == "repo-enabled-toggle":
-            self._enabled = not self._enabled
-            self.query_one("#repo-enabled-toggle", Static).update(self._render_toggle())
+        wid = getattr(event.widget, "id", "") or ""
+        parent_id = getattr(getattr(event.widget, "parent", None), "id", "") or ""
+        if self.mode == "add" and (wid in ("repo-enabled-toggle", "repo-toggle-row") or parent_id == "repo-toggle-row"):
+            self._flip_enabled()
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id in ("repo-slug", "repo-url", "repo-name", "repo-ref"):
@@ -299,8 +318,7 @@ class RepoFormScreen(ModalScreen):
             self.focus_previous()
             event.stop()
         elif event.key == "ctrl+e" and self.mode == "add":
-            self._enabled = not self._enabled
-            self.query_one("#repo-enabled-toggle", Static).update(self._render_toggle())
+            self._flip_enabled()
             event.stop()
 
     def _show_error(self, text: str) -> None:

@@ -75,7 +75,7 @@ class NyxuriApp(App):
 
     def _run_welcome_action(self, action: str) -> None:
         from nyxuri.system.env import log_msg
-        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.core import Cancelled, LoadingAborted
         from nyxuri.tui.flows.install import welcome_action
 
         done = False
@@ -84,6 +84,8 @@ class NyxuriApp(App):
             outcome = welcome_action(self.session, action)
             done = bool(outcome)
             should_exit = outcome == "exit"
+        except LoadingAborted:
+            return
         except Cancelled:
             self.call_from_thread(self.exit, CANCEL)
             return

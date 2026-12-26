@@ -723,6 +723,10 @@ Input:focus {
     height: 1;
 }
 
+#repo-enabled-toggle:focus {
+    text-style: bold;
+}
+
 #filter-empty {
     height: auto;
     color: $nyx-dim;

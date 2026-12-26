@@ -328,7 +328,8 @@ class TestPilot(unittest.TestCase):
         from nyxuri.tui.app import ConfirmScreen
 
         self.assertEqual(self._run_screen(lambda: ConfirmScreen(["body"], ["取消", "停用"]), ["enter"]), 0)
-        self.assertEqual(self._run_screen(lambda: ConfirmScreen(["body"], ["取消", "停用"]), ["2"]), 1)
+        self.assertIsNone(self._run_screen(lambda: ConfirmScreen(["body"], ["取消", "停用"]), ["2"]))
+        self.assertEqual(self._run_screen(lambda: ConfirmScreen(["body"], ["取消", "停用"]), ["right", "enter"]), 1)
 
     def test_choose_skips_group_headers(self):
         from nyxuri.tui.app import ChooseScreen
@@ -617,7 +618,7 @@ class TestPilot(unittest.TestCase):
 
         self.addCleanup(i18n.set_lang, i18n.get_lang())
         i18n.set_lang("en")
-        self.assertEqual(_format_cmd_title(["pacman", "-S", "--needed", "--noconfirm", "fish", "fzf"]), "pacman · install fish, fzf")
+        self.assertEqual(_format_cmd_title(["pacman", "-S", "--needed", "--noconfirm", "fish", "fzf"]), "pacman install fish, fzf")
         self.assertTrue(_is_noisy_progress("[####----] 50%"))
         self.assertFalse(_is_noisy_progress("installing fish (4.0.2-1)"))
 
@@ -1710,6 +1711,162 @@ class TestFlow(unittest.TestCase):
         self.assertTrue(restore_official_repo(s))
         self.assertFalse(repo_mgr.official_repo_available())
         self.assertFalse(repo_mgr.get_repo_info("official")["enabled"])
+
+    def test_ux_audit_fixes_regression(self):
+        from textual.widgets import Input, Static
+        from nyxuri.state import store
+        from nyxuri.system import i18n
+        from nyxuri.tui.app import ChooseScreen, ConfirmScreen, NyxuriApp
+        from nyxuri.tui.forms import FormsPane
+        from nyxuri.tui.record import sanitize_line
+        from nyxuri.tui.repos_ui import RepoFormScreen
+        from nyxuri.tui.system_pane import SystemPane
+        from nyxuri.tui.widgets import SpineList, ToastFooter
+        from nyxuri.tui.workshop import PluginsPane
+
+        store.mark_onboarded()
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+
+        # sanitize_line drops long box-drawing rules
+        self.assertEqual(sanitize_line("  " + "─" * 44), "")
+
+        # Welcome hint displays the TARGET language
+        i18n.set_lang("zh")
+        self.assertIn("EN", i18n.msg("tui_welcome_hint"))
+        i18n.set_lang("en")
+        self.assertIn("中文", i18n.msg("tui_welcome_hint"))
+        i18n.set_lang("zh")
+
+        fake_probe = {"theme": "dark", "shell": "noctalia", "shell_running": False, "issues": []}
+        fake_tasks = [{"key": "k1", "label": "Cache A", "size": 2048, "target": "~/.cache/a", "sudo": False}]
+
+        async def drive():
+            with patch("nyxuri.tui.flows.install.probe_overview_state", return_value=fake_probe), \
+                    patch("nyxuri.deploy.engine.audit_plugins", return_value={}), \
+                    patch("nyxuri.system.clean.flatpak_cache_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.measured_roots", return_value=[]), \
+                    patch("nyxuri.system.clean.build_tasks", return_value=fake_tasks), \
+                    patch("nyxuri.system.clean.main") as clean_main, \
+                    patch("nyxuri.system.pkg.check_all_deps", return_value={"fish": False, "kitty": True}), \
+                    patch("nyxuri.system.pkg.install_selected_deps", return_value=True) as inst_deps:
+                app = NyxuriApp()
+                async with app.run_test(size=(104, 34)) as pilot:
+                    await pilot.pause(0.1)
+
+                    # System clean: click toggles without executing; space toggles; enter opens ConfirmScreen (default cancel)
+                    app.screen.switch_to("system", sub="clean")
+                    sp = app.screen.query_one("#tab-system", SystemPane)
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if sp._clean_loaded:
+                            break
+                    cl = sp.query_one("#sys-clean-list", SpineList)
+                    await pilot.click(cl, offset=(4, 0))
+                    await pilot.pause(0.05)
+                    self.assertEqual(sp._clean_checked, set())
+                    self.assertNotIsInstance(app.screen, ConfirmScreen)
+                    await pilot.press("space")
+                    await pilot.pause(0.05)
+                    self.assertEqual(sp._clean_checked, {"k1"})
+                    await pilot.press("enter")
+                    for _ in range(20):
+                        await pilot.pause(0.02)
+                        if isinstance(app.screen, ConfirmScreen):
+                            break
+                    self.assertIsInstance(app.screen, ConfirmScreen)
+                    await pilot.press("enter")  # default is cancel
+                    await pilot.pause(0.05)
+                    clean_main.assert_not_called()
+
+                    # System deps: enter triggers install (not toggle)
+                    app.screen.switch_to("system", sub="deps")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if sp._deps_loaded:
+                            break
+                    sp._focus_content()
+                    await pilot.pause(0.05)
+                    await pilot.press("enter")
+                    for _ in range(30):
+                        await pilot.pause(0.02)
+                        if inst_deps.called:
+                            break
+                    self.assertTrue(inst_deps.called)
+                    if app.screen is not app._workspace_screen:
+                        await pilot.press("enter")
+                        await pilot.pause(0.05)
+
+                    # System pkg: Tab returns to rail
+                    app.screen.switch_to("system", sub="pkg")
+                    sp._pkg_search_hits = [("repo", "kitty")]
+                    sp._render_pkg_list()
+                    sp._focus_content()
+                    await pilot.pause(0.05)
+                    await pilot.press("tab")
+                    await pilot.pause(0.05)
+                    self.assertEqual(sp._pane_focus, "rail")
+
+                    # System uninstall preserves selection & updates empty text on language toggle
+                    app.screen.switch_to("system", sub="uninstall")
+                    await pilot.pause(0.05)
+                    sp.query_one("#sys-uninstall-list").highlighted = 1
+                    await pilot.pause(0.05)
+                    await pilot.press("L")
+                    await pilot.pause(0.05)
+                    self.assertEqual(sp.query_one("#sys-uninstall-list").highlighted, 1)
+                    self.assertEqual(str(sp.query_one("#sys-snap-empty", Static).content), i18n.msg("tui_snapshot_none"))
+                    await pilot.press("L")
+                    await pilot.pause(0.05)
+
+                    # Plugins: refresh_audit stops spinner
+                    app.screen.switch_to("plugins")
+                    await pilot.pause(0.05)
+                    pp = app.screen.query_one("#tab-plugins", PluginsPane)
+                    tf = app.screen.query_one("#toast-footer", ToastFooter)
+                    pp.refresh_audit()
+                    await pilot.pause(0.3)
+                    self.assertFalse(tf._spin_active)
+
+                    # Plugins: non-inline on cancels spinner
+                    with patch("nyxuri.tui.flows.install.try_quick_plugin_on", return_value=(False, False, "")), \
+                            patch("nyxuri.tui.flows.plugins._switch_on"):
+                        app.screen.run_worker(lambda: app.screen.plugin_action("on", "kitty"), thread=True)
+                        await pilot.pause(0.3)
+                    self.assertFalse(tf._spin_active)
+
+                    # Forms: filter + enter keeps bar visible and esc clears
+                    app.screen.switch_to("forms")
+                    await pilot.pause(0.05)
+                    fp = app.screen.query_one("#tab-forms", FormsPane)
+                    await pilot.press("slash", "z", "z", "z", "enter")
+                    await pilot.pause(0.05)
+                    self.assertTrue(fp.is_filtering())
+                    self.assertTrue(fp.query_one("#forms-left").has_class("filtering"))
+                    await pilot.press("escape")
+                    await pilot.pause(0.05)
+                    self.assertEqual(app.screen.active_tab, "forms")
+                    self.assertEqual(fp._filter_query, "")
+
+                    # Narrow footer toast keeps readable width in System clean
+                    await pilot.resize_terminal(56, 30)
+                    app.screen.switch_to("system", sub="clean")
+                    await pilot.pause(0.05)
+                    tf.show_toast("ok", "toast ok", duration=5)
+                    await pilot.pause(0.05)
+                    self.assertGreaterEqual(tf.query_one("#toast-text").region.width, 20)
+
+            # RepoFormScreen edit mode hides ctrl+e hint; ChooseScreen single-item hides ←→ hint
+            app2 = NyxuriApp(initial_screen_factory=lambda: RepoFormScreen(mode="edit", repo={"slug": "d", "url": "https://x"}))
+            async with app2.run_test(size=(80, 24)) as pilot:
+                await pilot.pause(0.05)
+                self.assertNotIn("ctrl+e", str(app2.screen.query_one(".hint", Static).content))
+
+            app3 = NyxuriApp(initial_screen_factory=lambda: ChooseScreen("One", [("Only", None)]))
+            async with app3.run_test(size=(80, 24)) as pilot:
+                await pilot.pause(0.05)
+                self.assertNotIn("←→", str(app3.screen.query_one(".hint", Static).content))
+
+        asyncio.run(drive())
 
 
 if __name__ == "__main__":

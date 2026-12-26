@@ -254,7 +254,7 @@ class FormsPane(Vertical):
                     yield Input("", placeholder=msg("tui_filter_placeholder"), compact=True, id="filter-input")
             with Vertical(classes="right-pane", id="forms-right"):
                 yield Static("", id="forms-meta", classes="pane-head", markup=False)
-                yield SpineList(right_rows, right_headers, spacers=right_spacers, id="forms-items")
+                yield SpineList(right_rows, right_headers, spacers=right_spacers, inspect_on_click=True, id="forms-items")
         yield Static("", classes="optical-bottom")
 
     def on_mount(self) -> None:
@@ -277,7 +277,10 @@ class FormsPane(Vertical):
 
     def focus_primary(self, target_app: Optional[str] = None) -> None:
         if target_app and target_app in self.apps:
+            self._filtering = False
             self._filter_query = ""
+            if self.is_mounted:
+                self.query_one("#forms-left").remove_class("filtering")
             self._rebuild_apps(target_app)
             self._active_pane = "items"
         if self.is_mounted:
@@ -288,6 +291,9 @@ class FormsPane(Vertical):
     def footer_hint(self) -> str:
         if not self.is_mounted:
             return msg("tui_foot_forms")
+        narrow = bool(self.is_attached and self.app.size.width and self.app.size.width < 60)
+        if narrow:
+            return "↵/s   ?"
         if self._active_pane == "items":
             entry = self._selected_right_entry()
             if entry:
@@ -295,6 +301,8 @@ class FormsPane(Vertical):
                     return msg("tui_foot_forms_user")
                 if entry.get("kind") == "slot":
                     return msg("tui_foot_forms_slot")
+                if entry.get("kind") in ("form", "variant"):
+                    return msg("tui_foot_forms_apply")
         return msg("tui_foot_forms")
 
     def _emit_hint(self) -> None:
@@ -453,10 +461,16 @@ class FormsPane(Vertical):
         self.run_worker(lambda: self._run_action(verb, app, target, value), thread=True, exit_on_error=False)
 
     def _run_action(self, verb: str, app: str, target: Optional[str], value: Optional[str]) -> None:
-        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.core import Cancelled, LoadingAborted
 
         try:
             self.on_action(verb, app, target, value)
+        except LoadingAborted:
+            try:
+                self.app.call_from_thread(self.reload_app_in_place, app)
+            except RuntimeError:
+                pass
+            return
         except Cancelled:
             try:
                 self.app.call_from_thread(self.app.exit, CANCEL)
@@ -535,15 +549,24 @@ class FormsPane(Vertical):
             return entry["app"], entry["name"]
         return None
 
+    def _warn_need_user_form(self) -> None:
+        entry = self._selected_right_entry() if self._active_pane == "items" else None
+        key = (
+            "tui_forms_need_user"
+            if (entry and entry.get("kind") == "form" and entry.get("source") != "user")
+            else "tui_forms_select_user_first"
+        )
+        text = msg(key)
+        self.query_one("#forms-meta", Static).update(text)
+        if self.on_status:
+            self.on_status("warn", text)
+
     def edit_form(self) -> None:
         if self._busy or self._filtering or not self._current_app:
             return
         pair = self._focused_user_form()
         if pair is None:
-            text = msg("tui_forms_need_user")
-            self.query_one("#forms-meta", Static).update(text)
-            if self.on_status:
-                self.on_status("warn", text)
+            self._warn_need_user_form()
             return
         self._dispatch("edit", pair[0], pair[1], None)
 
@@ -552,10 +575,7 @@ class FormsPane(Vertical):
             return
         pair = self._focused_user_form()
         if pair is None:
-            text = msg("tui_forms_need_user")
-            self.query_one("#forms-meta", Static).update(text)
-            if self.on_status:
-                self.on_status("warn", text)
+            self._warn_need_user_form()
             return
         self._dispatch("delete", pair[0], pair[1], None)
 
@@ -586,8 +606,6 @@ class FormsPane(Vertical):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id != "filter-input":
             return
-        self._filtering = False
-        self.query_one("#forms-left").remove_class("filtering")
         if self._current_app:
             self._focus_pane("items")
         else:

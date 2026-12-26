@@ -4,6 +4,7 @@ import time
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from rich.text import Text
+from textual import events
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.content import Content
@@ -84,6 +85,9 @@ class SpineList(OptionList):
         spacers: Iterable[int] = (),
         dim_on_blur: bool = True,
         persist_active: bool = False,
+        click_toggles: bool = False,
+        inspect_on_click: bool = False,
+        on_click_toggle: Optional[object] = None,
         **kwargs,
     ):
         self._rows = list(rows)
@@ -91,6 +95,10 @@ class SpineList(OptionList):
         self._spacers = set(spacers)
         self._dim_on_blur = dim_on_blur
         self._persist_active = persist_active
+        self._click_toggles = click_toggles
+        self._inspect_on_click = inspect_on_click
+        self._on_click_toggle = on_click_toggle
+        self._suppress_click_select = False
         self._active_index: Optional[int] = None
         self._is_active_focus = True
         first = next(
@@ -98,6 +106,28 @@ class SpineList(OptionList):
             None,
         )
         super().__init__(*self._build_options(first), compact=True, **kwargs)
+
+    async def _on_click(self, event: events.Click) -> None:
+        if self._click_toggles or self._inspect_on_click:
+            clicked_option: Optional[int] = event.style.meta.get("option")
+            self.focus()
+            if clicked_option is not None and 0 <= clicked_option < len(self._options) and not self._options[clicked_option].disabled:
+                # Textual invokes every _on_click in the MRO; suppress the
+                # base OptionList._on_click -> action_select() call that follows.
+                self._suppress_click_select = True
+                self.highlighted = clicked_option
+                if self._click_toggles:
+                    if callable(self._on_click_toggle):
+                        self._on_click_toggle(clicked_option)
+                elif self._inspect_on_click and event.chain >= 2:
+                    self.post_message(self.OptionSelected(self, self._options[clicked_option], clicked_option))
+            event.stop()
+
+    def action_select(self) -> None:
+        if self._suppress_click_select:
+            self._suppress_click_select = False
+            return
+        super().action_select()
 
     def _is_inert(self, index: int) -> bool:
         return index in self._headers or index in self._spacers
@@ -355,6 +385,18 @@ class ToastFooter(Horizontal):
     def clear_toast(self) -> None:
         self._stop_timers()
         if self.is_mounted:
+            self.query_one("#toast-text", Static).update("")
+
+    def cancel_inline(self) -> None:
+        """Stop pending/active spinner without clearing a regular fading toast."""
+        had_spinner = self._spin_active or self._spin_delay_timer is not None or self._spin_timer is not None
+        for attr in ("_spin_timer", "_spin_delay_timer"):
+            t = getattr(self, attr, None)
+            if t is not None:
+                t.stop()
+                setattr(self, attr, None)
+        self._spin_active = False
+        if had_spinner and self._clear_timer is None and self.is_mounted:
             self.query_one("#toast-text", Static).update("")
 
 

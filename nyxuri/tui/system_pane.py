@@ -58,6 +58,7 @@ class SystemPane(Vertical):
         self.on_sub_change = on_sub_change
         self._active_sub = "snap"
         self._pane_focus = "rail"  # "rail" or "content"
+        self._load_timer = None
         # Snapshot state
         self._snaps: List[Path] = []
         # Deps state
@@ -69,6 +70,9 @@ class SystemPane(Vertical):
         self._pkg_mode = "search"  # "search" | "installed"
         self._pkg_search_hits: List[Tuple[str, str]] = []  # (source, name)
         self._pkg_installed_names: List[str] = []
+        self._pkg_visible_installed: List[str] = []
+        self._pkg_installed_filter = ""
+        self._pkg_filtering_installed = False
         self._pkg_loaded_installed = False
         self._pkg_loading = False
         self._pkg_query = ""
@@ -105,12 +109,18 @@ class SystemPane(Vertical):
                     # 1. Snapshots
                     with Vertical(id="sys-view-snap"):
                         yield Static("", id="sys-snap-head", classes="pane-head", markup=False)
-                        yield SpineList([], id="sys-snap-list", classes="sys-list")
+                        yield SpineList([], inspect_on_click=True, id="sys-snap-list", classes="sys-list")
                         yield Static(msg("tui_snapshot_none"), id="sys-snap-empty", classes="sys-empty", markup=False)
                     # 2. Core dependencies
                     with Vertical(id="sys-view-deps"):
                         yield Static("", id="sys-deps-head", classes="pane-head", markup=False)
-                        yield SpineList([], id="sys-deps-list", classes="sys-list")
+                        yield SpineList(
+                            [],
+                            click_toggles=True,
+                            on_click_toggle=self.toggle_item_at,
+                            id="sys-deps-list",
+                            classes="sys-list",
+                        )
                         yield Static(msg("tui_loading_deps"), id="sys-deps-empty", classes="sys-empty", markup=False)
                     # 3. Packages
                     with Vertical(id="sys-view-pkg"):
@@ -121,17 +131,23 @@ class SystemPane(Vertical):
                         with Horizontal(classes="sys-search-row", id="pkg-search-row"):
                             yield Static("/ ", classes="input-prefix")
                             yield Input("", placeholder=msg("tui_pkg_search_ph"), compact=True, id="sys-pkg-input")
-                        yield SpineList([], id="sys-pkg-list", classes="sys-list")
+                        yield SpineList([], inspect_on_click=True, id="sys-pkg-list", classes="sys-list")
                         yield Static(msg("tui_pkg_none"), id="sys-pkg-empty", classes="sys-empty", markup=False)
                     # 4. Cache clean
                     with Vertical(id="sys-view-clean"):
                         yield Static("", id="sys-clean-head", classes="pane-head", markup=False)
-                        yield SpineList([], id="sys-clean-list", classes="sys-list")
+                        yield SpineList(
+                            [],
+                            click_toggles=True,
+                            on_click_toggle=self.toggle_item_at,
+                            id="sys-clean-list",
+                            classes="sys-list",
+                        )
                         yield Static(msg("tui_loading_components"), id="sys-clean-empty", classes="sys-empty", markup=False)
                     # 5. Doctor
                     with Vertical(id="sys-view-doctor"):
                         yield Static("", id="sys-doc-head", classes="pane-head")
-                        yield SpineList([], id="sys-doc-list", classes="sys-list")
+                        yield SpineList([], inspect_on_click=True, id="sys-doc-list", classes="sys-list")
                         yield Static(msg("tui_auditing"), id="sys-doc-empty", classes="sys-empty", markup=False)
                     # 6. Uninstall
                     with Vertical(id="sys-view-uninstall"):
@@ -139,7 +155,7 @@ class SystemPane(Vertical):
                         yield SpineList([
                             Content(msg("tui_uninstall_pick")),
                             Content.styled(msg("tui_uninstall_purge"), "$error"),
-                        ], id="sys-uninstall-list", classes="sys-list")
+                        ], inspect_on_click=True, id="sys-uninstall-list", classes="sys-list")
                         yield Static(msg("tui_uninstall_pick_desc"), id="sys-uninstall-meta", markup=False)
         yield Static("", classes="optical-bottom")
 
@@ -153,9 +169,24 @@ class SystemPane(Vertical):
     }
 
     def footer_hint(self) -> str:
+        narrow = bool(self.is_attached and self.app.size.width and self.app.size.width < 60)
         if self._active_sub == "snap" and not self._snaps:
             return msg("tui_foot_sys_snap_empty")
+        if narrow:
+            narrow_hints = {
+                "snap": "c/r/x   ?",
+                "deps": "space/↵   ?",
+                "pkg": "v / i U   ?",
+                "clean": "space/↵ n   ?",
+                "doctor": "r ↵ b   ?",
+                "uninstall": "↵   ?",
+            }
+            return narrow_hints.get(self._active_sub, "?")
         return msg(self._FOOTER_HINT_KEYS.get(self._active_sub, "tui_foot_system"))
+
+    def _toast(self, kind: str, text: str) -> None:
+        if self.on_status is not None and self.is_attached:
+            self.on_status(kind, text)
 
     def _content_width(self) -> int:
         if self.is_attached and self.app.size.width:
@@ -188,7 +219,7 @@ class SystemPane(Vertical):
 
     def focus_primary(self, sub: Optional[str] = None) -> None:
         if sub and sub in self.SUBS:
-            self._switch_sub(sub)
+            self._switch_sub(sub, immediate=True)
         if not self.is_mounted:
             return
         if self._pane_focus == "content":
@@ -202,7 +233,12 @@ class SystemPane(Vertical):
             return
         self.query_one("#sys-content").set_class(self._pane_focus == "content", "is-focused")
 
-    def _switch_sub(self, sub: str) -> None:
+    def _cancel_load_timer(self) -> None:
+        if self._load_timer is not None:
+            self._load_timer.stop()
+            self._load_timer = None
+
+    def _switch_sub(self, sub: str, *, immediate: bool = False) -> None:
         self._active_sub = sub
         self.query_one("#sys-switcher", ContentSwitcher).current = f"sys-view-{sub}"
         nav = self.query_one("#sys-nav", SpineList)
@@ -210,9 +246,18 @@ class SystemPane(Vertical):
         nav.set_active_index(idx)
         if nav.highlighted != idx:
             nav.highlighted = idx
-        self._ensure_sub_loaded(sub)
+        self._cancel_load_timer()
+        if immediate:
+            self._ensure_sub_loaded(sub)
+        else:
+            self._load_timer = self.set_timer(0.12, lambda s=sub: self._load_if_active(s))
         if self.on_sub_change is not None:
             self.on_sub_change(sub)
+
+    def _load_if_active(self, sub: str) -> None:
+        self._load_timer = None
+        if self.is_attached and self._active_sub == sub:
+            self._ensure_sub_loaded(sub)
 
     def _ensure_sub_loaded(self, sub: str) -> None:
         if sub == "snap":
@@ -283,13 +328,13 @@ class SystemPane(Vertical):
         if lid == "sys-nav":
             self._focus_content()
         elif lid == "sys-snap-list":
-            self.snap_rollback(keep_custom=False)
+            self.snap_rollback()
         elif lid == "sys-deps-list":
-            self.toggle_current_item()
+            self._install_selected_deps()
         elif lid == "sys-pkg-list":
             self.pkg_activate(event.option_index)
         elif lid == "sys-clean-list":
-            self.toggle_current_item()
+            self.clean_run(dry=False)
         elif lid == "sys-doc-list":
             self.doctor_full()
         elif lid == "sys-uninstall-list":
@@ -377,18 +422,29 @@ class SystemPane(Vertical):
         )
         self.post_refresh(self._load_snaps)
 
-    def snap_rollback(self, *, keep_custom: bool = False) -> None:
+    def snap_rollback(self, *, keep_custom: Optional[bool] = None) -> None:
         if self._busy:
             return
         cli_idx = self._selected_snap_cli_index()
         if not cli_idx:
             return
-        self.run_bg(lambda: self._do_snap_rollback(cli_idx, keep_custom))
+        snap_idx = self.query_one("#sys-snap-list", SpineList).highlighted
+        label = _format_snap_row(self._snaps[snap_idx])[0] if (snap_idx is not None and 0 <= snap_idx < len(self._snaps)) else cli_idx
+        self.run_bg(lambda: self._do_snap_rollback(cli_idx, keep_custom, label))
 
-    def _do_snap_rollback(self, cli_idx: str, keep_custom: bool) -> None:
+    def _do_snap_rollback(self, cli_idx: str, keep_custom: Optional[bool], label: str = "") -> None:
         from nyxuri.host import rollback_configs
         from nyxuri.tui.flows.core import run_outcome_task
 
+        if keep_custom is None:
+            choice = self.session.confirm(
+                [msg("tui_snap_rollback_confirm", label or cli_idx)],
+                [msg("tui_choice_cancel"), msg("tui_choice_restore"), msg("tui_choice_restore_keep")],
+                default=0,
+            )
+            if choice not in (1, 2):
+                return
+            keep_custom = choice == 2
         key = "tui_snapshot_rollback_keep" if keep_custom else "snapshot_sub_rollback"
         run_outcome_task(self.session, msg(key), rollback_configs, cli_idx, keep_custom=keep_custom)
         self.session.invalidate_workshop()
@@ -439,6 +495,19 @@ class SystemPane(Vertical):
         self._deps_entries = entries
         self._render_deps()
 
+    def _dep_row_content(self, idx: int, cw: int) -> Content:
+        name, installed, checked = self._deps_entries[idx]
+        if not installed:
+            mark = ("◉ ", "$success") if checked else ("◯ ", "$nyx-dim")
+            return Content.assemble(mark, truncate_display(name, max(8, cw - 2)))
+        return Content.assemble(("✓ ", "$success"), (truncate_display(name, max(8, cw - 2)), "$nyx-dim"))
+
+    def _update_deps_head(self) -> None:
+        head = self.query_one("#sys-deps-head", Static)
+        selected = sum(1 for _, inst, c in self._deps_entries if not inst and c)
+        missing = sum(1 for _, inst, _ in self._deps_entries if not inst)
+        head.update(msg("tui_deps_all_ok") if missing == 0 else msg("tui_deps_meta", missing, selected))
+
     def _render_deps(self) -> None:
         view = self.query_one("#sys-view-deps")
         lst = self.query_one("#sys-deps-list", SpineList)
@@ -457,28 +526,27 @@ class SystemPane(Vertical):
         row_map: List[Optional[int]] = []
         seen_missing = False
         inserted_spacer = False
-        for idx, (name, installed, checked) in enumerate(self._deps_entries):
+        for idx, (_name, installed, _checked) in enumerate(self._deps_entries):
             if not installed:
                 seen_missing = True
-                mark = ("◉ ", "$success") if checked else ("◯ ", "$nyx-dim")
-                rows.append(Content.assemble(mark, truncate_display(name, max(8, cw - 2))))
-            else:
-                if seen_missing and not inserted_spacer:
-                    spacers.append(len(rows))
-                    rows.append(Content(""))
-                    row_map.append(None)
-                    inserted_spacer = True
-                rows.append(Content.assemble(("✓ ", "$success"), (truncate_display(name, max(8, cw - 2)), "$nyx-dim")))
+            elif seen_missing and not inserted_spacer:
+                spacers.append(len(rows))
+                rows.append(Content(""))
+                row_map.append(None)
+                inserted_spacer = True
+            rows.append(self._dep_row_content(idx, cw))
             row_map.append(idx)
         self._dep_row_map = row_map
         lst.set_items(rows, (), min(cur, len(rows) - 1), spacers=spacers)
-        selected = sum(1 for _, inst, c in self._deps_entries if not inst and c)
-        missing = sum(1 for _, inst, _ in self._deps_entries if not inst)
-        head.update(msg("tui_deps_all_ok") if missing == 0 else msg("tui_deps_meta", missing, selected))
+        self._update_deps_head()
 
     def _install_selected_deps(self) -> None:
-        chosen = [name for name, _, c in self._deps_entries if c]
-        if not chosen or self._busy:
+        chosen = [name for name, inst, c in self._deps_entries if not inst and c]
+        if self._busy:
+            return
+        if not chosen:
+            missing = sum(1 for _, inst, _ in self._deps_entries if not inst)
+            self._toast("ok" if missing == 0 else "warn", msg("tui_deps_all_ok" if missing == 0 else "tui_deps_none_selected"))
             return
 
         def _work() -> None:
@@ -497,11 +565,32 @@ class SystemPane(Vertical):
         self._pkg_mode = "installed" if self._pkg_mode == "search" else "search"
         self.query_one("#pkg-tab-search").set_class(self._pkg_mode == "search", "is-active")
         self.query_one("#pkg-tab-installed").set_class(self._pkg_mode == "installed", "is-active")
-        self.query_one("#pkg-search-row").display = self._pkg_mode == "search"
+        inp = self.query_one("#sys-pkg-input", Input)
+        if self._pkg_mode == "search":
+            self._pkg_filtering_installed = False
+            self.query_one("#pkg-search-row").display = True
+            inp.placeholder = msg("tui_pkg_search_ph")
+            inp.value = self._pkg_query
+        else:
+            self.query_one("#pkg-search-row").display = self._pkg_filtering_installed
+            inp.placeholder = msg("tui_pkg_filter_ph")
+            inp.value = self._pkg_installed_filter
         if self._pkg_mode == "installed" and not self._pkg_loaded_installed:
             self._start_load_installed()
         else:
             self._render_pkg_list()
+
+    def is_pkg_filtering(self) -> bool:
+        return self._pkg_mode == "installed" and self._pkg_filtering_installed
+
+    def stop_pkg_filter(self) -> None:
+        self._pkg_filtering_installed = False
+        self._pkg_installed_filter = ""
+        inp = self.query_one("#sys-pkg-input", Input)
+        inp.value = ""
+        self.query_one("#pkg-search-row").display = False
+        self._render_pkg_list()
+        self.query_one("#sys-pkg-list", SpineList).focus()
 
     def _start_load_installed(self) -> None:
         self._pkg_loading = True
@@ -529,7 +618,10 @@ class SystemPane(Vertical):
 
     def _search_pkgs(self, query: str) -> None:
         query = query.strip()
-        if not query or self._pkg_loading:
+        if self._pkg_loading:
+            return
+        if not query:
+            self._toast("warn", msg("tui_pkg_empty_query"))
             return
         self._pkg_query = query
         self._pkg_loading = True
@@ -586,20 +678,32 @@ class SystemPane(Vertical):
             lst.set_items(rows, (), 0)
             count_w.update(msg("tui_pkg_count_meta", len(self._pkg_search_hits)))
         else:
-            if not self._pkg_installed_names:
-                empty.update(msg("tui_pkg_none"))
+            needle = self._pkg_installed_filter.strip().casefold()
+            self._pkg_visible_installed = [
+                n for n in self._pkg_installed_names if not needle or needle in n.casefold()
+            ]
+            if not self._pkg_visible_installed:
+                empty.update(msg("tui_pkg_none_filtered") if needle else msg("tui_pkg_none"))
                 view.add_class("is-empty")
                 lst.set_items([], (), None)
                 count_w.update("")
                 return
             view.remove_class("is-empty")
-            rows = [Content(truncate_display(name, cw)) for name in self._pkg_installed_names]
+            rows = [Content(truncate_display(name, cw)) for name in self._pkg_visible_installed]
             lst.set_items(rows, (), 0)
-            count_w.update(msg("tui_pkg_count_meta", len(self._pkg_installed_names)))
+            count_w.update(msg("tui_pkg_count_meta", len(self._pkg_visible_installed)))
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input.id == "sys-pkg-input" and self._pkg_mode == "installed":
+            self._pkg_installed_filter = event.value
+            self._render_pkg_list()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         if event.input.id == "sys-pkg-input":
-            self._search_pkgs(event.value)
+            if self._pkg_mode == "installed":
+                self.query_one("#sys-pkg-list", SpineList).focus()
+            else:
+                self._search_pkgs(event.value)
 
     def on_click(self, event) -> None:
         wid = getattr(event.widget, "id", "") or ""
@@ -614,8 +718,8 @@ class SystemPane(Vertical):
             return None
         if self._pkg_mode == "search" and 0 <= idx < len(self._pkg_search_hits):
             return self._pkg_search_hits[idx]
-        if self._pkg_mode == "installed" and 0 <= idx < len(self._pkg_installed_names):
-            return "installed", self._pkg_installed_names[idx]
+        if self._pkg_mode == "installed" and 0 <= idx < len(self._pkg_visible_installed):
+            return "installed", self._pkg_visible_installed[idx]
         return None
 
     def pkg_info(self) -> None:
@@ -715,9 +819,28 @@ class SystemPane(Vertical):
         self._clean_checked = {t["key"] for t in tasks if t["key"] not in c.DEFAULT_OFF}
         self._render_clean()
 
-    def _render_clean(self) -> None:
+    def _clean_row_content(self, t: dict, cw: int) -> Content:
         from nyxuri.system import clean as c
 
+        checked = t["key"] in self._clean_checked
+        size = int(t.get("size") or 0)
+        mark = ("◉ ", "$success") if checked else ("◯ ", "$nyx-dim")
+        if size:
+            size_txt = c.human(size)
+            size_w = display_width(size_txt)
+            label_str = truncate_display(t["label"], max(10, cw - 2 - size_w - 2))
+            gap = max(2, cw - 2 - display_width(label_str) - size_w)
+            return Content.assemble(mark, label_str, " " * gap, (size_txt, "$nyx-dim"))
+        label_str = truncate_display(t["label"], max(10, cw - 2))
+        return Content.assemble(mark, label_str)
+
+    def _update_clean_head(self) -> None:
+        from nyxuri.system import clean as c
+
+        total_sel = sum(int(t.get("size") or 0) for t in self._clean_tasks if t["key"] in self._clean_checked)
+        self.query_one("#sys-clean-head", Static).update(msg("tui_clean_total", c.human(total_sel) if total_sel else "0 B"))
+
+    def _render_clean(self) -> None:
         view = self.query_one("#sys-view-clean")
         lst = self.query_one("#sys-clean-list", SpineList)
         empty = self.query_one("#sys-clean-empty", Static)
@@ -731,37 +854,31 @@ class SystemPane(Vertical):
         view.remove_class("is-empty")
         cur = lst.highlighted or 0
         cw = self._content_width()
-        rows: List[Content] = []
-        total_sel = 0
-        for t in self._clean_tasks:
-            checked = t["key"] in self._clean_checked
-            size = int(t.get("size") or 0)
-            if checked:
-                total_sel += size
-            mark = ("◉ ", "$success") if checked else ("◯ ", "$nyx-dim")
-            if size:
-                size_txt = c.human(size)
-                size_w = display_width(size_txt)
-                label_str = truncate_display(t["label"], max(10, cw - 2 - size_w - 2))
-                gap = max(2, cw - 2 - display_width(label_str) - size_w)
-                rows.append(Content.assemble(mark, label_str, " " * gap, (size_txt, "$nyx-dim")))
-            else:
-                label_str = truncate_display(t["label"], max(10, cw - 2))
-                rows.append(Content.assemble(mark, label_str))
+        rows = [self._clean_row_content(t, cw) for t in self._clean_tasks]
         lst.set_items(rows, (), min(cur, len(rows) - 1))
-        head.update(msg("tui_clean_total", c.human(total_sel) if total_sel else "0 B"))
+        self._update_clean_head()
 
     def clean_run(self, *, dry: bool = False) -> None:
         if self._busy:
             return
         chosen = [t["key"] for t in self._clean_tasks if t["key"] in self._clean_checked]
         if not dry and not chosen:
+            self._toast("warn", msg("tui_clean_none_selected"))
             return
+        total_sel = sum(int(t.get("size") or 0) for t in self._clean_tasks if t["key"] in self._clean_checked)
 
         def _work() -> None:
             from nyxuri.system import clean as c
             from nyxuri.tui.flows.core import run_outcome_task
 
+            if not dry:
+                size_txt = c.human(total_sel) if total_sel else "0 B"
+                if self.session.confirm(
+                    [msg("tui_clean_confirm_body", len(chosen), size_txt)],
+                    [msg("tui_choice_cancel"), msg("tui_choice_clean")],
+                    default=0,
+                ) != 1:
+                    return
             c.reset_state()
             args = ["-n"] if dry else ["--only", ",".join(chosen)]
             run_outcome_task(self.session, msg("tui_clean_title"), c.main, args)
@@ -874,10 +991,12 @@ class SystemPane(Vertical):
 
     # --- Shared actions delegated from WorkspaceScreen ------------------------
 
-    def toggle_current_item(self) -> None:
+    def toggle_item_at(self, row_idx: Optional[int]) -> None:
+        if row_idx is None:
+            return
+        cw = self._content_width()
         if self._active_sub == "deps":
-            row_idx = self.query_one("#sys-deps-list", SpineList).highlighted
-            if row_idx is None or not (0 <= row_idx < len(self._dep_row_map)):
+            if not (0 <= row_idx < len(self._dep_row_map)):
                 return
             idx = self._dep_row_map[row_idx]
             if idx is None or not (0 <= idx < len(self._deps_entries)):
@@ -886,16 +1005,24 @@ class SystemPane(Vertical):
             if inst:
                 return
             self._deps_entries[idx] = (n, inst, not chk)
-            self._render_deps()
+            self.query_one("#sys-deps-list", SpineList).set_row(row_idx, self._dep_row_content(idx, cw))
+            self._update_deps_head()
         elif self._active_sub == "clean":
-            idx = self.query_one("#sys-clean-list", SpineList).highlighted
-            if idx is not None and 0 <= idx < len(self._clean_tasks):
-                key = self._clean_tasks[idx]["key"]
+            if 0 <= row_idx < len(self._clean_tasks):
+                task = self._clean_tasks[row_idx]
+                key = task["key"]
                 if key in self._clean_checked:
                     self._clean_checked.discard(key)
                 else:
                     self._clean_checked.add(key)
-                self._render_clean()
+                self.query_one("#sys-clean-list", SpineList).set_row(row_idx, self._clean_row_content(task, cw))
+                self._update_clean_head()
+
+    def toggle_current_item(self) -> None:
+        if self._active_sub == "deps":
+            self.toggle_item_at(self.query_one("#sys-deps-list", SpineList).highlighted)
+        elif self._active_sub == "clean":
+            self.toggle_item_at(self.query_one("#sys-clean-list", SpineList).highlighted)
 
     def cursor(self, direction: str) -> None:
         if self._pane_focus == "rail":
@@ -920,7 +1047,7 @@ class SystemPane(Vertical):
         elif self._active_sub == "clean":
             self.clean_run(dry=False)
         elif self._active_sub == "snap":
-            self.snap_rollback(keep_custom=False)
+            self.snap_rollback()
         elif self._active_sub == "pkg":
             if isinstance(self.screen.focused, Input):
                 return
@@ -937,9 +1064,6 @@ class SystemPane(Vertical):
         if isinstance(self.screen.focused, Input):
             return False
         if key == "tab":
-            if self._active_sub == "pkg" and self._pane_focus == "content":
-                self.toggle_pkg_mode()
-                return True
             if self._pane_focus == "rail":
                 self._focus_content()
             else:
@@ -950,7 +1074,7 @@ class SystemPane(Vertical):
                 self.snap_create()
                 return True
             if key == "r":
-                self.snap_rollback(keep_custom=False)
+                self.snap_rollback()
                 return True
             if key == "x":
                 self.snap_delete()
@@ -968,9 +1092,13 @@ class SystemPane(Vertical):
                 self.toggle_pkg_mode()
                 return True
             if key == "slash":
-                if self._pkg_mode != "search":
-                    self.toggle_pkg_mode()
-                self.query_one("#sys-pkg-input", Input).focus()
+                inp = self.query_one("#sys-pkg-input", Input)
+                if self._pkg_mode == "installed":
+                    self._pkg_filtering_installed = True
+                    self.query_one("#pkg-search-row").display = True
+                    inp.placeholder = msg("tui_pkg_filter_ph")
+                    inp.value = self._pkg_installed_filter
+                inp.focus()
                 return True
             if key == "i":
                 self.pkg_info()
@@ -996,10 +1124,12 @@ class SystemPane(Vertical):
         self.run_worker(lambda: self._bg_wrap(fn), thread=True, exit_on_error=False)
 
     def _bg_wrap(self, fn: Callable[[], None]) -> None:
-        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.core import Cancelled, LoadingAborted
 
         try:
             fn()
+        except LoadingAborted:
+            return
         except Cancelled:
             try:
                 self.app.call_from_thread(self.app.exit, CANCEL)
@@ -1015,18 +1145,41 @@ class SystemPane(Vertical):
             pass
 
     def refresh_labels(self) -> None:
+        active_idx = self.SUBS.index(self._active_sub)
         nav = self.query_one("#sys-nav", SpineList)
-        nav.set_items(self._rail_rows(), (), nav.highlighted or 0)
+        nav.set_items(self._rail_rows(), (), active_idx)
+        nav.set_active_index(active_idx)
         self.query_one("#pkg-tab-search", Static).update(msg("tui_pkg_mode_search"))
         self.query_one("#pkg-tab-installed", Static).update(msg("tui_pkg_mode_installed"))
-        self.query_one("#sys-pkg-input", Input).placeholder = msg("tui_pkg_search_ph")
-        self.query_one("#sys-uninstall-list", SpineList).set_items([
+        self.query_one("#sys-pkg-input", Input).placeholder = msg(
+            "tui_pkg_filter_ph" if self._pkg_mode == "installed" else "tui_pkg_search_ph"
+        )
+        self.query_one("#sys-snap-empty", Static).update(msg("tui_snapshot_none"))
+        if not self._deps_loaded:
+            self.query_one("#sys-deps-empty", Static).update(msg("tui_loading_deps"))
+        if not self._clean_loaded:
+            self.query_one("#sys-clean-empty", Static).update(msg("tui_loading_components"))
+        else:
+            self.query_one("#sys-clean-empty", Static).update(msg("tui_clean_empty"))
+        if not self._doc_loaded:
+            self.query_one("#sys-doc-empty", Static).update(msg("tui_auditing"))
+        if not self._pkg_search_hits and self._pkg_mode == "search":
+            self.query_one("#sys-pkg-empty", Static).update(
+                msg("tui_pkg_none") if self._pkg_query else msg("tui_pkg_search_idle")
+            )
+        uninstall_list = self.query_one("#sys-uninstall-list", SpineList)
+        u_idx = uninstall_list.highlighted if uninstall_list.highlighted in (0, 1) else 0
+        uninstall_list.set_items([
             Content(msg("tui_uninstall_pick")),
             Content.styled(msg("tui_uninstall_purge"), "$error"),
-        ], (), 0)
+        ], (), u_idx)
         self.query_one("#sys-uninstall-head", Static).update(msg("tui_uninstall_note"))
-        self.query_one("#sys-uninstall-meta", Static).update(msg("tui_uninstall_pick_desc"))
-        self._load_snaps()
+        desc_key = "tui_uninstall_purge_desc" if u_idx == 1 else "tui_uninstall_pick_desc"
+        self.query_one("#sys-uninstall-meta", Static).update(msg(desc_key))
+        if self._active_sub == "snap":
+            self._load_snaps()
+        elif self._snaps:
+            self._render_snaps()
         if self._deps_loaded:
             self._render_deps()
         if self._pkg_search_hits or self._pkg_installed_names:

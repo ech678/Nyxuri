@@ -214,13 +214,16 @@ class OverviewPane(Vertical):
             return True
         return False
 
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if event.option_list.id != "overview-list" or self._busy:
+    def activate_selected(self) -> None:
+        if self._busy:
             return
-        idx = event.option_index
-        if not (0 <= idx < len(self._actions)) or self._actions[idx] is None:
+        lst = self.query_one("#overview-list", SpineList)
+        idx = lst.highlighted
+        if idx is None or not (0 <= idx < len(self._actions)) or self._actions[idx] is None:
             return
-        kind, payload = self._actions[idx]
+        self._run_action_item(*self._actions[idx])
+
+    def _run_action_item(self, kind: str, payload: str) -> None:
         if kind == "theme":
             self._toggle_theme()
         elif kind == "lang":
@@ -241,6 +244,14 @@ class OverviewPane(Vertical):
             self._run_bg(lambda: install(self.session))
         elif kind == "doctor":
             self.on_navigate("system", sub="doctor")
+
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        if event.option_list.id != "overview-list" or self._busy:
+            return
+        idx = event.option_index
+        if not (0 <= idx < len(self._actions)) or self._actions[idx] is None:
+            return
+        self._run_action_item(*self._actions[idx])
 
     def _toggle_theme(self) -> None:
         if self._busy:
@@ -273,10 +284,12 @@ class OverviewPane(Vertical):
         self._busy = True
 
         def _wrap() -> None:
-            from nyxuri.tui.flows.core import Cancelled
+            from nyxuri.tui.flows.core import Cancelled, LoadingAborted
 
             try:
                 fn()
+            except LoadingAborted:
+                return
             except Cancelled:
                 try:
                     self.app.call_from_thread(self.app.exit, CANCEL)
@@ -338,6 +351,7 @@ class WorkspaceScreen(Screen):
         self.session = session
         self.active_tab = "overview"
         self.busy = False
+        self._plugins_stale = False
 
     def _nav_items(self) -> List[Tuple[str, str]]:
         return [
@@ -394,6 +408,7 @@ class WorkspaceScreen(Screen):
                     on_open_forms=lambda uid: self.switch_to("forms", initial_app=uid),
                     on_status=self.notify_toast,
                     on_busy=self.begin_inline,
+                    on_clear_busy=self.cancel_inline,
                     on_hint=lambda h: self._sync_footer_hint(h) if self.active_tab == "plugins" else None,
                     id="tab-plugins",
                 )
@@ -426,6 +441,10 @@ class WorkspaceScreen(Screen):
         if self.is_attached:
             self.query_one("#toast-footer", ToastFooter).begin_inline(label)
 
+    def cancel_inline(self) -> None:
+        if self.is_attached:
+            self.query_one("#toast-footer", ToastFooter).cancel_inline()
+
     def switch_to(self, tab: str, *, focus_uid: Optional[str] = None, initial_app: Optional[str] = None, sub: Optional[str] = None) -> None:
         if tab not in TABS:
             return
@@ -438,6 +457,9 @@ class WorkspaceScreen(Screen):
             pane.focus_primary()
         elif tab == "plugins":
             pane = self.query_one("#tab-plugins", PluginsPane)
+            if self._plugins_stale:
+                self._plugins_stale = False
+                pane.reload_in_place(focus_uid, re_audit=False)
             pane.focus_primary(focus_uid)
         elif tab == "forms":
             pane = self.query_one("#tab-forms", FormsPane)
@@ -484,6 +506,7 @@ class WorkspaceScreen(Screen):
                 self.app.call_from_thread(self.notify_toast, "ok" if ok else "fail", toast)
                 self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
                 return
+            self.app.call_from_thread(self.cancel_inline)
             _switch_on(self.session, uid)
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
         elif verb == "off":
@@ -535,6 +558,8 @@ class WorkspaceScreen(Screen):
             self.app.call_from_thread(self.begin_inline, f"{app_name} → {target}")
             ok = quick_form_apply(app_name, target)
             self.session.invalidate_workshop()
+            if ok:
+                self._plugins_stale = True
             self.app.call_from_thread(
                 self.notify_toast,
                 "ok" if ok else "fail",
@@ -545,6 +570,8 @@ class WorkspaceScreen(Screen):
             self.app.call_from_thread(self.begin_inline, f"{target} → {value}")
             ok = quick_slot_apply(app_name, target, value)
             self.session.invalidate_workshop()
+            if ok:
+                self._plugins_stale = True
             self.app.call_from_thread(
                 self.notify_toast,
                 "ok" if ok else "fail",
@@ -552,6 +579,7 @@ class WorkspaceScreen(Screen):
             )
             return
         _form_action(self.session, verb, app_name, target, value)
+        self._plugins_stale = True
 
     def on_nav_strip_changed(self, event: NavStrip.Changed) -> None:
         self.switch_to(event.key)
@@ -616,7 +644,9 @@ class WorkspaceScreen(Screen):
     def action_pane_space(self) -> None:
         if self._input_focused():
             return
-        if self.active_tab == "plugins":
+        if self.active_tab == "overview":
+            self.query_one("#tab-overview", OverviewPane).activate_selected()
+        elif self.active_tab == "plugins":
             self.query_one("#tab-plugins", PluginsPane).toggle_selected()
         elif self.active_tab == "forms":
             self.query_one("#tab-forms", FormsPane).activate_item()
@@ -688,9 +718,14 @@ class WorkspaceScreen(Screen):
             if pane.is_filtering():
                 pane.stop_filter()
                 return
-        if self.active_tab == "system" and isinstance(self.focused, Input):
-            self.query_one("#tab-system", SystemPane).focus_rail()
-            return
+        if self.active_tab == "system":
+            sp = self.query_one("#tab-system", SystemPane)
+            if sp.is_pkg_filtering():
+                sp.stop_pkg_filter()
+                return
+            if isinstance(self.focused, Input):
+                sp.focus_rail()
+                return
         if self.active_tab != "overview":
             self.switch_to("overview")
             return
@@ -734,12 +769,21 @@ class WorkspaceScreen(Screen):
                 ("/", msg("tui_km_filter")),
             ])
         elif self.active_tab == "system":
-            rows.extend([
-                ("tab / ←→", msg("tui_km_panes")),
-                ("c / r / x", msg("tui_km_snap")),
-                ("v / i / U", msg("tui_km_pkg")),
-                ("n / b", msg("tui_km_clean_bug")),
-            ])
+            sub = self.query_one("#tab-system", SystemPane)._active_sub
+            rows.append(("tab / ←→", msg("tui_km_panes")))
+            if sub == "snap":
+                rows.append(("c / r / x", msg("tui_km_snap")))
+            elif sub == "deps":
+                rows.append(("space / ↵", msg("tui_km_deps_action")))
+            elif sub == "pkg":
+                rows.append(("v / / / i / U", msg("tui_km_pkg")))
+            elif sub == "clean":
+                rows.append(("space / ↵", msg("tui_km_clean_action")))
+                rows.append(("n / r", msg("tui_km_clean")))
+            elif sub == "doctor":
+                rows.append(("r / ↵,f / b", msg("tui_km_doctor")))
+            elif sub == "uninstall":
+                rows.append(("↵", msg("tui_km_confirm")))
         rows.append(("q", msg("tui_km_quit")))
         self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), rows))
 

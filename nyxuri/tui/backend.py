@@ -55,14 +55,14 @@ def _format_cmd_title(shown: Sequence[str]) -> str:
                 pkgs.append(tok)
         label = ", ".join(pkgs[:5]) + ("…" if len(pkgs) > 5 else "")
         if op and label:
-            return f"{tool} · {op} {label}"
-        return f"{tool} · {op or label}".strip(" ·")
+            return f"{tool} {op} {label}"
+        return f"{tool} {op or label}".strip()
     if tool == "shelly":
         args = [t for t in rest if t not in ("standard", "aur", "all")]
-        return f"{tool} · {' '.join(args[:5])}".strip(" ·")
+        return f"{tool} {' '.join(args[:5])}".strip()
     if tool == "flatpak":
         args = [t for t in rest if not t.startswith("http")]
-        return f"{tool} · {' '.join(args[:4])}".strip(" ·")
+        return f"{tool} {' '.join(args[:4])}".strip()
     return " ".join(shown)
 
 

@@ -22,6 +22,10 @@ class Cancelled(Exception):
     """Ctrl+C in a screen: unwind to the top and leave cleanly."""
 
 
+class LoadingAborted(Exception):
+    """Esc in LoadingScreen: abort only the current probe and stay in the TUI."""
+
+
 def quiet_call(fn, *args):
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
@@ -109,6 +113,8 @@ class Session:
         status, payload = self.ask(lambda: LoadingScreen(title, work_fn))
         if status == "cancel":
             raise Cancelled
+        if status == "abort":
+            raise LoadingAborted
         if status == "err":
             raise payload
         return payload

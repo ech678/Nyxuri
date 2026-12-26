@@ -133,22 +133,13 @@ class Wordmark(Vertical):
 class _ChecklistList(SpineList):
     """SpineList for checklists: clicking a row toggles it instead of submitting."""
 
-    _from_click: bool = False
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, click_toggles=True, on_click_toggle=self._toggle_row, **kwargs)
 
-    async def _on_click(self, event: events.Click) -> None:
-        self._from_click = True
-        clicked_option: Optional[int] = event.style.meta.get("option")
-        if clicked_option is not None and not self._options[clicked_option].disabled:
-            self.highlighted = clicked_option
-            screen = self.screen
-            if hasattr(screen, "_flip_and_update"):
-                screen._flip_and_update(clicked_option)
-
-    def action_select(self) -> None:
-        if self._from_click:
-            self._from_click = False
-            return
-        super().action_select()
+    def _toggle_row(self, row: int) -> None:
+        screen = self.screen
+        if hasattr(screen, "_flip_and_update"):
+            screen._flip_and_update(row)
 
 
 class _ListModal(ModalScreen):
@@ -193,7 +184,7 @@ class ConfirmScreen(ModalScreen):
         self.selected = self.default
         self.context = [line.rstrip() for line in context if line is not None]
         self._destructive = (
-            len(self.choices) == 2
+            len(self.choices) >= 2
             and self.default == 0
             and self.choices[0] == msg("tui_choice_cancel")
         )
@@ -239,7 +230,7 @@ class ConfirmScreen(ModalScreen):
                     for i in range(len(self.choices)):
                         cls = "confirm-choice is-focused" if i == self.selected else "confirm-choice"
                         yield Static(self._render_choice(i), id=f"confirm-choice-{i}", classes=cls)
-            yield make_hint(msg("tui_confirm_hint"))
+            yield make_hint(msg("tui_confirm_scroll_hint" if len(self.context) > 3 else "tui_confirm_hint"))
 
     def on_mount(self) -> None:
         if len(self.context) > 3:
@@ -290,13 +281,6 @@ class ConfirmScreen(ModalScreen):
             if 0 <= idx < len(self.choices):
                 self.selected = idx
                 self._sync_choices()
-                self.dismiss(idx)
-
-    def on_key(self, event) -> None:
-        if event.character and event.character in "123456789":
-            idx = int(event.character) - 1
-            if idx < len(self.choices):
-                event.stop()
                 self.dismiss(idx)
 
 
@@ -373,7 +357,7 @@ class ChooseScreen(_ListModal):
             self.index_of.append(i)
 
     def compose(self) -> ComposeResult:
-        hint = msg("tui_choose_filter_hint") if self.filterable else msg("tui_confirm_hint")
+        hint = msg("tui_choose_filter_hint") if self.filterable else msg("tui_choose_hint")
         with Vertical(id="modal-column"):
             box = Vertical(id="box")
             if self.title_text:
@@ -837,6 +821,7 @@ class LoadingScreen(ModalScreen):
         self._aborted = False
         self._bindings = BindingsMap([
             Binding("ctrl+c", "cancel", show=False, priority=True),
+            Binding("escape", "abort", show=False),
         ])
 
     def compose(self) -> ComposeResult:
@@ -865,6 +850,10 @@ class LoadingScreen(ModalScreen):
     def action_cancel(self) -> None:
         self._aborted = True
         self.dismiss(("cancel", None))
+
+    def action_abort(self) -> None:
+        self._aborted = True
+        self.dismiss(("abort", None))
 
 
 class TaskScreen(Screen):

@@ -142,6 +142,7 @@ class PluginsPane(Vertical):
         on_open_forms: Optional[Callable[[str], None]] = None,
         on_status: Optional[Callable[[str, str], None]] = None,
         on_busy: Optional[Callable[[str], None]] = None,
+        on_clear_busy: Optional[Callable[[], None]] = None,
         on_hint: Optional[Callable[[str], None]] = None,
         **kwargs,
     ):
@@ -151,6 +152,7 @@ class PluginsPane(Vertical):
         self.on_open_forms = on_open_forms
         self.on_status = on_status
         self.on_busy = on_busy
+        self.on_clear_busy = on_clear_busy
         self.on_hint = on_hint
         self.ids, self.recs, _ = snapshot(with_audit=False)
         self.origins: Dict[str, str] = self._load_origins(self.ids)
@@ -295,7 +297,7 @@ class PluginsPane(Vertical):
             yield FilterStrip(self._filter_items(), self._active_tab, id="plugins-filter")
             with Horizontal(classes="split-panes", id="plugins-split"):
                 with Vertical(classes="left-pane", id="plugins-left"):
-                    yield SpineList([], dim_on_blur=False, id="plugins-list")
+                    yield SpineList([], dim_on_blur=False, inspect_on_click=True, id="plugins-list")
                     yield Static(msg("tui_ws_empty"), id="plugins-empty", markup=False)
                     yield Static("", id="plugins-compact-detail", markup=False)
                     with Horizontal(id="filter-row"):
@@ -461,8 +463,11 @@ class PluginsPane(Vertical):
 
         self._browse_entries = []
         self._repo_items = []
-        self.query_one("#plugins-empty", Static).update(msg("tui_ws_empty"))
         filtered = self._filtered_ids()
+        if self._active_tab == "attention" and not self._filter_query.strip():
+            self.query_one("#plugins-empty", Static).update(msg("tui_attention_empty"))
+        else:
+            self.query_one("#plugins-empty", Static).update(msg("tui_ws_empty"))
         apps = [u for u in filtered if not self._is_shell(u) and self.origins.get(u) != "third-party"]
         shell = [u for u in filtered if self._is_shell(u)]
         third = [u for u in filtered if self.origins.get(u) == "third-party"]
@@ -539,7 +544,9 @@ class PluginsPane(Vertical):
         if self._active_tab == "repos":
             repo = self._selected_repo()
             if narrow:
-                return f"a {msg('tui_ws_act_install')}   ?" if not repo else f"space {msg('tui_ws_act_off' if repo.get('enabled') else 'tui_ws_act_on')}   ?"
+                if not repo:
+                    return f"a {msg('tui_ws_act_install')}   ?"
+                return f"space {msg('tui_ws_act_off' if repo.get('enabled') else 'tui_ws_act_on')}   ?"
             if not repo:
                 parts = [f"a {msg('tui_ws_act_install')}"]
                 if self._official_available:
@@ -824,6 +831,8 @@ class PluginsPane(Vertical):
     def _apply_loaded(self, audit: Dict[str, str], revision: int) -> None:
         if not self.is_attached or revision != self._audit_revision:
             return
+        if self.on_clear_busy is not None:
+            self.on_clear_busy()
         if self._has_audit and self.audit != audit:
             return
         self.audit = audit
@@ -908,6 +917,7 @@ class PluginsPane(Vertical):
         idx = (PLUGIN_TABS.index(self._active_tab) + delta) % len(PLUGIN_TABS)
         self._active_tab = PLUGIN_TABS[idx]
         self._refresh_repo_data()
+        self.query_one("#plugins-left").set_class(bool(self._filtering or self._filter_query), "filtering")
         self.query_one("#plugins-filter", FilterStrip).update_items(self._filter_items(), self._active_tab)
         self._populate_list(self._focus_uid)
         self.query_one("#plugins-list", SpineList).focus()
@@ -916,6 +926,10 @@ class PluginsPane(Vertical):
         if self._busy:
             return
         if self._active_tab == "browse":
+            if not any(r.get("enabled") for r in self._repos):
+                if self.on_status:
+                    self.on_status("warn", msg("tui_repo_sync_none"))
+                return
             self._dispatch("repo_refresh_all", "")
             return
         if self._active_tab == "repos":
@@ -1188,10 +1202,16 @@ class PluginsPane(Vertical):
         self.run_worker(lambda: self._run_action(verb, payload), thread=True, exit_on_error=False)
 
     def _run_action(self, verb: str, payload: Any) -> None:
-        from nyxuri.tui.flows.core import Cancelled
+        from nyxuri.tui.flows.core import Cancelled, LoadingAborted
 
         try:
             self.on_action(verb, payload)
+        except LoadingAborted:
+            try:
+                self.app.call_from_thread(self.reload_in_place, None, re_audit=False)
+            except RuntimeError:
+                pass
+            return
         except Cancelled:
             try:
                 self.app.call_from_thread(self.app.exit, CANCEL)

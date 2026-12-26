@@ -1493,6 +1493,14 @@ en = "{0} selected"
 zh = "←→|切换   ↵|确认   esc|返回"
 en = "←→|select   ↵|confirm   esc|back"
 
+[tui_confirm_scroll_hint]
+zh = "pgup/pgdn|滚动   ←→|切换   ↵|确认   esc|返回"
+en = "pgup/pgdn|scroll   ←→|select   ↵|confirm   esc|back"
+
+[tui_choose_hint]
+zh = "↵|确认   esc|返回"
+en = "↵|confirm   esc|back"
+
 [tui_choose_filter_hint]
 zh = "/|筛选   ↵|确认   esc|返回"
 en = "/|filter   ↵|confirm   esc|back"
@@ -1514,8 +1522,8 @@ zh = "↵|验证   esc|返回"
 en = "↵|verify   esc|back"
 
 [tui_loading_hint]
-zh = "ctrl+c|中止"
-en = "ctrl+c|abort"
+zh = "esc|取消   ctrl+c|退出"
+en = "esc|cancel   ctrl+c|quit"
 
 [tui_task_running_hint]
 zh = "ctrl+c|中止"
@@ -1536,6 +1544,10 @@ en = "{0}   {1} files"
 [tui_forms_need_user]
 zh = "官方形态只读"
 en = "Official forms are read-only"
+
+[tui_forms_select_user_first]
+zh = "请先在右侧选中用户形态"
+en = "Select a user form on the right first"
 
 [tui_step_on]
 zh = "启用 {0}"
@@ -2042,8 +2054,8 @@ zh = "部署未完全成功"
 en = "Installation incomplete"
 
 [tui_summary_next_hint]
-zh = "启动桌面 {0} · 诊断 nyxuri doctor"
-en = "Start {0} · Check nyxuri doctor"
+zh = "启动桌面 {0}   诊断 nyxuri doctor"
+en = "Start {0}   Check nyxuri doctor"
 
 [tui_snapshot_none]
 zh = "还没有任何快照"
@@ -2110,8 +2122,8 @@ zh = "跳过"
 en = "Skip"
 
 [tui_welcome_hint]
-zh = "L|中文   q|退出"
-en = "L|EN   q|quit"
+zh = "L|EN   q|退出"
+en = "L|中文   q|quit"
 
 [tui_welcome_done_title]
 zh = "准备就绪"
@@ -2210,20 +2222,20 @@ zh = "暂不同步，回到控制台"
 en = "Skip for now"
 
 [tui_upgrade_group_changed]
-zh = "── 已启用 · 模板有差异 ──"
-en = "── Enabled · Changed ──"
+zh = "已启用 模板有差异"
+en = "Enabled Changed"
 
 [tui_upgrade_group_other]
 zh = "── 其他可用插件 ──"
 en = "── Other plugins ──"
 
 [tui_upgrade_tag_drifted]
-zh = "[已启用·含本地改动]"
-en = "[enabled·local edits kept]"
+zh = "[已启用 含本地改动]"
+en = "[enabled local edits kept]"
 
 [tui_upgrade_tag_updated]
-zh = "[已启用·模板有更新]"
-en = "[enabled·updated]"
+zh = "[已启用 模板有更新]"
+en = "[enabled updated]"
 
 [tui_upgrade_new_deps]
 zh = "本次更新引入新核心依赖：{0}（确认后一并安装）"
@@ -2270,12 +2282,16 @@ zh = "s 另存   ?"
 en = "s save   ?"
 
 [tui_foot_forms_user]
-zh = "e 编辑   x 删除   s 另存   ?"
-en = "e edit   x delete   s save   ?"
+zh = "↵ 应用   e 编辑   x 删除   s 另存   ?"
+en = "↵ apply   e edit   x delete   s save   ?"
 
 [tui_foot_forms_slot]
 zh = "↵ 展开   s 另存   ?"
 en = "↵ expand   s save   ?"
+
+[tui_foot_forms_apply]
+zh = "↵ 应用   s 另存   ?"
+en = "↵ apply   s save   ?"
 
 [tui_foot_system]
 zh = "c 新建   r 回滚   x 删除   ?"
@@ -2298,12 +2314,12 @@ zh = "v 切换   / 搜索   i 详情   U 升级   ?"
 en = "v mode   / search   i info   U upgrade   ?"
 
 [tui_foot_sys_clean]
-zh = "space 勾选   ↵ 清理   n 预览   ?"
-en = "space toggle   ↵ clean   n dry run   ?"
+zh = "space 勾选   ↵ 清理   n 预览   r 刷新   ?"
+en = "space toggle   ↵ clean   n dry run   r refresh   ?"
 
 [tui_foot_sys_doctor]
-zh = "r 复检   ↵ 完整   b 报告   ?"
-en = "r recheck   ↵ full   b report   ?"
+zh = "r 复检   ↵/f 完整   b 报告   ?"
+en = "r recheck   ↵/f full   b report   ?"
 
 [tui_foot_sys_uninstall]
 zh = "↵ 选择   ?"
@@ -2526,16 +2542,68 @@ zh = "添加 / 更新 / 移除第三方"
 en = "add / update / remove 3rd"
 
 [tui_km_snap]
-zh = "新建 / 回滚 / 留自定义 / 删除"
-en = "new / restore / keep custom / delete"
+zh = "新建 / 回滚 / 删除"
+en = "new / restore / delete"
 
 [tui_km_pkg]
-zh = "切换 / 详情 / 升级"
-en = "mode / info / upgrade"
+zh = "切换 / 筛选或搜索 / 详情 / 升级"
+en = "mode / filter or search / info / upgrade"
 
-[tui_km_clean_bug]
-zh = "干跑预览 / 导出报告"
-en = "dry run / bug report"
+[tui_km_clean]
+zh = "预览 / 刷新"
+en = "dry run / refresh"
+
+[tui_km_doctor]
+zh = "复检 / 完整 / 导出报告"
+en = "recheck / full / bug report"
+
+[tui_km_deps_action]
+zh = "勾选 / 安装选中"
+en = "toggle / install selected"
+
+[tui_km_clean_action]
+zh = "勾选 / 清理选中"
+en = "toggle / clean selected"
+
+[tui_attention_empty]
+zh = "全部同步，无偏离插件"
+en = "All synced, no drifted plugins"
+
+[tui_clean_none_selected]
+zh = "请先勾选要清理的项目"
+en = "Select at least one item to clean"
+
+[tui_deps_none_selected]
+zh = "请先勾选缺失依赖"
+en = "Select at least one missing dependency"
+
+[tui_pkg_empty_query]
+zh = "请输入搜索关键词"
+en = "Enter a search query"
+
+[tui_clean_confirm_body]
+zh = "清理选中的 {0} 项（约 {1}）？"
+en = "Clean {0} selected item(s) (~{1})?"
+
+[tui_choice_clean]
+zh = "清理"
+en = "Clean"
+
+[tui_snap_rollback_confirm]
+zh = "将配置回滚到 {0}？（会先自动创建安全快照）"
+en = "Restore configs from {0}? (Creates a safety snapshot first)"
+
+[tui_choice_restore]
+zh = "回滚"
+en = "Restore"
+
+[tui_choice_restore_keep]
+zh = "保留 __custom__ 回滚"
+en = "Restore (keep __custom__)"
+
+[tui_pkg_filter_ph]
+zh = "筛选已安装包…"
+en = "Filter installed…"
 
 [cli_repo_none]
 zh = "当前未配置任何插件仓库"
@@ -2753,6 +2821,10 @@ en = "enabled"
 zh = "tab|切换   ctrl+e|启停   ↵|保存   esc|取消"
 en = "tab|next   ctrl+e|toggle   ↵|save   esc|cancel"
 
+[tui_repo_edit_hint]
+zh = "tab|切换   ↵|保存   esc|取消"
+en = "tab|next   ↵|save   esc|cancel"
+
 [tui_repo_invalid_slug]
 zh = "标识仅支持 1-32 位小写字母、数字与连字符"
 en = "Slug must be 1-32 lowercase letters, digits, or hyphens"
@@ -2830,8 +2902,8 @@ zh = "/ 筛选   i 手动   r 同步   ?"
 en = "/ filter   i manual   r sync   ?"
 
 [tui_foot_repos]
-zh = "space 启停   a 添加   e 编辑   x 移除   r 同步   ?"
-en = "space toggle   a add   e edit   x remove   r sync   ?"
+zh = "space 启停   a 添加   e 编辑   x 移除   r 同步   R 全同步   / 筛选   ?"
+en = "space toggle   a add   e edit   x remove   r sync   R all   / filter   ?"
 
 [tui_km_browse]
 zh = "安装 / 手动 / 同步 / 恢复社区仓库"
