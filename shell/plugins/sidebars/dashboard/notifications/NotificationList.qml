@@ -1,135 +1,161 @@
 import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
-import M3Shapes
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
-import qs.ui.m3 as M3
 
-Rectangle {
+// Clean, borderless Android 16 × M3 Expressive Notifications view.
+// Removes the duplicate big title header in favor of a quiet 32dp utility strip
+// and uses a Cookie9Sided M3E shape backdrop for the calm empty state.
+Item {
     id: root
 
     property bool collapsed: false
-    readonly property real innerPad: NexusStyle.padding.small
-    readonly property real desiredContentHeight: root.collapsed ? (statusRow.implicitHeight + innerPad * 2) : (NotificationService.list.length === 0 ? 156 : Math.max(160, listView.contentHeight + statusRow.height + innerPad * 3))
+    readonly property int count: NotificationService.list.length
+    readonly property real desiredContentHeight: root.count === 0
+        ? M3Tokens.dp(240)
+        : Math.max(M3Tokens.dp(180), utilityRow.implicitHeight + M3Tokens.spacing.small + listView.contentHeight + M3Tokens.dp(16))
 
     implicitHeight: desiredContentHeight
-    radius: NexusStyle.rounding.largeIncreased
-    color: Appearance.m3colors.m3surfaceContainer
-    clip: true
 
-    NotificationListView {
-        id: listView
-        visible: !root.collapsed
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: statusRow.top
-        anchors.margins: root.innerPad
-        anchors.bottomMargin: root.innerPad
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: M3Tokens.spacing.small
 
-        clip: true
-        footer: Item {
-            width: 1
-            height: listView.popup ? 0 : 16
-        }
-        layer.enabled: true
-        layer.effect: OpacityMask {
-            maskSource: Rectangle {
-                width: listView.width
-                height: listView.height
-                color: "white"
-                antialiasing: true
-                topLeftRadius: 16
-                topRightRadius: 16
-                bottomLeftRadius: 16
-                bottomRightRadius: 16
+        // Quiet 32dp utility strip (replaces redundant title header)
+        RowLayout {
+            id: utilityRow
+            Layout.fillWidth: true
+            Layout.preferredHeight: M3Tokens.dp(32)
+            spacing: M3Tokens.spacing.extraSmall
+
+            M3.Label {
+                role: "bodySmall"
+                color: M3Tokens.color.m3onSurfaceVariant
+                text: NotificationService.silent
+                    ? I18n.tr("Notifications muted")
+                    : (root.count > 0 ? I18n.tr("%n notification(s)", root.count) : I18n.tr("All caught up"))
             }
-        }
-        popup: false
-    }
 
-    Item {
-        id: emptyState
-
-        readonly property bool shown: !root.collapsed && NotificationService.list.length === 0
-
-        anchors.fill: listView
-        anchors.topMargin: -24 * (1 - opacity)
-        anchors.bottomMargin: 24 * (1 - opacity)
-        opacity: shown ? 1 : 0
-        visible: opacity > 0
-
-        Behavior on opacity {
-            enabled: Appearance.animationsEnabled
-            M3.EffectsAnim {
-                speed: M3Motion.fast
+            Item {
+                Layout.fillWidth: true
             }
-        }
 
-        ColumnLayout {
-            anchors.centerIn: parent
-            spacing: NexusStyle.spacing.extraSmall
+            M3.IconButton {
+                id: dndBtn
+                size: "xs"
+                variant: NotificationService.silent ? "filled" : "standard"
+                toggleable: true
+                autoToggle: false
+                checked: NotificationService.silent
+                icon: NotificationService.silent ? "notifications_paused" : "notifications"
+                accessibleName: NotificationService.silent ? I18n.tr("Unmute notifications") : I18n.tr("Mute notifications")
+                onClicked: NotificationService.setSilent(!NotificationService.silent)
 
-            MaterialShape {
-                Layout.alignment: Qt.AlignHCenter
-                implicitSize: 64
-                shape: MaterialShape.Ghostish
-                color: Appearance.m3colors.m3secondaryContainer
-                rotation: -30 * (1 - emptyState.opacity)
-
-                Text {
-                    anchors.centerIn: parent
-                    text: NotificationService.silent ? "notifications_paused" : "notifications_active"
-                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
-                    font.hintingPreference: Font.PreferNoHinting
-                    font.family: Fonts.materialSymbolsRounded
-                    font.pixelSize: NexusStyle.icon.large
-                    color: Appearance.m3colors.m3onSecondaryContainer
+                PopupToolTip {
+                    text: NotificationService.silent ? I18n.tr("Unmute notifications") : I18n.tr("Mute notifications")
+                    extraVisibleCondition: dndBtn.hovered
                 }
             }
 
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: NotificationService.silent ? I18n.tr("Muted") : I18n.tr("No notifications")
-                renderType: Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodyMedium
-                font.weight: NexusStyle.font.titleWeight
-                color: Appearance.m3colors.m3onSurfaceVariant
+            M3.Button {
+                size: "xs"
+                variant: "text"
+                enabled: root.count > 0
+                text: I18n.tr("Clear all")
+                onClicked: NotificationService.discardAllNotifications()
             }
         }
-    }
 
-    RowLayout {
-        id: statusRow
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: root.innerPad
-        spacing: NexusStyle.spacing.extraSmall
-
-        NotificationStatusButton {
-            Layout.fillWidth: false
-            buttonIcon: "notifications_paused"
-            toggled: NotificationService.silent
-            onClicked: NotificationService.setSilent(!NotificationService.silent)
-        }
-
-        NotificationStatusButton {
+        // Scrollable connected notification stack or expressive empty state
+        Item {
             Layout.fillWidth: true
-            enabled: false
-            buttonText: `${NotificationService.list.length} notifications`
-        }
+            Layout.fillHeight: true
 
-        NotificationStatusButton {
-            Layout.fillWidth: false
-            buttonIcon: "delete_sweep"
-            enabled: NotificationService.list.length > 0
-            onClicked: NotificationService.discardAllNotifications()
+            NotificationListView {
+                id: listView
+                visible: !root.collapsed && root.count > 0
+                anchors.fill: parent
+                clip: true
+                footer: Item {
+                    width: 1
+                    height: listView.popup ? 0 : 16
+                }
+                layer.enabled: true
+                layer.effect: OpacityMask {
+                    maskSource: Rectangle {
+                        width: listView.width
+                        height: listView.height
+                        color: "white"
+                        antialiasing: true
+                        topLeftRadius: 20
+                        topRightRadius: 20
+                        bottomLeftRadius: 20
+                        bottomRightRadius: 20
+                    }
+                }
+                popup: false
+            }
+
+            Item {
+                id: emptyState
+                readonly property bool shown: !root.collapsed && root.count === 0
+                anchors.fill: parent
+                opacity: shown ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    enabled: M3Motion.activeFor(root)
+                    M3.EffectsAnim {
+                        speed: M3Motion.fast
+                    }
+                }
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: M3Tokens.spacing.medium
+
+                    Item {
+                        Layout.alignment: Qt.AlignHCenter
+                        width: M3Tokens.dp(88)
+                        height: M3Tokens.dp(88)
+
+                        MaterialShapeCanvas {
+                            anchors.fill: parent
+                            shape: MaterialShapeCanvas.Shape.Cookie9Sided
+                            implicitSize: M3Tokens.dp(88)
+                            color: M3Tokens.color.m3secondaryContainer
+                        }
+
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            text: NotificationService.silent ? "notifications_paused" : "notifications_none"
+                            iconSize: M3Tokens.dp(32)
+                            color: M3Tokens.color.m3onSecondaryContainer
+                        }
+                    }
+
+                    M3.Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        role: "titleMedium"
+                        emphasized: true
+                        text: NotificationService.silent ? I18n.tr("Notifications muted") : I18n.tr("All caught up")
+                        color: M3Tokens.color.m3onSurface
+                    }
+
+                    M3.Label {
+                        Layout.alignment: Qt.AlignHCenter
+                        role: "bodySmall"
+                        text: NotificationService.silent
+                            ? I18n.tr("New notifications arrive silently")
+                            : I18n.tr("No notifications")
+                        color: M3Tokens.color.m3onSurfaceVariant
+                    }
+                }
+            }
         }
     }
 }

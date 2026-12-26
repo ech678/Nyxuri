@@ -302,7 +302,7 @@ Rectangle {
             text: root.moon ? I18n.tr("Moon") : I18n.tr("Sun")
             color: root.titleInk
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             font.bold: true
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -538,7 +538,7 @@ Rectangle {
             font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnWeatherCardSurfaceVariant
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.labelSmall
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
         }
     }
 }

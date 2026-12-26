@@ -1,38 +1,29 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Layouts
 import qs.services
-import qs.commons.i18n
 
+// Pure QtQuick M3 Expressive Timer view & keyboard shortcut host.
+// Mode selection (Pomodoro | Stopwatch) is owned by ToolsPane's Secondary Tabs.
 Item {
     id: root
 
     property bool shortcutsEnabled: false
+    property int currentTab: 0
 
-    readonly property var tabs: [
-        {
-            "name": I18n.tr("Pomodoro"),
-            "icon": "search_activity"
-        },
-        {
-            "name": I18n.tr("Stopwatch"),
-            "icon": "timer"
-        }
-    ]
+    signal tabChangeRequested(int tabIndex)
 
     focus: true
 
     function toggleCurrentTimer() {
-        if (tabBar.currentIndex === 0)
+        if (root.currentTab === 0)
             TimerService.togglePomodoro();
         else
             TimerService.toggleStopwatch();
     }
 
     function resetCurrentTimer() {
-        if (tabBar.currentIndex === 0)
+        if (root.currentTab === 0)
             TimerService.resetPomodoro();
         else
             TimerService.stopwatchReset();
@@ -75,7 +66,7 @@ Item {
         sequence: "PgDown"
         context: Qt.WindowShortcut
         autoRepeat: false
-        onActivated: tabBar.incrementCurrentIndex()
+        onActivated: root.tabChangeRequested(1)
     }
 
     Shortcut {
@@ -83,51 +74,16 @@ Item {
         sequence: "PgUp"
         context: Qt.WindowShortcut
         autoRepeat: false
-        onActivated: tabBar.decrementCurrentIndex()
+        onActivated: root.tabChangeRequested(0)
     }
 
-    ColumnLayout {
+    PomodoroTimer {
         anchors.fill: parent
-        spacing: 0
+        visible: root.currentTab === 0
+    }
 
-        ToolSecondaryTabBar {
-            id: tabBar
-
-            Layout.fillWidth: true
-
-            onCurrentIndexChanged: {
-                if (swipeView.currentIndex !== currentIndex)
-                    swipeView.setCurrentIndex(currentIndex);
-            }
-
-            Repeater {
-                model: root.tabs
-
-                delegate: ToolSecondaryTabButton {
-                    required property var modelData
-
-                    buttonText: modelData.name
-                    buttonIcon: modelData.icon
-                }
-            }
-        }
-
-        SwipeView {
-            id: swipeView
-
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.topMargin: 10
-            spacing: 10
-            clip: true
-
-            onCurrentIndexChanged: {
-                if (tabBar.currentIndex !== currentIndex)
-                    tabBar.setCurrentIndex(currentIndex);
-            }
-
-            PomodoroTimer {}
-            Stopwatch {}
-        }
+    Stopwatch {
+        anchors.fill: parent
+        visible: root.currentTab === 1
     }
 }

@@ -54,7 +54,7 @@ Rectangle {
             font.hintingPreference: Font.PreferNoHinting
             color: root.iconColor
             font.family: Fonts.materialSymbolsOutlined
-            font.pixelSize: NexusStyle.icon.small
+            font.pixelSize: M3Tokens.size.iconS
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -65,7 +65,7 @@ Rectangle {
             font.hintingPreference: Fonts.hintingPreference
             color: root.titleColor
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.bodySmall
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
             font.bold: true
             anchors.verticalCenter: parent.verticalCenter
         }

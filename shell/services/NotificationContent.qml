@@ -3,8 +3,8 @@ import QtQuick.Layouts
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 import qs.commons.i18n
-import qs.ui.legacy
 
 Item {
     id: root
@@ -16,7 +16,7 @@ Item {
     StyledListView {
         anchors.fill: parent
         model: root.manager.popupList
-        spacing: 10
+        spacing: M3Tokens.dp(10)
         clip: true
         interactive: false
         animateMovement: true
@@ -50,13 +50,12 @@ Item {
             }
 
             width: ListView.view.width
-            height: normalActions.length > 0 ? 104 : 64
+            height: normalActions.length > 0 ? M3Tokens.dp(104) : M3Tokens.dp(64)
             Component.onCompleted: restartProgress()
             onModelDataChanged: restartProgress()
 
             NumberAnimation {
                 id: progressAnimation
-
                 target: delegateRoot
                 property: "expiryProgress"
                 to: 0
@@ -72,18 +71,17 @@ Item {
 
             RowLayout {
                 id: card
-
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.bottom: progressTrack.top
-                anchors.bottomMargin: 4
-                spacing: 12
+                anchors.bottomMargin: M3Tokens.spacing.extraSmall
+                spacing: M3Tokens.spacing.medium
 
                 NotificationVisual {
                     resolvedAppIcon: IconThemeService.resolveIcon(appIcon)
-                    Layout.preferredWidth: 44
-                    Layout.preferredHeight: 44
+                    Layout.preferredWidth: M3Tokens.dp(44)
+                    Layout.preferredHeight: M3Tokens.dp(44)
                     Layout.alignment: Qt.AlignTop
                     appIcon: delegateRoot.modelData ? delegateRoot.modelData.appIcon : ""
                     image: delegateRoot.modelData ? delegateRoot.modelData.image : ""
@@ -94,39 +92,35 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 2
+                    spacing: M3Tokens.dp(2)
 
-                    StyledText {
-                        text: delegateRoot.modelData ? delegateRoot.modelData.summary : ""
-                        color: Appearance.colors.colOnSurface
-                        font.family: Fonts.ui
-                        font.bold: true
-                        font.pixelSize: NexusStyle.font.bodyMedium
+                    M3.Label {
                         Layout.fillWidth: true
+                        role: "bodyMedium"
+                        emphasized: true
+                        text: delegateRoot.modelData ? delegateRoot.modelData.summary : ""
+                        color: M3Tokens.color.m3onSurface
                         elide: Text.ElideRight
+                        maximumLineCount: 1
                     }
 
-                    StyledText {
+                    M3.Label {
+                        Layout.fillWidth: true
+                        role: "bodySmall"
                         text: delegateRoot.sanitizedBody()
                         textFormat: Text.StyledText
-                        color: Appearance.colors.colOnSurfaceVariant
-                        font.family: Fonts.ui
-                        font.pixelSize: NexusStyle.font.bodySmall
-                        Layout.fillWidth: true
+                        color: M3Tokens.color.m3onSurfaceVariant
                         elide: Text.ElideRight
                         maximumLineCount: delegateRoot.normalActions.length > 0 ? 1 : 2
-                        onLinkActivated: link => {
-                            return ApplicationService.openUrl(link);
-                        }
+                        onLinkActivated: link => ApplicationService.openUrl(link)
                     }
 
                     HorizontalFadeFlickable {
                         id: actionFlick
-
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 34
+                        Layout.preferredHeight: M3Tokens.dp(34)
                         visible: delegateRoot.normalActions.length > 0
-                        fadeWidth: 20
+                        fadeWidth: M3Tokens.dp(20)
                         property real edgePadding: delegateRoot.actionOverflows ? fadeWidth : 0
                         contentWidth: actionRow.implicitWidth + edgePadding * 2
                         contentHeight: height
@@ -136,95 +130,56 @@ Item {
 
                         RowLayout {
                             id: actionRow
-
                             x: actionFlick.edgePadding
                             height: parent.height
-                            spacing: 6
+                            spacing: M3Tokens.dp(6)
 
                             Repeater {
                                 model: delegateRoot.normalActions
 
-                                RippleButton {
+                                M3.Button {
                                     id: actionButton
-
                                     required property var modelData
-
-                                    implicitHeight: 34
-                                    implicitWidth: Math.max(64, actionLabel.implicitWidth + 24)
-                                    buttonRadius: Appearance.rounding.full
-                                    containerColor: "transparent"
-                                    stateLayerColor: Appearance.colors.colOnSurfaceVariant
-                                    hoverStateLayerOpacity: 0.08
-                                    focusStateLayerOpacity: 0.1
-                                    pressedStateLayerOpacity: 0.12
-                                    rippleColor: Appearance.colors.colOnSurfaceVariant
-                                    Accessible.name: actionButton.modelData.text
+                                    size: "xs"
+                                    variant: "text"
+                                    text: actionButton.modelData.text
+                                    accessibleName: actionButton.modelData.text
                                     onActiveFocusChanged: {
                                         if (activeFocus)
                                             actionFlick.revealItem(actionButton, actionFlick.fadeWidth);
                                     }
                                     onClicked: root.manager.invokeAction(actionButton.modelData)
-
-                                    contentItem: StyledText {
-                                        id: actionLabel
-
-                                        text: actionButton.modelData.text
-                                        color: Appearance.colors.colOnSurfaceVariant
-                                        font.family: Fonts.ui
-                                        font.pixelSize: NexusStyle.font.bodySmall
-                                        font.weight: Font.Medium
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                RippleButton {
-                    Layout.preferredWidth: 40
-                    Layout.preferredHeight: 40
+                M3.IconButton {
                     Layout.alignment: Qt.AlignTop
-                    buttonRadius: Appearance.rounding.full
-                    containerColor: "transparent"
-                    stateLayerColor: Appearance.colors.colOnSurfaceVariant
-                    hoverStateLayerOpacity: 0.08
-                    focusStateLayerOpacity: 0.1
-                    pressedStateLayerOpacity: 0.12
-                    rippleColor: Appearance.colors.colOnSurfaceVariant
-                    Accessible.name: I18n.tr("Close")
+                    size: "s"
+                    variant: "standard"
+                    icon: "close"
+                    accessibleName: I18n.tr("Close")
                     onClicked: root.manager.dismissPopup(delegateRoot.modelData.notificationId)
-
-                    contentItem: Text {
-                        text: "close"
-                        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
-                        font.hintingPreference: Font.PreferNoHinting
-                        color: Appearance.colors.colOnSurfaceVariant
-                        font.family: Fonts.materialSymbolsRounded
-                        font.pixelSize: NexusStyle.icon.small
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                    }
                 }
             }
 
             Rectangle {
                 id: progressTrack
-
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: delegateRoot.hasExpiry ? 2 : 0
-                radius: 1
-                color: Appearance.colors.colLayer2
+                height: delegateRoot.hasExpiry ? M3Tokens.dp(2) : 0
+                radius: M3Tokens.dp(1)
+                color: M3Tokens.color.m3surfaceContainerHigh
                 visible: delegateRoot.hasExpiry
 
                 Rectangle {
                     width: parent.width * delegateRoot.expiryProgress
                     height: parent.height
                     radius: parent.radius
-                    color: Appearance.colors.colPrimary
+                    color: M3Tokens.color.m3primary
                 }
             }
         }

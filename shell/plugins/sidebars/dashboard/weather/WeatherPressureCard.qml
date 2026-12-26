@@ -102,7 +102,7 @@ Item {
                 font.hintingPreference: Fonts.hintingPreference
                 color: root.mutedInk
                 font.family: Fonts.expressive
-                font.pixelSize: NexusStyle.font.bodyLarge
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                 font.bold: true
             }
         }
@@ -130,7 +130,7 @@ Item {
             text: root.unitText
             color: root.ink
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             font.bold: true
             z: 2
         }

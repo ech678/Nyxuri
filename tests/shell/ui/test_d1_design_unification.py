@@ -118,11 +118,11 @@ class StateLayerUnificationTest(unittest.TestCase):
 
         relocated = [
             ("PlayPauseButton.qml", os.path.join(SHELL, "plugins", "lock", "cards", "PlayPauseButton.qml")),
-            ("QuickToggleButton.qml", os.path.join(SHELL, "plugins", "sidebars", "quicksettings", "QuickToggleButton.qml")),
-            ("QuickToggleGroup.qml", os.path.join(SHELL, "plugins", "sidebars", "quicksettings", "QuickToggleGroup.qml")),
         ]
         self.assertFalse(os.path.exists(os.path.join(SHELL, "plugins", "settings", "ThinReadOnlySlider.qml")))
         self.assertFalse(os.path.exists(os.path.join(UI_DIR, "ThinReadOnlySlider.qml")))
+        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "QuickToggleButton.qml")))
+        self.assertFalse(os.path.exists(os.path.join(UI_DIR, "QuickToggleGroup.qml")))
         for ui_name, dest_path in relocated:
             self.assertFalse(os.path.exists(os.path.join(UI_DIR, ui_name)), ui_name)
             self.assertTrue(os.path.isfile(dest_path), dest_path)

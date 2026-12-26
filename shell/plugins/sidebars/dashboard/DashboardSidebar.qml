@@ -1,15 +1,21 @@
 import QtQuick
-import "../../../commons/WallpaperSource.js" as WallpaperSource
+import Qt5Compat.GraphicalEffects
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import qs.commons
 import qs.services
 import qs.ui
-import qs.commons.i18n
+import qs.ui.m3 as M3
 import "../common"
 import "./notifications"
 import "./infotools"
-import qs.ui.m3 as M3
+import "./weather"
 
+// M3 Expressive Side Sheet Dashboard (default left, default 420dp wide, full height).
+// Unified single-container architecture in both framed and frameless modes:
+//   - Primary Tabs (Inbox | Tools | Weather) sit flush at the top sharing the
+//     same surface, separated by a 1dp hairline divider and a 3dp sliding underline.
+//   - Weather rises full-bleed behind the translucent tab row and smoothly adapts
+//     tab ink to day/night sky contrast.
 Item {
     id: root
 
@@ -23,26 +29,31 @@ Item {
 
     readonly property bool requestedOpen: WidgetState.isSidebarOpen(root.roleId)
     readonly property bool onLeft: PersonalizationConfig.sidebarSide(root.roleId) === "left"
-    readonly property string activeView: WidgetState.sidebarView(root.roleId) || SidebarPolicy.defaultView(root.roleId)
-    readonly property bool isInfoView: !SidebarPolicy.viewPrimaryOnly(root.roleId, root.activeView)
+    readonly property string originEdge: root.onLeft ? "left" : "right"
+    readonly property bool framed: PersonalizationConfig.sidebarFramed
+    readonly property string defaultView: SidebarPolicy.defaultView(root.roleId)
+    readonly property string activeView: WidgetState.sidebarView(root.roleId) || root.defaultView
+    readonly property bool isInfoView: root.activeView === "info"
+    readonly property bool isToolsView: root.activeView === "tools"
+    readonly property bool isWeatherView: SidebarPolicy.viewPrimaryOnly(root.roleId, root.activeView) && root.activeView === "weather"
 
     // ScreenBarLayout avoidance insets
     readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
     readonly property real topInset: ScreenBarLayout.reservation(panelScreen, "top")
     readonly property real bottomInset: ScreenBarLayout.reservation(panelScreen, "bottom")
-    readonly property real outerMargin: Metrics.popupMargin
+    readonly property real outerMargin: M3Tokens.padding.large
     readonly property real topClearance: outerMargin + topInset
     readonly property real bottomClearance: outerMargin + bottomInset
     readonly property real leftClearance: outerMargin + (root.onLeft ? railInset : 0)
     readonly property real rightClearance: outerMargin + (root.onLeft ? 0 : railInset)
 
     readonly property real layoutHeight: height > 0 ? height : (panelScreen ? panelScreen.height : 0)
-    readonly property real uiScale: layoutHeight > 0 ? Math.max(0.75, Math.min(1.0, layoutHeight / 1300)) : 1.0
-    readonly property real configuredBaseWidth: PersonalizationConfig.sidebarWidth === 420 ? Metrics.sidebarWidthComfortable : PersonalizationConfig.sidebarWidth
+    readonly property real uiScale: layoutHeight > 0 ? Math.max(0.8, Math.min(1.0, layoutHeight / 1080)) : 1.0
+    readonly property real configuredBaseWidth: M3Tokens.dp(PersonalizationConfig.dashboardSidebarWidth)
     readonly property real sidebarWidth: Math.round(Math.min(configuredBaseWidth, Math.max(0, width - leftClearance - rightClearance)))
-    readonly property real cardGap: Math.round(NexusStyle.spacing.medium * uiScale)
     property real _availableHeightValue: 0
     readonly property real availableTotalHeight: _availableHeightValue
+
     function refreshAvailableHeight() {
         root._availableHeightValue = Math.max(0, layoutHeight - topClearance - bottomClearance);
     }
@@ -53,70 +64,35 @@ Item {
     onTopClearanceChanged: root.scheduleAvailableHeightRefresh()
     onBottomClearanceChanged: root.scheduleAvailableHeightRefresh()
 
-    // Independent floating card geometry: primarySurface -> notificationSurface -> drawerSurface
-    readonly property real cardPad: Math.round(NexusStyle.padding.large * uiScale)
-    readonly property real naturalDrawerHeight: isInfoView ? Math.ceil((infoDrawer && infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
-    readonly property real primaryNaturalHeight: Math.ceil((sidebarContentLoader.item ? sidebarContentLoader.item.desiredPrimaryHeight : (isInfoView ? 300 : 620)) * uiScale + cardPad * 2)
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, availableTotalHeight))
-    readonly property real availableAfterPrimary: Math.max(0, availableTotalHeight - targetPrimaryHeight - cardGap * 2)
-    readonly property real targetDrawerHeight: isInfoView ? Math.min(naturalDrawerHeight, availableAfterPrimary) : 0
-    readonly property real drawerTopY: Math.round(Math.max(root.topClearance, root.height - root.bottomClearance - targetDrawerHeight))
-    readonly property real notificationTopY: Math.round(root.topClearance + targetPrimaryHeight + cardGap)
-    readonly property real maxNotificationHeight: isInfoView ? Math.max(0, drawerTopY - cardGap - notificationTopY) : 0
-    readonly property bool emptyNotificationsCollapsed: NotificationService.list.length === 0 && PersonalizationConfig.collapseEmptyNotifications
-    readonly property bool notificationsCompact: isInfoView && !emptyNotificationsCollapsed && maxNotificationHeight < Math.ceil(160 * uiScale)
-    readonly property bool notificationsCollapsed: emptyNotificationsCollapsed || notificationsCompact
-    readonly property real minNotificationHeight: isInfoView ? Math.ceil(160 * uiScale) : 0
-    readonly property real naturalNotificationHeight: Math.ceil((notificationList ? notificationList.desiredContentHeight : 0) * uiScale + cardPad * 2)
-    readonly property real targetNotificationHeight: {
-        if (!isInfoView)
-            return 0;
-        if (notificationsCollapsed)
-            return maxNotificationHeight >= naturalNotificationHeight ? Math.round(naturalNotificationHeight) : 0;
-        return Math.round(Math.min(maxNotificationHeight, Math.max(Math.min(minNotificationHeight, maxNotificationHeight), naturalNotificationHeight)));
+    readonly property alias blurBackgroundItem: sheetFrame.blurItem
+    readonly property var blurBackgroundItems: {
+        if (root.framed)
+            return sheetFrame.blurItem ? [sheetFrame.blurItem] : [];
+        return unifiedIsland.blurItem ? [unifiedIsland.blurItem] : [];
     }
-
-    property real primaryHeight: targetPrimaryHeight
-    property real notificationHeight: targetNotificationHeight
-    property real drawerHeight: targetDrawerHeight
-
-    Behavior on primaryHeight {
-        enabled: root.panelPresented && root.revealProgress >= 0.99
-        M3.SpatialAnim {
-            speed: M3Motion.fast
-            schemeOverride: "standard"
-        }
-    }
-
-    Behavior on notificationHeight {
-        enabled: root.panelPresented && root.revealProgress >= 0.99
-        M3.SpatialAnim {
-            speed: M3Motion.fast
-            schemeOverride: "standard"
-        }
-    }
-
-    Behavior on drawerHeight {
-        enabled: root.panelPresented && root.revealProgress >= 0.99
-        M3.SpatialAnim {
-            speed: M3Motion.fast
-            schemeOverride: "standard"
-        }
-    }
-
-    readonly property alias blurBackgroundItem: primarySurface.blurItem
-    readonly property var blurBackgroundItems: [primarySurface.blurItem, notificationSurface.blurItem, drawerSurface.blurItem]
 
     property bool panelPresented: false
     property bool contentRetained: false
     readonly property var notificationList: notificationLoader.item
-    readonly property var infoDrawer: drawerLoader.item
+    readonly property var toolsPane: toolsLoader.item
+    readonly property var weatherView: weatherLoader.item
     property bool presentationOpen: false
     readonly property real revealProgress: revealController.spatialProgress
-    readonly property bool contentReady: sidebarContentLoader.status === Loader.Ready && sidebarContentLoader.item !== null && sidebarContentLoader.item.readyForPresentation
-    readonly property bool contentOperational: panelPresented
-    readonly property int instantiatedViewCount: sidebarContentLoader.item ? sidebarContentLoader.item.instantiatedViewCount : 0
-    readonly property var weatherView: sidebarContentLoader.item ? sidebarContentLoader.item.weatherView : null
+    readonly property bool contentReady: true
+    readonly property bool contentOperational: root.panelPresented
+    readonly property int instantiatedViewCount: (weatherLoader.item ? 1 : 0) + (notificationLoader.item ? 1 : 0) + (toolsLoader.item ? 1 : 0)
+    readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
+
+    function syncNotificationsState() {
+        const activeInfo = root.contentOperational && root.isInfoView;
+        if (activeInfo) {
+            NotificationService.hideAllPopups();
+            NotificationService.markAllRead();
+            TimeService.refreshNow();
+        }
+    }
+    onContentOperationalChanged: root.syncNotificationsState()
+    onIsInfoViewChanged: root.syncNotificationsState()
 
     function preparePresentation() {
         contentRetained = true;
@@ -152,7 +128,16 @@ Item {
     function containsPoint(hostX, hostY) {
         if (!root.panelPresented)
             return false;
-        return primarySurface.containsPoint(root, hostX, hostY) || notificationSurface.containsPoint(root, hostX, hostY) || drawerSurface.containsPoint(root, hostX, hostY);
+        return sheetFrame.containsPoint(root, hostX, hostY);
+    }
+
+    function cycleTab(delta) {
+        const views = SidebarPolicy.views(root.roleId);
+        if (views.length === 0)
+            return;
+        const idx = Math.max(0, views.findIndex(v => v.id === root.activeView));
+        const next = (idx + delta + views.length) % views.length;
+        WidgetState.setSidebarView(root.roleId, views[next].id);
     }
 
     Component.onCompleted: {
@@ -173,21 +158,30 @@ Item {
             startPresentation();
     }
 
-    onContentReadyChanged: {
-        if (contentReady)
-            startPresentation();
-    }
-
     onKeepLoadedChanged: {
         if (!root.keepLoaded && !requestedOpen && !root.panelPresented)
             root.contentRetained = false;
+    }
+
+    Shortcut {
+        sequence: "Ctrl+PgDown"
+        context: Qt.WindowShortcut
+        enabled: root.contentOperational
+        onActivated: root.cycleTab(1)
+    }
+
+    Shortcut {
+        sequence: "Ctrl+PgUp"
+        context: Qt.WindowShortcut
+        enabled: root.contentOperational
+        onActivated: root.cycleTab(-1)
     }
 
     M3.RevealContainer {
         id: revealController
         controllerOnly: true
         open: root.presentationOpen
-        originEdge: root.onLeft ? "left" : "right"
+        originEdge: root.originEdge
         revealMode: "grow"
         speed: M3Motion.normal
         onClosed: {
@@ -196,176 +190,172 @@ Item {
         }
     }
 
-    readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
-
-    // 1. Detached Primary card (Tabs + ProfileHeaderCard / WeatherView)
-    FloatingCardSurface {
-        id: primarySurface
-
+    SidebarSheetFrame {
+        id: sheetFrame
         active: root.panelPresented
-        onLeft: root.onLeft
-        slideFromBelow: root.bottomInset > 0
+        framed: root.framed
+        originEdge: root.originEdge
         revealProgress: root.revealProgress
         spatialProgress: revealController.spatialProgress
         effectsProgress: revealController.effectsProgress
         uiScale: root.uiScale
+        contentPadding: 0
+        blurEnabled: PersonalizationConfig.sidebarBlurEnabled
         x: root.cardX
         y: root.topClearance
         width: root.sidebarWidth
-        height: root.primaryHeight
+        height: root.availableTotalHeight
 
-        Loader {
-            id: sidebarContentLoader
-
+        // Single unified floating island when frameless (tabs + body share one surface & blur)
+        FloatingIsland {
+            id: unifiedIsland
+            z: 0
             anchors.fill: parent
-            anchors.margins: NexusStyle.padding.large
-            active: root.contentRetained
-            asynchronous: true
-            sourceComponent: dashboardSidebarContentComponent
+            visible: !root.framed
+            active: !root.framed && root.panelPresented
+            originEdge: root.originEdge
+            staggerIndex: 0
+            revealProgress: root.revealProgress
+            spatialProgress: revealController.spatialProgress
+            effectsProgress: revealController.effectsProgress
+            islandRadius: M3Tokens.shape.extraLarge
+            blurEnabled: PersonalizationConfig.sidebarBlurEnabled
         }
-    }
 
-    // 2. Detached Notifications card
-    FloatingCardSurface {
-        id: notificationSurface
-
-        active: root.panelPresented && root.isInfoView && root.notificationHeight > 0
-        onLeft: root.onLeft
-        slideFromBelow: root.bottomInset > 0
-        revealProgress: root.revealProgress
-        spatialProgress: revealController.spatialProgress
-        effectsProgress: revealController.effectsProgress
-        uiScale: root.uiScale
-        x: root.cardX
-        y: root.notificationTopY
-        width: root.sidebarWidth
-        height: root.notificationHeight
-
-        Loader {
-            id: notificationLoader
+        // 1. Active tab body (Weather rises full-bleed behind the translucent tab row)
+        Item {
+            id: viewHost
+            z: 1
             anchors.fill: parent
-            anchors.margins: NexusStyle.padding.large
-            active: root.contentRetained
-            sourceComponent: notificationListComponent
-        }
-    }
 
-    // 3. Detached Info Tool Drawer card
-    FloatingCardSurface {
-        id: drawerSurface
+            // --- Notifications ---
+            Item {
+                id: notifPaneWrap
+                anchors.fill: parent
+                anchors.topMargin: tabBar.height
+                opacity: root.isInfoView ? 1 : 0
+                visible: opacity > 0
 
-        active: root.panelPresented && root.isInfoView && root.drawerHeight > 0
-        onLeft: root.onLeft
-        slideFromBelow: root.bottomInset > 0
-        revealProgress: root.revealProgress
-        spatialProgress: revealController.spatialProgress
-        effectsProgress: revealController.effectsProgress
-        uiScale: root.uiScale
-        x: root.cardX
-        y: root.drawerTopY
-        width: root.sidebarWidth
-        height: root.drawerHeight
+                Behavior on opacity {
+                    enabled: root.panelPresented && M3Motion.activeFor(root)
+                    M3.EffectsAnim {
+                        speed: M3Motion.fast
+                    }
+                }
 
-        Loader {
-            id: drawerLoader
-            anchors.fill: parent
-            anchors.margins: NexusStyle.padding.large
-            active: root.contentRetained
-            sourceComponent: infoDrawerComponent
-        }
-    }
-
-    Loader {
-        id: profileImagePickerLoader
-        active: false
-        sourceComponent: profileImagePickerComponent
-        property bool pending: false
-        property bool pendingAvatar: true
-
-        function chooseImage(avatar) {
-            if (!active) {
-                pendingAvatar = avatar;
-                pending = true;
-                active = true;
-                return;
+                Loader {
+                    id: notificationLoader
+                    anchors.fill: parent
+                    anchors.topMargin: M3Tokens.padding.medium
+                    anchors.leftMargin: M3Tokens.padding.large
+                    anchors.rightMargin: M3Tokens.padding.large
+                    anchors.bottomMargin: M3Tokens.padding.large
+                    active: root.contentRetained && root.isInfoView
+                    sourceComponent: notificationListComponent
+                }
             }
-            if (item)
-                item.chooseImage(avatar);
-        }
 
-        onLoaded: {
-            if (pending && item) {
-                item.chooseImage(pendingAvatar);
-                pending = false;
+            // --- Tools (Planner / Pomodoro / Stopwatch) ---
+            Item {
+                id: toolsPaneWrap
+                anchors.fill: parent
+                anchors.topMargin: tabBar.height
+                opacity: root.isToolsView ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    enabled: root.panelPresented && M3Motion.activeFor(root)
+                    M3.EffectsAnim {
+                        speed: M3Motion.fast
+                    }
+                }
+
+                Loader {
+                    id: toolsLoader
+                    anchors.fill: parent
+                    active: root.contentRetained && root.isToolsView
+                    sourceComponent: toolsPaneComponent
+                }
+            }
+
+            // --- Weather (full-bleed sky canvas masked once to exact outer container radius) ---
+            Item {
+                id: weatherPaneWrap
+                anchors.fill: parent
+                opacity: root.isWeatherView ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    enabled: root.panelPresented && M3Motion.activeFor(root)
+                    M3.EffectsAnim {
+                        speed: M3Motion.fast
+                    }
+                }
+
+                Item {
+                    id: weatherMaskWrap
+                    anchors.fill: parent
+                    layer.enabled: root.isWeatherView
+                    layer.effect: OpacityMask {
+                        maskSource: Rectangle {
+                            width: weatherMaskWrap.width
+                            height: weatherMaskWrap.height
+                            radius: root.framed ? sheetFrame.sheetRadius : unifiedIsland.islandRadius
+                            antialiasing: true
+                        }
+                    }
+
+                    Loader {
+                        id: weatherLoader
+                        anchors.fill: parent
+                        active: root.contentRetained && root.isWeatherView
+                        asynchronous: true
+                        sourceComponent: weatherComponent
+                    }
+                }
             }
         }
-    }
 
-    Component {
-        id: dashboardSidebarContentComponent
-
+        // 2. Seamless M3 Primary Tabs overlaid flush at the top of the shared container
         DashboardSidebarContent {
-            anchors.fill: parent
+            id: tabBar
+            z: 2
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            height: M3Tokens.dp(56)
             roleId: root.roleId
             screenName: root.panelScreen ? root.panelScreen.name : ""
-            onImageSelectionRequested: forAvatar => profileImagePickerLoader.chooseImage(forAvatar)
-            onBannerColorRequested: {
-                WidgetState.closeAllPopups();
-                if (ActionGateway.wallpaperHost)
-                    ActionGateway.wallpaperHost.openColorPicker("banner", "", null);
-            }
-            weatherSourceOverride: root.weatherSourceOverride
             foreground: root.contentOperational
-            presentationActive: root.contentOperational
+            overlayMode: root.isWeatherView && weatherLoader.item !== null
+            overlayInk: weatherLoader.item ? weatherLoader.item.headerInk : M3Tokens.color.m3primary
+            overlayInkMuted: weatherLoader.item ? weatherLoader.item.headerInkMuted : M3Tokens.color.m3onSurfaceVariant
         }
     }
 
     Component {
         id: notificationListComponent
-
         NotificationList {
             anchors.fill: parent
-            collapsed: root.notificationsCollapsed
         }
     }
 
     Component {
-        id: infoDrawerComponent
-
-        InfoToolDrawer {
+        id: toolsPaneComponent
+        ToolsPane {
             anchors.fill: parent
-            active: root.contentOperational && root.isInfoView
+            active: root.contentOperational && root.isToolsView
         }
     }
 
     Component {
-        id: profileImagePickerComponent
-
-        FilePickerWindow {
-            property bool forAvatar: true
-
-            dialogTitle: forAvatar ? I18n.tr("Choose avatar", "AccountProfileHeader") : I18n.tr("Choose banner image", "AccountProfileHeader")
-            description: forAvatar ? I18n.tr("Choose an image for your user avatar", "FilePickerWindow") : ""
-            selectionPrompt: forAvatar ? I18n.tr("Choose an image", "FilePickerWindow") : dialogTitle
-            windowIconName: forAvatar ? "add_photo_alternate" : "wallpaper"
-
-            function chooseImage(avatar) {
-                forAvatar = avatar;
-                targetScreen = root.panelScreen;
-                WidgetState.closeAllPopups();
-                const banner = PersonalizationConfig.bannerSource || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "");
-                const parentFolder = banner.substring(0, banner.lastIndexOf("/"));
-                openAt(avatar ? picturesDir : (WallpaperSource.isImage(banner) ? parentFolder : PersonalizationConfig.wallpaperFolder));
-            }
-
-            onAccepted: (path, isDirectory) => {
-                if (isDirectory)
-                    return;
-                if (forAvatar)
-                    AvatarService.setAvatar(path);
-                else
-                    PersonalizationConfig.setBannerSource(path);
-            }
+        id: weatherComponent
+        WeatherView {
+            embedded: true
+            topChromeInset: tabBar.height
+            weatherSourceOverride: root.weatherSourceOverride
+            foreground: root.contentOperational && root.isWeatherView
+            presentationActive: root.contentOperational && root.isWeatherView
         }
     }
 }

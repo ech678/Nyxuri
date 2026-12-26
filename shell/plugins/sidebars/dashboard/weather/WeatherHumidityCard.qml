@@ -116,7 +116,7 @@ WeatherInsightCard {
             font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnWeatherCardSurfaceVariant
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             font.bold: true
         }
     }
@@ -162,7 +162,7 @@ WeatherInsightCard {
         text: root.animatedHumidityText()
         color: Appearance.colors.colOnWeatherCardSurface
         font.family: Fonts.expressive
-        font.pixelSize: NexusStyle.font.displayLarge
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.displayLarge.size)
         font.bold: true
     }
 
@@ -187,7 +187,7 @@ WeatherInsightCard {
                 text: root.animatedDewPointText()
                 color: Appearance.colors.colOnPrimaryContainer
                 font.family: Fonts.expressive
-                font.pixelSize: NexusStyle.font.bodyLarge
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                 font.bold: true
             }
         }
@@ -198,7 +198,7 @@ WeatherInsightCard {
             font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnWeatherCardSurface
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             font.bold: true
             anchors.verticalCenter: parent.verticalCenter
         }

@@ -4,31 +4,33 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import "CalendarLayout.js" as CalendarLayout
 import "../../../../commons/DateFormat.js" as DateFormat
 import qs.commons.i18n
-import qs.ui.m3 as M3
-import qs.ui.legacy
 
 Item {
     id: root
 
     property int monthShift: 0
+    property bool compact: false
     readonly property date viewingDate: CalendarLayout.getDateInXMonthsTime(monthShift)
     readonly property var calendarLayout: CalendarLayout.getCalendarLayout(viewingDate, monthShift === 0)
     readonly property var weekDays: DateFormat.calendarWeekdays(I18nService.language)
+    readonly property int rowHeight: root.compact ? M3Tokens.dp(32) : M3Tokens.dp(38)
+    readonly property int daySize: root.compact ? M3Tokens.dp(30) : M3Tokens.dp(38)
 
     function monthTitle(date) {
         return DateFormat.monthTitle(date, I18nService.language, Qt.locale());
     }
 
+    implicitHeight: calendarColumn.implicitHeight + (root.compact ? M3Tokens.padding.extraSmall * 2 : M3Tokens.padding.small * 2)
     focus: true
 
     Keys.onPressed: event => {
         if (event.modifiers !== Qt.NoModifier)
             return;
-
         if (event.key === Qt.Key_PageDown) {
             root.monthShift += 1;
             event.accepted = true;
@@ -50,38 +52,46 @@ Item {
 
     ColumnLayout {
         id: calendarColumn
-
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
-        spacing: 5
+        anchors.top: parent.top
+        anchors.topMargin: root.compact ? M3Tokens.padding.extraSmall : M3Tokens.padding.small
+        anchors.leftMargin: root.compact ? M3Tokens.padding.extraSmall : M3Tokens.padding.small
+        anchors.rightMargin: root.compact ? M3Tokens.padding.extraSmall : M3Tokens.padding.small
+        spacing: root.compact ? M3Tokens.dp(2) : M3Tokens.spacing.small
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: M3Tokens.dp(4)
 
-            HeaderButton {
-                buttonText: `${root.monthShift !== 0 ? "• " : ""}${root.monthTitle(root.viewingDate)}`
-                tooltipText: root.monthShift === 0 ? "" : I18n.tr("Jump to current month")
+            M3.Button {
+                size: "xs"
+                variant: "text"
+                text: `${root.monthShift !== 0 ? "• " : ""}${root.monthTitle(root.viewingDate)}`
                 onClicked: root.monthShift = 0
+
+                PopupToolTip {
+                    text: I18n.tr("Jump to current month")
+                    extraVisibleCondition: root.monthShift !== 0 && parent.hovered
+                }
             }
 
             Item {
                 Layout.fillWidth: true
             }
 
-            HeaderButton {
-                forceCircle: true
-                iconName: "chevron_left"
+            M3.IconButton {
+                size: "xs"
+                variant: "standard"
+                icon: "chevron_left"
                 accessibleName: I18n.tr("Previous month")
                 onClicked: root.monthShift -= 1
             }
 
-            HeaderButton {
-                forceCircle: true
-                iconName: "chevron_right"
+            M3.IconButton {
+                size: "xs"
+                variant: "standard"
+                icon: "chevron_right"
                 accessibleName: I18n.tr("Next month")
                 onClicked: root.monthShift += 1
             }
@@ -96,15 +106,15 @@ Item {
 
                 delegate: Item {
                     required property string modelData
-
                     Layout.fillWidth: true
-                    implicitHeight: 38
+                    implicitHeight: M3Tokens.dp(26)
 
-                    DayButton {
+                    M3.Label {
                         anchors.centerIn: parent
-                        day: parent.modelData
-                        bold: true
-                        enabled: false
+                        role: "labelSmall"
+                        emphasized: true
+                        text: parent.modelData
+                        color: M3Tokens.color.m3onSurfaceVariant
                     }
                 }
             }
@@ -115,10 +125,8 @@ Item {
 
             delegate: RowLayout {
                 id: weekRow
-
                 required property int index
                 readonly property int weekIndex: index
-
                 Layout.fillWidth: true
                 spacing: 0
 
@@ -128,9 +136,8 @@ Item {
                     delegate: Item {
                         required property int index
                         readonly property var cell: root.calendarLayout[weekRow.weekIndex][index]
-
                         Layout.fillWidth: true
-                        implicitHeight: 38
+                        implicitHeight: root.rowHeight
 
                         DayButton {
                             anchors.centerIn: parent
@@ -143,92 +150,45 @@ Item {
         }
     }
 
-    component HeaderButton: RippleButton {
-        id: headerButton
-
-        property string iconName: ""
-        property string accessibleName: buttonText
-        property string tooltipText: ""
-        property bool forceCircle: false
-
-        implicitWidth: forceCircle ? implicitHeight : contentItem.implicitWidth + 20
-        implicitHeight: 32
-        buttonRadius: Appearance.rounding.full
-        containerColor: Appearance.colors.colLayer2
-        stateLayerColor: Appearance.colors.colLayer2Hover
-        pressedStateLayerColor: Appearance.colors.colLayer2Active
-        rippleColor: Appearance.colors.colOnLayer2
-        Accessible.name: accessibleName
-
-        Behavior on implicitWidth {
-            SmoothedAnimation {
-                velocity: 650
-            }
-        }
-
-        contentItem: Item {
-            implicitWidth: headerText.implicitWidth
-            implicitHeight: Math.max(headerText.implicitHeight, headerIcon.implicitHeight)
-
-            StyledText {
-                id: headerText
-
-                anchors.centerIn: parent
-                visible: headerButton.iconName.length === 0
-                text: headerButton.buttonText
-                color: Appearance.colors.colOnLayer1
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodyMedium
-            }
-
-            MaterialSymbol {
-                id: headerIcon
-
-                anchors.centerIn: parent
-                visible: headerButton.iconName.length > 0
-                text: headerButton.iconName
-                iconSize: 21
-                color: Appearance.colors.colOnLayer1
-            }
-        }
-
-        PopupToolTip {
-            text: headerButton.tooltipText
-            alternativeVisibleCondition: headerButton.activeFocus
-            visible: headerButton.tooltipText.length > 0
-        }
-    }
-
-    component DayButton: RippleButton {
+    component DayButton: M3.Surface {
         id: dayButton
-
         property string day: ""
         property int todayState: 0
-        property bool bold: false
 
-        implicitWidth: 38
-        implicitHeight: 38
-        toggled: todayState === 1
-        buttonRadius: Appearance.rounding.small
-        containerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimary : "transparent"
-        stateLayerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1Hover
-        pressedStateLayerColor: dayButton.todayState === 1 ? Appearance.colors.colPrimaryActive : Appearance.colors.colLayer1Active
-        rippleColor: dayButton.todayState === 1 ? Appearance.colors.colOnPrimary : Appearance.colors.colOnLayer1
+        implicitWidth: root.daySize
+        implicitHeight: root.daySize
+        radius: M3Tokens.resolvedRadius(dayButton.todayState === 1 ? M3Tokens.shape.full : M3Tokens.shape.small, width, height)
+        animateRadius: false
+        surfaceColor: dayButton.todayState === 1 ? M3Tokens.color.m3primary : "transparent"
 
-        contentItem: StyledText {
+        M3.StateLayer {
+            id: stateLayer
+            anchors.fill: parent
+            radius: dayButton.radius
+            hovered: pointer.containsMouse
+            pressed: pointer.pressed
+            color: dayButton.todayState === 1 ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
+        }
+
+        M3.Label {
+            anchors.centerIn: parent
+            role: root.compact ? "labelMedium" : "bodyMedium"
+            emphasized: dayButton.todayState === 1
+            fontKind: "numeric"
             text: dayButton.day
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: dayButton.todayState === 1 ? Appearance.colors.colOnPrimary : dayButton.todayState === 0 ? Appearance.colors.colOnLayer1 : Appearance.colors.colOutlineVariant
-            font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodyMedium
-            font.weight: dayButton.bold ? Font.DemiBold : Font.Normal
+            color: dayButton.todayState === 1
+                ? M3Tokens.color.m3onPrimary
+                : (dayButton.todayState === 0 ? M3Tokens.color.m3onSurface : M3Tokens.color.m3outlineVariant)
+        }
 
-            Behavior on color {
-                M3.ColorAnim {
-                    speed: M3Motion.normal
-                }
-            }
+        MouseArea {
+            id: pointer
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+            onReleased: stateLayer.finishRipple()
+            onCanceled: stateLayer.clearRipple()
         }
     }
 }

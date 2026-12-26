@@ -2,14 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
-import qs.ui.legacy
 
-// Lightweight QuickSettings subview for Keep Awake & Power status.
-// Full idle dim and behaviors configuration lives in Settings -> Power (shell.power).
+// Lightweight Control Center subview for Keep Awake, Automatic Idle, and Battery status.
 WidgetPanel {
     id: panelRoot
 
@@ -43,9 +42,22 @@ WidgetPanel {
     showBackButton: true
     backAction: () => WidgetState.setSidebarView(panelRoot.roleId, SidebarPolicy.defaultView(panelRoot.roleId))
 
+    footer: M3.Button {
+        Layout.fillWidth: true
+        visible: Boolean(panelRoot.powerHost)
+        size: "s"
+        variant: "tonal"
+        icon: "bolt"
+        text: I18n.tr("Power & idle settings")
+        onClicked: {
+            ActionGateway.requestHostSettings(panelRoot.powerHost);
+            WidgetState.setSidebarOpen(panelRoot.roleId, false);
+        }
+    }
+
     SidebarFlickable {
         id: sidebarScroll
-        maskCornerRadius: 20
+        maskCornerRadius: M3Tokens.shape.large
         maskTopCorners: true
         maskBottomCorners: true
         Layout.fillWidth: true
@@ -57,11 +69,11 @@ WidgetPanel {
             id: content
             y: sidebarScroll.contentTopInset
             width: parent.width
-            spacing: Metrics.spacingL
+            spacing: 0
 
             InlineStatusBanner {
-                Layout.topMargin: sidebarScroll.gapFor(0, 1)
                 Layout.fillWidth: true
+                Layout.bottomMargin: M3Tokens.spacing.small
                 visible: Boolean(panelRoot.powerHost && panelRoot.powerHost.lastError.length > 0)
                 tone: "error"
                 message: panelRoot.powerHost ? panelRoot.powerHost.lastError : ""
@@ -69,25 +81,28 @@ WidgetPanel {
 
             InlineStatusBanner {
                 Layout.fillWidth: true
+                Layout.bottomMargin: M3Tokens.spacing.small
                 visible: !panelRoot.powerHost
                 tone: "warning"
                 message: I18n.tr("Power plugin (shell.power) is disabled; automatic idle behaviors are inactive.")
             }
 
-            SettingsSection {
-                pullExpansion: sidebarScroll.detailExpansion
-                Layout.topMargin: sidebarScroll.gapFor(1, 1)
-                Layout.fillWidth: true
+            SectionLabel {
+                first: true
+                text: I18n.tr("Idle & wake")
+            }
 
+            SegmentedGroup {
                 SettingsRow {
                     Layout.fillWidth: true
                     iconName: "coffee"
                     title: I18n.tr("Keep awake")
                     supportingText: IdleInhibitorService.isInhibited ? I18n.tr("Preventing automatic idle") : I18n.tr("Normal sleep")
-                    trailing: StyledSwitch {
+                    highlighted: IdleInhibitorService.isInhibited
+                    trailing: M3.Switch {
                         checked: IdleInhibitorService.isInhibited
-                        Accessible.name: I18n.tr("Keep awake")
-                        onToggled: IdleInhibitorService.setInhibited(checked)
+                        accessibleName: I18n.tr("Keep awake")
+                        onToggled: isChecked => IdleInhibitorService.setInhibited(isChecked)
                     }
                 }
 
@@ -97,31 +112,38 @@ WidgetPanel {
                     iconName: "schedule"
                     title: I18n.tr("Automatic idle")
                     supportingText: panelRoot.powerHost && panelRoot.powerHost.idleSeconds > 0 ? I18n.tr("%1 s").arg(panelRoot.powerHost.idleSeconds) : I18n.tr("Active (0 s)")
-                    trailing: StyledSwitch {
+                    trailing: M3.Switch {
                         checked: Boolean(panelRoot.powerHost && panelRoot.powerHost.enabled)
                         enabled: Boolean(panelRoot.powerHost)
-                        Accessible.name: I18n.tr("Automatic idle")
-                        onToggled: if (panelRoot.powerHost)
-                            panelRoot.powerHost.setEnabled(checked)
+                        accessibleName: I18n.tr("Automatic idle")
+                        onToggled: isChecked => {
+                            if (panelRoot.powerHost)
+                                panelRoot.powerHost.setEnabled(isChecked);
+                        }
                     }
                 }
             }
 
-            SettingsSection {
-                pullExpansion: sidebarScroll.detailExpansion
-                Layout.fillWidth: true
-                visible: Boolean(panelRoot.powerHost)
+            SectionLabel {
+                visible: Battery.available
+                text: I18n.tr("Battery")
+            }
 
-                SettingsActionRow {
+            SegmentedGroup {
+                visible: Battery.available
+
+                SettingsRow {
                     Layout.fillWidth: true
-                    iconName: "bolt"
-                    text: I18n.tr("Power & idle settings")
-                    description: I18n.tr("Configure idle dim, behaviors, and custom commands")
-                    onClicked: {
-                        ActionGateway.requestHostSettings(panelRoot.powerHost);
-                        WidgetState.setSidebarOpen(panelRoot.roleId, false);
-                    }
+                    iconName: Battery.isCharging ? "battery_charging_full" : (Battery.isLowAndNotCharging ? "battery_alert" : "battery_std")
+                    title: Math.round(Battery.percentage) + "%"
+                    supportingText: Battery.isCharging ? I18n.tr("Charging") : (Battery.isLowAndNotCharging ? I18n.tr("Low battery") : I18n.tr("On battery"))
                 }
+            }
+
+            // Bottom scroll clearance for rounded viewport mask
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: M3Tokens.dp(24)
             }
         }
     }

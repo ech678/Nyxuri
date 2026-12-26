@@ -8,4 +8,5 @@
 "%n file(s)" = ["%n file", "%n files"]
 "%n device(s)" = ["%n device", "%n devices"]
 "%n network(s)" = ["%n network", "%n networks"]
+"%n notification(s)" = ["%n notification", "%n notifications"]
 "Reverting in %n second(s)" = ["Reverting in %n second", "Reverting in %n seconds"]

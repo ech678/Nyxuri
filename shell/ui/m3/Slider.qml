@@ -24,6 +24,12 @@ Item {
     property bool autoUpdateValue: true
     property bool forcePressed: false
     property string accessibleName: ""
+    property color activeColorOverride: "transparent"
+    property color activeOnColorOverride: "transparent"
+    property real markerRatio: -1.0
+    property bool showMarker: true
+    property real outerCornerOverride: -1
+    property bool locked: false
 
     readonly property bool isHorizontal: root.orientation === Qt.Horizontal
     readonly property bool isCentered: root.variant === "centered"
@@ -50,7 +56,7 @@ Item {
     readonly property int handleThickness: M3Tokens.dp((root.pressed || root.activeFocus) ? 2 : 4)
     readonly property int handleGap: M3Tokens.dp(6)
     readonly property int innerCorner: M3Tokens.dp(2)
-    readonly property int outerCorner: root._spec.outerRad
+    readonly property int outerCorner: root.outerCornerOverride >= 0 ? root.outerCornerOverride : root._spec.outerRad
     readonly property int stopSize: M3Tokens.dp(4)
     readonly property int stopInset: M3Tokens.dp(6)
     readonly property int insetIconSize: M3Tokens.dp(root._spec.insetIcon)
@@ -87,13 +93,13 @@ Item {
         : Math.max(0, root.handlePos - root._gapHalf)
 
     readonly property color _activeColor: root.enabled
-        ? M3Tokens.color.m3primary
+        ? (root.activeColorOverride.a > 0 ? root.activeColorOverride : M3Tokens.color.m3primary)
         : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
     readonly property color _inactiveColor: root.enabled
         ? M3Tokens.color.m3secondaryContainer
         : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContainer)
     readonly property color _activeStopColor: root.enabled
-        ? M3Tokens.color.m3onPrimary
+        ? (root.activeOnColorOverride.a > 0 ? root.activeOnColorOverride : M3Tokens.color.m3onPrimary)
         : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContent)
     readonly property color _inactiveStopColor: root.enabled
         ? M3Tokens.color.m3onSecondaryContainer
@@ -120,6 +126,8 @@ Item {
 
     signal moved(real value)
     signal committed(real value)
+    signal lockedInteraction()
+    signal resetRequested()
 
     onNormalizedValueChanged: {
         root._visualNormalized = root.normalizedValue;
@@ -160,6 +168,10 @@ Item {
     function _stepBy(delta) {
         if (!root.enabled)
             return;
+        if (root.locked) {
+            root.lockedInteraction();
+            return;
+        }
         const next = root._snapValue(root.clampedValue + delta);
         if (next !== root.clampedValue) {
             if (root.autoUpdateValue)
@@ -240,6 +252,13 @@ Item {
             topRightRadius: M3Tokens.resolvedRadius(root.innerCorner, width, height)
             bottomLeftRadius: M3Tokens.resolvedRadius(root.outerCorner, width, height)
             bottomRightRadius: M3Tokens.resolvedRadius(root.isHorizontal ? root.innerCorner : root.outerCorner, width, height)
+
+            Behavior on color {
+                enabled: root._ready && M3Motion.activeFor(root)
+                ColorAnim {
+                    speed: M3Motion.fast
+                }
+            }
         }
 
         Rectangle {
@@ -365,24 +384,45 @@ Item {
             }
         }
 
+        // --- Marker notch (subtle 2dp pill, e.g. nominal 100% mark) ---
+        Rectangle {
+            id: markerDot
+
+            readonly property real posAlong: root.isHorizontal
+                ? (root.stopInset + root.markerRatio * (root.trackLength - root.stopInset * 2))
+                : (root.trackLength - root.stopInset - root.markerRatio * (root.trackLength - root.stopInset * 2))
+            readonly property bool nearHandle: Math.abs(posAlong - root.handlePos) < (root._gapHalf + M3Tokens.dp(4))
+
+            visible: root.showMarker && root.markerRatio > 0.02 && root.markerRatio < 0.98 && !nearHandle
+            width: root.isHorizontal ? M3Tokens.dp(2) : Math.min(root.trackThickness * 0.36, M3Tokens.dp(14))
+            height: root.isHorizontal ? Math.min(root.trackThickness * 0.36, M3Tokens.dp(14)) : M3Tokens.dp(2)
+            radius: Math.min(width, height) / 2
+            opacity: 0.45
+            color: root.displayNormalized >= root.markerRatio ? root._activeStopColor : root._inactiveStopColor
+            x: root.isHorizontal ? (posAlong - width / 2) : (root.trackThickness - width) / 2
+            y: root.isHorizontal ? (root.trackThickness - height) / 2 : (posAlong - height / 2)
+        }
+
         // --- Inset icon (standard M/L/XL only; flips side if active segment too narrow) ---
         MaterialSymbol {
             id: insetIconItem
 
-            readonly property bool fitsInActive: root._stdActiveLen >= (root.insetIconSize + M3Tokens.dp(20))
+            readonly property bool fitsInActive: root._stdActiveLen >= (root.insetIconSize + M3Tokens.dp(16))
             readonly property real pad: M3Tokens.dp(10)
 
             visible: root.canShowInsetIcon
             text: root.insetIcon
             iconSize: root.insetIconSize
-            color: fitsInActive ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSecondaryContainer
+            color: fitsInActive
+                ? (root.activeOnColorOverride.a > 0 ? root.activeOnColorOverride : M3Tokens.color.m3onPrimary)
+                : M3Tokens.color.m3onSecondaryContainer
             fill: 1
             x: root.isHorizontal
                 ? (fitsInActive ? pad : Math.min(root.trackLength - pad - width, root._stdInactiveStart + pad))
                 : (root.trackThickness - width) / 2
             y: root.isHorizontal
                 ? (root.trackThickness - height) / 2
-                : (fitsInActive ? (root.trackLength - pad - height) : pad)
+                : (fitsInActive ? (root.trackLength - pad - height) : Math.max(pad, root.handlePos - root._gapHalf - pad - height))
 
             Behavior on color {
                 enabled: root._ready && M3Motion.activeFor(root)
@@ -403,6 +443,8 @@ Item {
         y: root.isHorizontal ? (root.height - height) / 2 : (root.handlePos - height / 2)
         radius: Math.min(width, height) / 2
         animateRadius: false
+        animateColor: root._ready && M3Motion.activeFor(root)
+        colorAnimSpeed: M3Motion.fast
         surfaceColor: root._activeColor
 
         Behavior on width {
@@ -471,21 +513,32 @@ Item {
         enabled: root.enabled
         hoverEnabled: true
         preventStealing: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: !root.enabled
             ? Qt.ArrowCursor
-            : (root._dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor)
+            : (root.locked ? Qt.ForbiddenCursor : (root._dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor))
 
         onPressed: mouse => {
             root.forceActiveFocus();
+            if (root.locked) {
+                root.lockedInteraction();
+                return;
+            }
+            if (mouse.button === Qt.RightButton) {
+                root.resetRequested();
+                return;
+            }
             root._dragValue = root.clampedValue;
             root._dragging = true;
             root._setFromPointer(mouse.x, mouse.y);
         }
         onPositionChanged: mouse => {
-            if (pressed)
+            if (root._dragging && !root.locked && pressed)
                 root._setFromPointer(mouse.x, mouse.y);
         }
         onReleased: mouse => {
+            if (!root._dragging || root.locked)
+                return;
             root._setFromPointer(mouse.x, mouse.y);
             const finalValue = root.clampedValue;
             root._dragging = false;
@@ -497,6 +550,11 @@ Item {
         onWheel: wheel => {
             if (!root.wheelEnabled || !root.enabled || wheel.angleDelta.y === 0)
                 return;
+            if (root.locked) {
+                root.lockedInteraction();
+                wheel.accepted = true;
+                return;
+            }
             const delta = wheel.angleDelta.y > 0 ? 1 : -1;
             root._stepBy(delta * (root.stepSize > 0 ? root.stepSize : root.rangeSpan / 20));
             wheel.accepted = true;

@@ -116,7 +116,7 @@ Item {
             font.hintingPreference: Fonts.hintingPreference
             color: Appearance.colors.colOnWeatherCardSurfaceVariant
             font.family: Fonts.expressive
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             font.bold: true
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -162,7 +162,7 @@ Item {
         text: root.descriptionText()
         color: Appearance.colors.colOnWeatherCardSurface
         font.family: Fonts.expressive
-        font.pixelSize: NexusStyle.font.titleLarge
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.titleLarge.size)
         font.bold: true
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight

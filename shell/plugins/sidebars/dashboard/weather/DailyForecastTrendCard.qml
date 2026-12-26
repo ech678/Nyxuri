@@ -281,7 +281,7 @@ Rectangle {
                                     font.hintingPreference: Fonts.hintingPreference
                                     color: Appearance.colors.colOnSurface
                                     font.family: Fonts.ui
-                                    font.pixelSize: NexusStyle.font.bodyLarge
+                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                                     font.bold: index === 1
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
@@ -294,7 +294,7 @@ Rectangle {
                                     font.hintingPreference: Fonts.hintingPreference
                                     color: Appearance.colors.colOnSurfaceVariant
                                     font.family: Fonts.numeric
-                                    font.pixelSize: NexusStyle.font.bodySmall
+                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                             }
@@ -319,7 +319,7 @@ Rectangle {
                                 text: root.fmtTemp(root.valueAt(dayPart, "temperatureC", root.valueAt(dayItem, "temperatureMaxC", NaN)))
                                 color: Appearance.colors.colOnSurface
                                 font.family: Fonts.numeric
-                                font.pixelSize: NexusStyle.font.bodyLarge
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                                 font.bold: true
                                 horizontalAlignment: Text.AlignHCenter
                             }
@@ -332,7 +332,7 @@ Rectangle {
                                 text: root.fmtTemp(root.valueAt(nightPart, "temperatureC", root.valueAt(dayItem, "temperatureMinC", NaN)))
                                 color: Appearance.colors.colOnSurfaceVariant
                                 font.family: Fonts.numeric
-                                font.pixelSize: NexusStyle.font.bodyLarge
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
                                 font.bold: true
                                 horizontalAlignment: Text.AlignHCenter
                             }

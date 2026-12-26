@@ -103,10 +103,11 @@ console.log(JSON.stringify({
         })
         self.assertEqual(
             [view[0] for view in out["dashboardViews"]],
-            ["info", "weather"]
+            ["info", "tools", "weather"]
         )
-        self.assertEqual(out["dashboardViews"][0][1:], ["info", "Information", ["info", "drawer", "settings"], True, False])
-        self.assertEqual(out["dashboardViews"][1][1:], ["cloud", "Weather", ["weather"], False, True])
+        self.assertEqual(out["dashboardViews"][0][1:], ["notifications", "Notifications", ["info", "notifications", "drawer", "settings"], True, False])
+        self.assertEqual(out["dashboardViews"][1][1:], ["widgets", "Tools", ["tools", "calendar", "todo", "timer"], False, True])
+        self.assertEqual(out["dashboardViews"][2][1:], ["cloud", "Weather", ["weather"], False, True])
         self.assertEqual(
             [view[0] for view in out["quicksettingsViews"]],
             ["settings", "network", "bluetooth", "audio", "microphone", "idle", "night"]
@@ -118,8 +119,9 @@ console.log(JSON.stringify({
         self.assertEqual(
             out["configViews"]["dashboard"],
             [
-                ["info", "info", "Dashboard · Info"],
+                ["info", "info", "Dashboard · Notifications"],
                 ["drawer", "info", "Dashboard · Drawer"],
+                ["tools", "tools", "Dashboard · Tools"],
                 ["weather", "weather", "Dashboard · Weather"]
             ]
         )
@@ -130,7 +132,7 @@ console.log(JSON.stringify({
         self.assertEqual(
             out["configTargets"],
             [
-                "dashboard:info", "dashboard:drawer", "dashboard:weather",
+                "dashboard:info", "dashboard:drawer", "dashboard:tools", "dashboard:weather",
                 "quicksettings:settings", "quicksettings:network", "quicksettings:bluetooth",
                 "quicksettings:audio", "quicksettings:microphone", "quicksettings:idle",
                 "quicksettings:night"
@@ -458,13 +460,16 @@ console.log(JSON.stringify({
 }));
 """, modules=modules)
         self.assertEqual(out["keys"], [
-            "keepLoaded", "dashboardSide", "quickSettingsSide", "width", "opacity",
-            "blurEnabled", "mediaCardCompact", "collapseEmptyNotifications"
+            "keepLoaded", "dashboardSide", "quickSettingsSide", "width",
+            "framed", "dashboardWidth",
+            "opacity", "blurEnabled", "mediaCardCompact", "collapseEmptyNotifications"
         ])
         self.assertEqual(out["defaults"], ["left", "right"])
         self.assertEqual(out["normalized"], ["right", "left", "left"])
         self.assertEqual(out["built"]["dashboardSide"], "left")
         self.assertEqual(out["built"]["quickSettingsSide"], "right")
+        self.assertEqual(out["built"]["framed"], True)
+        self.assertEqual(out["built"]["dashboardWidth"], 420)
         self.assertEqual(out["treeSidebar"]["dashboardSide"], "right")
         self.assertEqual(out["treeSidebar"]["quickSettingsSide"], "right")
         self.assertEqual(out["treeSidebar"]["width"], 640)
@@ -496,15 +501,14 @@ console.log(JSON.stringify({
         dashboard_content = (SHELL_DIR / "plugins" / "sidebars" / "dashboard" / "DashboardSidebarContent.qml").read_text(encoding="utf-8")
         dashboard_sidebar = (SHELL_DIR / "plugins" / "sidebars" / "dashboard" / "DashboardSidebar.qml").read_text(encoding="utf-8")
         qs_sidebar = (SHELL_DIR / "plugins" / "sidebars" / "quicksettings" / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        qs_primary = (SHELL_DIR / "plugins" / "sidebars" / "quicksettings" / "QuickSettings.qml").read_text(encoding="utf-8")
+        quick_settings = (SHELL_DIR / "plugins" / "sidebars" / "quicksettings" / "QuickSettings.qml").read_text(encoding="utf-8")
         self.assertIn('property string roleId: "dashboard"', dashboard_content)
         self.assertIn("SidebarPolicy.views(root.roleId)", dashboard_content)
         self.assertIn("WidgetState.setSidebarView(root.roleId", dashboard_content)
         self.assertIn("SidebarPolicy.defaultView(root.roleId)", dashboard_content)
-        self.assertIn("SidebarPolicy.viewPrimaryOnly(root.roleId, root.activeView)", dashboard_content)
         self.assertIn("root.activeView", dashboard_content)
-        self.assertIn("profileLoader", dashboard_content)
-        self.assertIn("weatherLoader", dashboard_content)
+        self.assertIn("notificationLoader", dashboard_sidebar)
+        self.assertIn("weatherLoader", dashboard_sidebar)
         self.assertIn('property string roleId: "dashboard"', dashboard_sidebar)
         self.assertIn("WidgetState.isSidebarOpen(root.roleId)", dashboard_sidebar)
         self.assertIn("PersonalizationConfig.sidebarSide(root.roleId)", dashboard_sidebar)
@@ -515,16 +519,14 @@ console.log(JSON.stringify({
         self.assertIn("WidgetState.isSidebarOpen(root.roleId)", qs_sidebar)
         self.assertIn("PersonalizationConfig.sidebarSide(root.roleId)", qs_sidebar)
         self.assertIn("SidebarPolicy.subviewIds(root.roleId)", qs_sidebar)
-        self.assertIn("SidebarPolicy.defaultView(root.roleId)", qs_sidebar)
+        self.assertIn("SidebarPolicy.defaultView(root.roleId)", quick_settings)
         self.assertIn("subViewComponents", qs_sidebar)
-        self.assertIn("quickSettingsComponent", qs_sidebar)
+        self.assertIn("QuickSettings {", qs_sidebar)
         self.assertIn("roleId: root.roleId", qs_sidebar)
         self.assertNotIn("switch (root.activeSubView)", qs_sidebar)
-        self.assertIn('property string roleId: "quicksettings"', qs_primary)
-        self.assertIn("SidebarPolicy.defaultView(root.roleId)", qs_primary)
-        self.assertIn("WidgetState.setSidebarView(root.roleId", qs_primary)
-        self.assertIn("WidgetState.setSidebarOpen(root.roleId", qs_primary)
-        self.assertIn("onSubViewRequested", qs_primary)
+        self.assertIn("WidgetState.setSidebarView(root.roleId", quick_settings)
+        self.assertIn("WidgetState.setSidebarOpen(root.roleId", quick_settings)
+        self.assertIn("onSubViewRequested", quick_settings)
         subview_components = {
             "network": ("NetworkContent", "subNetworkComponent"),
             "bluetooth": ("BluetoothContent", "subBluetoothComponent"),
@@ -540,7 +542,7 @@ console.log(JSON.stringify({
             content = (SHELL_DIR / "plugins" / "sidebars" / "quicksettings" / (filename + ".qml")).read_text(encoding="utf-8")
             self.assertIn('property string roleId: "quicksettings"', content)
             self.assertRegex(content, r"\b(?:root|panelRoot)\.roleId\b")
-        self.assertEqual(out["dashboard"], ["info", "weather"])
+        self.assertEqual(out["dashboard"], ["info", "tools", "weather"])
         self.assertEqual(out["quicksettings"], ["settings"] + out["subviews"])
         write_pattern = re.compile(
             r"WidgetState\.(?:dashboardSidebarOpen|dashboardSidebarView|quickSettingsOpen|quickSettingsView|quickSettingsScreenName)\s*=(?!=)"
@@ -682,10 +684,10 @@ console.log(JSON.stringify({
         self.assertIn('source = "GeneralSidebarPage.qml"', manifest)
         policy_src = POLICY_PATH.read_text(encoding="utf-8")
         for label in (
-            "Dashboard · Info", "Dashboard · Drawer", "Dashboard · Weather",
+            "Dashboard · Notifications", "Dashboard · Drawer", "Dashboard · Tools", "Dashboard · Weather",
             "Quick settings · Settings", "Quick settings · Network", "Quick settings · Bluetooth",
             "Quick settings · Audio", "Quick settings · Microphone", "Quick settings · Idle",
-            "Quick settings · Night light", "Information", "Weather"
+            "Quick settings · Night light", "Notifications", "Tools", "Weather"
         ):
             self.assertIn('"%s"' % label, policy_src)
         if not QML_RUNNER.exists():

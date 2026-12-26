@@ -124,27 +124,41 @@ ColumnLayout {
     // 2. Size & material
     PreferenceHeader {
         text: I18n.tr("Size & material")
-        showReset: PersonalizationConfig.sidebarWidth !== 420 || PersonalizationConfig.sidebarOpacity >= 0 || !PersonalizationConfig.sidebarBlurEnabled
+        showReset: !PersonalizationConfig.sidebarFramed
+            || PersonalizationConfig.dashboardSidebarWidth !== 420
+            || PersonalizationConfig.sidebarOpacity >= 0
+            || !PersonalizationConfig.sidebarBlurEnabled
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setSidebarWidth(420);
+            PersonalizationConfig.setSidebarFramed(true);
+            PersonalizationConfig.setDashboardSidebarWidth(420);
             PersonalizationConfig.setSidebarOpacity(-1);
             PersonalizationConfig.setSidebarBlurEnabled(true);
         }
     }
 
     PreferenceGroup {
+        PreferenceToggle {
+            icon: "rounded_corner"
+            text: I18n.tr("Outer card frame")
+            subtext: I18n.tr("Wrap sidebar sections in a unified card surface; turn off for floating elements")
+            checked: PersonalizationConfig.sidebarFramed
+            modified: !PersonalizationConfig.sidebarFramed
+            onToggled: checked => PersonalizationConfig.setSidebarFramed(checked)
+            onResetRequested: PersonalizationConfig.setSidebarFramed(true)
+        }
+
         PreferenceSlider {
-            icon: "width"
-            label: I18n.tr("Sidebar width")
-            valueLabel: Math.round(PersonalizationConfig.sidebarWidth) + " px"
-            value: PersonalizationConfig.sidebarWidth
-            from: 320
-            to: 640
+            icon: "view_sidebar"
+            label: I18n.tr("Dashboard width")
+            valueLabel: Math.round(PersonalizationConfig.dashboardSidebarWidth) + " px"
+            value: PersonalizationConfig.dashboardSidebarWidth
+            from: 340
+            to: 560
             stepSize: 10
-            modified: PersonalizationConfig.sidebarWidth !== 420
-            onMoved: value => PersonalizationConfig.setSidebarWidth(Math.round(value))
-            onResetRequested: PersonalizationConfig.setSidebarWidth(420)
+            modified: PersonalizationConfig.dashboardSidebarWidth !== 420
+            onMoved: value => PersonalizationConfig.setDashboardSidebarWidth(Math.round(value))
+            onResetRequested: PersonalizationConfig.setDashboardSidebarWidth(420)
         }
 
         PreferenceToggle {
@@ -196,16 +210,6 @@ ColumnLayout {
             modified: PersonalizationConfig.sidebarMediaCardCompact
             onToggled: PersonalizationConfig.setSidebarMediaCardCompact(checked)
             onResetRequested: PersonalizationConfig.setSidebarMediaCardCompact(false)
-        }
-
-        PreferenceToggle {
-            icon: "notifications_off"
-            text: I18n.tr("Collapse empty notifications")
-            subtext: I18n.tr("Shrink the notification area in Dashboard when there are no notifications")
-            checked: PersonalizationConfig.collapseEmptyNotifications
-            modified: PersonalizationConfig.collapseEmptyNotifications
-            onToggled: PersonalizationConfig.setCollapseEmptyNotifications(checked)
-            onResetRequested: PersonalizationConfig.setCollapseEmptyNotifications(false)
         }
     }
 

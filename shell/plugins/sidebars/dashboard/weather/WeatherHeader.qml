@@ -2,10 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.commons.i18n
-import qs.ui.legacy
 
-Rectangle {
+Item {
     id: root
 
     property string locationText: ""
@@ -15,15 +15,13 @@ Rectangle {
     property color headerInk
     property color headerInkMuted
     property color headerErrorInk
-    property real headerHeight: 62
-    property real contentMargin: 16
+    property real headerHeight: M3Tokens.dp(62)
+    property real contentMargin: M3Tokens.padding.large
 
     signal editRequested
     signal refreshRequested
 
     height: root.headerHeight + root.contentMargin
-    color: "transparent"
-    border.width: 0
 
     ColumnLayout {
         anchors.left: parent.left
@@ -33,92 +31,75 @@ Rectangle {
         anchors.rightMargin: root.contentMargin
         anchors.topMargin: root.contentMargin
         height: root.headerHeight
-        spacing: 5
+        spacing: M3Tokens.dp(5)
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: M3Tokens.spacing.medium
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 7
+                spacing: M3Tokens.dp(7)
 
-                Text {
+                MaterialSymbol {
                     text: "location_on"
-                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
-                    font.hintingPreference: Font.PreferNoHinting
+                    iconSize: M3Tokens.size.iconS
                     color: root.headerInkMuted
-                    font.family: Fonts.materialSymbolsOutlined
-                    font.pixelSize: NexusStyle.icon.small
-                    Layout.preferredWidth: 20
+                    Layout.preferredWidth: M3Tokens.dp(20)
                     Layout.alignment: Qt.AlignVCenter
-                    horizontalAlignment: Text.AlignHCenter
                 }
 
-                Text {
-                    text: root.locationText || I18n.tr("Weather")
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: root.headerInk
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodyLarge
-                    font.bold: true
-                    elide: Text.ElideRight
+                M3.Label {
                     Layout.fillWidth: true
+                    role: "bodyLarge"
+                    emphasized: true
+                    text: root.locationText || I18n.tr("Weather")
+                    color: root.headerInk
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
                 }
             }
 
-            IconButton {
-                controlSize: 38
+            M3.IconButton {
                 Layout.alignment: Qt.AlignVCenter
-                iconName: "edit"
-                iconSize: 22
-                iconColor: root.headerInk
+                size: "s"
+                variant: "standard"
+                icon: "edit"
                 accessibleName: I18n.tr("Edit weather location")
-                hoverStateLayerColor: Qt.rgba(root.headerInkMuted.r, root.headerInkMuted.g, root.headerInkMuted.b, 0.1)
-                pressedStateLayerColor: Qt.rgba(root.headerInkMuted.r, root.headerInkMuted.g, root.headerInkMuted.b, 0.18)
                 onClicked: root.editRequested()
             }
 
-            IconButton {
-                controlSize: 38
+            M3.IconButton {
                 Layout.alignment: Qt.AlignVCenter
+                size: "s"
+                variant: "standard"
                 enabled: !root.loading
-                iconName: "refresh"
-                iconSize: 22
-                iconColor: root.headerInk
+                icon: "refresh"
                 accessibleName: I18n.tr("Refresh weather")
-                hoverStateLayerColor: Qt.rgba(root.headerInkMuted.r, root.headerInkMuted.g, root.headerInkMuted.b, 0.1)
-                pressedStateLayerColor: Qt.rgba(root.headerInkMuted.r, root.headerInkMuted.g, root.headerInkMuted.b, 0.18)
                 onClicked: root.refreshRequested()
             }
         }
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 7
+            spacing: M3Tokens.dp(7)
 
-            Text {
+            MaterialSymbol {
                 text: "schedule"
-                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
-                font.hintingPreference: Font.PreferNoHinting
+                iconSize: M3Tokens.size.iconS
                 color: root.status === "stale" || root.status === "error" ? root.headerErrorInk : root.headerInkMuted
-                font.family: Fonts.materialSymbolsOutlined
-                font.pixelSize: NexusStyle.icon.small
-                Layout.preferredWidth: 20
+                Layout.preferredWidth: M3Tokens.dp(20)
                 Layout.alignment: Qt.AlignVCenter
-                horizontalAlignment: Text.AlignHCenter
             }
 
-            Text {
-                text: root.updatedText
-                renderType: Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
-                color: root.status === "stale" || root.status === "error" ? root.headerErrorInk : root.headerInk
-                font.family: Fonts.mono
-                font.pixelSize: NexusStyle.font.monoSmall
-                elide: Text.ElideRight
+            M3.Label {
                 Layout.fillWidth: true
+                role: "bodySmall"
+                fontKind: "mono"
+                text: root.updatedText
+                color: root.status === "stale" || root.status === "error" ? root.headerErrorInk : root.headerInk
+                elide: Text.ElideRight
+                maximumLineCount: 1
             }
         }
     }

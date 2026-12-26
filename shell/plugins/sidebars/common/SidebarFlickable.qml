@@ -4,7 +4,6 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 StyledFlickable {
     id: root
@@ -25,7 +24,7 @@ StyledFlickable {
     readonly property real sectionExpansion: pullOffset * 0.12
     readonly property real detailExpansion: pullOffset * 0.045
     property real refreshHeaderHeight: 0
-    readonly property real refreshHeaderTarget: motionEnabled && (refreshEnabled || refreshing) ? 80 * indicatorProgress : 0
+    readonly property real refreshHeaderTarget: motionEnabled && (refreshEnabled || refreshing) ? M3Tokens.dp(80) * indicatorProgress : 0
     readonly property real contentTopInset: refreshHeaderHeight + pullOffset * 0.25
     property real maskCornerRadius: 0
     property bool maskTopCorners: true
@@ -77,8 +76,6 @@ StyledFlickable {
     flickableDirection: Flickable.VerticalFlick
     boundsMovement: motionEnabled ? Flickable.StopAtBounds : Flickable.FollowBoundsBehavior
 
-    // The gesture owns one request, even if a fast response arrives while the
-    // pointer is still down. Wheel scrolling never requests a refresh.
     onGestureDraggingChanged: {
         if (gestureDragging) {
             refreshTriggered = false;
@@ -105,12 +102,11 @@ StyledFlickable {
         clip: true
         visible: height > 0
 
-        MaterialLoadingIndicator {
+        M3.LoadingIndicator {
             anchors.centerIn: parent
-            scale: Math.min(1, parent.height / implicitHeight)
+            scale: Math.min(1, parent.height / Math.max(1, implicitHeight))
             opacity: scale
             running: root.refreshing && visible
-            animationProgress: root.refreshing ? 0 : root.indicatorProgress * 0.25
             accessibleName: I18n.tr("Refreshing")
         }
     }

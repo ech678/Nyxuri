@@ -7,24 +7,34 @@ var ROLES = {
         component: "dashboard",
         closeCancelsDrag: true,
         targetViews: {
+            tools: "tools",
             weather: "weather",
             drawer: "info"
         },
         views: [
             {
                 id: "info",
-                aliases: ["info", "drawer", "settings"],
-                label: "Information",
-                icon: "info",
+                aliases: ["info", "notifications", "drawer", "settings"],
+                label: "Notifications",
+                icon: "notifications",
                 subview: false,
                 inhibitsPopup: true,
-                configLabel: "Dashboard · Info",
+                configLabel: "Dashboard · Notifications",
                 configAliases: [
                     {
                         id: "drawer",
                         label: "Dashboard · Drawer"
                     }
                 ]
+            },
+            {
+                id: "tools",
+                aliases: ["tools", "calendar", "todo", "timer"],
+                label: "Tools",
+                icon: "widgets",
+                subview: false,
+                primaryOnly: true,
+                configLabel: "Dashboard · Tools"
             },
             {
                 id: "weather",

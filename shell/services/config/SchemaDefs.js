@@ -175,6 +175,8 @@ function buildSidebarSection() {
         };
     });
     section.width = { type: "int", min: 320, max: 640, default: 420 };
+    section.framed = { type: "bool", default: true };
+    section.dashboardWidth = { type: "int", min: 340, max: 560, default: 420 };
     section.opacity = { type: "real", min: 0, max: 1, sentinel: -1, default: -1 };
     section.blurEnabled = { type: "bool", default: true };
     section.mediaCardCompact = { type: "bool", default: false };

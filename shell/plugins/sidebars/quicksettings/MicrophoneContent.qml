@@ -2,11 +2,11 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
-import qs.ui.legacy
 
 WidgetPanel {
     id: root
@@ -28,123 +28,104 @@ WidgetPanel {
     showBackButton: true
     backAction: () => WidgetState.setSidebarView(root.roleId, SidebarPolicy.defaultView(root.roleId))
 
-    headerTools: IconButton {
-        controlSize: 40
-        iconName: "open_in_new"
-        iconSize: 20
-        iconColor: Appearance.colors.colOnLayer2
-        accessibleName: I18n.tr("Open advanced sound settings")
-        hoverStateLayerColor: Appearance.colors.colLayer2Hover
-        pressedStateLayerColor: Appearance.colors.colLayer2Active
+    footer: M3.Button {
+        Layout.fillWidth: true
+        size: "s"
+        variant: "tonal"
+        icon: "open_in_new"
+        text: I18n.tr("Open advanced sound settings")
         onClicked: {
             WidgetState.closeAllPopups();
             VolumeService.openMixer();
         }
     }
 
-    ColumnLayout {
+    SidebarFlickable {
+        id: sidebarScroll
+        maskCornerRadius: M3Tokens.shape.large
+        maskTopCorners: true
+        maskBottomCorners: true
         Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: Metrics.spacingL
+        contentWidth: width
+        contentHeight: content.implicitHeight + sidebarScroll.contentTopInset
 
-        SidebarFlickable {
-            id: sidebarScroll
-            maskCornerRadius: 20
-            maskTopCorners: true
-            maskBottomCorners: true
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: width
-            contentHeight: content.implicitHeight + sidebarScroll.contentTopInset
+        ColumnLayout {
+            id: content
+            y: sidebarScroll.contentTopInset
+            width: parent.width
+            spacing: 0
 
-            ColumnLayout {
-                id: content
-                y: sidebarScroll.contentTopInset
-                width: parent.width
-                spacing: Metrics.spacingL
-                InlineStatusBanner {
-                    Layout.topMargin: sidebarScroll.gapFor(0, 1)
+            InlineStatusBanner {
+                Layout.fillWidth: true
+                Layout.bottomMargin: M3Tokens.spacing.small
+                visible: root.stateMessage.length > 0
+                tone: VolumeService.lastError.length > 0 ? "error" : "info"
+                message: root.stateMessage
+            }
+
+            SectionLabel {
+                first: true
+                visible: VolumeService.ready && VolumeService.inputAvailable
+                text: I18n.tr("Input")
+            }
+
+            SegmentedGroup {
+                visible: VolumeService.ready && VolumeService.inputAvailable
+
+                VolumeSlider {
                     Layout.fillWidth: true
-                    visible: root.stateMessage.length > 0
-                    tone: VolumeService.lastError.length > 0 ? "error" : "info"
-                    message: root.stateMessage
-                }
-
-                SettingsSection {
-                    pullExpansion: sidebarScroll.detailExpansion
-                    Layout.topMargin: sidebarScroll.gapFor(1, 1)
-
-                    Layout.fillWidth: true
-                    visible: VolumeService.ready && VolumeService.inputAvailable
-                    title: I18n.tr("Input")
+                    maxVolume: 1.0
+                    title: VolumeService.sourceName || I18n.tr("Default input")
+                    supportingText: VolumeService.nodeSupportingText(VolumeService.source)
                     iconName: "mic"
-
-                    VolumeSlider {
-                        Layout.fillWidth: true
-                        title: VolumeService.sourceName || I18n.tr("Default input")
-                        supportingText: VolumeService.nodeSupportingText(VolumeService.source)
-                        iconName: VolumeService.nodeIconName(VolumeService.source)
-                        volume: VolumeService.sourceVolume
-                        muted: VolumeService.sourceMuted
-                        available: VolumeService.inputAvailable
-                        showMuteButton: true
-                        onVolumeMoved: value => VolumeService.setSourceVolume(value)
-                        onMuteRequested: VolumeService.toggleSourceMute()
-                    }
+                    volume: VolumeService.sourceVolume
+                    muted: VolumeService.sourceMuted
+                    available: VolumeService.inputAvailable
+                    showMuteButton: true
+                    onVolumeMoved: value => VolumeService.setSourceVolume(value)
+                    onMuteRequested: VolumeService.toggleSourceMute()
                 }
+            }
 
-                SettingsSection {
-                    pullExpansion: sidebarScroll.detailExpansion
-                    Layout.topMargin: sidebarScroll.gapFor(2, 1)
+            SectionLabel {
+                visible: VolumeService.ready && VolumeService.inputDevices.length > 0
+                text: I18n.tr("Input devices")
+            }
 
-                    Layout.fillWidth: true
-                    visible: VolumeService.ready && VolumeService.inputDevices.length > 0
-                    title: I18n.tr("Input devices")
-                    iconName: "settings_voice"
-                    contentSpacing: Metrics.spacingL
+            SegmentedGroup {
+                visible: VolumeService.ready && VolumeService.inputDevices.length > 0
 
-                    Repeater {
-                        model: VolumeService.inputDevices
+                Repeater {
+                    model: VolumeService.inputDevices
 
-                        ColumnLayout {
-                            id: device
-                            required property var modelData
-                            required property int index
-                            Layout.topMargin: sidebarScroll.gapFor(index, 0.16)
+                    SettingsRow {
+                        required property var modelData
+                        readonly property bool isDefault: VolumeService.isDefaultInput(modelData)
 
-                            Layout.fillWidth: true
-                            spacing: Metrics.spacingXS + sidebarScroll.detailExpansion
+                        Layout.fillWidth: true
+                        title: VolumeService.nodeDisplayName(modelData)
+                        supportingText: VolumeService.nodeSupportingText(modelData)
+                        iconName: VolumeService.nodeIconName(modelData)
+                        highlighted: isDefault
+                        interactive: !isDefault
+                        onClicked: VolumeService.setDefaultInput(modelData)
 
-                            SettingsRow {
-                                Layout.fillWidth: true
-                                title: VolumeService.nodeDisplayName(device.modelData)
-                                supportingText: VolumeService.nodeSupportingText(device.modelData)
-                                iconName: VolumeService.nodeIconName(device.modelData)
-                                highlighted: VolumeService.isDefaultInput(device.modelData)
-                                interactive: !highlighted
-                                onClicked: VolumeService.setDefaultInput(device.modelData)
-                                trailing: MaterialSymbol {
-                                    visible: VolumeService.isDefaultInput(device.modelData)
-                                    text: "check_circle"
-                                    iconSize: Metrics.iconM
-                                    color: Appearance.colors.colPrimary
-                                }
-                            }
-
-                            VolumeSlider {
-                                Layout.fillWidth: true
-                                visible: !VolumeService.isDefaultInput(device.modelData)
-                                title: I18n.tr("Volume")
-                                iconName: VolumeService.nodeIconName(device.modelData)
-                                volume: VolumeService.nodeVolume(device.modelData)
-                                muted: VolumeService.nodeMuted(device.modelData)
-                                showMuteButton: true
-                                onVolumeMoved: value => VolumeService.setNodeVolume(device.modelData, value)
-                                onMuteRequested: VolumeService.toggleNodeMute(device.modelData)
-                            }
+                        trailing: MaterialSymbol {
+                            visible: isDefault
+                            text: "check_circle"
+                            iconSize: M3Tokens.size.iconS
+                            fill: 1
+                            color: M3Tokens.color.m3onPrimaryContainer
                         }
                     }
                 }
+            }
+
+            // Bottom scroll clearance for rounded viewport mask
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: M3Tokens.dp(24)
             }
         }
     }

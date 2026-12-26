@@ -11,13 +11,15 @@ MouseArea {
     id: root
 
     property int delegateIndex: -1
+    property bool firstInList: true
+    property bool lastInList: true
     property var notificationGroup
     property var notifications: notificationGroup && notificationGroup.notifications ? notificationGroup.notifications : []
     property int notificationCount: notifications.length
     property bool multipleNotifications: notificationCount > 1
     property bool expanded: false
     property bool popup: false
-    property real padding: 10
+    property real padding: M3Tokens.padding.medium
     property real dragConfirmThreshold: 70
     property real dismissOvershoot: 20
     property var dragHost
@@ -34,7 +36,6 @@ MouseArea {
     function destroyWithAnimation(left = false) {
         if (root.dragHost)
             root.dragHost.resetDrag();
-
         dragManager.resetDrag();
         background.anchors.leftMargin = background.anchors.leftMargin;
         destroyAnimation.left = left;
@@ -55,16 +56,11 @@ MouseArea {
 
     SequentialAnimation {
         id: destroyAnimation
-
         property bool left: true
-
         running: false
         onFinished: {
-            NotificationService.discardNotifications(root.notifications.map(notif => {
-                return notif.notificationId;
-            }));
+            NotificationService.discardNotifications(root.notifications.map(notif => notif.notificationId));
         }
-
         M3.SpatialAnim {
             speed: M3Motion.normal
             target: background.anchors
@@ -75,7 +71,6 @@ MouseArea {
 
     DragManager {
         id: dragManager
-
         anchors.fill: parent
         interactive: !root.expanded
         automaticallyReset: false
@@ -109,97 +104,87 @@ MouseArea {
         }
     }
 
-    Rectangle {
+    M3.MorphSurface {
         id: background
-
         anchors.left: parent.left
         anchors.leftMargin: root.xOffset
         width: parent.width
-        color: root.popup ? Appearance.colors.colBackgroundSurfaceContainer : Appearance.m3colors.m3surfaceContainerHigh
-        radius: NexusStyle.rounding.large
+        surfaceColor: root.popup ? M3Tokens.color.m3surfaceContainer : M3Tokens.color.m3surfaceContainerHigh
+        topLeftRadius: (root.firstInList || root.expanded || root.popup) ? M3Tokens.shape.largeIncreased : M3Tokens.shape.extraSmall
+        topRightRadius: (root.firstInList || root.expanded || root.popup) ? M3Tokens.shape.largeIncreased : M3Tokens.shape.extraSmall
+        bottomLeftRadius: (root.lastInList || root.expanded || root.popup) ? M3Tokens.shape.largeIncreased : M3Tokens.shape.extraSmall
+        bottomRightRadius: (root.lastInList || root.expanded || root.popup) ? M3Tokens.shape.largeIncreased : M3Tokens.shape.extraSmall
+        animateRadius: M3Motion.activeFor(root)
+        radiusAnimSpeed: M3Motion.fast
         clip: true
-        implicitHeight: root.expanded ? row.implicitHeight + root.padding * 2 : Math.min(80, row.implicitHeight + root.padding * 2)
+        implicitHeight: root.expanded ? row.implicitHeight + root.padding * 2 : Math.min(M3Tokens.dp(80), row.implicitHeight + root.padding * 2)
 
         RowLayout {
             id: row
-
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.margins: root.padding
-            spacing: 10
+            spacing: M3Tokens.spacing.small
 
             NotificationAppIcon {
                 Layout.alignment: Qt.AlignTop
                 image: root.multipleNotifications || root.notificationCount === 0 ? "" : root.notifications[0].image
-
                 appIcon: root.notificationGroup ? root.notificationGroup.appIcon : ""
                 summary: root.notificationCount > 0 ? root.notifications[root.notificationCount - 1].summary : ""
-                urgency: root.notifications.some(notif => {
-                    return root.isCriticalUrgency(notif.urgency);
-                }) ? NotificationUrgency.Critical : NotificationUrgency.Normal
+                urgency: root.notifications.some(notif => root.isCriticalUrgency(notif.urgency)) ? NotificationUrgency.Critical : NotificationUrgency.Normal
             }
 
             ColumnLayout {
                 Layout.alignment: Qt.AlignTop
                 Layout.fillWidth: true
-                spacing: root.expanded ? (root.multipleNotifications ? (root.latestNotificationHasImage ? 35 : 5) : 0) : 0
+                spacing: root.expanded ? (root.multipleNotifications ? (root.latestNotificationHasImage ? M3Tokens.dp(35) : M3Tokens.spacing.extraSmall) : 0) : 0
 
                 Item {
                     id: topRow
-
-                    property int fontSize: NexusStyle.font.bodySmall
                     property bool showAppName: root.multipleNotifications
-
                     Layout.fillWidth: true
                     implicitHeight: Math.max(topTextRow.implicitHeight, expandButton.implicitHeight)
 
                     RowLayout {
                         id: topTextRow
-
                         anchors.left: parent.left
                         anchors.right: expandButton.left
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 5
+                        spacing: M3Tokens.spacing.extraSmall
 
-                        StyledText {
+                        M3.Label {
                             Layout.fillWidth: true
+                            role: topRow.showAppName ? "bodySmall" : "labelLarge"
+                            emphasized: !topRow.showAppName
                             text: (topRow.showAppName ? (root.notificationGroup ? root.notificationGroup.appName : "") : (root.notificationCount > 0 ? root.notifications[0].summary : "")) || ""
-                            font.family: Fonts.ui
-                            font.pixelSize: topRow.showAppName ? NexusStyle.font.bodySmall : NexusStyle.font.labelLarge
-                            font.bold: !topRow.showAppName
-                            color: topRow.showAppName ? Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3onSurface
+                            color: topRow.showAppName ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3onSurface
                             elide: Text.ElideRight
+                            maximumLineCount: 1
                         }
 
-                        StyledText {
-                            Layout.rightMargin: 10
-                            horizontalAlignment: Text.AlignLeft
+                        M3.Label {
+                            Layout.rightMargin: M3Tokens.spacing.small
+                            role: "labelSmall"
+                            fontKind: "numeric"
                             text: notifUtils.getFriendlyNotifTimeString(root.notificationGroup ? root.notificationGroup.receivedAt : 0, TimeService.now)
-                            font.family: Fonts.numeric
-                            font.pixelSize: NexusStyle.font.labelSmall
-                            color: Appearance.m3colors.m3onSurfaceVariant
+                            color: M3Tokens.color.m3onSurfaceVariant
                         }
                     }
 
                     NotificationGroupExpandButton {
                         id: expandButton
-
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         count: root.notificationCount
                         expanded: root.expanded
-                        fontSize: topRow.fontSize
                         onClicked: root.toggleExpanded()
-                        altAction: () => {
-                            return root.toggleExpanded();
-                        }
+                        altAction: () => root.toggleExpanded()
                     }
                 }
 
                 StyledListView {
                     id: notificationsColumn
-
                     property int dragIndex: -1
                     property real dragDistance: 0
 
@@ -210,7 +195,7 @@ MouseArea {
 
                     Layout.fillWidth: true
                     implicitHeight: contentHeight
-                    spacing: root.expanded ? 5 : 3
+                    spacing: root.expanded ? M3Tokens.dp(5) : M3Tokens.dp(3)
                     interactive: false
                     animateAppearance: false
                     animateMovement: false
@@ -223,6 +208,7 @@ MouseArea {
                     removeDisplaced: Transition {}
 
                     Behavior on spacing {
+                        enabled: M3Motion.activeFor(root)
                         M3.SpatialAnim {
                             speed: M3Motion.normal
                         }
@@ -236,7 +222,6 @@ MouseArea {
                     delegate: NotificationItem {
                         required property int index
                         required property var modelData
-
                         delegateIndex: index
                         dragHost: notificationsColumn
                         width: notificationsColumn.width
@@ -246,13 +231,12 @@ MouseArea {
                         onlyNotification: root.notificationCount === 1
                         opacity: (!root.expanded && index === 1 && root.notificationCount > 2) ? 0.5 : 1
                         visible: root.expanded || index < 2
-                        onDismissGroup: left => {
-                            return root.destroyWithAnimation(left);
-                        }
+                        onDismissGroup: left => root.destroyWithAnimation(left)
                     }
                 }
 
                 Behavior on spacing {
+                    enabled: M3Motion.activeFor(root)
                     M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
@@ -262,7 +246,6 @@ MouseArea {
 
         Behavior on anchors.leftMargin {
             enabled: !dragManager.dragging && !destroyAnimation.running
-
             M3.SpatialAnim {
                 speed: M3Motion.normal
             }
@@ -270,7 +253,6 @@ MouseArea {
 
         Behavior on implicitHeight {
             id: implicitHeightAnim
-
             M3.SpatialAnim {
                 speed: M3Motion.normal
             }

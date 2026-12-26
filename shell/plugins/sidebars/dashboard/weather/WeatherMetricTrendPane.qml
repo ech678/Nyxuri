@@ -471,7 +471,7 @@ Item {
                         font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: root.daily ? Fonts.ui : Fonts.numeric
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         font.bold: root.daily && metricColumn.index === 1
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -485,7 +485,7 @@ Item {
                         font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.labelSmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                         horizontalAlignment: Text.AlignHCenter
                     }
 
@@ -537,7 +537,7 @@ Item {
                         text: metricColumn.modelData.primaryText
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -551,7 +551,7 @@ Item {
                         text: metricColumn.modelData.secondaryText
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -565,7 +565,7 @@ Item {
                         text: metricColumn.modelData.primaryText
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
@@ -580,7 +580,7 @@ Item {
                         text: metricColumn.modelData.primaryText
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -594,7 +594,7 @@ Item {
                         text: metricColumn.modelData.secondaryText
                         color: Appearance.colors.colOnSurfaceVariant
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -608,7 +608,7 @@ Item {
                         font.hintingPreference: Fonts.hintingPreference
                         color: "#64b5f6"
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.bodySmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                         font.bold: true
                         horizontalAlignment: Text.AlignHCenter
                     }
@@ -642,7 +642,7 @@ Item {
             font.hintingPreference: Fonts.hintingPreference
             color: root.labelColor
             font.family: Fonts.numeric
-            font.pixelSize: NexusStyle.font.labelSmall
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
         }
 
         Text {
@@ -655,7 +655,7 @@ Item {
             font.hintingPreference: Fonts.hintingPreference
             color: root.labelColor
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.labelSmall
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
             font.bold: true
         }
     }

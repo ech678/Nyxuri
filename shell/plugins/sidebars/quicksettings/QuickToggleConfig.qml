@@ -19,38 +19,14 @@ Singleton {
 
     function defaultToggles() {
         return [
-            {
-                "type": "network",
-                "size": 2
-            },
-            {
-                "type": "bluetooth",
-                "size": 2
-            },
-            {
-                "type": "caffeine",
-                "size": 1
-            },
-            {
-                "type": "mic",
-                "size": 1
-            },
-            {
-                "type": "audio",
-                "size": 2
-            },
-            {
-                "type": "theme",
-                "size": 2
-            },
-            {
-                "type": "dnd",
-                "size": 1
-            },
-            {
-                "type": "night",
-                "size": 2
-            }
+            { "type": "network", "size": 2 },
+            { "type": "bluetooth", "size": 2 },
+            { "type": "night", "size": 2 },
+            { "type": "audio", "size": 1 },
+            { "type": "mic", "size": 1 },
+            { "type": "caffeine", "size": 2 },
+            { "type": "theme", "size": 1 },
+            { "type": "dnd", "size": 1 }
         ];
     }
 

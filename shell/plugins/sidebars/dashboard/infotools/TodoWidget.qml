@@ -1,62 +1,46 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
-import qs.ui.m3 as M3
-import qs.ui.legacy
 
+// Clean M3 Expressive To-do widget inside Planner card.
+// Replaces the stacked ButtonGroup + floating FAB with a crisp 36dp header:
+//   "To-do" | spacer | compact "Completed (N)" toggle button | inline "+" button.
 Item {
     id: root
 
     property bool showAddDialog: false
-    readonly property int dialogMargins: 20
-    readonly property int fabSize: 48
-    readonly property int fabMargins: 14
-    readonly property var tabs: [
-        {
-            "icon": "checklist",
-            "name": I18n.tr("Unfinished")
-        },
-        {
-            "icon": "check_circle",
-            "name": I18n.tr("Completed")
-        }
-    ]
+    property bool showCompleted: false
+    readonly property int dialogMargins: M3Tokens.padding.large
+    readonly property var unfinishedTasks: TodoService.list.map((item, index) => Object.assign({}, item, { "originalIndex": index })).filter(item => !item.done)
+    readonly property var completedTasks: TodoService.list.map((item, index) => Object.assign({}, item, { "originalIndex": index })).filter(item => item.done)
 
     focus: true
 
     function addTask() {
         if (!TodoService.addTask(todoInput.text))
             return;
-
-        todoInput.text = "";
+        todoInput.clear();
         root.showAddDialog = false;
-        tabBar.setCurrentIndex(0);
+        root.showCompleted = false;
     }
 
     onShowAddDialogChanged: {
         if (showAddDialog) {
-            Qt.callLater(() => todoInput.forceActiveFocus());
+            Qt.callLater(() => todoInput.focusInput());
         } else {
-            todoInput.text = "";
+            todoInput.clear();
             Qt.callLater(() => root.forceActiveFocus());
         }
     }
 
     Keys.onPressed: event => {
-        if (event.modifiers === Qt.NoModifier && (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp)) {
-            if (event.key === Qt.Key_PageDown)
-                tabBar.incrementCurrentIndex();
-            else
-                tabBar.decrementCurrentIndex();
-            event.accepted = true;
-        } else if (event.key === Qt.Key_N) {
+        if (event.key === Qt.Key_N) {
             root.showAddDialog = true;
             event.accepted = true;
         } else if (event.key === Qt.Key_Escape && root.showAddDialog) {
@@ -67,105 +51,72 @@ Item {
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 0
+        spacing: M3Tokens.spacing.small
 
-        ToolSecondaryTabBar {
-            id: tabBar
-
+        // Crisp 36dp card header (zero nested ButtonGroup, zero floating FAB)
+        RowLayout {
             Layout.fillWidth: true
+            Layout.preferredHeight: M3Tokens.dp(36)
+            spacing: M3Tokens.spacing.small
 
-            onCurrentIndexChanged: {
-                if (swipeView.currentIndex !== currentIndex)
-                    swipeView.setCurrentIndex(currentIndex);
+            M3.Label {
+                role: "titleSmall"
+                emphasized: true
+                text: I18n.tr("To-do")
+                color: M3Tokens.color.m3onSurface
             }
 
-            Repeater {
-                model: root.tabs
+            Item {
+                Layout.fillWidth: true
+            }
 
-                delegate: ToolSecondaryTabButton {
-                    required property var modelData
+            M3.Button {
+                size: "xs"
+                variant: root.showCompleted ? "tonal" : "text"
+                icon: root.showCompleted ? "check" : ""
+                text: root.completedTasks.length > 0
+                    ? (I18n.tr("Completed") + " (" + root.completedTasks.length + ")")
+                    : I18n.tr("Completed")
+                accessibleName: I18n.tr("Completed")
+                onClicked: root.showCompleted = !root.showCompleted
+            }
 
-                    buttonText: modelData.name
-                    buttonIcon: modelData.icon
+            M3.IconButton {
+                size: "xs"
+                variant: "tonal"
+                icon: "add"
+                accessibleName: I18n.tr("Add task")
+                onClicked: root.showAddDialog = true
+
+                PopupToolTip {
+                    text: I18n.tr("Add task")
+                    extraVisibleCondition: parent.hovered
                 }
             }
         }
 
         InlineStatusBanner {
             Layout.fillWidth: true
-            Layout.topMargin: 6
             visible: TodoService.saveError !== ""
             tone: "error"
             message: I18n.tr("Tasks could not be saved; changes will be lost on restart")
         }
 
-        SwipeView {
-            id: swipeView
-
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.topMargin: 10
-            spacing: 10
-            clip: true
-            interactive: !root.showAddDialog
-
-            onCurrentIndexChanged: {
-                if (tabBar.currentIndex !== currentIndex)
-                    tabBar.setCurrentIndex(currentIndex);
-            }
 
             TaskList {
-                listBottomPadding: root.fabSize + root.fabMargins * 2
-                emptyPlaceholderIcon: "check_circle"
-                emptyPlaceholderText: I18n.tr("Nothing here yet")
-                taskList: TodoService.list.map((item, index) => Object.assign({}, item, {
-                        "originalIndex": index
-                    })).filter(item => !item.done)
-            }
-
-            TaskList {
-                listBottomPadding: root.fabSize + root.fabMargins * 2
-                emptyPlaceholderIcon: "checklist"
-                emptyPlaceholderText: I18n.tr("Completed tasks will appear here")
-                taskList: TodoService.list.map((item, index) => Object.assign({}, item, {
-                        "originalIndex": index
-                    })).filter(item => item.done)
+                anchors.fill: parent
+                listBottomPadding: M3Tokens.spacing.small
+                emptyPlaceholderIcon: root.showCompleted ? "checklist" : "check_circle"
+                emptyPlaceholderText: root.showCompleted ? I18n.tr("Completed tasks will appear here") : I18n.tr("Nothing here yet")
+                taskList: root.showCompleted ? root.completedTasks : root.unfinishedTasks
             }
         }
     }
 
-    StyledRectangularShadow {
-        target: fabButton
-        z: 10
-    }
-
-    RippleButton {
-        id: fabButton
-
-        property real radius: buttonRadius
-
-        z: 11
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: root.fabMargins
-        anchors.bottomMargin: root.fabMargins
-        implicitWidth: root.fabSize
-        implicitHeight: root.fabSize
-        buttonRadius: Appearance.rounding.normal
-        containerColor: Appearance.colors.colPrimaryContainer
-        stateLayerColor: Appearance.colors.colPrimaryContainerHover
-        pressedStateLayerColor: Appearance.colors.colPrimaryContainerActive
-        rippleColor: Appearance.colors.colOnPrimaryContainer
-        Accessible.name: I18n.tr("Add task")
-        onClicked: root.showAddDialog = true
-
-        contentItem: MaterialSymbol {
-            text: "add"
-            iconSize: 26
-            color: Appearance.colors.colOnPrimaryContainer
-        }
-    }
-
+    // Inline add-task modal overlay
     Item {
         z: 20
         anchors.fill: parent
@@ -173,84 +124,80 @@ Item {
         opacity: root.showAddDialog ? 1 : 0
 
         Behavior on opacity {
+            enabled: M3Motion.activeFor(root)
             M3.EffectsAnim {
-                speed: M3Motion.normal
+                speed: M3Motion.fast
             }
         }
 
         Rectangle {
             anchors.fill: parent
-            radius: NexusStyle.rounding.largeIncreased
-            color: Appearance.colors.colScrim
+            radius: M3Tokens.shape.large
+            color: Qt.alpha(M3Tokens.color.m3scrim, 0.45)
 
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
                 preventStealing: true
-                propagateComposedEvents: false
+                onClicked: root.showAddDialog = false
             }
         }
 
-        Rectangle {
+        M3.Surface {
             id: dialog
-
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             anchors.margins: root.dialogMargins
             implicitHeight: dialogColumn.implicitHeight
-            radius: Appearance.rounding.normal
-            color: Appearance.m3colors.m3surfaceContainerHigh
+            radius: M3Tokens.shape.large
+            animateRadius: false
+            surfaceColor: M3Tokens.color.m3surfaceContainerHighest
 
             ColumnLayout {
                 id: dialogColumn
-
                 anchors.fill: parent
-                spacing: 16
+                spacing: M3Tokens.spacing.medium
 
-                StyledText {
-                    Layout.topMargin: 16
-                    Layout.leftMargin: 16
-                    Layout.rightMargin: 16
+                M3.Label {
+                    Layout.topMargin: M3Tokens.padding.large
+                    Layout.leftMargin: M3Tokens.padding.large
+                    Layout.rightMargin: M3Tokens.padding.large
+                    role: "titleSmall"
+                    emphasized: true
                     text: I18n.tr("Add task")
-                    color: Appearance.colors.colOnSurface
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodyLarge
-                    font.weight: Font.Medium
+                    color: M3Tokens.color.m3onSurface
                 }
 
-                MaterialTextField {
+                M3.TextField {
                     id: todoInput
-
                     Layout.fillWidth: true
-                    Layout.leftMargin: 16
-                    Layout.rightMargin: 16
-                    implicitHeight: 56
-                    focus: root.showAddDialog
+                    Layout.leftMargin: M3Tokens.padding.large
+                    Layout.rightMargin: M3Tokens.padding.large
+                    variant: "outlined"
                     placeholderText: I18n.tr("Task description")
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodyMedium
-                    wrapMode: TextEdit.NoWrap
                     onAccepted: root.addTask()
                 }
 
                 RowLayout {
                     Layout.alignment: Qt.AlignRight
-                    Layout.leftMargin: 16
-                    Layout.rightMargin: 16
-                    Layout.bottomMargin: 16
-                    spacing: 5
+                    Layout.leftMargin: M3Tokens.padding.large
+                    Layout.rightMargin: M3Tokens.padding.large
+                    Layout.bottomMargin: M3Tokens.padding.large
+                    spacing: M3Tokens.spacing.small
 
-                    ActionButton {
+                    M3.Button {
+                        size: "s"
+                        variant: "text"
                         text: I18n.tr("Cancel")
                         onClicked: root.showAddDialog = false
                     }
 
-                    ActionButton {
+                    M3.Button {
+                        size: "s"
+                        variant: "filled"
                         text: I18n.tr("Add")
-                        filled: true
                         enabled: todoInput.text.trim().length > 0
-                        opacity: enabled ? 1 : 0.38
                         onClicked: root.addTask()
                     }
                 }

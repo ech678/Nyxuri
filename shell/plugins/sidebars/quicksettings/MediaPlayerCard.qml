@@ -5,10 +5,9 @@ import QtQuick.Layouts
 import QtQml.Models
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
-import qs.ui.m3 as M3
-import qs.ui.legacy
 
 Item {
     id: root
@@ -16,7 +15,7 @@ Item {
     property bool activeTracking: false
     property bool expanded: true
     property bool animationsEnabled: Appearance.animationsEnabled
-    property real cardRadius: NexusStyle.rounding.extraLarge
+    property real cardRadius: M3Tokens.shape.extraLarge
 
     readonly property var player: MediaService.active ?? null
     readonly property bool hasPlayer: player !== null
@@ -34,14 +33,14 @@ Item {
     property bool trackingPosition: false
 
     readonly property bool hasReadyArt: coverImage.status === Image.Ready && root.artUrl.length > 0
-    readonly property color artSeedColor: MediaPalette.primary.a > 0 ? MediaPalette.primary : Appearance.colors.colPrimary
-    readonly property color scrimBaseColor: ColorUtils.mix(ColorUtils.applyAlpha(Appearance.m3colors.m3scrim, 1.0), ColorUtils.colorWithLightness(root.artSeedColor, 0.14), 0.45)
-    readonly property color cardOnSurface: root.hasReadyArt ? ColorUtils.ensureReadable(ColorUtils.mix(Appearance.colors.colOnImage, root.artSeedColor, 0.88), root.scrimBaseColor, 4.5) : Appearance.colors.colOnSurface
-    readonly property color cardOnSurfaceVariant: root.hasReadyArt ? ColorUtils.ensureReadable(ColorUtils.mix(Appearance.colors.colOnImageMuted, root.artSeedColor, 0.78), root.scrimBaseColor, 4.5) : Appearance.colors.colOnSurfaceVariant
-    readonly property color cardPrimary: root.hasReadyArt ? ColorUtils.readableAccentInk(coverScheme.colPrimary, root.scrimBaseColor, 3.5, Appearance.colors.colOnImage) : Appearance.colors.colPrimary
-    readonly property color cardOnPrimary: root.hasReadyArt ? ColorUtils.ensureReadable(coverScheme.colOnPrimary, root.cardPrimary, 4.5) : Appearance.colors.colOnPrimary
-    readonly property color cardSecondaryContainer: root.hasReadyArt ? ColorUtils.applyAlpha(ColorUtils.mix(ColorUtils.colorWithLightness(root.artSeedColor, 0.26), root.scrimBaseColor, 0.65), 0.90) : Appearance.colors.colSecondaryContainer
-    readonly property color cardOnSecondaryContainer: root.hasReadyArt ? ColorUtils.ensureReadable(root.cardOnSurface, ColorUtils.applyAlpha(root.cardSecondaryContainer, 1.0), 4.5) : Appearance.colors.colOnSecondaryContainer
+    readonly property color artSeedColor: MediaPalette.primary.a > 0 ? MediaPalette.primary : M3Tokens.color.m3primary
+    readonly property color scrimBaseColor: ColorUtils.mix(ColorUtils.applyAlpha(M3Tokens.color.m3scrim, 1.0), ColorUtils.colorWithLightness(root.artSeedColor, 0.14), 0.45)
+    readonly property color cardOnSurface: root.hasReadyArt ? ColorUtils.ensureReadable(ColorUtils.mix(Appearance.colors.colOnImage, root.artSeedColor, 0.88), root.scrimBaseColor, 4.5) : M3Tokens.color.m3onSurface
+    readonly property color cardOnSurfaceVariant: root.hasReadyArt ? ColorUtils.ensureReadable(ColorUtils.mix(Appearance.colors.colOnImageMuted, root.artSeedColor, 0.78), root.scrimBaseColor, 4.5) : M3Tokens.color.m3onSurfaceVariant
+    readonly property color cardPrimary: root.hasReadyArt ? ColorUtils.readableAccentInk(coverScheme.colPrimary, root.scrimBaseColor, 3.5, Appearance.colors.colOnImage) : M3Tokens.color.m3primary
+    readonly property color cardOnPrimary: root.hasReadyArt ? ColorUtils.ensureReadable(coverScheme.colOnPrimary, root.cardPrimary, 4.5) : M3Tokens.color.m3onPrimary
+    readonly property color cardSecondaryContainer: root.hasReadyArt ? ColorUtils.applyAlpha(ColorUtils.mix(ColorUtils.colorWithLightness(root.artSeedColor, 0.26), root.scrimBaseColor, 0.65), 0.90) : M3Tokens.color.m3secondaryContainer
+    readonly property color cardOnSecondaryContainer: root.hasReadyArt ? ColorUtils.ensureReadable(root.cardOnSurface, ColorUtils.applyAlpha(root.cardSecondaryContainer, 1.0), 4.5) : M3Tokens.color.m3onSecondaryContainer
 
     CoverScheme {
         id: coverScheme
@@ -49,8 +48,8 @@ Item {
         color: root.artSeedColor
     }
 
-    implicitWidth: 540
-    implicitHeight: expanded ? 184 : 128
+    implicitWidth: M3Tokens.dp(376)
+    implicitHeight: expanded ? 172 : 124
 
     Behavior on implicitHeight {
         enabled: root.animationsEnabled && root.activeTracking
@@ -78,7 +77,7 @@ Item {
     function syncCoverPalette() {
         if (!root.activeTracking || !root.hasPlayer || root.artUrl.length === 0)
             return;
-        MediaPalette.extract(root.artUrl, Appearance.colors.colPrimary);
+        MediaPalette.extract(root.artUrl, M3Tokens.color.m3primary);
     }
 
     function updatePositionTracking() {
@@ -119,6 +118,24 @@ Item {
 
         function onColPrimaryChanged() {
             root.syncCoverPalette();
+        }
+    }
+
+    // Subtle tonal wash when no album art is loaded (lush, never flat gray)
+    Rectangle {
+        anchors.fill: parent
+        visible: !root.hasReadyArt
+        radius: root.cardRadius
+        gradient: Gradient {
+            orientation: Gradient.Vertical
+            GradientStop {
+                position: 0.0
+                color: "transparent"
+            }
+            GradientStop {
+                position: 1.0
+                color: Qt.alpha(M3Tokens.color.m3primaryContainer, 0.16)
+            }
         }
     }
 
@@ -175,10 +192,8 @@ Item {
             Image {
                 id: coverImage
 
-                // Oversample past the clip bounds so autoPaddingEnabled: false
-                // blur does not darken or fade the card edges.
                 anchors.fill: parent
-                anchors.margins: -16
+                anchors.margins: -M3Tokens.dp(16)
                 source: root.artUrl
                 asynchronous: true
                 retainWhileLoading: true
@@ -236,63 +251,73 @@ Item {
 
     // Top-left music note glyph
     MaterialSymbol {
-        x: 16
-        y: 16 + Math.round((outputButton.height - implicitHeight) * 0.5)
-        iconSize: NexusStyle.icon.medium
+        x: M3Tokens.padding.large
+        y: M3Tokens.padding.large + Math.round((outputButton.height - implicitHeight) * 0.5)
+        iconSize: M3Tokens.size.iconM
         text: "music_note"
         color: root.cardOnSurface
     }
 
-    // Top-right audio output selector pill
-    RippleButton {
+    // Top-right audio output selector pill (pure M3.MorphSurface + M3.StateLayer)
+    M3.MorphSurface {
         id: outputButton
 
-        x: parent.width - width - 16
-        y: 16
-        height: 32
-        width: Math.min(implicitWidth, Math.max(0, parent.width * 0.5))
-        implicitWidth: outputRow.implicitWidth + 24
-        leftPadding: 12
-        rightPadding: 12
-        topPadding: 0
-        bottomPadding: 0
-        buttonRadius: height * 0.5
-        buttonRadiusPressed: NexusStyle.rounding.small
-        containerColor: root.cardSecondaryContainer
-        rippleColor: root.cardOnSecondaryContainer
-        hoverStateLayerColor: root.cardOnSecondaryContainer
-        focusStateLayerColor: root.cardOnSecondaryContainer
-        pressedStateLayerColor: root.cardOnSecondaryContainer
+        x: parent.width - width - M3Tokens.padding.large
+        y: M3Tokens.padding.large
+        height: M3Tokens.dp(32)
+        width: Math.min(implicitWidth, Math.max(M3Tokens.dp(96), parent.width * 0.48))
+        implicitWidth: outputRow.implicitWidth + M3Tokens.padding.largeIncreased
+        radius: M3Tokens.resolvedRadius(outputMouse.pressed ? M3Tokens.shape.small : M3Tokens.shape.full, width, height)
+        surfaceColor: root.cardSecondaryContainer
+        animateColor: root.animationsEnabled
+        animateRadius: root.animationsEnabled
+        colorAnimSpeed: M3Motion.normal
+        radiusAnimSpeed: M3Motion.fast
+        Accessible.role: Accessible.Button
         Accessible.name: I18n.tr("Audio output")
-        onClicked: outputMenu.open()
 
-        Behavior on containerColor {
-            enabled: root.animationsEnabled
-            M3.ColorAnim {
-                speed: M3Motion.normal
-            }
+        M3.StateLayer {
+            id: outputState
+            anchors.fill: parent
+            radius: outputButton.radius
+            hovered: outputMouse.containsMouse
+            pressed: outputMouse.pressed
+            color: root.cardOnSecondaryContainer
         }
 
-        contentItem: RowLayout {
+        RowLayout {
             id: outputRow
 
-            spacing: 6
+            anchors.centerIn: parent
+            spacing: M3Tokens.dp(6)
 
             MaterialSymbol {
-                iconSize: 16
+                iconSize: M3Tokens.dp(16)
                 text: VolumeService.nodeIconName(VolumeService.sink)
                 color: root.cardOnSecondaryContainer
             }
 
-            StyledText {
+            M3.Label {
                 Layout.fillWidth: true
-                Layout.maximumWidth: Math.max(0, root.width * 0.5 - 36)
+                Layout.maximumWidth: Math.max(0, root.width * 0.48 - M3Tokens.dp(40))
+                role: "labelMedium"
+                emphasized: true
                 text: root.outputDeviceLabel
-                font.pixelSize: NexusStyle.font.labelMedium
-                font.weight: NexusStyle.font.labelMediumWeight
                 color: root.cardOnSecondaryContainer
                 elide: Text.ElideRight
+                maximumLineCount: 1
             }
+        }
+
+        MouseArea {
+            id: outputMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => outputState.startRipple(mouse.x, mouse.y)
+            onReleased: outputState.finishRipple()
+            onCanceled: outputState.clearRipple()
+            onClicked: outputMenu.open()
         }
 
         StyledMenu {
@@ -300,7 +325,7 @@ Item {
 
             parent: outputButton
             x: outputButton.width - width
-            y: outputButton.height + Metrics.spacingXS
+            y: outputButton.height + M3Tokens.spacing.extraSmall
             transformOrigin: Item.TopRight
 
             Instantiator {
@@ -331,10 +356,10 @@ Item {
     Column {
         id: metadata
 
-        x: 16
+        x: M3Tokens.padding.large
         y: Math.round(playButtonWrap.y + (playButtonWrap.height - implicitHeight) * 0.5)
-        width: Math.max(0, parent.width - (root.expanded ? 96 : 176))
-        spacing: 2
+        width: Math.max(0, parent.width - (root.expanded ? M3Tokens.dp(96) : M3Tokens.dp(176)))
+        spacing: M3Tokens.dp(2)
 
         Behavior on width {
             enabled: root.animationsEnabled && root.activeTracking
@@ -343,21 +368,23 @@ Item {
             }
         }
 
-        StyledText {
+        M3.Label {
             width: parent.width
+            role: "titleMedium"
+            emphasized: true
             text: root.trackTitle
-            font.pixelSize: NexusStyle.font.titleMedium
-            font.weight: NexusStyle.font.titleWeight
             color: root.cardOnSurface
             elide: Text.ElideRight
+            maximumLineCount: 1
         }
 
-        StyledText {
+        M3.Label {
             width: parent.width
+            role: "bodyMedium"
             text: root.trackArtist
-            font.pixelSize: NexusStyle.font.bodyMedium
             color: root.cardOnSurfaceVariant
             elide: Text.ElideRight
+            maximumLineCount: 1
         }
     }
 
@@ -365,58 +392,68 @@ Item {
     Item {
         id: playButtonWrap
 
-        x: parent.width - width - 16
-        y: parent.height - (root.expanded ? 112 : 64)
-        width: 48
-        height: 48
+        x: parent.width - width - M3Tokens.padding.large
+        y: parent.height - (root.expanded ? M3Tokens.dp(106) : M3Tokens.dp(62))
+        width: M3Tokens.dp(48)
+        height: M3Tokens.dp(48)
 
-        RippleButton {
+        M3.MorphSurface {
             id: playButton
 
-            property real morphRadius: down ? NexusStyle.rounding.medium : (root.isPlaying ? NexusStyle.rounding.large : 24)
+            readonly property bool interactive: root.hasPlayer && (root.player.canTogglePlaying ?? root.canControl)
+            property real morphRadius: M3Tokens.resolvedRadius(
+                playMouse.pressed ? M3Tokens.shape.medium : (root.isPlaying ? M3Tokens.shape.large : M3Tokens.shape.full),
+                width,
+                height
+            )
 
             anchors.fill: parent
-            enabled: root.hasPlayer && (root.player.canTogglePlaying ?? root.canControl)
-            buttonRadius: morphRadius
-            buttonRadiusPressed: morphRadius
-            containerColor: root.isPlaying ? root.cardPrimary : root.cardSecondaryContainer
-            rippleColor: root.isPlaying ? root.cardOnPrimary : root.cardOnSecondaryContainer
-            hoverStateLayerColor: rippleColor
-            focusStateLayerColor: rippleColor
-            pressedStateLayerColor: rippleColor
+            enabled: interactive
+            opacity: interactive ? 1 : M3Tokens.stateOpacity.disabledContent
+            radius: morphRadius
+            animateColor: root.animationsEnabled
+            animateRadius: root.animationsEnabled
+            colorAnimSpeed: M3Motion.normal
+            radiusAnimSpeed: M3Motion.fast
+            surfaceColor: root.isPlaying ? root.cardPrimary : root.cardSecondaryContainer
+            Accessible.role: Accessible.Button
             Accessible.name: root.isPlaying ? I18n.tr("Pause") : I18n.tr("Play")
-            onClicked: {
-                if (root.player)
-                    root.player.togglePlaying();
+
+            M3.StateLayer {
+                id: playState
+                anchors.fill: parent
+                radius: playButton.radius
+                hovered: playMouse.containsMouse
+                pressed: playMouse.pressed
+                color: root.isPlaying ? root.cardOnPrimary : root.cardOnSecondaryContainer
             }
 
-            Behavior on morphRadius {
-                enabled: root.animationsEnabled
-                M3.SpatialAnim {
-                    speed: M3Motion.fast
-                }
+            MaterialSymbol {
+                anchors.centerIn: parent
+                iconSize: M3Tokens.size.iconM
+                text: root.isPlaying ? "pause" : "play_arrow"
+                fill: 1
+                color: root.isPlaying ? root.cardOnPrimary : root.cardOnSecondaryContainer
             }
 
-            Behavior on containerColor {
-                enabled: root.animationsEnabled
-                M3.ColorAnim {
-                    speed: M3Motion.normal
-                }
-            }
-
-            contentItem: Item {
-                MaterialSymbol {
-                    anchors.centerIn: parent
-                    iconSize: NexusStyle.icon.medium
-                    text: root.isPlaying ? "pause" : "play_arrow"
-                    fill: 1
-                    color: root.isPlaying ? root.cardOnPrimary : root.cardOnSecondaryContainer
+            MouseArea {
+                id: playMouse
+                anchors.fill: parent
+                enabled: playButton.interactive
+                hoverEnabled: true
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onPressed: mouse => playState.startRipple(mouse.x, mouse.y)
+                onReleased: playState.finishRipple()
+                onCanceled: playState.clearRipple()
+                onClicked: {
+                    if (root.player)
+                        root.player.togglePlaying();
                 }
             }
 
             PopupToolTip {
                 text: root.isPlaying ? I18n.tr("Pause") : I18n.tr("Play")
-                extraVisibleCondition: playButton.pointerHovered || playButton.visualFocus
+                extraVisibleCondition: playMouse.containsMouse
             }
         }
     }
@@ -427,10 +464,10 @@ Item {
 
         readonly property bool showTime: root.expanded && seekBar.seeking
 
-        x: root.expanded ? 8 : parent.width - 160
-        y: parent.height - (root.expanded ? 48 : 64)
-        width: root.expanded ? parent.width - 16 : 96
-        height: 48
+        x: root.expanded ? M3Tokens.padding.small : parent.width - M3Tokens.dp(160)
+        y: parent.height - (root.expanded ? M3Tokens.dp(48) : M3Tokens.dp(64))
+        width: root.expanded ? parent.width - M3Tokens.padding.large : M3Tokens.dp(96)
+        height: M3Tokens.dp(48)
 
         Behavior on x {
             enabled: root.animationsEnabled && root.activeTracking
@@ -446,26 +483,55 @@ Item {
             }
         }
 
-        IconButton {
+        M3.Surface {
             visible: !timeline.showTime
             x: 0
-            controlSize: 48
-            iconName: "skip_previous"
-            iconSize: NexusStyle.icon.medium
-            iconFill: 1
-            iconColor: root.cardOnSurface
-            enabled: root.canGoPrevious
-            accessibleName: I18n.tr("Previous track")
-            onClicked: MprisController.previousForPlayer(root.player)
+            width: M3Tokens.dp(48)
+            height: M3Tokens.dp(48)
+            radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+            surfaceColor: "transparent"
+            animateColor: false
+            animateRadius: false
+            opacity: root.canGoPrevious ? 1 : M3Tokens.stateOpacity.disabledContent
+
+            M3.StateLayer {
+                id: prevState
+                anchors.fill: parent
+                radius: parent.radius
+                hovered: prevMouse.containsMouse
+                pressed: prevMouse.pressed
+                color: root.cardOnSurface
+            }
+
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: "skip_previous"
+                iconSize: M3Tokens.size.iconM
+                fill: 1
+                color: root.cardOnSurface
+            }
+
+            MouseArea {
+                id: prevMouse
+                anchors.fill: parent
+                enabled: root.canGoPrevious
+                hoverEnabled: true
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onPressed: mouse => prevState.startRipple(mouse.x, mouse.y)
+                onReleased: prevState.finishRipple()
+                onCanceled: prevState.clearRipple()
+                onClicked: MprisController.previousForPlayer(root.player)
+            }
         }
 
-        StyledText {
+        M3.Label {
             x: 0
-            width: 48
+            width: M3Tokens.dp(48)
             height: parent.height
             visible: timeline.showTime
+            role: "bodySmall"
+            fontKind: "numeric"
             text: root.formatTime(seekBar.previewPosition)
-            font.pixelSize: NexusStyle.font.bodySmall
             color: root.cardOnSurfaceVariant
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -476,8 +542,8 @@ Item {
 
             opacity: root.expanded ? 1 : 0
             visible: opacity > 0
-            x: 48
-            width: Math.max(0, parent.width - 96)
+            x: M3Tokens.dp(48)
+            width: Math.max(0, parent.width - M3Tokens.dp(96))
             height: parent.height
             from: 0
             to: Math.max(1, root.trackLength)
@@ -503,29 +569,58 @@ Item {
             }
         }
 
-        StyledText {
+        M3.Label {
             x: parent.width - width
-            width: 48
+            width: M3Tokens.dp(48)
             height: parent.height
             visible: timeline.showTime
+            role: "bodySmall"
+            fontKind: "numeric"
             text: root.formatTime(root.trackLength)
-            font.pixelSize: NexusStyle.font.bodySmall
             color: root.cardOnSurfaceVariant
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
 
-        IconButton {
+        M3.Surface {
             visible: !timeline.showTime
             x: parent.width - width
-            controlSize: 48
-            iconName: "skip_next"
-            iconSize: NexusStyle.icon.medium
-            iconFill: 1
-            iconColor: root.cardOnSurface
-            enabled: root.canGoNext
-            accessibleName: I18n.tr("Next track")
-            onClicked: MprisController.nextForPlayer(root.player)
+            width: M3Tokens.dp(48)
+            height: M3Tokens.dp(48)
+            radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+            surfaceColor: "transparent"
+            animateColor: false
+            animateRadius: false
+            opacity: root.canGoNext ? 1 : M3Tokens.stateOpacity.disabledContent
+
+            M3.StateLayer {
+                id: nextState
+                anchors.fill: parent
+                radius: parent.radius
+                hovered: nextMouse.containsMouse
+                pressed: nextMouse.pressed
+                color: root.cardOnSurface
+            }
+
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: "skip_next"
+                iconSize: M3Tokens.size.iconM
+                fill: 1
+                color: root.cardOnSurface
+            }
+
+            MouseArea {
+                id: nextMouse
+                anchors.fill: parent
+                enabled: root.canGoNext
+                hoverEnabled: true
+                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onPressed: mouse => nextState.startRipple(mouse.x, mouse.y)
+                onReleased: nextState.finishRipple()
+                onCanceled: nextState.clearRipple()
+                onClicked: MprisController.nextForPlayer(root.player)
+            }
         }
     }
 }

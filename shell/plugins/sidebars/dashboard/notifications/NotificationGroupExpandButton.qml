@@ -3,58 +3,76 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
-RippleButton {
+M3.Surface {
     id: root
 
     required property int count
     required property bool expanded
     property real fontSize: 12
 
-    implicitHeight: fontSize + 8
-    implicitWidth: Math.max(contentItem.implicitWidth + 10, 30)
-    buttonRadius: Appearance.rounding.full
-    buttonRadiusPressed: Appearance.rounding.full
-    containerColor: Appearance.mix(Appearance.colors.colLayer2, Appearance.colors.colLayer2Hover, 0.5)
-    stateLayerColor: Appearance.colors.colLayer2Hover
-    pressedStateLayerColor: Appearance.colors.colLayer2Active
-    rippleColor: Appearance.colors.colOnLayer2
+    signal clicked
+    property var altAction: null
 
-    contentItem: Item {
-        implicitWidth: contentRow.implicitWidth
-        implicitHeight: contentRow.implicitHeight
+    implicitHeight: Math.max(M3Tokens.dp(24), M3Tokens.dp(fontSize + 10))
+    implicitWidth: Math.max(contentRow.implicitWidth + M3Tokens.padding.small * 2, M3Tokens.dp(32))
+    radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
+    animateRadius: false
+    surfaceColor: M3Tokens.color.m3surfaceContainerHighest
 
-        RowLayout {
-            id: contentRow
+    M3.StateLayer {
+        id: stateLayer
+        anchors.fill: parent
+        radius: root.radius
+        hovered: pointer.containsMouse
+        pressed: pointer.pressed
+        color: M3Tokens.color.m3onSurface
+    }
 
-            anchors.centerIn: parent
-            spacing: 2
+    RowLayout {
+        id: contentRow
+        anchors.centerIn: parent
+        spacing: M3Tokens.dp(2)
 
-            StyledText {
-                visible: root.count > 1
-                text: root.count > 20 ? "20+" : root.count
-                font.family: Fonts.numeric
-                font.pixelSize: root.fontSize
-                font.weight: Font.Medium
-                color: Appearance.colors.colOnLayer2
-            }
+        M3.Label {
+            visible: root.count > 1
+            role: "labelSmall"
+            emphasized: true
+            fontKind: "numeric"
+            text: root.count > 20 ? "20+" : String(root.count)
+            color: M3Tokens.color.m3onSurface
+            maximumLineCount: 1
+        }
 
-            Text {
-                text: "keyboard_arrow_down"
-                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering
-                font.hintingPreference: Font.PreferNoHinting
-                font.family: Fonts.materialSymbolsRounded
-                font.pixelSize: NexusStyle.icon.small
-                rotation: root.expanded ? 180 : 0
-                color: Appearance.colors.colOnLayer2
+        MaterialSymbol {
+            text: "keyboard_arrow_down"
+            iconSize: M3Tokens.dp(18)
+            rotation: root.expanded ? 180 : 0
+            color: M3Tokens.color.m3onSurface
 
-                Behavior on rotation {
-                    M3.SpatialAnim {
-                        speed: M3Motion.normal
-                    }
+            Behavior on rotation {
+                enabled: M3Motion.activeFor(root)
+                M3.SpatialAnim {
+                    speed: M3Motion.normal
                 }
             }
+        }
+    }
+
+    MouseArea {
+        id: pointer
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+        onReleased: stateLayer.finishRipple()
+        onCanceled: stateLayer.clearRipple()
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton && typeof root.altAction === "function")
+                root.altAction();
+            else
+                root.clicked();
         }
     }
 }

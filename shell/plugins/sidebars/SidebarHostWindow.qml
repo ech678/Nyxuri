@@ -521,6 +521,18 @@ PanelWindow {
                 SystemCardDragSession.requestCancel();
                 return;
             }
+            const ids = SidebarPolicy.roleIds();
+            for (let i = 0; i < ids.length; ++i) {
+                const role = ids[i];
+                if (!WidgetState.isSidebarOpen(role))
+                    continue;
+                const view = WidgetState.sidebarView(role);
+                const subviews = SidebarPolicy.subviewIds(role);
+                if (subviews.indexOf(view) >= 0) {
+                    WidgetState.setSidebarView(role, SidebarPolicy.defaultView(role));
+                    return;
+                }
+            }
 
             WidgetState.closeAllPopups();
         }

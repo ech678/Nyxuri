@@ -118,7 +118,7 @@ Item {
             color: Appearance.colors.colOnWeatherCardSurfaceVariant
             font.family: Fonts.expressive
             font.bold: true
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             anchors.verticalCenter: parent.verticalCenter
         }
     }
@@ -132,7 +132,7 @@ Item {
         color: Appearance.colors.colOnWeatherCardSurface
         font.family: Fonts.expressive
         font.bold: true
-        font.pixelSize: NexusStyle.font.displayLarge
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.displayLarge.size)
     }
 
     Text {
@@ -145,7 +145,7 @@ Item {
         text: root.level
         color: Appearance.colors.colOnWeatherCardSurface
         font.family: Fonts.expressive
-        font.pixelSize: NexusStyle.font.titleLarge
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.titleLarge.size)
         font.bold: true
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight

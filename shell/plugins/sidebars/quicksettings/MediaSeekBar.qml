@@ -157,8 +157,8 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        anchors.margins: 4
-        radius: Appearance.rounding.small
+        anchors.margins: M3Tokens.padding.extraSmall
+        radius: M3Tokens.shape.small
         antialiasing: true
         color: "transparent"
         border.width: 2

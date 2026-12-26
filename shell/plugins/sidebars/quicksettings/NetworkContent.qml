@@ -1,15 +1,12 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
-import qs.ui.m3 as M3
-import qs.ui.legacy
 
 WidgetPanel {
     id: root
@@ -29,26 +26,20 @@ WidgetPanel {
     readonly property string stateMessage: {
         if (NetworkService.lastError.length > 0)
             return NetworkService.lastError;
-
         if (!NetworkService.available)
             return I18n.tr("NetworkManager is currently unavailable");
-
         if (!NetworkService.wifiAvailable)
             return I18n.tr("No Wi-Fi device detected");
-
         if (!NetworkService.wifiHardwareEnabled)
             return I18n.tr("Wi-Fi is blocked by a hardware switch or rfkill");
-
         if (!NetworkService.wifiEnabled)
             return I18n.tr("Wi-Fi is off");
-
         return "";
     }
 
     function beginInitialLoad() {
         if (!root.isActive || !root.networkUsable || root.initialLoadAttempted)
             return;
-
         initialLoadTimer.stop();
         root.initialLoadAttempted = true;
         initialLoading = NetworkService.availableWifiNetworks.length === 0;
@@ -79,7 +70,6 @@ WidgetPanel {
     function requestRefresh() {
         if (!root.networkUsable || root.refreshLoading)
             return;
-
         initialLoading = false;
         initialLoadTimer.stop();
         refreshLoading = true;
@@ -88,19 +78,24 @@ WidgetPanel {
     }
 
     function connectivityText() {
+        const parts = [];
         if (NetworkService.captivePortal)
-            return I18n.tr("Network sign-in required");
-
-        if (NetworkService.limitedConnectivity)
-            return I18n.tr("Network connectivity is limited");
-
-        if (NetworkService.internetAvailable)
-            return I18n.tr("Internet is available");
-
-        if (NetworkService.connected)
-            return I18n.tr("Connected; internet access could not be confirmed");
-
-        return I18n.tr("No active connection");
+            parts.push(I18n.tr("Network sign-in required"));
+        else if (NetworkService.limitedConnectivity)
+            parts.push(I18n.tr("Network connectivity is limited"));
+        else if (NetworkService.internetAvailable)
+            parts.push(I18n.tr("Connected"));
+        else if (NetworkService.connected)
+            parts.push(I18n.tr("No internet access"));
+        else
+            parts.push(I18n.tr("No active connection"));
+        if (NetworkService.wifiConnected && NetworkService.activeWifi) {
+            parts.push(NetworkService.signalStrength + "%");
+            parts.push(NetworkService.activeWifi.isSecure ? I18n.tr("Protected") : I18n.tr("Open"));
+            if (NetworkService.activeWifi.deviceName)
+                parts.push(NetworkService.activeWifi.deviceName);
+        }
+        return parts.join(" · ");
     }
 
     function savedProfileDetails(profile) {
@@ -109,7 +104,6 @@ WidgetPanel {
         const ssid = String(profile.ssid || "");
         if (profileName.length > 0 && profileName !== ssid)
             details.push(ssid);
-
         if (profile.ipv4Method === "manual")
             details.push(I18n.tr("Manual IPv4"));
         else if (profile.customDns)
@@ -118,28 +112,24 @@ WidgetPanel {
             details.push(I18n.tr("Automatic (DHCP)"));
         if (profile.autoconnect)
             details.push(I18n.tr("Connect automatically"));
-
         return details.join(" · ");
     }
 
     function forgetTargetLabel(target) {
         if (!target)
             return "";
-
         const name = String(target.name || target.ssid || "");
         if (!target.uuid)
             return name;
-
         const details = root.savedProfileDetails(target);
         return details.length > 0 ? name + " · " + details : name;
     }
 
     title: I18n.tr("Network")
     icon: "wifi"
+    busy: root.linearLoading
     showBackButton: true
-    backAction: () => {
-        return WidgetState.setSidebarView(root.roleId, SidebarPolicy.defaultView(root.roleId));
-    }
+    backAction: () => WidgetState.setSidebarView(root.roleId, SidebarPolicy.defaultView(root.roleId))
     onIsActiveChanged: updateScanLease()
     onAvailableWifiNetworksChanged: {
         if (NetworkService.availableWifiNetworks.length > 0)
@@ -149,31 +139,27 @@ WidgetPanel {
     Component.onDestruction: {
         if (scanLeaseAcquired)
             NetworkService.releaseScan("right-sidebar-network");
-
         NetworkService.cancelPasswordRequest(null);
     }
 
     Connections {
+        target: NetworkService
         function onWifiEnabledChanged() {
             if (!NetworkService.wifiEnabled)
                 root.finishTransientLoading();
             else if (root.isActive)
                 Qt.callLater(root.beginInitialLoad);
         }
-
         function onOperationFailed(operation, message) {
             if (operation === "scan") {
                 root.refreshLoading = false;
                 refreshTimer.stop();
             }
         }
-
-        target: NetworkService
     }
 
     Timer {
         id: initialLoadTimer
-
         interval: 4000
         repeat: false
         onTriggered: root.initialLoading = false
@@ -181,273 +167,246 @@ WidgetPanel {
 
     Timer {
         id: refreshTimer
-
         interval: 4000
         repeat: false
         onTriggered: root.refreshLoading = false
     }
 
-    ColumnLayout {
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        spacing: Appearance.spacing.small
+    headerTools: RowLayout {
+        spacing: M3Tokens.spacing.extraSmall
 
-        ProgressBar {
-            Layout.fillWidth: true
-            Layout.preferredHeight: root.linearLoading ? 4 : 0
-            opacity: root.linearLoading ? 1 : 0
-            indeterminate: true
-            Material.accent: Appearance.colors.colPrimary
-
-            Behavior on Layout.preferredHeight {
-                M3.SpatialAnim {}
-            }
-
-            Behavior on opacity {
-                M3.EffectsAnim {}
-            }
+        M3.IconButton {
+            size: "s"
+            variant: "standard"
+            enabled: root.networkUsable && !root.refreshLoading
+            icon: "refresh"
+            accessibleName: I18n.tr("Refresh network list")
+            onClicked: root.requestRefresh()
         }
 
-        SidebarFlickable {
-            id: sidebarScroll
-            maskCornerRadius: 20
-            maskTopCorners: true
-            maskBottomCorners: true
-            refreshEnabled: root.isActive && root.networkUsable && !NetworkService.busy
-            refreshing: root.refreshLoading
-            onRefreshRequested: root.requestRefresh()
+        M3.Switch {
+            checked: NetworkService.wifiEnabled
+            enabled: NetworkService.available && NetworkService.wifiAvailable && NetworkService.wifiHardwareEnabled && !NetworkService.busy
+            accessibleName: I18n.tr("Wi-Fi switch")
+            onToggled: isChecked => NetworkService.setWifiEnabled(isChecked)
+        }
+    }
 
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            contentWidth: width
-            contentHeight: networkContent.implicitHeight + sidebarScroll.contentTopInset
+    SidebarFlickable {
+        id: sidebarScroll
+        maskCornerRadius: M3Tokens.shape.large
+        maskTopCorners: true
+        maskBottomCorners: true
+        refreshEnabled: root.isActive && root.networkUsable && !NetworkService.busy
+        refreshing: root.refreshLoading
+        onRefreshRequested: root.requestRefresh()
 
-            ColumnLayout {
-                id: networkContent
-                y: sidebarScroll.contentTopInset
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        contentWidth: width
+        contentHeight: networkContent.implicitHeight + sidebarScroll.contentTopInset
 
-                width: parent.width
-                spacing: Metrics.spacingL
-                SettingsSection {
-                    pullExpansion: sidebarScroll.detailExpansion
-                    Layout.topMargin: sidebarScroll.gapFor(0, 1)
-                    Layout.fillWidth: true
+        ColumnLayout {
+            id: networkContent
+            y: sidebarScroll.contentTopInset
+            width: parent.width
+            spacing: 0
 
-                    SettingsRow {
-                        Layout.fillWidth: true
-                        iconName: NetworkService.wifiIconName("lan")
-                        title: NetworkService.activeNetwork ? NetworkService.activeConnection : I18n.tr("Not connected")
-                        supportingText: root.connectivityText()
-                        highlighted: NetworkService.connected
+            // Merged active connection hero card (replaces duplicate status + details sections)
+            SettingsRow {
+                Layout.fillWidth: true
+                first: true
+                last: true
+                iconName: NetworkService.wifiIconName("lan")
+                title: NetworkService.activeNetwork ? NetworkService.activeConnection : I18n.tr("Not connected")
+                supportingText: root.connectivityText()
+                highlighted: NetworkService.connected
 
-                        trailing: RowLayout {
-                            spacing: Appearance.spacing.xSmall
+                trailing: RowLayout {
+                    spacing: M3Tokens.spacing.extraSmall
 
-                            StyledText {
-                                visible: NetworkService.wifiConnected
-                                text: NetworkService.signalStrength + "%"
-                                color: Appearance.colors.colOnLayer1
-                                font.family: Fonts.numeric
-                                font.pixelSize: NexusStyle.font.bodySmall
-                            }
-
-                            MaterialSymbol {
-                                text: NetworkService.internetAvailable ? "language" : NetworkService.captivePortal ? "captive_portal" : "public_off"
-                                iconSize: 19
-                                color: NetworkService.internetAvailable ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
-                            }
-                        }
-                    }
-
-                    ActionButton {
-                        Layout.fillWidth: true
-                        visible: NetworkService.captivePortal
-                        text: I18n.tr("Open network portal")
-                        filled: true
-                        onClicked: {
-                            WidgetState.closeAllPopups();
-                            NetworkService.openPublicWifiPortal();
-                        }
-                    }
-                }
-                InlineStatusBanner {
-                    Layout.topMargin: sidebarScroll.gapFor(1, 1)
-                    Layout.fillWidth: true
-                    visible: root.stateMessage.length > 0
-                    tone: NetworkService.lastError.length > 0 ? "error" : "info"
-                    message: root.stateMessage
-                }
-
-                SettingsSection {
-                    pullExpansion: sidebarScroll.detailExpansion
-                    Layout.topMargin: sidebarScroll.gapFor(2, 1)
-
-                    Layout.fillWidth: true
-                    visible: NetworkService.wiredDevices.length > 0
-                    title: I18n.tr("Wired connections")
-                    iconName: "lan"
-
-                    Repeater {
-                        model: wiredPages.items
-
-                        SettingsRow {
-                            required property var modelData
-                            required property int index
-                            Layout.topMargin: sidebarScroll.gapFor(index, 0.16)
-
-                            Layout.fillWidth: true
-                            title: modelData.name
-                            iconName: "lan"
-                            highlighted: modelData.connected
-                            supportingText: !modelData.hasLink ? I18n.tr("Network cable unplugged") : modelData.linkSpeed > 0 ? I18n.tr("%1 Mbps").arg(modelData.linkSpeed) : ""
-                            trailing: ActionButton {
-                                text: modelData.connected ? I18n.tr("Disconnect") : I18n.tr("Connect")
-                                enabled: modelData.hasLink && !NetworkService.busy
-                                onClicked: {
-                                    if (modelData.connected)
-                                        NetworkService.disconnectNetwork(modelData);
-                                    else
-                                        NetworkService.connectNetwork(modelData);
-                                }
-                            }
-                        }
-                    }
-                    ListPagination {
-                        id: wiredPages
-                        model: NetworkService.wiredDevices
-                    }
-                }
-
-                SettingsSection {
-                    pullExpansion: sidebarScroll.detailExpansion
-                    Layout.topMargin: sidebarScroll.gapFor(3, 1)
-
-                    Layout.fillWidth: true
-                    visible: NetworkService.activeWifi !== null
-                    title: I18n.tr("Connection details")
-                    iconName: "wifi"
-
-                    SettingsRow {
-                        Layout.fillWidth: true
-                        title: I18n.tr("Signal strength")
-                        supportingText: I18n.tr("%1%").arg(NetworkService.signalStrength)
-                    }
-                    SettingsRow {
-                        Layout.fillWidth: true
-                        title: I18n.tr("Security")
-                        supportingText: NetworkService.activeWifi && NetworkService.activeWifi.isSecure ? I18n.tr("Protected network") : I18n.tr("Open network")
-                    }
-                    SettingsRow {
-                        Layout.fillWidth: true
-                        title: I18n.tr("Network adapter")
-                        supportingText: NetworkService.activeWifi ? NetworkService.activeWifi.deviceName : ""
-                    }
-                    ActionButton {
+                    M3.Button {
+                        visible: NetworkService.activeWifi !== null
+                        size: "xs"
+                        variant: "tonal"
                         text: I18n.tr("Disconnect")
                         enabled: !NetworkService.busy
                         onClicked: NetworkService.disconnectWifiNetwork()
                     }
-                }
 
-                SettingsSection {
-                    pullExpansion: sidebarScroll.detailExpansion
-                    Layout.topMargin: sidebarScroll.gapFor(4, 1)
-
-                    Layout.fillWidth: true
-                    visible: root.networkUsable && root.savedWifiProfiles.length > 0
-                    title: I18n.tr("Saved networks")
-
-                    Repeater {
-                        model: savedPages.items
-
-                        SavedWifiProfileItem {
-                            required property var modelData
-                            required property int index
-                            Layout.topMargin: sidebarScroll.gapFor(index, 0.16)
-
-                            Layout.fillWidth: true
-                            profile: modelData
-                        }
-                    }
-                    ListPagination {
-                        id: savedPages
-                        model: root.savedWifiProfiles
+                    MaterialSymbol {
+                        visible: NetworkService.activeWifi === null
+                        text: NetworkService.internetAvailable ? "language" : NetworkService.captivePortal ? "captive_portal" : "public_off"
+                        iconSize: M3Tokens.size.iconS
+                        color: NetworkService.connected ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
                     }
                 }
+            }
 
-                SettingsSection {
-                    pullExpansion: sidebarScroll.detailExpansion
-                    Layout.topMargin: sidebarScroll.gapFor(5, 1)
+            M3.Button {
+                Layout.fillWidth: true
+                Layout.topMargin: M3Tokens.spacing.small
+                visible: NetworkService.captivePortal
+                size: "s"
+                variant: "filled"
+                text: I18n.tr("Open network portal")
+                onClicked: {
+                    WidgetState.closeAllPopups();
+                    NetworkService.openPublicWifiPortal();
+                }
+            }
 
-                    Layout.fillWidth: true
-                    title: I18n.tr("Available networks")
-                    visible: root.networkUsable
-                    supportingText: I18n.tr("%n network(s)", NetworkService.availableWifiNetworks.length)
+            InlineStatusBanner {
+                Layout.fillWidth: true
+                Layout.topMargin: M3Tokens.spacing.small
+                visible: root.stateMessage.length > 0
+                tone: NetworkService.lastError.length > 0 ? "error" : "info"
+                message: root.stateMessage
+            }
 
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.initialLoading ? 116 : 0
-                        visible: root.initialLoading
-                        opacity: root.initialLoading ? 1 : 0
-                        clip: true
+            // Wired connections
+            SectionLabel {
+                visible: NetworkService.wiredDevices.length > 0
+                text: I18n.tr("Wired connections")
+            }
 
-                        Column {
-                            anchors.centerIn: parent
-                            spacing: Metrics.spacingL
+            SegmentedGroup {
+                visible: NetworkService.wiredDevices.length > 0
 
-                            MaterialLoadingIndicator {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                running: root.initialLoading
-                                accessibleName: I18n.tr("Searching for available networks")
-                            }
-
-                            StyledText {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: I18n.tr("Searching for available networks")
-                                color: Appearance.colors.colOnLayer1
-                                font.family: Fonts.ui
-                                font.pixelSize: NexusStyle.font.bodySmall
-                            }
-                        }
-
-                        Behavior on Layout.preferredHeight {
-                            M3.SpatialAnim {}
-                        }
-
-                        Behavior on opacity {
-                            M3.EffectsAnim {}
-                        }
-                    }
-
-                    Repeater {
-                        model: availablePages.items
-                        WifiNetworkItem {
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            Layout.topMargin: sidebarScroll.gapFor(index, 0.18)
-                            wifiNetwork: modelData
-                        }
-                    }
-                    ListPagination {
-                        id: availablePages
-                        model: NetworkService.availableWifiNetworks
-                    }
+                Repeater {
+                    model: wiredPages.items
 
                     SettingsRow {
+                        required property var modelData
                         Layout.fillWidth: true
-                        visible: !root.initialLoading && !root.refreshLoading && NetworkService.availableWifiNetworks.length === 0
-                        iconName: "search_off"
-                        title: I18n.tr("No available networks found")
+                        title: modelData.name
+                        iconName: "lan"
+                        highlighted: modelData.connected
+                        supportingText: !modelData.hasLink ? I18n.tr("Network cable unplugged") : modelData.linkSpeed > 0 ? I18n.tr("%1 Mbps").arg(modelData.linkSpeed) : ""
+                        trailing: M3.Button {
+                            size: "xs"
+                            variant: "tonal"
+                            text: modelData.connected ? I18n.tr("Disconnect") : I18n.tr("Connect")
+                            enabled: modelData.hasLink && !NetworkService.busy
+                            onClicked: {
+                                if (modelData.connected)
+                                    NetworkService.disconnectNetwork(modelData);
+                                else
+                                    NetworkService.connectNetwork(modelData);
+                            }
+                        }
+                    }
+                }
+                ListPagination {
+                    id: wiredPages
+                    model: NetworkService.wiredDevices
+                }
+            }
+
+            // Available networks
+            SectionLabel {
+                visible: root.networkUsable
+                text: I18n.tr("Available networks")
+                supportingText: I18n.tr("%n network(s)", NetworkService.availableWifiNetworks.length)
+            }
+
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.initialLoading ? M3Tokens.dp(104) : 0
+                visible: root.initialLoading
+                opacity: root.initialLoading ? 1 : 0
+                clip: true
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: M3Tokens.spacing.small
+
+                    M3.LoadingIndicator {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        running: root.initialLoading
+                        accessibleName: I18n.tr("Searching for available networks")
+                    }
+
+                    M3.Label {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        role: "bodySmall"
+                        text: I18n.tr("Searching for available networks")
+                        color: M3Tokens.color.m3onSurfaceVariant
                     }
                 }
 
-                Item {
-                    Layout.topMargin: sidebarScroll.gapFor(6, 1)
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Appearance.spacing.small
+                Behavior on Layout.preferredHeight {
+                    enabled: M3Motion.activeFor(root)
+                    M3.SpatialAnim {
+                        speed: M3Motion.fast
+                        schemeOverride: "standard"
+                    }
                 }
+                Behavior on opacity {
+                    enabled: M3Motion.activeFor(root)
+                    M3.EffectsAnim {
+                        speed: M3Motion.fast
+                    }
+                }
+            }
+
+            SegmentedGroup {
+                visible: root.networkUsable
+
+                Repeater {
+                    model: availablePages.items
+
+                    WifiNetworkItem {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        wifiNetwork: modelData
+                    }
+                }
+
+                SettingsRow {
+                    Layout.fillWidth: true
+                    visible: !root.initialLoading && !root.refreshLoading && NetworkService.availableWifiNetworks.length === 0
+                    iconName: "search_off"
+                    title: I18n.tr("No available networks found")
+                }
+            }
+
+            ListPagination {
+                id: availablePages
+                Layout.topMargin: M3Tokens.spacing.extraSmall
+                model: NetworkService.availableWifiNetworks
+            }
+
+            // Saved networks
+            SectionLabel {
+                visible: root.networkUsable && root.savedWifiProfiles.length > 0
+                text: I18n.tr("Saved networks")
+            }
+
+            SegmentedGroup {
+                visible: root.networkUsable && root.savedWifiProfiles.length > 0
+
+                Repeater {
+                    model: savedPages.items
+
+                    SavedWifiProfileItem {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        profile: modelData
+                    }
+                }
+            }
+
+            ListPagination {
+                id: savedPages
+                Layout.topMargin: M3Tokens.spacing.extraSmall
+                model: root.savedWifiProfiles
+            }
+
+            // Bottom scroll clearance for rounded viewport mask
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: M3Tokens.dp(24)
             }
         }
     }
@@ -455,7 +414,7 @@ WidgetPanel {
     MaterialDialog {
         id: forgetDialog
 
-        width: Math.min(320, root.width - 48)
+        width: Math.min(M3Tokens.dp(320), root.width - M3Tokens.dp(32))
         x: Math.round((root.width - width) / 2)
         y: Math.round((root.height - height) / 2)
         dialogTitle: I18n.tr("Forget network")
@@ -463,13 +422,15 @@ WidgetPanel {
 
         actionsComponent: Component {
             RowLayout {
-                spacing: Metrics.spacingS
+                spacing: M3Tokens.spacing.small
 
                 Item {
                     Layout.fillWidth: true
                 }
 
-                ActionButton {
+                M3.Button {
+                    size: "s"
+                    variant: "text"
                     text: I18n.tr("Cancel")
                     onClicked: {
                         forgetDialog.close();
@@ -477,7 +438,10 @@ WidgetPanel {
                     }
                 }
 
-                ActionButton {
+                M3.Button {
+                    size: "s"
+                    variant: "filled"
+                    tone: "error"
                     text: I18n.tr("Forget")
                     onClicked: {
                         const target = root.pendingForgetNetwork;
@@ -495,87 +459,46 @@ WidgetPanel {
         }
     }
 
-    headerTools: RowLayout {
-        spacing: Appearance.spacing.xSmall
-
-        IconButton {
-            enabled: root.networkUsable && !root.refreshLoading
-            iconName: "refresh"
-            iconSize: 21
-            iconColor: Appearance.colors.colOnLayer2
-            accessibleName: I18n.tr("Refresh network list")
-            hoverStateLayerColor: Appearance.colors.colLayer2Hover
-            pressedStateLayerColor: Appearance.colors.colLayer2Active
-            onClicked: root.requestRefresh()
-        }
-
-        StyledSwitch {
-            scale: 0.8
-            checked: NetworkService.wifiEnabled
-            enabled: NetworkService.available && NetworkService.wifiAvailable && NetworkService.wifiHardwareEnabled && !NetworkService.busy
-            Accessible.name: I18n.tr("Wi-Fi switch")
-            onToggled: NetworkService.setWifiEnabled(checked)
-        }
-    }
-
-    component SavedWifiProfileItem: Rectangle {
+    component SavedWifiProfileItem: SettingsRow {
         id: profileRoot
 
         required property var profile
         readonly property bool targetBusy: NetworkService.connectTargetUuid.length > 0 && NetworkService.connectTargetUuid === String(profile.uuid || "")
 
-        implicitHeight: 64
-        radius: Appearance.rounding.normal
-        color: "transparent"
+        iconName: NetworkService.wifiStrengthIcon(profile.strength)
+        title: profile.name || profile.ssid
+        supportingText: root.savedProfileDetails(profile)
+        interactive: !NetworkService.busy
+        onClicked: NetworkService.connectProfile(profileRoot.profile)
 
-        SettingsRow {
-            anchors.fill: parent
-            iconName: NetworkService.wifiStrengthIcon(profile.strength)
-            title: profile.name || profile.ssid
-            supportingText: root.savedProfileDetails(profile)
-            interactive: !NetworkService.busy
-            onClicked: NetworkService.connectProfile(profileRoot.profile)
+        trailing: RowLayout {
+            spacing: M3Tokens.spacing.extraSmall
 
-            trailing: RowLayout {
-                spacing: Appearance.spacing.xSmall
+            M3.LoadingIndicator {
+                visible: profileRoot.targetBusy
+                running: profileRoot.targetBusy
+                size: M3Tokens.dp(20)
+                accessibleName: I18n.tr("Connecting")
+            }
 
-                MaterialSymbol {
-                    visible: profileRoot.targetBusy
-                    text: "progress_activity"
-                    iconSize: 19
-                    color: Appearance.colors.colPrimary
+            M3.IconButton {
+                size: "xs"
+                variant: "standard"
+                enabled: !NetworkService.busy
+                icon: "more_vert"
+                accessibleName: I18n.tr("Network action")
+                onClicked: profileMenu.open()
 
-                    RotationAnimation on rotation {
-                        from: 0
-                        to: 360
-                        duration: 850
-                        loops: Animation.Infinite
-                        running: profileRoot.targetBusy
-                    }
-                }
+                StyledMenu {
+                    id: profileMenu
 
-                IconButton {
-                    controlSize: 36
-                    enabled: !NetworkService.busy
-                    iconName: "more_vert"
-                    iconSize: 19
-                    iconColor: Appearance.colors.colOnLayer2
-                    accessibleName: I18n.tr("Network action")
-                    hoverStateLayerColor: Appearance.colors.colLayer3Hover
-                    pressedStateLayerColor: Appearance.colors.colLayer3Active
-                    onClicked: profileMenu.open()
-
-                    StyledMenu {
-                        id: profileMenu
-
-                        StyledMenuItem {
-                            iconName: "delete"
-                            destructive: true
-                            text: I18n.tr("Forget network")
-                            onTriggered: {
-                                root.pendingForgetNetwork = profileRoot.profile;
-                                forgetDialog.open();
-                            }
+                    StyledMenuItem {
+                        iconName: "delete"
+                        destructive: true
+                        text: I18n.tr("Forget network")
+                        onTriggered: {
+                            root.pendingForgetNetwork = profileRoot.profile;
+                            forgetDialog.open();
                         }
                     }
                 }
@@ -583,92 +506,93 @@ WidgetPanel {
         }
     }
 
-    component WifiNetworkItem: Rectangle {
+    component WifiNetworkItem: M3.MorphSurface {
         id: itemRoot
 
         required property var wifiNetwork
+        property bool isSegmentedRow: true
+        property bool first: true
+        property bool last: true
         property bool showPassword: false
         readonly property bool networkActive: !!wifiNetwork.active
         readonly property bool networkSecure: !!wifiNetwork.isSecure
         readonly property bool networkKnown: !!wifiNetwork.known
         readonly property bool networkAskingPassword: !!wifiNetwork.askingPassword
         readonly property bool targetBusy: NetworkService.wifiConnectTarget && NetworkService.wifiConnectTarget.ssid === wifiNetwork.ssid
-        readonly property real promptHeight: networkAskingPassword ? passwordContent.implicitHeight + Appearance.spacing.medium : 0
+        readonly property real promptHeight: networkAskingPassword ? passwordContent.implicitHeight + M3Tokens.padding.medium : 0
+        readonly property real outerRadius: M3Tokens.shape.large
+        readonly property real innerRadius: M3Tokens.shape.extraSmall
 
         function submitPassword() {
             const password = passwordField.text;
             if (password.length === 0)
                 return;
-
-            passwordField.text = "";
+            passwordField.clear();
             passwordField.focus = false;
             showPassword = false;
             NetworkService.changePassword(wifiNetwork, password);
         }
 
-        implicitHeight: 64 + promptHeight
+        implicitHeight: rowInner.implicitHeight + promptHeight
         height: implicitHeight
-        radius: Appearance.rounding.normal
+        tonalElevation: 2
+        animateRadius: true
+        radiusAnimSpeed: M3Motion.fast
         clip: true
-        color: networkActive || networkAskingPassword ? Appearance.colors.colLayer2 : "transparent"
+        surfaceColor: networkActive ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
+        topLeftRadius: networkActive || networkAskingPassword || first ? outerRadius : innerRadius
+        topRightRadius: networkActive || networkAskingPassword || first ? outerRadius : innerRadius
+        bottomLeftRadius: networkActive || networkAskingPassword || last ? outerRadius : innerRadius
+        bottomRightRadius: networkActive || networkAskingPassword || last ? outerRadius : innerRadius
+
         onNetworkAskingPasswordChanged: {
             if (!networkAskingPassword) {
-                passwordField.text = "";
+                passwordField.clear();
                 passwordField.focus = false;
                 showPassword = false;
             }
         }
 
         SettingsRow {
-            height: 64
+            id: rowInner
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            first: itemRoot.first
+            last: itemRoot.last && !itemRoot.networkAskingPassword
             iconName: NetworkService.wifiStrengthIcon(wifiNetwork.strength)
             title: wifiNetwork.ssid
-            supportingText: networkActive ? I18n.tr("Connected · ") + wifiNetwork.strength + "%" : (networkKnown ? I18n.tr("Saved · ") : "") + (networkSecure ? wifiNetwork.security : I18n.tr("Open network")) + " · " + wifiNetwork.strength + "%"
+            supportingText: networkActive
+                ? I18n.tr("Connected · ") + wifiNetwork.strength + "%"
+                : (networkKnown ? I18n.tr("Saved · ") : "") + (networkSecure ? wifiNetwork.security : I18n.tr("Open network")) + " · " + wifiNetwork.strength + "%"
             interactive: !NetworkService.busy && !networkAskingPassword
             highlighted: networkActive
             onClicked: NetworkService.connectToWifiNetwork(itemRoot.wifiNetwork)
 
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-            }
-
             trailing: RowLayout {
-                spacing: Appearance.spacing.xSmall
+                spacing: M3Tokens.spacing.extraSmall
 
                 MaterialSymbol {
                     visible: itemRoot.networkSecure && !itemRoot.networkActive
                     text: "lock"
-                    iconSize: 18
-                    color: Appearance.colors.colOnLayer1
+                    iconSize: M3Tokens.dp(18)
+                    color: M3Tokens.color.m3onSurfaceVariant
                 }
 
-                MaterialSymbol {
+                M3.LoadingIndicator {
                     visible: itemRoot.targetBusy
-                    text: "progress_activity"
-                    iconSize: 19
-                    color: Appearance.colors.colPrimary
-
-                    RotationAnimation on rotation {
-                        from: 0
-                        to: 360
-                        duration: 850
-                        loops: Animation.Infinite
-                        running: itemRoot.targetBusy
-                    }
+                    running: itemRoot.targetBusy
+                    size: M3Tokens.dp(20)
+                    accessibleName: I18n.tr("Connecting")
                 }
 
-                IconButton {
+                M3.IconButton {
                     visible: itemRoot.networkKnown
-                    controlSize: 36
+                    size: "xs"
+                    variant: "standard"
                     enabled: !NetworkService.busy
-                    iconName: "more_vert"
-                    iconSize: 19
-                    iconColor: Appearance.colors.colOnLayer2
+                    icon: "more_vert"
                     accessibleName: I18n.tr("Network action")
-                    hoverStateLayerColor: Appearance.colors.colLayer3Hover
-                    pressedStateLayerColor: Appearance.colors.colLayer3Active
                     onClicked: networkMenu.open()
 
                     StyledMenu {
@@ -703,86 +627,80 @@ WidgetPanel {
             anchors {
                 left: parent.left
                 right: parent.right
-                top: parent.top
-                topMargin: 64
+                top: rowInner.bottom
             }
 
             ColumnLayout {
                 id: passwordContent
-
-                spacing: Metrics.spacingL
+                spacing: M3Tokens.spacing.small
 
                 anchors {
                     left: parent.left
                     right: parent.right
                     top: parent.top
-                    leftMargin: Appearance.spacing.medium
-                    rightMargin: Appearance.spacing.medium
-                    topMargin: Appearance.spacing.small
+                    leftMargin: M3Tokens.padding.medium
+                    rightMargin: M3Tokens.padding.medium
+                    topMargin: M3Tokens.padding.small
                 }
 
-                MaterialTextField {
+                M3.TextField {
                     id: passwordField
-
                     Layout.fillWidth: true
+                    variant: "outlined"
                     placeholderText: I18n.tr("Network password")
                     echoMode: itemRoot.showPassword ? TextInput.Normal : TextInput.Password
                     inputMethodHints: Qt.ImhSensitiveData
                     enabled: !NetworkService.busy
+                    trailingIcon: itemRoot.showPassword ? "visibility_off" : "visibility"
+                    trailingClickable: true
+                    onTrailingClicked: itemRoot.showPassword = !itemRoot.showPassword
                     onAccepted: itemRoot.submitPassword()
-
-                    trailingContent: Component {
-                        IconButton {
-                            anchors.fill: parent
-                            enabled: !NetworkService.busy
-                            iconName: itemRoot.showPassword ? "visibility_off" : "visibility"
-                            iconSize: 20
-                            iconColor: Appearance.colors.colOnLayer1
-                            accessibleName: itemRoot.showPassword ? I18n.tr("Hide password") : I18n.tr("Show password")
-                            hoverStateLayerColor: Appearance.colors.colLayer1Hover
-                            pressedStateLayerColor: Appearance.colors.colLayer1Active
-                            onClicked: itemRoot.showPassword = !itemRoot.showPassword
-                        }
-                    }
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: Metrics.spacingL
+                    spacing: M3Tokens.spacing.small
 
                     Item {
                         Layout.fillWidth: true
                     }
 
-                    ActionButton {
+                    M3.Button {
+                        size: "s"
+                        variant: "text"
                         text: I18n.tr("Cancel")
                         onClicked: NetworkService.cancelPasswordRequest(itemRoot.wifiNetwork)
                     }
 
-                    ActionButton {
+                    M3.Button {
+                        size: "s"
+                        variant: "filled"
                         text: I18n.tr("Connect")
-                        filled: true
                         onClicked: itemRoot.submitPassword()
                     }
                 }
             }
 
             Behavior on height {
-                M3.SpatialAnim {}
+                enabled: M3Motion.activeFor(root)
+                M3.SpatialAnim {
+                    speed: M3Motion.fast
+                    schemeOverride: "standard"
+                }
             }
-
             Behavior on opacity {
-                M3.EffectsAnim {}
+                enabled: M3Motion.activeFor(root)
+                M3.EffectsAnim {
+                    speed: M3Motion.fast
+                }
             }
         }
 
         Behavior on height {
-            M3.SpatialAnim {}
-        }
-
-        Behavior on color {
-            M3.ColorAnim {
+            enabled: M3Motion.activeFor(root)
+            M3.SpatialAnim {
                 speed: M3Motion.fast
+                schemeOverride: "standard"
             }
         }
     }

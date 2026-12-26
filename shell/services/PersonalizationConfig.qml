@@ -344,6 +344,8 @@ Singleton {
     property bool shellBlurXray: true
     property bool keepSidebarsLoaded: true
     property int sidebarWidth: 420
+    property bool sidebarFramed: true
+    property int dashboardSidebarWidth: 420
     property real sidebarOpacity: -1
     property bool sidebarBlurEnabled: true
     property bool sidebarMediaCardCompact: false
@@ -812,6 +814,14 @@ Singleton {
 
     function setSidebarWidth(value) {
         setValue("sidebarWidth", normalizedBoundedInt(value, 420, 320, 640));
+    }
+
+    function setSidebarFramed(value) {
+        setValue("sidebarFramed", value !== false);
+    }
+
+    function setDashboardSidebarWidth(value) {
+        setValue("dashboardSidebarWidth", normalizedBoundedInt(value, 420, 340, 560));
     }
 
     function setSidebarOpacity(value) {

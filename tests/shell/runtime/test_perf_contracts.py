@@ -108,11 +108,12 @@ class PerformanceContractTest(unittest.TestCase):
         dashboard = DASHBOARD.read_text(encoding="utf-8")
         for token in (
             "readonly property var notificationList: notificationLoader.item",
-            "readonly property var infoDrawer: drawerLoader.item",
-            "active: root.contentRetained",
+            "readonly property var toolsPane: toolsLoader.item",
+            "active: root.contentRetained && root.isInfoView",
+            "active: root.contentRetained && root.isToolsView",
             "sourceComponent: notificationListComponent",
-            "sourceComponent: infoDrawerComponent",
-            "sourceComponent: profileImagePickerComponent",
+            "sourceComponent: toolsPaneComponent",
+            "sourceComponent: weatherComponent",
         ):
             self.assertIn(token, dashboard)
         qs = QUICKSETTINGS.read_text(encoding="utf-8")
@@ -126,7 +127,6 @@ class PerformanceContractTest(unittest.TestCase):
 
     def test_large_banner_avatar_and_preview_images_are_decode_bounded(self):
         for path in (
-            SHELL_DIR / "plugins" / "sidebars" / "dashboard" / "ProfileHeaderCard.qml",
             SHELL_DIR / "plugins" / "settings" / "ThemeProfileSection.qml",
             SHELL_DIR / "ui" / "AccountProfileHeader.qml",
             SHELL_DIR / "plugins" / "lock" / "DefaultLockContent.qml",

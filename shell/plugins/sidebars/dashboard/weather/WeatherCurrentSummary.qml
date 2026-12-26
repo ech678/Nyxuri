@@ -38,7 +38,7 @@ Item {
             font.hintingPreference: Fonts.hintingPreference
             color: root.headerInk
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.headlineSmall
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.headlineSmall.size)
             font.bold: true
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
@@ -88,7 +88,7 @@ Item {
             font.hintingPreference: Fonts.hintingPreference
             color: root.headerInk
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }
@@ -100,7 +100,7 @@ Item {
             font.hintingPreference: Fonts.hintingPreference
             color: root.headerInk
             font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodyLarge
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }

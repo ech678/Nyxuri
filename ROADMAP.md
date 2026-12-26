@@ -12,7 +12,7 @@
 - [x] D5-Pre 底座重整：`shell/ui/` 分区（`m3/`、`preferences/`、`legacy/`）+ 18 单域归位 + 退役 3 单例 + 根治 `M3.Label`/Elevation/FocusIndicator/真缺口 `TextField`/滑块气泡 + 棘轮封顶
 - [x] D5-1：修复 `M3.StateLayer` 两段式涟漪（对标 `QmlMaterial`）与复位 bug + 全库 `qs.ui*` 导入完备门禁
 - [x] D5-2：Settings(12) + Wallpaper(5) + Power(2) + `ui/preferences/` 收净（0 legacy / 0 `NexusStyle` / 0 `Metrics`），`SplitMenuButton` 晋升出 `legacy/`，首批物理删除 `ButtonLabel`/`InlineBusyIndicator`/`MaterialFilledTextField`（`legacy/` 14→10）
-- [ ] D5-3：Sidebars(29) + `NotificationContent` 换血（`M3.*` + `M3Tokens` + 补齐点击涟漪）
+- [ ] D5-3（暂定妥协，未完工）：左侧 `dashboard` M3E 一体化侧板 + 右侧 6 个 M3E 分段子菜单已落；右侧控制中心主面板暂退回三卡基线（`MediaPlayerCard` 移至底部）待重做，`zh_CN.toml` 遗留 key/缺译与 `WeatherHeader` 白天图标对比度待清（`NotificationContent` 已归零，`legacy/` 10→8）
 - [ ] D5-4：Launcher(6) + Clipboard(8) + Lock(3) + Dock(2) 换血（锁屏 `Metrics` 常量下沉）
 - [ ] D5-5：Bar(17) + FilePicker + `ui/` 共享件收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
 

@@ -330,7 +330,7 @@ Rectangle {
                                 font.hintingPreference: Fonts.hintingPreference
                                 color: Appearance.colors.colOnSurfaceVariant
                                 font.family: Fonts.numeric
-                                font.pixelSize: NexusStyle.font.bodySmall
+                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
                                 horizontalAlignment: Text.AlignHCenter
                             }
 

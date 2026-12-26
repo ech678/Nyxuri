@@ -24,6 +24,8 @@ Item {
 
     property bool foreground: false
     property bool presentationActive: false
+    property bool embedded: false
+    property real topChromeInset: 0
     property var weatherSourceOverride: null
     readonly property var weatherSource: weatherSourceOverride || WeatherService
     readonly property bool weatherAnimationActive: weatherBackground.animationTimerRunning
@@ -237,7 +239,7 @@ Item {
         id: weatherPanel
 
         anchors.fill: parent
-        radius: 30
+        radius: root.embedded ? 0 : 30
         clip: true
         color: "transparent"
 
@@ -245,7 +247,7 @@ Item {
             id: weatherBackgroundClip
 
             anchors.fill: parent
-            layer.enabled: true
+            layer.enabled: !root.embedded
 
             WeatherBackground {
                 id: weatherBackground
@@ -277,6 +279,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
+            anchors.topMargin: root.topChromeInset
             locationText: root.weatherSource.locationName
             status: root.weatherSource.status
             loading: root.weatherSource.loading
@@ -398,6 +401,7 @@ Item {
     // second alpha resampling step, which softened the stable rounded edge.
     Rectangle {
         anchors.fill: weatherPanel
+        visible: !root.embedded
         color: "transparent"
         radius: weatherPanel.radius
         border.width: 1 / root.effectiveDpr

@@ -16,7 +16,7 @@ Item {
     property bool expanded: false
     property bool onlyNotification: false
     property real fontSize: 12
-    property real padding: onlyNotification ? 0 : 8
+    property real padding: onlyNotification ? 0 : M3Tokens.padding.small
     property real summaryElideRatio: 0.85
     property real dragConfirmThreshold: 70
     property real dismissOvershoot: notificationIcon.implicitWidth + 20
@@ -47,7 +47,6 @@ Item {
     function destroyWithAnimation(left = false) {
         if (root.dragHost)
             root.dragHost.resetDrag();
-
         dragManager.resetDrag();
         background.anchors.leftMargin = background.anchors.leftMargin;
         destroyAnimation.left = left;
@@ -62,28 +61,23 @@ Item {
 
     TextMetrics {
         id: summaryTextMetrics
-
-        font.pixelSize: root.fontSize
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
         text: root.notificationObject ? root.notificationObject.summary : ""
     }
 
     SequentialAnimation {
         id: destroyAnimation
-
         property bool left: true
-
         running: false
         onFinished: {
             if (!root.notificationObject)
                 return;
-
             if (root.onlyNotification) {
                 root.dismissGroup(destroyAnimation.left);
                 return;
             }
             NotificationService.discardNotification(root.notificationObject.notificationId);
         }
-
         M3.SpatialAnim {
             speed: M3Motion.normal
             target: background.anchors
@@ -94,8 +88,7 @@ Item {
 
     DragManager {
         id: dragManager
-
-        anchors.fill: root
+        anchors.fill: parent
         anchors.leftMargin: root.expanded ? -notificationIcon.implicitWidth : 0
         interactive: root.expanded
         automaticallyReset: false
@@ -127,7 +120,6 @@ Item {
 
     NotificationAppIcon {
         id: notificationIcon
-
         opacity: (!root.onlyNotification && root.notificationObject && root.notificationObject.image !== "" && root.expanded) ? 1 : 0
         visible: opacity > 0
         image: root.notificationObject ? root.notificationObject.image : ""
@@ -136,69 +128,68 @@ Item {
         urgency: root.notificationUrgency
         anchors.right: background.left
         anchors.top: background.top
-        anchors.rightMargin: 10
+        anchors.rightMargin: M3Tokens.spacing.small
 
         Behavior on opacity {
+            enabled: M3Motion.activeFor(root)
             M3.EffectsAnim {
                 speed: M3Motion.normal
             }
         }
     }
 
-    Rectangle {
+    M3.Surface {
         id: background
-
         width: parent.width
         anchors.left: parent.left
         anchors.leftMargin: root.xOffset
-        radius: Appearance.rounding.small
-        color: (root.expanded && !root.onlyNotification) ? (root.isCriticalUrgency(root.notificationUrgency) ? Appearance.mix(Appearance.colors.colSecondaryContainer, Appearance.colors.colLayer2, 0.35) : Appearance.colors.colLayer3) : Appearance.transparentize(Appearance.colors.colLayer3, 1)
+        radius: M3Tokens.shape.small
+        animateRadius: false
+        surfaceColor: (root.expanded && !root.onlyNotification)
+            ? (root.isCriticalUrgency(root.notificationUrgency) ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHighest)
+            : "transparent"
         implicitHeight: root.expanded ? contentColumn.implicitHeight + root.padding * 2 : root.onlyNotification ? notificationBodyText.implicitHeight : summaryRow.implicitHeight
 
         ColumnLayout {
             id: contentColumn
-
             anchors.fill: parent
             anchors.margins: root.expanded ? root.padding : 0
-            spacing: 3
+            spacing: M3Tokens.dp(3)
 
             RowLayout {
                 id: summaryRow
-
                 visible: !root.onlyNotification
                 Layout.fillWidth: true
                 implicitHeight: Math.max(summaryText.implicitHeight, summaryBodyText.implicitHeight)
                 clip: true
 
-                StyledText {
+                M3.Label {
                     id: summaryText
-
                     Layout.fillWidth: summaryTextMetrics.width >= summaryRow.implicitWidth * root.summaryElideRatio
                     visible: !root.onlyNotification
+                    role: "bodySmall"
+                    emphasized: true
                     text: root.notificationObject ? root.notificationObject.summary : ""
-                    font.family: Fonts.ui
-                    font.pixelSize: root.fontSize
-                    font.bold: true
-                    color: Appearance.colors.colOnLayer3
+                    color: M3Tokens.color.m3onSurface
                     elide: Text.ElideRight
+                    maximumLineCount: 1
                 }
 
-                StyledText {
+                M3.Label {
                     id: summaryBodyText
-
                     opacity: !root.expanded ? 1 : 0
                     visible: opacity > 0
                     Layout.fillWidth: true
+                    role: "bodySmall"
                     text: root.processedSingleLineBody()
                     textFormat: Text.StyledText
                     wrapMode: Text.NoWrap
                     maximumLineCount: 1
                     elide: Text.ElideRight
-                    font.family: Fonts.ui
-                    font.pixelSize: root.fontSize
-                    color: Appearance.colors.colSubtext
+                    color: M3Tokens.color.m3onSurfaceVariant
 
                     Behavior on opacity {
+                        enabled: M3Motion.activeFor(root)
                         M3.EffectsAnim {
                             speed: M3Motion.normal
                         }
@@ -208,26 +199,21 @@ Item {
 
             ColumnLayout {
                 id: expandedContentColumn
-
                 Layout.fillWidth: true
                 opacity: root.onlyNotification || root.expanded ? 1 : 0
                 visible: root.onlyNotification || opacity > 0
 
-                StyledText {
+                M3.Label {
                     id: notificationBodyText
-
                     Layout.fillWidth: true
+                    role: "bodySmall"
                     text: root.processedBody()
                     textFormat: Text.RichText
                     wrapMode: Text.Wrap
-                    maximumLineCount: root.onlyNotification && !root.expanded ? 1 : 2.14748e+09
+                    maximumLineCount: root.onlyNotification && !root.expanded ? 1 : 2147483647
                     elide: root.onlyNotification && !root.expanded ? Text.ElideRight : Text.ElideNone
-                    font.family: Fonts.ui
-                    font.pixelSize: root.fontSize
-                    color: Appearance.colors.colSubtext
-                    onLinkActivated: link => {
-                        return ApplicationService.openUrl(link);
-                    }
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    onLinkActivated: link => ApplicationService.openUrl(link)
                 }
 
                 Item {
@@ -240,7 +226,6 @@ Item {
 
                     StyledFlickable {
                         id: actionsFlickable
-
                         anchors.fill: parent
                         implicitHeight: actionRowLayout.implicitHeight
                         contentWidth: actionRowLayout.implicitWidth
@@ -250,9 +235,8 @@ Item {
 
                         RowLayout {
                             id: actionRowLayout
-
                             Layout.alignment: Qt.AlignBottom
-                            spacing: 6
+                            spacing: M3Tokens.dp(6)
 
                             NotificationActionButton {
                                 Layout.fillWidth: true
@@ -266,7 +250,6 @@ Item {
 
                                 NotificationActionButton {
                                     required property var modelData
-
                                     Layout.fillWidth: true
                                     buttonText: modelData.text
                                     urgency: root.notificationUrgency
@@ -276,7 +259,6 @@ Item {
 
                             NotificationActionButton {
                                 id: copyButton
-
                                 Layout.fillWidth: true
                                 iconName: "content_copy"
                                 urgency: root.notificationUrgency
@@ -288,7 +270,6 @@ Item {
 
                                 Timer {
                                     id: copyIconTimer
-
                                     interval: 1500
                                     repeat: false
                                     onTriggered: copyButton.iconName = "content_copy"
@@ -298,22 +279,23 @@ Item {
                     }
 
                     Behavior on opacity {
+                        enabled: M3Motion.activeFor(root)
                         M3.EffectsAnim {
                             speed: M3Motion.normal
                         }
                     }
 
                     layer.effect: OpacityMask {
-
                         maskSource: Rectangle {
                             width: actionsFlickable.width
                             height: actionsFlickable.height
-                            radius: Appearance.rounding.small
+                            radius: M3Tokens.shape.small
                         }
                     }
                 }
 
                 Behavior on opacity {
+                    enabled: M3Motion.activeFor(root)
                     M3.EffectsAnim {
                         speed: M3Motion.normal
                     }
@@ -321,6 +303,7 @@ Item {
             }
 
             Behavior on anchors.margins {
+                enabled: M3Motion.activeFor(root)
                 M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
@@ -329,7 +312,6 @@ Item {
 
         Behavior on anchors.leftMargin {
             enabled: !dragManager.dragging && !destroyAnimation.running
-
             M3.SpatialAnim {
                 speed: M3Motion.normal
             }

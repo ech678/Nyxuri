@@ -1,4 +1,4 @@
-"""Contract, JS behavior, and offscreen Qt6 runtime tests for refreshed M3 sidebars."""
+"""Contract, JS behavior, and offscreen Qt6 runtime tests for Nyxuri sidebars."""
 from __future__ import annotations
 
 import json
@@ -47,15 +47,15 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
     commons = imports / "qs" / "commons"
     i18n = commons / "i18n"
     ui = imports / "qs" / "ui"
-    i18n.mkdir(parents=True)
-    ui.mkdir(parents=True)
+    m3 = ui / "m3"
+    services = imports / "qs" / "services"
+    for d in (i18n, m3, services):
+        d.mkdir(parents=True)
 
     (imports / "qs" / "qmldir").write_text("module qs\n", encoding="utf-8")
     (commons / "qmldir").write_text(
         "module qs.commons\n"
-        "singleton NexusStyle 1.0 NexusStyle.qml\n"
         "singleton Appearance 1.0 Appearance.qml\n"
-        "singleton Animations 1.0 Animations.qml\n"
         "singleton Fonts 1.0 Fonts.qml\n"
         "singleton M3Motion 1.0 M3Motion.qml\n"
         "singleton M3Tokens 1.0 M3Tokens.qml\n",
@@ -63,66 +63,6 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
     )
     for name in ("M3Motion.qml", "M3Tokens.qml"):
         os.symlink(SHELL / "commons" / name, commons / name)
-    (commons / "NexusStyle.qml").write_text(
-        "pragma Singleton\nimport QtQuick\nQtObject {\n"
-        "  readonly property QtObject rounding: QtObject {\n"
-        "    readonly property int small: 8\n"
-        "    readonly property int medium: 12\n"
-        "    readonly property int large: 16\n"
-        "    readonly property int largeIncreased: 20\n"
-        "    readonly property int extraLarge: 28\n"
-        "    readonly property int full: 9999\n"
-        "  }\n"
-        "  readonly property QtObject padding: QtObject {\n"
-        "    readonly property int extraSmall: 4\n"
-        "    readonly property int small: 8\n"
-        "    readonly property int medium: 12\n"
-        "    readonly property int large: 16\n"
-        "  }\n"
-        "  readonly property QtObject spacing: QtObject {\n"
-        "    readonly property int extraSmall: 4\n"
-        "    readonly property int small: 8\n"
-        "    readonly property int medium: 12\n"
-        "    readonly property int large: 16\n"
-        "  }\n"
-        "  readonly property QtObject font: QtObject {\n"
-        "    readonly property int labelMedium: 12\n"
-        "    readonly property int labelMediumWeight: Font.Medium\n"
-        "    readonly property int labelLarge: 14\n"
-        "    readonly property int labelLargeWeight: Font.Medium\n"
-        "    readonly property int bodySmall: 12\n"
-        "    readonly property int bodyMedium: 14\n"
-        "    readonly property int titleSmall: 14\n"
-        "    readonly property int titleMedium: 16\n"
-        "    readonly property int titleWeight: Font.Medium\n"
-        "  }\n"
-        "  readonly property QtObject icon: QtObject {\n"
-        "    readonly property int small: 20\n"
-        "    readonly property int medium: 24\n"
-        "    readonly property int large: 32\n"
-        "  }\n"
-        "}\n",
-        encoding="utf-8",
-    )
-    (commons / "Animations.qml").write_text(
-        "pragma Singleton\nimport QtQuick\nQtObject {\n"
-        "  readonly property QtObject durations: QtObject {\n"
-        "    readonly property int small: 200\n"
-        "    readonly property int normal: 400\n"
-        "    readonly property int expressiveFastEffects: 150\n"
-        "    readonly property int expressiveFastSpatial: 350\n"
-        "    readonly property int expressiveDefaultSpatial: 500\n"
-        "  }\n"
-        "  readonly property QtObject curves: QtObject {\n"
-        "    readonly property list<real> expressiveFastEffects: [0.31, 0.94, 0.34, 1.0, 1.0, 1.0]\n"
-        "    readonly property list<real> expressiveFastSpatial: [0.42, 1.67, 0.21, 0.9, 1.0, 1.0]\n"
-        "    readonly property list<real> expressiveDefaultSpatial: [0.38, 1.21, 0.22, 1.0, 1.0, 1.0]\n"
-        "    readonly property list<real> emphasizedDecel: [0.05, 0.7, 0.1, 1.0, 1.0, 1.0]\n"
-        "    readonly property list<real> emphasizedAccel: [0.3, 0.0, 0.8, 0.15, 1.0, 1.0]\n"
-        "  }\n"
-        "}\n",
-        encoding="utf-8",
-    )
     (commons / "Appearance.qml").write_text(
         "pragma Singleton\nimport QtQuick\nQtObject {\n"
         "  readonly property bool animationsEnabled: false\n"
@@ -132,41 +72,46 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "  readonly property real densityScale: 1.0\n"
         "  readonly property real cornerRadiusScale: 1.0\n"
         "  readonly property real uiFontScale: 1.0\n"
-        "  readonly property QtObject interaction: QtObject {\n"
-        "    readonly property real hoverStateLayerOpacity: 0.08\n"
-        "    readonly property real focusStateLayerOpacity: 0.10\n"
-        "    readonly property real pressedStateLayerOpacity: 0.10\n"
-        "    readonly property real dragStateLayerOpacity: 0.16\n"
-        "    readonly property real selectedStateLayerOpacity: 0.10\n"
-        "    readonly property int stateLayerTransitionDuration: 150\n"
-        "  }\n"
-        "  readonly property QtObject animation: QtObject {\n"
-        "    readonly property QtObject expressiveFastEffects: QtObject {\n"
-        "      readonly property int type: Easing.BezierSpline\n"
-        "      readonly property list<real> bezierCurve: [0.31, 0.94, 0.34, 1.0, 1.0, 1.0]\n"
-        "    }\n"
-        "  }\n"
         "  readonly property QtObject m3colors: QtObject {\n"
         "    readonly property bool darkmode: true\n"
-        "    readonly property color m3primary: '#88d0ec'\n"
-        "    readonly property color m3onPrimary: '#003544'\n"
-        "    readonly property color m3primaryContainer: '#004d61'\n"
-        "    readonly property color m3onPrimaryContainer: '#b8eaff'\n"
-        "    readonly property color m3secondaryContainer: '#354a53'\n"
-        "    readonly property color m3onSecondaryContainer: '#cfe6f1'\n"
+        "    readonly property color m3surface: '#111417'\n"
+        "    readonly property color m3surfaceDim: '#111417'\n"
+        "    readonly property color m3surfaceBright: '#373a3d'\n"
         "    readonly property color m3surfaceContainerLowest: '#0a0f11'\n"
+        "    readonly property color m3surfaceContainerLow: '#191c1f'\n"
         "    readonly property color m3surfaceContainer: '#1b2023'\n"
         "    readonly property color m3surfaceContainerHigh: '#252b2d'\n"
         "    readonly property color m3surfaceContainerHighest: '#303638'\n"
         "    readonly property color m3onSurface: '#dee3e6'\n"
         "    readonly property color m3onSurfaceVariant: '#bfc8cc'\n"
+        "    readonly property color m3outline: '#899296'\n"
         "    readonly property color m3outlineVariant: '#40484c'\n"
-        "  }\n"
-        "  readonly property QtObject colors: QtObject {\n"
-        "    readonly property color colScrim: '#80000000'\n"
-        "    readonly property color colOnSurface: '#dee3e6'\n"
-        "    readonly property color colLayer0Base: '#1b2023'\n"
-        "    readonly property color colLayer0Border: '#3a4246'\n"
+        "    readonly property color m3primary: '#88d0ec'\n"
+        "    readonly property color m3onPrimary: '#003544'\n"
+        "    readonly property color m3primaryContainer: '#004d61'\n"
+        "    readonly property color m3onPrimaryContainer: '#b8eaff'\n"
+        "    readonly property color m3primaryFixed: '#b8eaff'\n"
+        "    readonly property color m3primaryFixedDim: '#88d0ec'\n"
+        "    readonly property color m3onPrimaryFixed: '#001f29'\n"
+        "    readonly property color m3onPrimaryFixedVariant: '#004d61'\n"
+        "    readonly property color m3secondary: '#b4cad5'\n"
+        "    readonly property color m3onSecondary: '#1f333c'\n"
+        "    readonly property color m3secondaryContainer: '#354a53'\n"
+        "    readonly property color m3onSecondaryContainer: '#cfe6f1'\n"
+        "    readonly property color m3tertiary: '#d8bce0'\n"
+        "    readonly property color m3onTertiary: '#3c2944'\n"
+        "    readonly property color m3tertiaryContainer: '#533f5c'\n"
+        "    readonly property color m3onTertiaryContainer: '#f4d9fc'\n"
+        "    readonly property color m3error: '#ffb4ab'\n"
+        "    readonly property color m3onError: '#690005'\n"
+        "    readonly property color m3errorContainer: '#93000a'\n"
+        "    readonly property color m3onErrorContainer: '#ffdad6'\n"
+        "    readonly property color m3inverseSurface: '#dee3e6'\n"
+        "    readonly property color m3inverseOnSurface: '#2e3134'\n"
+        "    readonly property color m3inversePrimary: '#006780'\n"
+        "    readonly property color m3scrim: '#000000'\n"
+        "    readonly property color m3shadow: '#000000'\n"
+        "    readonly property color m3success: '#7dd881'\n"
         "  }\n"
         "  function applyAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }\n"
         "}\n",
@@ -175,7 +120,13 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
     (commons / "Fonts.qml").write_text(
         "pragma Singleton\nimport QtQuick\nQtObject {\n"
         "  readonly property string ui: 'sans-serif'\n"
+        "  readonly property string mono: 'monospace'\n"
         "  readonly property string numeric: 'monospace'\n"
+        "  readonly property string expressive: 'sans-serif'\n"
+        "  readonly property string materialSymbolsRounded: 'sans-serif'\n"
+        "  readonly property string materialSymbolsOutlined: 'sans-serif'\n"
+        "  readonly property int renderType: Text.NativeRendering\n"
+        "  readonly property int hintingPreference: Font.PreferDefaultHinting\n"
         "}\n",
         encoding="utf-8",
     )
@@ -187,57 +138,37 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
     (ui / "qmldir").write_text(
         "module qs.ui\n"
         "MaterialSymbol 1.0 MaterialSymbol.qml\n"
-        "PopupToolTip 1.0 PopupToolTip.qml\n"
-        "StyledRectangularShadow 1.0 StyledRectangularShadow.qml\n",
+        "PopupToolTip 1.0 PopupToolTip.qml\n",
         encoding="utf-8",
     )
-    m3 = ui / "m3"
-    m3.mkdir(parents=True)
-    (m3 / "qmldir").write_text(
-        "module qs.ui.m3\n"
-        "SpatialAnim 1.0 SpatialAnim.qml\n"
-        "EffectsAnim 1.0 EffectsAnim.qml\n"
-        "ColorAnim 1.0 ColorAnim.qml\n"
-        "RevealContainer 1.0 RevealContainer.qml\n",
-        encoding="utf-8",
-    )
-    for name in ("SpatialAnim.qml", "EffectsAnim.qml", "ColorAnim.qml", "RevealContainer.qml"):
-        os.symlink(SHELL / "ui" / "m3" / name, m3 / name)
-    legacy = ui / "legacy"
-    legacy.mkdir(parents=True)
-    (legacy / "qmldir").write_text(
-        "module qs.ui.legacy\n"
-        "StateLayer 1.0 StateLayer.qml\n",
-        encoding="utf-8",
-    )
-    (legacy / "StateLayer.qml").write_text((SHELL / "ui" / "legacy" / "StateLayer.qml").read_text(encoding="utf-8"), encoding="utf-8")
     (ui / "MaterialSymbol.qml").write_text((SHELL / "ui" / "MaterialSymbol.qml").read_text(encoding="utf-8"), encoding="utf-8")
-    (ui / "StyledRectangularShadow.qml").write_text(
-        "import QtQuick\nItem { property var target; visible: false }\n",
-        encoding="utf-8",
-    )
-    services = imports / "qs" / "services"
-    services.mkdir(parents=True)
-    (services / "qmldir").write_text(
-        "module qs.services\n"
-        "singleton BlurService 1.0 BlurService.qml\n"
-        "singleton PersonalizationConfig 1.0 PersonalizationConfig.qml\n",
-        encoding="utf-8",
-    )
-    (services / "BlurService.qml").write_text(
-        "pragma Singleton\nimport QtQuick\nQtObject { function opaqueBackgroundColor(c) { return c; } }\n",
-        encoding="utf-8",
-    )
-    (services / "PersonalizationConfig.qml").write_text(
-        "pragma Singleton\nimport QtQuick\nQtObject { property real sidebarOpacity: 1.0; property real shellBackgroundOpacity: 1.0 }\n",
-        encoding="utf-8",
-    )
     (ui / "PopupToolTip.qml").write_text(
         "import QtQuick\nItem {\n"
         "  property string text: ''\n"
         "  property bool extraVisibleCondition: false\n"
         "  property bool alternativeVisibleCondition: false\n"
         "  visible: false\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    m3_files = sorted(p.name for p in (SHELL / "ui" / "m3").glob("*.qml"))
+    (m3 / "qmldir").write_text(
+        "module qs.ui.m3\n" + "\n".join(f"{Path(n).stem} 1.0 {n}" for n in m3_files) + "\n",
+        encoding="utf-8",
+    )
+    for n in m3_files:
+        os.symlink(SHELL / "ui" / "m3" / n, m3 / n)
+    (services / "qmldir").write_text(
+        "module qs.services\n"
+        "singleton PersonalizationConfig 1.0 PersonalizationConfig.qml\n",
+        encoding="utf-8",
+    )
+    (services / "PersonalizationConfig.qml").write_text(
+        "pragma Singleton\nimport QtQuick\nQtObject {\n"
+        "  property real sidebarOpacity: 0.92;\n"
+        "  property real shellBackgroundOpacity: 0.95;\n"
+        "  property bool sidebarFramed: true;\n"
+        "  property int dashboardSidebarWidth: 420;\n"
         "}\n",
         encoding="utf-8",
     )
@@ -264,39 +195,66 @@ class TestSidebarsRefresh(unittest.TestCase):
             for token in forbidden:
                 self.assertNotIn(token, src, f"{qml.relative_to(SHELL)} leaked upstream dialect token: {token}")
 
-    def test_single_domain_relocations_and_retired_wrappers(self):
+    def test_single_domain_relocations_and_retired_experimental_files(self):
         self.assertFalse((SHELL / "ui" / "WidgetPanel.qml").exists())
         self.assertFalse((SHELL / "ui" / "SidebarFlickable.qml").exists())
         self.assertTrue((COMMON / "WidgetPanel.qml").is_file())
         self.assertTrue((COMMON / "SidebarFlickable.qml").is_file())
         self.assertTrue((COMMON / "FloatingCardSurface.qml").is_file())
-        self.assertFalse((COMMON / "SidebarShadeFrame.qml").exists())
-        self.assertFalse((COMMON / "ShadeDialogOverlay.qml").exists())
-        self.assertFalse((QUICKSETTINGS / "QuickSettingsHeader.qml").exists())
-        self.assertFalse((QUICKSETTINGS / "SettingsContent.qml").exists())
-        self.assertFalse((QUICKSETTINGS / "QuickSettingsSurface.qml").exists())
+        self.assertTrue((COMMON / "FloatingIsland.qml").is_file())
+        self.assertTrue((COMMON / "SidebarSheetFrame.qml").is_file())
+        self.assertTrue((COMMON / "SectionLabel.qml").is_file())
+        self.assertTrue((COMMON / "SegmentedGroup.qml").is_file())
+        self.assertTrue((DASHBOARD / "infotools" / "ToolsPane.qml").is_file())
+        # Restored HEAD quicksettings main panel
+        for restored in (
+            QUICKSETTINGS / "QuickSettingsSidebar.qml",
+            QUICKSETTINGS / "QuickSettings.qml",
+            QUICKSETTINGS / "QuickSliders.qml",
+            QUICKSETTINGS / "AndroidQuickPanel.qml",
+            QUICKSETTINGS / "QuickToggleButton.qml",
+            QUICKSETTINGS / "QuickToggleGroup.qml",
+            QUICKSETTINGS / "SettingsActionRow.qml",
+        ):
+            self.assertTrue(restored.is_file(), f"restored file missing: {restored}")
+        # Removed experimental quicksettings files and retired dashboard wrappers
+        for retired in (
+            COMMON / "SettingsSection.qml",
+            DASHBOARD / "ProfileHeaderCard.qml",
+            DASHBOARD / "infotools" / "InfoToolDrawer.qml",
+            DASHBOARD / "infotools" / "ToolSecondaryTabBar.qml",
+            DASHBOARD / "infotools" / "ToolSecondaryTabButton.qml",
+            DASHBOARD / "notifications" / "NotificationStatusButton.qml",
+            QUICKSETTINGS / "ControlTile.qml",
+            QUICKSETTINGS / "ControlTileGrid.qml",
+            QUICKSETTINGS / "ControlSlidersBlock.qml",
+            QUICKSETTINGS / "ControlFooterBar.qml",
+            QUICKSETTINGS / "ControlDetailHost.qml",
+            QUICKSETTINGS / "VerticalCapsuleSlider.qml",
+            QUICKSETTINGS / "ControlBentoConstellation.qml",
+            QUICKSETTINGS / "ControlFooterPills.qml",
+            QUICKSETTINGS / "GammaControlPage.qml",
+        ):
+            self.assertFalse(retired.exists(), f"retired file should stay deleted: {retired}")
 
-    def test_detached_multi_card_layout_and_blur_regions(self):
+    def test_restored_quicksettings_places_media_card_at_bottom(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        db_sidebar = (DASHBOARD / "DashboardSidebar.qml").read_text(encoding="utf-8")
         host_win = (SIDEBARS / "SidebarHostWindow.qml").read_text(encoding="utf-8")
         self.assertIn("FloatingCardSurface {", qs_sidebar)
-        self.assertIn("id: mediaSurface", qs_sidebar)
-        self.assertIn("id: primarySurface", qs_sidebar)
-        self.assertIn("id: secondarySurface", qs_sidebar)
-        self.assertIn("FloatingCardSurface {", db_sidebar)
-        self.assertIn("id: primarySurface", db_sidebar)
-        self.assertIn("id: notificationSurface", db_sidebar)
-        self.assertIn("id: drawerSurface", db_sidebar)
+        self.assertIn("QuickSettings {", qs_sidebar)
+        # Visual stack order: primary -> secondary (middle when open) -> media (always bottom)
+        self.assertLess(qs_sidebar.index("id: primarySurface"), qs_sidebar.index("id: secondarySurface"))
+        self.assertLess(qs_sidebar.index("id: secondarySurface"), qs_sidebar.index("id: mediaSurface"))
+        self.assertIn("readonly property real primaryTopY: Math.round(root.topClearance)", qs_sidebar)
+        self.assertIn("readonly property real mediaTopY:", qs_sidebar)
+        self.assertIn("mediaHeight - cardGap * 2", qs_sidebar)
+        # Host blur & Esc contract
         self.assertIn("backgroundItem: root.primaryBlurBackgroundItem()", host_win)
         self.assertIn("additionalBackgroundItems: root.blurBackgroundItems()", host_win)
-        self.assertIn("root.overviewMaskItem(0)", host_win)
+        self.assertIn("SidebarPolicy.subviewIds(role)", host_win)
 
     def test_subview_components_bind_foreground_to_content_operational(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        # Loader-loaded subviews never got foreground set, so network/bluetooth
-        # scanning stayed dormant forever; bind at the component level like the
-        # primary QuickSettings card. NightModeContent has no foreground surface.
         for component in ("subNetworkComponent", "subBluetoothComponent", "subIdleComponent", "subAudioComponent", "subMicrophoneComponent"):
             start = qs_sidebar.index("id: " + component)
             block = qs_sidebar[start:qs_sidebar.index("Component {", start)]
@@ -330,7 +288,7 @@ const afterMove = JSON.parse(JSON.stringify(root.toggles));
 toggleEnabled("network");
 toggleEnabled("mic");
 const afterRemoveToOne = JSON.parse(JSON.stringify(root.toggles));
-toggleEnabled("bluetooth"); // must refuse to remove the last remaining toggle
+toggleEnabled("bluetooth");
 const afterLastGuard = JSON.parse(JSON.stringify(root.toggles));
 resetDefaults();
 const afterReset = JSON.parse(JSON.stringify(root.toggles));
@@ -344,59 +302,71 @@ console.log(JSON.stringify({{norm, afterAdd, afterResize, afterMove, afterRemove
         self.assertEqual(r["afterRemoveToOne"], [{"type": "bluetooth", "size": 2}])
         self.assertEqual(r["afterLastGuard"], [{"type": "bluetooth", "size": 2}])
         self.assertEqual(len(r["afterReset"]), 8)
+        self.assertEqual(sum(t["size"] for t in r["afterReset"]), 12)
 
-    def test_offscreen_qml_renders_refreshed_primitives(self):
+    def test_offscreen_qml_renders_dashboard_sheet_and_segmented_rows(self):
         if not QML_RUNNER.exists():
             self.skipTest("qml runtime not available")
 
-        # Exit codes double as the assertion channel: console.log output is
-        # routed to the system journal on some hosts, so only the process
-        # status is portable.
         probe = """import QtQuick
-Item {
-    width: 460
-    height: 600
+import qs.commons
+import qs.ui.m3 as M3
 
-    QuickToggleButton {
-        id: pillBtn
-        title: "Network"
-        subtitle: "Home-WiFi"
-        iconName: "wifi"
-        toggled: false
-        expanded: true
-        hasAltAction: true
-        baseCellWidth: 96
-        baseCellHeight: 56
-        cellSpacing: 8
-        cellSize: 2
+Item {
+    width: 480
+    height: 480
+
+    SidebarSheetFrame {
+        id: sheet
+        width: 420
+        height: 120
+        active: true
+        framed: true
+        revealProgress: 1
+        Item { implicitHeight: 80 }
     }
 
-    FloatingCardSurface {
-        id: cardSurface
-        width: 400
-        height: 160
-        active: true
-        revealProgress: 1
-        Item { implicitHeight: 120 }
+    SegmentedGroup {
+        id: segGroup
+        y: 160
+        width: 360
+
+        SettingsRow {
+            id: rowA
+            title: "First"
+        }
+        SettingsRow {
+            id: rowB
+            title: "Middle"
+            highlighted: true
+        }
+        SettingsRow {
+            id: rowC
+            title: "Last"
+        }
     }
 
     Component.onCompleted: {
-        const offRadius = pillBtn.radius;
-        pillBtn.toggled = true;
-        const onRadius = pillBtn.radius;
-        if (offRadius !== 28 || onRadius !== 16) {
-            Qt.exit(10);
-            return;
-        }
-        Qt.exit(cardSurface.visible ? 0 : 11);
+        // SidebarSheetFrame: 32dp radius, 16dp padding (concentric 16dp inner), dark mode Lowest surface
+        if (!sheet.visible || !sheet.blurItem || sheet.sheetRadius !== 32 || sheet.contentPadding !== 16) { Qt.exit(10); return; }
+        if (sheet.surfaceItem.surfaceColor.r !== M3Tokens.color.m3surfaceContainerLowest.r) { Qt.exit(11); return; }
+        sheet.framed = false;
+        if (sheet.contentPadding !== 0) { Qt.exit(12); return; }
+        // SegmentedGroup syncs first/last edges and highlighted row uses primaryContainer
+        segGroup.syncEdges();
+        if (!rowA.first || rowA.last) { Qt.exit(13); return; }
+        if (rowB.first || rowB.last || rowB.surfaceColor !== M3Tokens.color.m3primaryContainer) { Qt.exit(14); return; }
+        if (rowC.first || !rowC.last) { Qt.exit(15); return; }
+        Qt.exit(0);
     }
 }
 """
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             imports = _setup_mock_qs_tree(tmp)
-            os.symlink(QUICKSETTINGS / "QuickToggleButton.qml", tmp / "QuickToggleButton.qml")
-            os.symlink(COMMON / "FloatingCardSurface.qml", tmp / "FloatingCardSurface.qml")
+            os.symlink(COMMON / "SidebarSheetFrame.qml", tmp / "SidebarSheetFrame.qml")
+            os.symlink(COMMON / "SegmentedGroup.qml", tmp / "SegmentedGroup.qml")
+            os.symlink(COMMON / "SettingsRow.qml", tmp / "SettingsRow.qml")
             script = tmp / "probe.qml"
             script.write_text(probe, encoding="utf-8")
             result = subprocess.run(
@@ -416,59 +386,115 @@ Item {
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, f"probe exit {result.returncode}: {output}")
 
-    def test_card_surface_restores_pre_refresh_visuals(self):
-        card = (COMMON / "FloatingCardSurface.qml").read_text(encoding="utf-8")
-        self.assertIn("NexusStyle.rounding.extraLarge", card)
-        self.assertIn("Appearance.colors.colLayer0Base", card)
-        self.assertIn("Appearance.colors.colLayer0Border", card)
-        self.assertIn("slideFromBelow", card)
-
-        qs = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
-        self.assertNotIn("visible: btnArea.containsMouse", qs)
-        self.assertIn("tooltipText: actionBtn.modelData.tip", qs)
-
-        qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("outerPadding: NexusStyle.padding.large", qs_sidebar)
-
-    def test_widget_panel_back_button_keeps_alpha_state_layer(self):
-        # IconButton bakes state-layer opacity to 1 and expects pre-alpha'd
-        # colors; an opaque onSurface override paints a solid light disc on
-        # hover. The default applyAlpha(iconColor, 0.08/0.12) is the contract.
-        panel = (COMMON / "WidgetPanel.qml").read_text(encoding="utf-8")
-        self.assertNotIn("hoverStateLayerColor: Appearance.m3colors", panel)
-        self.assertNotIn("pressedStateLayerColor: Appearance.m3colors", panel)
-
-    def test_natural_heights_never_underflow_content(self):
-        # Natural sidebar heights are fractional (pulled from implicit heights);
-        # rounding them down leaves a sub-pixel overflow that summons the
-        # AsNeeded scrollbar even when everything visibly fits. They must ceil,
-        # and the shared flickable must ignore sub-pixel overflow entirely.
-        qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("Math.ceil((mediaCard ? mediaCard.implicitHeight : 0) * uiScale)", qs_sidebar)
-        self.assertIn("Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)", qs_sidebar)
-        self.assertIn("Math.ceil((subViewLoader.item", qs_sidebar)
-
+    def test_dashboard_single_track_tab_bar_and_no_nested_groups(self):
         db_sidebar = (DASHBOARD / "DashboardSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("Math.ceil((infoDrawer && infoDrawer.implicitHeight", db_sidebar)
-        self.assertIn("Math.ceil((sidebarContentLoader.item", db_sidebar)
-        self.assertIn("Math.ceil((notificationList ? notificationList.desiredContentHeight : 0) * uiScale + cardPad * 2)", db_sidebar)
-
-        qs = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
-        self.assertIn("Math.ceil(outerPadding * 2", qs)
-
         db_content = (DASHBOARD / "DashboardSidebarContent.qml").read_text(encoding="utf-8")
-        self.assertIn("Math.ceil(52 + NexusStyle.spacing.medium", db_content)
+        weather_view = (DASHBOARD / "weather" / "WeatherView.qml").read_text(encoding="utf-8")
+        self.assertIn("SidebarSheetFrame {", db_sidebar)
+        self.assertIn("contentPadding: 0", db_sidebar)
+        self.assertIn("id: unifiedIsland", db_sidebar)
+        self.assertNotIn("id: switcherIsland", db_sidebar)
+        self.assertNotIn("id: notifIsland", db_sidebar)
+        self.assertNotIn("id: toolsIsland", db_sidebar)
+        self.assertNotIn("id: weatherIsland", db_sidebar)
+        self.assertIn("embedded: true", db_sidebar)
+        self.assertIn("topChromeInset: tabBar.height", db_sidebar)
+        self.assertIn("overlayMode:", db_sidebar)
+        self.assertIn("property bool embedded: false", weather_view)
+        self.assertIn("property real topChromeInset: 0", weather_view)
+        self.assertIn("visible: !root.embedded", weather_view)
+        self.assertNotIn("showTrack", db_content)
+        self.assertIn("id: bottomDivider", db_content)
+        self.assertIn("id: activeIndicator", db_content)
+        self.assertIn("property bool overlayMode: false", db_content)
+        self.assertNotIn("M3.ButtonGroup", db_content)
+        self.assertNotIn("NumberAnimation", db_content)
+        tools = (DASHBOARD / "infotools" / "ToolsPane.qml").read_text(encoding="utf-8")
+        todo = (DASHBOARD / "infotools" / "TodoWidget.qml").read_text(encoding="utf-8")
+        timer = (DASHBOARD / "infotools" / "TimerWidget.qml").read_text(encoding="utf-8")
+        for name, src in (("ToolsPane", tools), ("TodoWidget", todo), ("TimerWidget", timer)):
+            self.assertNotIn("M3.ButtonGroup", src, f"{name} must not stack a nested ButtonGroup")
+            self.assertNotIn("FilterChip", src, f"{name} must not stack FilterChip navigation rows")
+        self.assertIn("id: secondaryIndicator", tools)
+        self.assertIn("InfoDrawerState.selectedTab", tools)
+        self.assertIn("CalendarWidget", tools)
+        self.assertIn("TodoWidget", tools)
+        self.assertNotIn("id: fabButton", todo)
+        notif_group = (DASHBOARD / "notifications" / "NotificationGroup.qml").read_text(encoding="utf-8")
+        notif_view = (DASHBOARD / "notifications" / "NotificationListView.qml").read_text(encoding="utf-8")
+        notif_list = (DASHBOARD / "notifications" / "NotificationList.qml").read_text(encoding="utf-8")
+        self.assertIn("firstInList", notif_group)
+        self.assertIn("lastInList", notif_group)
+        self.assertIn("firstInList: index === 0", notif_view)
+        self.assertIn("MaterialShapeCanvas", notif_list)
 
-        flickable = (SHELL / "ui" / "StyledFlickable.qml").read_text(encoding="utf-8")
-        self.assertIn("contentHeight > height + 0.5", flickable)
+    def test_widget_panel_back_button_uses_m3_icon_button(self):
+        panel = (COMMON / "WidgetPanel.qml").read_text(encoding="utf-8")
+        self.assertIn("M3.IconButton {", panel)
+        self.assertIn('variant: "tonal"', panel)
+        self.assertIn("property bool busy:", panel)
+        self.assertIn("property alias footer:", panel)
+        self.assertNotIn("hoverStateLayerColor", panel)
+        self.assertNotIn("pressedStateLayerColor", panel)
 
-    def test_quick_sliders_wheel_lives_in_mouse_area(self):
-        # QuickMaterialSlider inherits QtQuick.Controls.Slider, which has no
-        # wheel signal; direct onWheel bindings fail QML compilation and trip
-        # the shell.sidebars circuit breaker.
-        src = (QUICKSETTINGS / "QuickSliders.qml").read_text(encoding="utf-8")
-        self.assertNotIn("\n                onWheel: event =>", src)
-        self.assertEqual(src.count("\n                    onWheel: event =>"), 3)
+    def test_relative_and_m3_imports_complete(self):
+        def strip_comments(text: str) -> str:
+            text = re.sub(r"//.*", "", text)
+            return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+
+        common_types = {p.stem for p in COMMON.glob("*.qml")}
+        dir_types = {
+            p.parent.relative_to(SIDEBARS).as_posix(): set()
+            for p in SIDEBARS.rglob("*.qml")
+        }
+        for p in SIDEBARS.rglob("*.qml"):
+            dir_types[p.parent.relative_to(SIDEBARS).as_posix()].add(p.stem)
+
+        errors = []
+        for qml in sorted(SIDEBARS.rglob("*.qml")):
+            rel_dir = qml.parent.relative_to(SIDEBARS)
+            if rel_dir.parts and rel_dir.parts[0] == "common":
+                continue
+            src = strip_comments(qml.read_text(encoding="utf-8"))
+            imports = re.findall(r"^\s*import\s+(.+?)\s*$", src, flags=re.M)
+            imported_dirs = {rel_dir.as_posix()}
+            for imp in imports:
+                target = imp.strip()
+                if target.startswith('"') and target.endswith('"'):
+                    resolved = (qml.parent / target.strip('"')).resolve()
+                    try:
+                        imported_dirs.add(resolved.relative_to(SIDEBARS).as_posix())
+                    except ValueError:
+                        pass
+
+            if re.search(r"\bM3\.[A-Z]\w*", src):
+                if not re.search(r"^\s*import\s+qs\.ui\.m3\s+as\s+M3\b", src, flags=re.M):
+                    errors.append(f"{qml.relative_to(SHELL)}: uses M3.* without 'import qs.ui.m3 as M3'")
+
+            depth = len(rel_dir.parts)
+            expected_common = ('"common"', '"./common"') if depth == 0 else ('"' + "../" * depth + 'common"',)
+            has_common_import = any(imp.strip() in expected_common for imp in imports)
+            for ctype in sorted(common_types):
+                if re.search(rf"(?:^|[\s:;(\[])({ctype})\s*\{{", src) and not has_common_import:
+                    errors.append(
+                        f"{qml.relative_to(SHELL)}: uses {ctype} without import {expected_common[0]}"
+                    )
+
+            available = set()
+            for d in imported_dirs:
+                available |= dir_types.get(d, set())
+            for other_dir, types in sorted(dir_types.items()):
+                if other_dir in imported_dirs or other_dir == "common":
+                    continue
+                for otype in sorted(types):
+                    if otype in available:
+                        continue
+                    if re.search(rf"(?:^|[\s:;(\[])({otype})\s*\{{", src):
+                        errors.append(
+                            f"{qml.relative_to(SHELL)}: uses {otype} (from {other_dir}) without relative import"
+                        )
+
+        self.assertEqual(errors, [], "Missing imports in shell/plugins/sidebars:\n" + "\n".join(errors))
 
 
 if __name__ == "__main__":

@@ -56,16 +56,16 @@ Item {
             "night": subNightComponent
         })
 
-    // Independent floating card geometry: mediaSurface -> primarySurface -> secondarySurface
+    // Independent floating card geometry: primarySurface -> secondarySurface -> mediaSurface (bottom)
     readonly property real mediaHeight: Math.ceil((mediaCard ? mediaCard.implicitHeight : 0) * uiScale)
     readonly property real primaryNaturalHeight: Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
     readonly property real minPrimaryHeight: Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap))
-    readonly property real secondaryReserve: hasSubView ? Math.min(Math.max(120, secondaryNaturalHeight), Math.max(0, availableTotalHeight - mediaHeight - cardGap - minPrimaryHeight)) : 0
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(minPrimaryHeight, availableTotalHeight - mediaHeight - cardGap - secondaryReserve)))
-    readonly property real mediaTopY: Math.round(root.topClearance)
-    readonly property real primaryTopY: Math.round(mediaTopY + mediaHeight + cardGap)
-    readonly property real secondaryTopY: Math.round(primaryTopY + targetPrimaryHeight + cardGap)
-    readonly property real maxSecondaryHeight: Math.max(0, (root.availableTotalHeight + root.topClearance) - secondaryTopY)
+    readonly property real secondaryReserve: hasSubView ? Math.min(Math.max(120, secondaryNaturalHeight), Math.max(0, availableTotalHeight - mediaHeight - cardGap * 2 - minPrimaryHeight)) : 0
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(minPrimaryHeight, availableTotalHeight - mediaHeight - cardGap - (hasSubView ? secondaryReserve + cardGap : 0))))
+    readonly property real primaryTopY: Math.round(root.topClearance)
+    readonly property real secondaryTopY: Math.round(primaryTopY + root.primaryHeight + cardGap)
+    readonly property real maxSecondaryHeight: Math.max(0, availableTotalHeight - targetPrimaryHeight - mediaHeight - cardGap * 2)
+    readonly property real mediaTopY: Math.round(root.secondaryHeight > 0 ? (secondaryTopY + root.secondaryHeight + cardGap) : (primaryTopY + root.primaryHeight + cardGap))
     readonly property real secondaryNaturalHeight: Math.ceil((subViewLoader.item && subViewLoader.item.desiredContentHeight > 0 ? subViewLoader.item.desiredContentHeight : 320) * uiScale)
     property real _targetSecondaryHeightValue: 0
     readonly property real targetSecondaryHeight: _targetSecondaryHeightValue
@@ -195,34 +195,7 @@ Item {
 
     readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
 
-    // 1. Detached Media Player card
-    FloatingCardSurface {
-        id: mediaSurface
-
-        active: root.panelPresented
-        onLeft: root.onLeft
-        slideFromBelow: root.bottomInset > 0
-        revealProgress: root.revealProgress
-        spatialProgress: revealController.spatialProgress
-        effectsProgress: revealController.effectsProgress
-        uiScale: root.uiScale
-        borderWidth: mediaCard && mediaCard.hasReadyArt ? 0 : 1
-        blurEnabled: !(mediaCard && mediaCard.hasReadyArt)
-        surfaceColor: mediaCard && mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
-        x: root.cardX
-        y: root.mediaTopY
-        width: root.sidebarWidth
-        height: root.mediaHeight
-
-        Loader {
-            id: mediaLoader
-            anchors.fill: parent
-            active: root.contentRetained
-            sourceComponent: mediaCardComponent
-        }
-    }
-
-    // 2. Detached Primary Quick Settings card
+    // 1. Detached Primary Quick Settings card (top)
     FloatingCardSurface {
         id: primarySurface
 
@@ -248,7 +221,7 @@ Item {
         }
     }
 
-    // 3. Detached Subview card (opened separately below primarySurface)
+    // 2. Detached Subview card (opened between primarySurface and mediaSurface)
     FloatingCardSurface {
         id: secondarySurface
 
@@ -270,6 +243,33 @@ Item {
             anchors.fill: parent
             active: root.contentRetained && root.hasSubView
             sourceComponent: root.hasSubView ? (root.subViewComponents[root.activeSubView] || null) : null
+        }
+    }
+
+    // 3. Detached Media Player card (always at the bottom)
+    FloatingCardSurface {
+        id: mediaSurface
+
+        active: root.panelPresented
+        onLeft: root.onLeft
+        slideFromBelow: root.bottomInset > 0
+        revealProgress: root.revealProgress
+        spatialProgress: revealController.spatialProgress
+        effectsProgress: revealController.effectsProgress
+        uiScale: root.uiScale
+        borderWidth: mediaCard && mediaCard.hasReadyArt ? 0 : 1
+        blurEnabled: !(mediaCard && mediaCard.hasReadyArt)
+        surfaceColor: mediaCard && mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
+        x: root.cardX
+        y: root.mediaTopY
+        width: root.sidebarWidth
+        height: root.mediaHeight
+
+        Loader {
+            id: mediaLoader
+            anchors.fill: parent
+            active: root.contentRetained
+            sourceComponent: mediaCardComponent
         }
     }
 

@@ -176,7 +176,7 @@ Item {
                 text: modelData.value
                 color: Qt.rgba(Appearance.colors.colOnSurfaceVariant.r, Appearance.colors.colOnSurfaceVariant.g, Appearance.colors.colOnSurfaceVariant.b, 0.72)
                 font.family: Fonts.numeric
-                font.pixelSize: NexusStyle.font.labelSmall
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
             }
 
             Text {
@@ -189,7 +189,7 @@ Item {
                 text: modelData.label
                 color: Qt.rgba(Appearance.colors.colOnSurfaceVariant.r, Appearance.colors.colOnSurfaceVariant.g, Appearance.colors.colOnSurfaceVariant.b, 0.72)
                 font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
             }
         }
     }
@@ -234,7 +234,7 @@ Item {
                         font.hintingPreference: Fonts.hintingPreference
                         color: parent.hourColor
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.labelSmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                     }
 
                     Rectangle {
@@ -255,7 +255,7 @@ Item {
                         font.hintingPreference: Fonts.hintingPreference
                         color: Appearance.colors.colOnSurface
                         font.family: Fonts.numeric
-                        font.pixelSize: NexusStyle.font.labelSmall
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                     }
                 }
             }
@@ -297,6 +297,6 @@ Item {
         font.hintingPreference: Fonts.hintingPreference
         color: Appearance.colors.colOnSurfaceVariant
         font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodyLarge
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
     }
 }

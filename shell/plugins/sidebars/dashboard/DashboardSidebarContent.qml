@@ -2,240 +2,211 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
-import "./weather"
-import qs.ui.m3 as M3
-import qs.ui.legacy
 
+// Seamless M3 Expressive Primary Tabs for Dashboard sidebar
+// (Inbox | Tools | Weather), driven by SidebarPolicy.views.
+// Shares the parent container surface directly (no detached capsule track):
+//   - Full-width 1dp bottom hairline divider
+//   - 3dp top-rounded sliding underline active indicator
+//   - Optional overlayMode smoothly adapts ink/divider over Weather sky canvas
+//   - Safe top/side insets keep rounded hover state layers clear of 32/28dp outer corners
+// Passively appends cached weather temperature when available (zero lease).
 Item {
     id: root
-
-    signal imageSelectionRequested(bool forAvatar)
-    signal bannerColorRequested
 
     property string roleId: "dashboard"
     property string screenName: ""
     property bool foreground: false
-    property bool presentationActive: false
-    property var weatherSourceOverride: null
+    property bool overlayMode: false
+    property color overlayInk: M3Tokens.color.m3primary
+    property color overlayInkMuted: M3Tokens.color.m3onSurfaceVariant
+    property real topSafeInset: M3Tokens.dp(8)
+    property real sideSafeInset: M3Tokens.dp(12)
+
     readonly property string activeView: WidgetState.sidebarView(root.roleId) || SidebarPolicy.defaultView(root.roleId)
-    readonly property bool isInfoView: !SidebarPolicy.viewPrimaryOnly(root.roleId, root.activeView)
-    readonly property bool readyForPresentation: isInfoView ? (profileLoader.active && profileLoader.status === Loader.Ready && profileLoader.item !== null) : (weatherLoader.active && weatherLoader.status === Loader.Ready && weatherLoader.item !== null)
-    readonly property int instantiatedViewCount: (profileLoader.item ? 1 : 0) + (weatherLoader.item ? 1 : 0)
-    readonly property var weatherView: weatherLoader.item
-    readonly property real desiredPrimaryHeight: Math.ceil(52 + NexusStyle.spacing.medium + (isInfoView ? (profileLoader.item ? profileLoader.item.implicitHeight : 200) : 620))
-
-    onForegroundChanged: {
-        const activeInfo = root.foreground && root.isInfoView;
-        SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, activeInfo);
-        if (activeInfo) {
-            NotificationService.hideAllPopups();
-            NotificationService.markAllRead();
-            TimeService.refreshNow();
-        }
-    }
-    onIsInfoViewChanged: {
-        const activeInfo = root.foreground && root.isInfoView;
-        SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, activeInfo);
-        if (activeInfo) {
-            NotificationService.hideAllPopups();
-            NotificationService.markAllRead();
-            TimeService.refreshNow();
-        }
-    }
-    Component.onCompleted: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, root.foreground && root.isInfoView)
-    Component.onDestruction: SystemIdentityService.setUptimeConsumer("left-sidebar-info:" + root.screenName, false)
-
-    ColumnLayout {
-        anchors.fill: parent
-        spacing: NexusStyle.spacing.medium
-
-        Item {
-            id: tabToolbar
-
-            readonly property var tabs: SidebarPolicy.views(root.roleId).map(view => ({
-                id: view.id,
-                icon: view.icon,
-                label: I18n.tr(view.label)
+    readonly property int notificationCount: NotificationService.list.length
+    readonly property string passiveTempLabel: WeatherService.hasValidData ? (" " + Math.round(WeatherService.currentTemperatureC) + "°") : ""
+    readonly property var tabs: SidebarPolicy.views(root.roleId).map(view => ({
+                "id": view.id,
+                "icon": view.icon,
+                "label": view.id === "info"
+                    ? I18n.tr("Inbox")
+                    : (view.id === "weather" ? (I18n.tr(view.label) + root.passiveTempLabel) : I18n.tr(view.label))
             }))
-            readonly property int currentIndex: Math.max(0, tabs.findIndex(tab => tab.id === root.activeView))
-            readonly property real buttonWidth: 116
-            readonly property real trackPadding: NexusStyle.padding.extraSmall
-            readonly property real targetLeft: trackPadding + currentIndex * buttonWidth
-            readonly property real targetRight: targetLeft + buttonWidth
-            property real leftFast: targetLeft
-            property real leftSlow: targetLeft
-            property real rightFast: targetRight
-            property real rightSlow: targetRight
+    readonly property int currentIndex: Math.max(0, tabs.findIndex(tab => tab.id === root.activeView))
 
-            Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
-            Layout.preferredWidth: buttonWidth * tabs.length + trackPadding * 2
-            Layout.preferredHeight: 48
+    readonly property color activeInkColor: root.overlayMode ? root.overlayInk : M3Tokens.color.m3primary
+    readonly property color inactiveInkColor: root.overlayMode ? root.overlayInkMuted : M3Tokens.color.m3onSurfaceVariant
+    readonly property color dividerColor: root.overlayMode ? Qt.alpha(root.overlayInk, 0.16) : Qt.alpha(M3Tokens.color.m3outlineVariant, 0.55)
 
-            Behavior on leftFast {
-                NumberAnimation {
-                    duration: 50
-                    easing.type: Easing.OutSine
+    readonly property real tabCount: Math.max(1, root.tabs.length)
+    readonly property real tabsWidth: Math.max(0, root.width - root.sideSafeInset * 2)
+    readonly property real segmentWidth: Math.max(0, root.tabsWidth / root.tabCount)
+    readonly property real indicatorInset: M3Tokens.dp(12)
+    readonly property real targetLeft: root.sideSafeInset + root.currentIndex * root.segmentWidth + root.indicatorInset
+    readonly property real targetRight: Math.max(root.targetLeft + M3Tokens.dp(24), root.sideSafeInset + (root.currentIndex + 1) * root.segmentWidth - root.indicatorInset)
+    property real leftEdge: root.targetLeft
+    property real rightEdge: root.targetRight
+    property bool _ready: false
+
+    implicitHeight: M3Tokens.dp(56)
+
+    Component.onCompleted: Qt.callLater(() => {
+        if (root)
+            root._ready = true;
+    })
+
+    Behavior on leftEdge {
+        enabled: root._ready && M3Motion.activeFor(root)
+        M3.SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: root.targetLeft < root.leftEdge ? "standard" : ""
+        }
+    }
+
+    Behavior on rightEdge {
+        enabled: root._ready && M3Motion.activeFor(root)
+        M3.SpatialAnim {
+            speed: M3Motion.fast
+            schemeOverride: root.targetRight > root.rightEdge ? "standard" : ""
+        }
+    }
+
+    // Full-width bottom hairline divider separating tabs from content
+    Rectangle {
+        id: bottomDivider
+        z: 1
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: root.dividerColor
+
+        Behavior on color {
+            enabled: root._ready && M3Motion.activeFor(root)
+            M3.ColorAnim {
+                speed: M3Motion.fast
+            }
+        }
+    }
+
+    // M3 Primary Tabs sliding 3dp top-rounded underline active indicator
+    Rectangle {
+        id: activeIndicator
+        z: 2
+        x: Math.min(root.leftEdge, root.rightEdge)
+        y: root.height - bottomDivider.height - height
+        width: Math.max(M3Tokens.dp(24), Math.abs(root.rightEdge - root.leftEdge))
+        height: M3Tokens.dp(3)
+        topLeftRadius: M3Tokens.dp(3)
+        topRightRadius: M3Tokens.dp(3)
+        bottomLeftRadius: 0
+        bottomRightRadius: 0
+        color: root.activeInkColor
+
+        Behavior on color {
+            enabled: root._ready && M3Motion.activeFor(root)
+            M3.ColorAnim {
+                speed: M3Motion.fast
+            }
+        }
+    }
+
+    Row {
+        z: 3
+        x: root.sideSafeInset
+        y: root.topSafeInset
+        width: root.tabsWidth
+        height: Math.max(0, root.height - root.topSafeInset - bottomDivider.height)
+
+        Repeater {
+            model: root.tabs
+
+            delegate: Item {
+                id: tabButton
+                required property var modelData
+                readonly property bool active: root.activeView === modelData.id
+
+                width: root.segmentWidth
+                height: parent.height
+                Accessible.role: Accessible.PageTab
+                Accessible.name: modelData.label
+
+                M3.StateLayer {
+                    id: stateLayer
+                    anchors.fill: parent
+                    radius: M3Tokens.shape.medium
+                    hovered: tabHover.containsMouse
+                    pressed: tabHover.pressed
+                    color: tabButton.active ? root.activeInkColor : root.inactiveInkColor
                 }
-            }
-            Behavior on rightFast {
-                NumberAnimation {
-                    duration: 50
-                    easing.type: Easing.OutSine
-                }
-            }
-            Behavior on leftSlow {
-                M3.SpatialAnim {
-                    speed: M3Motion.fast
-                }
-            }
-            Behavior on rightSlow {
-                M3.SpatialAnim {
-                    speed: M3Motion.fast
-                }
-            }
 
-            Rectangle {
-                anchors.fill: parent
-                radius: NexusStyle.rounding.full
-                color: Appearance.m3colors.m3surfaceContainer
-            }
+                RowLayout {
+                    anchors.centerIn: parent
+                    width: Math.min(implicitWidth, Math.max(0, tabButton.width - M3Tokens.padding.small))
+                    spacing: M3Tokens.dp(6)
 
-            Rectangle {
-                id: activeIndicator
+                    MaterialSymbol {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: tabButton.modelData.icon
+                        iconSize: M3Tokens.size.iconXS
+                        fill: tabButton.active ? 1 : 0
+                        animateFill: M3Motion.enabled
+                        color: tabButton.active ? root.activeInkColor : root.inactiveInkColor
 
-                z: 1
-                x: Math.min(tabToolbar.leftFast, tabToolbar.leftSlow)
-                y: tabToolbar.trackPadding
-                width: Math.max(tabToolbar.rightFast, tabToolbar.rightSlow) - x
-                height: parent.height - tabToolbar.trackPadding * 2
-                radius: NexusStyle.rounding.full
-                color: Appearance.m3colors.m3secondaryContainer
-            }
-
-            Row {
-                z: 2
-                x: tabToolbar.trackPadding
-                y: tabToolbar.trackPadding
-                height: parent.height - tabToolbar.trackPadding * 2
-
-                Repeater {
-                    model: tabToolbar.tabs
-
-                    delegate: Item {
-                        id: tabButton
-
-                        required property var modelData
-                        readonly property bool active: root.activeView === modelData.id
-
-                        width: tabToolbar.buttonWidth
-                        height: parent.height
-                        Accessible.role: Accessible.PageTab
-                        Accessible.name: modelData.label
-
-                        StateLayer {
-                            anchors.fill: parent
-                            layerRadius: NexusStyle.rounding.full
-                            hovered: tabHover.containsMouse && !tabButton.active
-                            pressed: tabHover.pressed && !tabButton.active
-                            color: Appearance.m3colors.m3onSurface
-                        }
-
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: NexusStyle.spacing.small
-
-                            MaterialSymbol {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tabButton.modelData.icon
-                                iconSize: NexusStyle.icon.small
-                                fill: tabButton.active ? 1 : 0
-                                color: tabButton.active ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurfaceVariant
+                        Behavior on color {
+                            enabled: root._ready && M3Motion.activeFor(root)
+                            M3.ColorAnim {
+                                speed: M3Motion.fast
                             }
-
-                            StyledText {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tabButton.modelData.label
-                                color: tabButton.active ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurfaceVariant
-                                font.family: Fonts.ui
-                                font.pixelSize: NexusStyle.font.labelLarge
-                                font.weight: tabButton.active ? NexusStyle.font.labelLargeWeight : Font.Normal
-                            }
                         }
+                    }
 
-                        MouseArea {
-                            id: tabHover
+                    M3.Label {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        role: "labelLarge"
+                        emphasized: tabButton.active
+                        text: tabButton.modelData.label
+                        color: tabButton.active ? root.activeInkColor : root.inactiveInkColor
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
 
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: WidgetState.setSidebarView(root.roleId, tabButton.modelData.id)
+                        Behavior on color {
+                            enabled: root._ready && M3Motion.activeFor(root)
+                            M3.ColorAnim {
+                                speed: M3Motion.fast
+                            }
                         }
                     }
                 }
-            }
 
-            WheelHandler {
-                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                onWheel: event => {
-                    const delta = event.angleDelta.y < 0 ? 1 : -1;
-                    const next = (tabToolbar.currentIndex + delta + tabToolbar.tabs.length) % tabToolbar.tabs.length;
-                    WidgetState.setSidebarView(root.roleId, tabToolbar.tabs[next].id);
+                MouseArea {
+                    id: tabHover
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+                    onReleased: stateLayer.finishRipple()
+                    onCanceled: stateLayer.clearRipple()
+                    onClicked: WidgetState.setSidebarView(root.roleId, tabButton.modelData.id)
                 }
             }
         }
+    }
 
-        Item {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-
-            Loader {
-                id: profileLoader
-
-                property bool loadedOnce: false
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                active: root.isInfoView || loadedOnce
-                visible: active && root.isInfoView
-                asynchronous: true
-                sourceComponent: profileComponent
-                onLoaded: loadedOnce = true
-            }
-
-            Loader {
-                id: weatherLoader
-
-                anchors.fill: parent
-                active: !root.isInfoView
-                visible: active
-                asynchronous: true
-                sourceComponent: weatherComponent
-            }
-
-            Component {
-                id: profileComponent
-
-                ProfileHeaderCard {
-                    width: parent ? parent.width : 0
-                    screenName: root.screenName
-                    onBannerColorRequested: root.bannerColorRequested()
-                    onImageSelectionRequested: forAvatar => root.imageSelectionRequested(forAvatar)
-                }
-            }
-
-            Component {
-                id: weatherComponent
-
-                WeatherView {
-                    weatherSourceOverride: root.weatherSourceOverride
-                    foreground: root.foreground && !root.isInfoView
-                    presentationActive: root.presentationActive && !root.isInfoView
-                }
-            }
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            if (root.tabs.length === 0)
+                return;
+            const delta = event.angleDelta.y < 0 ? 1 : -1;
+            const next = (root.currentIndex + delta + root.tabs.length) % root.tabs.length;
+            WidgetState.setSidebarView(root.roleId, root.tabs[next].id);
         }
     }
 }

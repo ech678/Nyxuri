@@ -14,7 +14,7 @@ StyledMenu {
 
     parent: root.anchorItem
     x: root.anchorItem.width - width
-    y: root.openAbove ? -height - Metrics.spacingXS : root.anchorItem.height + Metrics.spacingXS
+    y: root.openAbove ? -height - M3Tokens.spacing.extraSmall : root.anchorItem.height + M3Tokens.spacing.extraSmall
     transformOrigin: root.openAbove ? Item.BottomRight : Item.TopRight
 
     Instantiator {

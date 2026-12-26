@@ -30,6 +30,8 @@ StyledListView {
         required property var modelData
 
         delegateIndex: index
+        firstInList: index === 0
+        lastInList: ListView.view ? (index === ListView.view.count - 1) : true
         dragHost: root
         popup: root.popup
         width: ListView.view.width

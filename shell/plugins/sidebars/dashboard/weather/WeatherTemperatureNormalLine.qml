@@ -40,7 +40,7 @@ Item {
         font.hintingPreference: Fonts.hintingPreference
         color: root.labelColor
         font.family: root.numericFontFamily
-        font.pixelSize: NexusStyle.font.labelSmall
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
     }
 
     Text {
@@ -53,7 +53,7 @@ Item {
         font.hintingPreference: Fonts.hintingPreference
         color: root.labelColor
         font.family: root.uiFontFamily
-        font.pixelSize: NexusStyle.font.labelSmall
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
         font.bold: true
     }
 }

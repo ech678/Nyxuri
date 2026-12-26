@@ -2,8 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
-import qs.ui
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 RowLayout {
     id: root
@@ -19,24 +18,27 @@ RowLayout {
     onPageCountChanged: page = currentPage
     Layout.fillWidth: true
     visible: count > pageSize
-    spacing: Metrics.spacingS
+    spacing: M3Tokens.spacing.small
 
-    IconButton {
-        iconName: "chevron_left"
+    M3.IconButton {
+        size: "s"
+        variant: "standard"
+        icon: "chevron_left"
         accessibleName: I18n.tr("Previous page")
         enabled: root.currentPage > 0
         onClicked: root.page = root.currentPage - 1
     }
-    StyledText {
+    M3.Label {
         Layout.fillWidth: true
         horizontalAlignment: Text.AlignHCenter
+        role: "bodySmall"
         text: I18n.tr("%1–%2 of %3").arg(root.currentPage * root.pageSize + 1).arg(Math.min(root.count, (root.currentPage + 1) * root.pageSize)).arg(root.count)
-        color: Appearance.colors.colOnSurfaceVariant
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodySmall
+        color: M3Tokens.color.m3onSurfaceVariant
     }
-    IconButton {
-        iconName: "chevron_right"
+    M3.IconButton {
+        size: "s"
+        variant: "standard"
+        icon: "chevron_right"
         accessibleName: I18n.tr("Next page")
         enabled: root.currentPage + 1 < root.pageCount
         onClicked: root.page = root.currentPage + 1

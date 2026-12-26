@@ -1088,7 +1088,6 @@ console.log(JSON.stringify(out));
         self.assertTrue((SHELL_DIR / "services" / "shaders" / "qsb" / "zen-palette.frag.qsb").is_file())
         self.assertTrue((PLUGINS_DIR / "wallpaper" / "WallpaperColorPicker.qml").is_file())
         self.assertIn("ActionGateway.wallpaperHost.openColorPicker", _read("plugins", "settings", "ProfileBannerEditor.qml"))
-        self.assertIn("ActionGateway.wallpaperHost.openColorPicker", _read("plugins", "sidebars", "dashboard", "DashboardSidebar.qml"))
         self.assertIn('Qt.resolvedUrl("../../services/WallpaperImageViewport.qml")', _read("plugins", "lock", "DefaultLock.qml"))
 
     def test_no_dynamic_cross_plugin_loads(self):

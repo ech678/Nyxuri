@@ -3,53 +3,65 @@ import QtQuick.Layouts
 import Quickshell.Services.Notifications
 import qs.commons
 import qs.ui
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
-RippleButton {
+M3.Surface {
     id: root
 
     property string iconName: ""
+    property string buttonText: ""
     property string urgency: NotificationUrgency.Normal.toString()
     readonly property bool critical: urgency === NotificationUrgency.Critical || urgency === NotificationUrgency.Critical.toString()
     readonly property bool iconOnly: iconName !== "" && buttonText === ""
+    readonly property color fgColor: root.critical ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
 
-    implicitHeight: 34
-    implicitWidth: iconOnly ? 40 : Math.max(64, contentItem.implicitWidth + 30)
-    buttonRadius: Appearance.rounding.small
-    buttonRadiusPressed: Appearance.rounding.small
-    containerColor: critical ? Appearance.colors.colSecondaryContainer : Appearance.colors.colLayer4
-    stateLayerColor: critical ? Appearance.colors.colSecondaryContainerHover : Appearance.colors.colLayer4Hover
-    pressedStateLayerColor: critical ? Appearance.colors.colSecondaryContainerActive : Appearance.colors.colLayer4Active
-    rippleColor: critical ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer4
+    signal clicked
 
-    contentItem: Item {
-        implicitWidth: contentRow.implicitWidth
-        implicitHeight: contentRow.implicitHeight
+    implicitHeight: M3Tokens.dp(34)
+    implicitWidth: iconOnly ? M3Tokens.dp(40) : Math.max(M3Tokens.dp(64), contentRow.implicitWidth + M3Tokens.padding.large * 2)
+    radius: M3Tokens.shape.small
+    animateRadius: false
+    surfaceColor: root.critical ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHighest
 
-        RowLayout {
-            id: contentRow
+    M3.StateLayer {
+        id: stateLayer
+        anchors.fill: parent
+        radius: root.radius
+        hovered: pointer.containsMouse
+        pressed: pointer.pressed
+        color: root.fgColor
+    }
 
-            anchors.centerIn: parent
-            spacing: 6
+    RowLayout {
+        id: contentRow
+        anchors.centerIn: parent
+        spacing: M3Tokens.dp(6)
 
-            Text {
-                visible: root.iconName !== ""
-                text: root.iconName
-                renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
-                font.hintingPreference: Font.PreferNoHinting
-                font.family: Fonts.materialSymbolsRounded
-                font.pixelSize: NexusStyle.icon.small
-                color: root.critical ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer4
-            }
-
-            StyledText {
-                visible: root.buttonText !== ""
-                text: root.buttonText
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
-                font.weight: Font.Medium
-                color: root.critical ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnLayer4
-            }
+        MaterialSymbol {
+            visible: root.iconName !== ""
+            text: root.iconName
+            iconSize: M3Tokens.size.iconS
+            color: root.fgColor
         }
+
+        M3.Label {
+            visible: root.buttonText !== ""
+            role: "bodySmall"
+            emphasized: true
+            text: root.buttonText
+            color: root.fgColor
+            maximumLineCount: 1
+        }
+    }
+
+    MouseArea {
+        id: pointer
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
+        onReleased: stateLayer.finishRipple()
+        onCanceled: stateLayer.clearRipple()
+        onClicked: root.clicked()
     }
 }
