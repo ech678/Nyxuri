@@ -40,8 +40,15 @@ class TestRawFetchDigest(unittest.TestCase):
     def tearDown(self):
         self._ctx.__exit__()
 
+    def test_raw_template_uses_official_github_only(self):
+        from nyxuri.system.net import RAW_GITHUB_URL_TEMPLATE
+
+        self.assertTrue(RAW_GITHUB_URL_TEMPLATE.startswith("https://raw.githubusercontent.com/"))
+        for proxy in ("gh-proxy", "ghproxy", "ghfast", "fastgit", "jsdelivr"):
+            self.assertNotIn(proxy, RAW_GITHUB_URL_TEMPLATE.lower())
+
     def test_digest_mismatch_never_moves_downloaded_file(self):
-        from nyxuri.system.net import ProcessAttempt, fetch_raw_with_fallback
+        from nyxuri.system.net import ProcessAttempt, fetch_raw
 
         target = self._ctx.home / "bootstrap.fish"
         url = "https://example.invalid/org/repo/commit/file.fish"
@@ -56,10 +63,10 @@ class TestRawFetchDigest(unittest.TestCase):
             tmp_path.write_text("unexpected", encoding="utf-8")
             return ProcessAttempt(0, "200")
 
-        with patch("nyxuri.system.net.RAW_MIRROR_TEMPLATES", [("test", url)]), \
+        with patch("nyxuri.system.net.RAW_GITHUB_URL_TEMPLATE", url), \
              patch("nyxuri.system.net.run_cancellable_process", side_effect=fake_process), \
              redirect_stdout(io.StringIO()):
-            self.assertFalse(fetch_raw_with_fallback("org/repo", "commit", "file.fish", target, "0" * 64))
+            self.assertFalse(fetch_raw("org/repo", "commit", "file.fish", target, "0" * 64))
 
         self.assertFalse(target.exists())
 

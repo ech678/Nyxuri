@@ -980,37 +980,17 @@ en = """\n{Colors.BOLD_BLUE}:: These steps need sudo. Authenticate once:{Colors.
 zh = "{Colors.BOLD_BLUE}:: 下载资源 ({0}/{1})…{Colors.RESET}"
 en = "{Colors.BOLD_BLUE}:: Downloading asset ({0}/{1})…{Colors.RESET}"
 
-[net_download_hint]
-zh = "  {Colors.DARK_GRAY}[Esc/Ctrl+C] 跳过当前节点并切换下一源{Colors.RESET}"
-en = "  {Colors.DARK_GRAY}[Esc/Ctrl+C] Skip this mirror and try the next{Colors.RESET}"
-
-[net_download_node]
-zh = "  [{0}/{1}] [{2}] 下载中… "
-en = "  [{0}/{1}] [{2}] Downloading… "
-
 [net_download_ok]
 zh = "{Colors.BOLD_GREEN}[✓] 成功 (HTTP 200, {0}ms){Colors.RESET}"
 en = "{Colors.BOLD_GREEN}[✓] Success (HTTP 200, {0}ms){Colors.RESET}"
-
-[net_download_node_ok]
-zh = """{Colors.BOLD_GREEN}[✓] 已通过 [{0}] 拉取{Colors.RESET}
-"""
-en = """{Colors.BOLD_GREEN}[✓] Downloaded via [{0}]{Colors.RESET}
-"""
 
 [net_download_fail]
 zh = "{Colors.BOLD_RED}[✗] 失败 (HTTP {0}){Colors.RESET}"
 en = "{Colors.BOLD_RED}[✗] Failed (HTTP {0}){Colors.RESET}"
 
 [net_download_interrupted]
-zh = "{Colors.BOLD_YELLOW}[!] 已跳过当前节点，尝试下一节点…{Colors.RESET}"
-en = "{Colors.BOLD_YELLOW}[!] Current mirror skipped; trying next…{Colors.RESET}"
-
-[net_download_all_fail]
-zh = """{Colors.BOLD_RED}[✗] 所有镜像节点均拉取失败{Colors.RESET}
-"""
-en = """{Colors.BOLD_RED}[✗] All mirror nodes failed{Colors.RESET}
-"""
+zh = "{Colors.BOLD_YELLOW}[!] 下载已取消{Colors.RESET}"
+en = "{Colors.BOLD_YELLOW}[!] Download cancelled{Colors.RESET}"
 
 [log_keep_custom_file]
 zh = "  {Colors.BOLD_GREEN}[✓]{Colors.RESET} 保留自定义文件: ~/.config/{0}"

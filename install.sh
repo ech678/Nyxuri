@@ -29,21 +29,15 @@ if [ -n "${XDG_CACHE_HOME:-}" ] && [[ "$XDG_CACHE_HOME" != "$HOME/"* ]]; then
     export XDG_CACHE_HOME="$HOME/.cache"
 fi
 
-GIT_MIRROR_REGISTRY=(
-    "Official|https://github.com/ech678/Nyxuri.git"
-    "gh-proxy.org|https://gh-proxy.org/https://github.com/ech678/Nyxuri.git"
-)
-
-# NYXURI_REPO: 指定后单源直连(不回退官方),服务 fork 与内网镜像场景
-REPO_OVERRIDE="${NYXURI_REPO:-}"
-if [ -n "$REPO_OVERRIDE" ]; then
-    case "$REPO_OVERRIDE" in
-        https://*|git@*|ssh://*)
-            GIT_MIRROR_REGISTRY=("Custom|${REPO_OVERRIDE}")
-            ;;
+DEFAULT_REPO_URL="https://github.com/ech678/Nyxuri.git"
+# NYXURI_REPO: 指定后替换默认源，服务 fork 与自建仓库场景
+REPO_URL="${NYXURI_REPO:-$DEFAULT_REPO_URL}"
+if [ -n "${NYXURI_REPO:-}" ]; then
+    case "$REPO_URL" in
+        https://*|git@*|ssh://*) ;;
         *)
             printf '%s[✗] %s%s\n' "$RED" \
-                "$(say "仓库源指定的地址不受支持: ${REPO_OVERRIDE}" "Unsupported repo address: ${REPO_OVERRIDE}")" \
+                "$(say "仓库源指定的地址不受支持: ${REPO_URL}" "Unsupported repo address: ${REPO_URL}")" \
                 "$OFF" >&2
             printf '  %s\n' "$(say "仅接受 https:// 、 git@ 、 ssh:// 开头的仓库地址。" "Only https:// , git@ , ssh:// addresses are accepted.")" >&2
             exit 1
@@ -65,26 +59,16 @@ clone_repo_bootstrap() {
     local target_dir="$1"
     printf '%s:: %s%s\n' "$BLU" "$(say "拉取仓库至缓存 ($target_dir)…" "Pulling repository to cache ($target_dir)…")" "$OFF" >&2
 
-    local idx=1
-    for item in "${GIT_MIRROR_REGISTRY[@]}"; do
-        local tag="${item%%|*}"
-        local url="${item#*|}"
+    if [ "$target_dir" = "$CACHE_DIR" ] && [[ "$target_dir" == "$HOME/"* ]]; then
+        rm -rf "$target_dir" 2>/dev/null || true
+    fi
 
-        printf '  [%d/%d] %s\n' "$idx" "${#GIT_MIRROR_REGISTRY[@]}" \
-            "$(say "从 [$tag] 节点拉取…" "Pulling from [$tag]…")" >&2
+    if git_clone_timeout "$REPO_URL" "$target_dir"; then
+        printf '%s[✓] %s%s\n\n' "$GRN" "$(say "拉取完成" "Pull complete")" "$OFF" >&2
+        return 0
+    fi
 
-        if [ "$target_dir" = "$CACHE_DIR" ] && [[ "$target_dir" == "$HOME/"* ]]; then
-            rm -rf "$target_dir" 2>/dev/null || true
-        fi
-
-        if git_clone_timeout "$url" "$target_dir"; then
-            printf '%s[✓] %s%s\n\n' "$GRN" "$(say "已从 [$tag] 拉取" "Pulled from [$tag]")" "$OFF" >&2
-            return 0
-        fi
-        idx=$((idx + 1))
-    done
-
-    printf '%s[✗] %s%s\n' "$RED" "$(say "所有镜像节点均拉取失败。请检查网络。" "All mirror nodes failed. Please check network.")" "$OFF" >&2
+    printf '%s[✗] %s%s\n' "$RED" "$(say "仓库拉取失败，请检查网络连接（需要可直连 GitHub）。" "Failed to clone repository. Check your network (direct GitHub access required).")" "$OFF" >&2
     return 1
 }
 

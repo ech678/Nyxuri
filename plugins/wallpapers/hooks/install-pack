@@ -17,10 +17,7 @@ if [ "${NYXURI_TEST_MODE:-0}" = "1" ]; then
     exit 0
 fi
 
-MIRRORS=(
-    "https://github.com/ech678/wallpaper-collection.git"
-    "https://gh-proxy.org/https://github.com/ech678/wallpaper-collection.git"
-)
+REPO_URL="https://github.com/ech678/wallpaper-collection.git"
 
 command -v git >/dev/null 2>&1 || { echo "install-pack: git not installed" >&2; exit 1; }
 mkdir -p "$DEST"
@@ -28,20 +25,15 @@ mkdir -p "$DEST"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-cloned=""
-for url in "${MIRRORS[@]}"; do
-    echo "install-pack: cloning $url"
-    if GIT_TERMINAL_PROMPT=0 git clone --progress --depth 1 "$url" "$tmp/pack"; then
-        if [ -d "$tmp/pack/video" ] && find "$tmp/pack/video" -type f \( -name '*.mp4' -o -name '*.webm' \) | grep -q .; then
-            cloned="$url"
-            break
-        fi
-        echo "install-pack: mirror returned an incomplete pack" >&2
-    fi
-    rm -rf "$tmp/pack"
-done
-
-[ -n "$cloned" ] || { echo "install-pack: all mirrors failed" >&2; exit 1; }
+echo "install-pack: cloning $REPO_URL"
+if ! GIT_TERMINAL_PROMPT=0 git clone --progress --depth 1 "$REPO_URL" "$tmp/pack"; then
+    echo "install-pack: clone failed" >&2
+    exit 1
+fi
+if [ ! -d "$tmp/pack/video" ] || ! grep -q . < <(find "$tmp/pack/video" -type f \( -name '*.mp4' -o -name '*.webm' \)); then
+    echo "install-pack: repository returned an incomplete pack" >&2
+    exit 1
+fi
 
 rm -rf "$tmp/pack/.git"
 rm -f "$tmp/pack/preview.webp" "$tmp/pack/README.md"

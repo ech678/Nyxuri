@@ -192,7 +192,7 @@ class TestFisherHookLockfile(unittest.TestCase):
     def test_install_rejects_mutable_lock_before_running_fish(self):
         self._write_lockfile("jorgebucaran/fisher@main\n")
         with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
-             patch.object(self.hook, "fetch_raw_with_fallback") as fetch, \
+             patch.object(self.hook, "fetch_raw") as fetch, \
              patch.object(self.hook.subprocess, "run") as run, \
              patch("builtins.print"):
             self.assertNotEqual(self.hook.main(), 0)
@@ -215,7 +215,7 @@ class TestFisherHookLockfile(unittest.TestCase):
             return MagicMock(returncode=0)
 
         with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
-             patch.object(self.hook, "fetch_raw_with_fallback", return_value=True) as fetch, \
+             patch.object(self.hook, "fetch_raw", return_value=True) as fetch, \
              patch.object(self.hook.subprocess, "run", side_effect=fake_run), \
              patch("builtins.print"):
             self.assertEqual(self.hook.main(), 0)
@@ -237,7 +237,7 @@ class TestFisherHookLockfile(unittest.TestCase):
         fisher_file.write_text("user fisher", encoding="utf-8")
 
         with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
-             patch.object(self.hook, "fetch_raw_with_fallback") as fetch, \
+             patch.object(self.hook, "fetch_raw") as fetch, \
              patch.object(self.hook.subprocess, "run") as run, \
              patch("builtins.print"):
             self.assertNotEqual(self.hook.main(), 0)
@@ -257,7 +257,7 @@ class TestFisherHookLockfile(unittest.TestCase):
         )
 
         with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
-             patch.object(self.hook, "fetch_raw_with_fallback", return_value=True), \
+             patch.object(self.hook, "fetch_raw", return_value=True), \
              patch.object(self.hook.subprocess, "run", return_value=MagicMock(returncode=0)), \
              patch("builtins.print"):
             self.assertEqual(self.hook.main(), 0)
@@ -285,7 +285,7 @@ class TestFisherHookLockfile(unittest.TestCase):
 
         with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
              patch.object(self.hook, "_sha256", return_value=self.hook.BOOTSTRAP_SHA256), \
-             patch.object(self.hook, "fetch_raw_with_fallback", return_value=True), \
+             patch.object(self.hook, "fetch_raw", return_value=True), \
              patch.object(self.hook.subprocess, "run", side_effect=fake_run), \
              patch("builtins.print"):
             self.assertEqual(self.hook.main(), 0)
@@ -309,7 +309,7 @@ class TestFisherHookLockfile(unittest.TestCase):
 
         with patch.object(self.hook.shutil, "which", return_value="/usr/bin/fish"), \
              patch.object(self.hook, "_sha256", return_value=self.hook.BOOTSTRAP_SHA256), \
-             patch.object(self.hook, "fetch_raw_with_fallback", return_value=True), \
+             patch.object(self.hook, "fetch_raw", return_value=True), \
              patch.object(self.hook.subprocess, "run", return_value=MagicMock(returncode=1)), \
              patch("builtins.print"):
             self.assertNotEqual(self.hook.main(), 0)

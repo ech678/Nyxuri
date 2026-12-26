@@ -1,4 +1,4 @@
-"""Network operations: multi-mirror Git cloning, CDN downloads, and repo self-updates."""
+"""Network operations: direct raw GitHub downloads and repo self-updates."""
 
 import hashlib
 import os
@@ -14,10 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
-from nyxuri.system.env import Colors, RAW_MIRROR_TEMPLATES, get_env, log_msg, register_temp_path, timed_run
+from nyxuri.system.env import Colors, get_env, log_msg, register_temp_path, timed_run
 from nyxuri.system.i18n import msg
 from nyxuri.system.ask import owns_tty, prompt_confirm
 
+RAW_GITHUB_URL_TEMPLATE = "https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"
 _GIT_NET = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15", "-c", "http.connectTimeout=10", "-c", "http.timeout=20"]
 
 @dataclass(frozen=True)
@@ -132,76 +133,67 @@ def run_git_transfer(command: List[str], **kwargs: Any) -> subprocess.CompletedP
         return subprocess.CompletedProcess(progress_command, 127, "", str(exc))
 
 
-def fetch_raw_with_fallback(user_repo: str, branch: str, file_path: str, output_file: Path, expected_sha256: Optional[str] = None) -> bool:
-    """Download a raw asset via 3-tier mirror fallback (Official -> jsDelivr CDN -> gh-proxy)."""
+def fetch_raw(user_repo: str, branch: str, file_path: str, output_file: Path, expected_sha256: Optional[str] = None) -> bool:
+    """Download a raw asset directly from raw.githubusercontent.com."""
     log_msg("INFO", f"Fetching raw file: {user_repo}/{file_path} ({branch})")
     sys.stdout.write(msg("net_download_asset", user_repo, file_path) + "\n")
-    if sys.stdin.isatty():
-        sys.stdout.write(msg("net_download_hint") + "\n")
 
-    total = len(RAW_MIRROR_TEMPLATES)
-    for idx, (tag, template) in enumerate(RAW_MIRROR_TEMPLATES, start=1):
-        url = (
-            template.replace("{USER_REPO}", user_repo)
-            .replace("{BRANCH}", branch)
-            .replace("{FILE_PATH}", file_path)
+    url = (
+        RAW_GITHUB_URL_TEMPLATE.replace("{USER_REPO}", user_repo)
+        .replace("{BRANCH}", branch)
+        .replace("{FILE_PATH}", file_path)
+    )
+    tmp_fd, tmp_name = tempfile.mkstemp()
+    os.close(tmp_fd)
+    tmp_path = Path(tmp_name)
+    register_temp_path(tmp_path)
+
+    start_time = time.time()
+    try:
+        command = [
+            "curl",
+            "-sfL",
+            "--connect-timeout",
+            "3",
+            "-m",
+            "10",
+            "-w",
+            "%{http_code}",
+            "-o",
+            str(tmp_path),
+            url,
+        ]
+        attempt = run_cancellable_process(
+            command,
+            capture_stdout=True,
+            env={**os.environ, "LC_ALL": "C"},
         )
-        sys.stdout.write(msg("net_download_node", idx, total, tag))
-        sys.stdout.flush()
+        if attempt.interrupted:
+            sys.stdout.write(msg("net_download_interrupted") + "\n")
+            log_msg("INFO", f"User cancelled raw fetch ({url})")
+            return False
+        http_code = attempt.stdout.strip() or "000"
+        duration_ms = int((time.time() - start_time) * 1000)
 
-        tmp_fd, tmp_name = tempfile.mkstemp()
-        os.close(tmp_fd)
-        tmp_path = Path(tmp_name)
-        register_temp_path(tmp_path)
+        if http_code == "200" and tmp_path.stat().st_size > 0:
+            # Check for HTML 404 block page
+            first_lines = tmp_path.read_text(encoding="utf-8", errors="ignore")[:200].lower()
+            digest_ok = expected_sha256 is None or hashlib.sha256(tmp_path.read_bytes()).hexdigest() == expected_sha256
+            if "<html" not in first_lines and digest_ok:
+                sys.stdout.write(msg("net_download_ok", duration_ms) + "\n")
+                log_msg("INFO", f"Downloaded raw file ({url}) - {duration_ms}ms")
+                output_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(tmp_path), str(output_file))
+                return True
+            if not digest_ok:
+                log_msg("WARN", f"Raw file digest mismatch ({url})")
+        sys.stdout.write(msg("net_download_fail", http_code) + "\n")
+    except Exception as e:
+        sys.stdout.write(f"{Colors.BOLD_RED}[✗] {e}{Colors.RESET}\n")
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
-        start_time = time.time()
-        try:
-            command = [
-                "curl",
-                "-sfL",
-                "--connect-timeout",
-                "3",
-                "-m",
-                "10",
-                "-w",
-                "%{http_code}",
-                "-o",
-                str(tmp_path),
-                url,
-            ]
-            attempt = run_cancellable_process(
-                command,
-                capture_stdout=True,
-                env={**os.environ, "LC_ALL": "C"},
-            )
-            if attempt.interrupted:
-                sys.stdout.write(msg("net_download_interrupted") + "\n")
-                log_msg("INFO", f"User skipped raw fetch mirror [{tag}]")
-                continue
-            http_code = attempt.stdout.strip() or "000"
-            duration_ms = int((time.time() - start_time) * 1000)
-
-            if http_code == "200" and tmp_path.stat().st_size > 0:
-                # Check for HTML 404 block page
-                first_lines = tmp_path.read_text(encoding="utf-8", errors="ignore")[:200].lower()
-                digest_ok = expected_sha256 is None or hashlib.sha256(tmp_path.read_bytes()).hexdigest() == expected_sha256
-                if "<html" not in first_lines and digest_ok:
-                    sys.stdout.write(msg("net_download_ok", duration_ms) + "\n")
-                    log_msg("INFO", f"Downloaded raw file via [{tag}] ({url}) - {duration_ms}ms")
-                    output_file.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(tmp_path), str(output_file))
-                    sys.stdout.write(msg("net_download_node_ok", tag))
-                    return True
-                if not digest_ok:
-                    log_msg("WARN", f"Raw file digest mismatch via [{tag}] ({url})")
-            sys.stdout.write(msg("net_download_fail", http_code) + "\n")
-        except Exception as e:
-            sys.stdout.write(f"{Colors.BOLD_RED}[✗] {e}{Colors.RESET}\n")
-        finally:
-            tmp_path.unlink(missing_ok=True)
-
-    sys.stdout.write(msg("net_download_all_fail"))
-    log_msg("ERROR", f"All raw fetch attempts failed for {user_repo}/{file_path}")
+    log_msg("ERROR", f"Raw fetch failed for {user_repo}/{file_path}")
     return False
 
 

@@ -100,7 +100,7 @@ manifest 与 compositors 发现支持 `root=` 注入并可 `clear_manifest_cache
 | 硬件诊断与驱动中立 | PCI 设备分类、默认不强制 NVIDIA 环境变量、跨应用隔离 | `tests/deploy/test_hardware.py` |
 | i18n 完整性约束 | AST 符号 vs `translations.toml`，无孤儿、无缺失，参数对齐 | `tests/test_i18n.py` |
 | 包管理抽象与 Shelly 适配 | 后端分流、超时控制、取消不重试、Shelly 解析 | `tests/system/test_pkg.py`, `tests/system/test_deps.py` |
-| 网络弹性 | HTTP 超时、多镜像回退、网络中断软降级 | `tests/system/test_network.py` |
+| 网络弹性 | HTTP 超时、直连下载校验、网络中断软降级 | `tests/system/test_network.py` |
 | Python 架构边界 | 顶层/全 import（含 lazy）SCC 为空、package lazy 导入闭包、engine/host 方向、ops 无 print/sys.exit 且不依赖 cli/tui、TUI 不引用 CLI handler、manifest/roots 方向 | `tests/test_architecture.py` |
 | DI 与 reset 公共 seam | TempEnv 公开 reset、env 注入/上下文、manifest/compositors `root=` 注入与缓存 reset、clean 无 import 副作用、engine event sink、i18n reset_language | `tests/system/test_env_reset.py`, `tests/system/test_text_width.py`, `tests/deploy/test_manifest.py`, `tests/deploy/test_mango_adaptation.py`, `tests/test_i18n.py` |
 | Shell 扩展契约 | manifest 枚举 Python↔JS parity、action↔handler 可达、全局 id 唯一、manifest 文案 i18n、宿主 role 自注册/清理、动态跨插件装载、ARCH002、barWidget/compositor schema | `tests/shell/plugins/test_extensibility_contracts.py`, `tests/shell/arch/test_lifecycle_audit.py`, `tests/shell/plugins/test_plugin_decoupling.py` |

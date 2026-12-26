@@ -26,12 +26,6 @@ FCITX_THEME = "nyxmellow"
 
 CONFIG_DIR_NAME = "plugins"
 
-RAW_MIRROR_TEMPLATES = [
-    ("Official", "https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
-    ("Ghproxy", "https://ghfast.top/https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
-    ("FastGit", "https://raw.fastgit.org/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
-]
-
 CORE_DEPS = [
     "wlsunset",
     "fish",

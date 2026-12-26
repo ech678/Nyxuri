@@ -22,7 +22,7 @@ Nyxuri/
 │   │                 组件选择）· plugin_packages（manifest 感知的装包适配）· tools（[[tools]] 工具动作 resolver）
 │   ├─ state/         状态存储：store（state.json 状态存储）
 │   ├─ system/        系统与桌面集成：env（环境+进程锁+日志）· constants（身份/调色板 leaf）· i18n（双语引擎）·
-│   │                 pkg（包管理器与依赖检测）· net（网络与镜像下载）·
+│   │                 pkg（包管理器与依赖检测）· net（网络下载与仓库更新）·
 │   │                 compositors（合成器契约）· shell_config（只读配置读取）· clean（缓存清理，无 import 期副作用）· ask（提问 seam：引擎只问，表面作答；
 │   │                 无面板时选择给默认值、y/n 走 readline）· steps/width（报告与排版）
 │   ├─ tui/           Textual 交互面板（软依赖 python-textual；app.py 只留 NyxuriApp，screens.py 承载界面/模态，flows/ 承载动作；行式提示基座在 system/ask.py）
