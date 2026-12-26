@@ -277,18 +277,6 @@ shadow = false
 border_width = 0
 outer_border_width = 0
 
-# Web browsers: enable on-demand VRR without stripping transparency/blur
-[[window_rule]]
-match.app_id = [
-    "^(firefox.*|org\\.mozilla\\.firefox)$",
-    "^(google-chrome.*|chrome|chromium.*|com\\.google\\.Chrome|org\\.chromium\\.Chromium)$",
-    "^(brave.*|com\\.brave\\.Browser|microsoft-edge.*|edge|com\\.microsoft\\.Edge)$",
-    "^(zen.*|app\\.zen_browser\\.zen)$",
-    "^(vivaldi.*|opera.*|thorium.*|floorp.*|waterfox.*|librewolf.*)$",
-    "^(org\\.gnome\\.Epiphany.*|epiphany|falkon.*|nyxt.*|qutebrowser.*|ladybird.*|midori.*|tor-browser.*)$",
-]
-vrr = "always"
-
 # ==============================================================================
 # Native gaming rules (direct scanout, zero corners/shadow, dual-monitor pointer lock)
 # ==============================================================================

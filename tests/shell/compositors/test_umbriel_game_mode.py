@@ -117,6 +117,12 @@ console.log(JSON.stringify({configName: outs["DP-1"].config_name, contentType: w
             self.assertEqual(rule.get("border_width"), 0)
             self.assertEqual(rule.get("outer_border_width"), 0)
 
+        always_vrr_rules = [
+            r for r in rules.get("window_rule", [])
+            if r.get("vrr") == "always"
+        ]
+        self.assertEqual(always_vrr_rules, [])
+
 
 if __name__ == "__main__":
     unittest.main()
