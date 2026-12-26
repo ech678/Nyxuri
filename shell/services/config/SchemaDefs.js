@@ -1,5 +1,8 @@
 .pragma library
 
+.import "../../commons/SidebarPolicy.js" as SidebarPolicy
+.import "../../commons/i18n/Languages.js" as Languages
+
 // Canonical declarative schema for all Nyxuri Shell configuration domains.
 // Built-in defaults reflect the curated Nyxuri baseline (no machine-local paths
 // or ephemeral session state; dynamic XDG defaults resolve via `ctx`).
@@ -13,11 +16,7 @@ var MATUGEN_SCHEMES = [
     "scheme-tonal-spot", "scheme-vibrant", "scheme-content", "scheme-expressive",
     "scheme-fidelity", "scheme-fruit-salad", "scheme-monochrome", "scheme-neutral", "scheme-rainbow"
 ];
-var HOT_CORNER_ACTIONS = [
-    "disabled", "overview", "dashboard:info", "dashboard:drawer", "dashboard:weather",
-    "quicksettings:settings", "quicksettings:network", "quicksettings:bluetooth",
-    "quicksettings:audio", "quicksettings:microphone", "quicksettings:idle", "quicksettings:night"
-];
+var HOT_CORNER_ACTIONS = ["disabled", "overview"].concat(SidebarPolicy.configTargets());
 
 var HORIZONTAL_CLOCK_AXIS_BOUNDS = {
     wght: [1, 1000, 900],
@@ -147,10 +146,10 @@ function normalizePath(raw, fallback) {
 }
 
 function normalizeLanguage(raw, fallback) {
-    const s = String(raw || "").trim().toLowerCase();
+    const s = String(raw || "").trim();
     if (!s)
-        return fallback || "en_US";
-    return s.startsWith("zh") ? "zh_CN" : "en_US";
+        return fallback || Languages.SOURCE_LANGUAGE;
+    return Languages.normalizeLanguage(s);
 }
 
 function normalizeTimeHHMM(raw) {
@@ -159,7 +158,28 @@ function normalizeTimeHHMM(raw) {
 }
 
 function normalizeSidebarSide(raw, fallback) {
-    return raw === "left" || raw === "right" ? raw : fallback;
+    return SidebarPolicy.normalizeSide(raw, fallback);
+}
+
+function buildSidebarSection() {
+    const section = {
+        keepLoaded: { type: "bool", default: true }
+    };
+    SidebarPolicy.roles().forEach(function (entry) {
+        section[entry.sideKey] = {
+            type: "custom",
+            default: entry.defaultSide,
+            normalize: function (raw, fallback) {
+                return SidebarPolicy.normalizeSide(raw, fallback);
+            }
+        };
+    });
+    section.width = { type: "int", min: 320, max: 640, default: 420 };
+    section.opacity = { type: "real", min: 0, max: 1, sentinel: -1, default: -1 };
+    section.blurEnabled = { type: "bool", default: true };
+    section.mediaCardCompact = { type: "bool", default: false };
+    section.collapseEmptyNotifications = { type: "bool", default: false };
+    return section;
 }
 
 var IDLE_PRESETS = ["lock", "screenOff", "suspend", "custom"];
@@ -317,16 +337,10 @@ var SCHEMA = {
 
     keyboardIndicators: {
         showPopup: { type: "bool", default: true },
-        showPanel: { type: "bool", default: true },
         popup: {
             layout: { type: "bool", default: true },
             caps: { type: "bool", default: true },
             num: { type: "bool", default: true }
-        },
-        panel: {
-            layout: { type: "bool", default: true },
-            caps: { type: "bool", default: true },
-            num: { type: "bool", default: false }
         }
     },
 
@@ -338,16 +352,7 @@ var SCHEMA = {
         }
     },
 
-    sidebar: {
-        keepLoaded: { type: "bool", default: true },
-        dashboardSide: { type: "custom", default: "left", normalize: function (r) { return normalizeSidebarSide(r, "left"); } },
-        quickSettingsSide: { type: "custom", default: "right", normalize: function (r) { return normalizeSidebarSide(r, "right"); } },
-        width: { type: "int", min: 320, max: 640, default: 420 },
-        opacity: { type: "real", min: 0, max: 1, sentinel: -1, default: -1 },
-        blurEnabled: { type: "bool", default: true },
-        mediaCardCompact: { type: "bool", default: false },
-        collapseEmptyNotifications: { type: "bool", default: false }
-    },
+    sidebar: buildSidebarSection(),
 
     notifications: {
         position: { type: "enum", values: ["top-right", "top-left", "top-center", "bottom-right", "bottom-left", "bottom-center"], default: "top-right" },
@@ -378,7 +383,7 @@ var SCHEMA = {
     preferences: {
         language: {
             type: "custom",
-            default: function (ctx) { return ctx.systemLanguage || "en_US"; },
+            default: function (ctx) { return ctx.systemLanguage || Languages.SOURCE_LANGUAGE; },
             normalize: function (r, fb) { return normalizeLanguage(r, fb); }
         },
         weatherTemperatureUnit: { type: "enum", values: ["celsius", "fahrenheit"], default: "celsius" },
@@ -482,9 +487,6 @@ var SCHEMA = {
         type: "custom",
         default: function () {
             return {
-                showValues: true,
-                showNames: true,
-                quickSettingsComponents: ["network", "bluetooth", "brightness", "volume", "microphone", "battery", "settings", "power"],
                 tray: {
                     pinnedItems: [],
                     invertPinnedItems: true

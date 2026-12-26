@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
@@ -15,6 +16,11 @@ Rectangle {
     })
     readonly property int notificationCount: notifications.length
     readonly property int cardMargin: Metrics.lockOuterPadding
+    readonly property real listTopLeftRadius: Math.max(0, root.topLeftRadius - root.cardMargin)
+    readonly property real listTopRightRadius: Math.max(0, root.topRightRadius - root.cardMargin)
+    readonly property real listBottomLeftRadius: Math.max(0, root.bottomLeftRadius - root.cardMargin)
+    readonly property real listBottomRightRadius: Math.max(0, root.bottomRightRadius - root.cardMargin)
+    readonly property real listBottomSpacer: NexusStyle.rounding.large + NexusStyle.spacing.small
 
     function formatTime(timestamp) {
         const date = new Date(Number(timestamp));
@@ -109,6 +115,23 @@ Rectangle {
                 anchors.fill: parent
                 visible: root.notificationCount > 0
                 clip: true
+                layer.enabled: true
+                layer.effect: OpacityMask {
+                    maskSource: Rectangle {
+                        width: listView.width
+                        height: listView.height
+                        color: "white"
+                        antialiasing: true
+                        topLeftRadius: root.listTopLeftRadius
+                        topRightRadius: root.listTopRightRadius
+                        bottomLeftRadius: root.listBottomLeftRadius
+                        bottomRightRadius: root.listBottomRightRadius
+                    }
+                }
+                footer: Item {
+                    width: listView.width
+                    height: root.listBottomSpacer
+                }
                 spacing: Metrics.spacingS
                 animateMovement: true
                 model: root.notifications

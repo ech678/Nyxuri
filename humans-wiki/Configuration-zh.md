@@ -14,10 +14,10 @@ Nyxuri
     ├── noctalia/               # 桌面外壳、主题同步、Orbit 星环与壁纸选择器
     ├── starship/               # 终端提示符
     ├── theme/                  # 共享 matugen 主题模板池
+    ├── umbriel/                # Umbriel 合成器配置与原生覆盖层
     ├── wallpapers/             # 配套壁纸与动态视频包下载钩子
     ├── xdg-desktop-portal/     # Portal 路由（主题与录屏分流）
-    ├── zed/                    # 代码编辑器配置
-    └── …                       # nautilus qq steam 等 18 款仅包声明插件
+    └── zed/                    # 代码编辑器配置
 ```
 
 配置采用原子部署。更新或切换形态时，部署器会保留你的私有改动。各应用主配置中

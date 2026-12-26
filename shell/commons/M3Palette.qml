@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 
 // Fork & Trim: iNiR modules/common/m3/M3Palette.qml
-// Bridges Nyxuri Appearance.m3colors to Material 3 tokens & pill color functions.
 Singleton {
     id: root
 
@@ -48,19 +47,19 @@ Singleton {
     function pillContainer(name: string): color {
         switch (name) {
         case "media":
-        case "sysTray":
         case "tray":
-        case "sidebarToggle":
+        case "secondary":
             return secondaryContainer;
-        case "resources":
-        case "systemMonitor":
+        case "monitor":
         case "cpuUsage":
         case "memoryUsage":
         case "cpuTemp":
         case "diskUsage":
         case "swapUsage":
+        case "tertiary":
             return tertiaryContainer;
-        case "systemIcons":
+        case "primary":
+        case "indicators":
         case "volume":
         case "microphone":
         case "network":
@@ -73,22 +72,26 @@ Singleton {
         }
     }
 
+    function containerFor(token: string): color {
+        return pillContainer(String(token || "default"));
+    }
+
     function pillInk(name: string): color {
         switch (name) {
         case "media":
-        case "sysTray":
         case "tray":
-        case "sidebarToggle":
+        case "secondary":
             return ColorUtils.ensureReadable(secondaryContainerForeground, pillContainer(name), 4.5);
-        case "resources":
-        case "systemMonitor":
+        case "monitor":
         case "cpuUsage":
         case "memoryUsage":
         case "cpuTemp":
         case "diskUsage":
         case "swapUsage":
+        case "tertiary":
             return ColorUtils.ensureReadable(tertiaryContainerForeground, pillContainer(name), 4.5);
-        case "systemIcons":
+        case "primary":
+        case "indicators":
         case "volume":
         case "microphone":
         case "network":
@@ -99,6 +102,10 @@ Singleton {
         default:
             return ColorUtils.ensureReadable(primaryContainerForeground, pillContainer(name), 4.5);
         }
+    }
+
+    function containerInk(token: string): color {
+        return pillInk(String(token || "default"));
     }
 
     function pillAccent(name: string, accent: color): color {

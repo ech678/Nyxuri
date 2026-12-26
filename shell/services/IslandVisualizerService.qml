@@ -61,7 +61,16 @@ Singleton {
         }
 
         stdout: SplitParser {
-            onRead: data => root.points = data.split(";").map(p => parseFloat(p.trim())).filter(p => !isNaN(p))
+            onRead: data => {
+                const parts = String(data).split(";");
+                const values = [];
+                for (let i = 0; i < parts.length; i += 1) {
+                    const value = parseFloat(parts[i]);
+                    if (value === value)
+                        values.push(value);
+                }
+                root.points = values;
+            }
         }
     }
 }

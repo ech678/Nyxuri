@@ -387,8 +387,6 @@ context = "ThemePage"
 icon = "blur_on"
 aliases = ["effects.section.background", "general.effects.section.background", "effects", "general.effects"]
 
-# Searchable fixed actions owned by this plugin (ShortcutMap.qml).
-
 [[actions]]
 id = "nyxuri:shortcut-map:open"
 target = "shortcut-map"

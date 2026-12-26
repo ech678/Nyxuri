@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
 import qs.ui
@@ -30,6 +31,8 @@ Item {
     readonly property int gap: M3Tokens.dp(2)
     readonly property int menuMargin: M3Tokens.padding.medium
     readonly property int menuPadding: M3Tokens.padding.small
+    readonly property real menuListSpacer: M3Tokens.dp(16)
+    readonly property real menuListMaskRadius: M3Tokens.innerRadius(M3Tokens.shape.large, root.menuPadding)
     readonly property int menuVerticalGap: M3Tokens.dp(6)
     readonly property int leadingLeftPadding: M3Tokens.padding.medium
     readonly property int leadingRightPadding: M3Tokens.padding.small
@@ -72,7 +75,8 @@ Item {
     )
     readonly property real menuPreferredHeight: {
         const rowsHeight = Math.max(root.searchable ? root.rowItemHeight : 0, root.filteredModel.length * root.rowItemHeight);
-        return Math.max(root.menuPadding * 2 + root.searchHeaderHeight, rowsHeight + root.searchHeaderHeight + root.menuPadding * 2);
+        const spacer = root.filteredModel.length > 0 ? root.menuListSpacer : 0;
+        return Math.max(root.menuPadding * 2 + root.searchHeaderHeight, rowsHeight + root.searchHeaderHeight + root.menuPadding * 2 + spacer);
     }
 
     signal valueSelected(string value)
@@ -533,6 +537,24 @@ Item {
 
                             anchors.fill: parent
                             clip: true
+                            readonly property real maskRadius: Math.min(root.menuListMaskRadius, width / 2, height / 2)
+                            layer.enabled: true
+                            layer.effect: OpacityMask {
+                                maskSource: Rectangle {
+                                    width: menuList.width
+                                    height: menuList.height
+                                    color: "white"
+                                    antialiasing: true
+                                    topLeftRadius: menuList.maskRadius
+                                    topRightRadius: menuList.maskRadius
+                                    bottomLeftRadius: menuList.maskRadius
+                                    bottomRightRadius: menuList.maskRadius
+                                }
+                            }
+                            footer: Item {
+                                width: menuList.width
+                                height: root.filteredModel.length > 0 ? root.menuListSpacer : 0
+                            }
                             spacing: M3Tokens.dp(2)
                             boundsBehavior: Flickable.StopAtBounds
                             model: root.filteredModel
@@ -552,7 +574,7 @@ Item {
 
                                 M3Surface {
                                     anchors.fill: parent
-                                    radius: M3Tokens.shape.medium
+                                    radius: root.menuListMaskRadius
                                     surfaceColor: option.selected ? M3Tokens.color.m3secondaryContainer : "transparent"
                                     animateRadius: false
 

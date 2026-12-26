@@ -5,6 +5,7 @@ import qs.services
 import qs.commons
 import "../commons/SpotlightCommands.js" as Commands
 import qs.commons.i18n
+import "SpotlightCatalogPolicy.js" as SpotlightPolicy
 
 // The spotlight search index over the runtime plugin registry (S0-2): routes,
 // anchors and fixed actions are declared by plugins' manifest.toml and read
@@ -20,7 +21,6 @@ Singleton {
     property var actionExecutor: null
     property bool islandAvailable: false
     readonly property bool keyboardLockAvailable: KeyboardIndicators.available
-    readonly property bool dockPreviewsAvailable: false
 
     // id -> {title, description, context}: the translated lookup surface.
     property var _index: ({})
@@ -37,7 +37,6 @@ Singleton {
 
     signal availabilityChanged
     onKeyboardLockAvailableChanged: availabilityChanged()
-    onDockPreviewsAvailableChanged: availabilityChanged()
     onIslandAvailableChanged: availabilityChanged()
 
     function title(id) {
@@ -130,7 +129,12 @@ Singleton {
             return false;
         if (entry.pluginId && !StateProjection.isEnabledUnit(entry.pluginId))
             return false;
-        if (entry.pluginCategory === "compositor" && entry.pluginDomain !== CompositorDriver.sessionCompositor)
+        if (entry.pluginId && !PluginRegistry.dependenciesReady(entry.pluginId))
+            return false;
+        const gate = SpotlightPolicy.entryGate(entry, {
+            sessionCompositor: CompositorDriver.sessionCompositor
+        });
+        if (!gate.allowed)
             return false;
         switch (entry.availability || "always") {
         case "always":
@@ -145,8 +149,6 @@ Singleton {
             return islandAvailable;
         case "keyboard-lock":
             return keyboardLockAvailable;
-        case "dock-previews":
-            return dockPreviewsAvailable;
         default:
             return false;
         }

@@ -64,6 +64,12 @@ NexusPageBase {
                         return textRow;
                     }
                 }
+                onLoaded: {
+                    if (item) {
+                        item.control = controlLoader.modelData;
+                        item.rowIndex = controlLoader.index;
+                    }
+                }
             }
         }
 
@@ -88,13 +94,18 @@ NexusPageBase {
             id: switchRow
 
             PreferenceToggle {
-                first: controlLoader.index === 0
-                last: controlLoader.index === root.controls.length - 1
-                text: root.controlTitle(controlLoader.modelData)
-                subtext: root.controlSubtext(controlLoader.modelData)
-                icon: controlLoader.modelData.icon || ""
-                checked: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? false : controlLoader.modelData.default)
-                onToggled: PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, checked)
+                property var control
+                property int rowIndex
+                first: rowIndex === 0
+                last: rowIndex === root.controls.length - 1
+                text: root.controlTitle(control)
+                subtext: root.controlSubtext(control)
+                icon: control && control.icon ? control.icon : ""
+                checked: control ? PluginSettings.value(root.pluginId, control.key) : false
+                onToggled: {
+                    if (control)
+                        PluginSettings.setValue(root.pluginId, control.key, checked);
+                }
             }
         }
 
@@ -102,14 +113,19 @@ NexusPageBase {
             id: selectRow
 
             PreferenceSelect {
-                first: controlLoader.index === 0
-                last: controlLoader.index === root.controls.length - 1
-                label: root.controlTitle(controlLoader.modelData)
-                subtext: root.controlSubtext(controlLoader.modelData)
-                icon: controlLoader.modelData.icon || ""
-                model: controlLoader.modelData.options
-                currentValue: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? "" : controlLoader.modelData.default)
-                onSelected: next => PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, next)
+                property var control
+                property int rowIndex
+                first: rowIndex === 0
+                last: rowIndex === root.controls.length - 1
+                label: root.controlTitle(control)
+                subtext: root.controlSubtext(control)
+                icon: control && control.icon ? control.icon : ""
+                model: control ? control.options : []
+                currentValue: control ? PluginSettings.value(root.pluginId, control.key) : ""
+                onSelected: next => {
+                    if (control)
+                        PluginSettings.setValue(root.pluginId, control.key, next);
+                }
             }
         }
 
@@ -117,16 +133,21 @@ NexusPageBase {
             id: sliderRow
 
             PreferenceSlider {
-                first: controlLoader.index === 0
-                last: controlLoader.index === root.controls.length - 1
-                icon: controlLoader.modelData.icon || ""
-                label: root.controlTitle(controlLoader.modelData)
-                from: controlLoader.modelData.min
-                to: controlLoader.modelData.max
-                stepSize: controlLoader.modelData.step
-                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? controlLoader.modelData.min : controlLoader.modelData.default)
+                property var control
+                property int rowIndex
+                first: rowIndex === 0
+                last: rowIndex === root.controls.length - 1
+                icon: control && control.icon ? control.icon : ""
+                label: root.controlTitle(control)
+                from: control ? control.min : 0
+                to: control ? control.max : 1
+                stepSize: control ? control.step : 0
+                value: control ? PluginSettings.value(root.pluginId, control.key) : 0
                 valueLabel: Number(value).toLocaleString(Qt.locale(), "f", 0)
-                onCommitted: next => PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, next)
+                onCommitted: next => {
+                    if (control)
+                        PluginSettings.setValue(root.pluginId, control.key, next);
+                }
             }
         }
 
@@ -134,15 +155,20 @@ NexusPageBase {
             id: spinRow
 
             PreferenceStepper {
-                first: controlLoader.index === 0
-                last: controlLoader.index === root.controls.length - 1
-                label: root.controlTitle(controlLoader.modelData)
-                subtext: root.controlSubtext(controlLoader.modelData)
-                from: controlLoader.modelData.min
-                to: controlLoader.modelData.max
-                stepSize: controlLoader.modelData.step
-                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? controlLoader.modelData.min : controlLoader.modelData.default)
-                onValueChanged: PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, value)
+                property var control
+                property int rowIndex
+                first: rowIndex === 0
+                last: rowIndex === root.controls.length - 1
+                label: root.controlTitle(control)
+                subtext: root.controlSubtext(control)
+                from: control ? control.min : 0
+                to: control ? control.max : 1
+                stepSize: control ? control.step : 1
+                value: control ? PluginSettings.value(root.pluginId, control.key) : 0
+                onValueChanged: {
+                    if (control)
+                        PluginSettings.setValue(root.pluginId, control.key, value);
+                }
             }
         }
 
@@ -150,12 +176,17 @@ NexusPageBase {
             id: textRow
 
             PreferenceInput {
-                first: controlLoader.index === 0
-                last: controlLoader.index === root.controls.length - 1
-                label: root.controlTitle(controlLoader.modelData)
-                subtext: root.controlSubtext(controlLoader.modelData)
-                value: PluginSettings.value(root.pluginId, controlLoader.modelData.key, controlLoader.modelData.default === undefined ? "" : controlLoader.modelData.default)
-                onEditingFinished: next => PluginSettings.setValue(root.pluginId, controlLoader.modelData.key, next)
+                property var control
+                property int rowIndex
+                first: rowIndex === 0
+                last: rowIndex === root.controls.length - 1
+                label: root.controlTitle(control)
+                subtext: root.controlSubtext(control)
+                value: control ? PluginSettings.value(root.pluginId, control.key) : ""
+                onEditingFinished: next => {
+                    if (control)
+                        PluginSettings.setValue(root.pluginId, control.key, next);
+                }
             }
         }
     }

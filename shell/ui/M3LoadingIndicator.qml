@@ -45,7 +45,7 @@ Item {
     Accessible.name: root.accessibleName
 
     Component.onCompleted: Qt.callLater(() => {
-        root._ready = true;
+        if (root) root._ready = true;
     })
 
     M3Surface {

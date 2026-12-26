@@ -1,4 +1,5 @@
 import QtQuick
+import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
 import qs.ui
@@ -24,6 +25,23 @@ StyledFlickable {
     property real refreshHeaderHeight: 0
     readonly property real refreshHeaderTarget: motionEnabled && (refreshEnabled || refreshing) ? 80 * indicatorProgress : 0
     readonly property real contentTopInset: refreshHeaderHeight + pullOffset * 0.25
+    property real maskCornerRadius: 0
+    property bool maskTopCorners: true
+    property bool maskBottomCorners: true
+
+    layer.enabled: root.maskCornerRadius > 0 && (root.maskTopCorners || root.maskBottomCorners)
+    layer.effect: OpacityMask {
+        maskSource: Rectangle {
+            width: root.width
+            height: root.height
+            color: "white"
+            antialiasing: true
+            topLeftRadius: root.maskTopCorners ? root.maskCornerRadius : 0
+            topRightRadius: root.maskTopCorners ? root.maskCornerRadius : 0
+            bottomLeftRadius: root.maskBottomCorners ? root.maskCornerRadius : 0
+            bottomRightRadius: root.maskBottomCorners ? root.maskCornerRadius : 0
+        }
+    }
 
     function gapFor(order, strength = 1) {
         return sectionExpansion * strength * (1 + Math.min(12, Math.max(0, order)) * 0.16);

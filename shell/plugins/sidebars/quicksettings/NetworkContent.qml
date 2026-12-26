@@ -6,13 +6,15 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 WidgetPanel {
     id: root
 
+    property string roleId: "quicksettings"
     property bool foreground: false
-    readonly property bool isActive: root.foreground && WidgetState.quickSettingsView === "network"
+    readonly property bool isActive: root.foreground && WidgetState.sidebarView(root.roleId) === "network"
     property bool scanLeaseAcquired: false
     property bool initialLoadAttempted: false
     property bool initialLoading: false
@@ -134,7 +136,7 @@ WidgetPanel {
     icon: "wifi"
     showBackButton: true
     backAction: () => {
-        return WidgetState.quickSettingsView = "settings";
+        return WidgetState.setSidebarView(root.roleId, SidebarPolicy.defaultView(root.roleId));
     }
     onIsActiveChanged: updateScanLease()
     onAvailableWifiNetworksChanged: {
@@ -206,6 +208,9 @@ WidgetPanel {
 
         SidebarFlickable {
             id: sidebarScroll
+            maskCornerRadius: 20
+            maskTopCorners: true
+            maskBottomCorners: true
             refreshEnabled: root.isActive && root.networkUsable && !NetworkService.busy
             refreshing: root.refreshLoading
             onRefreshRequested: root.requestRefresh()

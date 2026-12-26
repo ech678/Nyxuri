@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from nyxuri.system.env import get_env
+from nyxuri.system.i18n import get_lang, set_lang
 
 PLUGIN_STATES = ("enabled", "disabled")
 
@@ -22,7 +23,6 @@ FORMS_KEY = "forms"
 SOURCES_KEY = "sources"
 REPOS_KEY = "repos"
 OFFICIAL_REPO_REMOVED_KEY = "official_repo_removed"
-_FORM_FIELD = "form"
 
 
 def store_path() -> Path:
@@ -35,17 +35,6 @@ def _read_raw() -> dict[str, Any]:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             raise ValueError(f"state.json top level is {type(data).__name__}, not an object")
-        # Clean legacy ghost keys if present. update_state() writes back from
-        # this dict, so an in-memory drop is also the physical cleanup on the
-        # engine's next ledger write.
-        for legacy_key in ("modules", "shell_package", "units"):
-            data.pop(legacy_key, None)
-        plugins = data.get(PLUGINS_KEY)
-        if isinstance(plugins, dict):
-            # B1: shell.keystone merged into shell.bar (the island is a bar
-            # layout part now). The disabled verdict was already folded into
-            # the islandEnabled config gate by the shell's config migration.
-            plugins.pop("shell.keystone", None)
         return data
     except FileNotFoundError:
         return {}
@@ -119,17 +108,26 @@ def read_state() -> dict[str, Any]:
     return _read_raw()
 
 
-def update_state(**changes: Any) -> dict[str, Any]:
+def _mutate_state(mutator) -> tuple[bool, dict[str, Any]]:
     path = store_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with _store_lock(path):
         data = _read_raw()
+        changed = mutator(data)
+        if changed is not False:
+            _write_locked(path, data)
+        return changed is not False, data
+
+
+def update_state(**changes: Any) -> dict[str, Any]:
+    def apply(data: dict[str, Any]) -> None:
         for key, value in changes.items():
             if isinstance(value, dict) and isinstance(data.get(key), dict):
                 data[key] = {**data[key], **value}
             else:
                 data[key] = value
-        _write_locked(path, data)
+
+    _, data = _mutate_state(apply)
     return data
 
 
@@ -142,6 +140,15 @@ def saved_lang() -> str:
 def set_saved_lang(lang: str) -> None:
     """Persist UI language preference into state.json."""
     update_state(lang="zh" if str(lang).startswith("zh") else "en")
+
+
+def apply_saved_lang() -> str:
+    if os.environ.get("NYXURI_LANG"):
+        return get_lang()
+    saved = saved_lang()
+    if saved:
+        set_lang(saved)
+    return get_lang()
 
 
 def is_onboarded() -> bool:
@@ -170,7 +177,7 @@ def active_shell(default: str = "noctalia") -> str:
     value = read_state().get("active_shell", default)
     if not isinstance(value, str):
         return default
-    if value in {"nyxuri-shell", "nyxuri", "custom"}:
+    if value == "nyxuri-shell":
         return "nyxuri-shell"
     if value == "noctalia":
         return "noctalia"
@@ -179,17 +186,13 @@ def active_shell(default: str = "noctalia") -> str:
 
 def custom_shell_bin() -> str:
     state = read_state()
-    val = state.get("custom_shell_bin") or state.get("nyxuri_shell_bin", "")
+    val = state.get("custom_shell_bin", "")
     return str(val) if isinstance(val, str) else ""
-
-
-def nyxuri_shell_bin() -> str:
-    return custom_shell_bin()
 
 
 def set_shell(shell_name: str, bin_path: str | None = None) -> dict[str, Any]:
     s = str(shell_name).strip().lower()
-    if s in {"nyxuri-shell", "nyxuri", "custom"}:
+    if s == "nyxuri-shell":
         canonical = "nyxuri-shell"
     elif s == "noctalia":
         canonical = "noctalia"
@@ -316,18 +319,16 @@ def all_sources() -> dict[str, dict[str, Any]]:
 
 def forget_plugin(plugin_id: str) -> None:
     """Erase every trace of a third-party plugin from state."""
-    path = store_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with _store_lock(path):
-        data = _read_raw()
+    def drop(data: dict[str, Any]) -> bool:
         changed = False
         for key in (PLUGINS_KEY, SOURCES_KEY, FORMS_KEY):
             section = data.get(key)
             if isinstance(section, dict) and plugin_id in section:
                 section.pop(plugin_id)
                 changed = True
-        if changed:
-            _write_locked(path, data)
+        return changed
+
+    _mutate_state(drop)
 
 
 # --- Plugin Repositories ---
@@ -383,16 +384,15 @@ def set_repo(
 
 def remove_repo(slug: str) -> bool:
     """Remove a persisted repository entry from state.json; True if removed."""
-    path = store_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with _store_lock(path):
-        data = _read_raw()
+    def drop(data: dict[str, Any]) -> bool:
         section = data.get(REPOS_KEY)
         if not isinstance(section, dict) or slug not in section:
             return False
         section.pop(slug)
-        _write_locked(path, data)
         return True
+
+    removed, _ = _mutate_state(drop)
+    return removed
 
 
 def is_official_repo_removed() -> bool:

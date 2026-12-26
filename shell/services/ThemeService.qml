@@ -70,7 +70,7 @@ Singleton {
     function setMatugenScheme(value) {
         PersonalizationConfig.setMatugenScheme(value);
         root.applyConfigToAppearance();
-        ColorExtractionService.regenerateFromCurrentWallpaper();
+        Qt.callLater(ColorExtractionService.regenerateFromCurrentWallpaper);
     }
 
     function setThemeMode(value, syncExternal) {
@@ -87,7 +87,7 @@ Singleton {
         } else {
             UiPreferences.darkMode = PersonalizationConfig.themeMode === "dark";
         }
-        ColorExtractionService.regenerateFromCurrentWallpaper();
+        Qt.callLater(ColorExtractionService.regenerateFromCurrentWallpaper);
     }
 
     function toggleThemeMode() {

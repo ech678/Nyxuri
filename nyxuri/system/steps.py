@@ -6,6 +6,10 @@ from nyxuri.system.env import Colors
 from nyxuri.system.i18n import msg
 
 
+def steps_succeeded(steps) -> bool:
+    return bool(steps) and all(step.ok for step in steps)
+
+
 def describe_steps(steps) -> List[Tuple[str, str]]:
     """Execution Steps → (kind, prose) pairs; kind is ok / skip / fail.
 

@@ -213,6 +213,7 @@ Item {
 
             PreferenceInfo {
                 first: root.savedDevices.length === 0
+                visible: root.savedDevices.length === 0
                 icon: "devices_other"
                 label: I18n.tr("No saved devices")
             }

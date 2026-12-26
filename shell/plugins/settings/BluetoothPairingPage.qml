@@ -345,7 +345,7 @@ NexusPageBase {
         }
 
         PreferenceInfo {
-            first: BluetoothService.availableDevices.length === 0
+            first: false
             last: true
             visible: BluetoothService.availableDevices.length === 0
             icon: "devices_other"

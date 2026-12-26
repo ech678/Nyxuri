@@ -22,7 +22,7 @@ APPENDIX: THIRD-PARTY LICENSES AND PROVENANCE
 | smol-toml | BSD-3-Clause | Squirrel Chat et al. | `shell/commons/Toml.js` |
 | [material-color-utilities](https://github.com/material-foundation/material-color-utilities) (`0.3.0`) | Apache-2.0 | Google LLC | `shell/commons/ThemeColor.js` |
 | [rounded-polygon-qmljs / Knugel](https://github.com/Knugel/rounded-polygon-ts) (AndroidX shapes) | Apache-2.0 | Google LLC / contributors | `shell/ui/shapes/` (`shell/ui/shapes/LICENSE`) |
-| [Zen Browser](https://github.com/zen-browser/desktop) (`412731f`) | MPL-2.0 OR GPL-3.0-or-later | Mozilla / Zen contributors | `shell/commons/ZenPalette.js`, `shell/plugins/wallpaper/ZenPaletteEditor.qml`, `shell/plugins/wallpaper/ZenPaletteRenderer.qml`, `shell/plugins/wallpaper/shaders/frag/zen-palette.frag` |
+| [Zen Browser](https://github.com/zen-browser/desktop) (`412731f`) | MPL-2.0 OR GPL-3.0-or-later | Mozilla / Zen contributors | `shell/commons/ZenPalette.js`, `shell/plugins/wallpaper/ZenPaletteEditor.qml`, `shell/services/ZenPaletteRenderer.qml`, `shell/services/shaders/frag/zen-palette.frag` |
 
 Notes:
 - GPL-3.0 upstream works share the verbatim GPL-3.0 text at repository root (`../../LICENSE`).

@@ -1,7 +1,7 @@
 # Nyxuri Roadmap
 
 > 全库唯一推进面（硬上限 120 行，进行中 ≤3 项，测试门禁）。
-> 分区即状态；复杂持久契约进 [llms-wiki](llms-wiki/llms.txt)，完成即压缩 1 行进 `archive/`。
+> 分区即状态；复杂持久契约进 [llms-wiki](llms-wiki/llms.txt)，完成即移除（历史见 Git/CHANGELOG）。
 
 ## 进行中
 
@@ -29,7 +29,6 @@
 - [ ] **侧栏 M3 Shade**：一体化浮层与内嵌详情弹窗、空通知折叠（[design-system](llms-wiki/shell/design-system.md)）
 - [ ] **多合成器 & 电源插件**：Niri/Umbriel 按会话自动激活；电源空闲、全屏渐隐与防休眠
 - [ ] **T4 可控与透明**：启动失败反馈、`doctor`/`shell status` 诊断、插件崩溃熔断
-- [ ] **历史基线（B9 / D1–D2 / T3 / P4）**：壁纸切主题、系统图标、媒体宽度钳制（[b9-baseline-matrix](llms-wiki/archive/b9-baseline-matrix.md)）
 
 ## 待办队列
 
@@ -38,13 +37,12 @@
 | Settings 优化 | Shell | Settings 界面继续优化 |
 | 桌面表面 | Shell | Launcher、桌面小部件（Dock 已落地） |
 | M3 审查 | Shell | Material Design（M3）标准符合性审查 |
-| 代码重整 | 全局 | 剩余死代码清理与解耦（首批已落地） |
 | 硬件测试 | 全局 | 涉及硬件功能的实机测试 |
 | README | 文档 | 丰富说明与视觉素材（保留原意） |
 | P6 整体验收 | Shell | D 卷收官后验收离线、缺设备、锁屏、崩溃恢复与多合成器 |
 
 ## 归档与挂起
 
-- **已交付**：KM0–KM5 / G0–S1 / P0–P5（[roadmap-history](llms-wiki/archive/roadmap-history.md)）· Shell R1–R12 / D0–D4h（[shell-roadmap-ledger](llms-wiki/archive/shell-roadmap-ledger.md)）
+- **已交付**：历史阶段记录见 Git 历史与 CHANGELOG。
 - **暂缓**：D3 撑大岛试点（[delayed-decisions](llms-wiki/delayed-decisions.md)）· 设置内搜索直通 · `legacy/ubuntu-support` 分支（PR #148）
 - **储备（不承诺）**：第三方目录站与签名 · 安全 Downdate 体系

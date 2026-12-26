@@ -1,0 +1,21 @@
+schemaVersion = 1
+id = "probe.sidebar"
+kinds = ["sidebar"]
+label = "Probe Sidebar"
+order = 900
+
+[[sidebars]]
+id = "probe.sidebar.panel"
+icon = "notes"
+side = "right"
+aliases = ["probe-notes"]
+width = 360
+entry = "Panel.qml"
+
+[[sidebars]]
+id = "probe.sidebar.extra"
+icon = "widgets"
+side = "right"
+aliases = ["probe-extra"]
+width = 300
+entry = "Panel.qml"

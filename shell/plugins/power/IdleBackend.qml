@@ -26,6 +26,7 @@ Scope {
     property bool enabled: true
     property int fadeDuration: 2
     property var behaviors: SchemaDefs.defaultIdleBehaviors()
+    readonly property string settingsRouteId: "power"
 
     // Non-empty behavior id while fullscreen fade overlay is active.
     property string fadePending: ""

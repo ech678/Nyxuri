@@ -12,6 +12,7 @@ import sys
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
+from pathlib import Path
 from subprocess import CompletedProcess
 from unittest.mock import call, patch
 
@@ -91,11 +92,11 @@ class TestPostInstallHooksIndependence(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_sync_timeout_does_not_block_deploy_services(self):
-        from nyxuri.deploy.deploy import _phase_post_install_services
+        from nyxuri.host.workflows import phase_post_install_services
 
-        with patch("nyxuri.system.theme.sync", side_effect=RuntimeError("theme failure")), \
+        with patch("nyxuri.host.theme.sync", side_effect=RuntimeError("theme failure")), \
              patch("builtins.print"):
-            result = _phase_post_install_services()
+            result = phase_post_install_services()
         self.assertIsNone(result, "a failing theme sync is absorbed, not propagated")
 
 
@@ -200,12 +201,12 @@ class TestDoctorTimeout(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_check_timeout_does_not_abort_run_doctor(self):
-        from nyxuri.system.doctor import run_doctor
+        from nyxuri.host.doctor import run_doctor
 
         def boom(env):
             raise subprocess.TimeoutExpired(cmd="probe", timeout=1)
 
-        with patch("nyxuri.system.doctor.DOCTOR_SECTIONS", [("doctor_sec_x", [boom])]), \
+        with patch("nyxuri.host.doctor.DOCTOR_SECTIONS", [("doctor_sec_x", [boom])]), \
              patch("builtins.print"):
             self.assertTrue(run_doctor())
 
@@ -231,7 +232,7 @@ class TestGitTimeout(unittest.TestCase):
         with patch("nyxuri.system.net.get_env", return_value=fake_env), \
              patch("nyxuri.system.net.shutil.which", return_value=True), \
              patch("nyxuri.system.net.subprocess.run", return_value=_cp(0, "")), \
-             patch("nyxuri.system.net._run_git_transfer", side_effect=[_cp(1), _cp(0)]), \
+             patch("nyxuri.system.net.run_git_transfer", side_effect=[_cp(1), _cp(0)]), \
              patch("nyxuri.system.net.timed_run", return_value=None):
             self.assertIs(safe_git_pull(self._ctx.env.repo_dir), False)
 
@@ -244,6 +245,77 @@ class TestGtkThemeTimeout(unittest.TestCase):
 
     def tearDown(self):
         self._ctx.__exit__()
+
+
+class TestGitOutputSeam(unittest.TestCase):
+    def test_git_output_passes_shape_and_returns_raw_streams(self):
+        from nyxuri.deploy.source_utils import git_output
+
+        done = CompletedProcess(["git", "status", "--porcelain"], 0, " M file\n", "")
+        with patch("nyxuri.deploy.source_utils.subprocess.run", return_value=done) as run:
+            res = git_output(["status", "--porcelain"], cwd="/repo", timeout=7, env={"LC_ALL": "C"})
+        self.assertEqual((res.returncode, res.stdout, res.stderr, res.error), (0, " M file\n", "", ""))
+        self.assertFalse(res.timed_out)
+        args, kwargs = run.call_args
+        self.assertEqual(args[0], ["git", "status", "--porcelain"])
+        self.assertEqual(kwargs["cwd"], "/repo")
+        self.assertEqual(kwargs["timeout"], 7)
+        self.assertTrue(kwargs["capture_output"])
+        self.assertTrue(kwargs["text"])
+        self.assertFalse(kwargs["check"])
+        self.assertEqual(kwargs["env"]["LC_ALL"], "C")
+        self.assertIn("PATH", kwargs["env"])
+
+    def test_git_output_reports_timeout_and_spawn_error_as_data(self):
+        from nyxuri.deploy.source_utils import GIT_SPAWN_ERROR_RC, GIT_TIMEOUT_RC, git_output
+
+        with patch(
+            "nyxuri.deploy.source_utils.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(["git", "fetch"], 15),
+        ):
+            timed = git_output(["fetch"], timeout=15)
+        self.assertTrue(timed.timed_out)
+        self.assertEqual(timed.returncode, GIT_TIMEOUT_RC)
+        self.assertIn("timed out", timed.error)
+
+        with patch(
+            "nyxuri.deploy.source_utils.subprocess.run",
+            side_effect=FileNotFoundError("git"),
+        ):
+            missing = git_output(["status"])
+        self.assertFalse(missing.timed_out)
+        self.assertEqual(missing.returncode, GIT_SPAWN_ERROR_RC)
+        self.assertEqual(missing.error, "git")
+
+    def test_git_output_keeps_nonzero_streams_separate_from_spawn_error(self):
+        from nyxuri.deploy.source_utils import git_output
+
+        done = CompletedProcess(["git", "status"], 1, "out", "fatal: bad\n")
+        with patch("nyxuri.deploy.source_utils.subprocess.run", return_value=done):
+            res = git_output(["status"])
+        self.assertEqual((res.returncode, res.stdout, res.stderr, res.error), (1, "out", "fatal: bad\n", ""))
+
+    def test_source_utils_git_out_adapts_shared_result(self):
+        from nyxuri.deploy.source_utils import GitOutput, _git, _git_out
+
+        with patch(
+            "nyxuri.deploy.source_utils.git_output",
+            return_value=GitOutput(0, " abc123 \n"),
+        ) as call:
+            self.assertEqual(_git_out(Path("/repo"), "rev-parse", "HEAD", timeout=5), "abc123")
+        args, kwargs = call.call_args
+        self.assertEqual(tuple(args[0]), ("rev-parse", "HEAD"))
+        self.assertEqual(kwargs["cwd"], Path("/repo"))
+        self.assertEqual(kwargs["timeout"], 5)
+
+        with patch(
+            "nyxuri.deploy.source_utils.git_output",
+            side_effect=[GitOutput(1, "partial", "fatal"), GitOutput(124, error="boom", timed_out=True)],
+        ):
+            self.assertEqual(_git_out(Path("/repo"), "status"), "")
+            with patch("nyxuri.deploy.source_utils.log_msg") as log:
+                self.assertIsNone(_git(Path("/repo"), "status"))
+        log.assert_called_once()
 
 
 if __name__ == "__main__":

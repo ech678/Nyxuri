@@ -12,16 +12,12 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 
-// Shared layers, imported here on purpose (loader-form.md rule 3): the
-// startup scan closure synthesises a qmldir per imported directory, and this
-// top-level import list is the guarantee that the pools dynamically loaded
-// plugins import (qs.commons / qs.commons.cards / qs.commons.i18n / qs.ui /
-// qs.services) exist before the first plugin resolves one.
 import qs.commons
 import qs.commons.cards
 import qs.commons.cards.cookieclock
 import qs.commons.i18n
 import qs.services
+import qs.services.cards
 import qs.ui
 
 // ShellRoot — the Omarchy microkernel host skeleton (P0 / lain-connect).
@@ -60,31 +56,22 @@ ShellRoot {
         }
 
         onVisibleChanged: {
-            if (visible)
+            if (visible) {
                 ShellStartupService.recordRealFirstFrame("plugin-scan-error");
+                ShellStartupService.recordFailure("plugin scan failed: " + PluginRegistry.scanError);
+            }
         }
     }
 
     Item {
         id: root
 
-        // Search-catalog executor: the host bridges module-level capabilities
-        // the singletons must not import; gateway-owned intents delegate
-        // to ActionGateway.executeIntent (unit-model.md §6).
-        function executeSearchAction(action) {
-            switch (action.target) {
-            case "wallpaper":
-                return ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.runCatalogAction(action.method) : false;
-            case "shortcut-map":
+        Component.onCompleted: {
+            SpotlightCatalog.actionExecutor = ActionGateway.executeIntent;
+            ActionGateway.registerIntentHandler("shortcut-map", action => {
                 ShortcutMapService.open();
                 return true;
-            default:
-                return ActionGateway.executeIntent(action);
-            }
-        }
-
-        Component.onCompleted: {
-            SpotlightCatalog.actionExecutor = root.executeSearchAction;
+            }, "shell");
             SpotlightCatalog.islandAvailable = Qt.binding(() => Boolean(ActionGateway.islandHost));
             // These services initialize themselves when their singleton is first
             // instantiated. Calling them here used to duplicate work: FontService
@@ -97,6 +84,7 @@ ShellRoot {
             Qt.callLater(() => {
                 ShellStartupService.recordFirstFrame();
                 ShellStartupService.recordIpcReady();
+                SuperKeyService.ensureStarted();
             });
         }
 
@@ -125,7 +113,7 @@ ShellRoot {
         // ------------------------------------------------------------- Slot assembly
         function slotActive(unit) {
             if (!StateProjection.isEnabledUnit(unit.unitId)) {
-                return unit.id === "lock" && ActionGateway.lockEngaged;
+                return ActionGateway.unitProtected(unit.unitId);
             }
             // Compositor service plugins are mutually exclusive: only the plugin
             // matching the active session compositor instantiates; others stay cold.
@@ -139,8 +127,40 @@ ShellRoot {
             // DiNotifs serves the icon compact face on rails. The rule is
             // kind-keyed, so a third-party popup host yields exactly like the
             // first-party one (S1-3 seating rule).
-            if (unit.kind === "popup:notification" && StateProjection.isEnabled("bar") && PersonalizationConfig.islandInLayout)
+            if (unit.kind === "popup:notification" && StateProjection.isEnabledUnit("shell.bar") && PersonalizationConfig.islandInLayout)
                 return false;
+            return true;
+        }
+
+        function slotFor(unitId, kind) {
+            for (let i = 0; i < PluginRegistry.units.length; i++) {
+                if (PluginRegistry.units[i].unitId === unitId
+                    && (kind === undefined || PluginRegistry.units[i].kind === kind))
+                    return slotRepeater.itemAt(i);
+            }
+            return null;
+        }
+
+        function dependencySettled(unit) {
+            if (!PluginRegistry.dependenciesReady(unit.unitId))
+                return false;
+            const deps = Array.isArray(unit.dependencies) ? unit.dependencies : [];
+            for (let d = 0; d < deps.length; d++) {
+                const dep = String(deps[d] || "");
+                let depUnit = null;
+                for (let i = 0; i < PluginRegistry.units.length; i++) {
+                    if (PluginRegistry.units[i].pluginId === dep) {
+                        depUnit = PluginRegistry.units[i];
+                        break;
+                    }
+                }
+                if (depUnit === null)
+                    continue;
+                if (!StateProjection.isEnabledUnit(depUnit.unitId))
+                    return false;
+                if (!ShellStartupService.isUnitLoaded(depUnit.unitId))
+                    return false;
+            }
             return true;
         }
 
@@ -161,12 +181,19 @@ ShellRoot {
                 property bool suppressed: false
                 property bool tripped: false
                 property int failedHeals: 0
+                property bool hotReloading: false
+                property bool serviceRestarting: false
+                property bool depsSettled: root.dependencySettled(modelData)
 
-                active: StateProjection.primed && root.slotActive(modelData) && !suppressed && !tripped
+                active: StateProjection.primed && root.slotActive(modelData)
+                    && depsSettled && !suppressed && !tripped
+                    && !hotReloading && !serviceRestarting
                 source: modelData.entryUrl
+                    + (modelData.sourceRevision ? "?v=" + encodeURIComponent(modelData.sourceRevision) : "")
                 onActiveChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
                 onStatusChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
                 onTrippedChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
+                onItemChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)
                 Component.onCompleted: ShellStartupService.registerQmlLoader(modelData.unitId, modelData.id, delegate)
                 Component.onDestruction: ShellStartupService.unregisterQmlLoader(modelData.unitId, modelData.id)
                 onLoaded: {
@@ -175,12 +202,19 @@ ShellRoot {
                     ShellStartupService.clearUnitTripped(modelData.unitId);
                     if (item) {
                         root.watchFirstFrame(item, modelData.id);
-                        if (modelData.id === "settings")
-                            item.todoService = typeof TodoService !== "undefined" ? TodoService : null;
-                        if (modelData.id === "sidebars")
-                            ActionGateway.sidebarHost = item;
                     }
                 }
+            }
+        }
+
+        Repeater {
+            model: PluginRegistry.units.filter(unit => unit.kind === "service")
+
+            delegate: ServiceHealth {
+                required property var modelData
+
+                unit: modelData
+                host: root
             }
         }
 
@@ -222,7 +256,7 @@ ShellRoot {
                     const loader = slotRepeater.itemAt(i);
                     if (!loader || loader.suppressed || loader.tripped)
                         continue;
-                    if (!root.slotActive(unit) || loader.status === Loader.Loading || loader.item !== null)
+                    if (!loader.active || !root.slotActive(unit) || loader.status === Loader.Loading || loader.item !== null)
                         continue;
                     if (loader.failedHeals >= root.healPassLimit)
                         continue; // given up — stays tripped until unit-changed
@@ -292,7 +326,7 @@ ShellRoot {
 
         Loader {
             active: ShortcutMapService.visible
-            source: Qt.resolvedUrl("plugins/settings/ShortcutMap.qml")
+            source: Qt.resolvedUrl("services/ShortcutMap.qml")
             onLoaded: {
                 if (item) {
                     item.targetScreen = ShortcutMapService.targetScreen;
@@ -302,7 +336,6 @@ ShellRoot {
             }
         }
 
-        // The kernel's unit-changed event lands here (nyxuri/desktop/bridge.py
         // delivers `qs ipc call unit reload`): re-read the ledger, re-project.
         IpcHandler {
             target: "unit"
@@ -316,6 +349,37 @@ ShellRoot {
                 TemplateService.refresh();
                 root.noteUnitChanged();
                 return StateProjection.degraded ? "DEGRADED" : "OK";
+            }
+        }
+
+        IpcHandler {
+            target: "plugin"
+
+            function rescan(): string {
+                PluginRegistry.rescan();
+                return "OK";
+            }
+
+            function revision(): string {
+                return String(PluginRegistry.registryRevision);
+            }
+        }
+
+        IpcHandler {
+            target: "super-key"
+
+            function down(): string {
+                GlobalStates.superDown = true;
+                return "DOWN";
+            }
+
+            function up(): string {
+                GlobalStates.superDown = false;
+                return "UP";
+            }
+
+            function state(): string {
+                return GlobalStates.superDown ? "DOWN" : "UP";
             }
         }
 

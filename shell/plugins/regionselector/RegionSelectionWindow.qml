@@ -146,7 +146,7 @@ PanelWindow {
         y: Math.round(root.selectionY)
         width: Math.round(root.selectionWidth)
         height: Math.round(root.selectionHeight)
-        radius: Appearance.rounding.extraSmall
+        radius: 0
         visible: root.hasSelection
         color: root.selectionFill
         border.width: 2

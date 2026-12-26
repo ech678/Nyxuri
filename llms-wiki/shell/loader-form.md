@@ -2,8 +2,8 @@
 
 > 本页是 Shell 插件/单元 QML 装载形态的契约权威：Quickshell qs-import 静态扫描闭包
 > 缺陷的根因、注册表装载形态定案、落选方案与重估触发条件。行为细节以源码与
-> [spike-loader-registry.py](../../shell/scripts/dev/spike-loader-registry.py) 复跑
-> 输出为准；阶段状态见 [ROADMAP](../../ROADMAP.md)。
+> 本页记录的行为证据为准（复跑探针脚本已随零包袱清理移除）；阶段状态见
+> [ROADMAP](../../ROADMAP.md)。
 
 ## 装载形态定案（S0-0，2026-10-31）
 
@@ -11,21 +11,25 @@
 
 1. 插件入口一律按**绝对 `file://` URL** 装载（`Loader.source` / `Qt.createComponent`）。
    禁用相对路径 source——它被 qs: URL 拦截器接管，落入缺陷区（见根因）。
+   第三方 `bar-widget` 贡献的组件与 options 页同样走绝对 `file://`：URL 由 `PluginRegistry`
+   校验/生成，`services/BarWidgetRegistry.qml` 提供，bar 宿主不拼接插件相对路径。
 2. 插件内部组件互访用**同目录隐式类型 + 相对目录 import**（`import "tools"`）；
-   **不得**用 `import qs.<自有模块根>` 引用自己或自己的子目录。
+   **不得**用 `import qs.<自有模块根>` 引用自己或自己的子目录；插件间零静态 import 与零动态装载
+   （`Qt.resolvedUrl`/`Loader.source` 指向他域由 ARCH002 拒绝），共享能力放 `services/`、`commons/`、`ui/`。
    **单例例外**：`pragma Singleton` 文件靠目录内 `qmldir` 的 `singleton` 登记
    才是真单例——隐式/相对解析没登记的 Singleton 文件只会拿到空壳类型对象
    （全部方法调用死于 `TypeError: ... is not a function`，见「单例登记」节）。
    qmldir 的唯一职责就是单例登记表，普通类型不列、继续隐式解析。
 3. `import qs.*` 模块 import 只指向启动扫描闭包内的共享层（`commons/` `ui/`
-   `services/`）——这些目录由 `shell.qml` 顶层 import 保证 qmldir 合成。
+   `services/`）——这些目录由 `shell.qml` 顶层 import 保证 qmldir 合成。第三方
+   bar widget / options 页只能 import 共享层，不得 import `qs.plugins.bar.*`。
 4. SlotHost 静态预热名单是本缺陷的补丁：S0-1 机械迁移期间保留（现状机制等价），
    S0-2 运行时注册表落地后随四件套一并退役（届时「新增插件 = 加目录 + manifest +
    代码，零宿主改动」不再受静态名单牵制）。
 5. config root 之外的插件（S1 第三方 `~/.local/share/nyxuri/plugins/<id>/`）与
    root 内插件同形态，实测同为 20/20——S1 接入清单的装载面由本定案覆盖。
    S1-3 对抗探针补全池覆盖面：`qs.commons` / `qs.commons.i18n` / `qs.services` /
-   `qs.ui` 四池 import 从树外 file:// 全部解析，ui 原子类型实例化成功
+   `qs.services.cards` / `qs.ui` 池 import 从树外 file:// 解析，ui 原子类型实例化成功
    （共享层 qmldir 合成由 shell.qml 顶层 import 保证，与装载来源无关）。
 
 ## 单例登记（S0-2 实机教训，2026-11-01）
@@ -41,9 +45,12 @@
 
 S0-2 预热退役当天实机症状：launcher / settings（及 sidebars 局部）全部
 插件单例调用报 `Property 'x' of object Y is not a function`——同目录隐式
-引用拿到的是未登记的类型对象。修复 = 13 个插件目录补 `qmldir` 单例登记表
-（23 条），契约由 `tests/shell/test_plugin_manifests.py:TestSingletonRegistration`
-焊接（双向：pragma Singleton 必登记、登记必真单例、qmldir 只许单例行）。
+引用拿到的是未登记的类型对象。修复 = 插件目录补 `qmldir` 单例登记表；
+当前（2026-12）共 9 个 `qmldir` / 15 条 `singleton`（S0-2 当日 13 目录 / 23 条为历史快照）。
+契约由 `tests/shell/plugins/test_plugin_manifests.py:TestSingletonRegistration`
+焊接（双向：pragma Singleton 必登记、登记必真单例、qmldir 只许单例行），范围是
+`shell/plugins/**`；`services/`、`commons/`、`ui/` 的单例由 `shell.qml` 顶层 import 合成，
+不手写 `qmldir` 类型清单。
 S1 第三方插件自带其目录的 qmldir 即同形态成立。
 
 ## 根因（源码 + 行为双证）
@@ -90,17 +97,11 @@ master = 2026-10-22 上游最新（本地构建，未动系统包）。
 - **启动期 `Qt.createComponent` 预热**（B'）：0/20——运行时预编译同样不在启动
   扫描闭包内，救不回模块 import。不要反复提出。
 
-## 复跑与重估
+## 重估触发条件
 
-```bash
-python3 shell/scripts/dev/spike-loader-registry.py --all --runs 20            # release
-python3 shell/scripts/dev/spike-loader-registry.py --all --runs 20 --qs PATH  # 候选构建
-python3 shell/scripts/dev/spike-loader-registry.py --case baseline --runs 1 --scanner-log  # 根因日志
-```
+原复跑探针 `shell/scripts/dev/spike-loader-registry.py` 已随零包袱清理移除；
+重估时需临时重建同形态探针（沙箱 XDG、不触真实 `~/.config`）。
 
-fixture 生成在系统临时目录（`/tmp/opencode/spike-loader-registry/`），沙箱
-XDG 目录、不触真实 `~/.config`；探针即输出，末尾 SUMMARY 行为验收证据。
-
-重估触发条件：quickshell 升级（> 0.3.2）时以 `--qs` 复跑六形态矩阵。若 baseline /
+触发条件：quickshell 升级（> 0.3.2）时重跑六形态矩阵。若 baseline /
 url-relative 转绿可重议简化装载形态，但无需回退本定案——file:// 形态不受该修复
 影响，且对 S1 root 外插件仍是唯一形态。

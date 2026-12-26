@@ -60,7 +60,7 @@ qml=false
 catalog=false
 for file in "${files[@]}"; do
     case ${file} in
-        plugins/*/manifest.toml|plugins/settings/*.qml|scripts/system/niri-actions.json|services/PluginManifest.js|services/PluginRegistry.qml|tests/test_search_catalog.py) catalog=true ;;
+        plugins/*/manifest.toml|plugins/settings/*.qml|scripts/system/niri-actions.json|services/PluginManifest.js|services/PluginRegistry.qml|../tests/shell/plugins/test_search_catalog.py) catalog=true ;;
     esac
     [[ -f ${file} ]] || continue
     case ${file} in
@@ -87,14 +87,12 @@ if (( ${#python_files[@]} )); then
 fi
 # Existing black-box script tests need no CMake/native build.
 tests_dir="${repo_root}/../tests/shell"
-for test_name in niri_cursor_config manage_niri_effects matugen_registry; do
+for test_name in matugen_registry; do
     run_test=false
     [[ ${scope} != all ]] || run_test=true
     for file in "${files[@]}"; do
         case "${test_name}:${file}" in
-            niri_cursor_config:scripts/theme/write-niri-cursor-config.sh|niri_cursor_config:../tests/shell/test_niri_cursor_config.sh|\
-            manage_niri_effects:scripts/system/manage-niri-effects.sh|manage_niri_effects:../tests/shell/test_manage_niri_effects.sh|\
-            matugen_registry:scripts/theme/*|matugen_registry:scripts/lib/matugen-registry.sh|matugen_registry:../tests/shell/test_matugen_registry.sh|\
+            matugen_registry:scripts/theme/*|matugen_registry:scripts/lib/matugen-registry.sh|matugen_registry:../tests/shell/runtime/test_matugen_registry.sh|\
             *:../tests/shell/fixtures/mock-niri) run_test=true ;;
         esac
     done
@@ -103,11 +101,11 @@ for test_name in niri_cursor_config manage_niri_effects matugen_registry; do
             require matugen matugen
             require jq jq
         fi
-        step "${test_name}" bash "${tests_dir}/test_${test_name}.sh"
+        step "${test_name}" bash "${tests_dir}/runtime/test_${test_name}.sh"
     fi
 done
 if ${catalog}; then
-    step settings-schema python3 "${tests_dir}/test_search_catalog.py"
+    step settings-schema python3 "${tests_dir}/plugins/test_search_catalog.py"
 fi
 if ${qml}; then
     lint_args=()
@@ -117,7 +115,7 @@ if ${qml}; then
     step lifecycle-audit python3 "${script_dir}/audit-lifecycle.py" "${audit_args[@]}"
 fi
 if [[ ${scope} == all ]] || [[ " ${python_files[*]:-} " =~ audit-lifecycle.py ]]; then
-    step lifecycle-audit-tests env PYTHONPATH="${repo_root}/.." python3 -m unittest tests.shell.test_lifecycle_audit
+    step lifecycle-audit-tests env PYTHONPATH="${repo_root}/.." python3 -m unittest tests.shell.arch.test_lifecycle_audit
 fi
 if [[ ${scope} == all ]]; then
     step categorized-tests python3 "${script_dir}/run-tests.py" --all

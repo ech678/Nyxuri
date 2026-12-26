@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import qs.services.cards
 import qs.ui
 import qs.commons.cards
 import "../../commons/WallpaperSource.js" as WallpaperSource

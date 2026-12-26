@@ -27,15 +27,16 @@ The old `ELECTRON_OZONE_PLATFORM_HINT "auto"` setting has also been removed; som
 
 ---
 
-## Plugin repo corrupted
-Noctalia hangs while checking out plugins.
+## Plugin repo cache corrupted
 
-Run the following commands to reset the plugin repos:
+`nyxuri repo refresh` re-fetches a corrupted repository cache. If that still fails, remove the cache entry and refresh again:
 
 ```bash
-git -C ~/.local/state/noctalia/plugins/sources/community/repo reset --hard HEAD
-git -C ~/.local/state/noctalia/plugins/sources/official/repo reset --hard HEAD
+rm -rf ~/.local/share/nyxuri/repos/<slug>
+nyxuri repo refresh
 ```
+
+Installed plugins live under `~/.local/share/nyxuri/plugins/` and are not touched by a cache reset.
 
 ---
 

@@ -1,4 +1,5 @@
 import QtQuick
+import Qt5Compat.GraphicalEffects
 import qs.commons
 
 // Material 3 Expressive canonical interactive state layer + lightweight
@@ -101,7 +102,7 @@ Item {
         root.rippleOpacity = 0;
     }
 
-    Component.onCompleted: Qt.callLater(() => { root._ready = true; })
+    Component.onCompleted: Qt.callLater(() => { if (root) root._ready = true; })
 
     onRippleRadiusChanged: {
         if (!root._rippleHeld && root._endRadiusAtPress > 0 && root.rippleRadius >= root._endRadiusAtPress * 0.99 && !rippleFadeAnim.running)
@@ -183,6 +184,19 @@ Item {
         Item {
             anchors.fill: parent
             clip: true
+            layer.enabled: true
+            layer.effect: OpacityMask {
+                maskSource: Rectangle {
+                    width: root.width
+                    height: root.height
+                    color: "white"
+                    antialiasing: true
+                    topLeftRadius: root.topLeftRadius
+                    topRightRadius: root.topRightRadius
+                    bottomLeftRadius: root.bottomLeftRadius
+                    bottomRightRadius: root.bottomRightRadius
+                }
+            }
 
             Rectangle {
                 x: root.pressX - root.rippleRadius

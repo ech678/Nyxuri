@@ -1,0 +1,176 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import qs.commons
+import qs.services
+import qs.ui
+import qs.commons.i18n
+
+ColumnLayout {
+    id: root
+
+    readonly property var densityOptions: [
+        {
+            "value": 0.85,
+            "label": I18n.tr("Compact")
+        },
+        {
+            "value": 1.0,
+            "label": I18n.tr("Standard")
+        },
+        {
+            "value": 1.1,
+            "label": I18n.tr("Comfortable")
+        }
+    ]
+    readonly property int selectedDensityIndex: {
+        const current = PersonalizationConfig.shellDensityScale;
+        let best = 1;
+        let minDiff = 99;
+        for (let i = 0; i < root.densityOptions.length; ++i) {
+            const diff = Math.abs(current - root.densityOptions[i].value);
+            if (diff < minDiff) {
+                minDiff = diff;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    readonly property var motionSchemeOptions: [
+        {
+            "value": "expressive",
+            "label": I18n.tr("Expressive")
+        },
+        {
+            "value": "standard",
+            "label": I18n.tr("Standard")
+        }
+    ]
+    readonly property int selectedMotionIndex: PersonalizationConfig.shellMotionScheme === "standard" ? 1 : 0
+
+    Layout.fillWidth: true
+    spacing: M3Tokens.dp(2)
+
+    // Phase 5: M3 Expressive orthogonal variant knobs
+    PreferenceHeader {
+        text: I18n.tr("Interface & motion")
+    }
+
+    ConnectedRect {
+        id: m3eDensityRow
+
+        first: true
+        last: false
+        Layout.fillWidth: true
+        implicitHeight: Math.max(M3Tokens.dp(64), densityRowLayout.implicitHeight + M3Tokens.padding.medium * 2)
+
+        SettingsSearchAnchor {
+            target: m3eDensityRow
+            anchorId: "theme.section.m3-expressive"
+        }
+
+        RowLayout {
+            id: densityRowLayout
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.large
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: M3Tokens.dp(2)
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: I18n.tr("Interface density")
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
+                    color: M3Tokens.color.m3onSurface
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: I18n.tr("Adjust spacing and control scale across M3 surfaces")
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    elide: Text.ElideRight
+                }
+            }
+
+            M3ButtonGroup {
+                variant: "connected"
+                size: "xs"
+                buttonVariant: "tonal"
+                selectionMode: "single"
+                selectionRequired: true
+                model: root.densityOptions
+                selectedIndex: root.selectedDensityIndex
+                onItemClicked: idx => PersonalizationConfig.setShellDensityScale(root.densityOptions[idx].value, true)
+            }
+        }
+    }
+
+    ConnectedRect {
+        first: false
+        last: false
+        Layout.fillWidth: true
+        implicitHeight: Math.max(M3Tokens.dp(64), motionRowLayout.implicitHeight + M3Tokens.padding.medium * 2)
+
+        RowLayout {
+            id: motionRowLayout
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: M3Tokens.padding.largeIncreased
+            anchors.rightMargin: M3Tokens.padding.largeIncreased
+            spacing: M3Tokens.spacing.large
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: M3Tokens.dp(2)
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: I18n.tr("Motion style")
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyLarge.size)
+                    color: M3Tokens.color.m3onSurface
+                    elide: Text.ElideRight
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: I18n.tr("Expressive uses bouncy springs; Standard stays subtle")
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    elide: Text.ElideRight
+                }
+            }
+
+            M3ButtonGroup {
+                variant: "connected"
+                size: "xs"
+                buttonVariant: "tonal"
+                selectionMode: "single"
+                selectionRequired: true
+                model: root.motionSchemeOptions
+                selectedIndex: root.selectedMotionIndex
+                onItemClicked: idx => PersonalizationConfig.setShellMotionScheme(root.motionSchemeOptions[idx].value)
+            }
+        }
+    }
+
+    PreferenceToggle {
+        last: true
+        icon: "motion_photos_off"
+        text: I18n.tr("Reduce motion")
+        subtext: I18n.tr("Use subtle fades instead of spring motion")
+        checked: PersonalizationConfig.shellReducedMotion
+        onToggled: PersonalizationConfig.setShellReducedMotion(checked)
+    }
+}

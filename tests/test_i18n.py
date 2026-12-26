@@ -68,7 +68,7 @@ def _collect_prompt_confirm_calls() -> set:
 # Key prefixes built at runtime via f-strings (AST scan cannot see them).
 # Must point at the construction site when adding a new prefix.
 DYNAMIC_KEY_PREFIXES = (
-    "preset_src_",  # nyxuri/deploy/preset.py: msg(f"preset_src_{source}")
+    "preset_src_",
 )
 
 
@@ -166,6 +166,22 @@ class TestTemplateSubstitution(unittest.TestCase):
             self.assertIn("sample", i18n.msg("preset_toast_applied", "sample", "example"))
         self.assertEqual(i18n.msg("unknown_key"), "unknown_key")
         self.assertEqual(i18n.msg("unknown_key", "sample"), "unknown_key (sample)")
+
+    def test_reset_language_reloads_env_default(self):
+        import os
+        from unittest.mock import patch
+        from nyxuri.system import i18n
+
+        self.addCleanup(i18n.reset_language)
+        with patch.dict(os.environ, {"NYXURI_LANG": "zh_CN", "LC_ALL": "", "LC_MESSAGES": "", "LANG": ""}):
+            i18n.reset_language()
+            self.assertEqual(i18n.get_lang(), "zh")
+        with patch.dict(os.environ, {"NYXURI_LANG": "", "LC_ALL": "en_US.UTF-8", "LC_MESSAGES": "", "LANG": ""}):
+            i18n.reset_language()
+            self.assertEqual(i18n.get_lang(), "en")
+        with patch.dict(os.environ, {"NYXURI_LANG": "", "LC_ALL": "", "LC_MESSAGES": "", "LANG": ""}):
+            i18n.reset_language()
+            self.assertEqual(i18n.get_lang(), "en")
 
     def test_no_double_brace_residual(self):
         from nyxuri.system.i18n import TRANSLATIONS

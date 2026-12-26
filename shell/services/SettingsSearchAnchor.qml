@@ -15,6 +15,7 @@ Item {
     required property Item target
     property bool registerAnchor: true
     property bool wholePage: false
+    property string owner: ""
     property int requestSerial: -1
     property real highlightOpacity: 0
     visible: false
@@ -27,6 +28,14 @@ Item {
             ancestors.push(item);
         for (let index = ancestors.length - 1; index >= 0; --index)
             ancestors[index].ensurePolished();
+    }
+
+    function resolveOwner() {
+        for (let item = root.parent; item; item = item.parent) {
+            if ("searchAnchorOwner" in item && String(item.searchAnchorOwner) !== "")
+                return String(item.searchAnchorOwner);
+        }
+        return "";
     }
 
     function reveal(serial) {
@@ -48,8 +57,11 @@ Item {
         return true;
     }
     Component.onCompleted: {
-        if (registerAnchor)
+        if (registerAnchor) {
+            if (root.owner === "")
+                root.owner = root.resolveOwner();
             SettingsSearch.registerSearchAnchor(root);
+        }
     }
     Component.onDestruction: {
         if (registerAnchor)

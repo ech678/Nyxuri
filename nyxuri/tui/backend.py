@@ -14,14 +14,13 @@ from typing import List, Optional, Sequence
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import ANSI_ESCAPE_RE
-from nyxuri.tui.app import (
+from nyxuri.tui.screens import (
     CANCEL,
     ChecklistScreen,
     ChooseScreen,
     ConfirmScreen,
     PasswordPromptScreen,
     TAIL_LINES,
-    TextPromptScreen,
     plain,
 )
 from nyxuri.tui.record import Record
@@ -92,7 +91,7 @@ class TuiBackend:
         self._cmd_seq = 0
         self._last_output: List[str] = []
 
-    def _answer(self, screen_factory):
+    def answer(self, screen_factory):
         self.dismissed = False
         if self.app is None:
             return None
@@ -142,7 +141,7 @@ class TuiBackend:
         else:
             choices, yes = [msg("tui_choice_yes"), msg("tui_choice_no")], 0
             focus = 0 if default.lower().startswith("y") else 1
-        answer = self._answer(
+        answer = self.answer(
             lambda: ConfirmScreen([question], choices, focus, context=ctx)
             if ctx
             else ConfirmScreen([question], choices, focus)
@@ -153,20 +152,16 @@ class TuiBackend:
         return agreed
 
     def select(self, menu, initial_focus: int) -> int:
-        items = [(_label(i.label), plain(i.group_header) if i.group_header else None) for i in menu.items]
-        answer = self._answer(lambda: ChooseScreen(plain(msg(menu.title_key)), items, initial_focus))
+        items = [(_label(i.label), None) for i in menu.items]
+        answer = self.answer(lambda: ChooseScreen(plain(msg(menu.title_key)), items, initial_focus))
         last = len(menu.items) - 1
         return answer if isinstance(answer, int) else last
 
-    def checklist(self, chk, accept_defaults: bool) -> Optional[List[str]]:
+    def checklist(self, chk) -> Optional[List[str]]:
         if not any(not e.is_separator for e in chk.entries):
             return []
-        answer = self._answer(lambda: ChecklistScreen(plain(msg(chk.title_key)), chk.entries))
+        answer = self.answer(lambda: ChecklistScreen(plain(msg(chk.title_key)), chk.entries))
         return answer if isinstance(answer, list) else None
-
-    def text(self, prompt_key: str, *, allow_empty: bool = True) -> Optional[str]:
-        answer = self._answer(lambda: TextPromptScreen(plain(msg(prompt_key)), allow_empty=allow_empty))
-        return answer.strip() if isinstance(answer, str) and answer != CANCEL else None
 
     def pause(self, message: Optional[str]) -> None:
         """Keep the TaskScreen open so the user can read the output inside the TUI."""
@@ -177,14 +172,14 @@ class TuiBackend:
         """Textual reads its own keys; nothing stale is left behind."""
 
     def banner(self) -> None:
-        """The wordmark belongs to the main menu only."""
+        pass
 
     def next_steps(self, render_body) -> None:
         if self.active_task is not None:
             self.active_task.hold_open = True
         render_body()
 
-    def _probe_sudo(self) -> bool:
+    def probe_sudo(self) -> bool:
         try:
             return (
                 subprocess.run(
@@ -215,7 +210,7 @@ class TuiBackend:
         """Verify sudo inside the TUI using a centered password modal when needed."""
         if self.sudo_ready and (self._sudo_at == 0.0 or (time.monotonic() - self._sudo_at) < 240.0):
             return True
-        if self._probe_sudo():
+        if self.probe_sudo():
             self.sudo_ready = True
             self._sudo_at = time.monotonic()
             return True
@@ -223,7 +218,7 @@ class TuiBackend:
         self._sudo_at = 0.0
         if self.app is None:
             return False
-        ok = self._answer(lambda: PasswordPromptScreen(self._verify_sudo_password))
+        ok = self.answer(lambda: PasswordPromptScreen(self._verify_sudo_password))
         self.sudo_ready = bool(ok is True)
         if self.sudo_ready:
             self._sudo_at = time.monotonic()
@@ -247,7 +242,7 @@ class TuiBackend:
             task.post_step_start(own_step_key, title)
 
         self._last_output = []
-        code, tail = self._stream_tail(title, run_argv, timeout)
+        code, tail = self.stream_tail(title, run_argv, timeout)
         kept = [l for l in (self._last_output or tail) if not _is_noisy_progress(l)]
 
         if code == 130 and self.cancelled:
@@ -280,7 +275,7 @@ class TuiBackend:
                 self._log_result("ok", title)
         return subprocess.CompletedProcess(argv, code)
 
-    def _stream_tail(self, title: str, argv: List[str], timeout: int) -> tuple[int, List[str]]:
+    def stream_tail(self, title: str, argv: List[str], timeout: int) -> tuple[int, List[str]]:
         import threading
 
         tail: List[str] = []

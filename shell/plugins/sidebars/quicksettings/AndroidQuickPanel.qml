@@ -10,6 +10,8 @@ import qs.commons.i18n
 Rectangle {
     id: root
 
+    signal subViewRequested(string view, bool openSidebar)
+
     property bool editMode: false
     property real pullExpansion: 0
     readonly property bool capturesWheel: editMode
@@ -228,8 +230,7 @@ Rectangle {
 
         if (view.length === 0)
             return;
-        WidgetState.quickSettingsView = WidgetState.quickSettingsView === view ? "settings" : view;
-        WidgetState.quickSettingsOpen = true;
+        root.subViewRequested(view, true);
     }
 
     function tooltipForType(type, unused) {

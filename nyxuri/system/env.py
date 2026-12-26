@@ -1,6 +1,7 @@
 """System runtime environment: paths, context, locking, logging, and security."""
 
 import atexit
+import contextlib
 import datetime
 import fcntl
 import os
@@ -12,13 +13,7 @@ import unicodedata
 from pathlib import Path
 from typing import Dict, Optional, Set
 
-# --- Project Identity & Constants ---
-PROJECT_NAME = "Nyxuri"
-CLI_CMD = "nyxuri"
-STORAGE_NAME = "nyxuri"
-LEGACY_PROJECT_NAMES = ("NyxNiri",)
-LEGACY_CLI_CMDS = ("nyxniri",)
-LEGACY_STORAGE_NAMES = ("NyxNiri", "nyxniri")
+from nyxuri.system.constants import CLI_CMD, PROJECT_NAME, STORAGE_NAME, Colors
 
 THEME_ENGINE = "noctalia"
 GREETER_PKG = "noctalia-greeter"
@@ -30,18 +25,11 @@ GREETER_STATE_DIR = Path("/var/lib") / GREETER_PKG
 FCITX_THEME = "nyxmellow"
 
 CONFIG_DIR_NAME = "plugins"
-REPO_URL = "https://github.com/ech678/Nyxuri.git"
 
 RAW_MIRROR_TEMPLATES = [
     ("Official", "https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
     ("Ghproxy", "https://ghfast.top/https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
     ("FastGit", "https://raw.fastgit.org/{USER_REPO}/{BRANCH}/{FILE_PATH}"),
-]
-
-CLONE_MIRROR_TEMPLATES = [
-    ("Official", "https://github.com/{USER_REPO}.git"),
-    ("Ghproxy", "https://ghfast.top/https://github.com/{USER_REPO}.git"),
-    ("FastGit", "https://hub.fastgit.xyz/{USER_REPO}.git"),
 ]
 
 CORE_DEPS = [
@@ -73,38 +61,6 @@ PENDING_UPGRADE_MENU_ENV = "NYXURI_PENDING_UPGRADE_MENU"
 def get_env_var(suffix: str, default: str | None = None) -> str | None:
     """Retrieve the NYXURI_<suffix> environment variable."""
     return os.environ.get(f"NYXURI_{suffix}", default)
-
-
-# --- ANSI Styling Palette ---
-class Colors:
-    RESET = "\033[0m"
-    BOLD = "\033[1m"
-    DIM = "\033[2m"
-
-    # Foreground colors
-    RED = "\033[31m"
-    GREEN = "\033[32m"
-    YELLOW = "\033[33m"
-    BLUE = "\033[34m"
-    PURPLE = "\033[35m"
-    CYAN = "\033[36m"
-    WHITE = "\033[37m"
-    DARK_GRAY = "\033[90m"
-
-    # Bold Foreground colors
-    BOLD_RED = "\033[1;31m"
-    BOLD_GREEN = "\033[1;32m"
-    BOLD_YELLOW = "\033[1;33m"
-    BOLD_BLUE = "\033[1;34m"
-    BOLD_PURPLE = "\033[1;35m"
-    BOLD_CYAN = "\033[1;36m"
-    BOLD_WHITE = "\033[1;37m"
-
-    # Cursor controls
-    CURSOR_HIDE = "\033[?25l"
-    CURSOR_SHOW = "\033[?25h"
-    CLEAR_SCREEN = "\033[H\033[J"
-    CLEAR_LINE = "\033[2K\r"
 
 
 # --- Temporary Paths Registry ---
@@ -252,8 +208,8 @@ def _detect_run_mode(root_dir: Path, cache_dir: Path):
     """Decide (run_mode, mode_label, repo_dir) from the package's root_dir.
 
     §5.2 — "where you run it is the mode it is". The .system-install marker wins
-    first so a system package at /usr/share/nyxuri (which also ships configs/
-    + assets/) is not mis-detected as 'repo'.
+    first so a system package at /usr/share/nyxuri (which also ships plugins/
+    + shell/) is not mis-detected as 'repo'.
     """
     if (root_dir / ".system-install").is_file():
         return ("system", "System Package", root_dir)
@@ -264,88 +220,11 @@ def _detect_run_mode(root_dir: Path, cache_dir: Path):
     return ("standalone", "Remote Cache", cache_dir)
 
 
-def _merge_directory_contents(src: Path, dest: Path) -> bool:
-    if not src.is_dir() or src.is_symlink():
-        return False
-    dest.mkdir(parents=True, exist_ok=True)
-    moved_anything = False
-    for item in list(src.iterdir()):
-        dest_item = dest / item.name
-        if dest_item.exists() or dest_item.is_symlink():
-            continue
-        try:
-            shutil.move(str(item), str(dest_item))
-            moved_anything = True
-        except (OSError, shutil.Error):
-            continue
-    try:
-        if not any(src.iterdir()):
-            src.rmdir()
-    except OSError:
-        pass
-    return moved_anything
-
-
-def _safe_migrate_storage_dir(legacy_dir: Path, target_dir: Path) -> None:
-    if not legacy_dir.is_dir() or legacy_dir.is_symlink():
-        return
-    if target_dir.is_symlink():
-        return
-    target_dir.parent.mkdir(parents=True, exist_ok=True)
-    if not target_dir.exists():
-        try:
-            shutil.move(str(legacy_dir), str(target_dir))
-            return
-        except (OSError, shutil.Error):
-            pass
-    _merge_directory_contents(legacy_dir, target_dir)
-
-
-def migrate_legacy_storage(env: "Environment") -> None:
-    home = env.home
-    legacy_base_names = ("NyxNiri", "nyxniri")
-
-    for old_name in legacy_base_names:
-        if old_name == STORAGE_NAME:
-            continue
-        _safe_migrate_storage_dir(env.config_dir / old_name, env.nyx_dir)
-        _safe_migrate_storage_dir(env.cache_dir / old_name, env.cache_dir / STORAGE_NAME)
-
-        old_state = (Path(os.environ.get("XDG_STATE_HOME", home / ".local/state")) / old_name)
-        _safe_migrate_storage_dir(old_state, env.state_dir)
-
-        old_data = (Path(os.environ.get("XDG_DATA_HOME", home / ".local/share")) / old_name)
-        _safe_migrate_storage_dir(old_data, env.data_dir)
-
-
 class Environment:
     def __init__(self, root_dir: Optional[Path] = None):
         self.home = Path(os.environ.get("HOME", str(Path.home())))
-        raw_state = os.environ.get("XDG_STATE_HOME")
-        if raw_state:
-            state_path = Path(raw_state)
-            try:
-                if state_path.is_relative_to(self.home):
-                    self.state_dir = state_path / STORAGE_NAME
-                else:
-                    self.state_dir = self.home / ".local/state" / STORAGE_NAME
-            except (ValueError, AttributeError):
-                self.state_dir = self.home / ".local/state" / STORAGE_NAME
-        else:
-            self.state_dir = self.home / ".local/state" / STORAGE_NAME
-
-        raw_data = os.environ.get("XDG_DATA_HOME")
-        if raw_data:
-            data_path = Path(raw_data)
-            try:
-                if data_path.is_relative_to(self.home):
-                    self.data_dir = data_path / STORAGE_NAME
-                else:
-                    self.data_dir = self.home / ".local/share" / STORAGE_NAME
-            except (ValueError, AttributeError):
-                self.data_dir = self.home / ".local/share" / STORAGE_NAME
-        else:
-            self.data_dir = self.home / ".local/share" / STORAGE_NAME
+        self.state_dir = self._xdg_dir("XDG_STATE_HOME", ".local/state")
+        self.data_dir = self._xdg_dir("XDG_DATA_HOME", ".local/share")
 
         self.cache_dir = self.home / ".cache" / STORAGE_NAME
         self.config_dir = self.home / ".config"
@@ -357,19 +236,24 @@ class Environment:
 
         self.root_dir = root_dir
         self.run_mode, self.mode_label, self.repo_dir = _detect_run_mode(root_dir, self.cache_dir)
-        self.target_dir = self.repo_dir
 
         self.plugins_src = self.repo_dir / CONFIG_DIR_NAME
-        self.units_src = self.plugins_src
 
-        self.shell_src = self.repo_dir / "shell"
-        self.shell_units_src = self.shell_src / "plugins"
-        self.quickshell_target = self.config_dir / "quickshell" / STORAGE_NAME
+        self.shell_units_src = self.repo_dir / "shell" / "plugins"
 
-        self.backups_dir = self.nyx_dir / "backups"
         self.forms_dir = self.nyx_dir / "forms"
-        self.hooks_dir = self.nyx_dir / "hooks"
         self.version = get_version(self.repo_dir)
+
+    def _xdg_dir(self, env_name: str, fallback: str) -> Path:
+        raw = os.environ.get(env_name)
+        if raw:
+            path = Path(raw)
+            try:
+                if path.is_relative_to(self.home):
+                    return path / STORAGE_NAME
+            except (ValueError, AttributeError):
+                pass
+        return self.home / fallback / STORAGE_NAME
 
 
 _ENV: Optional[Environment] = None
@@ -379,8 +263,31 @@ def get_env() -> Environment:
     global _ENV
     if _ENV is None:
         _ENV = Environment()
-        migrate_legacy_storage(_ENV)
     return _ENV
+
+
+def reset_environment() -> None:
+    global _ENV, _PICS_DIR_CACHE
+    _ENV = None
+    _PICS_DIR_CACHE = None
+    _XDG_DIR_CACHE.clear()
+
+
+def set_environment(env: Optional["Environment"]) -> None:
+    global _ENV
+    _ENV = env
+
+
+@contextlib.contextmanager
+def environment_context(env: Optional["Environment"] = None):
+    previous = _ENV
+    reset_environment()
+    set_environment(env)
+    try:
+        yield get_env()
+    finally:
+        reset_environment()
+        set_environment(previous)
 
 
 # --- Dynamic Version Extractor ---
@@ -587,18 +494,14 @@ def is_nyxuri_cli_symlink(path: Path, env: Optional["Environment"] = None) -> bo
     try:
         raw_target = os.readlink(path)
         target_path = Path(raw_target)
-        if target_path.name in ("launcher.sh", "install.sh"):
+        if target_path.name == "launcher.sh":
             resolved_str = str(path.resolve(strict=False))
             raw_str = str(target_path)
             if (
                 "Nyxuri" in raw_str
                 or "nyxuri" in raw_str
-                or "NyxNiri" in raw_str
-                or "nyxniri" in raw_str
                 or "Nyxuri" in resolved_str
                 or "nyxuri" in resolved_str
-                or "NyxNiri" in resolved_str
-                or "nyxniri" in resolved_str
             ):
                 return True
     except (OSError, RuntimeError):

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import qs.commons.i18n
+import "SystemMonitorMath.js" as SystemMonitorMath
 
 Singleton {
     id: root
@@ -365,97 +366,49 @@ Singleton {
     }
 
     function _isObject(value) {
-        return value !== null && typeof value === "object" && !Array.isArray(value);
+        return SystemMonitorMath.isObject(value);
     }
 
     function _isFiniteNumber(value) {
-        return typeof value === "number" && isFinite(value);
+        return SystemMonitorMath.isFiniteNumber(value);
     }
 
     function _validateSnapshot(snapshot, modules) {
-        if (!root._isObject(snapshot))
-            return I18n.tr("The top-level JSON value must be an object");
-        if (snapshot.schemaVersion !== root.supportedSchemaVersion)
-            return "schemaVersion";
-        if (!root._isFiniteNumber(snapshot.timestampMs) || !root._isFiniteNumber(snapshot.sequence) || !root._isFiniteNumber(snapshot.intervalMs) || snapshot.intervalMs < 0)
-            return I18n.tr("The timestamp, sequence number, or sampling interval is invalid");
-        if (modules.indexOf("cpu") >= 0 && !root._isObject(snapshot.cpu))
-            return I18n.tr("Missing or invalid CPU data fields");
-        if (modules.indexOf("memory") >= 0 && !root._isObject(snapshot.memory))
-            return I18n.tr("Missing or invalid memory data fields");
-        if (modules.indexOf("network") >= 0 && !root._isObject(snapshot.network))
-            return I18n.tr("Missing or invalid network data fields");
-        if (modules.indexOf("gpu") >= 0 && !Array.isArray(snapshot.gpus))
-            return I18n.tr("Missing or invalid GPU data fields");
-        if (modules.indexOf("disk") >= 0 && !Array.isArray(snapshot.disks))
-            return I18n.tr("Missing or invalid disk data fields");
-        if (!Array.isArray(snapshot.errors))
-            return I18n.tr("The devices and errors fields must be arrays");
-        return "";
+        return SystemMonitorMath.validateSnapshot(snapshot, modules, root.supportedSchemaVersion, text => I18n.tr(text));
     }
 
     function _appendHistory(values, value) {
-        if (!root._isFiniteNumber(value))
-            return values;
-        const next = values.slice(Math.max(0, values.length - root.historyLimit + 1));
-        next.push(value);
-        return next;
+        return SystemMonitorMath.appendHistory(values, value, root.historyLimit);
     }
 
     function _updateDiskHistories(devices) {
-        const nextReads = ({});
-        const nextWrites = ({});
-        for (let index = 0; index < devices.length; index += 1) {
-            const disk = devices[index];
-            const id = String(disk.device || "");
-            if (id === "")
-                continue;
-            nextReads[id] = root._appendHistory(root.diskReadHistories[id] || [], disk.readBytesPerSecond);
-            nextWrites[id] = root._appendHistory(root.diskWriteHistories[id] || [], disk.writeBytesPerSecond);
-        }
-        root.diskReadHistories = nextReads;
-        root.diskWriteHistories = nextWrites;
+        const next = SystemMonitorMath.updateDiskHistories(devices, root.diskReadHistories, root.diskWriteHistories, root.historyLimit);
+        root.diskReadHistories = next.reads;
+        root.diskWriteHistories = next.writes;
     }
 
     function _gpuId(gpu) {
-        if (!root._isObject(gpu))
-            return "";
-        return String(gpu.id || "").trim();
+        return SystemMonitorMath.gpuId(gpu);
     }
 
     function _gpuById(devices, id) {
-        const wanted = String(id || "");
-        for (let index = 0; index < devices.length; index += 1) {
-            if (root._gpuId(devices[index]) === wanted)
-                return devices[index];
-        }
-        return ({});
+        return SystemMonitorMath.gpuById(devices, id);
     }
 
     function _hasGpuId(devices, id) {
-        return root._gpuId(root._gpuById(devices, id)) !== "";
+        return SystemMonitorMath.hasGpuId(devices, id);
     }
 
     function _resolveAutoGpuId(devices) {
-        if (root._autoGpuId !== "" && root._hasGpuId(devices, root._autoGpuId))
-            return root._autoGpuId;
-
-        const ids = [];
-        for (let index = 0; index < devices.length; index += 1) {
-            const id = root._gpuId(devices[index]);
-            if (id !== "")
-                ids.push(id);
-        }
-        ids.sort();
-        root._autoGpuId = ids.length > 0 ? ids[0] : "";
+        root._autoGpuId = SystemMonitorMath.resolveAutoGpuId(devices, root._autoGpuId);
         return root._autoGpuId;
     }
 
     function _resolveSelectedGpuId(devices) {
         const preferred = String(UiPreferences.systemMonitorGpuId || "auto");
-        if (preferred !== "auto" && root._hasGpuId(devices, preferred))
-            return preferred;
-        return root._resolveAutoGpuId(devices);
+        const resolved = SystemMonitorMath.resolveSelectedGpuId(devices, preferred, root._autoGpuId);
+        root._autoGpuId = resolved.autoId;
+        return resolved.selected;
     }
 
     function _clearMonitorHistories() {
@@ -505,68 +458,7 @@ Singleton {
     }
 
     function _commitSnapshot(snapshot) {
-        const requested = root.effectiveModules;
-        snapshot = Object.assign({}, snapshot);
-        const fields = {
-            cpu: "cpu",
-            memory: "memory",
-            gpu: "gpus",
-            disk: "disks",
-            network: "network"
-        };
-        Object.keys(fields).forEach(function (module) {
-            if (requested.indexOf(module) < 0)
-                delete snapshot[fields[module]];
-        });
-        const snapshotGpus = Array.isArray(snapshot.gpus) ? snapshot.gpus : root.gpus;
-        const nextSelectedGpuId = root._resolveSelectedGpuId(snapshotGpus);
-        if (nextSelectedGpuId !== root._effectiveGpuId)
-            root.gpuHistory = [];
-        root._effectiveGpuId = nextSelectedGpuId;
-        if (snapshot.cpu)
-            root.cpu = snapshot.cpu;
-        if (snapshot.memory) {
-            root.memory = snapshot.memory;
-            // sysmon v1's memory object does not guarantee swap fields, so read
-            // the kernel's authoritative SwapTotal/SwapFree alongside demanded
-            // memory snapshots. This is one FileView read, not another timer or
-            // process.
-            swapMeminfo.reload();
-        }
-        if (Array.isArray(snapshot.gpus))
-            root.gpus = snapshot.gpus.slice();
-        if (Array.isArray(snapshot.disks)) {
-            root.disks = snapshot.disks.slice();
-            root._updateDiskHistories(root.disks);
-        }
-        if (snapshot.network)
-            root.network = snapshot.network;
-        root.errors = snapshot.errors.filter(function (error) {
-            return !error || !fields[error.module] || requested.indexOf(error.module) >= 0;
-        }).slice(0, 32);
-
-        const cpuUsage = snapshot.cpu ? snapshot.cpu.usagePercent : undefined;
-        root.cpuHistory = root._appendHistory(root.cpuHistory, cpuUsage);
-
-        root.memoryHistory = root._appendHistory(root.memoryHistory, snapshot.memory ? snapshot.memory.usagePercent : undefined);
-        const effectiveGpu = root._gpuById(snapshot.gpus || [], nextSelectedGpuId);
-        if (root._gpuId(effectiveGpu) !== "") {
-            root.gpuHistory = root._appendHistory(root.gpuHistory, effectiveGpu.utilizationPercent);
-        }
-        root.networkDownloadHistory = root._appendHistory(root.networkDownloadHistory, snapshot.network ? snapshot.network.downloadBytesPerSecond : undefined);
-        root.networkUploadHistory = root._appendHistory(root.networkUploadHistory, snapshot.network ? snapshot.network.uploadBytesPerSecond : undefined);
-
-        root.sourceTimestampMs = snapshot.timestampMs;
-        root.lastUpdatedMs = Date.now();
-        root.sequence = snapshot.sequence;
-        root.sourceIntervalMs = snapshot.intervalMs;
-        root._hasData = true;
-        root._timeoutRestartIssued = false;
-        root.reconnectAttempt = 0;
-        root._retryDelayMs = 1000;
-        root.errorMessage = "";
-        root.errorDetails = "";
-        root.state = "ready";
+        SystemMonitorMath.commitSnapshot(root, snapshot, () => swapMeminfo.reload());
     }
 
     function _consumeLine(line, process) {

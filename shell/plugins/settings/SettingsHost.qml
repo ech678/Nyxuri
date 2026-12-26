@@ -10,7 +10,6 @@ Scope {
     property bool active: false
     property string pendingPage: ""
     property string pendingSearchId: ""
-    property var todoService: null
 
     readonly property var activeWindow: controlCenterLoader.item
     property bool _inOpen: false
@@ -19,12 +18,12 @@ Scope {
         const wanted = String(pageId || "");
         if (wanted === "")
             return true;
+        if (root.activeWindow && typeof root.activeWindow.knowsPage === "function")
+            return root.activeWindow.knowsPage(wanted);
         if (typeof SpotlightCatalog.route === "function" && SpotlightCatalog.route(wanted) !== null)
             return true;
         if (typeof SpotlightCatalog.setting === "function" && SpotlightCatalog.setting(wanted) !== null)
             return true;
-        if (root.activeWindow && typeof root.activeWindow.knowsPage === "function")
-            return root.activeWindow.knowsPage(wanted);
         return typeof SpotlightCatalog.route !== "function";
     }
 
@@ -115,10 +114,9 @@ Scope {
     // Unit self-registration (unit-model.md §6): the settings unit owns its
     // gateway presence and its IPC surface; both exist exactly while the
     // unit is loaded.
-    Component.onCompleted: ActionGateway.settingsHost = root
+    Component.onCompleted: ActionGateway.registerHost("settingsHost", root, "shell.settings")
     Component.onDestruction: {
-        if (ActionGateway.settingsHost === root)
-            ActionGateway.settingsHost = null;
+        ActionGateway.unregisterHost("settingsHost", root, "shell.settings");
     }
 
     function diagnosticsJson(): string {

@@ -124,7 +124,7 @@ Item {
     Component.onCompleted: {
         textInput.text = root.text;
         Qt.callLater(() => {
-            root._ready = true;
+            if (root) root._ready = true;
         });
     }
 

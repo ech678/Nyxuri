@@ -4,7 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import "../BarColorHelper.js" as BarColorHelper
+import "../common/BarColorHelper.js" as BarColorHelper
 
 ColumnLayout {
     id: root

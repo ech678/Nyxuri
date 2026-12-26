@@ -25,7 +25,6 @@ from tests.utils import TempEnv
 
 
 class TestPluginModelContract(unittest.TestCase):
-    """KM0 contract integrity: ensures the plugin model invariants are verified."""
 
     def setUp(self):
         self.root_dir = Path(__file__).resolve().parent.parent
@@ -54,19 +53,15 @@ class TestPluginModelContract(unittest.TestCase):
         self.assertIn("纯文件平铺", content)
 
     def test_shell_coordination_invariants(self):
-        """Kernel side keeps three facts; slot taxonomy lives in shell/AGENTS.md (KM4)."""
         content = self.plugin_model_md.read_text(encoding="utf-8")
-        # The three kernel-side facts (§6, KM4 trim).
         self.assertIn("同一账本", content)
         self.assertIn("单一事件通道", content)
         self.assertIn("点分 ID", content)
         self.assertIn("quickshell ipc unit reload", content)
         self.assertIn("shell.<domain>", content)
         self.assertIn("只读投影", content)
-        self.assertIn("绝对绝缘", content)
-        # KM4 enforcement rows on the death list.
-        self.assertIn("StateProjection", content)
-        self.assertIn("plugins/theme/", content)
+        self.assertIn("插件间零静态/动态互载", content)
+        self.assertIn("共享能力上收", content)
         # The migrated microkernel taxonomy now lives on the shell side.
         shell_agents = (self.plugin_model_md.parent.parent / "shell" / "AGENTS.md").read_text(
             encoding="utf-8")
@@ -76,7 +71,6 @@ class TestPluginModelContract(unittest.TestCase):
 
 
 class TestKernelResolver(unittest.TestCase):
-    """Pure topological resolution against the real nyxuri.resolver."""
 
     def test_dependency_resolver_topological_sort(self):
         """DAG resolution orders dependencies before dependents."""
@@ -106,18 +100,11 @@ class TestKernelResolver(unittest.TestCase):
 
 
 class TestKernelRegistry(unittest.TestCase):
-    """Blueprint domain: add a directory, get a plugin — zero kernel code."""
 
     def setUp(self):
         self.root_dir = Path(__file__).resolve().parent.parent
 
     def _stage_configs(self, ctx, spec: dict[str, str | None]) -> None:
-        """Create plugin dirs under a temp plugins_src and point the env at it.
-
-        spec maps plugin id -> manifest TOML text (None = bare dir, no manifest).
-        The manifest name is ``manifest.toml`` (KM1 step-② cutover: the
-        ``.module.toml`` sidecar is physically gone).
-        """
         configs = ctx.home / "configs-src"
         configs.mkdir()
         for uid, toml_text in spec.items():

@@ -1,5 +1,6 @@
 import QtQuick
 import "../../../commons/WallpaperSource.js" as WallpaperSource
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import qs.commons
 import qs.services
 import qs.ui
@@ -13,15 +14,16 @@ Item {
 
     signal presentationClosed
 
+    property string roleId: "dashboard"
     property var panelScreen: null
     property bool presentationAllowed: true
     property var weatherSourceOverride: null
     property bool keepLoaded: PersonalizationConfig.keepSidebarsLoaded
 
-    readonly property bool requestedOpen: WidgetState.dashboardSidebarOpen
-    readonly property bool onLeft: PersonalizationConfig.dashboardSidebarSide === "left"
-    readonly property string activeView: WidgetState.dashboardSidebarView
-    readonly property bool isInfoView: activeView !== "weather"
+    readonly property bool requestedOpen: WidgetState.isSidebarOpen(root.roleId)
+    readonly property bool onLeft: PersonalizationConfig.sidebarSide(root.roleId) === "left"
+    readonly property string activeView: WidgetState.sidebarView(root.roleId) || SidebarPolicy.defaultView(root.roleId)
+    readonly property bool isInfoView: !SidebarPolicy.viewPrimaryOnly(root.roleId, root.activeView)
 
     // ScreenBarLayout avoidance insets
     readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
@@ -52,17 +54,26 @@ Item {
 
     // Independent floating card geometry: primarySurface -> notificationSurface -> drawerSurface
     readonly property real cardPad: Math.round(NexusStyle.padding.large * uiScale)
-    readonly property real targetDrawerHeight: isInfoView ? Math.ceil((infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
-    readonly property bool notificationsCollapsed: NotificationService.list.length === 0 && PersonalizationConfig.collapseEmptyNotifications
-    readonly property real minNotificationHeight: isInfoView ? (notificationsCollapsed ? Math.ceil(notificationList.implicitHeight * uiScale + cardPad * 2) : Math.ceil(160 * uiScale)) : 0
+    readonly property real naturalDrawerHeight: isInfoView ? Math.ceil((infoDrawer && infoDrawer.implicitHeight > 0 ? infoDrawer.implicitHeight : 64) * uiScale + cardPad * 2) : 0
     readonly property real primaryNaturalHeight: Math.ceil((sidebarContentLoader.item ? sidebarContentLoader.item.desiredPrimaryHeight : (isInfoView ? 300 : 620)) * uiScale + cardPad * 2)
-    readonly property real maxPrimaryHeight: isInfoView ? Math.max(0, availableTotalHeight - targetDrawerHeight - minNotificationHeight - cardGap * 2) : availableTotalHeight
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, maxPrimaryHeight))
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, availableTotalHeight))
+    readonly property real availableAfterPrimary: Math.max(0, availableTotalHeight - targetPrimaryHeight - cardGap * 2)
+    readonly property real targetDrawerHeight: isInfoView ? Math.min(naturalDrawerHeight, availableAfterPrimary) : 0
     readonly property real drawerTopY: Math.round(Math.max(root.topClearance, root.height - root.bottomClearance - targetDrawerHeight))
     readonly property real notificationTopY: Math.round(root.topClearance + targetPrimaryHeight + cardGap)
     readonly property real maxNotificationHeight: isInfoView ? Math.max(0, drawerTopY - cardGap - notificationTopY) : 0
-    readonly property real naturalNotificationHeight: Math.ceil(notificationList.desiredContentHeight * uiScale + cardPad * 2)
-    readonly property real targetNotificationHeight: isInfoView ? Math.round(Math.min(maxNotificationHeight, Math.max(Math.min(minNotificationHeight, maxNotificationHeight), naturalNotificationHeight))) : 0
+    readonly property bool emptyNotificationsCollapsed: NotificationService.list.length === 0 && PersonalizationConfig.collapseEmptyNotifications
+    readonly property bool notificationsCompact: isInfoView && !emptyNotificationsCollapsed && maxNotificationHeight < Math.ceil(160 * uiScale)
+    readonly property bool notificationsCollapsed: emptyNotificationsCollapsed || notificationsCompact
+    readonly property real minNotificationHeight: isInfoView ? Math.ceil(160 * uiScale) : 0
+    readonly property real naturalNotificationHeight: Math.ceil((notificationList ? notificationList.desiredContentHeight : 0) * uiScale + cardPad * 2)
+    readonly property real targetNotificationHeight: {
+        if (!isInfoView)
+            return 0;
+        if (notificationsCollapsed)
+            return maxNotificationHeight >= naturalNotificationHeight ? Math.round(naturalNotificationHeight) : 0;
+        return Math.round(Math.min(maxNotificationHeight, Math.max(Math.min(minNotificationHeight, maxNotificationHeight), naturalNotificationHeight)));
+    }
 
     property real primaryHeight: targetPrimaryHeight
     property real notificationHeight: targetNotificationHeight
@@ -97,6 +108,8 @@ Item {
 
     property bool panelPresented: false
     property bool contentRetained: false
+    readonly property var notificationList: notificationLoader.item
+    readonly property var infoDrawer: drawerLoader.item
     property bool presentationOpen: false
     readonly property real revealProgress: revealController.spatialProgress
     readonly property bool contentReady: sidebarContentLoader.status === Loader.Ready && sidebarContentLoader.item !== null && sidebarContentLoader.item.readyForPresentation
@@ -227,12 +240,12 @@ Item {
         width: root.sidebarWidth
         height: root.notificationHeight
 
-        NotificationList {
-            id: notificationList
-
+        Loader {
+            id: notificationLoader
             anchors.fill: parent
             anchors.margins: NexusStyle.padding.large
-            collapsed: root.notificationsCollapsed
+            active: root.contentRetained
+            sourceComponent: notificationListComponent
         }
     }
 
@@ -252,52 +265,38 @@ Item {
         width: root.sidebarWidth
         height: root.drawerHeight
 
-        InfoToolDrawer {
-            id: infoDrawer
-
+        Loader {
+            id: drawerLoader
             anchors.fill: parent
             anchors.margins: NexusStyle.padding.large
-            active: root.contentOperational && root.isInfoView
-        }
-    }
-
-    // Keep file selection alive when the sidebar content is unloaded.
-    FilePickerWindow {
-        id: profileImagePicker
-
-        property bool forAvatar: true
-
-        dialogTitle: forAvatar ? I18n.tr("Choose avatar", "AccountPage") : I18n.tr("Choose banner image", "AccountProfileHeader")
-        description: forAvatar ? I18n.tr("Choose an image for your user avatar", "FilePickerWindow") : ""
-        selectionPrompt: forAvatar ? I18n.tr("Choose an image", "FilePickerWindow") : dialogTitle
-        windowIconName: forAvatar ? "add_photo_alternate" : "wallpaper"
-
-        function chooseImage(avatar) {
-            forAvatar = avatar;
-            targetScreen = root.panelScreen;
-            WidgetState.closeAllPopups();
-            const banner = PersonalizationConfig.bannerSource || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "");
-            const parentFolder = banner.substring(0, banner.lastIndexOf("/"));
-            openAt(avatar ? picturesDir : (WallpaperSource.isImage(banner) ? parentFolder : PersonalizationConfig.wallpaperFolder));
-        }
-
-        onAccepted: (path, isDirectory) => {
-            if (isDirectory)
-                return;
-            if (forAvatar)
-                AvatarService.setAvatar(path);
-            else
-                PersonalizationConfig.setBannerSource(path);
+            active: root.contentRetained
+            sourceComponent: infoDrawerComponent
         }
     }
 
     Loader {
-        id: bannerColorPickerLoader
-        active: StateProjection.isEnabled("wallpaper")
-        source: Qt.resolvedUrl("../../wallpaper/WallpaperColorPicker.qml")
-        onLoaded: {
+        id: profileImagePickerLoader
+        active: false
+        sourceComponent: profileImagePickerComponent
+        property bool pending: false
+        property bool pendingAvatar: true
+
+        function chooseImage(avatar) {
+            if (!active) {
+                pendingAvatar = avatar;
+                pending = true;
+                active = true;
+                return;
+            }
             if (item)
-                item.requiresParentWindow = false;
+                item.chooseImage(avatar);
+        }
+
+        onLoaded: {
+            if (pending && item) {
+                item.chooseImage(pendingAvatar);
+                pending = false;
+            }
         }
     }
 
@@ -306,16 +305,66 @@ Item {
 
         DashboardSidebarContent {
             anchors.fill: parent
+            roleId: root.roleId
             screenName: root.panelScreen ? root.panelScreen.name : ""
-            onImageSelectionRequested: forAvatar => profileImagePicker.chooseImage(forAvatar)
+            onImageSelectionRequested: forAvatar => profileImagePickerLoader.chooseImage(forAvatar)
             onBannerColorRequested: {
                 WidgetState.closeAllPopups();
-                if (bannerColorPickerLoader.item)
-                    bannerColorPickerLoader.item.showFor("banner", "");
+                if (ActionGateway.wallpaperHost)
+                    ActionGateway.wallpaperHost.openColorPicker("banner", "", null);
             }
             weatherSourceOverride: root.weatherSourceOverride
             foreground: root.contentOperational
             presentationActive: root.contentOperational
+        }
+    }
+
+    Component {
+        id: notificationListComponent
+
+        NotificationList {
+            anchors.fill: parent
+            collapsed: root.notificationsCollapsed
+        }
+    }
+
+    Component {
+        id: infoDrawerComponent
+
+        InfoToolDrawer {
+            anchors.fill: parent
+            active: root.contentOperational && root.isInfoView
+        }
+    }
+
+    Component {
+        id: profileImagePickerComponent
+
+        FilePickerWindow {
+            property bool forAvatar: true
+
+            dialogTitle: forAvatar ? I18n.tr("Choose avatar", "AccountPage") : I18n.tr("Choose banner image", "AccountProfileHeader")
+            description: forAvatar ? I18n.tr("Choose an image for your user avatar", "FilePickerWindow") : ""
+            selectionPrompt: forAvatar ? I18n.tr("Choose an image", "FilePickerWindow") : dialogTitle
+            windowIconName: forAvatar ? "add_photo_alternate" : "wallpaper"
+
+            function chooseImage(avatar) {
+                forAvatar = avatar;
+                targetScreen = root.panelScreen;
+                WidgetState.closeAllPopups();
+                const banner = PersonalizationConfig.bannerSource || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "");
+                const parentFolder = banner.substring(0, banner.lastIndexOf("/"));
+                openAt(avatar ? picturesDir : (WallpaperSource.isImage(banner) ? parentFolder : PersonalizationConfig.wallpaperFolder));
+            }
+
+            onAccepted: (path, isDirectory) => {
+                if (isDirectory)
+                    return;
+                if (forAvatar)
+                    AvatarService.setAvatar(path);
+                else
+                    PersonalizationConfig.setBannerSource(path);
+            }
         }
     }
 }

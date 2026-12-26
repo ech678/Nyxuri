@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# Nyxuri — One-Time Bootstrap (KM5)
 # Fetches/refreshes the repository into the local cache, verifies tree
 # completeness, then hands off to the dedicated CLI launcher (nyxuri/launcher.sh).
 # This script takes no arguments and is not a general-purpose entry point:
@@ -10,7 +9,6 @@
 
 set -euo pipefail
 
-# --- ANSI palette (mirrors nyxuri/core.py:Colors; single source of style) ---
 RED=$'\033[1;31m'; GRN=$'\033[1;32m'; YEL=$'\033[1;33m'; BLU=$'\033[1;34m'; OFF=$'\033[0m'
 
 # --- Bilingual helper: bootstrap runs before Python i18n, so sniff $LANG/$LC_ALL ---
@@ -19,7 +17,6 @@ _lang_is_zh() { local _src="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"; [[ "${_src,,}
 say() { if _lang_is_zh; then printf '%s' "$1"; else printf '%s' "${2:-$1}"; fi; }
 
 CACHE_DIR="$HOME/.cache/nyxuri"
-BOOTSTRAP_URL="https://raw.githubusercontent.com/ech678/Nyxuri/main/install.sh"
 
 # Normalize XDG variables to prevent sandboxes (e.g. HOME=$(mktemp -d)) from leaking into the host
 if [ -n "${XDG_STATE_HOME:-}" ] && [[ "$XDG_STATE_HOME" != "$HOME/"* ]]; then
@@ -93,44 +90,16 @@ clone_repo_bootstrap() {
 
 engine_is_complete() {
     local target_dir="$1"
-    # KM5: the per-package module enumeration retired with the installer.
-    # Sentinels: launcher + engine top files + one file per package + blueprint probes.
     [ -f "$target_dir/nyxuri/launcher.sh" ] || return 1
     [ -f "$target_dir/nyxuri/translations.toml" ] || return 1
     [ -f "$target_dir/nyxuri/cli.py" ] || return 1
-    for sentinel in deploy/atomic state/backup system/ask tui/app; do
-        [ -f "$target_dir/nyxuri/$sentinel.py" ] || return 1
+    for pkg_dir in deploy state system tui; do
+        [ -f "$target_dir/nyxuri/$pkg_dir/__init__.py" ] || return 1
     done
-    # 蓝图探测: fish 主配置 + 壁纸 merge hook + 一个 packages-only 插件声明
-    # （R0-2: catalog.toml 并轨，供给声明住 plugins/<name>/manifest.toml）
     [ -d "$target_dir/plugins" ] \
         && [ -f "$target_dir/plugins/fish/config.fish" ] \
         && [ -f "$target_dir/plugins/wallpapers/hooks/install-pack" ] \
         && [ -f "$target_dir/plugins/theme/manifest.toml" ]
-}
-
-legacy_tree_detected() {
-    local target_dir="$1"
-    [ -f "$target_dir/lib/main.sh" ] \
-        && [ -d "$target_dir/v2" ] \
-        && [ ! -d "$target_dir/nyxuri" ]
-}
-
-show_legacy_migration() {
-    # Migration is critical and the actionable curl command must always show,
-    # so this block intentionally prints both languages rather than sniffing $LANG.
-    local target_dir="$1"
-    printf '\n%s[!] Legacy Bash checkout detected: %s%s\n' "$YEL" "$target_dir" "$OFF" >&2
-    printf '%s\n' \
-        '    The old "nyxniri update" cannot switch to the current Python layout.' \
-        '    Run the current bootstrap instead:' \
-        '' \
-        "      curl -fsSL --connect-timeout 10 $BOOTSTRAP_URL | bash" \
-        '' \
-        '    Existing configs and snapshots under ~/.config are kept.' \
-        '' >&2
-    printf '%s[!] 检测到旧版 Bash 仓库。旧版 "nyxniri update" 无法直接迁移到新版目录。%s\n' "$YEL" "$OFF" >&2
-    printf '%s\n\n' '    请运行上面的新版引导；~/.config 下的现有配置与快照不会被删除。' >&2
 }
 
 exec_launcher() {
@@ -165,15 +134,10 @@ main() {
         exit 2
     fi
 
-    # 3. Determine script location and stop legacy checkouts before bootstrapping.
     local real_script="" script_dir=""
     if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
         real_script="$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
         script_dir="$(cd "$(dirname "$real_script")" 2>/dev/null && pwd)"
-    fi
-    if [ -n "$script_dir" ] && legacy_tree_detected "$script_dir"; then
-        show_legacy_migration "$script_dir"
-        exit 2
     fi
 
     # 4. Check for python3

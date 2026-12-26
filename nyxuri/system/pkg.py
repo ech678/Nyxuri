@@ -1,4 +1,4 @@
-"""Package management, dependency detection, and AUR integration."""
+"""Arch/AUR and Flatpak package backends, dependency detection, and package CLI."""
 
 import json
 import os
@@ -8,7 +8,7 @@ import subprocess
 import sys
 from functools import cached_property
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence
 
 from nyxuri.system.env import AUR_DEPS, CORE_DEPS, timed_run
 from nyxuri.system.i18n import msg
@@ -42,6 +42,163 @@ def run(argv: list[str], *, capture: bool = False, timeout: int = INSTALL_TIMEOU
     return result
 
 
+class PackageBackend(Protocol):
+    name: str
+
+    def available(self) -> bool: ...
+    def preferred_manager(self) -> str: ...
+    def command(self, action: str, packages: Sequence[str] = (), *, source: str = "repo",
+                automatic: bool = False, manager: str | None = None) -> list[str]: ...
+    def install(self, packages: Sequence[str], *, source: str = "repo",
+                automatic: bool = True, manager: str | None = None) -> bool: ...
+    def filter_missing(self, packages: Sequence[str]) -> list[str]: ...
+    def installed_packages(self) -> set[str]: ...
+    def satisfies(self, name: str) -> bool: ...
+    def version(self, package: str) -> str | None: ...
+
+
+class FlatpakBackend(Protocol):
+    name: str
+
+    def available(self) -> bool: ...
+    def install(self, app_ids: Sequence[str]) -> bool: ...
+    def installed_apps(self) -> set[str]: ...
+
+
+def _probe(argv: list[str], timeout: int):
+    if not shutil.which(argv[0]):
+        return None
+    return timed_run(argv, timeout, capture_output=True, text=True, check=False,
+                     env={**os.environ, "LC_ALL": "C"})
+
+
+class ArchPackageBackend:
+    name = "arch"
+
+    def available(self) -> bool:
+        return bool(shutil.which("pacman"))
+
+    def preferred_manager(self) -> str:
+        return aur_helper() or "pacman"
+
+    def command(self, action: str, packages=(), *, source: str = "repo", automatic: bool = False,
+                manager: str | None = None) -> list[str]:
+        if isinstance(packages, str):
+            packages = [packages]
+        if action not in ("install", "remove", "upgrade") or source not in ("repo", "aur"):
+            raise ValueError("Unsupported package operation")
+        manager = manager or preferred_manager()
+        if manager not in ("paru", "yay", "shelly", "pacman"):
+            raise ValueError("Unsupported package manager")
+        if source == "aur" and manager == "pacman":
+            raise ValueError("AUR requires paru, yay or shelly")
+        if manager == "shelly":
+            verb = {"install": "install", "remove": "remove", "upgrade": "upgrade"}[action]
+            kind = "all" if action == "upgrade" else "aur" if source == "aur" else "standard"
+            argv = [manager, verb, kind]
+            if automatic:
+                argv.append("--no-confirm")
+        else:
+            argv = ["sudo", "pacman"] if manager == "pacman" else [manager]
+            argv.append({"install": "-S", "remove": "-Rns", "upgrade": "-Syu"}[action])
+            if action == "install" and automatic:
+                argv.append("--needed")
+            if automatic:
+                argv.append("--noconfirm")
+        argv.extend(packages)
+        return argv
+
+    def filter_missing(self, packages: Sequence[str]) -> list[str]:
+        packages = list(packages)
+        if not packages or not self.available():
+            return packages
+        targets = [(pkg, pkg.split("/", 1)[1] if "/" in pkg else pkg) for pkg in packages]
+        query_names = [q for _, q in targets if q and not q.startswith("-")]
+        if not query_names:
+            return packages
+        result = run(["pacman", "-T", "--", *query_names], capture=True, timeout=QUERY_TIMEOUT)
+        if result.returncode == 0:
+            return []
+        if result.stdout and result.stdout.strip():
+            missing = set(result.stdout.splitlines())
+            return [pkg for pkg, q in targets if q in missing]
+        return packages
+
+    def install(self, packages, *, source="repo", automatic=True, manager=None) -> bool:
+        if isinstance(packages, str):
+            packages = [packages]
+        packages = list(dict.fromkeys(packages))
+        if not packages:
+            return True
+        resolved_manager = manager or preferred_manager()
+        try:
+            argv = command("install", packages, source=source,
+                           manager=resolved_manager, automatic=automatic)
+        except ValueError:
+            return False
+        if automatic:
+            missing = filter_missing_packages(packages)
+            if not missing:
+                return True
+            if len(missing) != len(packages):
+                argv = command("install", missing, source=source,
+                               manager=resolved_manager, automatic=automatic)
+        return run(argv).returncode == 0
+
+    def installed_packages(self) -> set[str]:
+        result = _probe(["pacman", "-Qq"], 30)
+        return set(result.stdout.split()) if result is not None and result.returncode == 0 else set()
+
+    def satisfies(self, name: str) -> bool:
+        if not name or name.startswith("-") or not self.available():
+            return False
+        result = _probe(["pacman", "-T", "--", name], 10)
+        return result is not None and result.returncode == 0
+
+    def version(self, package: str) -> str | None:
+        result = run(["pacman", "-Qi", package], capture=True, timeout=QUERY_TIMEOUT)
+        if result.returncode != 0:
+            return None
+        for line in result.stdout.splitlines():
+            if line.startswith("Version"):
+                return line.split(":", 1)[1].strip()
+        return ""
+
+
+class FlatpakCliBackend:
+    name = "flatpak"
+
+    def available(self) -> bool:
+        return bool(shutil.which("flatpak"))
+
+    def install(self, app_ids: Sequence[str]) -> bool:
+        app_ids = list(dict.fromkeys(app_ids))
+        if not app_ids:
+            return True
+        if not self.available():
+            return False
+        remote = run(["flatpak", "remote-add", "--system", "--if-not-exists", "flathub", FLATHUB_REMOTE_URL])
+        if remote.returncode != 0:
+            return False
+        return run(["flatpak", "install", "--system", "--noninteractive", "flathub", *app_ids]).returncode == 0
+
+    def installed_apps(self) -> set[str]:
+        result = _probe(["flatpak", "list", "--system", "--app", "--columns=application"], 15)
+        return set(result.stdout.split()) if result is not None and result.returncode == 0 else set()
+
+
+_ARCH_BACKEND = ArchPackageBackend()
+_FLATPAK_BACKEND = FlatpakCliBackend()
+
+
+def _default_system_backend() -> PackageBackend:
+    return _ARCH_BACKEND
+
+
+def _default_flatpak_backend() -> FlatpakBackend:
+    return _FLATPAK_BACKEND
+
+
 def _is_cachyos() -> bool:
     return Path("/etc/cachyos-release").is_file()
 
@@ -54,103 +211,61 @@ def aur_helper() -> str | None:
     return None
 
 
-def preferred_manager() -> str:
-    return aur_helper() or "pacman"
+def preferred_manager(*, backend: PackageBackend | None = None) -> str:
+    return (backend or _default_system_backend()).preferred_manager()
 
 
 def command(action: str, packages=(), *, source: str = "repo", automatic: bool = False,
-            manager: str | None = None) -> list[str]:
+            manager: str | None = None, backend: PackageBackend | None = None) -> list[str]:
     """Build backend arguments; no process or filesystem changes occur here."""
-    if isinstance(packages, str):
-        packages = [packages]
-    if action not in ("install", "remove", "upgrade") or source not in ("repo", "aur"):
-        raise ValueError("Unsupported package operation")
-    manager = manager or preferred_manager()
-    if manager not in ("paru", "yay", "shelly", "pacman"):
-        raise ValueError("Unsupported package manager")
-    if source == "aur" and manager == "pacman":
-        raise ValueError("AUR requires paru, yay or shelly")
-    if manager == "shelly":
-        verb = {"install": "install", "remove": "remove", "upgrade": "upgrade"}[action]
-        kind = "all" if action == "upgrade" else "aur" if source == "aur" else "standard"
-        argv = [manager, verb, kind]
-        if automatic:
-            argv.append("--no-confirm")
-    else:
-        argv = ["sudo", "pacman"] if manager == "pacman" else [manager]
-        argv.append({"install": "-S", "remove": "-Rns", "upgrade": "-Syu"}[action])
-        if action == "install" and automatic:
-            argv.append("--needed")
-        if automatic:
-            argv.append("--noconfirm")
-    argv.extend(packages)
-    return argv
+    return (backend or _default_system_backend()).command(
+        action, packages, source=source, automatic=automatic, manager=manager)
 
 
-def _filter_missing_packages(packages: list[str]) -> list[str]:
+def filter_missing_packages(packages: list[str], *,
+                            backend: PackageBackend | None = None) -> list[str]:
     """Filter out packages already satisfied (name or `provides`) via `pacman -T`."""
-    if not packages or not shutil.which("pacman"):
-        return packages
-    targets = [(pkg, pkg.split("/", 1)[1] if "/" in pkg else pkg) for pkg in packages]
-    query_names = [q for _, q in targets if q and not q.startswith("-")]
-    if not query_names:
-        return packages
-    result = run(["pacman", "-T", "--", *query_names], capture=True, timeout=QUERY_TIMEOUT)
-    if result.returncode == 0:
-        return []
-    if result.stdout and result.stdout.strip():
-        missing = set(result.stdout.splitlines())
-        return [pkg for pkg, q in targets if q in missing]
-    return packages
+    return (backend or _default_system_backend()).filter_missing(packages)
 
 
-def install(packages, *, source="repo", manager=None, automatic=True) -> bool:
+def install(packages, *, source="repo", manager=None, automatic=True,
+            backend: PackageBackend | None = None) -> bool:
     if isinstance(packages, str):
         packages = [packages]
     packages = list(dict.fromkeys(packages))
     if not packages:
         return True
-    resolved_manager = manager or preferred_manager()
-    try:
-        argv = command("install", packages, source=source,
-                       manager=resolved_manager, automatic=automatic)
-    except ValueError:
-        return False
-    if automatic:
-        missing = _filter_missing_packages(packages)
-        if not missing:
-            return True
-        if len(missing) != len(packages):
-            argv = command("install", missing, source=source,
-                           manager=resolved_manager, automatic=automatic)
-    return run(argv).returncode == 0
+    return (backend or _default_system_backend()).install(
+        packages, source=source, automatic=automatic, manager=manager)
 
 
-def install_flatpaks(app_ids) -> bool:
+def install_flatpaks(app_ids, *, backend: FlatpakBackend | None = None) -> bool:
     if not app_ids:
         return True
-    if not shutil.which("flatpak"):
-        return False
-    remote = run(["flatpak", "remote-add", "--system", "--if-not-exists", "flathub", FLATHUB_REMOTE_URL])
-    if remote.returncode != 0:
-        return False
-    return run(["flatpak", "install", "--system", "--noninteractive", "flathub",
-                *dict.fromkeys(app_ids)]).returncode == 0
+    return (backend or _default_flatpak_backend()).install(list(dict.fromkeys(app_ids)))
 
 
 # --- Dependency Detection Probe ---
 
 class DependencyProbe:
+    def __init__(self, *, system_backend: Optional[PackageBackend] = None,
+                 flatpak_backend: Optional[FlatpakBackend] = None):
+        self._system_backend = system_backend
+        self._flatpak_backend = flatpak_backend
+
+    def _system(self) -> PackageBackend:
+        return self._system_backend if self._system_backend is not None else _default_system_backend()
+
+    def _flatpak(self) -> FlatpakBackend:
+        return self._flatpak_backend if self._flatpak_backend is not None else _default_flatpak_backend()
+
     def _query(self, executable, args, timeout):
-        if not shutil.which(executable):
-            return ""
-        result = timed_run([executable, *args], timeout, capture_output=True, text=True,
-                           check=False, env={**os.environ, "LC_ALL": "C"})
+        result = _probe([executable, *args], timeout)
         return result.stdout if result is not None and result.returncode == 0 else ""
 
     @cached_property
     def packages(self):
-        return set(self._query("pacman", ["-Qq"], 30).split())
+        return set(self._system().installed_packages())
 
     @cached_property
     def fonts(self):
@@ -158,14 +273,10 @@ class DependencyProbe:
 
     @cached_property
     def flatpaks(self):
-        return set(self._query("flatpak", ["list", "--system", "--app", "--columns=application"], 15).split())
+        return set(self._flatpak().installed_apps())
 
     def _pacman_satisfied(self, name: str) -> bool:
-        if not name or name.startswith("-") or not shutil.which("pacman"):
-            return False
-        result = timed_run(["pacman", "-T", "--", name], 10, capture_output=True, text=True,
-                           check=False, env={**os.environ, "LC_ALL": "C"})
-        return result is not None and result.returncode == 0
+        return self._system().satisfies(name)
 
     def installed(self, name: str) -> bool:
         if name in self.packages:
@@ -183,10 +294,6 @@ class DependencyProbe:
         if name in patterns:
             return bool(re.search(patterns[name], self.fonts))
         return shutil.which(name) is not None
-
-
-def is_dep_installed(cmd: str) -> bool:
-    return DependencyProbe().installed(cmd)
 
 
 def check_all_deps() -> Dict[str, bool]:
@@ -217,8 +324,7 @@ def ensure_aur_helper(*, auto_confirm: Optional[bool] = None) -> Optional[str]:
         print(msg("aur_bootstrap_failed"))
         return None
 
-    is_cachyos = Path("/etc/cachyos-release").is_file()
-    candidates = ["shelly", "paru"] if is_cachyos else ["paru"]
+    candidates = ["shelly", "paru"] if _is_cachyos() else ["paru"]
 
     for cand in candidates:
         res = run(["pacman", "-Si", cand], capture=True, timeout=QUERY_TIMEOUT)
@@ -234,14 +340,8 @@ def ensure_aur_helper(*, auto_confirm: Optional[bool] = None) -> Optional[str]:
     return None
 
 
-def _pacman_pkg_version(pkg_name: str) -> Optional[str]:
-    res = run(["pacman", "-Qi", pkg_name], capture=True, timeout=QUERY_TIMEOUT)
-    if res.returncode != 0:
-        return None
-    for line in res.stdout.splitlines():
-        if line.startswith("Version"):
-            return line.split(":", 1)[1].strip()
-    return ""
+def _pacman_pkg_version(pkg_name: str, *, backend: PackageBackend | None = None) -> Optional[str]:
+    return (backend or _default_system_backend()).version(pkg_name)
 
 
 def _parse_major_minor(version: str) -> Optional[tuple[int, int]]:
@@ -257,18 +357,27 @@ def _parse_major_minor(version: str) -> Optional[tuple[int, int]]:
     return major, minor
 
 
-def probe_mpvpaper_leak() -> Optional[str]:
-    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
-    if not shutil.which("pacman"):
+def _mpvpaper_state(backend: PackageBackend | None = None):
+    system = backend or _default_system_backend()
+    if not system.available():
         return None
-    if _pacman_pkg_version("mpvpaper-git") is not None:
-        return None
+    git_version = _pacman_pkg_version("mpvpaper-git", backend=backend)
+    if git_version is not None:
+        return (git_version, None, None)
     if not shutil.which("mpvpaper"):
+        return (None, None, None)
+    version = _pacman_pkg_version("mpvpaper", backend=backend)
+    return (None, version, _parse_major_minor(version) if version else None)
+
+
+def probe_mpvpaper_leak(backend: PackageBackend | None = None) -> Optional[str]:
+    """Return installed mpvpaper version if < 1.9 (leak-affected), else None."""
+    state = _mpvpaper_state(backend)
+    if state is None:
         return None
-    version = _pacman_pkg_version("mpvpaper")
+    _, version, parsed = state
     if not version:
         return None
-    parsed = _parse_major_minor(version)
     if parsed is None:
         return None
     major, minor = parsed
@@ -277,23 +386,21 @@ def probe_mpvpaper_leak() -> Optional[str]:
     return version
 
 
-def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Optional[bool] = None) -> None:
+def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Optional[bool] = None,
+                        backend: PackageBackend | None = None) -> None:
     """Check mpvpaper version for the OpenGL memory leak bug (< 1.9) and offer upgrade."""
-    if not shutil.which("pacman"):
+    state = _mpvpaper_state(backend)
+    if state is None:
         return
-    git_ver = _pacman_pkg_version("mpvpaper-git")
+    git_ver, version, parsed = state
     if git_ver is not None:
         print(msg("mpvpaper_version_ok", f"git ({git_ver or 'unknown'})"))
         return
 
-    if not shutil.which("mpvpaper"):
+    if not version:
         return
 
     print(msg("checking_mpvpaper"))
-    version = _pacman_pkg_version("mpvpaper")
-    if not version:
-        return
-    parsed = _parse_major_minor(version)
     if parsed is None:
         return
     major, minor = parsed
@@ -312,7 +419,7 @@ def check_mpvpaper_leak(*, upgrade_choice: Optional[bool] = None, auto_aur: Opti
             if not mgr:
                 mgr = ensure_aur_helper(auto_confirm=auto_aur)
             if mgr:
-                if install(["mpvpaper-git"], source="aur", manager=mgr):
+                if install(["mpvpaper-git"], source="aur", manager=mgr, backend=backend):
                     print(msg("mpvpaper_upgrade_done"))
                 else:
                     print(msg("err_mpvpaper_git_failed"))
@@ -327,30 +434,33 @@ def plugin_package_installer(
     missing: List[str],
     *,
     auto_aur: Optional[bool] = None,
+    manifest_loader: Optional[Callable[[str], Any]] = None,
+    backend: Optional[PackageBackend] = None,
+    flatpak_backend: Optional[FlatpakBackend] = None,
 ) -> bool:
     """Installer injected into the engine by every surface (CLI/TUI)."""
     repo = missing
     aur: List[str] = []
     flat: List[str] = []
-    try:
-        from nyxuri.deploy.catalog import load_plugin
-        manifest = load_plugin(plugin_id)
-        repo = [p for p in missing if p in manifest.packages_repo]
-        aur = [p for p in missing if p in manifest.packages_aur]
-        flat = [p for p in missing if p in manifest.packages_flatpak]
-    except Exception:
-        pass
+    if manifest_loader is not None:
+        try:
+            manifest = manifest_loader(plugin_id)
+            repo = [p for p in missing if p in manifest.packages_repo]
+            aur = [p for p in missing if p in manifest.packages_aur]
+            flat = [p for p in missing if p in manifest.packages_flatpak]
+        except Exception:
+            pass
     if flat:
         repo = repo + ["flatpak"]
-    ok = install(repo) if repo else True
+    ok = install(repo, backend=backend) if repo else True
     if aur:
         helper = ensure_aur_helper(auto_confirm=auto_aur)
         if not helper:
             print(msg("aur_skip", ", ".join(aur)), file=sys.stderr)
             return False
-        ok = install(aur, source="aur", manager=helper) and ok
+        ok = install(aur, source="aur", manager=helper, backend=backend) and ok
     if flat:
-        ok = install_flatpaks(flat) and ok
+        ok = install_flatpaks(flat, backend=flatpak_backend) and ok
     return bool(ok)
 
 
@@ -383,7 +493,7 @@ def build_dep_checklist(status_map: Dict[str, bool]) -> CheckboxList:
         status_tag = msg("installed") if is_inst else msg("missing")
         label = f"{pad_display(dep, 24)} {status_tag}"
         entries.append(CheckboxEntry(key=dep, label=label, checked=not is_inst))
-    return CheckboxList("dep_menu_title", entries, hint_key="dep_menu_hint")
+    return CheckboxList("dep_menu_title", entries)
 
 
 def run_dep_menu_loop() -> bool:

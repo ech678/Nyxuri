@@ -3,38 +3,23 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import "Translations.js" as Trans
+import "Languages.js" as Languages
 
 Singleton {
     id: root
 
-    readonly property var supportedLanguages: [({
-                code: "en_US",
-                label: "English"
-            }), ({
-                code: "zh_CN",
-                label: "简体中文"
-            })]
-    property string language: "en_US"
+    readonly property var supportedLanguages: Languages.supportedLanguages()
+    property string language: Languages.SOURCE_LANGUAGE
     property int revision: 0
     property bool ready: true
     property string lastError: ""
 
     function normalizeLanguage(lang) {
-        const s = String(lang || "").trim().toLowerCase();
-        return s.startsWith("zh") ? "zh_CN" : "en_US";
+        return Languages.normalizeLanguage(lang);
     }
 
     function preferredLanguage(languages) {
-        if (!languages || languages.length === 0)
-            return "en_US";
-        for (let i = 0; i < languages.length; ++i) {
-            const s = String(languages[i] || "").toLowerCase();
-            if (s.startsWith("zh"))
-                return "zh_CN";
-            if (s.startsWith("en"))
-                return "en_US";
-        }
-        return "en_US";
+        return Languages.preferredLanguage(languages);
     }
 
     function loadTranslations(lang, dict) {
@@ -60,7 +45,7 @@ Singleton {
 
     function tr(text, ctxOrCount, maybeCount) {
         var _rev = root.revision;
-        if (root.language === "en_US" || !text)
+        if (root.language === Languages.SOURCE_LANGUAGE || !text)
             return text;
         return Trans.tr(text, ctxOrCount, maybeCount);
     }

@@ -90,9 +90,15 @@ RowLayout {
         return active ? activeContentColor : inactiveContentColor;
     }
 
+    function segmentItemAt(index) {
+        return segmentRepeater.itemAt(index);
+    }
+
     spacing: Metrics.spacingXS
 
     Repeater {
+        id: segmentRepeater
+
         model: root.model
 
         delegate: Item {
@@ -120,6 +126,9 @@ RowLayout {
             opacity: segmentEnabled ? 1 : 0.45
             scale: pressed && root.pressedExpansion > 0 ? 0.97 : 1
             z: pressed ? 3 : active ? 2 : hovered ? 1 : 0
+            Accessible.role: Accessible.Button
+            Accessible.name: segment.labelText
+            Accessible.description: segment.tooltipText
 
             Rectangle {
                 anchors.fill: parent

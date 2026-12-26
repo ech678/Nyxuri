@@ -19,14 +19,12 @@
   从未切换的插件读出 `"default"`。
 - **槽位轴** → 账本顶层 `forms` 键：`{<plugin>: {<slot>: <变体>}}`。
 
-**历史兼容（一版周期，R0-3 清扫）**：退役的 `~/.config/nyxuri/forms/<app>.active`
-marker 文件只读不写——读到合法值即采纳进账本并删除文件；非法内容告警后忽略
-（账本是唯一真相，垃圾 marker 不再冻结部署）。用户形态存储目录已从
-`nyx_dir/presets/` 一次性迁移至 `nyx_dir/forms/`（同一文件系统，目录原子改名）。
+**旧存储已清扫**：`~/.config/nyxuri/forms/<app>.active` marker 与旧
+`nyx_dir/presets/` 形态目录不再读取、迁移或删除；状态账本是唯一真相。
 
-- `read_active_form(app)` → 账本记录为准；账本缺失时采纳遗留 marker，仍无则 `"default"`
+- `read_active_form(app)` → 账本记录为准，缺失返回 `"default"`（不读遗留 marker）
 - `write_active_form(app, name)` → 落账本记录（保留既有记录的 state/files/vault；
-  从未切换的插件合成 `disabled` 记录——无归档物，`vault` 为 null），并顺手删除遗留 marker
+  从未切换的插件合成 `disabled` 记录——无归档物，`vault` 为 null）
 
 ## 整型轴 src 四分支（`resolve_form_src(app, active, dest)`）
 
@@ -53,7 +51,7 @@ deploy 时根据活动形态选源目录，四条分支 + 一条冻结：
   落账本 → reload。deploy-then-write。落账失败会报错返回 False——部署已落地、
   形态未记录，下次 update 按 default 重新部署。
 - **dest-missing reset** 是 sanctioned write-before-deploy：dest 已空，reset 后下次自愈。
-- **update 流程**（`_phase_atomic_deployment`）：形态本就正确，只在 dest-missing 时重置
+- **update 流程**（`phase_atomic_deployment`）：形态本就正确，只在 dest-missing 时重置
   落账；其余分支不重写。
 
 ## 一条 apply 路径
@@ -66,7 +64,7 @@ deploy 时根据活动形态选源目录，四条分支 + 一条冻结：
 ## use 的窄路径
 
 `use_form` 整型轴只跑该插件的 atomic swap + 模板渲染，**不走**全流水线——不触发
-`_phase_post_install_services`（fisher update / theme-sync / gtk 重渲染）。切个 kitty
+`phase_post_install_services`（fisher update / theme-sync / gtk 重渲染）。切个 kitty
 形态不该顺带跑 fisher，无关副作用违反「无熵」。
 
 ## update 同步语义（关键）

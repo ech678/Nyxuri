@@ -2,8 +2,6 @@
 // shell/LICENSE appendix end-4-dots-hyprland-GPL-3.0.txt). Trimmed for the
 // tree: upstream pulled the player and cava points from its own singletons
 // (`MprisController`, `GlobalStates`); here both are injected so the plain
-// projection pool stays free of service reads. Sizes/colors go through
-// Appearance instead of Config.options.
 import QtQuick
 import QtQuick.Layouts
 import qs.commons

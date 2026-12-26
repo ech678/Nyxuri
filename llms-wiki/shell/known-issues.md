@@ -23,8 +23,23 @@
 
 ## 基础设施缺口（快速上线时跳过，回来先做这些）
 
-（当前无登记项。）
+- [ ] **Sidebar 新增一方角色/卡片仍需少量组件落点**：角色/视图/关闭行为/弹窗抑制已由
+  `SidebarPolicy` + `SidebarHostWindow` 表驱动，第三方面板可声明 `kinds=["sidebar"]` + `[sidebar]` 或
+  `[[sidebars]]`（一插件多面板；`SidebarHostWindow.extensionPanels` + `SidebarPolicy.setExtensionRoles`，
+  overview mask 通过面板可选 `blurBackgroundItems` 映射到扩展槽位 6..11）；但新增**一方**角色仍要在
+  host 登记 QML `Component`、实现 `roleId`/`panelPresented` 等侧栏接口并补 overview mask 槽位（一方
+  6 槽，2 角色 × 3 卡片），`GeneralSidebarPage` 的左右位置选择器仍逐角色落点（第三方扩展角色固定
+  side、不参与设置位置选择器）。见 [extending](extending.md) §5。
+
+- [ ] **service 监督为 Shell 进程内策略，不做 OS 级进程守护**：`[service]` 只监督已挂载 QML
+  service 单元的 `readyProperty`/`errorProperty`，`maxRestarts`/`backoffMs` 可配；若插件需要独立进程
+  常驻/崩溃拉起，应由插件自身或系统级 unit 管理，宿主不代管。见 [manifest-schema](../manifest-schema.md)。
+- [ ] **第三方 bar widget 的 `palette`/`materialPill` 在 `capsuleGroup` 内不生效**：独立胶囊已按
+  manifest 声明应用（`BarContent.getMaterialPillColor` / `BarLayoutEngine.shouldPaintMaterialPill`），
+  但组内成员共用组的胶囊背景，颜色仍按内建 id 的 `groupTintBucket` 分桶，插件成员不参与 palette
+  选择，也无法单独关闭 material 胶囊；需要声明调色/材质的插件 widget 应作为独立 lane 条目使用。
+  见 [bar-config](bar-config.md) 与 [extending](extending.md) §5。
 
 ## 已修复
 
-历史已修复记录已归档至 [shell-fixed-issues](../archive/shell-fixed-issues.md)（本页 `[x]` 条目超 10 条时触发除草，由 `tests/test_ai_specs.py` 门禁）。
+已修复条目直接删除，不留历史归档；本页只保留当前坏项（`[x]` 条目 ≤10 条，由 `tests/test_ai_specs.py` 门禁）。

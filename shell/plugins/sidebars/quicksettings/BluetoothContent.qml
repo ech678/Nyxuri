@@ -6,13 +6,15 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 WidgetPanel {
     id: root
 
+    property string roleId: "quicksettings"
     property bool foreground: false
-    readonly property bool isActive: root.foreground && WidgetState.quickSettingsView === "bluetooth"
+    readonly property bool isActive: root.foreground && WidgetState.sidebarView(root.roleId) === "bluetooth"
     property bool discoveryLeaseAcquired: false
     property bool initialLoadAttempted: false
     property bool initialLoading: false
@@ -102,7 +104,7 @@ WidgetPanel {
     icon: "bluetooth"
     showBackButton: true
     backAction: () => {
-        return WidgetState.quickSettingsView = "settings";
+        return WidgetState.setSidebarView(root.roleId, SidebarPolicy.defaultView(root.roleId));
     }
     onIsActiveChanged: updateDiscoveryLease()
     Component.onCompleted: updateDiscoveryLease()
@@ -173,6 +175,9 @@ WidgetPanel {
 
         SidebarFlickable {
             id: sidebarScroll
+            maskCornerRadius: 20
+            maskTopCorners: true
+            maskBottomCorners: true
             refreshEnabled: root.isActive && BluetoothService.available && BluetoothService.enabled && !BluetoothService.busy
             refreshing: root.refreshLoading
             onRefreshRequested: root.restartDiscoveryLease()

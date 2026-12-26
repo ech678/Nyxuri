@@ -40,4 +40,4 @@ Read only the file(s) needed for the current task:
 2. **Optical Roundness**: Nested containers never reuse parent radius; compute `M3Tokens.innerRadius(outerRadius, padding)`.
 3. **Motion Split**: Consume `M3Motion` via `M3SpatialAnim` (position/size/radius; may overshoot) and `M3EffectsAnim` / `M3ColorAnim` (opacity/color; critically damped, never overshoot).
 4. **Pure State Layers**: Use `M3Surface` + `M3StateLayer` (8% hover / 10% focus / 10% press / 16% drag). Never override state-layer opacity to `1.0` with pre-mixed `col*Hover` colors.
-5. **Verify**: Run `python3 -m unittest tests/shell/test_m3e_design_gates.py` and visually inspect Dark + Light offscreen renders via `ui-verify`.
+5. **Verify**: Run `python3 -m unittest tests/shell/ui/test_m3e_design_gates.py` and visually inspect Dark + Light offscreen renders via `ui-verify`.

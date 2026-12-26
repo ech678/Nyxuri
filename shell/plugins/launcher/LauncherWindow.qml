@@ -88,16 +88,16 @@ PanelWindow {
     // The source stays mapped during a platform drag; let the pointer reach
     // the Dock's separate layer surface outside the launcher card.
     mask: Region {
-        x: ActionGateway.externalDragActive ? spotlightRoot.x : 0
-        y: ActionGateway.externalDragActive ? spotlightRoot.y : 0
-        width: ActionGateway.externalDragActive ? spotlightRoot.width : root.width
-        height: ActionGateway.externalDragActive ? spotlightRoot.height : root.height
+        x: LauncherState.externalDragActive ? spotlightRoot.x : 0
+        y: LauncherState.externalDragActive ? spotlightRoot.y : 0
+        width: LauncherState.externalDragActive ? spotlightRoot.width : root.width
+        height: LauncherState.externalDragActive ? spotlightRoot.height : root.height
     }
 
     Connections {
-        target: ActionGateway
+        target: LauncherState
         function onExternalDragActiveChanged() {
-            if (ActionGateway.externalDragActive)
+            if (LauncherState.externalDragActive)
                 return;
             if (root.closeAfterDrag) {
                 root.closeAfterDrag = false;
@@ -257,7 +257,7 @@ PanelWindow {
     }
 
     function openSpotlight(requestedMode) {
-        if (ActionGateway.externalDragActive)
+        if (LauncherState.externalDragActive)
             return false;
         // Synchronous Loader creation restores geometry/delegates before focus.
         root.resultsRetained = true;
@@ -288,16 +288,16 @@ PanelWindow {
     }
 
     function focusSpotlight() {
-        if (!root.showing || root.spotlightModalActive || ActionGateway.externalDragActive)
+        if (!root.showing || root.spotlightModalActive || LauncherState.externalDragActive)
             return;
         Qt.callLater(() => {
-            if (root.showing && !root.spotlightModalActive && !ActionGateway.externalDragActive)
+            if (root.showing && !root.spotlightModalActive && !LauncherState.externalDragActive)
                 searchBar.focusInput();
         });
     }
 
     function requestClose() {
-        if (ActionGateway.externalDragActive) {
+        if (LauncherState.externalDragActive) {
             root.closeAfterDrag = true;
             return true;
         }
@@ -332,7 +332,7 @@ PanelWindow {
     }
 
     function setLocalMode(requestedMode) {
-        if (ActionGateway.externalDragActive)
+        if (LauncherState.externalDragActive)
             return false;
         const localMode = normalizedMode(requestedMode);
         if (!localMode)
@@ -343,7 +343,7 @@ PanelWindow {
     }
 
     function runCommand(name) {
-        if (ActionGateway.externalDragActive)
+        if (LauncherState.externalDragActive)
             return "BUSY";
         const entry = Commands.exact(name);
         if (!entry || entry.kind === "override")
@@ -470,7 +470,7 @@ PanelWindow {
     }
 
     function activateResult(index) {
-        if (ActionGateway.externalDragActive)
+        if (LauncherState.externalDragActive)
             return false;
         if (!root.selectResult(index))
             return false;
@@ -555,7 +555,7 @@ PanelWindow {
     }
 
     function handleKey(event, fromSearch) {
-        if (ActionGateway.externalDragActive) {
+        if (LauncherState.externalDragActive) {
             event.accepted = true;
             return;
         }

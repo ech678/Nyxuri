@@ -4,6 +4,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 // Lightweight QuickSettings subview for Keep Awake & Power status.
@@ -11,6 +12,7 @@ import "../common"
 WidgetPanel {
     id: panelRoot
 
+    property string roleId: "quicksettings"
     property bool foreground: false
     readonly property var powerHost: ActionGateway.powerHost
     property var _observedHost: null
@@ -38,10 +40,13 @@ WidgetPanel {
     title: I18n.tr("Idle management")
     icon: "schedule"
     showBackButton: true
-    backAction: () => WidgetState.quickSettingsView = "settings"
+    backAction: () => WidgetState.setSidebarView(panelRoot.roleId, SidebarPolicy.defaultView(panelRoot.roleId))
 
     SidebarFlickable {
         id: sidebarScroll
+        maskCornerRadius: 20
+        maskTopCorners: true
+        maskBottomCorners: true
         Layout.fillWidth: true
         Layout.fillHeight: true
         contentWidth: width
@@ -112,8 +117,8 @@ WidgetPanel {
                     text: I18n.tr("Power & idle settings")
                     description: I18n.tr("Configure idle dim, behaviors, and custom commands")
                     onClicked: {
-                        ActionGateway.requestPowerSettings();
-                        WidgetState.quickSettingsOpen = false;
+                        ActionGateway.requestHostSettings(panelRoot.powerHost);
+                        WidgetState.setSidebarOpen(panelRoot.roleId, false);
                     }
                 }
             }

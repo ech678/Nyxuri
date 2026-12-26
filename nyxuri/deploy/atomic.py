@@ -225,17 +225,7 @@ def _deploy_ignore_factory(root_src: Path, payload: Optional[List[str]] = None):
     return _ignore
 
 
-def _path_identity(path: Path) -> str:
-    """Content identity in the state snapshot's encoding (symlink → ``link:``).
-
-    Must stay byte-compatible with ``engine._hash_file`` so carried
-    verdicts compare equal against state baselines.
-    """
-    try:
-        if path.is_symlink():
-            return "link:" + os.readlink(path)
-    except OSError:
-        return ""
+def hash_file(path: Path) -> str:
     digest = hashlib.sha256()
     try:
         with open(path, "rb") as fh:
@@ -244,6 +234,15 @@ def _path_identity(path: Path) -> str:
     except OSError:
         return ""
     return digest.hexdigest()
+
+
+def _path_identity(path: Path) -> str:
+    try:
+        if path.is_symlink():
+            return "link:" + os.readlink(path)
+    except OSError:
+        return ""
+    return hash_file(path)
 
 
 def _walk_rels(root: Path) -> Iterator[Tuple[str, Path]]:
@@ -528,7 +527,7 @@ def atomic_replace_item(
                     preserve_entries.append(("dir", root, d))
                 for f in files:
                     if "__custom__" in f:
-                        if test_mode and f in ("scratchpad-items__custom__.toml", "orbit-items__custom__.toml"):
+                        if test_mode and f == "orbit-items__custom__.toml":
                             continue
                         preserve_entries.append(("file", root, f))
 
@@ -703,3 +702,15 @@ def atomic_replace_item(
             raise
         log_msg("ERROR", f"Atomic replace failed for directory {dest}: {e}")
         return False
+
+
+def apply_manifest_chmod(dest: Path, manifest) -> None:
+    for pattern in manifest.chmod:
+        if not pattern or os.path.isabs(pattern) or ".." in pattern.replace("\\", "/").split("/"):
+            continue
+        for p in dest.glob(pattern):
+            if p.is_file():
+                try:
+                    p.chmod(0o755)
+                except OSError:
+                    pass

@@ -24,10 +24,10 @@ class TestScriptContracts(unittest.TestCase):
         return Path(__file__).resolve().parents[2] / "plugins" / "niri" / "scripts"
 
     def _central_scripts(self):
-        return Path(__file__).resolve().parents[2] / "nyxuri" / "data" / "scripts"
+        return Path(__file__).resolve().parents[2] / "nyxuri" / "scripts"
 
     def test_scripts_read_the_config_root_the_deployer_writes(self):
-        for name in ("niri-brightness.sh", "niri-scratch-menu.py"):
+        for name in ("niri-brightness.sh",):
             source = (self._niri_scripts() / name).read_text(encoding="utf-8")
             self.assertNotIn("XDG_CONFIG_HOME", source, name)
         source = (self._central_scripts() / "shell-action.sh").read_text(encoding="utf-8")

@@ -39,6 +39,7 @@ Singleton {
     property bool _verifyStarted: false
     property bool _scanStarted: false
     property string lastOverviewError: ""
+    property var _colorPicker: null
     readonly property bool overviewBackdropRuleDetected: CompositorDriver.overviewBackdropDetected
     readonly property bool niriTransparentBackgroundDetected: CompositorDriver.overviewTransparentDetected
     readonly property bool overviewBackdropRuleProbeComplete: CompositorDriver.overviewBackdropProbeComplete
@@ -582,6 +583,29 @@ Singleton {
         default:
             return false;
         }
+    }
+
+    function registerColorPicker(picker) {
+        root._colorPicker = picker;
+    }
+
+    function unregisterColorPicker(picker) {
+        if (root._colorPicker === picker)
+            root._colorPicker = null;
+    }
+
+    function openColorPicker(target, output, parentModal) {
+        if (!root._colorPicker)
+            return false;
+        root._colorPicker.parentModal = parentModal || null;
+        root._colorPicker.requiresParentWindow = Boolean(parentModal);
+        root._colorPicker.showFor(target || "banner", output || "");
+        return true;
+    }
+
+    function closeColorPicker() {
+        if (root._colorPicker)
+            root._colorPicker.close();
     }
 
     function refreshFromConfig() {

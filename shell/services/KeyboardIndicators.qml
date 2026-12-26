@@ -5,12 +5,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.commons
+import qs.commons.i18n
 import qs.services
 
 // Fork & Trim: iNiR services/KeyboardIndicators.qml.
 //
-// Kept: sysfs LED aggregation, multi-keyboard states, panel/popup split,
-// layout-change popup, popup sequence for the OSD presenter.
 // Dropped: the evdev daemon branch (no accel-run keyboard-lock daemon ships in
 // Nyxuri) and the Hyprland singleton (KeyboardLayoutService owns the Niri
 // projection). Sysfs stays the single source; the 500ms reread is the
@@ -36,36 +35,18 @@ Singleton {
     property string popupText: ""
     property int popupSequence: 0
 
-    readonly property bool showPopup: Config.options?.bar?.keyboardIndicators?.showPopup ?? true
-    readonly property bool showPanel: Config.options?.bar?.keyboardIndicators?.showPanel ?? true
-    readonly property bool showLayoutPopup: root.showPopup && (Config.options?.bar?.keyboardIndicators?.popup?.layout ?? true)
-    readonly property bool showCapsPopup: root.showPopup && (Config.options?.bar?.keyboardIndicators?.popup?.caps ?? true)
-    readonly property bool showNumPopup: root.showPopup && (Config.options?.bar?.keyboardIndicators?.popup?.num ?? false)
+    readonly property bool showPopup: PersonalizationConfig.keyboardShowPopup
+    readonly property bool showLayoutPopup: root.showPopup && PersonalizationConfig.keyboardPopupLayout
+    readonly property bool showCapsPopup: root.showPopup && PersonalizationConfig.keyboardPopupCaps
+    readonly property bool showNumPopup: root.showPopup && PersonalizationConfig.keyboardPopupNum
     readonly property bool showSubmapPopup: root.showPopup
-    readonly property bool showLayoutPanel: root.showPanel && (Config.options?.bar?.keyboardIndicators?.panel?.layout ?? true)
-    readonly property bool showCapsPanel: root.showPanel && (Config.options?.bar?.keyboardIndicators?.panel?.caps ?? true)
-    readonly property bool showNumPanel: root.showPanel && (Config.options?.bar?.keyboardIndicators?.panel?.num ?? false)
 
     readonly property bool hasMultipleLayouts: KeyboardLayoutService.hasMultipleLayouts
     readonly property string currentLayoutName: KeyboardLayoutService.currentLayoutName
-    readonly property string currentLayoutCode: KeyboardLayoutService.currentLayoutCode
     readonly property string submap: CompositorDriver.keyboardSubmap
     readonly property string capsMaterialIcon: "keyboard_capslock"
     readonly property string numMaterialIcon: "dialpad"
     readonly property string popupMaterialIcon: root.popupKind === "layout" ? "language" : root.popupKind === "caps" ? root.capsMaterialIcon : root.popupKind === "submap" ? "keyboard" : root.numMaterialIcon
-    readonly property string currentLayoutCodeInline: root.abbreviateLayoutCode(root.currentLayoutCode, " ")
-    readonly property string currentLayoutCodeMultiline: root.abbreviateLayoutCode(root.currentLayoutCode, "\n")
-    readonly property bool layoutVisible: root.showLayoutPanel && root.hasMultipleLayouts && root.currentLayoutCode.length > 0
-    readonly property bool capsLockVisible: root.showCapsPanel && root.capsLock
-    readonly property bool numLockVisible: root.showNumPanel && root.numLock
-    readonly property bool submapVisible: root.showPanel && root.submap.length > 0
-    readonly property bool hasPanelIndicators: root.layoutVisible || root.capsLockVisible || root.numLockVisible || root.submapVisible
-
-    function abbreviateLayoutCode(fullCode, separator) {
-        if (!fullCode || !fullCode.length)
-            return "";
-        return fullCode.split(":").map(layout => layout.split("-")[0].slice(0, 3)).join(separator);
-    }
 
     function refreshLedPaths() {
         if (!ledDiscoveryProc.running)
@@ -105,10 +86,10 @@ Singleton {
 
     function _emitLockPopup(kind, active) {
         if (kind === "caps") {
-            root._setPopup(kind, active, active ? Translation.tr("Caps Lock on") : Translation.tr("Caps Lock off"));
+            root._setPopup(kind, active, active ? I18n.tr("Caps Lock on") : I18n.tr("Caps Lock off"));
             return;
         }
-        root._setPopup(kind, active, active ? Translation.tr("Num Lock on") : Translation.tr("Num Lock off"));
+        root._setPopup(kind, active, active ? I18n.tr("Num Lock on") : I18n.tr("Num Lock off"));
     }
 
     function _emitLayoutPopup() {

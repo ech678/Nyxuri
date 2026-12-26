@@ -10,6 +10,21 @@ order = 6
 [entryPoints]
 service = "Driver.qml"
 
+[compositor]
+
+[[compositor.session]]
+env = ["UMBRIEL_SOCKET"]
+priority = 10
+
+[[compositor.session]]
+desktop = "umbriel"
+env = ["XDG_RUNTIME_DIR", "WAYLAND_DISPLAY"]
+priority = 20
+
+[[compositor.session]]
+desktop = "umbriel"
+priority = -5
+
 [[settings]]
 id = "compositor-umbriel"
 source = "UmbrielSettingsPage.qml"

@@ -9,6 +9,7 @@
 - **秩序与简洁 (Order & Pragmatic Simplicity)**：用纯纵向细左脊（`│`）与留白建立秩序，拒绝长横条与套框堆砌；符号限定单宽稳定字符；颜色沿用终端 16 色透明底。
 - **减法与降噪 (Reductionism & Anti-Noise)**：文案去 AI 味、直白短促，不堆中点拼接、快捷键墙与重复状态词墙。图标和颜色只用于区分结构或异常。
 - **控制感与无熵 (Silent Execution & Low Entropy)**：轻量操作走原地异步 + 180ms 防闪烁门限 + 2.5s 自动渐隐微吐司，不强行弹全屏日志拦路；多步装包/更新/卸载走无框纵向左脊 `TaskScreen` 原地流转并保留挂接明细。
+- **统一取消语义 (One Cancel Path)**：无论处于哪个工作区，弹窗或 `TaskScreen` 中按 `ctrl+c` 都经 `Cancelled` 退出应用（`app.exit(CANCEL)`），不得只关闭当前面板而留下空白界面。
 
 ---
 

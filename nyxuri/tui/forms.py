@@ -3,15 +3,13 @@
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from textual.app import ComposeResult
-from textual.binding import Binding, BindingsMap
 from textual.containers import Horizontal, Vertical
 from textual.content import Content
-from textual.screen import Screen
 from textual.widgets import Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
-from nyxuri.tui.app import CANCEL, KeymapScreen, make_hint
+from nyxuri.tui.screens import CANCEL
 from nyxuri.tui.widgets import SpineList
 
 
@@ -450,19 +448,18 @@ class FormsPane(Vertical):
 
     def _dispatch(self, verb: str, app: str, target: Optional[str] = None, value: Optional[str] = None) -> None:
         if self.on_action is None:
-            self.screen.dismiss((verb, app, target, value))
             return
         self._busy = True
         self.run_worker(lambda: self._run_action(verb, app, target, value), thread=True, exit_on_error=False)
 
     def _run_action(self, verb: str, app: str, target: Optional[str], value: Optional[str]) -> None:
-        from nyxuri.tui.flow import Cancelled
+        from nyxuri.tui.flows.core import Cancelled
 
         try:
             self.on_action(verb, app, target, value)
         except Cancelled:
             try:
-                self.app.call_from_thread(self.screen.dismiss, CANCEL)
+                self.app.call_from_thread(self.app.exit, CANCEL)
             except RuntimeError:
                 pass
             return
@@ -600,90 +597,3 @@ class FormsPane(Vertical):
         self.query_one("#filter-input", Input).placeholder = msg("tui_filter_placeholder")
         self.query_one("#forms-left-head", Static).update(self._left_head_text())
         self._refresh_right(self.query_one("#forms-items", SpineList).highlighted)
-
-
-class FormsScreen(Screen):
-    """Standalone wrapper around FormsPane (keeps direct launch & tests clean)."""
-
-    def __init__(
-        self,
-        initial_app: Optional[str] = None,
-        on_action: Optional[Callable[[str, str, Optional[str], Optional[str]], object]] = None,
-    ):
-        super().__init__()
-        self._initial_app = initial_app
-        self._on_action = on_action
-        self._bindings = BindingsMap([
-            Binding("ctrl+c", "cancel", show=False, priority=True),
-            Binding("escape,q", "back", show=False),
-            Binding("tab", "switch_pane", show=False),
-            Binding("left,h", "pane_left", show=False),
-            Binding("right,l", "pane_right", show=False),
-            Binding("j,down", "cursor('down')", show=False),
-            Binding("k,up", "cursor('up')", show=False),
-            Binding("space", "activate_item", show=False),
-            Binding("s", "save_form", show=False),
-            Binding("e", "edit_form", show=False),
-            Binding("x,delete", "delete_form", show=False),
-            Binding("slash", "start_filter", show=False),
-            Binding("question_mark", "keys", show=False),
-        ])
-
-    def compose(self) -> ComposeResult:
-        with Vertical(id="stage"):
-            yield FormsPane(initial_app=self._initial_app, on_action=self._on_action, id="forms-pane")
-            yield make_hint(msg("tui_forms_hint"))
-
-    def on_mount(self) -> None:
-        self.query_one("#forms-pane", FormsPane).focus_primary(self._initial_app)
-
-    def _pane(self) -> FormsPane:
-        return self.query_one("#forms-pane", FormsPane)
-
-    def action_keys(self) -> None:
-        self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), (
-            ("↑↓ / jk", msg("tui_km_move")),
-            ("tab / ←→", msg("tui_km_panes")),
-            ("↵ / space", msg("tui_km_apply")),
-            ("s", msg("tui_km_save")),
-            ("e", msg("tui_km_edit")),
-            ("x", msg("tui_km_delete")),
-            ("/", msg("tui_km_filter")),
-            ("esc / q", msg("tui_km_back")),
-        )))
-
-    def action_switch_pane(self) -> None:
-        self._pane().switch_pane()
-
-    def action_pane_left(self) -> None:
-        self._pane().pane_left()
-
-    def action_pane_right(self) -> None:
-        self._pane().pane_right()
-
-    def action_cursor(self, direction: str) -> None:
-        self._pane().cursor(direction)
-
-    def action_activate_item(self) -> None:
-        self._pane().activate_item()
-
-    def action_save_form(self) -> None:
-        self._pane().save_form()
-
-    def action_edit_form(self) -> None:
-        self._pane().edit_form()
-
-    def action_delete_form(self) -> None:
-        self._pane().delete_form()
-
-    def action_start_filter(self) -> None:
-        self._pane().start_filter()
-
-    def action_back(self) -> None:
-        if self._pane().is_filtering():
-            self._pane().stop_filter()
-            return
-        self.dismiss(None)
-
-    def action_cancel(self) -> None:
-        self.dismiss(CANCEL)

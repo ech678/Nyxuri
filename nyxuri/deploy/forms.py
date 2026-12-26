@@ -32,12 +32,12 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from nyxuri.system import ask
-from nyxuri.system.env import STORAGE_NAME, Colors, get_env, is_safe_leaf_name, log_msg, safe_child, timed_run
+from nyxuri.system.env import STORAGE_NAME, Colors, Environment, get_env, is_safe_leaf_name, log_msg, safe_child, timed_run
 from nyxuri.system.i18n import msg
+from nyxuri.state.store import get_form_slots, get_plugin, set_form_slot, set_plugin
 
 
 _DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-_READ_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
 
 # The blueprint's official form directories (whole-axis variants and slot
 # source trees both live here; engine + blueprint ship from the same repo,
@@ -84,10 +84,7 @@ def _plugin_root(app: str) -> Optional[Path]:
     only ever need the resolved path."""
     from nyxuri.deploy import catalog
 
-    src = catalog.plugin_dir(app)
-    if src is not None:
-        return src
-    return _safe_child(get_env().plugins_src, app)
+    return catalog.plugin_root(app)
 
 
 def _open_dir(path: Path, *, create: bool = False) -> int:
@@ -100,7 +97,7 @@ def _open_dir(path: Path, *, create: bool = False) -> int:
     return os.open(path, _DIR_FLAGS)
 
 
-def _open_child_dir(parent_fd: int, name: str, *, create: bool = False) -> int:
+def open_child_dir(parent_fd: int, name: str, *, create: bool = False) -> int:
     try:
         return os.open(name, _DIR_FLAGS, dir_fd=parent_fd)
     except FileNotFoundError:
@@ -110,15 +107,15 @@ def _open_child_dir(parent_fd: int, name: str, *, create: bool = False) -> int:
     return os.open(name, _DIR_FLAGS, dir_fd=parent_fd)
 
 
-def _open_forms_dir(*, create: bool = False) -> int:
+def open_forms_dir(*, create: bool = False) -> int:
     """Open the user-forms storage dir (``~/.config/nyxuri/forms/``)."""
     config_fd = _open_dir(get_env().config_dir, create=create)
     try:
-        nyx_fd = _open_child_dir(config_fd, STORAGE_NAME, create=create)
+        nyx_fd = open_child_dir(config_fd, STORAGE_NAME, create=create)
     finally:
         os.close(config_fd)
     try:
-        return _open_child_dir(nyx_fd, "forms", create=create)
+        return open_child_dir(nyx_fd, "forms", create=create)
     finally:
         os.close(nyx_fd)
 
@@ -153,8 +150,6 @@ def read_active_form(app: str) -> str:
     """
     if not _is_deployable_app(app):
         raise InvalidActiveFormError("invalid form app")
-    from nyxuri.state.store import get_plugin
-
     rec = get_plugin(app)
     if rec and isinstance(rec.get("form"), str) and rec["form"]:
         return rec["form"]
@@ -172,8 +167,6 @@ def write_active_form(app: str, name: str) -> None:
         raise ValueError("invalid form app")
     if not _is_safe_component(name):
         raise ValueError("invalid form name")
-    from nyxuri.state.store import get_plugin, set_plugin
-
     rec = get_plugin(app)
     if rec:
         set_plugin(
@@ -366,7 +359,6 @@ def list_slots(app: str) -> dict:
 
 def get_active_slot(app: str, slot: str) -> str:
     """Return the currently active variant for a plugin's slot axis."""
-    from nyxuri.state.store import get_form_slots
     value = get_form_slots(app).get(slot)
     if value:
         return value
@@ -384,7 +376,6 @@ def _apply_slot(app: str, slot: str, variant: str) -> bool:
     """Hot-swap one declared slot axis (single-file atomic swap + state)."""
     from nyxuri.deploy.manifest import load_manifest_for, living_path
     from nyxuri.deploy.atomic import atomic_replace_item
-    from nyxuri.state.store import set_form_slot
 
     try:
         manifest = load_manifest_for(app)
@@ -447,7 +438,7 @@ def use_form(app: str, axis: Optional[str], value: str,
     that render a report.
     """
     if not axis:
-        from nyxuri.deploy.templates import _phase_render_templates
+        from nyxuri.deploy.templates import render_templates
         from nyxuri.deploy.atomic import atomic_replace_item
         from nyxuri.deploy.manifest import is_single_file_target, load_manifest_for, living_path
 
@@ -473,16 +464,8 @@ def use_form(app: str, axis: Optional[str], value: str,
 
         # Preserve the same manifest-declared files the full deploy would; a
         # form switch is otherwise indistinguishable to runtime state.
-        preserve = None
-        preserve_values = None
-        chmod: List[str] = []
-        try:
-            m = load_manifest_for(app)
-            preserve = m.preserve or None
-            preserve_values = m.preserve_values or None
-            chmod = m.chmod
-        except Exception:
-            pass
+        preserve = whole_manifest.preserve or None
+        preserve_values = whole_manifest.preserve_values or None
 
         base_src, base_inc, base_exc = resolve_form_inheritance(app, value)
         if not atomic_replace_item(
@@ -497,14 +480,10 @@ def use_form(app: str, axis: Optional[str], value: str,
         ):
             return False
 
-        _phase_render_templates(only_app=app)
-        for pattern in chmod:
-            for path in dest.glob(pattern):
-                if path.is_file():
-                    try:
-                        path.chmod(0o755)
-                    except OSError:
-                        pass
+        render_templates(only_app=app)
+        from nyxuri.deploy.atomic import apply_manifest_chmod
+
+        apply_manifest_chmod(dest, whole_manifest)
         # The swap just reset every slot target to the new variant's template:
         # replay state-recorded slot choices on top through the same path.
         try:
@@ -572,7 +551,6 @@ def replay_active_forms(app: str, manifest) -> List[str]:
     """
     if not manifest.forms:
         return []
-    from nyxuri.state.store import get_form_slots
     slot_state = get_form_slots(app)
     if not slot_state:
         return []
@@ -611,7 +589,7 @@ def get_form_info(app: str, name: str) -> FormInfo:
     except InvalidActiveFormError:
         active = None
     is_active = active == name
-    app_root = _safe_child(get_env().plugins_src, app) if valid else None
+    app_root = _plugin_root(app) if valid else None
     official_dir = _find_official_forms_dir(app_root)
     official = _safe_child(official_dir, name) if official_dir else None
     user_src = _safe_child(get_env().forms_dir, app, name)
@@ -623,10 +601,10 @@ def get_form_info(app: str, name: str) -> FormInfo:
         rel_path = "(invalid)"
     elif name == "default":
         src = None
-        rel_path = f"configs/{app}"
+        rel_path = f"plugins/{app}"
     elif official is not None and official.is_dir() and not official.is_symlink():
         src = official
-        rel_path = f"configs/{app}/__forms__/{name}"
+        rel_path = f"plugins/{app}/__forms__/{name}"
     elif user_src is not None and user_src.is_dir() and not user_src.is_symlink():
         src = user_src
         source = "user"
@@ -635,7 +613,7 @@ def get_form_info(app: str, name: str) -> FormInfo:
         rel_path = f"~/.config/{STORAGE_NAME}/forms/{app}/{name}"
     else:
         src = None
-        rel_path = f"configs/{app}/__forms__/{name} (not found)"
+        rel_path = f"plugins/{app}/__forms__/{name} (not found)"
 
     files: List[str] = []
     if src and src.is_dir():
@@ -692,7 +670,7 @@ def collect_forms(app: str) -> List[Tuple[str, str, bool]]:
     entries: List[Tuple[str, str, bool]] = [("default", "official", active == "default")]
 
     env = get_env()
-    app_root = _safe_child(env.plugins_src, app)
+    app_root = _plugin_root(app)
     official_dir = _find_official_forms_dir(app_root)
     if official_dir is not None and official_dir.is_dir() and not official_dir.is_symlink():
         for p in sorted(official_dir.iterdir(), key=lambda x: x.name):
@@ -742,7 +720,6 @@ def apply_form(app: str, name: str) -> bool:
     write (deploy-then-write iron law); this wrapper only validates loudly
     and renders the result, including the preserved-file section.
     """
-    from nyxuri.deploy.forms import _find_form_src
     from nyxuri.deploy.manifest import is_single_file_target, load_manifest_for
 
     if not _is_deployable_app(app) or not _is_safe_component(name):
@@ -773,9 +750,9 @@ def _ignore_custom_and_manifest(_src_dir, names):
 
 def _discard_staging_form(app: str, staging: str) -> None:
     try:
-        forms_fd = _open_forms_dir()
+        forms_fd = open_forms_dir()
         try:
-            user_fd = _open_child_dir(forms_fd, app)
+            user_fd = open_child_dir(forms_fd, app)
             try:
                 _remove_tree_at(user_fd, staging)
             finally:
@@ -786,37 +763,52 @@ def _discard_staging_form(app: str, staging: str) -> None:
         pass
 
 
+def _check_user_form(
+    app: str,
+    name: str,
+    official_msg_key: str,
+    *,
+    check_dest: bool = False,
+) -> Optional[Environment]:
+    if name == "default":
+        print(msg("preset_name_reserved", name))
+        return None
+    if not _is_deployable_app(app) or not _is_safe_component(name):
+        print(msg("preset_not_found", app, name))
+        return None
+    env = get_env()
+    if check_dest:
+        dest = _safe_child(env.config_dir, app)
+        if dest is None or not dest.is_dir() or dest.is_symlink():
+            print(msg("preset_nothing_to_save", app))
+            return None
+    official_dir = _find_official_forms_dir(_plugin_root(app))
+    official = _safe_child(official_dir, name) if official_dir else None
+    if official is not None and official.is_dir() and not official.is_symlink():
+        print(msg(official_msg_key, name))
+        return None
+    return env
+
+
 def save_form(app: str, name: str) -> bool:
     """Snapshot current ~/.config/<app>/ into a user form, minus __custom__.
 
     'default' is reserved (use default = reset). Official-name collisions
     are rejected (official forms win on name).
     """
-    if name == "default":
-        print(msg("preset_name_reserved", name))
+    env = _check_user_form(app, name, "preset_official_name_collision", check_dest=True)
+    if env is None:
         return False
-    if not _is_deployable_app(app) or not _is_safe_component(name):
-        print(msg("preset_not_found", app, name))
-        return False
-    env = get_env()
     dest = _safe_child(env.config_dir, app)
-    if dest is None or not dest.is_dir() or dest.is_symlink():
-        print(msg("preset_nothing_to_save", app))
-        return False
-    official_dir = _find_official_forms_dir(_safe_child(env.plugins_src, app))
-    official = _safe_child(official_dir, name) if official_dir else None
-    if official is not None and official.is_dir() and not official.is_symlink():
-        print(msg("preset_official_name_collision", name))
-        return False
 
     staging = f".{name}.{secrets.token_hex(8)}"
     try:
         with ExitStack() as stack:
             src_fd = os.open(dest, _DIR_FLAGS)
             stack.callback(os.close, src_fd)
-            forms_fd = _open_forms_dir(create=True)
+            forms_fd = open_forms_dir(create=True)
             stack.callback(os.close, forms_fd)
-            user_fd = _open_child_dir(forms_fd, app, create=True)
+            user_fd = open_child_dir(forms_fd, app, create=True)
             stack.callback(os.close, user_fd)
             try:
                 _remove_tree_at(user_fd, staging)
@@ -852,22 +844,12 @@ def save_form(app: str, name: str) -> bool:
 
 def delete_form(app: str, name: str) -> bool:
     """Delete a user form. Official forms cannot be deleted."""
-    if name == "default":
-        print(msg("preset_name_reserved", name))
-        return False
-    if not _is_deployable_app(app) or not _is_safe_component(name):
-        print(msg("preset_not_found", app, name))
-        return False
-    env = get_env()
-    official_dir = _find_official_forms_dir(_safe_child(env.plugins_src, app))
-    official = _safe_child(official_dir, name) if official_dir else None
-    if official is not None and official.is_dir() and not official.is_symlink():
-        print(msg("preset_delete_official_denied", name))
+    if _check_user_form(app, name, "preset_delete_official_denied") is None:
         return False
     try:
-        forms_fd = _open_forms_dir()
+        forms_fd = open_forms_dir()
         try:
-            user_fd = _open_child_dir(forms_fd, app)
+            user_fd = open_child_dir(forms_fd, app)
             try:
                 _remove_tree_at(user_fd, name)
             finally:
@@ -879,7 +861,6 @@ def delete_form(app: str, name: str) -> bool:
         return False
     try:
         if read_active_form(app) == name:
-            from nyxuri.deploy.forms import write_active_form
             write_active_form(app, "default")
     except (OSError, ValueError):
         pass
@@ -893,23 +874,14 @@ def edit_form(app: str, name: str) -> bool:
     forms under ~/.config/nyxuri/forms/<app>/<name>/ are editable in place;
     re-running ``use <app> <name>`` deploys the edits. Non-interactive → hint path.
     """
-    if name == "default":
-        print(msg("preset_name_reserved", name))
-        return False
-    if not _is_deployable_app(app) or not _is_safe_component(name):
-        print(msg("preset_not_found", app, name))
-        return False
-    env = get_env()
-    official_dir = _find_official_forms_dir(_safe_child(env.plugins_src, app))
-    official = _safe_child(official_dir, name) if official_dir else None
-    if official is not None and official.is_dir() and not official.is_symlink():
-        print(msg("preset_edit_official_denied", name))
+    env = _check_user_form(app, name, "preset_edit_official_denied")
+    if env is None:
         return False
     try:
         with ExitStack() as stack:
-            forms_fd = _open_forms_dir()
+            forms_fd = open_forms_dir()
             stack.callback(os.close, forms_fd)
-            user_parent_fd = _open_child_dir(forms_fd, app)
+            user_parent_fd = open_child_dir(forms_fd, app)
             stack.callback(os.close, user_parent_fd)
             target_fd = os.open(name, _DIR_FLAGS, dir_fd=user_parent_fd)
             stack.callback(os.close, target_fd)

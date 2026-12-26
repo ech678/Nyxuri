@@ -8,9 +8,6 @@ legacy ownership record cleanup).
 
 import importlib.util
 import json
-import os
-import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch, MagicMock
@@ -51,13 +48,13 @@ class TestUninstallPluginVisibility(unittest.TestCase):
         store.set_plugin(uid, state="enabled", files={}, vault=None)
 
     def test_only_enabled_units_are_switched_off(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
         self._stage_enabled("fish")
 
         off = MagicMock(return_value=[])
         with patch("sys.stdin.isatty", return_value=False), patch("builtins.print"), \
-             patch("nyxuri.state.uninstall.copy_path"), patch("nyxuri.state.uninstall.remove_path"), \
-             patch("nyxuri.state.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"), \
+             patch("nyxuri.host.uninstall.copy_path"), patch("nyxuri.host.uninstall.remove_path"), \
+             patch("nyxuri.host.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"), \
              patch("nyxuri.deploy.engine.plugin_off", side_effect=off):
             result = uninstall_nyxuri("")
 
@@ -67,12 +64,12 @@ class TestUninstallPluginVisibility(unittest.TestCase):
         self.assertEqual([c.args[0] for c in off.call_args_list], ["fish"])
 
     def test_unit_off_failure_propagates(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
         self._stage_enabled("greeter")
 
         with patch("sys.stdin.isatty", return_value=False), patch("builtins.print"), \
-             patch("nyxuri.state.uninstall.copy_path"), patch("nyxuri.state.uninstall.remove_path"), \
-             patch("nyxuri.state.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"), \
+             patch("nyxuri.host.uninstall.copy_path"), patch("nyxuri.host.uninstall.remove_path"), \
+             patch("nyxuri.host.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"), \
              patch("nyxuri.deploy.engine.plugin_off",
                    return_value=[MagicMock(ok=False, plugin="greeter", detail="boom")]):
             result = uninstall_nyxuri("")
@@ -94,7 +91,7 @@ class TestUninstallExecutionOrder(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_unit_off_runs_before_state_dir_deleted(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
         from nyxuri.state import store
 
         dest = self.env.config_dir / "fish"
@@ -108,8 +105,8 @@ class TestUninstallExecutionOrder(unittest.TestCase):
             return []
 
         with patch("sys.stdin.isatty", return_value=False), patch("builtins.print"), \
-             patch("nyxuri.state.uninstall.copy_path"), \
-             patch("nyxuri.state.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"), \
+             patch("nyxuri.host.uninstall.copy_path"), \
+             patch("nyxuri.host.uninstall.get_pics_dir", return_value=self.env.home / "Pictures"), \
              patch("nyxuri.deploy.engine.plugin_off", side_effect=off_side):
             uninstall_nyxuri("")
 
@@ -117,7 +114,6 @@ class TestUninstallExecutionOrder(unittest.TestCase):
 
 
 class TestUninstallArchiveGlob(unittest.TestCase):
-    """Gap #1: NyxNiri_archive_* dirs are cleaned when 'archives' selected."""
 
     def setUp(self):
         self._ctx = TempEnv()
@@ -128,7 +124,7 @@ class TestUninstallArchiveGlob(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_old_archives_cleaned_new_archive_preserved(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
         from nyxuri.system.env import PROJECT_NAME
 
         old = self.env.config_dir / f"{PROJECT_NAME}_archive_20250101_000000"
@@ -139,7 +135,7 @@ class TestUninstallArchiveGlob(unittest.TestCase):
         (self.env.config_dir / "niri" / "config.kdl").write_text("current")
 
         with patch("sys.stdin.isatty", return_value=True), patch("builtins.print"), \
-             patch("nyxuri.state.uninstall.CheckboxList") as checklist:
+             patch("nyxuri.host.uninstall.CheckboxList") as checklist:
             checklist.return_value.run.return_value = ["configs", "archives"]
             uninstall_nyxuri("")
 
@@ -160,7 +156,7 @@ class TestUninstallHookPreservation(unittest.TestCase):
         self._ctx.__exit__()
 
     def test_standard_uninstall_keeps_hooks_but_purge_removes_them(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
 
         hook = self.env.nyx_dir / "hooks" / "keep.sh"
         hook.parent.mkdir(parents=True)

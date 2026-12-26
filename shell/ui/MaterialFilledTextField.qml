@@ -83,6 +83,8 @@ TextField {
     // the stock Material dark palette otherwise ignores for filled fields.
     background: Rectangle {
         color: root.enabled ? root.containerColor : Appearance.colors.colLayer2Disabled
+        topLeftRadius: Appearance.rounding.extraSmall
+        topRightRadius: Appearance.rounding.extraSmall
 
         Rectangle {
             anchors.left: parent.left

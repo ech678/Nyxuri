@@ -22,6 +22,7 @@ Scope {
     property string overridesPath: ""
     property bool protocolSupported: false
     property bool _probeUnsupported: false
+    property bool _probePending: false
     property bool overridesEnabled: false
     property bool loaded: false
     property bool busy: false
@@ -84,13 +85,15 @@ Scope {
     }
 
     function refresh() {
-        if (!root.supported || !root.connected || !root.driver || root._probeUnsupported)
+        if (!root.supported || !root.connected || !root.driver || root._probeUnsupported || root._probePending)
             return;
+        root._probePending = true;
         root.driver._umbrielJsonRequest({ cmd: "config-dump" }, function(code, reply) {
+            root._probePending = false;
             root.loaded = true;
             if (code !== 0 || !reply || !reply.ok || typeof reply.ok !== "object") {
                 // Tagged v1.1.0 lacks config-dump / --overrides IPC: degrade cleanly to read-only.
-                if (reply && String(reply.err || "").indexOf("unknown command") >= 0)
+                if (!reply || String(reply.err || "").indexOf("unknown command") >= 0)
                     root._probeUnsupported = true;
                 root.protocolSupported = false;
                 root.overridesEnabled = false;
@@ -257,6 +260,7 @@ Scope {
             root.refresh();
         else {
             root._probeUnsupported = false;
+            root._probePending = false;
             root._clearPreview();
         }
     }

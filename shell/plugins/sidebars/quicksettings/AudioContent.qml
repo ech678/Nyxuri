@@ -4,11 +4,13 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 WidgetPanel {
     id: root
 
+    property string roleId: "quicksettings"
     property bool foreground: false
     readonly property string stateMessage: {
         if (VolumeService.lastError.length > 0)
@@ -23,7 +25,7 @@ WidgetPanel {
     title: I18n.tr("Sound")
     icon: "volume_up"
     showBackButton: true
-    backAction: () => WidgetState.quickSettingsView = "settings"
+    backAction: () => WidgetState.setSidebarView(root.roleId, SidebarPolicy.defaultView(root.roleId))
 
     headerTools: IconButton {
         controlSize: 40
@@ -46,6 +48,9 @@ WidgetPanel {
 
         SidebarFlickable {
             id: sidebarScroll
+            maskCornerRadius: 20
+            maskTopCorners: true
+            maskBottomCorners: true
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentWidth: width

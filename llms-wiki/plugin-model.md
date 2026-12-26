@@ -41,35 +41,42 @@
 | 术语 | 英文 | 本质定义 | 物理承载 | 行为边界 |
 |---|---|---|---|---|
 | **插件** | `Plugin` | 桌面上**一切可独立开关**的原子能力实体。 | `plugins/<plugin>/` 目录 | 拥有独立的生命周期与状态，可声明依赖、文件与形态。 |
-| **引擎** | `Engine` | Nyxuri 常驻骨架，负责部署、状态与环境（纯 Python 标库）。 | `nyxuri/{deploy, state, system, ui}` | **引擎不是插件**，不可插件化、不可开关，是承载一切的物理底座。 |
+| **引擎** | `Engine` | Nyxuri 常驻骨架，负责部署、状态、环境与终端交互（纯 Python 标库）。 | `nyxuri/{deploy, state, system, tui}` | **引擎不是插件**，不可插件化、不可开关，是承载一切的物理底座。 |
 | **manifest** | `Manifest` | 插件的自描述规格书。全库统称 `manifest.toml`。 | `plugins/<plugin>/manifest.toml` | 纯声明式静态元数据，**全字段可选，无文件 = 全默认**。 |
 
 「源（Source）」概念已随 R0-2 删除——git URL 即源（S1 落地时兑现），引擎不设供给方抽象。
 
 ### 严正排除项
-* **系统软件包（pacman / AUR / Flatpak 包）**：不是插件！它们只是插件声明书里写的 `dependencies`。
+* **系统软件包（pacman / AUR / Flatpak 包）**：不是插件！它们只是插件声明书里写的 `packages` / `packages_aur` / `packages_flatpak`（`dependencies` 是插件之间的依赖，见 [manifest-schema](manifest-schema.md)）。
 * **仅声明单元（declaration-only，greeter 形态）**：是插件！`greeter` 这类
   「只声明副作用、无生活区」的可选单元（optional + packages + hooks + [privilege]，
   磁盘上只有 manifest 与 hooks/）；`on` = 装包 + hooks + 落状态，`off` = 纯落状态，
   doctor 恒 `Synced`。R0-2 的 packages-only 供给面（`deploy = false` × 18 个推荐软件
   插件 + `deps apps` 菜单）已随 R0-2 步 5 处决：插件装包统一走 `nyxuri on <plugin>`
-  部署单路径；退役键 `deploy` / `detect` 在 manifest 解析层即报错（见 §7 死刑清单）。
+  部署单路径；退役键 `deploy` / `detect` 在 manifest 解析层即报错。
 
 ### 引擎分层契约（依赖方向冻结）
 
-P4 架构下，引擎收敛至 `deploy/`、`state/`、`system/`、`ui/` 四大清晰领域（过度工程的 `kernel/` 目录彻底解散）：**engine 是执行流编排，其余模块互不认识**。
+P4 架构下，引擎收敛至 `system/`、`state/`、`deploy/`、`host/`、`ops`、`tui/`、`cli` 的清晰分层（`system/` 供低层环境与工具，`state/` 只存状态，`deploy/` 管部署原语，`host/` 承载 shell/theme/doctor/快照/卸载与整装编排，`ops`/`tui`/`cli` 是上层表面）：**包级依赖 DAG 逐层向下冻结**（`system`→无、`state`→`system`、`deploy`→`system`/`state`、`host`→`system`/`state`/`deploy`、`ops`→`system`/`state`/`deploy`/`host`、`tui`/`cli` 依赖下方各层与 `ops`，`cli` 可懒加载 `tui`），**顶层与全 import（含函数内延迟 import、lazy export 与动态 import）图均无环**，由 `tests/test_architecture.py` 的 SCC 空门禁、包级 DAG 与函数内跨包 import 棘轮钉死；模块导入闭包保持最小，重编排经独立 ops/apply 模块而非反向 import。
 
 ```
 engine（部署执行流：原子置换、快照收存与安全网）
- ├─► catalog   唯一扫描插件蓝图与 manifest 的模块，内置拓扑依赖排序（Kahn 纯函数）；
- │             蓝图根：`plugins/` → 裸 ID，`shell/plugins/` → `shell.` 前缀
+ ├─► catalog   插件发现与依赖排序（Kahn 纯函数），消费 manifest；蓝图根经 deploy/roots.py 解析
+ │             （`plugins/` → 裸 ID，`shell/plugins/` → `shell.` 前缀）
+ ├─► manifest  manifest 闭词表与解析，只依赖 roots/env，不反向 import catalog
  └─► store     唯一读写 state.json 的模块（纯净状态域，纯标库 json）
 ```
 
-* 禁止绕过 store 直写 state.json，禁止绕过 catalog 直读蓝图；
-* `catalog` 保持纯粹，内置轻量拓扑排序（无外部依赖）；
-* deploy.atomic、Vault、事件通知、插件生命周期钩子（`post_install` / `post_remove`，
-  执行插件目录内 `hooks/<名字>` 脚本，注入 `PYTHONDONTWRITEBYTECODE=1`）只允许 engine 触碰；
+* 禁止绕过 store 直写 state.json；蓝图扫描以 `catalog`/`manifest` 为主入口，合成器注册（`system/compositors.py`）、
+  repo 索引（`deploy/repos.py`）与 `host/doctor.py` 的只读诊断是显式例外；
+* `deploy/roots.py` 是路径/保留前缀策略 leaf（不 import manifest/catalog/state）；`state.store` 导入闭包只含
+  `system.env`/`system.i18n`，`deploy.manifest` 导入闭包不含 catalog/atomic/deploy/forms/host（由 `tests/test_architecture.py` 钉死）；
+* `atomic` 由 engine 与 deploy 域内（forms/deploy）及 `host/backup.py` 回滚直接调用；Vault、事件通知、插件生命周期钩子
+  （`post_install` / `post_remove`，执行插件目录内 `hooks/<名字>` 脚本，注入 `PYTHONDONTWRITEBYTECODE=1`）归 engine；
+* `host/backup.py`、`host/uninstall.py` 是使用 deploy 原语的应用层操作（位于 host 域，允许 import system/state/deploy）；
+  `host/doctor.py`、`host/shell.py`、`host/theme.py` 是高层桌面编排（`theme` 的 shell 路径 helper 住 `host/shell_paths.py`），
+  `host/workflows.py` 承载 install/update 整装编排与组件选择；
+* `deploy/apply.py`（原子部署阶段与 merge）被 `engine` 与 `deploy.deploy` 共同消费；`deploy/source_utils.py` 是 deploy/tui 共用的 git/id/subpath leaf（含 `git_output`）；`deploy/host_contract.py` 是第三方 Host Contract 纯策略 leaf（与 `shell/services/PluginHostContract.js` parity）；`nyxuri/ops.py` 是 CLI/TUI 共用的服务层（`audit_report`、shell 快照/切换/重启、缺失依赖检查与安装、`audit_lines`/`shell_status_lines` 纯行格式化；无 `print`/`sys.exit`/参数解析），CLI 的打印助手与参数解析在 `cli.py`，TUI 直接消费 `ops` 而不引用 CLI handler；
 * doctor 三态状态校验（`audit_plugins`：`Synced` / `Drifted` / `Ghost`）是只读能力，
   收敛在 engine（受管文件元数据知识只此一家）。
 
@@ -266,7 +273,10 @@ off（`--enable` 顺带启用）。`remove` 撤回只认所有权记录；非管
 > **层次边界（KM4 已兑现）**：内核只关心本节三件事——同一账本、单一事件通道、
 > 点分 ID。插槽分类学与微内核宿主实现细节已迁归 [Shell 契约](../shell/AGENTS.md)。
 >
-> **设计初衷**：当前 Shell 中有不少借用的过渡组件，后续可能重写。微内核与几何插槽把组件和宿主隔开（绝对绝缘），替换一个组件不需要改动其他模块。
+> **设计初衷**：当前 Shell 中有不少借用的过渡组件，后续可能重写。微内核与几何插槽把组件和宿主隔开：
+> 插件间零静态/动态互载，共享能力上收 `services/`/`commons/`/`ui/`；替换一个组件不需要改动其他模块。
+> 运行期跨域协调走 `ActionGateway`（`[[actions]]`/`registerIntentHandler`），宿主按名规则仅保留 lock/compositor/island 三条白名单（见 [extending](shell/extending.md)）。
+> 第三方扩展由数据面声明：`bar-widget` 插件（`[barWidget]` 或 `[[barWidgets]]` 多 widget/singleton）经 `BarWidgetRegistry` 装载（`file://`、可用性过滤、配置 orphan 保留），`kinds=["sidebar"]` + `[sidebar]`/`[[sidebars]]` 经 `SidebarPolicy` 扩展角色并入 `SidebarHostWindow`（一插件可贡献多个面板），`category="compositor"` 插件经 `[compositor].session` 规则由 `CompositorSession` 选中，`kinds=["service"]` 可按 `[service]` 健康契约受 `ServiceHealth` 监督，`[[tools]]` 声明工具动作经 `nyxuri/host/tools.py` 唯一 resolver 解析；`dependencies` 安装期校验且 Shell 运行期按依赖拓扑排序并等待就绪；第三方与一方 `shell/plugins/**` QML/JS 源变更经 `plugin rescan` 热重载（宿主 QML 走开发期 restart 路径，见 [development](shell/development.md) §2.6）。第三方 settings/action/handler/widget/sidebar/依赖冲突由 Host Contract 在安装/更新与运行期拒绝（见 [manifest-schema](manifest-schema.md)）。
 
 Nyxuri Shell 绝非特权单体，其内部亦彻底插件化（宿主侧契约见 Shell AGENTS）。
 内核只冻结以下三条：
@@ -276,7 +286,7 @@ Nyxuri Shell 绝非特权单体，其内部亦彻底插件化（宿主侧契约�
    状态（Shell 私有开关字段已随 KM4 处决，见 §7）。
 2. **单一事件通道**：状态更新后只发一次 `plugin-changed` 事件。这是抽象端口，不是
    引擎命令——当前唯一投递实现是 `quickshell ipc unit reload`，由外层注入
-   （`nyxuri/system/shell.py`，CLI 入口 `wire()` 统一接线），引擎不
+   （`nyxuri/host/shell.py`，CLI 入口 `wire()` 统一接线），引擎不
    import、不 subprocess quickshell；无订阅者时为 no-op（测试与无 Shell 环境
    零负担）。
 3. **点分 ID 约定**：Shell 域插件以 `shell.<domain>` 命名（如 `nyxuri off
@@ -285,53 +295,28 @@ Nyxuri Shell 绝非特权单体，其内部亦彻底插件化（宿主侧契约�
    不特判任何前缀。
 
 **内核侧承载（KM4 落地，KM4.5 正名）**：Shell 插件物理住在 `shell/plugins/<domain>/`
-（文件树表达架构；KM4.5 后 `modules/` 已整体正名并入——manifest 与代码同目录，
-目录即插件，registry 仍只读 `iterdir` 的目录名，插件内文件布局对内核不可见），
+（文件树表达架构；manifest 与代码同目录，目录即插件），registry 扫描 `manifest.toml` 并消费
+`kinds` / `[entryPoints]` / `[[settings]]` / `[[actions]]` / 插件 `i18n/*.toml`；`state.json` 只存开关与形态。
 registry 以**命名空间根**解析——`plugins/` 产裸 ID，`shell/plugins/` 产 `shell.` 前缀 ID，
-前缀属于根不属于逐 ID 特判；manifest `name` 一律补齐为全点分 ID（账本键、Vault 路径、
-报告所见即 registry ID）。Shell 插件以 `runtime = true` 声明**运行态插件**：无载荷、
-无生活区、无 Vault 进出，`on`/`off` = 账本落记 + 一次事件，运行中的 Shell 据事件
-装载/卸载该域；`off` 永不触碰实机同名目录（无目标即无抹白），doctor 恒 `Synced`。
-deploy/deps 的包世界（`discover_manifest_apps`）只扫 `plugins/`，Shell 插件对包体系不可见。
+前缀属于根不属于逐 ID 特判；manifest `id` 必须等于根前缀 + 目录名（账本键、Vault 路径、报告所见即 registry ID）。
+Shell 运行态插件由 `kinds` 不含 `config` 表达（`runtime = true` 已退役）：无载荷、无生活区、无 Vault 进出，
+`on`/`off` = 账本落记 + 一次事件，运行中的 Shell 据事件装载/卸载该域；`off` 永不触碰实机同名目录（无目标即无抹白），
+doctor 恒 `Synced`。deploy/deps 的包世界（`discover_manifest_apps`）只扫 `plugins/`，Shell 插件对包体系不可见。
+第三方裸 id 不得与一方 Shell 域冲突；`shell.`/`nyxuri.` 为保留前缀。
 
 ---
 
-## 7. 深层防御与代码级死刑清单
+## 7. 深层防御
 
 1. **包管理非对称**：`disable` 只撤回配置与桌面集成，绝不私自调用 sudo 卸载系统包，以避免打断和破坏系统依赖；结果在执行报告中如实写明。
-2. **单文件特例一律铲除**：全库 100% 目录平铺化。`configs/starship.toml` 升格为 `configs/starship/`（现 `plugins/starship/`），消灭 sidecar 机制。
+2. **目录平铺**：全库 100% 目录平铺化，蓝图根 `plugins/` 下每个插件一个目录，不引入 sidecar 机制。
 3. **Vault 纯文件平铺**：`~/.local/state/nyxuri/vault/<plugin>/` 保持目录镜像平铺，不建数据库，不打包压缩，用户肉眼直观可见。
-4. **死刑清单与两步执法**：所有过渡物登记在下方清单（名字 + 死刑阶段），契约测试分两步执法：
-   - **登记步（KM0 已生效）**：`tests/test_ai_specs.py` 断言清单条目齐全；
-   - **执法步**：对应阶段收口时，断言升级为物理删除。升级动作写进该阶段验收步骤（见 ROADMAP），届时登记步对该条目退役。
-
-| 死刑对象 | 死刑阶段 |
-|---|---|
-| `.optional-apps.toml`（axis-B sidecar） | KM1（已执法） |
-| `configs/starship.toml` + `starship.toml.module.toml`（单文件特例） | KM1（已执法，升格为 `plugins/starship/` + `target`） |
-| `*.module.toml` sidecar 机制（已统一收敛为目录内 `manifest.toml`） | KM1（已执法） |
-| `nyxuri/modules/` 专用业务模块（能力并入 `units/` 单元 + 钩子脚本） | KM3（已执法） |
-| 旧 CLI 命令兼容别名 ×12 与 `RETIREMENTS` 倒计时表（`deploy/backup/restore/remove/purge/recommended/wp/report` + 幽灵指针 `greeter/fcitx/gtk/fisher`） | KM3.5（已执法，旧名 = 普通 unknown command） |
-| `nyxuri/template_registry.py`（生产零引用）及其测试 | KM3.5（已执法） |
-| 17 个零文件假单元（`configs/` 下仅 manifest 的包目录）→ 根 `catalog.toml` | KM3.5（已执法，包目录清单不是单元） |
-| `assets/` + `nyxuri/deploy/assets.py`（壁纸旁路）→ `plugins/wallpapers/` 单元 + `hooks/install-pack` | KM3.5（已执法，`wallpapers` 动词处决 → `on wallpapers`） |
-| 蓝图正名 `configs/` → `units/`、引擎物理分层（`kernel/` `desktop/` `installer/` `pkg/` 收编、`sysdoctor` 正名、`packaging/` 迁仓库根、测试镜像树） | KM3.5（已执法，文件树即架构） |
-| Shell 私有开关状态（settings.json `bar.enabled`/`keystone.enabled`、dock.json `enabled`）→ 账本投影（`StateProjection`）+ `UnitControl` 派发内核动词 | KM4（已执法，单一开关真相） |
-| AppShell 硬编码单元组件 ×9 与宿主代管的单元 IPC（power-menu/lock/spotlight/control-center/settings）→ `SlotHost` 槽驱动 + 单元自有 IPC | KM4（已执法，微内核插槽架构） |
-| `~/.config/noctalia/templates/` 共享池（寄宿 noctalia 命名空间）→ `plugins/theme/` 单元 + `~/.config/nyxuri/templates/` | KM4（已执法，池位置中立化，merge 共享生活区） |
-| `install.sh` 安装器职责（退役为一次性引导）→ `nyxuri/launcher.sh` 常驻启动器 + 无透传引导；同批清算：`nyxuri/migrations/` 整模块、nyxniri 别名与 `NYXNIRI_*` 兼容层 | KM5（已执法；`nyxuri/cli.py` 交互菜单经作者裁决保留为常驻产品面，登记撤销） |
-| 蓝图正名 `units/` → `plugins/`（账本键 `units` → `plugins` 一次性迁移 + 引擎标识符与文案 unit → plugin） | R0-1（已执法） |
-| 根 `catalog.toml`（包目录清单）+ `pkg/catalog.py` → 18 个 manifest-only 插件目录（`plugins/<name>/manifest.toml` 仅包声明，deps 菜单聚合 manifest） | R0-2（已执法） |
-| 常用推荐软件供给面：18 个仅包声明插件目录 + `deploy = false` / `detect` 键 + `deps apps`（`opt`/`optional`）命令与安装器菜单项 + `CategoryCheckboxList` 手风琴 + `app_*`/`apps_cat_*` 文案 → `nyxuri on <plugin>` 单路径装包（仅声明单元 greeter 形态保留） | R0-2 步 5（已执法） |
-| 预设/零件概念 → 插件形态字段（manifest `[presets]`/`[parts]` 并轨 `[forms]`、账本 `preset` 字段改名 `form` + 顶层 `forms` 槽位字典、`deploy/preset.py` → `forms.py`、`presets/<app>.active` 双写退役） | R0-2（已执法） |
-| `preset` 命令别名与 `on --preset` 旗标（形态切换入口收敛为 `use`，启用参数收敛为 `--form`） | R0-3（已执法） |
-| `.active` marker 只读采纳 shim（`~/.config/nyxuri/forms/<app>.active` 双写与兼容层彻底清除） | R0-3（已执法） |
-| `read_ledger` 遗留迁移代码（`units`→`plugins`、`preset`→`form`、`presets`/`parts`→`forms` 一次性迁移期满清除） | R0-3（已执法） |
+4. **旧世界兼容层已清算**：已退役的旧路径、旧命令别名、旧品牌兼容层与迁移代码（KM1–KM5 / R0 各阶段）不再保留；历史迁移记录见 git 历史。当前实现不为已退出结构保留运行时兼容分支。
 ---
 
 ## 8. 路径与环境术语表（原 concept-glossary，KM3.5 并入）
 
-路径在 `nyxuri/system/env.py` 的 `Environment` 定义（`configs_src` → `units_src` → `plugins_src`，两级正名）：
+路径在 `nyxuri/system/env.py` 的 `Environment` 定义：
 
 | 术语 | 定义 | 实际路径 |
 |---|---|---|
@@ -342,7 +327,7 @@ deploy/deps 的包世界（`discover_manifest_apps`）只扫 `plugins/`，Shell 
 | `data_dir` | 第三方插件物理落位根（数据域，H4；复制不软链，H8） | `~/.local/share/nyxuri`（XDG_DATA_HOME）；插件住 `data_dir/plugins/<id>/` |
 | `plugins_src` | 仓库插件蓝图源（原 `configs_src`） | `repo_dir/plugins` |
 | `forms_dir` | 用户私有形态存储 | `nyx_dir/forms`（R0-2 从 `nyx_dir/presets` 一次性迁移） |
-| `hooks_dir` | 用户自定义部署后置钩子脚本 | `nyx_dir/hooks` |
+| 用户部署钩子 | 用户自定义部署后置钩子脚本（无 `Environment` 属性，调用方取 `nyx_dir/hooks`） | `nyx_dir/hooks` |
 
 边界规则：Nyxuri 元数据**只许在 `~/.config/nyxuri/`**，不许往 `~/.config/<plugin>/`
 里塞 Nyxuri 自己的东西（`__custom__` 是约定保留名，属插件配置的一部分；`manifest.toml`

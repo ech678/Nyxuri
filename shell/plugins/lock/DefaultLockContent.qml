@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Effects
 import qs.commons
 import qs.services
@@ -9,7 +10,10 @@ Item {
     id: root
 
     required property var context
+    property bool active: true
     property date now: new Date()
+    property string dateText: ""
+    property string _dateKey: ""
     readonly property bool authenticating: context.authRevealed
     readonly property bool busy: context.unlockInProgress
     readonly property real uiScale: Math.max(0, Math.min(1, (width - 48) / 360, height / 720))
@@ -38,6 +42,16 @@ Item {
         capture.forceAuthFocus();
     }
 
+    function refreshDate() {
+        const date = root.now;
+        const key = date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate()
+            + "|" + I18n.language + "|" + Qt.uiLanguage;
+        if (key === root._dateKey)
+            return;
+        root._dateKey = key;
+        root.dateText = date.toLocaleDateString(Qt.locale(Qt.uiLanguage), I18n.tr("yyyy MMMM d, dddd"));
+    }
+
     // Independent effects and spatial curves keep the incoming form legible
     // while the clock clears it. Reversing midway continues from current values.
     Behavior on clockOpacity {
@@ -64,9 +78,13 @@ Item {
     Timer {
         id: clockTimer
         interval: 1000
-        running: true
+        running: root.active
         repeat: true
-        onTriggered: root.now = new Date()
+        triggeredOnStart: true
+        onTriggered: {
+            root.now = new Date();
+            root.refreshDate();
+        }
     }
 
     Connections {
@@ -98,6 +116,7 @@ Item {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.margins: 24
+        active: root.active
     }
 
     Column {
@@ -138,7 +157,7 @@ Item {
 
         Text {
             width: parent.width
-            text: root.now.toLocaleDateString(Qt.locale(Qt.uiLanguage), I18n.tr("yyyy MMMM d, dddd"))
+            text: root.dateText
             color: "white"
             renderType: Fonts.renderType
             font.hintingPreference: Fonts.hintingPreference
@@ -178,7 +197,9 @@ Item {
             Image {
                 anchors.fill: parent
                 source: AvatarService.avatarUrl
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 fillMode: Image.PreserveAspectCrop
+                cache: false
                 visible: status === Image.Ready
                 layer.enabled: true
                 layer.effect: MultiEffect {

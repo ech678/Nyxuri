@@ -22,7 +22,7 @@ MenuItem {
     arrow: null
 
     background: Rectangle {
-        radius: Appearance.rounding.small
+        radius: M3Tokens.innerRadius(Appearance.rounding.small, 8)
         color: root.checked ? Appearance.m3colors.m3secondaryContainer : "transparent"
         Rectangle {
             anchors.fill: parent

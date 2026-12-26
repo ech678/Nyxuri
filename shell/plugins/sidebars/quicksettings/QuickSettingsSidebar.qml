@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.services
 import qs.ui
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 Item {
@@ -10,10 +11,11 @@ Item {
 
     signal presentationClosed
 
+    property string roleId: "quicksettings"
     property var panelScreen: null
     property bool presentationAllowed: true
-    readonly property bool requestedOpen: WidgetState.quickSettingsOpen
-    readonly property bool onLeft: PersonalizationConfig.quickSettingsSidebarSide === "left"
+    readonly property bool requestedOpen: WidgetState.isSidebarOpen(root.roleId)
+    readonly property bool onLeft: PersonalizationConfig.sidebarSide(root.roleId) === "left"
 
     // ScreenBarLayout avoidance insets
     readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
@@ -41,26 +43,24 @@ Item {
     onTopClearanceChanged: root.scheduleAvailableHeightRefresh()
     onBottomClearanceChanged: root.scheduleAvailableHeightRefresh()
 
-    readonly property string activeSubView: {
-        switch (WidgetState.quickSettingsView) {
-        case "network":
-        case "bluetooth":
-        case "idle":
-        case "audio":
-        case "microphone":
-        case "night":
-            return WidgetState.quickSettingsView;
-        default:
-            return "";
-        }
-    }
+    readonly property string activeView: WidgetState.sidebarView(root.roleId) || SidebarPolicy.defaultView(root.roleId)
+    readonly property string activeSubView: SidebarPolicy.subviewIds(root.roleId).indexOf(root.activeView) >= 0 ? root.activeView : ""
     readonly property bool hasSubView: activeSubView.length > 0
+    readonly property var subViewComponents: ({
+            "network": subNetworkComponent,
+            "bluetooth": subBluetoothComponent,
+            "idle": subIdleComponent,
+            "audio": subAudioComponent,
+            "microphone": subMicrophoneComponent,
+            "night": subNightComponent
+        })
 
     // Independent floating card geometry: mediaSurface -> primarySurface -> secondarySurface
-    readonly property real mediaHeight: Math.ceil(mediaCard.implicitHeight * uiScale)
+    readonly property real mediaHeight: Math.ceil((mediaCard ? mediaCard.implicitHeight : 0) * uiScale)
     readonly property real primaryNaturalHeight: Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
-    readonly property real secondaryReserve: hasSubView ? Math.min(Math.max(120, secondaryNaturalHeight), Math.max(0, availableTotalHeight - mediaHeight - cardGap - 160)) : 0
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap - secondaryReserve)))
+    readonly property real minPrimaryHeight: Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap))
+    readonly property real secondaryReserve: hasSubView ? Math.min(Math.max(120, secondaryNaturalHeight), Math.max(0, availableTotalHeight - mediaHeight - cardGap - minPrimaryHeight)) : 0
+    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(minPrimaryHeight, availableTotalHeight - mediaHeight - cardGap - secondaryReserve)))
     readonly property real mediaTopY: Math.round(root.topClearance)
     readonly property real primaryTopY: Math.round(mediaTopY + mediaHeight + cardGap)
     readonly property real secondaryTopY: Math.round(primaryTopY + targetPrimaryHeight + cardGap)
@@ -103,6 +103,7 @@ Item {
 
     property bool panelPresented: false
     property bool contentRetained: false
+    readonly property var mediaCard: mediaLoader.item
     property bool presentationOpen: false
     readonly property real revealProgress: revealController.spatialProgress
     readonly property bool contentReady: quickSettingsLoader.status === Loader.Ready && quickSettingsLoader.item !== null && quickSettingsLoader.item.readyForPresentation
@@ -121,7 +122,8 @@ Item {
     }
 
     function beginClosing() {
-        mediaCard.closeOutputs();
+        if (mediaCard)
+            mediaCard.closeOutputs();
         presentationOpen = false;
         if (panelPresented)
             return;
@@ -135,7 +137,8 @@ Item {
             return;
         presentationOpen = false;
         panelPresented = false;
-        mediaCard.closeOutputs();
+        if (mediaCard)
+            mediaCard.closeOutputs();
         if (quickSettingsLoader.item)
             quickSettingsLoader.item.editMode = false;
         if (!PersonalizationConfig.keepSidebarsLoaded)
@@ -160,7 +163,8 @@ Item {
         if (requestedOpen) {
             preparePresentation();
         } else {
-            mediaCard.closeOutputs();
+            if (mediaCard)
+                mediaCard.closeOutputs();
             beginClosing();
         }
     }
@@ -201,21 +205,19 @@ Item {
         spatialProgress: revealController.spatialProgress
         effectsProgress: revealController.effectsProgress
         uiScale: root.uiScale
-        borderWidth: mediaCard.hasReadyArt ? 0 : 1
-        blurEnabled: !mediaCard.hasReadyArt
-        surfaceColor: mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
+        borderWidth: mediaCard && mediaCard.hasReadyArt ? 0 : 1
+        blurEnabled: !(mediaCard && mediaCard.hasReadyArt)
+        surfaceColor: mediaCard && mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
         x: root.cardX
         y: root.mediaTopY
         width: root.sidebarWidth
         height: root.mediaHeight
 
-        MediaPlayerCard {
-            id: mediaCard
-
+        Loader {
+            id: mediaLoader
             anchors.fill: parent
-            activeTracking: root.contentOperational
-            expanded: !PersonalizationConfig.sidebarMediaCardCompact
-            cardRadius: mediaSurface.cardRadius / root.uiScale
+            active: root.contentRetained
+            sourceComponent: mediaCardComponent
         }
     }
 
@@ -266,24 +268,7 @@ Item {
 
             anchors.fill: parent
             active: root.contentRetained && root.hasSubView
-            sourceComponent: {
-                switch (root.activeSubView) {
-                case "network":
-                    return subNetworkComponent;
-                case "bluetooth":
-                    return subBluetoothComponent;
-                case "idle":
-                    return subIdleComponent;
-                case "audio":
-                    return subAudioComponent;
-                case "microphone":
-                    return subMicrophoneComponent;
-                case "night":
-                    return subNightComponent;
-                default:
-                    return null;
-                }
-            }
+            sourceComponent: root.hasSubView ? (root.subViewComponents[root.activeSubView] || null) : null
         }
     }
 
@@ -291,14 +276,27 @@ Item {
         id: quickSettingsComponent
 
         QuickSettings {
+            roleId: root.roleId
             screen: root.panelScreen
             foreground: root.contentOperational && !root.hasSubView
         }
     }
 
     Component {
+        id: mediaCardComponent
+
+        MediaPlayerCard {
+            anchors.fill: parent
+            activeTracking: root.contentOperational
+            expanded: !PersonalizationConfig.sidebarMediaCardCompact
+            cardRadius: mediaSurface.cardRadius / root.uiScale
+        }
+    }
+
+    Component {
         id: subNetworkComponent
         NetworkContent {
+            roleId: root.roleId
             outerPadding: NexusStyle.padding.large
             foreground: root.contentOperational
         }
@@ -307,6 +305,7 @@ Item {
     Component {
         id: subBluetoothComponent
         BluetoothContent {
+            roleId: root.roleId
             outerPadding: NexusStyle.padding.large
             foreground: root.contentOperational
         }
@@ -315,6 +314,7 @@ Item {
     Component {
         id: subIdleComponent
         IdleContent {
+            roleId: root.roleId
             outerPadding: NexusStyle.padding.large
             foreground: root.contentOperational
         }
@@ -323,6 +323,7 @@ Item {
     Component {
         id: subAudioComponent
         AudioContent {
+            roleId: root.roleId
             outerPadding: NexusStyle.padding.large
             foreground: root.contentOperational
         }
@@ -331,6 +332,7 @@ Item {
     Component {
         id: subMicrophoneComponent
         MicrophoneContent {
+            roleId: root.roleId
             outerPadding: NexusStyle.padding.large
             foreground: root.contentOperational
         }
@@ -339,6 +341,7 @@ Item {
     Component {
         id: subNightComponent
         NightModeContent {
+            roleId: root.roleId
             outerPadding: NexusStyle.padding.large
         }
     }

@@ -20,13 +20,13 @@
 运行代码严格保持 5 层（`shell.qml` 宿主根、`commons/`、`ui/`、`services/`、`plugins/`）：
 
 - **`shell.qml`**：**微内核宿主**骨架。托管数据驱动 `SlotHost`（`Repeater` + `Loader`）、环境感知、核心 IPC 端点、全局快捷键意图与生命周期协调；业务执行归明确 backend。
-- **`services/`**：单例（`ActionGateway`、`Paths`、`WidgetState`）、域服务与配置存储（`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`HotCorners`、`FilePickerWindow`、`IdleInhibitorSurface`）与跨插件渲染边。
-- **`plugins/`**：功能域自治，一插件一目录（`manifest.toml` + 视图/模型/专属 backend），依赖显式注入；禁止跨域随手调全局 Service，跨插件协调走 `ActionGateway` 窄接口。
+- **`services/`**：单例（`ActionGateway`、`Paths`、`WidgetState`）、域服务与配置存储（`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`HotCorners`、`FilePickerWindow`、`IdleInhibitorSurface`、`ShortcutMap`、`WallpaperImageViewport`、`ZenPaletteRenderer`）与跨插件渲染边。
+- **`plugins/`**：功能域自治，一插件一目录（`manifest.toml` + 视图/模型/专属 backend）；可读共享域服务与 `qs.commons`/`qs.ui`，禁止跨插件静态 import 或动态装载（`Qt.resolvedUrl`/`Loader.source` 指向他域），跨域动作走 `ActionGateway`（`[[actions]]` 或 `registerIntentHandler`），跨域能力经 `ActionGateway.<role>Host` 自注册。
 - **`commons/` & `ui/`**：纯展示层。`ui/` 放平面原子控件与区域几何；`commons/` 放设计 Token、纯算法 JS、`assets/`、`i18n/`、`cards/`。**不得读配置/环境、写文件、发请求、起进程或持业务连接**。
 
 ## 微内核与插槽要点
 
-Shell 向**五大几何插槽**（`edge`、`overlay`、`drawer`、`surface:desktop`、`popup:notification`）声明挂载；`SlotHost` 以 `Loader` 按 `StateProjection` 数据驱动装配，禁用单元零实例化，跨域意图统一经 `ActionGateway` 路由。
+Shell 向**五大几何插槽**（`edge`、`overlay`、`drawer`、`surface:desktop`、`popup:notification`）声明挂载；`SlotHost` 以 `Loader` 按 `StateProjection` 数据驱动装配，禁用单元零实例化，跨域意图统一经 `ActionGateway` 路由。宿主仅保留三条按名规则：`shell.lock` 锁屏不可卸载、`category="compositor"` 按会话互斥、`popup:notification` 对 `shell.bar`+`islandInLayout` 让位；宿主与插件不得按插件文件路径装载组件，插件根自注册 `ActionGateway.<role>Host` 并在销毁时清理。扩展作者清单见 [extending](../llms-wiki/shell/extending.md)。
 完整的插槽仲裁、单一开关真相、单元自有 IPC、**Quickshell 0.3.2 运行时约束①–④**、降级语义与 `qmldir` 单例特例，详见 [runtime-contracts](../llms-wiki/shell/runtime-contracts.md)。
 
 ## 生命周期、隔离与文案
@@ -41,9 +41,14 @@ Shell 向**五大几何插槽**（`edge`、`overlay`、`drawer`、`surface:deskt
 
 | 改动主题 | 必读契约 | 定向验证 |
 | --- | --- | --- |
-| 微内核、插槽、`Loader`、Quickshell API、IPC | [runtime-contracts](../llms-wiki/shell/runtime-contracts.md), [loader-form](../llms-wiki/shell/loader-form.md) | `tests/shell/test_shell_architecture.py` `test_plugin_manifests.py` |
-| 视觉 Token、圆角/间距/字号/状态层、动效、侧栏 | [design-system](../llms-wiki/shell/design-system.md), [m3-expressive](../.agents/skills/m3-expressive/SKILL.md) | `tests/shell/test_m3e_design_gates.py` `test_d1_design_unification.py` + `ui-verify` |
-| Bar / Island 配置、布局、迁移、样式 | [bar-config](../llms-wiki/shell/bar-config.md), [bar-island](../llms-wiki/shell/bar-island.md) | `shell/scripts/dev/probe-bar.sh` + `tests/shell/test_bar_runtime.py` |
+| 微内核、插槽、`Loader`、Quickshell API、IPC | [runtime-contracts](../llms-wiki/shell/runtime-contracts.md), [loader-form](../llms-wiki/shell/loader-form.md), [extending](../llms-wiki/shell/extending.md) | `tests/shell/arch/test_shell_architecture.py` `tests/shell/plugins/test_plugin_manifests.py` `tests/shell/plugins/test_extensibility_contracts.py` |
+| 新插件 / 扩展点 / 宿主能力面 | [extending](../llms-wiki/shell/extending.md), [plugin-model](../llms-wiki/plugin-model.md) | `tests/shell/plugins/test_plugin_manifests.py` `tests/shell/plugins/test_plugin_decoupling.py` `tests/shell/plugins/test_extensibility_contracts.py` `tests/shell/runtime/test_plugin_runtime_wiring.py` `tests/shell/runtime/test_sidebar_extension_roles.py` |
+| 第三方插件 / Host Contract / 扫描协议 / 真实挂载探针 | [extending](../llms-wiki/shell/extending.md), [manifest-schema](../llms-wiki/manifest-schema.md) | `tests/shell/plugins/test_host_contract.py` `tests/shell/plugins/test_plugin_scan_protocol.py` `tests/shell/plugins/test_plugin_settings_store.py` `tests/shell/runtime/test_thirdparty_plugin_runtime.py` `tests/deploy/test_host_contract.py` |
+| Compositor 会话规则 | [manifest-schema](../llms-wiki/manifest-schema.md), [runtime-contracts](../llms-wiki/shell/runtime-contracts.md) | `tests/shell/compositors/test_compositor_session_policy.py` `tests/shell/compositors/` + `compositor-env/run-niri.sh`/`run-umbriel.sh` |
+| 第三方 bar widget | [extending](../llms-wiki/shell/extending.md), [bar-config](../llms-wiki/shell/bar-config.md) | `tests/shell/bar/` `tests/shell/runtime/test_thirdparty_plugin_runtime.py` + `probe-thirdparty.sh` |
+| 视觉 Token、圆角/间距/字号/状态层、动效、侧栏 | [design-system](../llms-wiki/shell/design-system.md), [m3-expressive](../.agents/skills/m3-expressive/SKILL.md) | `tests/shell/ui/test_m3e_design_gates.py` `tests/shell/ui/test_d1_design_unification.py` + `ui-verify` |
+| 圆角裁剪/滚动视口/弹层嵌套/首尾圆角/按压 ripple | [design-system·圆角裁剪契约](../llms-wiki/shell/design-system.md) | `tests/shell/weather/test_weather_scroll_chrome.py` `tests/shell/sidebars/test_sidebar_scroll_chrome.py` `tests/shell/bar/test_bar_ui_radius_contracts.py` `tests/shell/ui/test_rounded_viewport_masks.py` `tests/shell/ui/test_file_picker_chrome.py` `tests/shell/clipboard/test_clipboard_viewport_masks.py` |
+| Bar / Island 配置、布局、迁移、样式 | [bar-config](../llms-wiki/shell/bar-config.md), [bar-island](../llms-wiki/shell/bar-island.md) | `shell/scripts/dev/probe-bar.sh` + `tests/shell/bar/test_bar_runtime.py` |
 | 分层 TOML 配置 / 主题管线 | [config-architecture](../llms-wiki/shell/config-architecture.md), [theme-pipeline](../llms-wiki/shell/theme-pipeline.md) | 对应 `tests/shell/` 单测 |
 | 性能、启动、资源回收 | [performance-plan](../llms-wiki/shell/performance-plan.md), [startup-resource-map](../llms-wiki/shell/startup-resource-map.md) | `shell/scripts/dev/audit-lifecycle.py` |
 | 调试循环与上游参考树 | [development](../llms-wiki/shell/development.md), [references](../llms-wiki/shell/references.md) | `python3 -m tests.check` |

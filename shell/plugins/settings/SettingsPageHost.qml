@@ -9,6 +9,7 @@ Item {
 
     property url source
     property string route: ""
+    property string owner: ""
     property int navigationDepth: 0
     property bool presentationActive: false
     property bool animationsEnabled: true
@@ -22,6 +23,14 @@ Item {
 
     signal loaded
 
+    function contextOwner() {
+        for (let item = root.parent; item; item = item.parent) {
+            if ("searchAnchorOwner" in item && String(item.searchAnchorOwner) !== "")
+                return String(item.searchAnchorOwner);
+        }
+        return "";
+    }
+
     function loadPage() {
         if (pendingLayer) {
             pendingLayer.destroy();
@@ -32,7 +41,8 @@ Item {
         const next = pageComponent.createObject(root, {
             route: root.route,
             navigationDepth: root.navigationDepth,
-            header: root.headerComponent
+            header: root.headerComponent,
+            searchAnchorOwner: root.owner || root.contextOwner()
         });
         if (!next)
             return;
@@ -90,6 +100,7 @@ Item {
 
             required property string route
             required property int navigationDepth
+            property string searchAnchorOwner: ""
             property bool active: false
             property bool animate: false
             property real enterOffset: 0

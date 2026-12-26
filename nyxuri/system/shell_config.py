@@ -4,12 +4,8 @@ Resolution order (lowest -> highest precedence):
 1. ``<config_home>/config.toml``
 2. ``<config_home>/conf.d/*.toml`` (sorted lexicographically)
 3. ``<state_home>/overrides.toml``
-
-Falls back to legacy ``<config_home>/config.json`` only when no TOML layer
-exists. Pure stdlib (``tomllib``).
 """
 
-import json
 import os
 import tomllib
 from pathlib import Path
@@ -72,16 +68,4 @@ def load_shell_config() -> Dict[str, Any]:
         merged = _deep_merge(merged, overrides)
         found_toml = True
 
-    if found_toml:
-        return merged
-
-    legacy_json = config_home / "config.json"
-    if legacy_json.is_file():
-        try:
-            with legacy_json.open("r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, dict):
-                return data
-        except Exception:
-            pass
-    return {}
+    return merged if found_toml else {}

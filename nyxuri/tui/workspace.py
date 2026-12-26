@@ -11,13 +11,36 @@ from textual.widgets import ContentSwitcher, Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import pad_display, truncate_display
-from nyxuri.tui.app import CANCEL, KeymapScreen, Wordmark
+from nyxuri.tui.screens import CANCEL, KeymapScreen, Wordmark
 from nyxuri.tui.forms import FormsPane
 from nyxuri.tui.system_pane import SystemPane
 from nyxuri.tui.widgets import NavStrip, SpineList, ToastFooter
 from nyxuri.tui.workshop import PluginsPane
 
 TABS = ("overview", "plugins", "forms", "system")
+
+WORKSPACE_VERBS = {
+    "list": "plugins",
+    "on": "plugins",
+    "off": "plugins",
+    "use": "forms",
+    "repo": "plugins",
+    "add": "plugins",
+    "remove": "plugins",
+    "update": "overview",
+    "install": "overview",
+    "deps": "system",
+    "pkg": "system",
+    "theme": "overview",
+    "shell": "overview",
+    "clean": "system",
+    "snapshot": "system",
+    "rollback": "system",
+    "uninstall": "system",
+    "doctor": "system",
+    "bug": "system",
+}
+NON_TUI_VERBS = frozenset({"help", "test", "enable", "disable", "tool"})
 
 
 class OverviewPane(Vertical):
@@ -145,7 +168,7 @@ class OverviewPane(Vertical):
         self.run_worker(self._probe_worker, thread=True, exit_on_error=False)
 
     def _probe_worker(self) -> None:
-        from nyxuri.tui.flow import probe_overview_state
+        from nyxuri.tui.flows.install import probe_overview_state
 
         data = probe_overview_state()
         try:
@@ -205,11 +228,17 @@ class OverviewPane(Vertical):
         elif kind == "issue":
             self.on_navigate("plugins", focus_uid=payload)
         elif kind == "shell":
-            self._run_bg(lambda: __import__("nyxuri.tui.flow", fromlist=["shell"]).shell(self.session))
+            from nyxuri.tui.flows.ops import shell
+
+            self._run_bg(lambda: shell(self.session))
         elif kind == "update":
-            self._run_bg(lambda: __import__("nyxuri.tui.flow", fromlist=["self_update"]).self_update(self.session))
+            from nyxuri.tui.flows.upgrade import self_update
+
+            self._run_bg(lambda: self_update(self.session))
         elif kind == "install":
-            self._run_bg(lambda: __import__("nyxuri.tui.flow", fromlist=["install"]).install(self.session))
+            from nyxuri.tui.flows.install import install
+
+            self._run_bg(lambda: install(self.session))
         elif kind == "doctor":
             self.on_navigate("system", sub="doctor")
 
@@ -220,7 +249,7 @@ class OverviewPane(Vertical):
         self.on_busy(msg("tui_switching"))
 
         def _work() -> None:
-            from nyxuri.tui.flow import toggle_theme_inline
+            from nyxuri.tui.flows.install import toggle_theme_inline
 
             ok, new_mode = toggle_theme_inline()
             try:
@@ -244,7 +273,7 @@ class OverviewPane(Vertical):
         self._busy = True
 
         def _wrap() -> None:
-            from nyxuri.tui.flow import Cancelled
+            from nyxuri.tui.flows.core import Cancelled
 
             try:
                 fn()
@@ -361,7 +390,7 @@ class WorkspaceScreen(Screen):
                 )
                 yield PluginsPane(
                     cache=self.session.workshop_cache,
-                    on_action=self._plugin_action,
+                    on_action=self.plugin_action,
                     on_open_forms=lambda uid: self.switch_to("forms", initial_app=uid),
                     on_status=self.notify_toast,
                     on_busy=self.begin_inline,
@@ -369,7 +398,7 @@ class WorkspaceScreen(Screen):
                     id="tab-plugins",
                 )
                 yield FormsPane(
-                    on_action=self._form_action,
+                    on_action=self.form_action,
                     on_status=self.notify_toast,
                     on_hint=lambda h: self._sync_footer_hint(h) if self.active_tab == "forms" else None,
                     id="tab-forms",
@@ -377,7 +406,6 @@ class WorkspaceScreen(Screen):
                 yield SystemPane(
                     self.session,
                     on_status=self.notify_toast,
-                    on_busy=self.begin_inline,
                     on_changed=self.refresh_all,
                     on_sub_change=lambda _sub: self._sync_footer_hint() if self.active_tab == "system" else None,
                     id="tab-system",
@@ -429,31 +457,47 @@ class WorkspaceScreen(Screen):
         self.query_one("#tab-forms", FormsPane).refresh_labels()
         self.query_one("#tab-system", SystemPane).refresh_labels()
 
-    def _plugin_action(self, verb: str, payload: Any) -> None:
-        from nyxuri.tui import flow
+    def plugin_action(self, verb: str, payload: Any) -> None:
+        from nyxuri.tui.flows.install import try_quick_plugin_on
+        from nyxuri.tui.flows.plugins import (
+            _plugin_doctor,
+            _switch_off,
+            _switch_on,
+            add_plugin,
+            remove_plugin,
+            update_all_plugins,
+            update_plugin,
+        )
+        from nyxuri.tui.flows.repos import (
+            add_repo,
+            edit_repo,
+            refresh_repos,
+            remove_repo,
+            restore_official_repo,
+        )
 
         uid = payload if isinstance(payload, str) else ""
         if verb == "on":
             self.app.call_from_thread(self.begin_inline, uid)
-            inline_done, ok, toast = flow.try_quick_plugin_on(self.session, uid)
+            inline_done, ok, toast = try_quick_plugin_on(self.session, uid)
             if inline_done:
                 self.app.call_from_thread(self.notify_toast, "ok" if ok else "fail", toast)
                 self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
                 return
-            flow._switch_on(self.session, uid)
+            _switch_on(self.session, uid)
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
         elif verb == "off":
-            flow._switch_off(self.session, uid)
+            _switch_off(self.session, uid)
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
         elif verb == "use":
             self.app.call_from_thread(self.switch_to, "forms", initial_app=uid)
         elif verb == "doctor":
-            flow._plugin_doctor(self.session, uid)
+            _plugin_doctor(self.session, uid)
         elif verb == "add":
-            flow.add_plugin(self.session)
+            add_plugin(self.session)
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
         elif verb == "add_entry" and isinstance(payload, dict):
-            flow.add_plugin(
+            add_plugin(
                 self.session,
                 source=str(payload.get("url") or ""),
                 subpath=str(payload.get("subpath") or ""),
@@ -462,33 +506,34 @@ class WorkspaceScreen(Screen):
             )
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
         elif verb == "update_plugin":
-            flow.update_plugin(self.session, uid=uid or None)
+            update_plugin(self.session, uid=uid or None)
         elif verb == "update_all":
-            flow.update_all_plugins(self.session)
+            update_all_plugins(self.session)
         elif verb == "remove_plugin":
-            flow.remove_plugin(self.session, uid=uid or None)
+            remove_plugin(self.session, uid=uid or None)
             self.app.call_from_thread(self.query_one("#tab-overview", OverviewPane).refresh_async)
         elif verb == "repo_add":
-            flow.add_repo(self.session)
+            add_repo(self.session)
         elif verb == "repo_edit":
-            flow.edit_repo(self.session, uid)
+            edit_repo(self.session, uid)
         elif verb == "repo_remove":
-            flow.remove_repo(self.session, uid)
+            remove_repo(self.session, uid)
         elif verb == "repo_restore_official":
-            ok = flow.restore_official_repo(self.session)
+            ok = restore_official_repo(self.session)
             if ok:
                 self.app.call_from_thread(self.notify_toast, "ok", msg("tui_repo_restored_official"))
         elif verb == "repo_refresh":
-            flow.refresh_repos(self.session, uid)
+            refresh_repos(self.session, uid)
         elif verb == "repo_refresh_all":
-            flow.refresh_repos(self.session)
+            refresh_repos(self.session)
 
-    def _form_action(self, verb: str, app_name: str, target: Optional[str], value: Optional[str]) -> None:
-        from nyxuri.tui import flow
+    def form_action(self, verb: str, app_name: str, target: Optional[str], value: Optional[str]) -> None:
+        from nyxuri.tui.flows.forms import _form_action
+        from nyxuri.tui.flows.install import quick_form_apply, quick_slot_apply
 
         if verb == "apply" and target:
             self.app.call_from_thread(self.begin_inline, f"{app_name} → {target}")
-            ok = flow.quick_form_apply(app_name, target)
+            ok = quick_form_apply(app_name, target)
             self.session.invalidate_workshop()
             self.app.call_from_thread(
                 self.notify_toast,
@@ -498,7 +543,7 @@ class WorkspaceScreen(Screen):
             return
         if verb == "slot" and target and value:
             self.app.call_from_thread(self.begin_inline, f"{target} → {value}")
-            ok = flow.quick_slot_apply(app_name, target, value)
+            ok = quick_slot_apply(app_name, target, value)
             self.session.invalidate_workshop()
             self.app.call_from_thread(
                 self.notify_toast,
@@ -506,7 +551,7 @@ class WorkspaceScreen(Screen):
                 f"{target} → {value}" if ok else msg("tui_failed"),
             )
             return
-        flow._form_action(self.session, verb, app_name, target, value)
+        _form_action(self.session, verb, app_name, target, value)
 
     def on_nav_strip_changed(self, event: NavStrip.Changed) -> None:
         self.switch_to(event.key)
@@ -525,10 +570,12 @@ class WorkspaceScreen(Screen):
     def action_toggle_lang(self) -> None:
         if self._input_focused():
             return
+        from nyxuri.state.store import set_saved_lang
         from nyxuri.system.i18n import get_lang, set_lang
 
         nxt = "en" if get_lang() == "zh" else "zh"
-        set_lang(nxt, persist=True)
+        set_lang(nxt)
+        set_saved_lang(nxt)
         self.refresh_all()
         self.notify_toast("ok", "中文" if nxt == "zh" else "English")
 
@@ -689,7 +736,7 @@ class WorkspaceScreen(Screen):
         elif self.active_tab == "system":
             rows.extend([
                 ("tab / ←→", msg("tui_km_panes")),
-                ("c / r / k / x", msg("tui_km_snap")),
+                ("c / r / x", msg("tui_km_snap")),
                 ("v / i / U", msg("tui_km_pkg")),
                 ("n / b", msg("tui_km_clean_bug")),
             ])

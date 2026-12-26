@@ -40,7 +40,7 @@ FloatingWindow {
 
     readonly property var pages: SpotlightCatalog.routes.filter(
         entry => entry.path.length === 1
-            && (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))
+            && (!entry.pluginId || (StateProjection.isEnabledUnit(entry.pluginId) && PluginRegistry.dependenciesReady(entry.pluginId)))
             && (entry.pluginCategory !== "compositor" || entry.pluginDomain === CompositorDriver.sessionCompositor)
     ).map(entry => Object.assign({}, entry, {
         title: SpotlightCatalog.title(entry.id),
@@ -49,7 +49,7 @@ FloatingWindow {
     }))
 
     readonly property var searchEntries: SpotlightCatalog.settings.filter(
-        entry => (!entry.pluginId || StateProjection.isEnabledUnit(entry.pluginId))
+        entry => (!entry.pluginId || (StateProjection.isEnabledUnit(entry.pluginId) && PluginRegistry.dependenciesReady(entry.pluginId)))
             && (entry.pluginCategory !== "compositor" || entry.pluginDomain === CompositorDriver.sessionCompositor)
     )
 
@@ -150,6 +150,9 @@ FloatingWindow {
     signal popoutClosed
 
     function updatePageSource() {
+        const page = root.pages[root.currentPage];
+        pageLoader.route = page ? String(page.id || "") : "";
+        pageLoader.owner = page ? String(page.pluginId || "") : "";
         const target = root.pageSource(root.currentPage);
         if (pageLoader.source.toString() !== target.toString())
             pageLoader.source = target;

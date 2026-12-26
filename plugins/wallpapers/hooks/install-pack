@@ -5,7 +5,6 @@
 # ledger-tracked. The engine passes the resolved area via NYXURI_UNIT_DEST;
 # a manual run falls back to the XDG user dir itself.
 #
-# Manual:  units/wallpapers/hooks/install-pack   (or via the deployed copy)
 # Requires: git
 set -euo pipefail
 

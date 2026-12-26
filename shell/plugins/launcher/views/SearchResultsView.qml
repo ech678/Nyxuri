@@ -15,6 +15,8 @@ Item {
     property string query: ""
     property string error: ""
     property real layoutWidth: width
+    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real bottomSpacer: 0
 
     readonly property var capacities: ({
             apps: 5,
@@ -62,6 +64,8 @@ Item {
         selectedIndex: root.selectedIndex
         query: root.query
         unifiedSearch: true
+        viewportMaskRadius: root.viewportMaskRadius
+        bottomSpacer: root.bottomSpacer
         onSelectionRequested: idx => root.selectionRequested(idx)
         onActivationRequested: idx => {
             const item = root.results[idx];

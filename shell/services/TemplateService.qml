@@ -39,6 +39,9 @@ Singleton {
     property string paletteError: ""
     property var renderErrors: ({})
     property string mirrorPath: Paths.xdgConfigHome + "/noctalia/palettes/nyxuri.json"
+    property string _paletteSignature: ""
+    property string _mirrorText: ""
+    property bool _mirrorReady: false
 
     FileView {
         id: modesFile
@@ -54,12 +57,14 @@ Singleton {
                 console.warn("Unable to apply palette modes:", e);
                 root.paletteError = String(e);
                 root.tokenColors = {};
+                root._paletteSignature = "";
             }
         }
         onFileChanged: modesFile.reload()
         onLoadFailed: error => {
             root.paletteError = FileViewError.toString(error);
             root.tokenColors = {};
+            root._paletteSignature = "";
         }
     }
 
@@ -70,35 +75,55 @@ Singleton {
         watchChanges: false
         atomicWrites: true
         printErrors: false
-        onSaved: root.mirrorError = ""
-        onSaveFailed: error => root.mirrorError = FileViewError.toString(error)
+        onLoaded: root._mirrorReady = true
+        onLoadFailed: root._mirrorReady = false
+        onSaved: {
+            root._mirrorReady = true;
+            root.mirrorError = "";
+        }
+        onSaveFailed: error => {
+            root._mirrorReady = false;
+            root.mirrorError = FileViewError.toString(error);
+        }
     }
 
     function applyPaletteModes(data) {
         if (!data || typeof data !== "object" || Array.isArray(data)) {
             throw new Error("Expected a palette-modes object");
         }
-        const modes = {
-            "dark": data.dark,
-            "light": data.light
-        };
-        const colors = {};
-        for (const mode in modes) {
-            const palette = modes[mode];
-            if (!palette || typeof palette !== "object" || Array.isArray(palette)) {
-                throw new Error("Missing " + mode + " palette");
-            }
-            const withTerminals = ThemePalette.paletteWithTerminals(palette, mode);
-            for (const token in withTerminals) {
-                if (!colors[token]) {
-                    colors[token] = {};
-                }
-                colors[token][mode] = withTerminals[token];
-            }
+        const dark = data.dark;
+        const light = data.light;
+        if (!dark || typeof dark !== "object" || Array.isArray(dark)) {
+            throw new Error("Missing dark palette");
         }
-        root.tokenColors = colors;
-        root.writeMirror(modes.dark || {}, modes.light || {});
-        root.renderAll();
+        if (!light || typeof light !== "object" || Array.isArray(light)) {
+            throw new Error("Missing light palette");
+        }
+        const signature = JSON.stringify(dark) + "\n" + JSON.stringify(light);
+        const unchanged = Object.keys(root.tokenColors).length > 0 && signature === root._paletteSignature;
+        root._paletteSignature = signature;
+        if (!unchanged) {
+            const modes = {
+                "dark": dark,
+                "light": light
+            };
+            const colors = {};
+            for (const mode in modes) {
+                const withTerminals = ThemePalette.paletteWithTerminals(modes[mode], mode);
+                for (const token in withTerminals) {
+                    if (!colors[token]) {
+                        colors[token] = {};
+                    }
+                    colors[token][mode] = withTerminals[token];
+                }
+            }
+            root.tokenColors = colors;
+            root.writeMirror(dark, light);
+            root.renderAll();
+            return;
+        }
+        if (!root._mirrorReady || root._mirrorText === "")
+            root.writeMirror(dark, light);
     }
 
     // Managed artifact: the Noctalia custom palette directory only receives
@@ -106,7 +131,11 @@ Singleton {
     // touched. Atomic write keeps the previous copy readable on failure.
     function writeMirror(darkPalette, lightPalette) {
         const body = ThemePalette.noctaliaPaletteJson(darkPalette, lightPalette);
-        mirrorFile.setText(JSON.stringify(body, null, 2) + "\n");
+        const text = JSON.stringify(body, null, 2) + "\n";
+        if (root._mirrorReady && text === root._mirrorText)
+            return;
+        root._mirrorText = text;
+        mirrorFile.setText(text);
     }
 
     function templateById(templateId) {
@@ -178,12 +207,16 @@ Singleton {
         }
         root.activeMode = PersonalizationConfig.themeMode === "light" ? "light" : "dark";
         root.renderQueue = root.enabledTemplateIds();
+        root.forcedHookIds = root.forcedHookIds.filter(id => root.renderQueue.indexOf(id) !== -1);
         LogService.info("template", "renderAll: " + root.renderQueue.length + " templates (mode=" + root.activeMode + ")");
         root.renderNext();
     }
 
     function renderTemplate(id) {
-        if (Object.keys(root.tokenColors).length === 0) {
+        if (root.forcedHookIds.indexOf(id) === -1) {
+            root.forcedHookIds.push(id);
+        }
+        if (!root.ready || Object.keys(root.tokenColors).length === 0) {
             return;
         }
         root.activeMode = PersonalizationConfig.themeMode === "light" ? "light" : "dark";
@@ -194,6 +227,8 @@ Singleton {
     }
 
     property var renderQueue: []
+    property var forcedHookIds: []
+    property bool renderingForceHook: false
     property string renderingId: ""
     property string renderingOutput: ""
     property string renderingHook: ""
@@ -262,6 +297,10 @@ Singleton {
     function retryTemplate(idOrIds) {
         const ids = root.normalizeIds(idOrIds);
         if (Object.keys(root.tokenColors).length === 0) {
+            for (const id of ids) {
+                if (PersonalizationConfig.isMatugenTemplateEnabled(id) && root.forcedHookIds.indexOf(id) === -1)
+                    root.forcedHookIds.push(id);
+            }
             ColorExtractionService.regenerateFromCurrentWallpaper();
             return;
         }
@@ -355,6 +394,9 @@ Singleton {
             return;
         }
         const id = root.renderQueue.shift();
+        const forceHook = root.forcedHookIds.indexOf(id) !== -1;
+        if (forceHook)
+            root.forcedHookIds = root.forcedHookIds.filter(item => item !== id);
         const template = root.templateById(id);
         if (!template || !template.valid || !PersonalizationConfig.isMatugenTemplateEnabled(id)) {
             root.renderNext();
@@ -364,6 +406,7 @@ Singleton {
             root.renderNext();
             return;
         }
+        root.renderingForceHook = forceHook;
         if (!template.outputPath) {
             // A render with no destination would stall the queue silently;
             // surface it like any other per-template failure instead.
@@ -465,13 +508,20 @@ Singleton {
             // loaded file content: nothing is written and onSaved never
             // fires. An unchanged render is still a completed render —
             // finish it here, or the queue stalls on this template forever
-            // and every later renderAll silently no-ops. Hooks still run;
-            // they are idempotent and kitty-apply reloads live instances.
-            root.renderSaved();
+            if (root.renderingForceHook) {
+                root.renderSaved();
+                return;
+            }
+            root.renderUnchanged();
             return;
         }
         root.watchStep("Output write");
         templateOutput.setText(root.pendingRendered);
+    }
+
+    function renderUnchanged() {
+        LogService.info("template", "unchanged " + root.renderingId + " → " + root.renderingOutput);
+        root.renderDone();
     }
 
     function renderSaved() {
@@ -584,6 +634,7 @@ Singleton {
         root.renderingId = "";
         root.renderingOutput = "";
         root.renderingHook = "";
+        root.renderingForceHook = false;
         Qt.callLater(root.renderNext);
     }
 

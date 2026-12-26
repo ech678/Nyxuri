@@ -46,7 +46,6 @@ FocusScope {
         anchors.fill: parent
         color: Appearance.colors.colLayer2
         radius: height / 2
-        clip: true
 
         RippleEffect {
             id: rippleEffect

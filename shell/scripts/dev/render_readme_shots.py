@@ -3,7 +3,7 @@
 
 Renders real shell components under the plain `qml` runtime with
 QT_QPA_PLATFORM=offscreen, mirroring the harness pattern from
-tests/shell/test_sidebars_m3.py: a synthetic import tree provides the
+tests/shell/sidebars/test_sidebars_m3.py: a synthetic import tree provides the
 `Quickshell` module (Singleton only), singleton stubs for services that
 touch the live session, and the real commons/ui files are symlinked in so
 colors, type scales and controls come from the actual source tree.
@@ -34,6 +34,7 @@ REPO = SHELL.parent
 QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
 COMMONS = SHELL / "commons"
 UI = SHELL / "ui"
+SERVICES = SHELL / "services"
 PLUGINS = SHELL / "plugins"
 
 DEFAULT_OUT = Path.home() / "Downloads" / "nyxuri-shots"
@@ -390,7 +391,6 @@ def build_harness(root: Path) -> Path:
           "  function setSpotlightClipboardStyle(style) {}\n}\n")
     write(services / "ActionGateway.qml",
           "pragma Singleton\nimport QtQuick\nItem {\n"
-          "  property bool externalDragActive: false\n"
           "  property var clipboardHost: null\n"
           "  function requestSettingsOpen() {}\n"
           "  function requestSettingsSearch(id) {}\n}\n")
@@ -898,8 +898,14 @@ def clipboard_case(case: Path) -> None:
     (case / "ClipboardWindow.qml").write_text(src, encoding="utf-8")
 
     for name in ("ClipboardMasonryView.qml", "ClipboardNoteCard.qml",
-                 "ClipboardItemCard.qml", "ClipboardPreviewPane.qml"):
+                 "ClipboardItemCard.qml", "ClipboardPreviewPane.qml",
+                 "ClipboardHeaderBar.qml", "ClipboardCategoryBar.qml",
+                 "ClipboardEntryList.qml", "ClipboardEmptyState.qml",
+                 "ClipboardQuickPreview.qml", "ClipboardActionMenu.qml",
+                 "ClipboardActionToast.qml", "ClipboardUndoSnackbar.qml",
+                 "ClipboardView.js", "ClipboardKeys.js"):
         symlink(PLUGINS / "clipboard" / name, case / name)
+    symlink(SERVICES / "ClipboardParser.js", case.parent.parent / "services" / "ClipboardParser.js")
 
 
 def launcher_case(case: Path) -> None:
@@ -911,7 +917,7 @@ def launcher_case(case: Path) -> None:
     for name in ("SpotlightSearchBar.qml",
                  "SpotlightStyle.qml",
                  "SpotlightAppDrag.qml", "SpotlightSearchService.qml",
-                 "FileSearchService.qml"):
+                 "FileSearchService.qml", "LauncherState.qml"):
         symlink(PLUGINS / "launcher" / name, case / name)
 
     panel_src = (PLUGINS / "launcher" / "SpotlightResultsPanel.qml").read_text(encoding="utf-8")
@@ -949,6 +955,7 @@ def launcher_case(case: Path) -> None:
     write(case / "qmldir",
           "singleton FileSearchService 1.0 FileSearchService.qml\n"
           "singleton SpotlightSearchService 1.0 SpotlightSearchService.qml\n"
+          "singleton LauncherState 1.0 LauncherState.qml\n"
           "SpotlightSearchBar 1.0 SpotlightSearchBar.qml\n"
           "SpotlightResultsPanel 1.0 SpotlightResultsPanel.qml\n"
           "SpotlightStyle 1.0 SpotlightStyle.qml\n"

@@ -21,27 +21,34 @@ from nyxuri.system.i18n import text
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, ensure_sudo, interactive, owns_tty, pause
 from nyxuri.system.width import display_width, pad_display, truncate_display
 
-VERSION = "4.1"
-
 TASK_KEYS = ("cache", "nv", "flatpak-cache", "steam", "thumbnails", "npm", "cargo",
              "trash", "scc", "orphans", "journal", "coredump", "var-tmp",
              "flatpak", "drop-caches", "trim")
 DEFAULT_OFF = ("trim", "nv")  # TRIM 慢且日常非必需，nv 重编译耗性能，默认不勾
 
-try:
-    HOME = Path.home()
-except (RuntimeError, OSError):
-    print("cannot determine $HOME", file=sys.stderr)
-    sys.exit(1)
-
+HOME = None
 DRY = False
 ONLY_KEYS = None
 WARN_COUNT = 0
 ACT_WARNED = False
 
 
+def reset_state() -> None:
+    global DRY, ONLY_KEYS, WARN_COUNT, ACT_WARNED
+    DRY = False
+    ONLY_KEYS = None
+    WARN_COUNT = 0
+    ACT_WARNED = False
+
+
+def _home() -> Path:
+    if HOME is not None:
+        return HOME
+    return Path.home()
+
+
 def t(zh, en):
-    """Bilingual pick — the core engine's text(); kept as a readability shim."""
+    """Bilingual pick — the shared i18n text(); kept as a readability shim."""
     return text(zh, en)
 
 
@@ -64,7 +71,8 @@ def warn(message):
     print(_c("33", "  ! ") + message, file=sys.stderr)
 
 
-HELP = f"""{PROJECT_NAME} — {t("缓存清理", "Cache sweeper")}
+def _help_text():
+    return f"""{PROJECT_NAME} — {t("缓存清理", "Cache sweeper")}
 
 {t("用法", "Usage")}: {CLI_CMD} clean [-n] [--only <任务,...>] [-h]
 
@@ -94,7 +102,7 @@ def human(n):
 
 def tilde(path):
     try:
-        rel = Path(path).relative_to(HOME)
+        rel = Path(path).relative_to(_home())
     except ValueError:
         return str(path)
     return "~" if not rel.parts else "~/" + str(rel)
@@ -163,7 +171,8 @@ def _fenced(child, root):
         return False
     if c == r or r not in c.parents:
         return False
-    if c == HOME or c in HOME.parents:
+    home = _home()
+    if c == home or c in home.parents:
         return False
     return True
 
@@ -202,7 +211,7 @@ def fence_clear(root, exclude=None):
                 p.unlink()
         except OSError as exc:
             warn(f"{p}: {exc}")
-    if not DRY and root == HOME / ".cache":
+    if not DRY and root == _home() / ".cache":
         try:
             (root / "nv").mkdir(parents=True, exist_ok=True)
         except OSError:
@@ -210,7 +219,7 @@ def fence_clear(root, exclude=None):
 
 
 def flatpak_cache_roots():
-    base = HOME / ".var" / "app"
+    base = _home() / ".var" / "app"
     if base.is_symlink() or not base.is_dir():
         return []
     rb = _resolve(base)
@@ -245,8 +254,9 @@ def du(path):
         return None
 
 
-def _measured_roots(flat_roots):
-    roots = [HOME / r for r in (
+def measured_roots(flat_roots):
+    home = _home()
+    roots = [home / r for r in (
         ".cache", ".cache/nv", ".thumbnails", ".npm",
         ".cargo/registry/cache", ".cargo/registry/src", ".cargo/git/db",
         ".local/share/Trash",
@@ -264,6 +274,7 @@ def _measured_roots(flat_roots):
 
 def build_tasks(sizes, flat_roots):
     tasks = []
+    home = _home()
 
     def add(key, label, target, size, sudo, fn):
         tasks.append({"key": key, "label": label, "target": target, "size": size,
@@ -273,23 +284,23 @@ def build_tasks(sizes, flat_roots):
         return sum(sizes.get(r) or 0 for r in roots) or None
 
     groups = [
-        ("cache", t("清空用户缓存", "Clear user cache"), "~/.cache", [HOME / ".cache"]),
+        ("cache", t("清空用户缓存", "Clear user cache"), "~/.cache", [home / ".cache"]),
         ("nv", t("清空 NVIDIA 着色器缓存", "Clear NVIDIA shader cache"),
-         "~/.cache/nv", [HOME / ".cache/nv"]),
+         "~/.cache/nv", [home / ".cache/nv"]),
         ("flatpak-cache", t("清空 Flatpak 应用缓存", "Clear Flatpak app caches"),
          "~/.var/app/*/cache", flat_roots),
         ("steam", t("清空 Steam 着色器缓存", "Clear Steam shader caches"),
          "~/.local/share/Steam/steamapps",
-         [HOME / ".local/share/Steam/steamapps/shadercache",
-          HOME / ".local/share/Steam/steamapps/htmlcache"]),
+         [home / ".local/share/Steam/steamapps/shadercache",
+          home / ".local/share/Steam/steamapps/htmlcache"]),
         ("thumbnails", t("清空旧版缩略图", "Clear legacy thumbnails"),
-         "~/.thumbnails", [HOME / ".thumbnails"]),
-        ("npm", t("清空 npm 缓存", "Clear npm cache"), "~/.npm", [HOME / ".npm"]),
+         "~/.thumbnails", [home / ".thumbnails"]),
+        ("npm", t("清空 npm 缓存", "Clear npm cache"), "~/.npm", [home / ".npm"]),
         ("cargo", t("清空 Cargo 缓存", "Clear Cargo caches"), "~/.cargo/{registry,git}",
-         [HOME / ".cargo/registry/cache", HOME / ".cargo/registry/src",
-          HOME / ".cargo/git/db"]),
+         [home / ".cargo/registry/cache", home / ".cargo/registry/src",
+          home / ".cargo/git/db"]),
         ("trash", t("清空回收站（不可恢复）", "Empty trash (unrecoverable)"),
-         "~/.local/share/Trash", [HOME / ".local/share/Trash"]),
+         "~/.local/share/Trash", [home / ".local/share/Trash"]),
     ]
     for key, label, target, roots in groups:
         for r in roots:
@@ -347,16 +358,16 @@ def build_tasks(sizes, flat_roots):
             lambda: act(["find", "/var/tmp", "-mindepth", "1", "-maxdepth", "1",
                          "-mtime", "+7", "-exec", "rm", "-rf", "--", "{}", "+"],
                         sudo=True))
-    if shutil.which("flatpak") and ((HOME / ".local/share/flatpak").is_dir()
+    if shutil.which("flatpak") and ((home / ".local/share/flatpak").is_dir()
                                     or Path("/var/lib/flatpak").is_dir()):
         def _flatpak():
-            if (HOME / ".local/share/flatpak").is_dir():
+            if (home / ".local/share/flatpak").is_dir():
                 act(["flatpak", "uninstall", "--unused", "--delete-data", "-y", "--user"])
             if Path("/var/lib/flatpak").is_dir():
                 act(["flatpak", "uninstall", "--unused", "--delete-data", "-y", "--system"])
         add("flatpak", t("移除未用 Flatpak 运行时与数据", "Remove unused Flatpak runtimes and data"),
             "flatpak --unused --delete-data",
-            sizes.get(HOME / ".local/share/flatpak"), False, _flatpak)
+            sizes.get(home / ".local/share/flatpak"), False, _flatpak)
 
     def _drop_caches():
         act(["sync"])
@@ -379,7 +390,7 @@ def build_tasks(sizes, flat_roots):
 
 def _print_title():
     print()
-    print("  " + _c("1;35", f"{PROJECT_NAME} · Cache Cleaner v{VERSION}"))
+    print("  " + _c("1;35", f"{PROJECT_NAME} · Cache Cleaner"))
     print("  " + _c("2", t("把磁盘还给你。", "Giving your disk back.")))
 
 
@@ -411,14 +422,15 @@ def _pacnew_hint():
 
 
 def _big_folders():
-    r = probe(["du", "-x", "-b", "--max-depth=1", "--", str(HOME)], timeout=900)
+    home = _home()
+    r = probe(["du", "-x", "-b", "--max-depth=1", "--", str(home)], timeout=900)
     print()
     print("  " + _c("2", t("HOME 占用大户（≥100 MiB）：",
                           "Biggest folders under HOME (≥100 MiB):")))
     total = 0
     entries = []
     if r and r.stdout:
-        home_s = str(HOME)
+        home_s = str(home)
         for line in r.stdout.splitlines():
             parts = line.split("\t", 1)
             if len(parts) != 2:
@@ -459,7 +471,7 @@ def _checkbox(tasks):
         )
         for x in tasks
     ]
-    chosen = CheckboxList("clean_menu_title", entries, hint_key="clean_menu_hint").run()
+    chosen = CheckboxList("clean_menu_title", entries).run()
     return chosen
 
 
@@ -532,7 +544,7 @@ def _parse_args(argv):
     while i < len(argv):
         a = argv[i]
         if a in ("-h", "--help"):
-            print(HELP)
+            print(_help_text())
             sys.exit(0)
         if a in ("-n", "--dry-run"):
             DRY = True
@@ -546,12 +558,18 @@ def _parse_args(argv):
             _set_only(a[len("--only="):])
         else:
             print(t(f"未知参数: {a}", f"unknown argument: {a}"), file=sys.stderr)
-            print(HELP, file=sys.stderr)
+            print(_help_text(), file=sys.stderr)
             sys.exit(1)
         i += 1
 
 
 def main(argv):
+    try:
+        _home()
+    except (RuntimeError, OSError):
+        print("cannot determine $HOME", file=sys.stderr)
+        return 1
+    reset_state()
     _parse_args(argv)
     if os.geteuid() == 0:
         print(t("请勿以 root 运行。", "Do not run as root."), file=sys.stderr)
@@ -559,7 +577,7 @@ def main(argv):
     _print_title()
 
     flat_roots = flatpak_cache_roots()
-    measured = _measured_roots(flat_roots)
+    measured = measured_roots(flat_roots)
     sizes = {p: du(p) for p in measured}
     before = sum(v or 0 for v in sizes.values())
 

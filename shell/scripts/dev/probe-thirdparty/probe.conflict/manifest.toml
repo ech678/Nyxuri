@@ -1,0 +1,18 @@
+schemaVersion = 1
+id = "probe.conflict"
+kinds = ["overlay"]
+label = "Probe Conflict"
+order = 504
+
+[entryPoints]
+overlay = "ProbeConflictOverlayState.qml"
+
+[[settings]]
+id = "probe-thirdparty"
+source = "ProbeConflictPage.qml"
+title = "Probe Conflict"
+description = "Conflicting settings route"
+context = "ControlCenterWindow"
+icon = "warning"
+group = "system"
+order = 504

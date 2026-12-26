@@ -29,11 +29,23 @@ Singleton {
     property double _pendingDuration: 0
     property bool _forceRefresh: false
     property var _pendingFetch: null
+    property bool _positionLease: false
 
     readonly property bool ready: root.state === "ready" && root.lines.length > 0
     readonly property bool activeConsumer: PersonalizationConfig.islandInLayout && PersonalizationConfig.islandShowLyrics
 
+    function syncPositionLease(): void {
+        if (root.activeConsumer && !root._positionLease) {
+            root._positionLease = true;
+            MediaService.acquirePositionTracking();
+        } else if (!root.activeConsumer && root._positionLease) {
+            root._positionLease = false;
+            MediaService.releasePositionTracking();
+        }
+    }
+
     onActiveConsumerChanged: {
+        root.syncPositionLease();
         if (root.activeConsumer)
             root.sync();
         else
@@ -318,13 +330,13 @@ Singleton {
     }
 
     function adopt(trackKey, parsed, source, matched, translationKind) {
-        root.state = "ready";
         root.lines = parsed.lines;
         root.source = String(source || "");
         root.matched = matched === true;
         root.translationKind = String(translationKind || "none");
         root.trackKey = trackKey;
         root.errorMessage = "";
+        root.state = "ready";
         root.fetchedAtMs = Date.now();
         root.reanchor(true);
         root.resync(true);
@@ -487,6 +499,11 @@ Singleton {
             "matched": document.matched === true,
             "translationKind": String(document.translation || "none")
         };
+        const cachedKeys = Object.keys(root.cache);
+        if (cachedKeys.length > 32) {
+            for (let i = 0; i < cachedKeys.length - 32; i += 1)
+                delete root.cache[cachedKeys[i]];
+        }
         root.adopt(key, parsed, document.source, document.matched === true, document.translation);
     }
 
@@ -498,12 +515,15 @@ Singleton {
     }
 
     Component.onCompleted: {
-        MediaService.acquirePositionTracking();
+        root.syncPositionLease();
         root.sync();
     }
 
     Component.onDestruction: {
-        MediaService.releasePositionTracking();
+        if (root._positionLease) {
+            root._positionLease = false;
+            MediaService.releasePositionTracking();
+        }
         root._pendingFetch = null;
         fetchProcess.running = false;
         fetchTimeout.stop();

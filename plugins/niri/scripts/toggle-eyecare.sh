@@ -45,6 +45,14 @@ if [ "$(readlink "$EFFECTS_LINK" 2>/dev/null)" = "$EYECARE_EFFECTS" ]; then
     CURRENTLY_ON=true
 fi
 
+if [ "${1:-}" = "set-temp" ]; then
+    NEW_TEMP="${2:-}"
+    if [[ ! "$NEW_TEMP" =~ ^[0-9]+$ ]] || [ "$NEW_TEMP" -lt 1000 ] || [ "$NEW_TEMP" -gt 10000 ]; then
+        echo "Usage: $0 set-temp <1000-10000>" >&2
+        exit 2
+    fi
+fi
+
 # Point effects.kdl at the given target, then explicitly reload niri so
 # window opacity/blur pick it up even if the file watcher misses the symlink
 # swap. Safe to call repeatedly/idempotently.

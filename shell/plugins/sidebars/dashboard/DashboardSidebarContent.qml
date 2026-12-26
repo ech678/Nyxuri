@@ -4,6 +4,8 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import "../../../commons/SidebarPolicy.js" as SidebarPolicy
+import "./weather"
 
 Item {
     id: root
@@ -11,12 +13,13 @@ Item {
     signal imageSelectionRequested(bool forAvatar)
     signal bannerColorRequested
 
+    property string roleId: "dashboard"
     property string screenName: ""
     property bool foreground: false
     property bool presentationActive: false
     property var weatherSourceOverride: null
-    readonly property string activeView: WidgetState.dashboardSidebarView
-    readonly property bool isInfoView: activeView !== "weather"
+    readonly property string activeView: WidgetState.sidebarView(root.roleId) || SidebarPolicy.defaultView(root.roleId)
+    readonly property bool isInfoView: !SidebarPolicy.viewPrimaryOnly(root.roleId, root.activeView)
     readonly property bool readyForPresentation: isInfoView ? (profileLoader.active && profileLoader.status === Loader.Ready && profileLoader.item !== null) : (weatherLoader.active && weatherLoader.status === Loader.Ready && weatherLoader.item !== null)
     readonly property int instantiatedViewCount: (profileLoader.item ? 1 : 0) + (weatherLoader.item ? 1 : 0)
     readonly property var weatherView: weatherLoader.item
@@ -50,19 +53,12 @@ Item {
         Item {
             id: tabToolbar
 
-            readonly property var tabs: [
-                {
-                    id: "info",
-                    icon: "info",
-                    label: I18n.tr("Information")
-                },
-                {
-                    id: "weather",
-                    icon: "cloud",
-                    label: I18n.tr("Weather")
-                }
-            ]
-            readonly property int currentIndex: Math.max(0, tabs.findIndex(tab => tab.id === WidgetState.dashboardSidebarView))
+            readonly property var tabs: SidebarPolicy.views(root.roleId).map(view => ({
+                id: view.id,
+                icon: view.icon,
+                label: I18n.tr(view.label)
+            }))
+            readonly property int currentIndex: Math.max(0, tabs.findIndex(tab => tab.id === root.activeView))
             readonly property real buttonWidth: 116
             readonly property real trackPadding: NexusStyle.padding.extraSmall
             readonly property real targetLeft: trackPadding + currentIndex * buttonWidth
@@ -130,7 +126,7 @@ Item {
                         id: tabButton
 
                         required property var modelData
-                        readonly property bool active: WidgetState.dashboardSidebarView === modelData.id
+                        readonly property bool active: root.activeView === modelData.id
 
                         width: tabToolbar.buttonWidth
                         height: parent.height
@@ -173,7 +169,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: WidgetState.dashboardSidebarView = tabButton.modelData.id
+                            onClicked: WidgetState.setSidebarView(root.roleId, tabButton.modelData.id)
                         }
                     }
                 }
@@ -184,7 +180,7 @@ Item {
                 onWheel: event => {
                     const delta = event.angleDelta.y < 0 ? 1 : -1;
                     const next = (tabToolbar.currentIndex + delta + tabToolbar.tabs.length) % tabToolbar.tabs.length;
-                    WidgetState.dashboardSidebarView = tabToolbar.tabs[next].id;
+                    WidgetState.setSidebarView(root.roleId, tabToolbar.tabs[next].id);
                 }
             }
         }
@@ -212,7 +208,7 @@ Item {
                 id: weatherLoader
 
                 anchors.fill: parent
-                active: root.activeView === "weather"
+                active: !root.isInfoView
                 visible: active
                 asynchronous: true
                 sourceComponent: weatherComponent
@@ -234,8 +230,8 @@ Item {
 
                 WeatherView {
                     weatherSourceOverride: root.weatherSourceOverride
-                    foreground: root.foreground && root.activeView === "weather"
-                    presentationActive: root.presentationActive && root.activeView === "weather"
+                    foreground: root.foreground && !root.isInfoView
+                    presentationActive: root.presentationActive && !root.isInfoView
                 }
             }
         }

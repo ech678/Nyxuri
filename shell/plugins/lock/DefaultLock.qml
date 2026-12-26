@@ -120,8 +120,8 @@ Item {
         Loader {
             id: wallpaper
             anchors.fill: parent
-            active: StateProjection.isEnabled("wallpaper")
-            source: Qt.resolvedUrl("../wallpaper/WallpaperImageViewport.qml")
+            active: Boolean(ActionGateway.wallpaperHost)
+            source: Qt.resolvedUrl("../../services/WallpaperImageViewport.qml")
             readonly property bool ready: item ? item.ready : true
             readonly property int imageStatus: item ? item.imageStatus : Image.Ready
             onLoaded: {
@@ -161,6 +161,7 @@ Item {
             id: content
             anchors.fill: parent
             context: root.context
+            active: root.lock ? root.lock.locked : false
             enabled: !root.exiting
         }
     }

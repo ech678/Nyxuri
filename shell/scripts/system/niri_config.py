@@ -222,27 +222,8 @@ def safe_target(path, missing=False):
         raise ValueError('Configuration directory is not writable: ' + str(parent))
 
 
-def _managed(main, migrate=True):
-    """Resolve the managed fragment directory, migrating the legacy clavis/ name once."""
-    modern = main.parent / 'nyxuri'
-    legacy = main.parent / 'clavis'
-    if migrate and legacy.is_dir():
-        modern.mkdir(exist_ok=True)
-        for fragment in legacy.iterdir():
-            if fragment.is_file():
-                safe_target(fragment)
-                fragment.replace(modern / fragment.name)
-        try:
-            legacy.rmdir()
-        except OSError:
-            pass
-        if main.is_file():
-            safe_target(main)
-            text = read_text(main)
-            updated = re.sub(r'(include\s+"?)clavis/', r'\1nyxuri/', text)
-            if updated != text:
-                replace_file(main, updated)
-    return modern
+def _managed(main):
+    return main.parent / 'nyxuri'
 
 
 def replace_file(path, text):
@@ -336,14 +317,6 @@ def key_identity(key, mod='Super'):
 def action_identity(action):
     action = copy.deepcopy(action)
     action.props = dict(sorted(action.props.items()))
-    if action.name == 'spawn' and action.args[:3] == ['key', 'ipc', 'call']:
-        entries = json.loads((Path(__file__).parent / 'niri-actions.json').read_text())
-        if any(e.get('target') == action.args[3] and e.get('method') == action.args[4] for e in entries) if len(action.args) >= 5 else False:
-            action.args = ['nyxuri-shell', '--ipc'] + action.args[3:]
-    if (action.name == 'spawn' and len(action.args) >= 7
-            and action.args[:5] == ['qs', '-c', 'clavis', 'ipc', 'call']
-            and action.args[5] in ('sidebar', 'spotlight', 'control-center', 'island', 'lock', 'power-menu', 'shortcut-map', 'wallpaper')):
-        action.args = ['nyxuri-shell', '--ipc'] + action.args[5:]
     if (action.name == 'spawn' and len(action.args) == 5
             and action.args[:3] == ['nyxuri-shell', '--ipc', 'sidebar']
             and action.args[3] in ('open', 'close', 'toggle')):
@@ -509,12 +482,13 @@ def edit_hot_corners(previous):
 
 def status(request):
     main = main_path(request)
-    managed_dir = _managed(main, migrate=False)
+    managed_dir = _managed(main)
     state = dict(schemaVersion=1, main=str(main), fragments={}, files=[str(main)], bindings=[], revision='', error='', diagnostics=dict(conflicts=False, invalid=False, writable=True, details=''))
     # Inspect missing managed fragments without initializing them.
     try:
         graph = Graph(main, repair={path_key(managed_dir / (f + ".kdl")) for f in FRAGMENTS}, tolerant=True)
         state['files'] = sorted(set([str(p) for p in graph.files] + [str(p) for p in graph.logical_paths] + [str(managed_dir / (f + '.kdl')) for f in FRAGMENTS] + [str(main)]))
+        state['watchFiles'] = sorted({str(p) for p, content in graph.files.items() if content is not None})
         if graph.error:
             raise graph.error
         state['revision'] = graph.revision()
@@ -545,6 +519,8 @@ def status(request):
             keymap_path = Path(state['keymap']['file']).expanduser()
             if keymap_path.is_absolute():
                 state['files'].append(str(keymap_path))
+                if keymap_path.exists():
+                    state['watchFiles'] = sorted(set(state['watchFiles'] + [str(keymap_path)]))
         transparent = False
         backdrop = False
         for _, node in graph.ordered:
@@ -786,34 +762,11 @@ def run(request):
     return mutate(request)
 
 
-def legacy(args):
-    kind, *values = args
-    if kind == '--effects':
-        mode, main, fragment, xray, *command = values
-        if xray not in ('true', 'false'):
-            raise ValueError('Invalid X-Ray value')
-        request = dict(operation={'write': 'update', 'configure': 'setup'}[mode], feature='effects', main=main, xray=xray == 'true', niri=command[0] if command else 'niri')
-    elif kind == '--cursor':
-        fragment, main, theme, size, typing, hide, *rest = values
-        if typing not in ('true', 'false'):
-            raise ValueError('Invalid hide-when-typing value')
-        request = dict(operation='setup' if len(rest) > 1 and rest[1] == 'configure' else 'update', feature='cursor', main=main, theme=theme, size=int(size), hideTyping=typing == 'true', hideAfter=int(hide), niri=rest[0] if rest else 'niri')
-    else:
-        mode, main, fragment, *rest = values
-        if mode != 'configure':
-            raise ValueError('Expected configure')
-        request = dict(operation='setup', feature=Path(fragment).stem, main=main, niri=rest[0] if rest else 'niri')
-    main = main_path(request)
-    expected = _managed(main, migrate=False) / (request['feature'] + '.kdl')
-    legacy_expected = main.parent / 'clavis' / (request['feature'] + '.kdl')
-    if Path(fragment).absolute() not in (expected, legacy_expected):
-        raise ValueError('Only the corresponding nyxuri fragment can be written')
-    return request
-
-
 if __name__ == '__main__':
     try:
-        request = legacy(sys.argv[1:]) if len(sys.argv) > 1 and sys.argv[1].startswith('--') else json.loads(sys.argv[1]) if len(sys.argv) > 1 else json.load(sys.stdin)
+        if len(sys.argv) > 1 and sys.argv[1].startswith('--'):
+            raise ValueError('JSON request required')
+        request = json.loads(sys.argv[1]) if len(sys.argv) > 1 else json.load(sys.stdin)
         print(json.dumps(run(request), ensure_ascii=False))
     except Exception as error:
         print(json.dumps(dict(schemaVersion=1, error=str(error))), flush=True)

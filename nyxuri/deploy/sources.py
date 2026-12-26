@@ -7,65 +7,28 @@ validation uses ``catalog.load_plugin``, so add and update stay consistent
 with what the running engine accepts.
 """
 
-import os
 import shutil
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from nyxuri.system.env import get_env, log_msg, timed_run
+from nyxuri.system.env import assert_contained, get_env, log_msg, timed_run
+from nyxuri.system.pkg import plugin_package_installer
+from nyxuri.system.steps import steps_succeeded
 from nyxuri.state import store
-from nyxuri.deploy import catalog, engine
+from nyxuri.deploy import catalog, engine, host_contract
+from nyxuri.deploy.source_utils import (
+    _git_env,
+    _git_ok,
+    _git_out,
+    _normalize_subpath,
+    _split_source_spec,
+    is_valid_plugin_id,
+)
 
-# One level of dot-separated labels minimum on each side: reverse-DNS shape
-# (manifest-schema.md 身份字段 id 行). Official bare names stay unclaimable
-# because they don't parse as reverse-DNS.
-_REVERSE_DNS_MIN_LABELS = 2
 _STAGING_NAME = "staging"
 _TRASH_NAME = "trash"
-
-
-# --- shape checks -------------------------------------------------------------
-
-
-def is_valid_plugin_id(name: str) -> bool:
-    """True iff ``name`` is a safe, non-reserved plugin id (bare or dotted)."""
-    if not isinstance(name, str) or not name or name != name.strip():
-        return False
-    if name.startswith("shell."):
-        return False
-    from nyxuri.system.env import is_safe_leaf_name
-    return is_safe_leaf_name(name)
-
-
-# Backward compatibility alias
-is_reverse_dns = is_valid_plugin_id
-
-
-def _git_env() -> dict[str, str]:
-    env = dict(os.environ)
-    env["GIT_TERMINAL_PROMPT"] = "0"
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    return env
-
-
-def _git(dir_: Path, *args: str, timeout: float = 60):
-    """Run a git command inside ``dir_``; None on timeout (timed_run 契约)."""
-    return timed_run(
-        ["git", "-C", str(dir_), *args],
-        timeout, capture_output=True, text=True, check=False, env=_git_env(),
-    )
-
-
-def _git_ok(dir_: Path, *args: str, timeout: float = 60) -> bool:
-    res = _git(dir_, *args, timeout=timeout)
-    return res is not None and res.returncode == 0
-
-
-def _git_out(dir_: Path, *args: str, timeout: float = 60) -> str:
-    res = _git(dir_, *args, timeout=timeout)
-    return (res.stdout or "").strip() if res is not None and res.returncode == 0 else ""
 
 
 # --- shared guards ------------------------------------------------------------
@@ -113,7 +76,7 @@ def _read_manifest_id(src: Path) -> str:
     if not is_valid_plugin_id(pid):
         raise ValueError(
             f"plugin id '{pid}' is not a valid safe name "
-            "('shell.' prefix is reserved)"
+            "('shell.' and 'nyxuri.' prefixes are reserved)"
         )
     return pid
 
@@ -128,45 +91,88 @@ def _origin_probe(src: Path) -> tuple[str, str]:
 
 
 def _invalidate() -> None:
+    from nyxuri.deploy.deploy import clear_config_items_cache
     from nyxuri.deploy.manifest import invalidate_manifest_cache
 
     invalidate_manifest_cache()
+    clear_config_items_cache()
 
 
-# --- add ----------------------------------------------------------------------
+def _manifest_record(manifest, handlers=None) -> dict:
+    domain = manifest.id
+    if domain.startswith("shell."):
+        domain = domain[len("shell."):]
+    record = {
+        "id": manifest.id,
+        "domain": domain,
+        "origin": manifest.origin,
+        "isThirdParty": manifest.origin == "third-party",
+        "settings": manifest.settings,
+        "actions": manifest.actions,
+        "tools": manifest.tools,
+        "dependencies": manifest.dependencies,
+        "barWidgets": manifest.bar_widgets,
+        "sidebar": manifest.sidebar,
+    }
+    if handlers is not None:
+        record["handlers"] = handlers
+    return record
 
 
-def _normalize_subpath(subpath: str) -> str:
-    """Validate and normalize a relative collection-repo plugin subpath."""
-    from nyxuri.system.env import is_safe_leaf_name
+def _installed_records(exclude_id: str) -> list[dict]:
+    records: list[dict] = []
+    for existing_id in catalog.plugin_ids():
+        if existing_id == exclude_id:
+            continue
+        try:
+            installed = catalog.load_plugin(existing_id)
+        except Exception as exc:
+            log_msg(
+                "WARN",
+                f"host contract: skipped unloadable plugin '{existing_id}': {exc}",
+            )
+            continue
+        handlers = None
+        if catalog.plugin_origin(existing_id) == "third-party":
+            src = catalog.plugin_dir(existing_id)
+            if src is not None:
+                try:
+                    handlers = host_contract.canonical_handlers(
+                        host_contract.collect_plugin_handlers(src)
+                    )
+                except Exception as exc:
+                    log_msg(
+                        "WARN",
+                        f"host contract: skipped handler scan for '{existing_id}': {exc}",
+                    )
+        records.append(_manifest_record(installed, handlers))
+    return records
 
-    if "\\" in subpath:
-        raise ValueError(f"unsafe subpath '{subpath}'")
-    raw = subpath.strip().strip("/")
-    if not raw:
-        return ""
-    parts = [p for p in raw.split("/") if p]
-    if not parts or any(not is_safe_leaf_name(p) or p in (".git", ".github") for p in parts):
-        raise ValueError(f"unsafe subpath '{subpath}'")
-    return "/".join(parts)
 
-
-def _split_source_spec(source: str, subpath: str = "") -> tuple[str, str]:
-    """Split ``<git-url>#<subpath>`` unless explicit ``subpath`` or local path."""
-    if subpath:
-        return source, _normalize_subpath(subpath)
-    if not Path(source).expanduser().exists() and "#" in source:
-        url, raw_sub = source.rsplit("#", 1)
-        if not url:
-            raise ValueError(f"missing repository URL in '{source}'")
-        return url, _normalize_subpath(raw_sub)
-    return source, ""
+def _host_contract_conflicts(plugin_id: str, manifest) -> list[str]:
+    src = catalog.plugin_dir(plugin_id)
+    record = _manifest_record(manifest)
+    declarations = {"ipc": [], "intents": []}
+    if src is not None:
+        try:
+            declarations = host_contract.collect_plugin_handlers(src)
+        except ValueError as exc:
+            return [str(exc)]
+        record["handlers"] = host_contract.canonical_handlers(declarations)
+    existing = _installed_records(plugin_id)
+    conflicts = host_contract.validate_candidate(
+        record, existing, exclude_owner=plugin_id
+    )
+    conflicts.extend(
+        host_contract.validate_handlers(
+            declarations, record, existing, exclude_owner=plugin_id
+        )
+    )
+    return conflicts
 
 
 def _resolve_safe_subpath(root: Path, subpath: str) -> Path:
     """Resolve ``root / subpath`` rejecting symlinks at every segment."""
-    from nyxuri.system.env import assert_contained
-
     cur = root
     for part in subpath.split("/"):
         cur = cur / part
@@ -208,7 +214,7 @@ def add(source: str, *, subpath: str = "", ref: str = "") -> dict[str, str]:
             clone_cmd = ["git", "clone", "--quiet"]
             if req_ref:
                 clone_cmd.extend(["--branch", req_ref])
-            clone_cmd.extend([origin_url, str(staged)])
+            clone_cmd.extend(["--", origin_url, str(staged)])
             res = timed_run(
                 clone_cmd,
                 120, capture_output=True, text=True, check=False, env=_git_env(),
@@ -238,15 +244,21 @@ def add(source: str, *, subpath: str = "", ref: str = "") -> dict[str, str]:
         else:
             shutil.copytree(
                 origin_src, target,
+                symlinks=True,
                 ignore=shutil.ignore_patterns(".git", "__pycache__"),
             )
         _invalidate()
         try:
-            catalog.load_plugin(pid)
+            candidate_manifest = catalog.load_plugin(pid)
         except Exception as exc:
             shutil.rmtree(target, ignore_errors=True)
             _invalidate()
             raise ValueError(f"validation failed (the loader refused): {exc}") from exc
+        conflicts = _host_contract_conflicts(pid, candidate_manifest)
+        if conflicts:
+            shutil.rmtree(target, ignore_errors=True)
+            _invalidate()
+            raise ValueError("host contract conflict: " + "; ".join(conflicts))
         if staged is None and not norm_subpath and not commit:
             probed_ref, commit = _origin_probe(target)
             resolved_ref = resolved_ref or probed_ref
@@ -274,7 +286,7 @@ def remove(plugin_id: str) -> dict[str, Any]:
     rec = store.get_plugin(plugin_id)
     if rec and rec.get("state") == "enabled":
         steps = engine.plugin_off(plugin_id, cascade=False)
-        if steps and not all(s.ok for s in steps):
+        if steps and not steps_succeeded(steps):
             return {"id": plugin_id, "dir": None, "backup": None,
                     "off_failed": True}
     backup: Path | None = None
@@ -326,7 +338,7 @@ def update(plugin_id: str) -> dict[str, Any]:
             clone_cmd = ["git", "clone", "--quiet"]
             if ref:
                 clone_cmd.extend(["--branch", ref])
-            clone_cmd.extend([url, str(staged_repo)])
+            clone_cmd.extend(["--", url, str(staged_repo)])
             res = timed_run(
                 clone_cmd, 120, capture_output=True, text=True, check=False, env=_git_env()
             )
@@ -408,7 +420,10 @@ def update_apply(plugin_id: str, preview: dict[str, Any]) -> dict[str, Any]:
                     ignore=shutil.ignore_patterns(".git", "__pycache__"),
                 )
                 _invalidate()
-                catalog.load_plugin(plugin_id)
+                candidate_manifest = catalog.load_plugin(plugin_id)
+                conflicts = _host_contract_conflicts(plugin_id, candidate_manifest)
+                if conflicts:
+                    raise ValueError("host contract conflict: " + "; ".join(conflicts))
             except Exception as exc:
                 shutil.rmtree(src, ignore_errors=True)
                 shutil.move(str(backup), str(src))
@@ -436,7 +451,10 @@ def update_apply(plugin_id: str, preview: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"fast-forward merge failed for '{plugin_id}'")
         _invalidate()
         try:
-            catalog.load_plugin(plugin_id)
+            candidate_manifest = catalog.load_plugin(plugin_id)
+            conflicts = _host_contract_conflicts(plugin_id, candidate_manifest)
+            if conflicts:
+                raise ValueError("host contract conflict: " + "; ".join(conflicts))
         except Exception as exc:
             if not _git_ok(src, "reset", "--hard", old_commit):
                 log_msg("ERROR", f"rollback also failed for '{plugin_id}'; manual fix needed")
@@ -454,14 +472,16 @@ def update_apply(plugin_id: str, preview: dict[str, Any]) -> dict[str, Any]:
     redeployed = False
     rec = store.get_plugin(plugin_id)
     if rec and rec.get("state") == "enabled":
-        from nyxuri.system.pkg import plugin_package_installer
-
         # form=None short-circuits at "already-enabled"; re-apply means
         # re-applying with the CURRENT form choice — the
         # single activation pipeline, never a private redeploy path.
         form = rec.get("form") or "default"
         engine.plugin_on(
-            plugin_id, form=form, install_packages=plugin_package_installer
+            plugin_id,
+            form=form,
+            install_packages=lambda uid, miss: plugin_package_installer(
+                uid, miss, manifest_loader=catalog.load_plugin
+            ),
         )
         redeployed = True
     return {"id": plugin_id, "applied": True, "redeployed": redeployed}

@@ -3,46 +3,109 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.services
+import "../commons/SidebarPolicy.js" as SidebarPolicy
+import "ActionGatewayPolicy.js" as Policy
 
 Singleton {
     id: root
 
-    property var sessionLocker: null
-    property var settingsHost: null
-    property var sidebarHost: null
-    property var islandHost: null
-    property var launcherHost: null
-    property var clipboardHost: null
-    property var wallpaperHost: null
-    property var sceneHost: null
-    property var dockHost: null
-    property var powerHost: null
-    property bool externalDragActive: false
+    property var _hostValues: ({})
+    property var _hostOwners: ({})
+    readonly property var sessionLocker: root._hostValues.sessionLocker || null
+    readonly property var settingsHost: root._hostValues.settingsHost || null
+    readonly property var sidebarHost: root._hostValues.sidebarHost || null
+    readonly property var islandHost: root._hostValues.islandHost || null
+    readonly property var launcherHost: root._hostValues.launcherHost || null
+    readonly property var clipboardHost: root._hostValues.clipboardHost || null
+    readonly property var wallpaperHost: root._hostValues.wallpaperHost || null
+    readonly property var sceneHost: root._hostValues.sceneHost || null
+    readonly property var powerHost: root._hostValues.powerHost || null
     property var _intentHandlers: ({})
 
-    function registerIntentHandler(target, handler) {
+    function registerHost(role, host, owner) {
+        const check = Policy.checkHostRegistration(role, owner);
+        if (!host || !check.ok) {
+            console.warn("[ActionGateway] Refused host registration:", role, "owner:", owner, "reason:", check.reason || "invalid-host");
+            return false;
+        }
+        const key = String(role);
+        const nextValues = Object.assign({}, root._hostValues);
+        nextValues[key] = host;
+        const nextOwners = Object.assign({}, root._hostOwners);
+        nextOwners[key] = String(owner).trim();
+        root._hostValues = nextValues;
+        root._hostOwners = nextOwners;
+        return true;
+    }
+
+    function unregisterHost(role, host, owner) {
+        const key = String(role || "");
+        const current = root._hostValues[key];
+        if (current === undefined || current === null)
+            return false;
+        if (host !== undefined && host !== null && current !== host)
+            return false;
+        if (String(owner || "").trim() !== String(root._hostOwners[key] || ""))
+            return false;
+        const nextValues = Object.assign({}, root._hostValues);
+        delete nextValues[key];
+        const nextOwners = Object.assign({}, root._hostOwners);
+        delete nextOwners[key];
+        root._hostValues = nextValues;
+        root._hostOwners = nextOwners;
+        return true;
+    }
+
+    function registerIntentHandler(target, handler, owner) {
         if (!target || typeof handler !== "function")
             return false;
+        const key = String(target);
+        const existing = root._intentHandlers[key];
+        const existingOwner = existing && typeof existing === "object" ? existing.owner : undefined;
+        const check = Policy.checkIntentRegistration(key, owner, existingOwner);
+        if (!check.ok) {
+            console.warn("[ActionGateway] Refused intent handler for", key, "owner:", owner, "reason:", check.reason);
+            return false;
+        }
         const next = Object.assign({}, root._intentHandlers);
-        next[String(target)] = handler;
+        next[key] = {handler: handler, owner: String(owner || "").trim()};
         root._intentHandlers = next;
         return true;
     }
 
-    function unregisterIntentHandler(target) {
+    function unregisterIntentHandler(target, owner) {
         const key = String(target || "");
-        if (!key || root._intentHandlers[key] === undefined)
+        const existing = root._intentHandlers[key];
+        if (!key || existing === undefined)
             return false;
+        const check = Policy.checkIntentRemoval(key, owner, existing.owner);
+        if (!check.ok) {
+            console.warn("[ActionGateway] Refused intent handler removal for", key, "owner:", owner, "reason:", check.reason);
+            return false;
+        }
         const next = Object.assign({}, root._intentHandlers);
         delete next[key];
         root._intentHandlers = next;
         return true;
     }
 
-    // Safety fact owned by the lock unit: true while a session lock is
-    // held. The slot host refuses to tear shell.lock down mid-lock, and
-    // the host freezes file watching for the same duration.
+    function unregisterHandlersFor(owner) {
+        const result = Policy.unregisterHandlersFor(root._intentHandlers, owner);
+        if (!result.removed)
+            return false;
+        root._intentHandlers = result.handlers;
+        return true;
+    }
+
+    // Safety fact owned by the lock unit: true while a session lock is held.
+    // ActionGateway.unitProtected owns the teardown/disable guard for SlotHost
+    // and UnitControlService; file watching freezes for the same duration.
+    readonly property string lockUnitId: "shell.lock"
     readonly property bool lockEngaged: root.sessionLocker ? root.sessionLocker.active : false
+
+    function unitProtected(unitId) {
+        return root.lockEngaged && String(unitId || "") === root.lockUnitId;
+    }
 
     property string pendingSecurePowerAction: ""
 
@@ -123,58 +186,61 @@ Singleton {
         return true;
     }
 
+    function requestHostSettings(host) {
+        const route = host && host.settingsRouteId ? String(host.settingsRouteId) : "";
+        return route !== "" ? root.requestSettingsOpen(route) : false;
+    }
+
     function requestPowerSettings() {
-        return root.requestSettingsOpen("power");
+        return root.requestHostSettings(root.powerHost);
     }
 
     function requestSidebarToggle(target) {
         if (!root.sidebarHost)
             return false;
-        return root.sidebarHost.toggleSidebar(target || "dashboard") !== "INVALID_SIDE";
+        return root.sidebarHost.toggleSidebar(target || SidebarPolicy.defaultRole()) !== "INVALID_SIDE";
+    }
+
+    function refreshSidebarRoles(rows) {
+        SidebarPolicy.setExtensionRoles(rows);
     }
 
     function requestSidebarOpen(target, view) {
         if (!root.sidebarHost)
             return false;
-        let role = String(target || "dashboard").trim().toLowerCase();
-        let requestedView = String(view || "");
-        if (role === "weather") {
-            role = "dashboard";
-            requestedView = "weather";
-        } else if (role === "left" || role === "dashboard") {
-            role = "dashboard";
-            if (requestedView === "" || requestedView === "settings")
-                requestedView = "info";
-        } else if (role === "right" || role === "quicksettings" || role === "controlcenter") {
-            role = "quicksettings";
-            if (requestedView === "" || requestedView === "info")
-                requestedView = "settings";
-        }
+        const request = SidebarPolicy.openRequest(target || SidebarPolicy.defaultRole(), view);
+        if (!request)
+            return false;
         const screenName = root.sidebarHost.screen ? String(root.sidebarHost.screen.name || "") : "";
-        return root.requestSidebarOpenOnScreen(role, requestedView, screenName);
+        return root.requestSidebarOpenOnScreen(request.role, request.view, screenName);
     }
 
     function requestSidebarOpenOnScreen(target, view, screenName) {
         if (!root.sidebarHost)
             return false;
-        const result = String(root.sidebarHost.openOnScreen(target, view, screenName) || "");
+        const request = SidebarPolicy.openOnScreen(target, view);
+        if (!request)
+            return false;
+        const result = String(root.sidebarHost.openOnScreen(request.role, request.view, screenName) || "");
         return result !== "INVALID_SIDE" && result !== "INVALID_VIEW" && result !== "SCREEN_UNAVAILABLE";
     }
 
     function requestSidebarToggleOnScreen(target, screenName) {
         if (!root.sidebarHost)
             return false;
-        const role = String(target || "dashboard");
-        const open = root.sidebarHost.sidebarOpen(role);
+        const requested = target || SidebarPolicy.defaultRole();
+        const role = SidebarPolicy.normalizeTarget(requested);
+        if (role === "")
+            return false;
+        const open = root.sidebarHost.sidebarOpen(requested);
         if (open === null)
             return false;
         if (open) {
             root.sidebarHost.setSidebarOpen(role, false);
             return true;
         }
-        const views = role === "dashboard" ? ["info", "weather"] : ["settings", "network", "bluetooth", "audio", "microphone", "idle", "night"];
-        const currentView = role === "dashboard" ? String(WidgetState.dashboardSidebarView || "info") : String(WidgetState.quickSettingsView || "settings");
-        const view = views.indexOf(currentView) >= 0 ? currentView : views[0];
+        const currentView = SidebarPolicy.normalizeView(role, WidgetState.sidebarView(role));
+        const view = SidebarPolicy.targetView(requested) || currentView || SidebarPolicy.defaultView(role);
         return root.requestSidebarOpenOnScreen(role, view, String(screenName || ""));
     }
 
@@ -194,9 +260,9 @@ Singleton {
         if (!action || !action.target)
             return false;
         const target = String(action.target);
-        const handler = root._intentHandlers[target];
-        if (typeof handler === "function")
-            return Boolean(handler(action));
+        const entry = root._intentHandlers[target];
+        if (entry && typeof entry.handler === "function")
+            return Boolean(entry.handler(action));
         switch (target) {
         case "lock":
             return root.powerAction("lock", "launcher:search");
@@ -204,7 +270,7 @@ Singleton {
             return root.islandHost ? (root.islandHost.invoke(action.method) !== "ISLAND_UNAVAILABLE") : false;
         case "sidebar":
             {
-                const arg = Array.isArray(action.args) && action.args.length > 0 ? String(action.args[0] || "") : String(action.argument || "dashboard");
+                const arg = Array.isArray(action.args) && action.args.length > 0 ? String(action.args[0] || "") : String(action.argument || SidebarPolicy.defaultRole());
                 const method = String(action.method || "toggle");
                 if (method === "open") {
                     return root.requestSidebarOpen(arg, "");
@@ -215,7 +281,7 @@ Singleton {
                     const closed = String(root.sidebarHost.setSidebarOpen(arg, false) || "");
                     return closed !== "INVALID_SIDE";
                 }
-                return root.requestSidebarToggle(arg || "dashboard");
+                return root.requestSidebarToggle(arg || SidebarPolicy.defaultRole());
             }
         case "launcher":
             if (!root.launcherHost)

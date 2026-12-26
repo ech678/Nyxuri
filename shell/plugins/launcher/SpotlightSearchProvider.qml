@@ -23,7 +23,7 @@ Item {
     signal closeRequested
 
     function rebuild() {
-        if (!active || ActionGateway.externalDragActive)
+        if (!active || LauncherState.externalDragActive)
             return;
         if (filter === "settings" || filter === "actions") {
             const catalog = filter === "settings" ? SpotlightCatalog.settings : SpotlightCatalog.actions;
@@ -155,8 +155,11 @@ Item {
         function onWallpaperHostChanged() {
             root.rebuild();
         }
+    }
+    Connections {
+        target: LauncherState
         function onExternalDragActiveChanged() {
-            if (!ActionGateway.externalDragActive)
+            if (!LauncherState.externalDragActive)
                 root.rebuild();
         }
     }

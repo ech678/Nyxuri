@@ -178,7 +178,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: Appearance.rounding.small
+            radius: NexusStyle.rounding.largeIncreased
             color: Appearance.colors.colScrim
 
             MouseArea {

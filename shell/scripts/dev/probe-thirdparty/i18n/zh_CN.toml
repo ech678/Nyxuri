@@ -1,0 +1,17 @@
+[ControlCenterWindow]
+"Probe Thirdparty" = "ZH_PROBE_TITLE"
+"Third-party probe settings" = "ZH_PROBE_DESCRIPTION"
+"Probe Controls" = "ZH_PROBE_CONTROLS"
+"Probe switch" = "ZH_PROBE_SWITCH"
+"Probe select" = "ZH_PROBE_SELECT"
+"Probe spin" = "ZH_PROBE_SPIN"
+"Probe text" = "ZH_PROBE_TEXT"
+"First" = "ZH_PROBE_FIRST"
+"Second" = "ZH_PROBE_SECOND"
+
+[SpotlightActions]
+"Probe ping" = "ZH_PROBE_PING"
+"Probe mark" = "ZH_PROBE_MARK"
+
+[ProbePage]
+"Probe overlay" = "ZH_PROBE_ANCHOR"

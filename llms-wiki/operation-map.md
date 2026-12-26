@@ -3,6 +3,7 @@
 > 命令分发在 `nyxuri/cli.py` 的 `COMMANDS` dict。退出码自动传播。
 > KM3.5 起 `COMMANDS` 收敛为 20 键；S1 起新增 `add` / `remove`、`update` 参数分派；
 > 仓库管理阶段新增分组动词 `repo`（= 23 键 = 20 活动词 + enable/disable 长动词 + help）；
+> 工具通道新增 `tool`（= 24 键；共享 resolver 声明化后保留的 CLI 入口）；
 > 旧命令别名 ×12 与倒计时表已处决——旧名就是普通 unknown command。
 > KM5：`install.sh` 退役为一次性引导（无参数透传，常驻入口 = `nyxuri/launcher.sh`）；
 > `migrations/` 与 nyxniri 兼容层（别名 / `NYXNIRI_*`）处决。
@@ -26,31 +27,31 @@
 
 切换前披露、切换后交报告是产品定论：`plan_on` / `plan_off`（只读）供界面披露，
 写入只走 `transaction.plugin_on` / `plugin_off` 唯一事务路径。
-第三方生命周期编排住 `nyxuri/sources.py`（内核外域模块：内核保持四模块不变，
-transaction 是唯一编排层）；`update` 撞名裁决 = 参数分派——带位置参数（插件 id）
+第三方生命周期编排住 `nyxuri/deploy/sources.py`（deploy 域；transaction 是唯一编排层）；
+`update` 撞名裁决 = 参数分派——带位置参数（插件 id）
 即第三方插件更新，无参旗标路径仍是引擎自更新。
 
-## 领域动词（过渡期，退役排期见 plugin-model §7）
+## 领域动词（现行保留的 CLI 面；已处决命令见文末）
 
 | 命令 | 干啥 |
 |---|---|
 | `install [full\|config]` | 旧世界整装流水线（配置 + 壁纸插件 + 钩子重放）；后由 `on <plugin>` 接管 |
 | `update [--force\|--no-deploy] [--to <tag\|commit>]` | 拉新版本 + 重新部署（KM5：线性迁移机制已清算，账本即真相）；`--to` 锁到指定版本（system 模式 → 提示 pacman）。部署走所有权 carry（#139）：用户改动与自放文件原样搬入、Ghost 插件冻结并提示 `on` 收编；`--force` = 采纳模板侧（payload 名全部认领 + 账本重登记），不是清剿。**S1 参数分派**：带位置参数（插件 id）时此命令改走第三方插件更新，见插件动词表 |
-| `use <plugin> …` | 见上「插件动词」表（形态轴唯一入口） |
 | `theme [toggle\|dark\|light\|sync\|status]` | 原生切换/同步深浅主题（纯 Python 调度 gsettings、GTK settings.ini、Noctalia IPC 与 Kitty 信号） |
 | `shell [get\|set <noctalia\|nyxuri-shell> [bin_path]\|switch [\|bin_path]\|restart\|deps [-y]\|status]` | 查看或切换桌面外壳运行插槽；`deps [-y]` 检查并安装核心运行依赖；`restart` 硬重启当前正在跑的外壳（谁在跑重启谁，锁屏/无图形会话/双端残局拒绝，不改账本偏好）。**[EXPERIMENTAL]** nyxuri-shell 开发中，输出带实验性警告 |
+| `tool [--exec\|--json] <action> [args...]` | 工具动作解析（`launcher` / `translate` / `wallpaper-picker`）：默认打印解析路径；`--exec` 按解析结果分派执行（含 manifest `args`，供 `nyxuri-shell`/`shell-action.sh` 经 `action-tools.sh` 共用）；`--json` 输出来源/路径/args。顺序：启用插件 `[[tools]]` 声明 → 兼容 legacy 目录名扫描（deprecated）→ `PATH`；未找到退出 1，未知动作退出 2 |
 | `deps [core]` | 装软件包：核心依赖勾选单（可选软件供给面已随 R0-2 步 5 处决，插件装包走 `on <plugin>`） |
 | `pkg <install\|upgrade\|remove\|search\|info\|installed>` | 包管理直通（Fish 与安装器共用）；搜索支持 `aur` / `pac` 前缀 |
 | `clean [-n] [--only <任务>]` | 缓存清理；`-n` 只预览，Fish 的 `clean` 指向此入口 |
 | `snapshot [note\|list\|delete [index]]` | 存档当前配置 / 列出 / 删除快照 |
 | `rollback [index]` | 从存档恢复 |
-| `uninstall [--all\|standard\|restore\|purge]` | 卸载（勾选式）；`--all` 等价三选一路径直达 |
+| `uninstall [--all]` | 卸载（勾选式）；`--all` 跳过勾选直达全选（配置不归档） |
 | `bug` | 导出诊断报告 |
 | `test` | 开发者沙箱部署测试（`HOME=$(mktemp -d) python3 -m nyxuri test` 的落点；install.sh 已不透传参数） |
 | `help` | 用法 |
 
 `update` 的重启（命令行与控制面板两条路径都算）一律 `os.execve` 回常驻启动器
-`nyxuri/launcher.sh`（`core.exec_cli`）——repo / standalone 模式下只有 launcher 会把
+`nyxuri/launcher.sh`（`nyxuri/system/env.py:exec_cli`）——repo / standalone 模式下只有 launcher 会把
 引擎塞进 `sys.path`，自己拼 `python -m nyxuri` 离开仓库根目录就必炸（#138）。
 
 ## 已处决（KM3.5 + KM5 + R0-2 + R0-3，调用即 unknown command）

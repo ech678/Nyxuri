@@ -109,7 +109,6 @@ Item {
                     standaloneMode: true
                 }
 
-                // Keyboard indicators (iNiR panel/popup split)
                 PreferenceHeader {
                     visible: KeyboardIndicators.ready
                     text: I18n.tr("Keyboard indicators")
@@ -119,44 +118,17 @@ Item {
                     visible: KeyboardIndicators.ready
 
                     PreferenceToggle {
-                        id: panelMasterToggle
+                        id: popupMasterToggle
 
-                        text: I18n.tr("Show panel indicators")
-                        checked: PersonalizationConfig.keyboardShowPanel
-                        onToggled: PersonalizationConfig.setKeyboardShowPanel(checked)
-
-                        SettingsSearchAnchor {
-                            id: searchAnchor1
-                            target: panelMasterToggle
-                            anchorId: "bar.island.section.keyboard-indicators"
-                        }
-                    }
-
-                    PreferenceToggle {
-                        enabled: PersonalizationConfig.keyboardShowPanel
-                        text: I18n.tr("Show layout")
-                        checked: PersonalizationConfig.keyboardPanelLayout
-                        onToggled: PersonalizationConfig.setKeyboardPanelLayout(checked)
-                    }
-
-                    PreferenceToggle {
-                        enabled: PersonalizationConfig.keyboardShowPanel
-                        text: I18n.tr("Show Caps Lock")
-                        checked: PersonalizationConfig.keyboardPanelCaps
-                        onToggled: PersonalizationConfig.setKeyboardPanelCaps(checked)
-                    }
-
-                    PreferenceToggle {
-                        enabled: PersonalizationConfig.keyboardShowPanel
-                        text: I18n.tr("Show Num Lock")
-                        checked: PersonalizationConfig.keyboardPanelNum
-                        onToggled: PersonalizationConfig.setKeyboardPanelNum(checked)
-                    }
-
-                    PreferenceToggle {
                         text: I18n.tr("Show popup notifications")
                         checked: PersonalizationConfig.keyboardShowPopup
                         onToggled: PersonalizationConfig.setKeyboardShowPopup(checked)
+
+                        SettingsSearchAnchor {
+                            id: searchAnchor1
+                            target: popupMasterToggle
+                            anchorId: "bar.island.section.keyboard-indicators"
+                        }
                     }
 
                     PreferenceToggle {

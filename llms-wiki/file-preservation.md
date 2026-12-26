@@ -49,7 +49,7 @@ Dunder 的新定位（#139 之后）：**只有模板 include 链按名引用的
 状态基线自动认领为未登记内容。保留与加载解耦不变：引擎只管"保留"，应用各自"加载"
 （多文件模块化在主自定义文件里再 `include` 即可）。
 
-test_mode 下跳过 `scratchpad-items__custom__.toml` 和 `orbit-items__custom__.toml`
+test_mode 下跳过 `orbit-items__custom__.toml`
 （test_deploy 的 idempotent 场景）。
 
 ## 机制 2：manifest preserve（运行时状态豁免）

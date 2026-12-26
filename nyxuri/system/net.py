@@ -21,15 +21,15 @@ from nyxuri.system.ask import owns_tty, prompt_confirm
 _GIT_NET = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=15", "-c", "http.connectTimeout=10", "-c", "http.timeout=20"]
 
 @dataclass(frozen=True)
-class _ProcessAttempt:
+class ProcessAttempt:
     returncode: int
     stdout: str = ""
     interrupted: bool = False
 
 
-def _run_cancellable_process(
+def run_cancellable_process(
     command: List[str], capture_stdout: bool = False, show_output: bool = False, **kwargs: Any
-) -> _ProcessAttempt:
+) -> ProcessAttempt:
     """Run a process while allowing Esc/Ctrl+C to cancel only this attempt."""
     if not sys.stdin.isatty() or not owns_tty():
         redirect_output = show_output and not owns_tty() and not capture_stdout
@@ -45,11 +45,11 @@ def _run_cancellable_process(
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(timeout=5)
-            return _ProcessAttempt(-1, "")
+            return ProcessAttempt(-1, "")
         if redirect_output and stdout:
             sys.stdout.write(stdout)
             sys.stdout.flush()
-        return _ProcessAttempt(process.returncode, stdout or "")
+        return ProcessAttempt(process.returncode, stdout or "")
 
     process = subprocess.Popen(
         command,
@@ -85,7 +85,7 @@ def _run_cancellable_process(
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_attr)
     stdout, _ = process.communicate()
-    return _ProcessAttempt(process.returncode, stdout or "", interrupted)
+    return ProcessAttempt(process.returncode, stdout or "", interrupted)
 
 
 def _with_git_progress(command: List[str]) -> Tuple[List[str], bool]:
@@ -114,7 +114,7 @@ def _with_git_progress(command: List[str]) -> Tuple[List[str], bool]:
     return [*command[:sub_idx + 1], "--progress", *command[sub_idx + 1:]], True
 
 
-def _run_git_transfer(command: List[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+def run_git_transfer(command: List[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
     """Run a Git network command with native TTY progress and quiet automation output."""
     progress_command, show_progress = _with_git_progress(command)
     kwargs.setdefault("timeout", 120)
@@ -169,7 +169,7 @@ def fetch_raw_with_fallback(user_repo: str, branch: str, file_path: str, output_
                 str(tmp_path),
                 url,
             ]
-            attempt = _run_cancellable_process(
+            attempt = run_cancellable_process(
                 command,
                 capture_stdout=True,
                 env={**os.environ, "LC_ALL": "C"},
@@ -272,7 +272,7 @@ def safe_git_pull(target_dir: Path) -> Optional[bool]:
             log_msg("WARN", f"Skipped pull for detached local repo: {target_dir}")
             return None
         try:
-            res_fetch = _run_git_transfer(
+            res_fetch = run_git_transfer(
                 ["git", *_GIT_NET, "fetch", "--depth", "1", "origin", "main"],
                 cwd=target_dir, env=env,
             )
@@ -289,7 +289,7 @@ def safe_git_pull(target_dir: Path) -> Optional[bool]:
 
     # Fetch & pull
     sys.stdout.write(msg("checking_updates") + "\n")
-    res_pull = _run_git_transfer(
+    res_pull = run_git_transfer(
         ["git", *_GIT_NET, "pull", "--ff-only"],
         cwd=target_dir,
         env=env,
@@ -303,7 +303,7 @@ def safe_git_pull(target_dir: Path) -> Optional[bool]:
         return None
 
     # Fallback to fetch & reset only for the disposable remote cache.
-    res_fetch = _run_git_transfer(
+    res_fetch = run_git_transfer(
         ["git", *_GIT_NET, "fetch", "--depth", "1", "origin", "main"],
         cwd=target_dir,
         env=env,
@@ -388,7 +388,7 @@ def safe_git_checkout_ref(target_dir: Path, ref: str) -> Optional[bool]:
 
     fetch_ok = False
     for fetch_cmd in fetch_attempts:
-        if _run_git_transfer(fetch_cmd, cwd=target_dir, env=env).returncode == 0:
+        if run_git_transfer(fetch_cmd, cwd=target_dir, env=env).returncode == 0:
             fetch_ok = True
             break
     if not fetch_ok:

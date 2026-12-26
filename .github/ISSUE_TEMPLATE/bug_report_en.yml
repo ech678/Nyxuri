@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before submitting, it's recommended to run `./install.sh` and select "Generate Bug Report".
+        Before submitting, run `nyxuri bug` to generate a diagnostic report.
         Need live help? [Telegram](https://t.me/Echoes678)
   - type: textarea
     id: description

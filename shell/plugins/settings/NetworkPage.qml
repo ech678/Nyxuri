@@ -642,6 +642,7 @@ NexusPageBase {
             }
 
             PreferenceInfo {
+                last: root.activeNetwork === null || (root.activeNetwork.type !== "wifi" && root.activeNetwork.type !== "wired")
                 label: I18n.tr("MAC")
                 subtext: root.activeNetwork ? root.activeNetwork.address || "—" : "—"
             }
@@ -653,6 +654,7 @@ NexusPageBase {
             }
 
             PreferenceInfo {
+                last: root.activeNetwork !== null && root.activeNetwork.type === "wifi"
                 visible: root.activeNetwork !== null && root.activeNetwork.type === "wifi"
                 label: I18n.tr("Frequency")
                 subtext: root.runtimeMatchesActive ? NetworkService.runtimeDetails.frequency || "—" : "—"

@@ -17,6 +17,9 @@ GridView {
     required property int selectedIndex
     property bool hasMore: false
     property bool activeMode: false
+    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real bottomSpacer: 0
+    readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
 
     readonly property int columnCount: style.wallpaperColumnsForWidth(width)
     readonly property real computedCellWidth: width / Math.max(1, columnCount)
@@ -38,6 +41,23 @@ GridView {
     }
 
     clip: true
+    layer.enabled: true
+    layer.effect: OpacityMask {
+        maskSource: Rectangle {
+            width: root.width
+            height: root.height
+            color: "white"
+            antialiasing: true
+            topLeftRadius: root.maskRadius
+            topRightRadius: root.maskRadius
+            bottomLeftRadius: root.maskRadius
+            bottomRightRadius: root.maskRadius
+        }
+    }
+    footer: Item {
+        width: root.width
+        height: root.bottomSpacer
+    }
     model: activeMode ? wallpaperModel : null
     currentIndex: selectedIndex
     cellWidth: computedCellWidth

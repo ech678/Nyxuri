@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 import QtQuick.Effects
 import QtQuick.Layouts
 import qs.commons
@@ -170,16 +171,21 @@ Rectangle {
             Image {
                 id: fallbackAvatar
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 source: root.fallbackAvatarUrl
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                cache: false
                 visible: false
             }
 
             Image {
                 id: profileAvatar
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 source: root.avatarUrl
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: false
@@ -189,6 +195,7 @@ Rectangle {
             Rectangle {
                 id: avatarMask
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 radius: Appearance.rounding.full
                 visible: false
                 layer.enabled: true
@@ -196,6 +203,7 @@ Rectangle {
 
             MultiEffect {
                 anchors.fill: parent
+                anchors.margins: avatarSurface.border.width
                 source: profileAvatar.status === Image.Ready ? profileAvatar : fallbackAvatar
                 maskEnabled: true
                 maskSource: avatarMask

@@ -8,10 +8,9 @@ Scope {
 
     property bool active: false
 
-    Component.onCompleted: ActionGateway.clipboardHost = root
+    Component.onCompleted: ActionGateway.registerHost("clipboardHost", root, "shell.clipboard")
     Component.onDestruction: {
-        if (ActionGateway.clipboardHost === root)
-            ActionGateway.clipboardHost = null;
+        ActionGateway.unregisterHost("clipboardHost", root, "shell.clipboard");
     }
 
     // Keep ClipboardService alive while shell.clipboard is enabled so background

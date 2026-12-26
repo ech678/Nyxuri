@@ -2,18 +2,6 @@
 
 // Fork & Trim: dux-shell quickshell/Common/settings/BarWidgetDefaults.js
 // (references/dux-shell, MIT, D4a). Kept: the per-widget DEFAULTS table and
-// the option() fallback chain. Trimmed: the dux per-widget axes (island
-// routing, workspace colors, tray expansion...) — Nyxuri widgets still read
-// their flat bar.* axes through the Config bridge; D4b moves them into
-// entry overrides one widget at a time, filling this table as it goes.
-//
-// This file is registration point 1 of 3 for a new bar widget (the others:
-// shell/ui/BarWidgetCatalog.qml for label/icon, shell/plugins/bar/
-// BarWidgetFiles.js for the component). IDS is also the storage-side
-// whitelist: PersonalizationConfig normalizes lane entries against it, so
-// an id missing here cannot be persisted, and an id missing from either of
-// the other two registries fails the D4a contract test instead of silently
-// rendering nothing.
 
 // Canonical atomic widget ids (the full renderable set, spacer/separator included).
 var IDS = [
@@ -62,20 +50,11 @@ var IDS = [
 // First-class container entries allowed in lanes (1-level nesting max).
 var CONTAINER_IDS = ["capsuleGroup"];
 
-// Retired monolithic bundled widget ids; migrated & normalized into capsuleGroup.
-var LEGACY_BUNDLED_IDS = ["systemMonitor", "systemIcons", "utilButtons", "quickSettings"];
-
-// Per-widget defaults (D4b axes). Every default equals the pre-D4b
-// behavior: migrated flat keys carry their shipped values, new axes
-// default to the current visual (B-2/D-1 lineage). The engine defines no
-// aesthetics of its own — changes here are config-visible and must ride
-// a configVersion bump with a MIGRATED_GLOBALS entry.
 var DEFAULTS = {
     // design-system spacing.largeIncreased
     spacer: {
         size: 20
     },
-    // end4 divider contract: rect | dot | space; spacing is the
     // space-style width (even px, 4..400).
     separator: {
         style: "rect",
@@ -484,98 +463,6 @@ var DEFAULTS = {
     }
 };
 
-// Retired bundled widget defaults kept solely for v8 migration & lazy normalization.
-var LEGACY_BUNDLED_DEFAULTS = {
-    systemMonitor: {
-        cpu: true,
-        cpuTemp: false,
-        ram: true,
-        disk: false,
-        swap: false,
-        iconStyle: "outline",
-        showValue: false,
-        useMonospaceFont: true,
-        compactMode: false
-    },
-    systemIcons: {
-        showVolume: true,
-        showMic: true,
-        showKeyboard: true,
-        showWifi: true,
-        showBluetooth: true,
-        showNotifications: true
-    },
-    utilButtons: {
-        screenSnip: true,
-        colorPicker: true,
-        keyboardToggle: false,
-        micToggle: false,
-        wallpaperToggle: false,
-        darkModeToggle: true,
-        performanceProfile: false
-    }
-};
-LEGACY_BUNDLED_DEFAULTS.quickSettings = LEGACY_BUNDLED_DEFAULTS.utilButtons;
-
-function expandLegacyBundledMembers(bundledId, overrides) {
-    const id = canonicalId(bundledId);
-    const o = (overrides && typeof overrides === "object") ? overrides : {};
-    const members = [];
-    if (id === "systemIcons") {
-        const d = LEGACY_BUNDLED_DEFAULTS.systemIcons;
-        if ((o.showVolume !== undefined ? o.showVolume : d.showVolume) !== false)
-            members.push({ id: "volume", displayMode: "onhover" });
-        if ((o.showMic !== undefined ? o.showMic : d.showMic) !== false)
-            members.push({ id: "microphone", displayMode: "onhover" });
-        if ((o.showKeyboard !== undefined ? o.showKeyboard : d.showKeyboard) !== false)
-            members.push({ id: "keyboardLayout" });
-        if ((o.showWifi !== undefined ? o.showWifi : d.showWifi) !== false)
-            members.push({ id: "network", displayMode: "onhover" });
-        if ((o.showBluetooth !== undefined ? o.showBluetooth : d.showBluetooth) !== false)
-            members.push({ id: "bluetooth", displayMode: "onhover" });
-        if ((o.showNotifications !== undefined ? o.showNotifications : d.showNotifications) !== false)
-            members.push({ id: "notificationHistory", displayMode: "onhover" });
-        return members;
-    }
-    if (id === "utilButtons" || id === "quickSettings") {
-        const d = LEGACY_BUNDLED_DEFAULTS.utilButtons;
-        if ((o.screenSnip !== undefined ? o.screenSnip : d.screenSnip) !== false)
-            members.push({ id: "screenSnip" });
-        if ((o.colorPicker !== undefined ? o.colorPicker : d.colorPicker) !== false)
-            members.push({ id: "colorPicker" });
-        if ((o.darkModeToggle !== undefined ? o.darkModeToggle : d.darkModeToggle) !== false)
-            members.push({ id: "darkMode" });
-        if ((o.micToggle !== undefined ? o.micToggle : d.micToggle) === true)
-            members.push({ id: "microphone" });
-        if ((o.performanceProfile !== undefined ? o.performanceProfile : d.performanceProfile) === true)
-            members.push({ id: "powerProfile" });
-        return members;
-    }
-    if (id === "systemMonitor") {
-        const d = LEGACY_BUNDLED_DEFAULTS.systemMonitor;
-        const showValue = o.showValue !== undefined ? o.showValue === true : d.showValue === true;
-        const vis = showValue ? "value" : "ring";
-        const mono = o.useMonospaceFont !== undefined ? o.useMonospaceFont === true : d.useMonospaceFont;
-        const base = {};
-        if (vis !== "value")
-            base.visualization = vis;
-        if (mono !== true)
-            base.useMonospaceFont = mono;
-        if ((o.ram !== undefined ? o.ram : d.ram) !== false)
-            members.push(Object.assign({ id: "memoryUsage" }, base));
-        if ((o.cpu !== undefined ? o.cpu : d.cpu) !== false)
-            members.push(Object.assign({ id: "cpuUsage" }, base));
-        if ((o.cpuTemp !== undefined ? o.cpuTemp : d.cpuTemp) === true)
-            members.push(Object.assign({ id: "cpuTemp" }, base));
-        if ((o.disk !== undefined ? o.disk : d.disk) === true)
-            members.push(Object.assign({ id: "diskUsage" }, base));
-        if ((o.swap !== undefined ? o.swap : d.swap) === true)
-            members.push(Object.assign({ id: "swapUsage" }, base));
-        return members;
-    }
-    return members;
-}
-
 // Third fallback layer for option(): keys valid for every widget's capsule & scaling overrides.
 var GLOBAL_DEFAULTS = {
     color: "",
@@ -597,26 +484,19 @@ var GLOBAL_DEFAULTS = {
 // notification-host slot; a second instance would steal islandHost and
 // double its service consumers.
 var SINGLETON_IDS = ["island"];
+var PLUGIN_NAMESPACE_RE = /^[A-Za-z0-9][A-Za-z0-9.:-]*\.[A-Za-z0-9.:-]*$/;
 
-// Legacy widget ids (pre-D4a configs and end4 vendor names) -> canonical
-// ids. Applied once at load/normalize time; never at render time.
-var LEGACY_ID_ALIASES = {
-    clockWidget: "clock",
-    sysTray: "tray",
-    resources: "systemMonitor",
-    batteryIndicator: "battery",
-    divider: "separator",
-    divisor: "separator",
-    dynamicIsland: "island"
-};
+var _BUILTIN_SINGLETON_IDS = ["island"];
 
-function canonicalId(id) {
-    const key = String(id || "");
-    return LEGACY_ID_ALIASES[key] || key;
-}
-
-function isLegacyBundledId(id) {
-    return LEGACY_BUNDLED_IDS.indexOf(canonicalId(id)) !== -1;
+function setPluginSingletonIds(ids) {
+    var out = _BUILTIN_SINGLETON_IDS.slice();
+    var list = Array.isArray(ids) ? ids : [];
+    for (var i = 0; i < list.length; i += 1) {
+        var id = String(list[i] || "");
+        if (id && out.indexOf(id) === -1)
+            out.push(id);
+    }
+    SINGLETON_IDS = out;
 }
 
 function isContainerId(id) {
@@ -625,7 +505,7 @@ function isContainerId(id) {
 
 function isKnownId(id) {
     const key = String(id || "");
-    return IDS.indexOf(key) !== -1 || isContainerId(key);
+    return IDS.indexOf(key) !== -1 || isContainerId(key) || PLUGIN_NAMESPACE_RE.test(key);
 }
 
 // The single option entry point (D4a contract): widgets never read storage

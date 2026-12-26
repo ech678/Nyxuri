@@ -22,10 +22,10 @@ Singleton {
     property bool _started: false
 
     // A held session lock refuses to be turned off (shell AGENTS: 锁屏中
-    // 禁止停用 lock); the switch disables itself instead. `unitId` is the
-    // full ledger key ("shell.<domain>" first-party, reverse-DNS third-party).
+    // 禁止停用 lock); ActionGateway.unitProtected owns the rule. `unitId` is
+    // the full ledger key ("shell.<domain>" first-party, reverse-DNS).
     function canToggle(unitId) {
-        return !(unitId === "shell.lock" && ActionGateway.lockEngaged);
+        return !ActionGateway.unitProtected(unitId);
     }
 
     function setUnit(unitId, enable) {

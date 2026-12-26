@@ -20,7 +20,7 @@
 </p>
 
 <a href="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797">
-<img src="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797" alt="Nyxuri 预览" title="Nyxuri + Noctalia · TUI 为开发中预览" width="92%" />
+<img src="https://github.com/user-attachments/assets/579f8de9-4319-42de-a8a0-f3bfa23f8797" alt="Nyxuri 预览" title="Nyxuri + Noctalia · 插件面板与 TUI" width="92%" />
 </a>
 
 <p>
@@ -140,7 +140,7 @@ curl -fsSL --connect-timeout 10 https://raw.githubusercontent.com/ech678/Nyxuri/
 
 ## 上手
 
-所有事情都交给一条命令：
+直接运行 `nyxuri` 打开交互面板（概览 / 插件 / 形态 / 系统），或者按需使用下面的动词：
 
 ```bash
 nyxuri list                    # 所有插件和开关状态

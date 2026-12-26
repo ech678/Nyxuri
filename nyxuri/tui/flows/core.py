@@ -1,18 +1,16 @@
-"""Shared TUI flow primitives: Session, TaskScreen adapters, and submenu helpers."""
 
+import io
 import os
 import sys
+from contextlib import redirect_stderr, redirect_stdout
 from typing import Callable, List, Optional, Sequence
 
-from nyxuri.system import ask
 from nyxuri.system.i18n import msg
-from nyxuri.system.steps import describe_steps
-from nyxuri.tui.app import (
+from nyxuri.tui.screens import (
     CANCEL,
     ChooseScreen,
     ConfirmScreen,
     LoadingScreen,
-    NyxuriApp,
     TaskScreen,
     TextPromptScreen,
 )
@@ -24,12 +22,25 @@ class Cancelled(Exception):
     """Ctrl+C in a screen: unwind to the top and leave cleanly."""
 
 
+def quiet_call(fn, *args):
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        return fn(*args)
+
+
+def _captured(fn, *args) -> tuple[int, List[str], List[str]]:
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        rc = fn(*args)
+    code = rc if isinstance(rc, int) else 0
+    return code, out.getvalue().splitlines(), err.getvalue().splitlines()
+
+
 class _TaskStream:
     """Line-buffered stdout/stderr stand-in streaming into an active TaskScreen."""
 
-    def __init__(self, task: TaskScreen, encoding: str = "utf-8"):
+    def __init__(self, task: TaskScreen):
         self.task = task
-        self.encoding = encoding
         self._pending = ""
 
     def write(self, text: str) -> int:
@@ -51,7 +62,7 @@ class _TaskStream:
 
 
 class Session:
-    def __init__(self, record: Optional[Record] = None, app: Optional[NyxuriApp] = None):
+    def __init__(self, app: "NyxuriApp", record: Optional[Record] = None):
         from nyxuri.system.env import PENDING_UPGRADE_ENV
 
         self.app = app
@@ -66,8 +77,6 @@ class Session:
             self.workshop_cache.pop("details", None)
 
     def ask(self, screen_factory):
-        if self.app is None:
-            raise RuntimeError("Session.ask called without an active NyxuriApp")
         answer = self.app.push_and_wait(screen_factory)
         if answer == CANCEL:
             raise Cancelled
@@ -111,41 +120,25 @@ class Session:
         *,
         hold_on_output: bool = True,
     ):
-        if self.app is None:
-            return self.act(lambda: fn(_DummyTask(self.record)))
         res = self.app.push_and_wait(lambda: TaskScreen(title, fn, hold_on_output=hold_on_output))
         if res == CANCEL or self.backend.cancelled:
             self.backend.cancelled = False
             raise Cancelled
         return res
 
-    def act(self, fn: Callable, *args, **kwargs):
-        """Run engine code with TuiBackend installed and stdout/stderr routed cleanly."""
-        if self.backend.active_task is not None or self.app is None:
-            ask.set_backend(self.backend)
-            try:
-                if self.backend.active_task is not None:
-                    try:
-                        return fn(*args, **kwargs)
-                    except SystemExit as exc:
-                        return exc.code in (0, None)
-                with self.record.passthrough():
-                    try:
-                        return fn(*args, **kwargs)
-                    except SystemExit as exc:
-                        return exc.code in (0, None)
-            finally:
-                ask.set_backend(None)
-                if self.backend.cancelled:
-                    self.backend.cancelled = False
-                    raise Cancelled
+    def failure_task(self, title: str, key: str, label: str, message: str) -> None:
+        def _fail(task: TaskScreen) -> bool:
+            task.post_step_start(key, label)
+            task.post_step_finish(key, "fail", message)
+            task.has_summary = True
+            task.hold_open = True
+            return False
 
-        return self.run_task(
-            kwargs.pop("_task_title", fn.__name__),
-            lambda task: self._run_in_task(task, fn, *args, **kwargs),
-        )
+        self.run_task(title, _fail, hold_on_output=True)
 
     def _run_in_task(self, task: TaskScreen, fn: Callable, *args, **kwargs):
+        from nyxuri.system import ask
+
         ask.set_backend(self.backend)
         self.backend.active_task = task
         stream = _TaskStream(task)
@@ -163,62 +156,6 @@ class Session:
             sys.stderr = orig_err
             self.backend.active_task = None
             ask.set_backend(None)
-
-    def outcome(self, ok) -> None:
-        good = is_ok(ok)
-        text = msg("tui_done") if good else msg("tui_failed")
-        kind = "ok" if good else "fail"
-        if self.backend.active_task is not None:
-            self.backend.active_task.post_result(kind, text)
-        elif self.app is None:
-            self.record.result(kind, text)
-
-    def report(self, steps) -> None:
-        for kind, line in describe_steps(steps):
-            if self.backend.active_task is not None:
-                self.backend.active_task.post_result(kind, line)
-            else:
-                self.record.result(kind, line)
-
-
-class _DummyTask:
-    def __init__(self, record: Record):
-        self.record = record
-        self.hold_open = False
-        self.has_output = False
-        self.has_summary = False
-
-    def post_line(self, line: str) -> None:
-        self.has_output = True
-        self.record.line(line)
-
-    def post_result(self, kind: Optional[str], text: str) -> None:
-        self.has_output = True
-        self.record.result(kind, text)
-
-    def post_phase(self, title: str, meta: str = "") -> None:
-        self.has_output = True
-        self.record.step(title)
-
-    def post_step_start(self, key: str, title: str, tag: str = "") -> None:
-        self.has_output = True
-
-    def post_step_line(self, key: str, text: str, *, kind: Optional[str] = None, dim: bool = True) -> None:
-        self.has_output = True
-        self.record.line(f"  {text}")
-
-    def post_step_kv(self, key: str, k: str, v: str, *, kind: Optional[str] = None) -> None:
-        self.has_output = True
-        self.record.line(f"  {k}: {v}")
-
-    def post_step_finish(self, key: str, status: str, summary: str = "", *, tag: Optional[str] = None) -> None:
-        self.has_output = True
-        if summary:
-            self.record.result(status, summary)
-
-    def post_summary(self, ok: bool, headline: str, rows=(), sections=()) -> None:
-        self.has_summary = True
-        self.record.result("ok" if ok else "fail", headline)
 
 
 class _TaskReporter:
@@ -247,7 +184,7 @@ class _TaskReporter:
 
 
 def _needs_root(uids: List[str]) -> bool:
-    from nyxuri.deploy.workflows import _configs_need_root
+    from nyxuri.host.workflows import _configs_need_root
 
     return _configs_need_root(uids)
 
@@ -255,7 +192,7 @@ def _needs_root(uids: List[str]) -> bool:
 def _unit_meta(uid: str) -> tuple:
     """Return (manifest_or_None, type_label, target_disp, short_tag)."""
     from nyxuri.deploy import catalog
-    from nyxuri.system.env import get_env
+    from nyxuri.deploy.manifest import living_path_display
 
     try:
         m = catalog.load_plugin(uid)
@@ -265,10 +202,7 @@ def _unit_meta(uid: str) -> tuple:
         return m, msg("tui_type_runtime"), "", "runtime"
     if m.is_hook_only:
         return m, msg("tui_type_hook_only"), "", "hook-only"
-    env = get_env()
-    dest = str(env.config_dir / (m.target or uid))
-    home = str(env.home)
-    where = "~" + dest[len(home):] if dest.startswith(home) else dest
+    where = living_path_display(m)
     if m.merge:
         return m, msg("tui_type_merge"), where, "merge"
     return m, msg("tui_type_config"), where, ""
@@ -280,7 +214,7 @@ def _call_with_hold(s: Session, task: TaskScreen, fn: Callable, *args, **kwargs)
     return res
 
 
-def _run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
+def run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
     s.backend.dismissed = False
 
     def _work(task: TaskScreen):
@@ -296,16 +230,3 @@ def _run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
 
     res = s.run_task(title, _work, hold_on_output=True)
     return res
-
-
-def _submenu(s: Session, title_key: str, items_spec: Sequence[tuple], *, body_key: str = "") -> None:
-    labels = [msg(k) for k, _ in items_spec]
-    body = [msg(body_key)] if body_key else ()
-    focus = 0
-    while True:
-        index = s.choose(msg(title_key), labels, focus=focus, body=body)
-        if index is None:
-            return
-        focus = index
-        items_spec[index][1](s)
-

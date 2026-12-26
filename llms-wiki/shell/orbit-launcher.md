@@ -1,7 +1,7 @@
 # Orbit Launcher — 星环启动器设计规格
 
 > Material 3 Expressive 星环启动器：高频 Scratchpad / 快捷工具箱。强调直接操作与空间秩序，
-> 肌肉记忆、键盘友好、支持文件夹子环。入口：`units/noctalia/tools/orbit-launcher.py`（兼容转发包装：`units/niri/scripts/niri-scratch-menu.py`）；实现：`units/noctalia/tools/orbit/`（`window.py` 主体、`physics.py`、`config.py`、`renderer.py`、`palette.py`）。调色以 `~/.cache/nyxuri/palette.toml` 为唯一事实源。
+> 肌肉记忆、键盘友好、支持文件夹子环。入口：`plugins/noctalia/tools/orbit-launcher.py`；实现：`plugins/noctalia/tools/orbit/`（`window.py` 主体、`physics.py`、`config.py`、`renderer.py`、`palette.py`）。调色以 `~/.cache/nyxuri/palette.toml` 为唯一事实源。
 
 ## 快捷键
 

@@ -5,9 +5,7 @@ PATH occlusion warning, safe_git_pull system branch, and ensure_nyxuri_symlink
 no-op in system mode.
 """
 
-import io
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -119,7 +117,7 @@ class TestCliLinkOwnership(unittest.TestCase):
         self._ctx.__exit__()
 
     def _uninstall_cli(self):
-        from nyxuri.state.uninstall import uninstall_nyxuri
+        from nyxuri.host.uninstall import uninstall_nyxuri
 
         with patch("sys.stdin.isatty", return_value=False), \
              patch("builtins.print"):
@@ -172,32 +170,6 @@ class TestCliLinkOwnership(unittest.TestCase):
         self.assertTrue(marker.is_file(), "adopted link must have marker recorded")
         self._uninstall_cli()
         self.assertFalse(self.target.is_symlink(), "adopted link is cleanly removed on uninstall")
-
-    def test_pre_km5_installer_link_is_healed_to_launcher(self):
-        """One-generation heal: links owned by the pre-KM5 entry (which pointed
-        at install.sh, then the launcher itself) are re-pointed to the launcher."""
-        self.target.symlink_to(self.env.repo_dir / "install.sh")
-        core.ensure_nyxuri_symlink()
-        self.assertEqual(
-            self.target.resolve(strict=False),
-            (self.env.repo_dir / "nyxuri" / "launcher.sh").resolve(strict=False),
-        )
-        marker = self.env.state_dir / "nyxuri.link"
-        self.assertTrue(marker.is_file())
-
-    def test_dangling_nyxniri_cache_link_is_healed(self):
-        # User previously ran remote cache script, but cache was cleared or missing
-        dangling_target = self.env.cache_dir / "install.sh"
-        self.target.symlink_to(dangling_target)
-        self.assertFalse(self.target.exists(), "must be a dangling link initially")
-        core.ensure_nyxuri_symlink()
-        self.assertEqual(
-            self.target.resolve(strict=False),
-            (self.env.repo_dir / "nyxuri" / "launcher.sh").resolve(strict=False),
-            "dangling NyxNiri link must be healed to the current launcher",
-        )
-        marker = self.env.state_dir / "nyxuri.link"
-        self.assertTrue(marker.is_file())
 
     def test_dangling_expected_link_is_removed(self):
         source = self.env.home / "old-nyxuri"

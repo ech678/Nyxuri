@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Qt5Compat.GraphicalEffects
 import Quickshell.Wayland
 import qs.commons
 import qs.ui
@@ -28,6 +29,7 @@ Item {
     readonly property real compactSize: Math.min(Metrics.lockIconPanelSize, targetHeight)
     readonly property real compactRadius: compactSize / 4
     readonly property real panelRadius: Metrics.lockCardRadius * 1.5
+    readonly property bool contentMaskActive: root.contentOpacity > 0 && (root.isExiting || root.morphProgress < 0.999 || root.contentScale < 0.999)
 
     function resolveSnapshot() {
         if (!componentReady || snapshotResolved || !root.screen || !root.screen.name)
@@ -255,17 +257,34 @@ Item {
             verticalAlignment: Text.AlignVCenter
         }
 
-        LockContent {
-            id: lockContent
+        Item {
+            id: contentClip
 
-            anchors.centerIn: parent
-            width: root.targetWidth - Metrics.lockOuterPadding * 2
-            height: root.targetHeight - Metrics.lockOuterPadding * 2
-            context: root.context
-            screenHeight: root.height
-            opacity: root.contentOpacity
-            scale: root.contentScale
-            visible: opacity > 0 || root.morphProgress > 0.96
+            anchors.fill: parent
+            clip: true
+            layer.enabled: root.contentMaskActive
+            layer.effect: OpacityMask {
+                maskSource: Rectangle {
+                    width: contentClip.width
+                    height: contentClip.height
+                    radius: morphContainer.radius
+                    color: "white"
+                    antialiasing: true
+                }
+            }
+
+            LockContent {
+                id: lockContent
+
+                anchors.centerIn: parent
+                width: root.targetWidth - Metrics.lockOuterPadding * 2
+                height: root.targetHeight - Metrics.lockOuterPadding * 2
+                context: root.context
+                screenHeight: root.height
+                opacity: root.contentOpacity
+                scale: root.contentScale
+                visible: opacity > 0 || root.morphProgress > 0.96
+            }
         }
 
         layer.effect: MultiEffect {

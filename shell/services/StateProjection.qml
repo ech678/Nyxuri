@@ -28,6 +28,7 @@ Singleton {
     // flash-mount in the window before the ledger read completes
     // (冷启动未启用域零实例化, shell AGENTS).
     property bool primed: false
+    property int revision: 0
 
     signal unitsChanged
 
@@ -74,6 +75,7 @@ Singleton {
             console.warn("[StateProjection] ledger unreadable; projecting every unit as enabled:", error);
         }
         root.primed = true;
+        root.revision++;
         root.unitsChanged();
     }
 
@@ -83,7 +85,6 @@ Singleton {
         path: root.ledgerPath
         blockLoading: true
         // watchChanges stays off on purpose: the unit-changed IPC event is
-        // the single notification channel (bridge: nyxuri/desktop/bridge.py).
         watchChanges: false
         onLoaded: root._absorb(configFile.text())
         onLoadFailed: error => {

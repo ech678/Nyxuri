@@ -7,9 +7,9 @@
 > （21 篇官方规范 + `anti-patterns.md` + 同步脚本）；
 > **Phase 1 统一代码底座**为 `shell/commons/M3Tokens.qml` + `shell/commons/M3Motion.qml` +
 > `shell/ui/{M3SpatialAnim,M3EffectsAnim,M3ColorAnim,M3Surface,M3StateLayer}.qml`。
-> 数值棘轮门禁：`tests/shell/test_m3e_design_gates.py`（已接入 `tests/check.py` Stop 钩子）。
+> 数值棘轮门禁：`tests/shell/ui/test_m3e_design_gates.py`（已接入 `tests/check.py` Stop 钩子）。
 > 历史基准与既有 D-1/D5 状态：字号一张表（D-1）与状态层合一均已落地（2026-11-21）
-> （门禁 `tests/shell/test_type_scale.py` 与 `tests/shell/test_d1_design_unification.py`）；
+> （门禁 `tests/shell/ui/test_type_scale.py` 与 `tests/shell/ui/test_d1_design_unification.py`）；
 > M3E 全局统一分期见本页末节「M3 Expressive 演进台账」。运行行为以源码为准，本页管「应该是什么」；
 > 阶段与验收归 ROADMAP。
 
@@ -92,6 +92,22 @@ extraLargeIncreased 32 · extraExtraLarge 48 · full(=圆形)`。
 checked=medium(12)、pressed=small(8)**；**圆形元素（头像/开关/滑块手柄/搜索条）= full**。
 列表容器 ConnectedRect：首尾 extraLarge(28)、中间 extraSmall(4)。bar 胶囊在经典兼容态默认 `fullRadius=height/2`，在解耦/自由定制模式下由 `0..32px` 全局或逐控件圆角自由裁定，不强制固定为半高圆形。
 
+### 圆角裁剪与嵌套契约（2026-12-23 全仓审计定案）
+
+QML 的 `clip: true` 只按外接矩形裁剪，不会随 `Rectangle.radius` 变圆；把 `radius + clip` 当圆角裁切会得到“外圆内方/月牙细边”。统一规则：
+
+1. **能内缩就不裁剪**：内容四边留 `padding`，子半径用 `M3Tokens.innerRadius(outer, padding)` 保持同心（列表首尾行、表单、弹窗/菜单内容）。
+2. **必须裁剪时用圆角 mask**：滚动视口、满幅图片、整卡内容用 `OpacityMask`/`MultiEffect`（`layer.enabled + layer.effect`）；mask 半径匹配被裁子卡自身圆角（Weather 26、QuickSliders 20、NotificationGroup 16、Spotlight rows/tiles 16、Clipboard cards 20、SplitMenuButton options 12），1px 描边留在 mask 外，`antialiasing: true`；只加在视口/整卡/图片上，不对每个 delegate 加离屏层。
+3. **滚动视口**：`SidebarFlickable.maskCornerRadius/maskTopCorners/maskBottomCorners`、`NexusPageBase.maskCornerRadius` 为复用入口；header 在 flick 外时可同时裁上下，header 在 flick 内时只裁底部。内容末尾留 ≥ mask 半径的 spacer/footer，保证末项可完整滚入圆角（Weather、QS、Clipboard、Spotlight、FilePicker、NotificationList、BarLiveEditor 已按此处理）。**横向溢出行**（`ClipboardCategoryBar` chips、`NotificationContent` 动作行）复用 `ui/HorizontalFadeFlickable`：仅 `contentWidth > width` 时按 `fadeWidth` 做左右渐隐并加等宽首尾安全 padding；`revealItem()` 在键盘切分类/Tab 聚焦动作时把目标滚入可视区。横向分页/键位网格（`ShortcutMap`）改用 `services/ShortcutMapLayout.js`（列几何、分栏装箱、键位/行宽预算、翻页位置，Node 行为测试直接覆盖）：按 `pages.width` 取整列数（1280 两张 549px 列、1920 三张 485px 列，列距 40），翻页步长按整列对齐；键位行按 58% 列宽预算 `scale` 收缩而不硬切，行高不变。
+4. **按压态与输入框**：`M3StateLayer` 的 ripple 按继承的四角半径做 `OpacityMask`；`StateLayer` 支持 per-corner 半径；`RippleButton`/`RippleEffect` 用 Canvas 圆角路径。禁止用矩形 clip 的 ripple 覆盖药丸/圆角表面。锁屏 `AuthCard` 药丸输入框不再挂矩形 `clip`（`RippleEffect` 已按 `shapeRadius` 圆角绘制，dots 在中间槽内裁切，enter 按钮圆角完全落在药丸轮廓内）；`FilePickerPathBar` 的面包屑药丸同理去掉矩形 clip，并把滚动区左右安全边距设为 8px，避免按钮圆角越出药丸轮廓。
+5. **首尾圆角**：同一连通组用 `PreferenceGroup` 自动同步可见行首尾；嵌入 collapsible 头部时设 `connectTop: false`；禁止把 `last` 只绑在单一可见分支（BluetoothPairing/NetworkPage 曾出错）。插件行/仓库行 `spacing` 与页面节距统一。
+6. **弹层/菜单/卡片嵌套**：内层半径 = 外半径 − padding（同心）；负 `Layout.*Margin` 对 reparent 到 popupBackground 的内容无效，不要用假出血；满幅出血需在内容层加外圆角 mask。
+7. **过渡态与常驻层边界**：
+   - **锁屏形变**：`CaelestiaLock.morphContainer` 保留外层的 `MultiEffect` 阴影与矩形 clip；形变/退出期（`contentMaskActive`）才在 `contentClip` 嵌套一层按 `morphContainer.radius` 的 `OpacityMask`，稳态关闭该层，不额外常驻离屏层；外层阴影不被 mask 拉伸。
+   - **Dynamic Island 胶囊**：常驻 `pill` 保持半高圆角 + 矩形 `clip`，不挂离屏 mask（避免常驻层开销）。faces 必须自证安全：满幅不透明底色须用胶囊同半径（`width/2` 或 `Math.min(width,height)/2`，如 `DiLyrics` 的 `lyricsShell` 与 `DiLyricsArt` 圆盘），其余内容用安全内缩/居中（`DiIdle` 头像同心、`DiNotifs`/`DiOsd`/`DiTimers`/`DiRecording` 的边距、`DiLyrics` 的 lead/trail inset）；新增 face 由 `tests/shell/bar/test_island_safe_area.py` 静态门禁。
+8. **浮窗边界（合成器契约）**：`FilePickerWindow`、`WallpaperColorPicker`、`BezierCurveLayerEditor`、`NetworkConfigWindow`、`ControlCenterWindow` 都是 `FloatingWindow`（xdg-toplevel）：QML 侧保持 `color: "transparent"` + 方角满幅背景 + `CompositorBlurRegion`（`backgroundItem` 即该方角背景，半径默认 0），圆角、裁剪与输入几何归合成器。Niri 由 `plugins/niri/layout.kdl` 的全局 `window-rule`（`geometry-corner-radius 16`、`clip-to-geometry true`；`__forms__/layout/{compact,expressive}.kdl` 覆写为 12/16）加 `rules.kdl` 的 `org.quickshell` `open-floating` 规则提供；Umbriel 由 `plugins/umbriel/appearance.toml` 的 `corner_radius = 16` + `rules.toml` 的 `org.quickshell` `default_floating` 规则提供。Sway 等无窗口圆角/无 blur-region 的合成器下方角属环境限制，不是 QML mask 缺陷；在 QML 自绘圆角会在 Niri/Umbriel 上被 16px 几何再裁一次（双圆角/输入区不一致），且需要整窗离屏 mask + `Window.mask` 输入区域，故不做半成品。门禁：`tests/shell/ui/test_floating_window_corners.py` 与 `tests/shell/ui/test_file_picker_chrome.py`。
+9. **验收**：静态契约见 `tests/shell/weather/test_weather_scroll_chrome.py`、`tests/shell/sidebars/test_sidebar_scroll_chrome.py`、`tests/shell/bar/test_bar_ui_radius_contracts.py`、`tests/shell/bar/test_island_safe_area.py`、`tests/shell/ui/test_rounded_viewport_masks.py`、`tests/shell/ui/test_horizontal_overflow_rows.py`、`tests/shell/ui/test_floating_window_corners.py`、`tests/shell/ui/test_file_picker_chrome.py`、`tests/shell/clipboard/test_clipboard_viewport_masks.py`、`tests/shell/runtime/test_shortcut_map_layout.py` 等；实机截图覆盖首屏、滚动中、滚到底、按压态与过渡形变期。
+
 ## 间距（8 档，两个职责）
 
 `extraSmall 4 · small 8 · medium 12 · large 16 · largeIncreased 20 · extraLarge 28 ·
@@ -160,16 +176,17 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
 
 - ~~**字号四套并存**~~ **已清（2026-11-21，D-1 落地）**：NexusStyle 升格 commons
   全库唯一 type scale；Typography 与 `Appearance.font` 阶梯删除；字面 `pixelSize`
-  275 处全迁移（映射见 Type Scale 节）；门禁 `tests/shell/test_type_scale.py`。
+  275 处全迁移（映射见 Type Scale 节）；门禁 `tests/shell/ui/test_type_scale.py`。
 - ~~**两份 StateLayer**~~ **已清（2026-11-21，随 D1）**：bar 私有 end4 枚举版与
   StateOverlay 退役，`ui/StateLayer.qml` 补 `dragged` 态为唯一正典；
   `RippleButton.colBackgroundToggledHover/Toggled` 死属性激活、
   `hoverOpacity` 默认链直取本页 8%/10%/10%/16%；门禁
-  `tests/shell/test_d1_design_unification.py`。
-- ~~**tooltip 双套**（`M3ToolTip`/`PopupToolTip`）合一（D5）~~ **已清（2026-12-05）**：`M3ToolTip.qml` 与 `StyledToolTip.qml` 两个零增量包装层退役删除，全库统一为 `ui/PopupToolTip.qml`（配 `StyledToolTipContent`）。
+  `tests/shell/ui/test_d1_design_unification.py`。
+- ~~**tooltip 双套**（`M3ToolTip`/`PopupToolTip`）合一（D5）~~ **已清（2026-12-05）**：`M3ToolTip.qml` 与 `StyledToolTip.qml` 两个零增量包装层退役删除，全库统一为 `ui/PopupToolTip.qml`；其内容层 `StyledToolTipContent` 后并入 `PopupToolTip.qml` 内的 `TooltipContent`。
 - **ui/ 单域控件归位**：
   - **已清（2026-12-05）**：`QuickToggleButton`/`QuickToggleGroup` 归入 `plugins/sidebars/quicksettings/`、`AttachedEdgeCurve` 归入 `plugins/dock/`、`PlayPauseButton` 归入 `plugins/lock/cards/`、`ThinReadOnlySlider` 归入 `plugins/settings/`；`RippleEffect` 因跨 `ui/RippleButton` + `lock/AuthCard` + `sidebars/ToolSecondaryTabButton` 三域消费，确认为真共享留守 `ui/`。
   - **已清（2026-12-06，随侧栏焕新）**：`WidgetPanel` 与 `SidebarFlickable` 仅被 `plugins/sidebars/` 消费，随侧栏 D5 焕新迁入 `plugins/sidebars/common/`；`SettingsContent` 与 `QuickSettingsSurface` 两层空壳包装退役删除；`QuickSettingsSidebar` 与 `DashboardSidebar` 保留三卡独立悬浮结构并收敛共用 `FloatingCardSurface.qml`（`colLayer0Base` 面色 / `colLayer0Border` 发丝描边 / `extraLarge 28px` 圆角 / 竖升入场，即焕新前的悬浮卡视觉语言），内部控件换血为 `iNiR` 去方言化 Fork & Trim（`AndroidQuickPanel`、`QuickToggleButton`）与 `NexusStyle`。
+  - **已清（2026-12-22，legacy 收口）**：`SearchSelectMenuField.qml`（720 行 legacy 选择器）退役，`CursorThemeSelect` 改为 `PreferenceSelect` 包装并继承 canonical select row 的输入区域接入；`BrailleSpinner` 并入唯一消费者 `InlineBusyIndicator`；`StyledToolTipContent` 并入 `PopupToolTip`；`MaterialSplitSlider` 并入唯一消费者 `QuickMaterialSlider`；`WavyLine` 仅余 bar 消费。
   - **待续（D5）**：其余仍在 `ui/` 的单域控件随各表面 D5 过堂进一步收口。
 
 ## 验收方式
@@ -182,21 +199,21 @@ bar 的 end4 `elementMove*` 家族（200/320/400）映射入上述档位。出�
 
 ## M3 Expressive 演进台账（2026-12-19 启动）
 
-- **Phase 0（已落）**：将 `abhixv/google-m3-expressive-design-skill` 21 篇官方 M3E 规范与同步脚本 + `skydashnet/material-design-3-ui-skill` 的 `anti-patterns.md` 引入自包含技能 `.agents/skills/m3-expressive/`；升级 `fork-and-trim` 与 `ui-verify`；浅克隆 `hypengw/QmlMaterial` 至 git-ignored `references/QmlMaterial/`；落地棘轮门禁 `tests/shell/test_m3e_design_gates.py` 并接入 `tests/check.py` `--fast` Stop 钩子。
+- **Phase 0（已落）**：将 `abhixv/google-m3-expressive-design-skill` 21 篇官方 M3E 规范与同步脚本 + `skydashnet/material-design-3-ui-skill` 的 `anti-patterns.md` 引入自包含技能 `.agents/skills/m3-expressive/`；升级 `fork-and-trim` 与 `ui-verify`；浅克隆 `hypengw/QmlMaterial` 至 git-ignored `references/QmlMaterial/`；落地棘轮门禁 `tests/shell/ui/test_m3e_design_gates.py` 并接入 `tests/check.py` `--fast` Stop 钩子。
 - **Phase 1（已落）**：
   - `shell/commons/M3Tokens.qml`：10 档 Shape + `innerRadius(outer, pad)` 光学圆角、30 档官方 Baseline/Emphasized Type Scale（含 `size/lineHeight/tracking/weight`）、纯净 M3 色彩角色（**全部采用 `m3` 前缀**，避免 Qt6 QML 同对象内 `surface` + `onSurface` 触发信号冲突导致 `onSurface` 静默落为 `#000000`；零预混合 hover 色）、0–4 级 `tonalSurface()`、8/10/10/16/12/38% 状态层常量；保留 `NexusStyle.qml` 兼容现有 `TestNexusStyleParity`。
   - **可自定义 `densityScale`**：`Appearance.densityScale`（默认 `1.0`，钳制 `[0.75, 1.25]`），`M3Tokens` 提供预设 `densityCompact: 0.85` / `densityStandard: 1.0` / `densityComfortable: 1.1`；同步新增 `Appearance.motionScheme`（`"expressive"` | `"standard"`）与 `Appearance.motionSpeedScale`。
   - `shell/commons/M3Motion.qml` + `shell/ui/{M3SpatialAnim,M3EffectsAnim,M3ColorAnim,M3Surface,M3StateLayer}.qml`（平放 `shell/ui/` 遵守 [loader-form](loader-form.md) 约束）。
   - **Qt6 动效引擎实测定案（离屏 `/usr/lib/qt6/bin/qml`）**：直接将 Compose 弹簧 `(k=800/380/200, ζ=0.6/0.8/0.8)` 喂给 Qt6 `SpringAnimation` 发生数值发散（峰值达 `2.46e+80 / 8.71e+52 / 4.81e+25`，未收敛）；而官方 M3E 拟合 `Easing.BezierSpline` 精准命中理论欠阻尼过冲（`1.090 / 1.014 / 1.019` vs 理论 `1.095 / 1.015 / 1.015`）且零尾拖、天然兼容 `qs-rs`。因此 `M3SpatialAnim` 默认采用官方 `Easing.BezierSpline`，`M3Motion` 同步保留精确 `(stiffness, dampingRatio)` 真值元数据。
-  - `shell/scripts/dev/m3e_showcase.qml` + `render_m3e_showcase.py`：Dark/Light 双模式离屏视觉展板。
+  - `shell/scripts/dev/showcase/m3e_showcase.qml` + `shell/scripts/dev/showcase/render_m3e_showcase.py`：Dark/Light 双模式离屏视觉展板。
 - **Phase 2（已落）**：
   - `shell/commons/M3Tokens.qml` 增补 `resolvedRadius(tokenRadius, w, h)`（避免 `shape.full = 9999` 参与形变动画时瞬跳）、`size.iconButtonXL: 40dp` 与 `stateOpacity.disabledButtonContainer (0.10) / disabledFieldContainer (0.04)`；`M3Motion.qml` 增补 `loadingMorphInterval: 650` / `loadingRotationDuration: 4666`；`M3Surface.qml` 增补四角独立圆角 `M3SpatialAnim`（均受 `_ready` 首帧守卫保护）。
   - 8 个 L3 纯 QML 正典控件平放 `shell/ui/`（零 `QtQuick.Controls`、零自编译 C++、零旧方言）：`M3Button`（XS–XL / 5 色 / Round·Square / Toggle）、`M3IconButton`（XS–XL / 3 宽 / 4 色 / Fill+Weight 双通道选中）、`M3ButtonGroup`（Standard 邻居挤压 + Connected `2dp` 取代 SegmentedButton）、`M3SplitButton`（XS–XL / 尾部 chevron 强制 Standard Scheme 180° 旋转）、`M3Switch`（52×32 / 16·24·28 手柄 / 拖拽）、`M3Slider`（XS–XL / Standard·Centered / 横竖双轴 / Stops / 6dp 间隙 / 4→2dp 手柄 / `insetIcon`）、`M3TextField`（纯 `QtQuick.TextInput` / Filled·Outlined / 浮动标签缺口 / 就地 Error）、`M3LoadingIndicator`（复用 `MaterialShapeCanvas` 7 形态序列 + 48/38dp 比例 + 隐藏停转）。
-  - 门禁与验证：`tests/shell/test_m3e_design_gates.py` 自动扫描全部 `M3*.qml` 零旧方言约束；新增离屏 Qt6 运行态探针 `tests/shell/test_m3e_controls.py`（已接入 `tests/check.py` `_SHELL_FAST_TESTS`，~0.25s）；`m3e_controls_showcase.qml` + `render_m3e_showcase.py --suite all` 输出 Dark/Light 双模式展板。
+  - 门禁与验证：`tests/shell/ui/test_m3e_design_gates.py` 自动扫描全部 `M3*.qml` 零旧方言约束；新增离屏 Qt6 运行态探针 `tests/shell/ui/test_m3e_controls.py`（已接入 `tests/check.py` `_SHELL_FAST_TESTS`，~0.25s）；`shell/scripts/dev/showcase/m3e_controls_showcase.qml` + `shell/scripts/dev/showcase/render_m3e_showcase.py --suite all` 输出 Dark/Light 双模式展板。
 - **Phase 3（已落）**：
   - 动效底座升级：`Appearance.reducedMotion`（默认 `false`，**Nyxuri Variant**，参考 M3 `transitions.md` §10）；`M3Motion.qml` 新增 `reducedMotion`、`shakeStepDuration: 45`（**Nyxuri Variant**）与官方退场 Spec **`exitSpatial`**（**From M3** `transitions.md` §3：`md.sys.motion.easing.emphasized.accelerate` `[0.3, 0, 0.8, 0.15, 1, 1]`，`200ms`，零过冲）；`M3SpatialAnim.qml` 新增 `property bool exiting: false` 自动切换退场曲线；`Animations.qml` 清除 7 处遗留 `Component` 动画工厂与硬编码 `300ms`；退役删除 `shell/ui/ElementMoveAnimation.qml`（17 处引用清零）。
-  - 统一出生律生长容器 **`shell/ui/M3RevealContainer.qml`**（纯 QML 零旧方言，纳入 `TestM3NewPrimitivesZeroDialect`）：9 方向 `originEdge`、`grow/slide/expand` 三形态（`slide` 默认不淡化）、Spatial / Effects 严格双通道解耦、中途打断反向无卸载抖动、`controllerOnly` 与 `animatedRadius` 材质连续钩子、Reduced Motion 自动降级为温和淡入淡出。已接入 `StyledPopup`、`SysTrayMenu`、`Media`、`DockContextMenu`、`SessionPanel`、`NotificationPopupHost`、`EdgeLauncherWindow`、`ClipboardWindow`、`LauncherWindow`（`windowProgress`/`opacity` 通道分离）、`DashboardSidebar`/`QuickSettingsSidebar`/`FloatingCardSurface`、`StyledToolTipContent`、`StyledMenu`、`PageTransitionLayer`、`Revealer`。
-  - 全库动效清账与新棘轮上限（`tests/shell/test_m3e_design_gates.py`）：`NumberAnimation 419 → 27`（仅留无限线性波形/旋转、时间线性进度/播放头、高频音频频谱/VU 平滑、合并后的 `QuickSliders.SliderShake` 与锁屏跑马灯特例）、`ColorAnimation 72 → 0`、`hardcoded_duration 108 → 25`、`.createObject()` 工厂 `23 → 0`、`ElementMoveAnimation 17 → 0`、`PropertyAnimation/SpringAnimation → 0`。
-  - 验证与展板：新增离屏 Qt6 运行态探针 `tests/shell/test_m3e_motion.py`（已接入 `tests/check.py` `_SHELL_FAST_TESTS`）与 `shell/scripts/dev/m3e_motion_showcase.qml`（`render_m3e_showcase.py --suite all` 零诊断输出 Dark/Light 双模式展板）。
+  - 统一出生律生长容器 **`shell/ui/M3RevealContainer.qml`**（纯 QML 零旧方言，纳入 `TestM3NewPrimitivesZeroDialect`）：9 方向 `originEdge`、`grow/slide/expand` 三形态（`slide` 默认不淡化）、Spatial / Effects 严格双通道解耦、中途打断反向无卸载抖动、`controllerOnly` 与 `animatedRadius` 材质连续钩子、Reduced Motion 自动降级为温和淡入淡出。已接入 `StyledPopup`、`SysTrayMenu`、`Media`、`DockContextMenu`、`SessionPanel`、`NotificationPopupHost`、`EdgeLauncherWindow`、`ClipboardWindow`、`LauncherWindow`（`windowProgress`/`opacity` 通道分离）、`DashboardSidebar`/`QuickSettingsSidebar`/`FloatingCardSurface`、`PopupToolTip`、`StyledMenu`、`PageTransitionLayer`、`Revealer`。
+  - 全库动效清账与新棘轮上限（`tests/shell/ui/test_m3e_design_gates.py`）：`NumberAnimation 419 → 27`（仅留无限线性波形/旋转、时间线性进度/播放头、高频音频频谱/VU 平滑、合并后的 `QuickSliders.SliderShake` 与锁屏跑马灯特例）、`ColorAnimation 72 → 0`、`hardcoded_duration 108 → 25`、`.createObject()` 工厂 `23 → 0`、`ElementMoveAnimation 17 → 0`、`PropertyAnimation/SpringAnimation → 0`。
+  - 验证与展板：新增离屏 Qt6 运行态探针 `tests/shell/ui/test_m3e_motion.py`（已接入 `tests/check.py` `_SHELL_FAST_TESTS`）与 `shell/scripts/dev/showcase/m3e_motion_showcase.qml`（`shell/scripts/dev/showcase/render_m3e_showcase.py --suite all` 零诊断输出 Dark/Light 双模式展板）。
 - **Phase 4（进行中 — Settings 首站已收敛）**：已完成 **Settings** 换血至 `M3Tokens` / `M3Surface` / `M3StateLayer` / `M3Switch` / `M3Slider` / `M3TextField`（2026-12-20）：保留 `SpotlightCatalog` 实时检索与键盘导航（`Ctrl+F`/`Alt+←`/`Esc`/方向键回车）、`ThemePage` 清零硬编码 hex 并退役删除 `ThinReadOnlySlider.qml`、纯 QML 控件去 `QtQuick.Controls`/`QtQuick.Templates`；**性能与动效精修**：`M3StateLayer` 移除 `Shape.CurveRenderer` 改为纯 GPU 批处理 `Rectangle` 按需波纹（`150ms fast`）与按需焦点环，`M3Surface` 剥离 4 套分角 `Behavior` 至 5 个实际形变调用方，`M3Switch` 轨道/滑块改纯 `Rectangle`，`M3ButtonGroup` 提升复用 `Component` 并短路 `connected` 模式计算，`M3Slider` 轨道改纯 `Rectangle` 且 centered/valuePill 按需 `Loader`，`Preference*` 取消 800px 表单行按压四角弹跳（遵 `anti-patterns.md`）并按需 `Loader` 重置按钮；**M3 自适应 List-Detail 与美学统一**：`ControlCenterWindow` 回归通透两区架构（`BlurService.backgroundColor(m3surface)` + `m3surfaceContainerLow` 左栏，零套娃 `detailSheet` 与零重复 `topAppBar`），完整遵循 `layout.md` 四级断点（`<600dp` 16dp 单栏 / `600–839dp` 24dp 单栏 / `840–1199dp` 24dp 双栏 280–360dp / `>=1200dp` 24dp 双栏 320–412dp），窄屏通过 `NexusPageBase.showCompactBack` 复用唯一 `tonal` 圆形返回键（`GeneralBarPage`/`ConnectedDevicesPage` 透传并支持 `handleBack()`），切页采用并行异步孵化 + `schemeOverride: "standard"` 非弹跳轻移淡入（遵 `transitions.md`）；`NexusNavPane`/`NexusNavRow` 回归纯几何分组（单栏隐藏激活态指示器）与柔和统一 `m3secondaryContainer` 圆徽章；`ConnectedRect` 回归 `28dp` 鹅卵石圆角，`PreferenceHeader` 与行原子回归桌面自然行高与 `bodyMedium/labelSmall` 字阶；棘轮上限同步下调（`metrics_refs 240→224`、`appearance_rounding 171→162`、`hardcoded_radius 47→36`、`hardcoded_spacing 232→222`）。待续：Sidebars/Notif/OSD → Launcher/Clipboard → Lock/Power/Wallpaper → Bar/Dock。
 - **Phase 5（变体旋钮已落，待实机）**：`PersonalizationConfig` + `ThemeService` 持久化并实时桥接 `shellDensityScale`、`shellMotionScheme`、`shellReducedMotion`（与已有 `shellCornerRadiusScale` 汇合），在 `ThemePage` 新增「界面与动效（`theme.section.m3-expressive`）」分组实时联动。

@@ -8,3 +8,13 @@ preserve_values = { "noctalia-config.toml" = ["enable_ddcutil"] }
 chmod = ["wallpaper-hook.sh", "mpvpaper-sync.sh", "tools/*.sh", "tools/*.py"]
 post_install = "render-gtk"
 post_remove = "remove-gtk-css"
+
+[[tools]]
+id = "orbit-launcher"
+action = "launcher"
+entry = "tools/orbit-launcher.py"
+
+[[tools]]
+id = "wallpaper-picker"
+action = "wallpaper-picker"
+entry = "tools/wallpaper-picker.py"

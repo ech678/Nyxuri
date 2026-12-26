@@ -10,6 +10,7 @@
 var diagnosticsSchemaVersion = 1;
 var maxTextCharacters = 512;
 var maxErrorEntries = 12;
+var maxServiceEntries = 64;
 
 function maskHome(value, homePath) {
     var text = String(value === undefined || value === null ? "" : value);
@@ -58,6 +59,7 @@ function buildDiagnostics(input) {
         },
         "modules": [],
         "dependencies": [],
+        "services": [],
         "errors": [],
         "sampling": {
             "enabled": source.samplingEnabled === true,
@@ -99,6 +101,19 @@ function buildDiagnostics(input) {
         payload.errors.push({
             "source": sanitizeText(error.source, home),
             "message": message
+        });
+    });
+
+    var services = Array.isArray(source.services) ? source.services : [];
+    services.slice(0, maxServiceEntries).forEach(function (service) {
+        if (!service || !service.id)
+            return;
+        payload.services.push({
+            "id": sanitizeText(service.id, home),
+            "state": sanitizeText(service.state, home),
+            "restarts": Math.max(0, Math.round(Number(service.restarts) || 0)),
+            "maxRestarts": Math.max(0, Math.round(Number(service.maxRestarts) || 0)),
+            "lastVerdict": sanitizeText(service.lastVerdict, home)
         });
     });
 

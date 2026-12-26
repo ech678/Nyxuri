@@ -5,15 +5,24 @@ import tomllib
 from pathlib import Path
 from typing import Any, Dict
 
-from nyxuri.system.env import CLI_CMD, Colors, PROJECT_NAME, STORAGE_NAME
+from nyxuri.system.constants import CLI_CMD, Colors, PROJECT_NAME, STORAGE_NAME
 
-_LOCALE_SOURCE: str = (
-    os.environ.get("NYXURI_LANG")
-    or os.environ.get("LC_ALL")
-    or os.environ.get("LC_MESSAGES")
-    or os.environ.get("LANG", "")
-)
-_CURRENT_LANG: str = "zh" if "zh" in _LOCALE_SOURCE.lower() else "en"
+
+def _locale_source() -> str:
+    return (
+        os.environ.get("NYXURI_LANG")
+        or os.environ.get("LC_ALL")
+        or os.environ.get("LC_MESSAGES")
+        or os.environ.get("LANG", "")
+    )
+
+
+def _lang_from_locale(source: str) -> str:
+    return "zh" if "zh" in source.lower() else "en"
+
+
+_LOCALE_SOURCE: str = _locale_source()
+_CURRENT_LANG: str = _lang_from_locale(_LOCALE_SOURCE)
 
 
 def get_lang() -> str:
@@ -21,33 +30,18 @@ def get_lang() -> str:
     return _CURRENT_LANG
 
 
-def set_lang(lang: str, *, persist: bool = False) -> None:
-    """Set language mode ('zh' or 'en'), optionally persisting to state.json."""
+def set_lang(lang: str) -> None:
+    """Set language mode ('zh' or 'en')."""
     global _CURRENT_LANG
     _CURRENT_LANG = "zh" if lang.startswith("zh") else "en"
     _MSG_CACHE.clear()
-    if persist:
-        try:
-            from nyxuri.state.store import set_saved_lang
-
-            set_saved_lang(_CURRENT_LANG)
-        except Exception:
-            pass
 
 
-def sync_lang_from_state() -> str:
-    """Apply persisted language from state.json unless NYXURI_LANG overrides it."""
-    if os.environ.get("NYXURI_LANG"):
-        return _CURRENT_LANG
-    try:
-        from nyxuri.state.store import saved_lang
-
-        saved = saved_lang()
-        if saved:
-            set_lang(saved)
-    except Exception:
-        pass
-    return _CURRENT_LANG
+def reset_language() -> None:
+    global _LOCALE_SOURCE, _CURRENT_LANG
+    _LOCALE_SOURCE = _locale_source()
+    _CURRENT_LANG = _lang_from_locale(_LOCALE_SOURCE)
+    _MSG_CACHE.clear()
 
 
 def text(zh: str, en: str) -> str:
@@ -57,8 +51,6 @@ def text(zh: str, en: str) -> str:
 
 def _load_translations() -> Dict[str, Dict[str, str]]:
     trans_file = Path(__file__).resolve().parent.parent / "translations.toml"
-    if not trans_file.is_file():
-        trans_file = Path(__file__).resolve().parent / "translations.toml"
     with trans_file.open("rb") as source:
         translations = tomllib.load(source)
     constants = {

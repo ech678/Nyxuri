@@ -212,6 +212,7 @@ Singleton {
                     "state": SystemMonitorService.state
                 }
             ]),
+            "services": ShellStartupService.serviceReportList(),
             "dependencies": [
                 {
                     "id": "wl-copy",
@@ -248,6 +249,22 @@ Singleton {
                     "message": ColorExtractionService.paletteError
                 },
                 {
+                    "source": "theme-generation",
+                    "message": ColorExtractionService.generationError
+                },
+                {
+                    "source": "plugin-scan",
+                    "message": PluginRegistry.scanError
+                },
+                {
+                    "source": "template-palette",
+                    "message": TemplateService.paletteError
+                },
+                {
+                    "source": "template-mirror",
+                    "message": TemplateService.mirrorError
+                },
+                {
                     "source": "startup",
                     "message": ShellStartupService.failureReason
                 }
@@ -257,6 +274,14 @@ Singleton {
                     }))).concat((PluginRegistry.failedPlugins || []).map(entry => ({
                         "source": "plugin:" + entry.id,
                         "message": entry.error
+                    }))).concat(ShellStartupService.serviceReportList().filter(entry => {
+                        return entry.state === "restarting" || entry.state === "tripped";
+                    }).map(entry => ({
+                        "source": "service:" + entry.id,
+                        "message": entry.state + (entry.lastVerdict ? " (" + entry.lastVerdict + ")" : "")
+                    }))).concat(Object.keys(TemplateService.renderErrors || {}).map(id => ({
+                        "source": "template:" + id,
+                        "message": String((TemplateService.renderErrors || {})[id] || "")
                     }))),
             "paths": {
                 "config": Paths.configHome,

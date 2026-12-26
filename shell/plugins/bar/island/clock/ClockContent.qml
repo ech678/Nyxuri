@@ -13,6 +13,7 @@ Item {
     readonly property bool hideDate: PersonalizationConfig.islandHideDate
     property string dateStr: ""
     property var verticalDateParts: []
+    property string _dateKey: ""
     // The idle island sizes itself from this item (it used to be preview-only,
     // where the parent supplied a fixed 220x42 box).
     implicitWidth: root.vertical ? verticalClockLayout.implicitWidth : horizontalClockLayout.implicitWidth
@@ -104,8 +105,12 @@ Item {
         triggeredOnStart: true
         onTriggered: {
             let d = new Date();
-            root.dateStr = root.formatDate(d);
-            root.verticalDateParts = root.sideDateParts(d);
+            const dateKey = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate() + "|" + I18nService.language;
+            if (dateKey !== root._dateKey) {
+                root._dateKey = dateKey;
+                root.dateStr = root.formatDate(d);
+                root.verticalDateParts = root.sideDateParts(d);
+            }
             const hour24 = d.getHours();
             const displayHour = UiPreferences.useTwelveHourClock ? ((hour24 + 11) % 12) + 1 : hour24;
             let hStr = displayHour.toString().padStart(2, '0');

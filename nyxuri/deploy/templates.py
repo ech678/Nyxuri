@@ -12,7 +12,7 @@ from nyxuri.system.compositors import COMPOSITORS
 from nyxuri.system.env import THEME_ENGINE, get_env, get_pics_dir
 
 
-def _phase_render_templates(only_app: Optional[str] = None) -> None:
+def render_templates(only_app: Optional[str] = None) -> None:
     """Render portable template paths (/home/user -> real $HOME, dynamic screenshot path).
 
     When ``only_app`` is set, render only that app's templates (narrow path for

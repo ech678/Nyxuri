@@ -45,19 +45,22 @@ Item {
     readonly property real wallpaperPreviewWidth: wallpaperGrid.previewWidth
     readonly property Item blurRegionItem: panelBlurRegion
     readonly property bool modalActive: fileMenuActive
+    readonly property real resultMaskRadius: Math.max(0, style.resultRadius - style.resultPadding)
+    readonly property real wallpaperMaskRadius: Math.max(0, style.resultRadius - style.wallpaperPanelPadding)
+    readonly property real resultBottomSpacer: NexusStyle.rounding.large + NexusStyle.spacing.small
 
     readonly property int targetHeight: {
         if (!expanded)
             return 0;
         if (mode === "search")
-            return Math.min(availableHeight, searchResults.rowsHeight + style.resultPadding * 2);
+            return Math.min(availableHeight, searchResults.rowsHeight + style.resultPadding * 2 + (results.length > 0 ? root.resultBottomSpacer : 0));
         if (loading || !providerAvailable || results.length === 0)
             return Math.min(availableHeight, style.emptyHeight + fileHeaderHeight);
         if (root.appGridActive)
-            return Math.min(availableHeight, style.appGridMaxHeight, Math.ceil(results.length / appGrid.columns) * style.appGridCellHeight + style.resultPadding * 2);
+            return Math.min(availableHeight, style.appGridMaxHeight, Math.ceil(results.length / appGrid.columns) * style.appGridCellHeight + style.resultPadding * 2 + root.resultBottomSpacer);
         if (mode === "wallpapers")
             return Math.min(style.wallpaperGridHeight, Math.max(0, availableHeight));
-        return Math.min(availableHeight, style.resultMaxHeight, results.length * (style.resultRowHeight + style.resultRowSpacing) - style.resultRowSpacing + style.resultPadding * 2 + fileHeaderHeight);
+        return Math.min(availableHeight, style.resultMaxHeight, results.length * (style.resultRowHeight + style.resultRowSpacing) - style.resultRowSpacing + style.resultPadding * 2 + fileHeaderHeight + root.resultBottomSpacer);
     }
 
     signal searchActivationRequested(string id)
@@ -176,6 +179,8 @@ Item {
         results: root.appGridActive ? root.results : []
         selectedIndex: root.selectedIndex
         searchActive: root.query.trim().length > 0
+        viewportMaskRadius: root.resultMaskRadius
+        bottomSpacer: root.resultBottomSpacer
         onSelectionRequested: index => root.selectionRequested(index)
         onActivationRequested: index => root.activationRequested(index)
     }
@@ -191,6 +196,8 @@ Item {
         selectedIndex: root.selectedIndex
         query: root.query
         error: root.searchError
+        viewportMaskRadius: root.resultMaskRadius
+        bottomSpacer: root.resultBottomSpacer
         onSelectionRequested: index => root.selectionRequested(index)
         onActivationRequested: id => root.searchActivationRequested(id)
     }
@@ -208,6 +215,8 @@ Item {
         fileMode: root.fileMode
         commandList: root.commandList
         controlHeld: root.controlHeld
+        viewportMaskRadius: root.resultMaskRadius
+        bottomSpacer: root.resultBottomSpacer
         onSelectionRequested: index => root.selectionRequested(index)
         onActivationRequested: index => root.activationRequested(index)
         onRevealRequested: index => root.revealRequested(index)
@@ -230,6 +239,8 @@ Item {
         wallpaperModel: root.wallpaperModel
         selectedIndex: root.selectedIndex
         hasMore: root.wallpaperHasMore
+        viewportMaskRadius: root.wallpaperMaskRadius
+        bottomSpacer: root.resultBottomSpacer
         onSelectionRequested: index => root.selectionRequested(index)
         onActivationRequested: index => root.activationRequested(index)
         onMoreRequested: minCount => root.wallpaperMoreRequested(minCount)
