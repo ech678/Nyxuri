@@ -10,6 +10,7 @@ Strictly follows the P0-06 state machine:
 6. Commit state on success; rollback and restore old shell on failure.
 """
 
+import fcntl
 import json
 import os
 import shutil
@@ -122,7 +123,14 @@ def probe_running_shell() -> Tuple[str, Optional[int]]:
 
 
 def _is_pid_zombie(pid: int) -> bool:
-    """Return True if /proc/<pid>/stat reports the process as zombie or dead."""
+    """Return True only when the entire thread group is zombie or dead.
+
+    On Linux, /proc/<pid>/stat reports the thread-group leader state only.
+    A multi-threaded process (such as quickshell) can enter Z on the leader
+    while worker threads are still shutting down and still hold POSIX locks
+    (instance.lock); returning True early causes the next `--no-duplicate`
+    launch to abort with "An instance of this configuration is already running."
+    """
     try:
         stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="ignore")
     except OSError:
@@ -130,8 +138,36 @@ def _is_pid_zombie(pid: int) -> bool:
     rparen = stat.rfind(")")
     if rparen == -1:
         return False
-    rest = stat[rparen + 1:].lstrip()
-    return bool(rest) and rest[0] in ("Z", "X")
+    fields = stat[rparen + 1:].split()
+    if not fields or fields[0] not in ("Z", "X"):
+        return False
+    if len(fields) >= 18:
+        try:
+            if int(fields[17]) <= 1:
+                return True
+        except ValueError:
+            pass
+    task_dir = Path(f"/proc/{pid}/task")
+    try:
+        entries = list(task_dir.iterdir())
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    for entry in entries:
+        try:
+            tstat = (entry / "stat").read_text(encoding="utf-8", errors="ignore")
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return False
+        trparen = tstat.rfind(")")
+        if trparen == -1:
+            return False
+        tfields = tstat[trparen + 1:].split()
+        if not tfields or tfields[0] not in ("Z", "X"):
+            return False
+    return True
 
 
 def _reap_child(pid: int) -> bool:
@@ -176,6 +212,7 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
     clean field re-probe afterwards instead of trusting this alone.
     """
     norm = normalize_shell_name(shell_name)
+    deadline = time.time() + timeout
     if norm == "nyxuri-shell":
         effective_bin = bin_path or resolve_custom_bin()
         if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
@@ -183,6 +220,12 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
                 subprocess.run([effective_bin, "--stop"], timeout=1.0, capture_output=True, check=False)
             except Exception:
                 pass
+            if pid:
+                grace_deadline = min(deadline, time.time() + min(0.6, timeout))
+                while time.time() < grace_deadline:
+                    if _pid_exited(pid):
+                        return True
+                    time.sleep(0.05)
 
     if not pid:
         return True
@@ -194,11 +237,10 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
     except Exception:
         pass
 
-    deadline = time.time() + timeout
     while time.time() < deadline:
         if _pid_exited(pid):
             return True
-        time.sleep(0.1)
+        time.sleep(0.05)
 
     # Force kill if still lingering
     try:
@@ -213,7 +255,7 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
     while time.time() < deadline:
         if _pid_exited(pid):
             return True
-        time.sleep(0.1)
+        time.sleep(0.05)
     return False
 
 
@@ -974,6 +1016,43 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
     return True, f"Successfully switched to {target} (PID: {new_proc.pid})"
 
 
+def _acquire_restart_lock() -> Optional[int]:
+    """Acquire a non-blocking lock dedicated to shell restart.
+
+    Decoupled from the global nyxuri.lock so an open TUI does not block
+    Mod+Alt+R, while rapid repeated presses cannot race each other.
+    """
+    state_dir = shell_state_dir()
+    try:
+        state_dir.mkdir(parents=True, exist_ok=True)
+        lock_path = state_dir / "shell-restart.lock"
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    except OSError:
+        return None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except (BlockingIOError, OSError):
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        return -1
+    return fd
+
+
+def _release_restart_lock(fd: Optional[int]) -> None:
+    if fd is None or fd < 0:
+        return
+    try:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    except OSError:
+        pass
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+
+
 def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
     """Hard-restart the desktop shell that is currently running.
 
@@ -987,6 +1066,16 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
     if not os.environ.get("WAYLAND_DISPLAY"):
         return False, "No graphical Wayland session active; nothing to restart"
 
+    lock_fd = _acquire_restart_lock()
+    if lock_fd == -1:
+        return False, "Shell restart is already in progress"
+    try:
+        return _restart_shell_unlocked(started, timeout=timeout)
+    finally:
+        _release_restart_lock(lock_fd)
+
+
+def _restart_shell_unlocked(started: float, *, timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
     instances = probe_running_shells()
     kinds = sorted({name for name, _pid in instances})
     if not kinds:
@@ -1030,9 +1119,16 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
         return False, f"Failed to spawn {target}: {exc}"
 
     if not wait_shell_ready(target, new_proc, target_bin, timeout=timeout):
+        exit_code = new_proc.poll()
+        stage = "EARLY_EXIT" if exit_code is not None else "READY_TIMEOUT"
+        reason = (
+            f"{target} exited prematurely with code {exit_code}"
+            if exit_code is not None
+            else f"{target} failed the {timeout:.1f}s readiness probe"
+        )
         write_startup_record(
-            intended=target, actual="none", result="failed", stage="READY_TIMEOUT",
-            reason=f"{target} failed the {timeout:.1f}s readiness probe",
+            intended=target, actual="none", result="failed", stage=stage,
+            reason=reason, exit_code=exit_code,
             log_path=str(shell_log_path(target)), source="restart",
             elapsed_ms=int((time.monotonic() - started) * 1000),
         )
@@ -1043,6 +1139,11 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
         log_path = shell_log_path(target)
         tail = read_shell_log_tail(target, max_lines=5)
         tail_note = f" Last log: {' | '.join(tail)}" if tail else ""
+        if exit_code is not None:
+            return False, (
+                f"{target} exited prematurely with code {exit_code}. "
+                f"See {log_path}.{tail_note}"
+            )
         return False, (
             f"{target} failed the {timeout:.1f}s readiness probe and was stopped again. "
             f"See {log_path}.{tail_note}"

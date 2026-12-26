@@ -1423,7 +1423,11 @@ def main() -> None:
             and "--refresh" not in args[2:]
         )
     )
-    if readonly_query:
+    lock_free_command = bool(args) and (
+        readonly_query
+        or (args[0] == "shell" and len(args) == 2 and args[1] == "restart")
+    )
+    if lock_free_command:
         sys.exit(COMMANDS[args[0]][0](args[1:]))
 
     acquire_lock()

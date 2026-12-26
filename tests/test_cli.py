@@ -843,6 +843,18 @@ class TestShellRestartDispatch(unittest.TestCase):
             self._run("restart", "noctalia")
         self.assertEqual(caught.exception.code, 2)
 
+    def test_restart_bypasses_global_cli_lock(self):
+        from nyxuri import cli
+
+        with patch("sys.argv", ["nyxuri", "shell", "restart"]), \
+             patch("nyxuri.cli.acquire_lock") as lock_mock, \
+             patch("nyxuri.host.shell.probe_running_shell", return_value=("noctalia", 7)), \
+             patch("nyxuri.host.shell.restart_shell", return_value=(True, "noctalia restarted (PID: 9)")):
+            with self.assertRaises(SystemExit) as caught:
+                cli.main()
+        self.assertEqual(caught.exception.code, 0)
+        lock_mock.assert_not_called()
+
 
 class TestSharedRenderLines(unittest.TestCase):
     def setUp(self):

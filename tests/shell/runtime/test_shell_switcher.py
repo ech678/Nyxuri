@@ -425,16 +425,106 @@ class TestShellRestart(unittest.TestCase):
 
         real_read_text = Path.read_text
 
-        def fake_stat(state_char):
+        def fake_stat(state_char, num_threads=1):
             def _reader(self, *args, **kwargs):
                 if str(self) == "/proc/99999/stat":
-                    return f"99999 (qs (worker)) {state_char} 1 1 1 0 -1 0\n"
+                    # Fields after ')': state(0) .. num_threads(17)
+                    mid = " ".join(["0"] * 16)
+                    return f"99999 (qs (worker)) {state_char} {mid} {num_threads} 0\n"
                 return real_read_text(self, *args, **kwargs)
             return _reader
 
         with patch("nyxuri.host.shell.os.waitpid", side_effect=ChildProcessError), \
              patch("nyxuri.host.shell.os.kill", return_value=None):
-            with patch.object(Path, "read_text", fake_stat("Z")):
+            with patch.object(Path, "read_text", fake_stat("Z", num_threads=1)):
                 self.assertTrue(shell_switcher._pid_exited(99999))
-            with patch.object(Path, "read_text", fake_stat("S")):
+            with patch.object(Path, "read_text", fake_stat("S", num_threads=1)):
                 self.assertFalse(shell_switcher._pid_exited(99999))
+
+    def test_pid_exited_waits_for_worker_threads_when_leader_is_zombie(self):
+        from nyxuri.host import shell as shell_switcher
+
+        real_read_text = Path.read_text
+        real_iterdir = Path.iterdir
+        worker_state = {"ch": "R"}
+
+        def fake_stat(self, *args, **kwargs):
+            s = str(self)
+            mid = " ".join(["0"] * 16)
+            if s == "/proc/99999/stat":
+                return f"99999 (qs) Z {mid} 2 0\n"
+            if s == "/proc/99999/task/99999/stat":
+                return f"99999 (qs) Z {mid} 2 0\n"
+            if s == "/proc/99999/task/100000/stat":
+                return f"100000 (qs-worker) {worker_state['ch']} {mid} 2 0\n"
+            return real_read_text(self, *args, **kwargs)
+
+        def fake_iterdir(self):
+            if str(self) == "/proc/99999/task":
+                return iter([Path("/proc/99999/task/99999"), Path("/proc/99999/task/100000")])
+            return real_iterdir(self)
+
+        with patch("nyxuri.host.shell.os.waitpid", side_effect=ChildProcessError), \
+             patch("nyxuri.host.shell.os.kill", return_value=None), \
+             patch.object(Path, "read_text", fake_stat), \
+             patch.object(Path, "iterdir", fake_iterdir):
+            self.assertFalse(shell_switcher._pid_exited(99999))
+            worker_state["ch"] = "Z"
+            self.assertTrue(shell_switcher._pid_exited(99999))
+
+    def test_stop_shell_process_skips_sigterm_when_ipc_stop_exits_gracefully(self):
+        from nyxuri.host import shell as shell_switcher
+
+        fake_bin = self._ctx.home / "nyxuri-shell"
+        fake_bin.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake_bin.chmod(0o755)
+
+        exited_calls = {"n": 0}
+
+        def fake_exited(_pid):
+            exited_calls["n"] += 1
+            return exited_calls["n"] >= 2
+
+        with patch("nyxuri.host.shell.subprocess.run") as run_mock, \
+             patch("nyxuri.host.shell._pid_exited", side_effect=fake_exited), \
+             patch("nyxuri.host.shell.os.kill") as kill_mock:
+            stopped = shell_switcher.stop_shell_process("nyxuri-shell", 54321, str(fake_bin), timeout=1.0)
+        self.assertTrue(stopped)
+        run_mock.assert_called_once()
+        kill_mock.assert_not_called()
+
+    def test_early_exit_reports_exit_code_instead_of_readiness_timeout(self):
+        from nyxuri.host import shell as shell_switcher
+
+        proc = MagicMock(pid=4321)
+        proc.poll.return_value = 0
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}))
+            stack.enter_context(patch.object(shell_switcher, "probe_running_shells", return_value=[("nyxuri-shell", 111)]))
+            stack.enter_context(patch.object(shell_switcher, "preflight_shell", return_value=(True, "/bin/sh", "")))
+            stack.enter_context(patch.object(shell_switcher, "is_shell_locked", return_value=False))
+            stack.enter_context(patch.object(shell_switcher, "stop_all_shell_instances", return_value=True))
+            stack.enter_context(patch.object(shell_switcher, "spawn_shell", return_value=proc))
+            stack.enter_context(patch.object(shell_switcher, "wait_shell_ready", return_value=False))
+            ok, message = shell_switcher.restart_shell()
+        self.assertFalse(ok)
+        self.assertIn("exited prematurely with code 0", message)
+        self.assertNotIn("readiness probe", message)
+
+    def test_concurrent_restart_is_rejected_by_dedicated_lock(self):
+        import fcntl
+        from nyxuri.host import shell as shell_switcher
+
+        lock_path = shell_switcher.shell_state_dir() / "shell-restart.lock"
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}), \
+                 patch.object(shell_switcher, "probe_running_shells") as probe:
+                ok, message = shell_switcher.restart_shell()
+            self.assertFalse(ok)
+            self.assertIn("already in progress", message)
+            probe.assert_not_called()
+        finally:
+            os.close(fd)
