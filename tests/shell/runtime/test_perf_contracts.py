@@ -127,7 +127,7 @@ class PerformanceContractTest(unittest.TestCase):
     def test_large_banner_avatar_and_preview_images_are_decode_bounded(self):
         for path in (
             SHELL_DIR / "plugins" / "sidebars" / "dashboard" / "ProfileHeaderCard.qml",
-            SHELL_DIR / "plugins" / "settings" / "AccountPage.qml",
+            SHELL_DIR / "plugins" / "settings" / "ThemeProfileSection.qml",
             SHELL_DIR / "ui" / "AccountProfileHeader.qml",
             SHELL_DIR / "plugins" / "lock" / "DefaultLockContent.qml",
             SHELL_DIR / "plugins" / "clipboard" / "ClipboardPreviewPane.qml",

@@ -2,7 +2,7 @@
 # in the ledger and the running shell projects it; no files ship from here.
 # Settings aggregator (S0-3a): domain pages are owned by their plugins'
 # manifests; this plugin keeps the host-level pages with no owning domain
-# (account / theme / connectivity / language / shortcuts / shell / about)
+# (theme / connectivity / language / plugins / shell / about)
 # plus the window shells themselves.
 schemaVersion = 1
 id = "shell.settings"
@@ -18,25 +18,15 @@ overlay = "SettingsHost.qml"
 # consumer; group keys drive the nav pane's geometric clustering only.
 
 [[settings]]
-id = "account"
-source = "AccountPage.qml"
-title = "Account"
-description = "Profile name, avatar, and banner"
-context = "ControlCenterWindow"
-icon = "account_circle"
-group = "personalization"
-order = 10
-
-[[settings]]
 id = "theme"
 source = "ThemePage.qml"
 title = "Theme"
-description = "Colors, effects, and palettes"
+description = "Colors, surfaces, desktop, and templates"
 context = "ControlCenterWindow"
 icon = "palette"
 group = "personalization"
 order = 20
-aliases = ["advanced", "matugen", "effects", "general.effects", "transparency", "blur"]
+aliases = ["advanced", "matugen", "effects", "general.effects", "transparency", "blur", "account", "profile"]
 
 [[settings]]
 id = "network"
@@ -114,44 +104,16 @@ icon = "info"
 group = "about"
 order = 140
 
+[[settings]]
+id = "about.section.system"
+route = "about"
+title = "System & software"
+context = "AboutPage"
+icon = "info"
+aliases = ["version", "kernel", "distro", "hostname"]
+
 # Search anchors: `route` welds to a route above; the page's
 # SettingsSearchAnchor registers itself by id at runtime.
-
-[[settings]]
-id = "account.section.bluetooth-devices"
-route = "account"
-title = "Bluetooth devices"
-context = "AccountPage"
-icon = "settings"
-
-[[settings]]
-id = "account.section.keyboard-shortcuts"
-route = "account"
-title = "Keyboard shortcuts"
-context = "AccountPage"
-icon = "settings"
-
-[[settings]]
-id = "account.section.hot-corners"
-route = "account"
-title = "Hot corners"
-context = "AccountPage"
-icon = "touch_app"
-aliases = ["corner", "hot corner", "gesture"]
-
-[[settings]]
-id = "account.section.language"
-route = "account"
-title = "Language"
-context = "AccountPage"
-icon = "settings"
-
-[[settings]]
-id = "account.section.personalization"
-route = "account"
-title = "Personalization"
-context = "AccountPage"
-icon = "settings"
 
 [[settings]]
 id = "connected-devices.section.advanced-settings"
@@ -377,7 +339,23 @@ route = "theme"
 title = "Interface & motion"
 context = "ThemePage"
 icon = "animation"
-aliases = ["density", "corner radius", "motion", "reduced motion", "expressive"]
+aliases = ["density", "motion", "reduced motion", "expressive"]
+
+[[settings]]
+id = "theme.section.surfaces"
+route = "theme"
+title = "Shape and surfaces"
+context = "ThemePage"
+icon = "rounded_corner"
+aliases = ["corner radius", "roundness", "border", "contrast"]
+
+[[settings]]
+id = "theme.section.profile"
+route = "theme"
+title = "Profile"
+context = "ThemePage"
+icon = "account_circle"
+aliases = ["avatar", "banner", "account", "profile picture"]
 
 [[settings]]
 id = "theme.section.transparency-and-blur"

@@ -111,7 +111,7 @@ class TestShellPageSingletonImports(unittest.TestCase):
         source = self._page()
         self.assertIn("Paths.configHome", source)
         self.assertIn("Paths.fileUrl", source)
-        self.assertIn("Availability not checked", source)
+        self.assertIn('I18n.tr("Clipboard history")', source)
         imports = [line.strip() for line in source.splitlines() if line.startswith("import ")]
         self.assertIn("import qs.services", imports)
 

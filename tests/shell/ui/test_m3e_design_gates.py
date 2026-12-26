@@ -60,8 +60,8 @@ BASELINE_CAPS = {
     "element_move_anim": (r"\bElementMoveAnimation\b", 0),
     "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 33),
     "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 192),
-    "nexus_style_refs": (r"\bNexusStyle\.", 862),
-    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 70),
+    "nexus_style_refs": (r"\bNexusStyle\.", 856),
+    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 69),
 }
 
 ZERO_LEGACY_DIRS = (
@@ -410,6 +410,7 @@ class TestShellUiImportCompleteness(unittest.TestCase):
 
     def test_no_legacy_props_on_m3_controls(self) -> None:
         forbidden_by_type = {
+            "M3.Label": ("textRole", "textColor"),
             "M3.Button": ("iconName", "filled", "contentColor", "tooltipText", "buttonRadius", "containerColor"),
             "M3.IconButton": (
                 "iconName",

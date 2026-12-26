@@ -35,3 +35,27 @@ icon = "view_carousel"
 group = "system"
 order = 128
 aliases = ["umbriel", "compositor", "toml", "layer_rule"]
+
+[[settings]]
+id = "compositor-umbriel.section.displays"
+route = "compositor-umbriel"
+title = "Displays"
+context = "UmbrielSettingsPage"
+icon = "monitor"
+aliases = ["display", "vrr", "hdr", "tearing"]
+
+[[settings]]
+id = "compositor-umbriel.section.integration"
+route = "compositor-umbriel"
+title = "Integration"
+context = "UmbrielSettingsPage"
+icon = "extension"
+aliases = ["toml", "hot-corners", "overview", "cursor"]
+
+[[settings]]
+id = "compositor-umbriel.section.permissions"
+route = "compositor-umbriel"
+title = "Permissions & Config"
+context = "UmbrielSettingsPage"
+icon = "security"
+aliases = ["input capture", "global shortcuts", "portal"]

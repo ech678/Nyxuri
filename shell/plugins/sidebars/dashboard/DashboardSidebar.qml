@@ -344,7 +344,7 @@ Item {
         FilePickerWindow {
             property bool forAvatar: true
 
-            dialogTitle: forAvatar ? I18n.tr("Choose avatar", "AccountPage") : I18n.tr("Choose banner image", "AccountProfileHeader")
+            dialogTitle: forAvatar ? I18n.tr("Choose avatar", "AccountProfileHeader") : I18n.tr("Choose banner image", "AccountProfileHeader")
             description: forAvatar ? I18n.tr("Choose an image for your user avatar", "FilePickerWindow") : ""
             selectionPrompt: forAvatar ? I18n.tr("Choose an image", "FilePickerWindow") : dialogTitle
             windowIconName: forAvatar ? "add_photo_alternate" : "wallpaper"

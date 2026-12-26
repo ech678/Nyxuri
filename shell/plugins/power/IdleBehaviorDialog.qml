@@ -118,7 +118,7 @@ MaterialDialog {
     }
 
     anchors.centerIn: Overlay.overlay
-    implicitWidth: 480
+    implicitWidth: M3Tokens.dp(480)
     dialogTitle: root.editIndex >= 0 ? I18n.tr("Edit idle behavior") : I18n.tr("Add idle behavior")
 
     onOpened: root._syncInputFields()

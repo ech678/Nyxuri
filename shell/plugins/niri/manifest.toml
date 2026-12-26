@@ -36,3 +36,18 @@ icon = "view_carousel"
 group = "system"
 order = 128
 aliases = ["niri", "compositor", "kdl", "xray", "hot-corners"]
+
+[[settings]]
+id = "compositor-niri.section.connection"
+route = "compositor-niri"
+title = "Session and connection"
+context = "NiriSettingsPage"
+icon = "hub"
+
+[[settings]]
+id = "compositor-niri.section.integration"
+route = "compositor-niri"
+title = "KDL integration"
+context = "NiriSettingsPage"
+icon = "extension"
+aliases = ["kdl", "hot-corners", "overview", "effects", "cursor"]

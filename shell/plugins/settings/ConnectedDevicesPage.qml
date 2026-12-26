@@ -8,10 +8,9 @@ import qs.services
 import qs.commons.i18n
 import qs.ui.preferences
 
-// Connected devices shell (M3 Expressive): overview delegates its top-level
-// subpages load through SettingsPageHost and render their own subpage titles
-// + back arrows (the pre-M4 external subpage header is retired). Discovery
-// and device leases stay with their owning pages.
+// Connected devices shell (M3 Expressive): uses PreferenceGroup across all
+// sections, fixes the single-adapter orphan toggle bug, and cleanly collapses
+// secondary groups when Bluetooth is powered off.
 Item {
     id: root
 
@@ -33,11 +32,10 @@ Item {
         const section = path.length ? path[0] : "overview";
         if (searchRequestSerial !== serial) {
             searchRequestSerial = serial;
-            if (section === "bluetooth-pairing") {
+            if (section === "bluetooth-pairing")
                 root.currentView = "pairing";
-            } else {
+            else
                 root.currentView = "overview";
-            }
         }
         if (section === "bluetooth-pairing" && root.currentView !== "pairing")
             return "cancelled";
@@ -80,13 +78,7 @@ Item {
         return false;
     }
 
-    readonly property var selectedDevice: BluetoothService.devices.find(device => {
-        return device.address === root.selectedAddress && (root.selectedAdapterId.length === 0 || device.adapterId === root.selectedAdapterId);
-    }) || null
-
-    readonly property var savedDevices: BluetoothService.devices.filter(device => {
-        return device.paired || device.bonded || device.trusted;
-    })
+    readonly property var savedDevices: BluetoothService.devices.filter(device => device.paired || device.bonded || device.trusted)
 
     readonly property string statusMessage: {
         if (BluetoothService.lastError.length > 0)
@@ -157,109 +149,101 @@ Item {
 
             InlineStatusBanner {
                 Layout.fillWidth: true
+                Layout.bottomMargin: visible ? M3Tokens.spacing.extraSmall : 0
                 visible: root.statusMessage.length > 0
                 tone: BluetoothService.lastError.length > 0 || !BluetoothService.available ? "error" : "warning"
-
                 message: root.statusMessage
             }
 
-            // The Bluetooth master switch leads the page bare, exactly like
-            // the Caelestia Connected devices original.
-            PreferenceToggle {
-                first: true
-                last: true
-                icon: BluetoothService.enabled ? "bluetooth" : "bluetooth_disabled"
-                text: I18n.tr("Bluetooth")
-                checked: BluetoothService.enabled
-                enabled: BluetoothService.available && !BluetoothService.blocked && !BluetoothService.busy
-                onToggled: BluetoothService.setBluetoothEnabled(checked)
+            // Master switch leads the page cleanly.
+            PreferenceGroup {
+                PreferenceToggle {
+                    icon: BluetoothService.enabled ? "bluetooth" : "bluetooth_disabled"
+                    text: I18n.tr("Bluetooth")
+                    subtext: BluetoothService.enabled ? I18n.tr("%1 saved").arg(root.savedDevices.length) : I18n.tr("Turn on to manage and pair devices")
+                    checked: BluetoothService.enabled
+                    enabled: BluetoothService.available && !BluetoothService.blocked && !BluetoothService.busy
+                    onToggled: BluetoothService.setBluetoothEnabled(checked)
+                }
             }
 
             // Saved devices
             PreferenceHeader {
                 id: savedHeader
 
+                visible: BluetoothService.enabled
                 text: I18n.tr("Saved devices")
 
                 SettingsSearchAnchor {
-                    id: searchAnchor0
                     target: savedHeader
                     anchorId: "connected-devices.section.saved-devices"
                 }
             }
 
-            Repeater {
-                id: savedList
+            PreferenceGroup {
+                visible: BluetoothService.enabled
 
-                model: root.savedDevices
+                Repeater {
+                    model: root.savedDevices
 
-                delegate: PreferenceAction {
-                    id: savedDeviceRow
+                    delegate: PreferenceAction {
+                        required property var modelData
 
-                    required property var modelData
-                    required property int index
-
-                    first: savedDeviceRow.index === 0
-                    icon: BluetoothDeviceIcon.iconName(savedDeviceRow.modelData)
-                    text: savedDeviceRow.modelData.name
-                    subtext: root.deviceStatus(savedDeviceRow.modelData)
-                    enabled: BluetoothService.enabled
-                    onClicked: {
-                        root.selectedAddress = savedDeviceRow.modelData.address;
-                        root.selectedAdapterId = savedDeviceRow.modelData.adapterId;
-                        root.currentView = "device";
+                        icon: BluetoothDeviceIcon.iconName(modelData)
+                        text: modelData.name
+                        subtext: root.deviceStatus(modelData)
+                        enabled: BluetoothService.enabled
+                        onClicked: {
+                            root.selectedAddress = modelData.address;
+                            root.selectedAdapterId = modelData.adapterId;
+                            root.currentView = "device";
+                        }
                     }
+                }
+
+                PreferenceInfo {
+                    visible: root.savedDevices.length === 0
+                    icon: "devices_other"
+                    label: I18n.tr("No saved devices")
+                }
+
+                PreferenceAction {
+                    enabled: BluetoothService.available && BluetoothService.enabled && !BluetoothService.blocked && !BluetoothService.busy
+                    icon: "add"
+                    text: I18n.tr("Pair new device")
+                    onClicked: root.currentView = "pairing"
                 }
             }
 
-            PreferenceInfo {
-                first: root.savedDevices.length === 0
-                visible: root.savedDevices.length === 0
-                icon: "devices_other"
-                label: I18n.tr("No saved devices")
-            }
-
-            PreferenceAction {
-                last: true
-                enabled: BluetoothService.available && BluetoothService.enabled && !BluetoothService.blocked && !BluetoothService.busy
-                icon: "add"
-                text: I18n.tr("Pair new device")
-                onClicked: root.currentView = "pairing"
-            }
-
-            // Bluetooth adapter
+            // Bluetooth adapter (hidden completely when <= 1 adapter exists)
             PreferenceHeader {
                 id: adapterHeader
 
-                visible: BluetoothService.adapters.length > 1
+                visible: BluetoothService.enabled && BluetoothService.adapters.length > 1
                 text: I18n.tr("Bluetooth adapter")
 
                 SettingsSearchAnchor {
-                    id: searchAnchor1
                     target: adapterHeader
                     anchorId: "connected-devices.section.bluetooth-adapter"
                 }
             }
 
-            Repeater {
-                id: adapterList
+            PreferenceGroup {
+                visible: BluetoothService.enabled && BluetoothService.adapters.length > 1
 
-                model: BluetoothService.adapters
+                Repeater {
+                    model: BluetoothService.adapters
 
-                delegate: PreferenceToggle {
-                    id: adapterRow
+                    delegate: PreferenceToggle {
+                        required property var modelData
 
-                    required property var modelData
-                    required property int index
-
-                    first: adapterRow.index === 0
-                    last: adapterRow.index === adapterList.count - 1
-                    icon: adapterRow.modelData.blocked ? "bluetooth_disabled" : "settings_bluetooth"
-                    text: adapterRow.modelData.name || adapterRow.modelData.id || I18n.tr("Bluetooth adapter")
-                    subtext: adapterRow.modelData.blocked ? I18n.tr("%1 · Blocked by rfkill").arg(adapterRow.modelData.id) : adapterRow.modelData.id
-                    checked: adapterRow.modelData.enabled
-                    enabled: !adapterRow.modelData.blocked && !BluetoothService.busy
-                    onToggled: BluetoothService.setAdapterEnabled(adapterRow.modelData, checked)
+                        icon: modelData.blocked ? "bluetooth_disabled" : "settings_bluetooth"
+                        text: modelData.name || modelData.id || I18n.tr("Bluetooth adapter")
+                        subtext: modelData.blocked ? I18n.tr("%1 · Blocked by rfkill").arg(modelData.id) : modelData.id
+                        checked: modelData.enabled
+                        enabled: !modelData.blocked && !BluetoothService.busy
+                        onToggled: BluetoothService.setAdapterEnabled(modelData, checked)
+                    }
                 }
             }
 
@@ -267,31 +251,35 @@ Item {
             PreferenceHeader {
                 id: advancedHeader
 
+                visible: BluetoothService.enabled
                 text: I18n.tr("Advanced settings")
 
                 SettingsSearchAnchor {
-                    id: searchAnchor2
                     target: advancedHeader
                     anchorId: "connected-devices.section.advanced-settings"
                 }
             }
 
-            PreferenceToggle {
-                first: true
-                icon: "visibility"
-                text: I18n.tr("Allow discovery")
-                checked: BluetoothService.discoverable
-                enabled: BluetoothService.enabled && !BluetoothService.busy
-                onToggled: BluetoothService.setDiscoverable(checked)
-            }
+            PreferenceGroup {
+                visible: BluetoothService.enabled
 
-            PreferenceToggle {
-                last: true
-                icon: "handshake"
-                text: I18n.tr("Allow pairing")
-                checked: BluetoothService.pairable
-                enabled: BluetoothService.enabled && !BluetoothService.busy
-                onToggled: BluetoothService.setPairable(checked)
+                PreferenceToggle {
+                    icon: "visibility"
+                    text: I18n.tr("Allow discovery")
+                    subtext: I18n.tr("Let nearby devices see this computer")
+                    checked: BluetoothService.discoverable
+                    enabled: BluetoothService.enabled && !BluetoothService.busy
+                    onToggled: BluetoothService.setDiscoverable(checked)
+                }
+
+                PreferenceToggle {
+                    icon: "handshake"
+                    text: I18n.tr("Allow pairing")
+                    subtext: I18n.tr("Accept incoming pairing requests")
+                    checked: BluetoothService.pairable
+                    enabled: BluetoothService.enabled && !BluetoothService.busy
+                    onToggled: BluetoothService.setPairable(checked)
+                }
             }
         }
     }

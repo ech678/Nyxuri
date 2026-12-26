@@ -1,0 +1,251 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import qs.commons
+import qs.services
+import qs.ui
+import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
+import "../../commons/SidebarPolicy.js" as SidebarPolicy
+
+// Sidebars tab: Positions & lifecycle | Size & material | Panel content |
+// Hot corners (relocated from retired AccountPage).
+ColumnLayout {
+    id: root
+
+    readonly property var sideOptions: [
+        {
+            "label": I18n.tr("Left"),
+            "value": "left"
+        },
+        {
+            "label": I18n.tr("Right"),
+            "value": "right"
+        }
+    ]
+
+    readonly property var hotCornerIds: ["top-left", "top-right", "bottom-left", "bottom-right"]
+    readonly property var hotCornerLabels: ({
+            "top-left": I18n.tr("Top left"),
+            "top-right": I18n.tr("Top right"),
+            "bottom-left": I18n.tr("Bottom left"),
+            "bottom-right": I18n.tr("Bottom right")
+        })
+    readonly property var hotCornerActionOptions: {
+        const list = [
+            {
+                "value": "disabled",
+                "label": I18n.tr("Disabled")
+            },
+            {
+                "value": "overview",
+                "label": I18n.tr("Overview")
+            }
+        ];
+        if (CompositorDriver.supportsSpreadOverview) {
+            list.push({
+                "value": "spread",
+                "label": I18n.tr("Spread windows")
+            });
+        }
+        const entries = SidebarPolicy.configTargetEntries();
+        for (let i = 0; i < entries.length; ++i) {
+            list.push({
+                "value": entries[i].id,
+                "label": I18n.tr(entries[i].label)
+            });
+        }
+        return list;
+    }
+
+    readonly property bool hotCornersModified: {
+        for (let i = 0; i < root.hotCornerIds.length; ++i) {
+            const id = root.hotCornerIds[i];
+            const fallback = id === "top-left" ? "overview" : "disabled";
+            if ((PersonalizationConfig.hotCornerActions[id] ?? fallback) !== fallback)
+                return true;
+        }
+        return false;
+    }
+
+    Layout.fillWidth: true
+    spacing: M3Tokens.dp(2)
+
+    // 1. Placement & lifecycle
+    PreferenceHeader {
+        first: true
+        text: I18n.tr("Placement & lifecycle")
+    }
+
+    PreferenceGroup {
+        PreferenceSelect {
+            id: dashboardSideSelect
+
+            icon: "dashboard"
+            label: I18n.tr("Dashboard sidebar position")
+            model: root.sideOptions
+            currentValue: PersonalizationConfig.dashboardSidebarSide
+            modified: PersonalizationConfig.dashboardSidebarSide !== "left"
+            inputRegionService: PopupInputRegionService
+            onSelected: value => PersonalizationConfig.setDashboardSidebarSide(value)
+            onResetRequested: PersonalizationConfig.setDashboardSidebarSide("left")
+
+            SettingsSearchAnchor {
+                id: searchAnchor0
+                target: dashboardSideSelect
+                anchorId: "sidebar.section.sidebars"
+            }
+        }
+
+        PreferenceSelect {
+            icon: "tune"
+            label: I18n.tr("Quick settings sidebar position")
+            model: root.sideOptions
+            currentValue: PersonalizationConfig.quickSettingsSidebarSide
+            modified: PersonalizationConfig.quickSettingsSidebarSide !== "right"
+            inputRegionService: PopupInputRegionService
+            onSelected: value => PersonalizationConfig.setQuickSettingsSidebarSide(value)
+            onResetRequested: PersonalizationConfig.setQuickSettingsSidebarSide("right")
+        }
+
+        PreferenceToggle {
+            icon: "memory"
+            text: I18n.tr("Keep sidebar loaded")
+            subtext: I18n.tr("Opens faster next time, but uses more memory")
+            checked: PersonalizationConfig.keepSidebarsLoaded
+            modified: PersonalizationConfig.keepSidebarsLoaded
+            onToggled: PersonalizationConfig.setKeepSidebarsLoaded(checked)
+            onResetRequested: PersonalizationConfig.setKeepSidebarsLoaded(false)
+        }
+    }
+
+    // 2. Size & material
+    PreferenceHeader {
+        text: I18n.tr("Size & material")
+        showReset: PersonalizationConfig.sidebarWidth !== 420 || PersonalizationConfig.sidebarOpacity >= 0 || !PersonalizationConfig.sidebarBlurEnabled
+        resetText: I18n.tr("Reset to default")
+        onResetRequested: {
+            PersonalizationConfig.setSidebarWidth(420);
+            PersonalizationConfig.setSidebarOpacity(-1);
+            PersonalizationConfig.setSidebarBlurEnabled(true);
+        }
+    }
+
+    PreferenceGroup {
+        PreferenceSlider {
+            icon: "width"
+            label: I18n.tr("Sidebar width")
+            valueLabel: Math.round(PersonalizationConfig.sidebarWidth) + " px"
+            value: PersonalizationConfig.sidebarWidth
+            from: 320
+            to: 640
+            stepSize: 10
+            modified: PersonalizationConfig.sidebarWidth !== 420
+            onMoved: value => PersonalizationConfig.setSidebarWidth(Math.round(value))
+            onResetRequested: PersonalizationConfig.setSidebarWidth(420)
+        }
+
+        PreferenceToggle {
+            icon: "opacity"
+            text: I18n.tr("Follow theme opacity")
+            checked: PersonalizationConfig.sidebarOpacity < 0
+            modified: PersonalizationConfig.sidebarOpacity >= 0
+            onToggled: checked => PersonalizationConfig.setSidebarOpacity(checked ? -1 : PersonalizationConfig.shellBackgroundOpacity)
+            onResetRequested: PersonalizationConfig.setSidebarOpacity(-1)
+        }
+
+        PreferenceSlider {
+            visible: PersonalizationConfig.sidebarOpacity >= 0
+            icon: "tonality"
+            label: I18n.tr("Sidebar opacity")
+            valueLabel: Math.round(Math.max(0, PersonalizationConfig.sidebarOpacity) * 100) + " %"
+            value: Math.round(Math.max(0, PersonalizationConfig.sidebarOpacity) * 100)
+            from: 0
+            to: 100
+            stepSize: 5
+            modified: PersonalizationConfig.sidebarOpacity >= 0
+            onMoved: value => PersonalizationConfig.setSidebarOpacity(Math.round(value) / 100)
+            onResetRequested: PersonalizationConfig.setSidebarOpacity(-1)
+        }
+
+        PreferenceToggle {
+            icon: "blur_on"
+            text: I18n.tr("Background blur")
+            subtext: BlurService.enabled ? "" : I18n.tr("Enable background blur in Theme first")
+            enabled: BlurService.enabled
+            checked: PersonalizationConfig.sidebarBlurEnabled
+            modified: !PersonalizationConfig.sidebarBlurEnabled
+            onToggled: PersonalizationConfig.setSidebarBlurEnabled(checked)
+            onResetRequested: PersonalizationConfig.setSidebarBlurEnabled(true)
+        }
+    }
+
+    // 3. Panel content
+    PreferenceHeader {
+        text: I18n.tr("Panel content")
+    }
+
+    PreferenceGroup {
+        PreferenceToggle {
+            icon: "music_note"
+            text: I18n.tr("Compact media card")
+            subtext: I18n.tr("Hide the seek bar to save vertical space in Quick settings")
+            checked: PersonalizationConfig.sidebarMediaCardCompact
+            modified: PersonalizationConfig.sidebarMediaCardCompact
+            onToggled: PersonalizationConfig.setSidebarMediaCardCompact(checked)
+            onResetRequested: PersonalizationConfig.setSidebarMediaCardCompact(false)
+        }
+
+        PreferenceToggle {
+            icon: "notifications_off"
+            text: I18n.tr("Collapse empty notifications")
+            subtext: I18n.tr("Shrink the notification area in Dashboard when there are no notifications")
+            checked: PersonalizationConfig.collapseEmptyNotifications
+            modified: PersonalizationConfig.collapseEmptyNotifications
+            onToggled: PersonalizationConfig.setCollapseEmptyNotifications(checked)
+            onResetRequested: PersonalizationConfig.setCollapseEmptyNotifications(false)
+        }
+    }
+
+    // 4. Hot corners (relocated from retired AccountPage)
+    PreferenceHeader {
+        id: hotCornersHeader
+
+        text: I18n.tr("Hot corners")
+        showReset: root.hotCornersModified
+        resetText: I18n.tr("Reset to default")
+        onResetRequested: {
+            for (let i = 0; i < root.hotCornerIds.length; ++i) {
+                const id = root.hotCornerIds[i];
+                PersonalizationConfig.setHotCornerAction(id, id === "top-left" ? "overview" : "disabled");
+            }
+        }
+
+        SettingsSearchAnchor {
+            target: hotCornersHeader
+            anchorId: "sidebar.section.hot-corners"
+        }
+    }
+
+    PreferenceGroup {
+        Repeater {
+            model: root.hotCornerIds
+
+            delegate: PreferenceSelect {
+                required property string modelData
+                readonly property string defaultAction: modelData === "top-left" ? "overview" : "disabled"
+
+                icon: "touch_app"
+                label: root.hotCornerLabels[modelData]
+                model: root.hotCornerActionOptions
+                currentValue: PersonalizationConfig.hotCornerActions[modelData] ?? "disabled"
+                modified: (PersonalizationConfig.hotCornerActions[modelData] ?? "disabled") !== defaultAction
+                inputRegionService: PopupInputRegionService
+                onSelected: value => PersonalizationConfig.setHotCornerAction(modelData, value)
+                onResetRequested: PersonalizationConfig.setHotCornerAction(modelData, defaultAction)
+            }
+        }
+    }
+}

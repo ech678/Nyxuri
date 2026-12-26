@@ -9,13 +9,12 @@ import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
 
+// Collapsible manual Git install form (zero card-in-card nesting).
 ColumnLayout {
     id: root
 
     property bool enableOnInstall: true
 
-    // Manual install state
-    property bool installExpanded: false
     property string installSourceUrl: ""
     property string installSubpath: ""
     property string installRef: ""
@@ -23,82 +22,61 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: M3Tokens.dp(2)
 
-    // Manual install section (preserved anchor + context)
     PreferenceHeader {
-        Layout.topMargin: M3Tokens.spacing.medium
         text: I18n.tr("Manual install", "PluginsPage")
     }
 
-    PreferenceAction {
-        id: installHeaderAction
+    PreferenceCollapsibleGroup {
+        id: installGroup
 
-        first: true
-        last: !root.installExpanded
+        title: I18n.tr("Install plugin from Git URL", "PluginsPage")
+        subtitle: I18n.tr("Clone and register a community plugin")
         icon: "add"
-        text: I18n.tr("Install plugin from Git URL", "PluginsPage")
-        subtext: root.installExpanded ? I18n.tr("Enter repository Git URL or local directory below") : I18n.tr("Clone and register a community plugin")
-        trailingIcon: root.installExpanded ? "expand_less" : "expand_more"
-        onClicked: root.installExpanded = !root.installExpanded
+        expanded: false
 
         SettingsSearchAnchor {
             id: installAnchor
-            target: installHeaderAction
+            target: installGroup
             anchorId: "plugins.section.install"
         }
-    }
 
-    ConnectedRect {
-        id: installFormCard
+        PreferenceInput {
+            id: urlInputField
 
-        visible: root.installExpanded
-        Layout.fillWidth: true
-        first: false
-        last: true
-        implicitHeight: installLayout.implicitHeight + M3Tokens.padding.medium * 2
+            label: I18n.tr("Source")
+            placeholderText: "https://github.com/…#subpath or local path"
+            onEditingFinished: value => root.installSourceUrl = value
+        }
 
-        ColumnLayout {
-            id: installLayout
+        PreferenceInput {
+            id: subpathInputField
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: M3Tokens.padding.largeIncreased
-            anchors.rightMargin: M3Tokens.padding.largeIncreased
-            spacing: M3Tokens.padding.small
+            label: I18n.tr("Subpath (optional)")
+            placeholderText: "e.g. desktopwidgets"
+            onEditingFinished: value => root.installSubpath = value
+        }
 
-            PreferenceInput {
-                id: urlInputField
+        PreferenceInput {
+            id: refInputField
 
-                first: true
-                last: false
-                label: I18n.tr("Source")
-                placeholderText: "https://github.com/…#subpath or local path"
-                onEditingFinished: value => root.installSourceUrl = value
-            }
+            label: I18n.tr("Branch / ref (optional)")
+            placeholderText: "e.g. main"
+            onEditingFinished: value => root.installRef = value
+        }
 
-            PreferenceInput {
-                id: subpathInputField
-
-                first: false
-                last: false
-                label: I18n.tr("Subpath (optional)")
-                placeholderText: "e.g. desktopwidgets"
-                onEditingFinished: value => root.installSubpath = value
-            }
-
-            PreferenceInput {
-                id: refInputField
-
-                first: false
-                last: true
-                label: I18n.tr("Branch / ref (optional)")
-                placeholderText: "e.g. main"
-                onEditingFinished: value => root.installRef = value
-            }
+        ConnectedRect {
+            Layout.fillWidth: true
+            implicitHeight: installActions.implicitHeight + M3Tokens.padding.medium * 2
 
             RowLayout {
-                Layout.fillWidth: true
-                spacing: M3Tokens.padding.small
+                id: installActions
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.spacing.small
 
                 Item {
                     Layout.fillWidth: true
@@ -109,7 +87,7 @@ ColumnLayout {
                     variant: "text"
                     text: I18n.tr("Cancel")
                     onClicked: {
-                        root.installExpanded = false;
+                        installGroup.expanded = false;
                         urlInputField.clear();
                         subpathInputField.clear();
                         refInputField.clear();
@@ -137,7 +115,7 @@ ColumnLayout {
                             root.installSourceUrl = "";
                             root.installSubpath = "";
                             root.installRef = "";
-                            root.installExpanded = false;
+                            installGroup.expanded = false;
                         }
                     }
                 }

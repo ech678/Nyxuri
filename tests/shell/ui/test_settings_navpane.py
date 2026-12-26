@@ -304,7 +304,7 @@ class TestAboutPage(unittest.TestCase):
     def test_page_is_built_from_atoms_and_identity_service(self):
         source = _read("AboutPage.qml")
         for token in ("NexusPageBase {", "ConnectedRect {", "PreferenceHeader {",
-                      "PreferenceInfo {", "PreferenceAction {"):
+                      "PreferenceGroup {", "PreferenceAction {", "GridLayout {"):
             self.assertIn(token, source)
         for field in ("hostName", "productName", "distroName", "kernelRelease", "biosVersion"):
             self.assertIn(field, source, f"About must surface SystemIdentityService.{field}")

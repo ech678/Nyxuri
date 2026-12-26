@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
@@ -8,6 +10,8 @@ import "../../commons/WeatherVisuals.js" as WeatherVisuals
 import qs.ui.m3 as M3
 import "components"
 
+// Flattened LocationPicker (zero card-in-card nesting inside ConnectedRect),
+// scaled typography (M3Tokens.scaledSize), and click ripple on suggestions.
 ColumnLayout {
     id: root
 
@@ -65,15 +69,6 @@ ColumnLayout {
             root.setFieldQuietly(root.activeCoordsText);
         else
             root.setFieldQuietly("");
-    }
-
-    function returnToSavedLocation() {
-        searchDebounceTimer.stop();
-        root.suggestions = [];
-        root.noResults = false;
-        root.locationError = "";
-        root.userDirty = false;
-        root.syncFieldFromService(true);
     }
 
     function clearSuggestions() {
@@ -145,8 +140,6 @@ ColumnLayout {
         WeatherService.clearManualLocation();
     }
 
-    function openWindow() {
-    }
     function closeChildWindows() {
         searchDebounceTimer.stop();
         root.clearSuggestions();
@@ -161,208 +154,110 @@ ColumnLayout {
         onTriggered: root.runSearch()
     }
 
-    // Active resolved location summary
-    M3.Surface {
+    Connections {
+        target: WeatherService
+        function onDataChanged() {
+            root.syncFieldFromService(false);
+        }
+        function onLocationNameChanged() {
+            root.syncFieldFromService(false);
+        }
+    }
+
+    // Active resolved location header (flat row, zero nested card box)
+    RowLayout {
         Layout.fillWidth: true
-        implicitHeight: summaryRow.implicitHeight + M3Tokens.padding.medium * 2
-        tonalElevation: 3
-        radius: M3Tokens.shape.medium
+        spacing: M3Tokens.spacing.small
 
-        RowLayout {
-            id: summaryRow
-            anchors.fill: parent
-            anchors.margins: M3Tokens.padding.medium
-            spacing: M3Tokens.spacing.medium
+        MaterialSymbol {
+            text: WeatherService.hasManualLocation ? "location_on" : "my_location"
+            iconSize: M3Tokens.size.iconM
+            fill: 1
+            color: M3Tokens.color.m3primary
+            Layout.alignment: Qt.AlignVCenter
+        }
 
-            MaterialSymbol {
-                text: WeatherService.hasManualLocation ? "location_on" : "my_location"
-                iconSize: M3Tokens.size.iconS
-                color: M3Tokens.color.m3primary
-                Layout.alignment: Qt.AlignVCenter
-            }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
 
-            ColumnLayout {
+            RowLayout {
                 Layout.fillWidth: true
-                spacing: M3Tokens.spacing.none
+                spacing: M3Tokens.spacing.small
 
                 StyledText {
                     Layout.fillWidth: true
                     text: root.activeTitleText
                     color: M3Tokens.color.m3onSurface
-                    font.family: Fonts.ui
-                    font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
-                    font.weight: Font.Medium
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                    font.weight: M3Tokens.type.baseline.bodyMedium.weight
                     elide: Text.ElideRight
                 }
 
-                StyledText {
-                    Layout.fillWidth: true
-                    visible: root.hasCoords
-                    text: root.activeCoordsText
-                    color: M3Tokens.color.m3onSurfaceVariant
-                    font.family: Fonts.mono
-                    font.pixelSize: M3Tokens.type.baseline.labelSmall.size
-                    elide: Text.ElideRight
+                M3.Surface {
+                    implicitWidth: sourceLabel.implicitWidth + M3Tokens.padding.small * 2
+                    implicitHeight: sourceLabel.implicitHeight + M3Tokens.dp(4)
+                    radius: M3Tokens.shape.full
+                    surfaceColor: WeatherService.hasManualLocation ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHighest
+
+                    StyledText {
+                        id: sourceLabel
+                        anchors.centerIn: parent
+                        text: root.sourceBadgeText
+                        color: WeatherService.hasManualLocation ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurfaceVariant
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                        font.weight: M3Tokens.type.baseline.labelMedium.weight
+                    }
                 }
             }
-
-            M3.Surface {
-                implicitWidth: sourceLabel.implicitWidth + M3Tokens.padding.small * 2
-                implicitHeight: sourceLabel.implicitHeight + M3Tokens.padding.extraSmall * 2
-                radius: M3Tokens.shape.full
-                surfaceColor: WeatherService.hasManualLocation ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHighest
-
-                StyledText {
-                    id: sourceLabel
-                    anchors.centerIn: parent
-                    text: root.sourceBadgeText
-                    color: WeatherService.hasManualLocation ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurfaceVariant
-                    font.family: Fonts.ui
-                    font.pixelSize: M3Tokens.type.baseline.labelSmall.size
-                    font.weight: Font.Medium
-                }
-            }
-        }
-    }
-
-    OutlinedTextField {
-        id: locationField
-
-        Layout.fillWidth: true
-        labelText: I18n.tr("City or coordinates")
-        placeholderText: I18n.tr("Search city (e.g. Chongqing) or enter lat, lon")
-        errorText: root.locationError
-        onTextChanged: {
-            if (root.suppressSearchOnce)
-                return;
-            root.locationError = "";
-            root.userDirty = true;
-            const q = locationField.text.trim();
-            if (q.length < 2 || WeatherVisuals.isCoordinatePair(q)) {
-                searchDebounceTimer.stop();
-                root.clearSuggestions();
-            } else {
-                searchDebounceTimer.restart();
-            }
-        }
-        onAccepted: root.saveLocation()
-    }
-
-    // Inline geocoding suggestions
-    M3.Surface {
-        id: suggestionsCard
-        Layout.fillWidth: true
-        visible: root.expanded
-        implicitHeight: suggestionsColumn.implicitHeight + M3Tokens.padding.extraSmall * 2
-        tonalElevation: 3
-        radius: M3Tokens.shape.large
-        surfaceVariant: "outlined"
-        clip: true
-
-        ColumnLayout {
-            id: suggestionsColumn
-            anchors.fill: parent
-            anchors.margins: M3Tokens.padding.extraSmall
-            spacing: M3Tokens.spacing.extraSmall / 2
 
             StyledText {
                 Layout.fillWidth: true
-                Layout.margins: M3Tokens.padding.small
-                visible: root.noResults
-                text: I18n.tr("No matching cities")
+                visible: root.hasCoords
+                text: root.activeCoordsText
                 color: M3Tokens.color.m3onSurfaceVariant
-                font.family: Fonts.ui
-                font.pixelSize: M3Tokens.type.baseline.bodySmall.size
-                horizontalAlignment: Text.AlignHCenter
+                font.family: M3Tokens.font.mono
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                elide: Text.ElideRight
             }
+        }
 
-            Repeater {
-                model: root.suggestions
-
-                delegate: Item {
-                    id: suggestionItem
-                    required property var modelData
-                    required property int index
-
-                    Layout.fillWidth: true
-                    implicitHeight: suggestionRow.implicitHeight + M3Tokens.padding.small * 2
-
-                    readonly property real itemRadius: M3Tokens.innerRadius(suggestionsCard.radius, M3Tokens.padding.extraSmall)
-
-                    M3.StateLayer {
-                        anchors.fill: parent
-                        radius: suggestionItem.itemRadius
-                        hovered: suggestionMouse.containsMouse
-                        pressed: suggestionMouse.pressed
-                        color: M3Tokens.color.m3onSurface
-                    }
-
-                    RowLayout {
-                        id: suggestionRow
-                        anchors.fill: parent
-                        anchors.leftMargin: M3Tokens.padding.medium
-                        anchors.rightMargin: M3Tokens.padding.medium
-                        spacing: M3Tokens.spacing.small
-
-                        MaterialSymbol {
-                            text: "location_city"
-                            iconSize: M3Tokens.size.iconXS
-                            color: M3Tokens.color.m3onSurfaceVariant
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: M3Tokens.spacing.none
-
-                            StyledText {
-                                Layout.fillWidth: true
-                                text: suggestionItem.modelData.name
-                                color: M3Tokens.color.m3onSurface
-                                font.family: Fonts.ui
-                                font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
-                                font.weight: Font.Medium
-                                elide: Text.ElideRight
-                            }
-
-                            StyledText {
-                                Layout.fillWidth: true
-                                visible: String(suggestionItem.modelData.subtitle || "").length > 0
-                                text: suggestionItem.modelData.subtitle
-                                color: M3Tokens.color.m3onSurfaceVariant
-                                font.family: Fonts.ui
-                                font.pixelSize: M3Tokens.type.baseline.bodySmall.size
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        StyledText {
-                            text: Number(suggestionItem.modelData.latitude).toFixed(2) + ", " + Number(suggestionItem.modelData.longitude).toFixed(2)
-                            color: M3Tokens.color.m3onSurfaceVariant
-                            font.family: Fonts.mono
-                            font.pixelSize: M3Tokens.type.baseline.labelSmall.size
-                            Layout.alignment: Qt.AlignVCenter
-                        }
-                    }
-
-                    MouseArea {
-                        id: suggestionMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.applySuggestion(suggestionItem.modelData)
-                    }
-                }
-            }
+        M3.Button {
+            size: "s"
+            variant: "tonal"
+            text: I18n.tr("Use automatic location")
+            icon: "my_location"
+            enabled: !WeatherService.loading && !root.resolving
+            onClicked: root.useAutomaticLocation()
         }
     }
 
+    // Search input + Save button on one compact row
     RowLayout {
         Layout.fillWidth: true
         spacing: M3Tokens.spacing.small
 
-        Item {
+        OutlinedTextField {
+            id: locationField
+
             Layout.fillWidth: true
+            labelText: I18n.tr("City or coordinates")
+            placeholderText: I18n.tr("Search city (e.g. Chongqing) or enter lat, lon")
+            errorText: root.locationError
+            onTextChanged: {
+                if (root.suppressSearchOnce)
+                    return;
+                root.locationError = "";
+                root.userDirty = true;
+                const q = locationField.text.trim();
+                if (q.length < 2 || WeatherVisuals.isCoordinatePair(q)) {
+                    searchDebounceTimer.stop();
+                    root.clearSuggestions();
+                } else {
+                    searchDebounceTimer.restart();
+                }
+            }
+            onAccepted: root.saveLocation()
         }
 
         M3.LoadingIndicator {
@@ -373,33 +268,107 @@ ColumnLayout {
         }
 
         M3.Button {
-            id: saveLocationButton
-
-            size: "xs"
+            size: "s"
             variant: "filled"
             text: I18n.tr("Save location")
             icon: "save"
             enabled: !root.resolving && locationField.text.trim().length > 0
             onClicked: root.saveLocation()
         }
-
-        M3.Button {
-            size: "xs"
-            variant: "tonal"
-            text: I18n.tr("Use automatic location")
-            icon: "my_location"
-            enabled: !WeatherService.loading && !root.resolving
-            onClicked: root.useAutomaticLocation()
-        }
     }
 
-    Connections {
-        target: WeatherService
-        function onDataChanged() {
-            root.syncFieldFromService(false);
+    // Inline suggestion divider + list (subtle outline, not double-filled box)
+    ColumnLayout {
+        Layout.fillWidth: true
+        visible: root.expanded
+        spacing: M3Tokens.dp(2)
+
+        StyledText {
+            Layout.fillWidth: true
+            Layout.topMargin: M3Tokens.padding.extraSmall
+            visible: root.noResults
+            text: I18n.tr("No matching cities")
+            color: M3Tokens.color.m3onSurfaceVariant
+            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
+            horizontalAlignment: Text.AlignHCenter
         }
-        function onLocationNameChanged() {
-            root.syncFieldFromService(false);
+
+        Repeater {
+            model: root.suggestions
+
+            delegate: Item {
+                id: suggestionItem
+                required property var modelData
+
+                Layout.fillWidth: true
+                implicitHeight: suggestionRow.implicitHeight + M3Tokens.padding.small * 2
+
+                M3.StateLayer {
+                    id: suggestionState
+                    anchors.fill: parent
+                    radius: M3Tokens.shape.medium
+                    hovered: suggestionMouse.containsMouse
+                    pressed: suggestionMouse.pressed
+                    color: M3Tokens.color.m3onSurface
+                }
+
+                MouseArea {
+                    id: suggestionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: mouse => suggestionState.startRipple(mouse.x, mouse.y)
+                    onReleased: suggestionState.finishRipple()
+                    onCanceled: suggestionState.clearRipple()
+                    onClicked: root.applySuggestion(suggestionItem.modelData)
+                }
+
+                RowLayout {
+                    id: suggestionRow
+                    anchors.fill: parent
+                    anchors.leftMargin: M3Tokens.padding.medium
+                    anchors.rightMargin: M3Tokens.padding.medium
+                    spacing: M3Tokens.spacing.small
+
+                    MaterialSymbol {
+                        text: "location_city"
+                        iconSize: M3Tokens.size.iconS
+                        color: M3Tokens.color.m3onSurfaceVariant
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: suggestionItem.modelData.name
+                            color: M3Tokens.color.m3onSurface
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                            font.weight: M3Tokens.type.baseline.bodyMedium.weight
+                            elide: Text.ElideRight
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            visible: String(suggestionItem.modelData.subtitle || "").length > 0
+                            text: suggestionItem.modelData.subtitle
+                            color: M3Tokens.color.m3onSurfaceVariant
+                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    StyledText {
+                        text: Number(suggestionItem.modelData.latitude).toFixed(2) + ", " + Number(suggestionItem.modelData.longitude).toFixed(2)
+                        color: M3Tokens.color.m3onSurfaceVariant
+                        font.family: M3Tokens.font.mono
+                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                }
+            }
         }
     }
 }

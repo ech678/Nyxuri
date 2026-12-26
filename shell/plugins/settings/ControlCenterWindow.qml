@@ -201,7 +201,7 @@ FloatingWindow {
 
     function pageSource(index) {
         if (index < 0 || index >= pages.length)
-            return Qt.resolvedUrl("AccountPage.qml");
+            return Qt.resolvedUrl("ThemePage.qml");
 
         if (pages[index].sourceUrl !== undefined)
             return pages[index].sourceUrl;

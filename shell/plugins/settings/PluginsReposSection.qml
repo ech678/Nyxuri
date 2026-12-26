@@ -9,12 +9,13 @@ import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
 
+// Plugin repositories section: flattened form (zero card-in-card nesting) and
+// single-row compact PluginRepoRow entities via PreferenceGroup.
 ColumnLayout {
     id: root
 
     property var formatTimestamp: null
 
-    // Repository management state
     property bool addRepoExpanded: false
     property string editingRepoSlug: ""
     property string confirmingRemoveRepoSlug: ""
@@ -57,130 +58,126 @@ ColumnLayout {
     }
 
     PreferenceHeader {
+        id: reposHeader
+
         first: true
         text: I18n.tr("Plugin repositories", "PluginsPage")
-    }
-
-    ConnectedRect {
-        id: reposIntroCard
-
-        first: true
-        last: false
-        Layout.fillWidth: true
-        implicitHeight: reposIntroRow.implicitHeight + M3Tokens.padding.medium * 2
-
-        RowLayout {
-            id: reposIntroRow
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: M3Tokens.padding.largeIncreased
-            anchors.rightMargin: M3Tokens.padding.largeIncreased
-            spacing: M3Tokens.padding.small
-
-            MaterialSymbol {
-                text: "source"
-                iconSize: M3Tokens.size.iconM
-                color: M3Tokens.color.m3primary
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                text: I18n.tr("Subscribe to Git collection repos or local plugin directories. Every repository — including the optional community preset — can be disabled, edited, or removed.", "PluginsPage")
-                color: M3Tokens.color.m3onSurfaceVariant
-                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
-                wrapMode: Text.Wrap
-            }
-        }
 
         SettingsSearchAnchor {
             id: reposAnchor
-            target: reposIntroCard
+            target: reposHeader
             anchorId: "plugins.section.repos"
         }
     }
 
-    // Repository form toggle (Add custom)
-    PreferenceAction {
-        first: false
-        last: !root.repoFormVisible && !root.restoreVisible && !root.hasRepos
-        icon: "add"
-        text: root.editingRepoSlug !== "" ? I18n.tr("Editing repository: %1").arg(root.editingRepoSlug) : I18n.tr("Add custom repository")
-        subtext: I18n.tr("Add a Git URL or read-only local directory of plugins")
-        trailingIcon: (root.addRepoExpanded || root.editingRepoSlug !== "") ? "expand_less" : "expand_more"
-        onClicked: {
-            if (root.editingRepoSlug !== "") {
-                root.editingRepoSlug = "";
-                root.resetRepoForm();
-            } else {
-                root.addRepoExpanded = !root.addRepoExpanded;
+    PreferenceGroup {
+        ConnectedRect {
+            Layout.fillWidth: true
+            implicitHeight: reposIntroRow.implicitHeight + M3Tokens.padding.small * 2
+
+            RowLayout {
+                id: reposIntroRow
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.spacing.small
+
+                MaterialSymbol {
+                    text: "source"
+                    iconSize: M3Tokens.size.iconS
+                    color: M3Tokens.color.m3primary
+                }
+
+                StyledText {
+                    Layout.fillWidth: true
+                    text: I18n.tr("Subscribe to Git collection repos or local plugin directories. Every repository — including the optional community preset — can be disabled, edited, or removed.", "PluginsPage")
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                    wrapMode: Text.Wrap
+                }
             }
+        }
+
+        PreferenceAction {
+            icon: "add"
+            text: root.editingRepoSlug !== "" ? I18n.tr("Editing repository: %1").arg(root.editingRepoSlug) : I18n.tr("Add custom repository")
+            subtext: I18n.tr("Add a Git URL or read-only local directory of plugins")
+            trailingIcon: root.repoFormVisible ? "expand_less" : "expand_more"
+            onClicked: {
+                if (root.editingRepoSlug !== "") {
+                    root.editingRepoSlug = "";
+                    root.resetRepoForm();
+                } else {
+                    root.addRepoExpanded = !root.addRepoExpanded;
+                }
+            }
+        }
+
+        PreferenceAction {
+            visible: root.restoreVisible
+            icon: "restore"
+            text: I18n.tr("Restore community repository option")
+            subtext: "https://github.com/ech678/nyxuri-plugins"
+            trailingIcon: "add"
+            enabled: !PluginManagerService.busy
+            onClicked: PluginManagerService.addRepo("official", "", "", "", false)
         }
     }
 
-    // Add / Edit repository form
-    ConnectedRect {
+    // Flattened add/edit repository form (own PreferenceGroup, zero nesting)
+    PreferenceGroup {
         visible: root.repoFormVisible
-        Layout.fillWidth: true
-        first: false
-        last: !root.restoreVisible && !root.hasRepos
-        implicitHeight: repoFormLayout.implicitHeight + M3Tokens.padding.medium * 2
+        Layout.topMargin: M3Tokens.spacing.small
 
-        ColumnLayout {
-            id: repoFormLayout
+        PreferenceInput {
+            id: repoSlugField
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: M3Tokens.padding.largeIncreased
-            anchors.rightMargin: M3Tokens.padding.largeIncreased
-            spacing: M3Tokens.padding.small
+            enabled: root.editingRepoSlug === ""
+            label: I18n.tr("Slug")
+            placeholderText: "e.g. my-plugins (lowercase, digits, hyphens)"
+            onEditingFinished: value => root.repoFormSlug = value
+        }
 
-            PreferenceInput {
-                id: repoSlugField
+        PreferenceInput {
+            id: repoUrlField
 
-                first: true
-                last: false
-                enabled: root.editingRepoSlug === ""
-                label: I18n.tr("Slug")
-                placeholderText: "e.g. my-plugins (lowercase, digits, hyphens)"
-                onEditingFinished: value => root.repoFormSlug = value
-            }
+            label: I18n.tr("URL or path")
+            placeholderText: "https://github.com/user/repo or /path/to/plugins"
+            onEditingFinished: value => root.repoFormUrl = value
+        }
 
-            PreferenceInput {
-                id: repoUrlField
+        PreferenceInput {
+            id: repoNameField
 
-                first: false
-                last: false
-                label: I18n.tr("URL or path")
-                placeholderText: "https://github.com/user/repo or /path/to/plugins"
-                onEditingFinished: value => root.repoFormUrl = value
-            }
+            label: I18n.tr("Display name (optional)")
+            placeholderText: "My Plugins"
+            onEditingFinished: value => root.repoFormName = value
+        }
 
-            PreferenceInput {
-                id: repoNameField
+        PreferenceInput {
+            id: repoRefField
 
-                first: false
-                last: false
-                label: I18n.tr("Display name (optional)")
-                placeholderText: "My Plugins"
-                onEditingFinished: value => root.repoFormName = value
-            }
+            label: I18n.tr("Branch / ref (optional)")
+            placeholderText: "e.g. main"
+            onEditingFinished: value => root.repoFormRef = value
+        }
 
-            PreferenceInput {
-                id: repoRefField
-
-                first: false
-                last: true
-                label: I18n.tr("Branch / ref (optional)")
-                placeholderText: "e.g. main"
-                onEditingFinished: value => root.repoFormRef = value
-            }
+        ConnectedRect {
+            Layout.fillWidth: true
+            implicitHeight: repoFormActions.implicitHeight + M3Tokens.padding.medium * 2
 
             RowLayout {
-                Layout.fillWidth: true
-                spacing: M3Tokens.padding.small
+                id: repoFormActions
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                spacing: M3Tokens.spacing.small
 
                 Item {
                     Layout.fillWidth: true
@@ -221,34 +218,26 @@ ColumnLayout {
         }
     }
 
-    // Restore official preset option (shown only if user removed it)
-    PreferenceAction {
-        visible: root.restoreVisible
-        first: false
-        last: !root.hasRepos
-        icon: "restore"
-        text: I18n.tr("Restore community repository option")
-        subtext: "https://github.com/ech678/nyxuri-plugins"
-        trailingIcon: "add"
-        enabled: !PluginManagerService.busy
-        onClicked: PluginManagerService.addRepo("official", "", "", "", false)
-    }
+    // Compact repository list
+    PreferenceGroup {
+        visible: root.hasRepos
+        Layout.topMargin: M3Tokens.spacing.small
 
-    // Repository rows
-    Repeater {
-        model: PluginManagerService.repos || []
+        Repeater {
+            model: PluginManagerService.repos || []
 
-        delegate: PluginRepoRow {
-            totalCount: (PluginManagerService.repos || []).length
-            confirmingRemoveRepoSlug: root.confirmingRemoveRepoSlug
-            formatTimestamp: root.formatTimestamp
-            onEditRequested: repo => root.openEditRepo(repo)
-            onRemoveRequested: slug => {
-                if (root.confirmingRemoveRepoSlug === slug) {
-                    root.confirmingRemoveRepoSlug = "";
-                    PluginManagerService.removeRepo(slug);
-                } else {
-                    root.confirmingRemoveRepoSlug = slug;
+            delegate: PluginRepoRow {
+                totalCount: (PluginManagerService.repos || []).length
+                confirmingRemoveRepoSlug: root.confirmingRemoveRepoSlug
+                formatTimestamp: root.formatTimestamp
+                onEditRequested: repo => root.openEditRepo(repo)
+                onRemoveRequested: slug => {
+                    if (root.confirmingRemoveRepoSlug === slug) {
+                        root.confirmingRemoveRepoSlug = "";
+                        PluginManagerService.removeRepo(slug);
+                    } else {
+                        root.confirmingRemoveRepoSlug = slug;
+                    }
                 }
             }
         }

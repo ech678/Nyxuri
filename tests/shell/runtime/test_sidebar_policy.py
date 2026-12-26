@@ -474,7 +474,7 @@ console.log(JSON.stringify({
         schema_src = SCHEMA_DEFS.read_text(encoding="utf-8")
         options_src = OPTIONS_PATH.read_text(encoding="utf-8")
         config_src = (SHELL_DIR / "services" / "PersonalizationConfig.qml").read_text(encoding="utf-8")
-        account_src = (SHELL_DIR / "plugins" / "settings" / "AccountPage.qml").read_text(encoding="utf-8")
+        account_src = (SHELL_DIR / "plugins" / "sidebars" / "SidebarAppearanceSection.qml").read_text(encoding="utf-8")
         self.assertIn("SidebarPolicy.roles()", schema_src)
         self.assertIn("SidebarPolicy.configTargets()", schema_src)
         self.assertNotIn('"dashboardSide"', schema_src)

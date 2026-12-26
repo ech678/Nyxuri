@@ -56,6 +56,14 @@ context = "GeneralSidebarPage"
 icon = "side_navigation"
 aliases = ["general.sidebar.section.system-cards"]
 
+[[settings]]
+id = "sidebar.section.hot-corners"
+route = "sidebar"
+title = "Hot corners"
+context = "GeneralSidebarPage"
+icon = "touch_app"
+aliases = ["account.section.hot-corners", "corner", "hot corner", "gesture"]
+
 # Searchable fixed actions (manifest-schema.md): the search index's
 # include set for this plugin's IPC face.
 

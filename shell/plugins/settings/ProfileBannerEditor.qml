@@ -10,7 +10,6 @@ Item {
     property var parentModal: null
     property bool _filePickerRequested: false
     property string _pendingFilePath: ""
-    readonly property string previewSource: ""
     readonly property string source: PersonalizationConfig.bannerSource || (ActionGateway.wallpaperHost ? ActionGateway.wallpaperHost.currentWallpaper : "")
 
     function chooseFile() {

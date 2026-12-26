@@ -11,28 +11,37 @@ import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
 
-// Theme page (M3 Expressive rebuild): Light/Dark preview cards with zero
-// hardcoded hex values, dynamic color scheme extraction & M3ButtonGroup
-// selector, Phase 5 Interface & Motion variant knobs (density, corner radius,
-// motion scheme, reduced motion), transparency/blur, super key, lock screen,
-// cursor/icon themes, fonts, and matugen templates.
+// Theme page (M3 Expressive × Noctalia density): 4 orthogonal sub-tabs:
+// Colors | Surfaces & Motion | Desktop & Fonts | Templates.
+// Profile avatar/banner relocated here from retired AccountPage.
 NexusPageBase {
     id: root
 
-    title: I18n.tr("Theme")
+    title: SpotlightCatalog.title("theme")
 
     readonly property Item searchLeaf: root.flickable
 
     property var parentModal: null
     property bool presentationActive: false
     property var pendingDeleteTemplate: null
-    property string activeTab: "appearance"
+    property string activeTab: "colors"
+    property bool _templatesActivated: false
 
     readonly property var tabOptions: [
         {
-            "label": I18n.tr("Appearance"),
+            "label": I18n.tr("Colors"),
             "icon": "palette",
-            "value": "appearance"
+            "value": "colors"
+        },
+        {
+            "label": I18n.tr("Surfaces & Motion"),
+            "icon": "animation",
+            "value": "surfaces"
+        },
+        {
+            "label": I18n.tr("Desktop & Fonts"),
+            "icon": "tune",
+            "value": "desktop"
         },
         {
             "label": I18n.tr("Templates"),
@@ -41,12 +50,55 @@ NexusPageBase {
         }
     ]
 
+    readonly property int activeTabIndex: {
+        for (let i = 0; i < root.tabOptions.length; ++i) {
+            if (root.tabOptions[i].value === root.activeTab)
+                return i;
+        }
+        return 0;
+    }
+
+    function showTab(tab) {
+        const valid = tab === "surfaces" || tab === "desktop" || tab === "templates" ? tab : "colors";
+        if (valid !== "templates" && templatesTabLoader.item)
+            templatesTabLoader.item.dismissAddForm();
+        if (valid === "templates")
+            root._templatesActivated = true;
+        if (root.activeTab === valid)
+            return;
+        root.activeTab = valid;
+        root.flickable.contentY = root.flickable.originY;
+    }
+
+    function tabForAnchor(anchorId) {
+        if (anchorId === "theme.section.matugen-template-generation")
+            return "templates";
+        if (anchorId === "theme.section.m3-expressive"
+                || anchorId === "theme.section.transparency-and-blur"
+                || anchorId === "theme.section.surfaces")
+            return "surfaces";
+        if (anchorId === "theme.section.profile"
+                || anchorId === "theme.section.lock-screen"
+                || anchorId === "theme.section.cursor-theme"
+                || anchorId === "theme.section.icon-theme"
+                || anchorId === "theme.section.fonts")
+            return "desktop";
+        return "colors";
+    }
+
     function syncTabFromSearch() {
         const id = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
-        if (id === "theme.section.matugen-template-generation")
-            root.activeTab = "templates";
-        else if (id.indexOf("theme.section.") === 0)
-            root.activeTab = "appearance";
+        if (id.indexOf("theme.section.") === 0)
+            root.showTab(root.tabForAnchor(id));
+    }
+
+    function openSearchPath(path, serial) {
+        const targetId = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
+        const nextTab = root.tabForAnchor(targetId);
+        root.showTab(nextTab);
+        if (nextTab === "templates" && !templatesTabLoader.item)
+            return "loading";
+        return "ready";
     }
 
     function requestTemplateDeletion(template) {
@@ -54,9 +106,8 @@ NexusPageBase {
         templateDialog.open();
     }
 
-    readonly property bool cursorSetupNeeded: CompositorDriver.hasConfigFeature("cursor") && CompositorDriver.configState("cursor") !== "ready" && (CompositorDriver.configState("cursor") !== "loading" || CompositorDriver.configFeatureError.length > 0)
-
     function closeChildWindows() {
+        profileSection.closeChildWindows();
         if (templatesTabLoader.item)
             templatesTabLoader.item.closeChildWindows();
         templateDialog.close();
@@ -75,6 +126,7 @@ NexusPageBase {
 
         property bool selected: false
         property bool darkPreview: false
+        // Fixed schematic thumbnail fills so Light stays light in dark mode and vice versa.
         property color normalFill: darkPreview ? Qt.hsla(0.75, 0.04, 0.36, 1) : Qt.hsla(0.75, 0.04, 0.87, 1)
         property color selectedFill: M3Tokens.color.m3primary
         property color checkColor: M3Tokens.color.m3onPrimary
@@ -83,7 +135,6 @@ NexusPageBase {
         implicitHeight: M3Tokens.dp(34)
 
         readonly property real gap: M3Tokens.dp(3)
-        readonly property real segmentHeight: height
         readonly property real firstWidth: Math.round(width * 0.315)
         readonly property real middleWidth: Math.round(width * 0.34)
         readonly property real lastWidth: width - firstWidth - middleWidth - gap * 2
@@ -92,7 +143,7 @@ NexusPageBase {
             x: 0
             y: 0
             width: previewGroup.firstWidth
-            height: previewGroup.segmentHeight
+            height: previewGroup.height
             radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
             color: previewGroup.selected ? previewGroup.selectedFill : previewGroup.normalFill
             opacity: previewGroup.selected ? 1 : 0.82
@@ -112,7 +163,7 @@ NexusPageBase {
             x: previewGroup.firstWidth + previewGroup.gap
             y: 0
             width: previewGroup.middleWidth
-            height: previewGroup.segmentHeight
+            height: previewGroup.height
             radius: M3Tokens.shape.extraSmall
             color: previewGroup.normalFill
             opacity: 0.82
@@ -123,7 +174,7 @@ NexusPageBase {
             x: previewGroup.firstWidth + previewGroup.middleWidth + previewGroup.gap * 2
             y: 0
             width: previewGroup.lastWidth
-            height: previewGroup.segmentHeight
+            height: previewGroup.height
             topLeftRadius: M3Tokens.shape.extraSmall
             bottomLeftRadius: M3Tokens.shape.extraSmall
             topRightRadius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)
@@ -154,7 +205,7 @@ NexusPageBase {
         signal clicked
 
         Layout.preferredWidth: M3Tokens.dp(288)
-        Layout.preferredHeight: M3Tokens.dp(184)
+        Layout.preferredHeight: M3Tokens.dp(176)
         Layout.fillWidth: true
         surfaceColor: active ? selectedAccent : M3Tokens.color.m3surfaceContainer
         radius: cardMouse.pressed ? M3Tokens.shape.medium : M3Tokens.shape.largeIncreased
@@ -166,18 +217,17 @@ NexusPageBase {
             }
         }
 
-        StyledText {
+        M3.Label {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: M3Tokens.dp(36)
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
+            role: "labelLarge"
+            emphasized: themeCard.active
             text: themeCard.title
             color: themeCard.labelText
-            font.family: Fonts.ui
-            font.pixelSize: M3Tokens.scaledSize(themeCard.active ? M3Tokens.type.emphasized.labelLarge.size : M3Tokens.type.baseline.labelLarge.size)
-            font.weight: themeCard.active ? M3Tokens.type.emphasized.labelLarge.weight : M3Tokens.type.baseline.labelLarge.weight
         }
 
         Rectangle {
@@ -194,58 +244,68 @@ NexusPageBase {
             radius: M3Tokens.innerRadius(M3Tokens.shape.largeIncreased, M3Tokens.padding.medium)
             color: themeCard.previewSurface
 
-            Rectangle {
-                x: M3Tokens.dp(14)
-                y: M3Tokens.dp(12)
-                width: M3Tokens.dp(44)
-                height: M3Tokens.dp(44)
-                radius: width / 2
-                color: themeCard.avatarFill
-            }
-
-            Column {
-                x: M3Tokens.dp(68)
-                y: M3Tokens.dp(16)
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: M3Tokens.padding.medium
                 spacing: M3Tokens.spacing.small
 
-                Rectangle {
-                    width: Math.min(M3Tokens.dp(154), previewPane.width - M3Tokens.dp(88))
-                    height: M3Tokens.dp(16)
-                    radius: M3Tokens.shape.extraSmall
-                    color: themeCard.placeholderFill
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: M3Tokens.spacing.small
+
+                    Rectangle {
+                        Layout.preferredWidth: M3Tokens.dp(40)
+                        Layout.preferredHeight: M3Tokens.dp(40)
+                        radius: M3Tokens.shape.full
+                        color: themeCard.avatarFill
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: M3Tokens.spacing.extraSmall
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.rightMargin: M3Tokens.dp(24)
+                            Layout.preferredHeight: M3Tokens.dp(14)
+                            radius: M3Tokens.shape.extraSmall
+                            color: themeCard.placeholderFill
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.rightMargin: M3Tokens.dp(56)
+                            Layout.preferredHeight: M3Tokens.dp(12)
+                            radius: M3Tokens.shape.extraSmall
+                            color: themeCard.placeholderAltFill
+                        }
+                    }
                 }
 
-                Rectangle {
-                    width: Math.min(M3Tokens.dp(120), previewPane.width - M3Tokens.dp(112))
-                    height: M3Tokens.dp(14)
-                    radius: M3Tokens.shape.extraSmall
-                    color: themeCard.placeholderAltFill
+                MiniMaterialWaveLine {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: M3Tokens.dp(18)
+                    waveColor: themeCard.waveFill
+                    trackColor: themeCard.trackFill
+                    trackOpacity: themeCard.darkPreview ? 0.42 : 0.54
+                    wavePortion: 0.72
+                    phaseDuration: 1600
+                    flowing: themeCard.active && root.presentationActive && !root.flickable.moving && !M3Motion.reducedMotion
+                    endDotColor: themeCard.waveFill
                 }
-            }
 
-            MiniMaterialWaveLine {
-                x: M3Tokens.dp(16)
-                y: M3Tokens.dp(64)
-                width: previewPane.width - M3Tokens.dp(32)
-                height: M3Tokens.dp(18)
-                waveColor: themeCard.waveFill
-                trackColor: themeCard.trackFill
-                trackOpacity: themeCard.darkPreview ? 0.42 : 0.54
-                wavePortion: 0.72
-                phaseDuration: 1600
-                flowing: themeCard.active && root.presentationActive && !root.flickable.moving && !M3Motion.reducedMotion
-                endDotColor: themeCard.waveFill
-            }
+                Item {
+                    Layout.fillHeight: true
+                }
 
-            PreviewSegmentGroup {
-                x: M3Tokens.dp(12)
-                y: previewPane.height - height - M3Tokens.dp(8)
-                width: previewPane.width - M3Tokens.dp(24)
-                height: M3Tokens.dp(32)
-                selected: themeCard.active
-                darkPreview: themeCard.darkPreview
-                selectedFill: themeCard.selectedAccent
-                checkColor: themeCard.selectedOnAccent
+                PreviewSegmentGroup {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: M3Tokens.dp(30)
+                    selected: themeCard.active
+                    darkPreview: themeCard.darkPreview
+                    selectedFill: themeCard.selectedAccent
+                    checkColor: themeCard.selectedOnAccent
+                }
             }
         }
 
@@ -270,11 +330,11 @@ NexusPageBase {
         }
     }
 
-    ColumnLayout {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        width: root.cappedWidth
-        spacing: M3Tokens.spacing.medium
+    Item {
+        id: contentRoot
+
+        width: parent.width
+        implicitHeight: pageColumn.implicitHeight
 
         Connections {
             target: SettingsSearch
@@ -290,115 +350,132 @@ NexusPageBase {
             onTriggered: IconThemeService.ensureAvailableThemes()
         }
 
-        // Sub-tab switcher (M3E Connected ButtonGroup): Appearance | Templates
-        M3.ButtonGroup {
-            id: themeTabBar
-
-            Layout.topMargin: M3Tokens.padding.extraSmall
-            Layout.alignment: Qt.AlignLeft
-            variant: "connected"
-            size: "s"
-            buttonVariant: "tonal"
-            selectionMode: "single"
-            selectionRequired: true
-            selectedIndex: root.activeTab === "templates" ? 1 : 0
-            model: root.tabOptions
-            onItemClicked: idx => {
-                const next = root.tabOptions[idx].value;
-                if (next !== "templates" && templatesTabLoader.item)
-                    templatesTabLoader.item.dismissAddForm();
-                root.activeTab = next;
-            }
-        }
-
         ColumnLayout {
-            id: appearanceTab
+            id: pageColumn
 
-            visible: root.activeTab === "appearance"
-            Layout.fillWidth: true
-            spacing: M3Tokens.dp(2)
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            width: root.cappedWidth
+            spacing: M3Tokens.spacing.medium
 
-            // Cursor integration gate (compositors that support managed cursor config).
-            Loader {
-                Layout.fillWidth: true
-                active: root.cursorSetupNeeded
-                visible: active
-                sourceComponent: CompositorSetupPrompt {
-                    title: I18n.tr("Cursor integration")
-                    description: I18n.tr("Create or connect the Nyxuri cursor configuration.")
-                    compositorLabel: CompositorDriver.compositorLabel
-                    integrationState: CompositorDriver.configState("cursor")
-                    busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "cursor"
-                    blocked: CompositorDriver.configBusy
-                    error: CompositorDriver.configFeatureError
-                    onSetupRequested: CompositorDriver.setupConfig("cursor")
-                }
-            }
+            // Sub-tab switcher (M3E Connected ButtonGroup): matches GeneralBarPage.
+            M3.ButtonGroup {
+                id: themeTabBar
 
-            // Theme mode preview pair — the page's visual anchor.
-            RowLayout {
                 Layout.topMargin: M3Tokens.padding.extraSmall
-                Layout.bottomMargin: M3Tokens.padding.small
-                Layout.fillWidth: true
-                spacing: M3Tokens.spacing.medium
-
-                ThemePreviewCard {
-                    title: I18n.tr("Light")
-                    mode: "light"
-                    darkPreview: false
-                    onClicked: ThemeService.setThemeMode("light")
-                }
-
-                ThemePreviewCard {
-                    title: I18n.tr("Dark")
-                    mode: "dark"
-                    darkPreview: true
-                    onClicked: ThemeService.setThemeMode("dark")
-                }
+                Layout.alignment: Qt.AlignLeft
+                variant: "connected"
+                size: "s"
+                buttonVariant: "tonal"
+                selectionMode: "single"
+                selectionRequired: true
+                selectedIndex: root.activeTabIndex
+                model: root.tabOptions
+                onItemClicked: idx => root.showTab(String(root.tabOptions[idx].value))
             }
 
-            InlineStatusBanner {
+            // Tab 1: Colors (Light/Dark + Wallpaper extraction + 2-col scheme grid)
+            ColumnLayout {
+                id: colorsTab
+
+                visible: root.activeTab === "colors"
                 Layout.fillWidth: true
-                visible: UiPreferences.systemThemeLastError !== ""
-                tone: "error"
-                message: I18n.tr("Unable to sync the system color scheme")
-                PopupToolTip {
-                    extraVisibleCondition: systemThemeErrorHover.hovered
-                    text: UiPreferences.systemThemeLastError
+                spacing: M3Tokens.dp(2)
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    visible: UiPreferences.systemThemeLastError !== ""
+                    tone: "error"
+                    message: I18n.tr("Unable to sync the system color scheme")
+                    PopupToolTip {
+                        extraVisibleCondition: systemThemeErrorHover.hovered
+                        text: UiPreferences.systemThemeLastError
+                    }
+                    HoverHandler {
+                        id: systemThemeErrorHover
+                    }
                 }
-                HoverHandler {
-                    id: systemThemeErrorHover
+
+                RowLayout {
+                    Layout.topMargin: M3Tokens.padding.extraSmall
+                    Layout.bottomMargin: M3Tokens.padding.small
+                    Layout.fillWidth: true
+                    spacing: M3Tokens.spacing.medium
+
+                    ThemePreviewCard {
+                        title: I18n.tr("Light")
+                        mode: "light"
+                        darkPreview: false
+                        onClicked: ThemeService.setThemeMode("light")
+                    }
+
+                    ThemePreviewCard {
+                        title: I18n.tr("Dark")
+                        mode: "dark"
+                        darkPreview: true
+                        onClicked: ThemeService.setThemeMode("dark")
+                    }
                 }
+
+                ThemeColorSchemeSection {}
             }
 
-            ThemeColorSchemeSection {}
+            // Tab 2: Surfaces & Motion
+            ColumnLayout {
+                id: surfacesTab
 
-            ThemeMotionSection {}
+                visible: root.activeTab === "surfaces"
+                Layout.fillWidth: true
+                spacing: M3Tokens.dp(2)
 
-            ThemeTransparencySection {}
+                ThemeMotionSection {}
 
-            ThemeSurfacesSection {}
+                ThemeTransparencySection {}
 
-            ThemeSystemAppearanceSection {}
+                ThemeSurfacesSection {}
+            }
 
-            ThemeFontsSection {}
-        }
+            // Tab 3: Desktop & Fonts (includes relocated Profile avatar/banner)
+            ColumnLayout {
+                id: desktopTab
 
-        // Templates sub-tab (lazy-loaded so opening Appearance skips TemplateGridSection).
-        SettingsSearchAnchor {
-            target: templatesTabLoader
-            anchorId: "theme.section.matugen-template-generation"
-        }
+                visible: root.activeTab === "desktop"
+                Layout.fillWidth: true
+                spacing: M3Tokens.dp(2)
 
-        Loader {
-            id: templatesTabLoader
+                ThemeProfileSection {
+                    id: profileSection
+                    parentModal: root.parentModal
+                }
 
-            active: root.activeTab === "templates"
-            visible: active
-            Layout.fillWidth: true
-            sourceComponent: ThemeTemplatesTab {
-                parentModal: root.parentModal
-                onDeleteRequested: template => root.requestTemplateDeletion(template)
+                ThemeSystemAppearanceSection {}
+
+                ThemeFontsSection {}
+            }
+
+            // Tab 4: Templates (lazy-loaded)
+            Item {
+                Layout.fillWidth: true
+                visible: root.activeTab === "templates"
+                implicitHeight: templatesTabLoader.item ? templatesTabLoader.item.implicitHeight : 0
+
+                SettingsSearchAnchor {
+                    target: templatesTabLoader
+                    anchorId: "theme.section.matugen-template-generation"
+                }
+
+                Loader {
+                    id: templatesTabLoader
+
+                    active: root.activeTab === "templates" || root._templatesActivated
+                    visible: root.activeTab === "templates"
+                    width: parent.width
+                    onLoaded: SettingsSearch.retrySearch()
+                    sourceComponent: ThemeTemplatesTab {
+                        parentModal: root.parentModal
+                        onDeleteRequested: template => root.requestTemplateDeletion(template)
+                    }
+                }
             }
         }
 
@@ -428,6 +505,7 @@ NexusPageBase {
                     M3.Button {
                         size: "s"
                         variant: "filled"
+                        tone: "error"
                         text: I18n.tr("Delete")
                         enabled: !TemplateService.busy && PersonalizationConfig.ready
                         onClicked: {

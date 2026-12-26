@@ -111,9 +111,9 @@ console.log(JSON.stringify({
         self.assertEqual(binds["Mod+Shift+L"]["action"], "workspace-set-layout toggle")
 
     def test_spread_hot_corner_is_capability_gated(self):
-        account = read("plugins/settings/AccountPage.qml")
-        self.assertIn("if (CompositorDriver.supportsSpreadOverview)", account)
-        self.assertIn('"value": "spread"', account)
+        sidebars = read("plugins/sidebars/SidebarAppearanceSection.qml")
+        self.assertIn("if (CompositorDriver.supportsSpreadOverview)", sidebars)
+        self.assertIn('"value": "spread"', sidebars)
 
         facade = read("services/CompositorDriver.qml")
         self.assertIn("supportsSpreadOverview", facade)

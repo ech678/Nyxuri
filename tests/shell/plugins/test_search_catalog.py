@@ -28,7 +28,7 @@ PLUGINS_DIR = ROOT / "plugins"
 # The nav pane is registry-sorted (order, id); this sequence is the visible
 # contract (Caelestia fidelity) — a reshuffle must be a deliberate decision.
 NAV_ORDER = [
-    "account", "theme", "wallpaper",
+    "theme", "wallpaper",
     "bar", "dock", "notifications", "sidebar",
     "network", "connected-devices",
     "spotlight", "clipboard",

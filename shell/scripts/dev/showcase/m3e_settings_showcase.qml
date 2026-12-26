@@ -101,7 +101,6 @@ Rectangle {
     color: M3Tokens.color.m3surface
 
     readonly property var demoRoutes: [
-        { "id": "account", "title": "Account", "description": "Profile, avatar, and banner", "icon": "account_circle", "group": "personalization" },
         { "id": "theme", "title": "Theme", "description": "Colors, density, and motion", "icon": "palette", "group": "personalization" },
         { "id": "wallpaper", "title": "Wallpaper", "description": "Sources and transitions", "icon": "wallpaper", "group": "personalization" },
         { "id": "bar", "title": "Bar", "description": "Position, modules, and island", "icon": "dock_to_bottom", "group": "surfaces" },

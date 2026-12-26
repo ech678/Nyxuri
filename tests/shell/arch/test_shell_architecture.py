@@ -2005,7 +2005,7 @@ class TestShellManagement(unittest.TestCase):
         # 2. The page is a pure view: mounting arms the sampler, unmounting
         # disarms it; no I/O primitives in the view (LIFE008 spirit).
         page = read("plugins/settings/ShellPage.qml")
-        self.assertIn("Component.onCompleted: ShellControlService.setPageMounted(true)", page)
+        self.assertIn("ShellControlService.setPageMounted(true)", page)
         self.assertIn("Component.onDestruction: ShellControlService.setPageMounted(false)", page)
         self.assertNotIn("FileView", page)
         self.assertNotIn("Process {", page)

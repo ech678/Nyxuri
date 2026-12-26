@@ -134,7 +134,7 @@ def generate_ts(
     all_contexts: Set[str] = set(source_contexts.keys()) | set(context_mappings.keys())
 
     # Ensure well-known test contexts exist
-    all_contexts.update(["AccountPage", "DashboardPomodoroCard", "SpotlightClipboardProvider"])
+    all_contexts.update(["DashboardPomodoroCard", "SpotlightClipboardProvider"])
 
     lines: List[str] = [
         '<?xml version="1.0" encoding="utf-8"?>',

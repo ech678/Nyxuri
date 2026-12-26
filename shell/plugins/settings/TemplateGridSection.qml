@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs.commons
 import qs.services
 import qs.ui
@@ -23,7 +24,8 @@ ColumnLayout {
     property string selectedCategory: ""
     property bool showOnlyActive: false
     readonly property alias searchText: templateSearch.text
-    property bool showUnavailable: false
+    property bool _filePickerRequested: false
+    property string _filePickerPath: ""
 
     // Inline custom-template form state (replaces MatugenTemplateAddWindow).
     property string formSourcePath: ""
@@ -57,8 +59,21 @@ ColumnLayout {
         root.addExpanded = true;
     }
 
+    function openTemplatePicker(path) {
+        root._filePickerPath = String(path || Paths.homeDir);
+        root._filePickerRequested = true;
+        if (templateFilePickerLoader.item) {
+            const target = root._filePickerPath;
+            root._filePickerPath = "";
+            templateFilePickerLoader.item.openAt(target);
+        }
+    }
+
     function dismissAddForm() {
-        templateFilePicker.dismiss();
+        root._filePickerPath = "";
+        if (templateFilePickerLoader.item)
+            templateFilePickerLoader.item.dismiss();
+        root._filePickerRequested = false;
         root.addExpanded = false;
     }
 
@@ -231,7 +246,7 @@ ColumnLayout {
                     variant: "tonal"
                     icon: "folder_open"
                     text: I18n.tr("Choose file")
-                    onClicked: templateFilePicker.openAt(Paths.homeDir)
+                    onClicked: root.openTemplatePicker(Paths.homeDir)
                 }
             }
 
@@ -442,7 +457,7 @@ ColumnLayout {
         id: templateGrid
 
         Layout.fillWidth: true
-        columns: root.width < 520 ? 2 : 3
+        columns: root.width < M3Tokens.dp(520) ? 2 : 3
         columnSpacing: M3Tokens.spacing.small
         rowSpacing: M3Tokens.spacing.small
         visible: root.filteredEntries.length > 0
@@ -450,7 +465,7 @@ ColumnLayout {
         Repeater {
             model: root.filteredEntries
 
-            delegate: Rectangle {
+            delegate: M3.Surface {
                 id: tile
 
                 required property var modelData
@@ -464,29 +479,19 @@ ColumnLayout {
                 readonly property bool tileHovered: tileMouse.containsMouse || userActionsRow.hovered
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 60
+                Layout.preferredHeight: M3Tokens.dp(60)
                 radius: M3Tokens.shape.large
-                // Strict M3 surface pairing: checked tiles use an elevated clean
-                // card with a primary outline and a primary/onPrimary check badge,
-                // so extreme palettes (e.g. primary=#000, primaryContainer=#151c26)
-                // never collapse into dark bricks with invisible icons.
-                color: hasError
+                surfaceColor: hasError
                     ? M3Tokens.color.m3errorContainer
                     : active
                         ? M3Tokens.color.m3surfaceContainerLowest
                         : M3Tokens.color.m3surfaceContainer
-                border.width: hasError || active ? 1.5 : 1
+                border.width: hasError || active ? M3Tokens.dp(1.5) : M3Tokens.size.divider
                 border.color: hasError
                     ? M3Tokens.color.m3error
                     : active
-                        ? Appearance.applyAlpha(M3Tokens.color.m3primary, 0.7)
-                        : Appearance.applyAlpha(M3Tokens.color.m3outlineVariant, 0.45)
-
-                Behavior on color {
-                    M3.ColorAnim {
-                        speed: M3Motion.fast
-                    }
-                }
+                        ? Qt.alpha(M3Tokens.color.m3primary, 0.7)
+                        : Qt.alpha(M3Tokens.color.m3outlineVariant, 0.45)
 
                 Behavior on border.color {
                     M3.ColorAnim {
@@ -563,7 +568,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             text: root.entrySubtitle(tile.modelData)
                             color: tile.hasError
-                                ? Appearance.applyAlpha(M3Tokens.color.m3onErrorContainer, 0.85)
+                                ? Qt.alpha(M3Tokens.color.m3onErrorContainer, 0.85)
                                 : M3Tokens.color.m3onSurfaceVariant
                             font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
                             elide: Text.ElideMiddle
@@ -648,19 +653,19 @@ ColumnLayout {
 
                     Rectangle {
                         visible: !tile.rendering && !tile.hasError && !(tile.isUser && tile.tileHovered)
-                        Layout.preferredWidth: 20
-                        Layout.preferredHeight: 20
+                        Layout.preferredWidth: M3Tokens.dp(20)
+                        Layout.preferredHeight: M3Tokens.dp(20)
                         Layout.alignment: Qt.AlignVCenter
                         radius: M3Tokens.shape.full
                         color: tile.active ? M3Tokens.color.m3primary : "transparent"
-                        border.width: tile.active ? 0 : 1.5
+                        border.width: tile.active ? 0 : M3Tokens.dp(1.5)
                         border.color: M3Tokens.color.m3outline
 
                         MaterialSymbol {
                             anchors.centerIn: parent
                             visible: tile.active
                             text: "check"
-                            iconSize: 14
+                            iconSize: M3Tokens.dp(14)
                             color: M3Tokens.color.m3onPrimary
                         }
                     }
@@ -689,77 +694,19 @@ ColumnLayout {
     }
 
     // ── Collapsible unavailable / other-compositor section ──────────────────
-    ColumnLayout {
+    PreferenceCollapsibleGroup {
         visible: root.unavailableEntries.length > 0
-        Layout.fillWidth: true
-        spacing: M3Tokens.dp(2)
-
-        ConnectedRect {
-            first: true
-            last: !root.showUnavailable
-            Layout.fillWidth: true
-            implicitHeight: unavailableHeader.implicitHeight + M3Tokens.padding.medium * 2
-
-            M3.StateLayer {
-                id: unavailState
-
-                anchors.fill: parent
-                color: M3Tokens.color.m3onSurface
-                hovered: unavailMouse.containsMouse
-                pressed: unavailMouse.pressed
-            }
-
-            MouseArea {
-                id: unavailMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onPressed: mouse => unavailState.startRipple(mouse.x, mouse.y)
-                onReleased: unavailState.finishRipple()
-                onCanceled: unavailState.clearRipple()
-                onClicked: root.showUnavailable = !root.showUnavailable
-            }
-
-            RowLayout {
-                id: unavailableHeader
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: M3Tokens.padding.largeIncreased
-                anchors.rightMargin: M3Tokens.padding.largeIncreased
-                spacing: M3Tokens.spacing.small
-
-                MaterialSymbol {
-                    text: "visibility_off"
-                    iconSize: M3Tokens.size.iconS
-                    color: M3Tokens.color.m3onSurfaceVariant
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    text: I18n.tr("Unavailable or other compositor (%1)").arg(root.unavailableEntries.length)
-                    color: M3Tokens.color.m3onSurfaceVariant
-                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
-                }
-
-                MaterialSymbol {
-                    text: root.showUnavailable ? "expand_less" : "expand_more"
-                    iconSize: M3Tokens.size.iconS
-                    color: M3Tokens.color.m3onSurfaceVariant
-                }
-            }
-        }
+        title: I18n.tr("Unavailable or other compositor (%1)").arg(root.unavailableEntries.length)
+        icon: "visibility_off"
+        expanded: false
 
         Repeater {
-            model: root.showUnavailable ? root.unavailableEntries : []
+            model: root.unavailableEntries
 
             delegate: ConnectedRect {
                 id: unavailRow
                 required property var modelData
-                required property int index
 
-                first: false
-                last: index === root.unavailableEntries.length - 1
                 Layout.fillWidth: true
                 implicitHeight: unavailContent.implicitHeight + M3Tokens.padding.medium * 2
 
@@ -834,23 +781,52 @@ ColumnLayout {
         }
     }
 
-    FilePickerWindow {
-        id: templateFilePicker
-        parentModal: root.parentModal
-        requiresParentWindow: true
-        selectionMode: FilePickerWindow.Files
-        nameFilters: ["*"]
-        dialogTitle: I18n.tr("Choose template file")
-        description: ""
-        windowIconName: "description"
-        emptyStateText: I18n.tr("No files available")
-        selectionPrompt: I18n.tr("Choose template file")
-        formatSummary: ""
-        onAccepted: (path, isDirectory) => {
-            if (!isDirectory) {
-                root.formSourcePath = path;
-                if (!root._formIdTouched || root.formId.trim() === "")
-                    root.formId = root.deriveTemplateId(path);
+    Item {
+        visible: false
+
+        LazyLoader {
+            id: templateFilePickerLoader
+
+            active: root._filePickerRequested
+            onItemChanged: {
+                if (item && root._filePickerRequested) {
+                    const target = root._filePickerPath;
+                    root._filePickerPath = "";
+                    item.openAt(target);
+                }
+            }
+
+            FilePickerWindow {
+                parentModal: root.parentModal
+                parentWindow: root.parentModal
+                requiresParentWindow: true
+                selectionMode: FilePickerWindow.Files
+                nameFilters: ["*"]
+                dialogTitle: I18n.tr("Choose template file")
+                description: ""
+                windowIconName: "description"
+                emptyStateText: I18n.tr("No files available")
+                selectionPrompt: I18n.tr("Choose template file")
+                formatSummary: ""
+                onAccepted: (path, isDirectory) => {
+                    if (!isDirectory) {
+                        root.formSourcePath = path;
+                        if (!root._formIdTouched || root.formId.trim() === "")
+                            root.formId = root.deriveTemplateId(path);
+                    }
+                    Qt.callLater(() => {
+                        root._filePickerRequested = false;
+                    });
+                }
+                onRejected: Qt.callLater(() => {
+                    root._filePickerRequested = false;
+                })
+                onVisibleChanged: {
+                    if (!visible)
+                        Qt.callLater(() => {
+                            root._filePickerRequested = false;
+                        });
+                }
             }
         }
     }

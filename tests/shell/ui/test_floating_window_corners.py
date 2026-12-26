@@ -49,7 +49,6 @@ def item_block(source, id_marker):
 class FloatingWindowCompositorCornersTest(unittest.TestCase):
     WINDOWS = {
         "services/FilePickerWindow.qml": ("outerBackground", "outerBackground"),
-        "plugins/settings/NetworkConfigWindow.qml": ("windowBackground", "windowBackground"),
         "plugins/settings/ControlCenterWindow.qml": ("outerBackground", "outerBackground"),
         "plugins/wallpaper/WallpaperColorPicker.qml": ("background", "background"),
         "plugins/wallpaper/BezierCurveLayerEditor.qml": ("dialogBackground", "dialogBackground"),
@@ -69,7 +68,6 @@ class FloatingWindowCompositorCornersTest(unittest.TestCase):
 
     def test_control_center_network_and_color_picker_blur_regions_target_their_windows(self):
         for relative, target in (
-            ("plugins/settings/NetworkConfigWindow.qml", "targetWindow: root"),
             ("plugins/settings/ControlCenterWindow.qml", "targetWindow: root"),
             ("services/FilePickerWindow.qml", "targetWindow: root"),
             ("plugins/wallpaper/BezierCurveLayerEditor.qml", "targetWindow: root"),

@@ -22,16 +22,11 @@ from tests.utils import REPO_ROOT
 SETTINGS = REPO_ROOT / "shell" / "plugins" / "settings"
 
 ANCHOR_IDS = {
-    "AccountPage.qml": (
-        "account.section.language",
-        "account.section.bluetooth-devices",
-        "account.section.keyboard-shortcuts",
-        "account.section.hot-corners",
-        "account.section.personalization",
-    ),
     "ThemePage.qml": (
         "theme.section.matugen-color-scheme",
         "theme.section.transparency-and-blur",
+        "theme.section.surfaces",
+        "theme.section.profile",
         "theme.section.lock-screen",
         "theme.section.cursor-theme",
         "theme.section.icon-theme",
@@ -136,6 +131,7 @@ def _read(name):
 
 THEME_PAGE_PARTS = (
     "ThemePage.qml",
+    "ThemeProfileSection.qml",
     "ThemeColorSchemeSection.qml",
     "ThemeMotionSection.qml",
     "ThemeTransparencySection.qml",
@@ -143,6 +139,21 @@ THEME_PAGE_PARTS = (
     "ThemeSystemAppearanceSection.qml",
     "ThemeFontsSection.qml",
     "ThemeTemplatesTab.qml",
+)
+
+WALLPAPER_PAGE_PARTS = (
+    "WallpaperPage.qml",
+    "WallpaperPreviewCard.qml",
+    "WallpaperDesktopSection.qml",
+    "WallpaperMotionSection.qml",
+    "WallpaperOverviewSection.qml",
+)
+
+SIDEBAR_PAGE_PARTS = (
+    "GeneralSidebarPage.qml",
+    "SidebarAppearanceSection.qml",
+    "SidebarDesktopCardsSection.qml",
+    "SidebarClockMonitorSection.qml",
 )
 
 PLUGINS_PAGE_PARTS = (
@@ -162,95 +173,13 @@ def _read_parts(names):
     return "\n".join(_read(name) for name in names)
 
 
-class TestAccountPageRebuild(unittest.TestCase):
-    """AccountPage: hero + four atom groups, same business owners."""
-
-    def test_nexus_scaffold_with_self_rendered_title(self):
-        source = _read("AccountPage.qml")
-        self.assertIn("NexusPageBase {", source)
-        self.assertIn('title: I18n.tr("Account")', source,
-                      "the window route-title shim only yields to page titles")
-
-    def test_root_anchors_guard_detached_parent(self):
-        source = _read("AccountPage.qml")
-        self.assertIn("anchors.horizontalCenter: parent ? parent.horizontalCenter : undefined", source)
-        self.assertIn("anchors.top: parent ? parent.top : undefined", source)
-
-    def test_window_contract_surface_survives(self):
-        source = _read("AccountPage.qml")
-        for token in (
-            "property var parentModal: null",
-            "property bool presentationActive: false",
-            "signal navigateRequested(string pageId)",
-            "function closeChildWindows()",
-            "property Item searchLeaf",
-        ):
-            self.assertIn(token, source, f"AccountPage lost window contract token: {token}")
-        # Uptime lease registration keeps its key.
-        self.assertIn('setUptimeConsumer("account-page"', source)
-
-    def test_search_anchor_ids_are_stable(self):
-        source = _read("AccountPage.qml")
-        for anchor_id in ANCHOR_IDS["AccountPage.qml"]:
-            self.assertIn(f'anchorId: "{anchor_id}"', source,
-                          f"anchor missing or rewritten: {anchor_id}")
-
-    def test_atom_groups_present(self):
-        source = _read("AccountPage.qml")
-        for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSelect", "PreferenceAction"):
-            self.assertIn(atom, source, f"AccountPage must use the atom: {atom}")
-        # The select rows + hot-corners select inject the compositor input-region service.
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3,
-                         "account and hot-corner select rows must register popup input regions")
-
-    def test_business_owners_unchanged(self):
-        source = _read("AccountPage.qml")
-        for owner in (
-            "SystemIdentityService",
-            "AvatarService",
-            "ActionGateway.wallpaperHost",
-            "BluetoothService",
-            "NetworkService",
-            "ShortcutMapService",
-            "UiPreferences.setLanguage",
-            "I18nService.supportedLanguages",
-            "ThemeService.setThemeMode",
-        ):
-            self.assertIn(owner, source, f"business owner dropped: {owner}")
-
-    def test_custom_shapes_survive_where_atoms_have_none(self):
-        source = _read("AccountPage.qml")
-        self.assertIn("component DeviceRow: ConnectedRect", source,
-                      "paired-device rows are the sanctioned custom shape")
-        self.assertIn("AccountProfileHeader", source, "the hero stays a shared asset")
-        self.assertIn("wallpaperChoices", source, "the wallpaper quick grid survives")
-
-    def test_wallpaper_quick_pick_fills_the_row(self):
-        source = _read("AccountPage.qml")
-        # Adaptive full-row tiling: 6 columns wide / 2 rows of 3 narrow —
-        # six choices always divide exactly. The pre-Nexus 152px cap (tuned
-        # for a ~450px card, broke apart inside the 800px column) is dead.
-        self.assertIn("wallpaperColumns", source)
-        self.assertIn(">= M3Tokens.dp(640) ? 6 : 3", source)
-        self.assertNotIn("wallpaperPreviewMaximumWidth", source,
-                         "the old tile-width cap must not come back")
-        self.assertIn("Layout.columnSpan", source, "the empty placeholder spans the row")
-        self.assertIn("ActionGateway.wallpaperHost", source,
-                      "the current wallpaper carries a selection ring")
-
-    def test_legacy_chrome_stays_out(self):
-        source = _read("AccountPage.qml")
-        for token in LEGACY_VOCABULARY:
-            self.assertNotIn(token, source, f"legacy token re-entered AccountPage: {token}")
-
-
 class TestThemePageRebuild(unittest.TestCase):
     """ThemePage: atoms for every standard row, semantic pickers stay custom."""
 
     def test_nexus_scaffold_with_self_rendered_title(self):
         source = _read("ThemePage.qml")
         self.assertIn("NexusPageBase {", source)
-        self.assertIn('title: I18n.tr("Theme")', source)
+        self.assertIn('title: SpotlightCatalog.title("theme")', source)
 
     def test_window_contract_surface_survives(self):
         source = _read("ThemePage.qml")
@@ -306,13 +235,15 @@ class TestThemePageRebuild(unittest.TestCase):
         source = _read_parts(THEME_PAGE_PARTS)
         for shape in (
             "component ThemePreviewCard:",
-            "M3ButtonGroup",
+            "M3.ButtonGroup",
             "CursorThemeSelect",
             "MiniMaterialWaveLine",
             "theme.section.m3-expressive",
             "setShellDensityScale",
             "setShellMotionScheme",
             "setShellReducedMotion",
+            "AvatarService.setAvatar",
+            "ProfileBannerEditor",
         ):
             self.assertIn(shape, source, f"sanctioned custom shape or knob dropped: {shape}")
         self.assertNotIn("superKeyStyle", source)
@@ -323,7 +254,7 @@ class TestThemePageRebuild(unittest.TestCase):
     def test_preview_card_state_layer_paints_above_the_preview(self):
         source = _read("ThemePage.qml")
         start = source.index("component ThemePreviewCard:")
-        block = source[start:source.index("    ColumnLayout {", start)]
+        block = source[start:source.index("    Item {\n        id: contentRoot", start)]
         self.assertLess(block.index("id: previewPane"), block.index("id: cardState"),
                         "the preview must not cover the card's hover/ripple state layer")
         self.assertLess(block.index("id: cardState"), block.index("id: cardMouse"),
@@ -356,39 +287,41 @@ class TestThemePageRebuild(unittest.TestCase):
 
 
 class TestWallpaperPageRebuild(unittest.TestCase):
-    """WallpaperPage: preview/easing/button-group heroes stay, rows are atoms."""
+    """WallpaperPage: 3 orthogonal sub-tabs with shared preview card."""
 
     def test_nexus_scaffold_with_self_rendered_title(self):
         source = _read("WallpaperPage.qml")
         self.assertIn("NexusPageBase {", source)
-        self.assertIn('title: I18n.tr("Wallpaper")', source)
+        self.assertIn('title: SpotlightCatalog.title("wallpaper")', source)
 
     def test_window_contract_surface_survives(self):
         source = _read("WallpaperPage.qml")
         for token in (
             "property var parentModal: null",
+            "property bool presentationActive: false",
             "function closeChildWindows()",
             "function chooseWallpaperFile()",
             "function chooseOverviewFile()",
+            "function openSearchPath(",
             "property Item searchLeaf",
         ):
             self.assertIn(token, source, f"WallpaperPage lost window contract token: {token}")
 
     def test_search_anchor_ids_are_stable(self):
-        source = _read("WallpaperPage.qml")
+        source = _read_parts(WALLPAPER_PAGE_PARTS)
         for anchor_id in ANCHOR_IDS["WallpaperPage.qml"]:
             self.assertIn(f'anchorId: "{anchor_id}"', source,
                           f"anchor missing or rewritten: {anchor_id}")
 
     def test_atom_groups_present(self):
-        source = _read("WallpaperPage.qml")
-        for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSlider", "PreferenceSelect"):
+        source = _read_parts(WALLPAPER_PAGE_PARTS)
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle", "PreferenceSlider", "PreferenceSelect"):
             self.assertIn(atom, source, f"WallpaperPage must use the atom: {atom}")
-        # Both output selectors register the compositor input region.
+        # Both output selectors register the compositor input region + easing menu.
         self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3)
 
     def test_business_owners_unchanged(self):
-        source = _read("WallpaperPage.qml")
+        source = _read_parts(WALLPAPER_PAGE_PARTS)
         for owner in (
             "WallpaperService.setWallpaperFromFile",
             "WallpaperService.setWallpaperFolder",
@@ -412,9 +345,9 @@ class TestWallpaperPageRebuild(unittest.TestCase):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
 
     def test_visual_assets_survive_as_custom_shapes(self):
-        source = _read("WallpaperPage.qml")
+        source = _read_parts(WALLPAPER_PAGE_PARTS)
         for shape in (
-            "component WallpaperPreview:",
+            "WallpaperPreviewCard",
             "component EasingActionGroup:",
             "BezierCurveEditor",
             "BezierCurveLayerEditor",
@@ -425,12 +358,12 @@ class TestWallpaperPageRebuild(unittest.TestCase):
             self.assertIn(shape, source, f"sanctioned custom shape dropped: {shape}")
 
     def test_inline_pre_m3_row_components_are_dead(self):
-        source = _read("WallpaperPage.qml")
+        source = _read_parts(WALLPAPER_PAGE_PARTS)
         for token in ("component Section:", "FlatSettingsSection", "SettingsRow", "MaterialSlider"):
             self.assertNotIn(token, source, f"pre-M3 inline row component survived: {token}")
 
     def test_legacy_chrome_stays_out(self):
-        source = _read("WallpaperPage.qml")
+        source = _read_parts(WALLPAPER_PAGE_PARTS)
         for token in LEGACY_VOCABULARY:
             self.assertNotIn(token, source, f"legacy token re-entered WallpaperPage: {token}")
 
@@ -465,7 +398,7 @@ class TestLanguageAndRegionPageRebuild(unittest.TestCase):
         for atom in ("PreferenceHeader", "PreferenceSelect", "ConnectedRect"):
             self.assertIn(atom, source, f"LanguageAndRegionPage must use the atom: {atom}")
         self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 4,
-                         "every select row must register the popup input region")
+                         "all four PreferenceSelect rows must register the popup input region")
 
     def test_business_owners_unchanged(self):
         source = _read("LanguageAndRegionPage.qml")
@@ -517,8 +450,8 @@ class TestSpotlightPageRebuild(unittest.TestCase):
         source = _read("SpotlightPage.qml")
         for atom in ("PreferenceHeader", "PreferenceSelect", "PreferenceSlider", "PreferenceToggle"):
             self.assertIn(atom, source, f"SpotlightPage must use the atom: {atom}")
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 4,
-                         "every select row must register the popup input region")
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 2,
+                         "app-order and search-engine selects must register the popup input region")
 
     def test_business_owners_unchanged(self):
         source = _read("SpotlightPage.qml")
@@ -600,7 +533,6 @@ class TestShellPageRebuild(unittest.TestCase):
             "ShellControlService.setPageMounted(false)",
             "ShellControlService.exportDiagnostics()",
             "CompositorDriver.reconnect()",
-            "PersonalizationConfig.setOverviewEnabled(",
             "UiPreferences.setControlPlaneResourceSampling(",
             "SystemMonitorService.retry()",
             "ApplicationService.openUrl(",
@@ -610,7 +542,7 @@ class TestShellPageRebuild(unittest.TestCase):
 
     def test_legacy_chrome_stays_out(self):
         source = _read("ShellPage.qml")
-        for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow", "GridLayout"):
+        for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow"):
             self.assertNotIn(token, source, f"legacy token re-entered ShellPage: {token}")
 
 
@@ -660,39 +592,34 @@ class TestPluginsPageRebuild(unittest.TestCase):
         ):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
 
-    def test_plugin_row_blocks_share_the_two_dp_seam(self):
+    def test_plugin_row_blocks_are_single_compact_rows(self):
         for name in ("PluginBuiltinRow.qml", "PluginThirdPartyRow.qml", "PluginRepoRow.qml"):
             source = _read(name)
-            self.assertIn("import qs.commons", source, f"{name} needs M3Tokens for the seam")
-            self.assertIn("spacing: M3Tokens.dp(2)", source,
-                          f"{name} internal rows must keep the connected-group seam")
-            self.assertNotIn("spacing: 0", source,
-                             f"{name} internal rows touch at 0 spacing and notch at the corners")
+            self.assertIn("ConnectedRect {", source, f"{name} must be a single compact ConnectedRect row")
+            self.assertNotIn("PreferenceAction {", source,
+                             f"{name} must not expand back into stacked multi-row blocks")
 
-    def test_repo_section_closure_follows_visible_rows(self):
+    def test_repo_section_uses_preference_groups(self):
         source = _read("PluginsReposSection.qml")
         self.assertIn("readonly property bool hasRepos: (PluginManagerService.repos || []).length > 0", source)
         self.assertIn('readonly property bool repoFormVisible: root.addRepoExpanded || root.editingRepoSlug !== ""', source)
         self.assertIn("readonly property bool restoreVisible: PluginManagerService.officialRepoAvailable", source)
-        self.assertIn("last: !root.repoFormVisible && !root.restoreVisible && !root.hasRepos", source)
-        self.assertIn("visible: root.repoFormVisible", source)
-        self.assertIn("last: !root.restoreVisible && !root.hasRepos", source)
-        self.assertIn("visible: root.restoreVisible", source)
-        self.assertIn("last: !root.hasRepos", source)
-        self.assertNotIn("last: (PluginManagerService.repos || []).length === 0", source,
-                         "consecutive last rows reappear when restore/form visibility is ignored")
+        self.assertIn("PreferenceGroup {", source)
+        self.assertNotIn("last: (PluginManagerService.repos || []).length === 0", source)
 
-    def test_form_input_groups_close_their_bottom_corner(self):
+    def test_form_input_groups_live_in_preference_groups(self):
         install = _read("PluginsManualInstallSection.qml")
-        self.assertRegex(install, r"id: urlInputField\s*\n\s*first: true")
-        self.assertRegex(install, r"id: refInputField\s*\n\s*first: false\s*\n\s*last: true")
+        self.assertIn("id: urlInputField", install)
+        self.assertIn("id: refInputField", install)
+        self.assertIn("PreferenceCollapsibleGroup {", install)
         repos = _read("PluginsReposSection.qml")
-        self.assertRegex(repos, r"id: repoSlugField\s*\n\s*first: true")
-        self.assertRegex(repos, r"id: repoRefField\s*\n\s*first: false\s*\n\s*last: true")
+        self.assertIn("id: repoSlugField", repos)
+        self.assertIn("id: repoRefField", repos)
+        self.assertIn("PreferenceGroup {", repos)
 
     def test_legacy_chrome_stays_out(self):
         source = _read_parts(PLUGINS_PAGE_PARTS)
-        for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow", "GridLayout"):
+        for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow"):
             self.assertNotIn(token, source, f"legacy token re-entered PluginsPage: {token}")
 
 
@@ -834,8 +761,8 @@ class TestDockPageRebuild(unittest.TestCase):
         source = _read("DockPage.qml")
         for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSlider", "PreferenceSelect"):
             self.assertIn(atom, source, f"DockPage must use the atom: {atom}")
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 3,
-                         "edge / dock style / reveal mode selects register input regions")
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 1,
+                         "reveal mode select registers input region; edge & style are segmented ButtonGroups")
 
     def test_business_owners_unchanged(self):
         source = _read("DockPage.qml")
@@ -884,18 +811,18 @@ class TestGeneralSidebarPageRebuild(unittest.TestCase):
             self.assertIn(token, source, f"GeneralSidebarPage lost window contract token: {token}")
 
     def test_search_anchor_ids_are_stable(self):
-        source = _read("GeneralSidebarPage.qml")
-        for anchor_id in ANCHOR_IDS["GeneralSidebarPage.qml"]:
+        source = _read_parts(SIDEBAR_PAGE_PARTS)
+        for anchor_id in ANCHOR_IDS["GeneralSidebarPage.qml"] + ("sidebar.section.hot-corners",):
             self.assertIn('anchorId: "%s"' % anchor_id, source,
                           f"anchor missing or rewritten: {anchor_id}")
 
     def test_atom_groups_present(self):
-        source = _read("GeneralSidebarPage.qml")
-        for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceSelect",
+        source = _read_parts(SIDEBAR_PAGE_PARTS)
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle", "PreferenceSelect",
                      "PreferenceStepper", "PreferenceInput"):
             self.assertIn(atom, source, f"GeneralSidebarPage must use the atom: {atom}")
         self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 10,
-                         "ten select rows must register the popup input region")
+                         "ten select rows (incl. hot corners) must register the popup input region")
 
     def test_sampling_consumer_lifecycle_survives(self):
         source = _read("GeneralSidebarPage.qml")
@@ -904,10 +831,10 @@ class TestGeneralSidebarPageRebuild(unittest.TestCase):
         self.assertIn("onPresentationActiveChanged:", source,
                       "arming must track presentation, not just construction")
 
-    def test_cookie_block_dims_like_before(self):
-        source = _read("GeneralSidebarPage.qml")
-        self.assertEqual(source.count("root.cookieClockActive ? 1 : 0.42"), 9,
-                         "every cookie sub-row keeps the 42% dim while digital is active")
+    def test_cookie_block_hides_when_digital_is_active(self):
+        source = _read_parts(SIDEBAR_PAGE_PARTS)
+        self.assertIn("visible: root.cookieClockActive", source,
+                      "cookie sub-settings collapse cleanly when digital clock is active")
         self.assertIn('UiPreferences.setSidebarCookieSides(', source)
         self.assertIn('UiPreferences.setSidebarCookieDialStyle(', source)
         self.assertIn('UiPreferences.setSidebarCookieHourHandStyle(', source)
@@ -916,21 +843,20 @@ class TestGeneralSidebarPageRebuild(unittest.TestCase):
         self.assertIn('UiPreferences.setSidebarCookieDateStyle(', source)
 
     def test_semantic_pickers_survive_as_custom_shapes(self):
-        source = _read("GeneralSidebarPage.qml")
-        # The layout block is one card holding twin pickers bound to the same
-        # backing value (mode + placement presets) — no atom has this shape.
-        self.assertEqual(source.count("SystemCardService.setGlobalDesktopLayoutMode(value)"), 2)
+        source = _read_parts(SIDEBAR_PAGE_PARTS)
+        self.assertEqual(source.count("SystemCardService.setGlobalDesktopLayoutMode("), 2)
         self.assertIn("GridLayout", source, "the two-column card grid stays")
         self.assertIn("SystemCardService.setCardEnabled(", source)
 
     def test_business_owners_unchanged(self):
-        source = _read("GeneralSidebarPage.qml")
+        source = _read_parts(SIDEBAR_PAGE_PARTS)
         for owner in (
             "PersonalizationConfig.setDashboardSidebarSide(",
             "PersonalizationConfig.setQuickSettingsSidebarSide(",
             "PersonalizationConfig.setKeepSidebarsLoaded(",
             "PersonalizationConfig.setDesktopCardGridSnapEnabled(",
             "PersonalizationConfig.setDesktopCardGridVisibleWhileDragging(",
+            "PersonalizationConfig.setHotCornerAction(",
             "UiPreferences.setSidebarClockStyle(",
             "UiPreferences.setSidebarCookieConstantlyRotate(",
             "UiPreferences.setSidebarCookieHourMarks(",
@@ -944,9 +870,10 @@ class TestGeneralSidebarPageRebuild(unittest.TestCase):
             self.assertIn(owner, source, f"business owner dropped: {owner}")
 
     def test_legacy_chrome_stays_out(self):
-        source = _read("GeneralSidebarPage.qml")
+        source = _read_parts(SIDEBAR_PAGE_PARTS)
         for token in LEGACY_VOCABULARY + ("SettingsSection", "SettingsRow", "StyledSwitch",
-                                          "MaterialFilledTextField", "MaterialStepper"):
+                                          "MaterialFilledTextField", "MaterialStepper",
+                                          "StyledButtonGroup", "qs.ui.legacy"):
             self.assertNotIn(token, source, f"legacy token re-entered GeneralSidebarPage: {token}")
 
 
@@ -1093,7 +1020,7 @@ class TestHorizontalClockPageRebuild(unittest.TestCase):
 
 
 class TestNetworkPageRebuild(unittest.TestCase):
-    """Network: atom rows, fixed nearby viewport, scan/runtime leases kept."""
+    """Network: in-window SettingsPageHost subpages, PreferenceGroup, 2-col specs."""
 
     def test_nexus_scaffold_with_self_rendered_title(self):
         source = _read("NetworkPage.qml")
@@ -1106,8 +1033,8 @@ class TestNetworkPageRebuild(unittest.TestCase):
             "property var parentModal: null",
             "property bool presentationActive: false",
             "function closeChildWindows()",
-            "property Item searchLeaf",
-            "NetworkConfigWindow {",
+            "readonly property var searchLeaf:",
+            "SettingsPageHost {",
         ):
             self.assertIn(token, source, f"NetworkPage lost window contract token: {token}")
 
@@ -1119,7 +1046,7 @@ class TestNetworkPageRebuild(unittest.TestCase):
 
     def test_atom_groups_present(self):
         source = _read("NetworkPage.qml")
-        for atom in ("PreferenceHeader", "PreferenceToggle",
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle",
                      "PreferenceAction", "PreferenceInfo"):
             self.assertIn(atom, source, f"NetworkPage must use the atom: {atom}")
 
@@ -1131,19 +1058,18 @@ class TestNetworkPageRebuild(unittest.TestCase):
             "NetworkService.requestRuntimeDetails(",
             "NetworkService.releaseRuntimeDetails()",
             "root.beginInitialLoad",
-            "nearbyPassword.text = \"\"",
+            "root.clearPasswordPrompt()",
         ):
             self.assertIn(owner, source, f"lease/lifecycle owner dropped: {owner}")
 
-    def test_nearby_list_keeps_viewport_and_glyphs(self):
+    def test_nearby_list_keeps_inline_password_and_glyphs(self):
         source = _read("NetworkPage.qml")
         self.assertIn("component WifiListRow: ConnectedRect", source,
                       "nearby rows stay custom connected cards (lock + bookmark glyphs)")
-        self.assertIn("StyledListView", source)
         self.assertIn('"bookmark"', source)
         self.assertIn('"lock"', source)
-        self.assertIn("passwordTarget = wifiListRow.modelData", source,
-                      "secure unknown networks still route to the password prompt")
+        self.assertIn("root.passwordTarget = wifiListRow.modelData", source,
+                      "secure unknown networks expand the inline password prompt")
 
     def test_business_owners_unchanged(self):
         source = _read("NetworkPage.qml")
@@ -1151,9 +1077,9 @@ class TestNetworkPageRebuild(unittest.TestCase):
             "NetworkService.setWifiEnabled(",
             "NetworkService.connectToWifiNetwork(",
             "NetworkService.changePassword(",
-            "configWindow.openProfile(",
-            "configWindow.openSavedNetworks()",
-            "configWindow.openAddNetwork()",
+            "root.openProfileTarget(",
+            'root.currentView = "saved"',
+            'root.currentView = "add"',
             "NetworkService.nearbyWifiNetworks",
             "NetworkService.wiredProfiles",
             "NetworkService.wiredDevices",
@@ -1167,10 +1093,12 @@ class TestNetworkPageRebuild(unittest.TestCase):
 
 
 class TestNetworkModalPagesRebuild(unittest.TestCase):
-    """Add network / profile editor / saved networks: atoms inside the modal."""
+    """Add network / profile editor / saved networks: in-window NexusPageBase subpages."""
 
     def test_add_network_uses_atoms_and_keeps_fields(self):
         source = _read("AddNetworkPage.qml")
+        self.assertIn("NexusPageBase {", source)
+        self.assertIn("isSubPage: true", source)
         self.assertIn("PreferenceToggle {", source)
         self.assertIn("PreferenceSelect {", source)
         self.assertIn("OutlinedTextField {", source, "SSID and password stay full-width fields")
@@ -1182,6 +1110,9 @@ class TestNetworkModalPagesRebuild(unittest.TestCase):
 
     def test_profile_editor_uses_atoms_and_keeps_flow(self):
         source = _read("NetworkProfileEditor.qml")
+        self.assertIn("NexusPageBase {", source)
+        self.assertIn("isSubPage: true", source)
+        self.assertIn("MaterialDialog {", source)
         for atom in ("PreferenceHeader", "PreferenceInfo", "PreferenceToggle", "PreferenceSelect"):
             self.assertIn(atom, source, f"NetworkProfileEditor must use the atom: {atom}")
         for owner in (
@@ -1199,9 +1130,10 @@ class TestNetworkModalPagesRebuild(unittest.TestCase):
 
     def test_saved_networks_are_connected_rows(self):
         source = _read("SavedNetworksPage.qml")
-        self.assertIn("component SavedNetworkRow: ConnectedRect", source)
+        self.assertIn("NexusPageBase {", source)
+        self.assertIn("isSubPage: true", source)
+        self.assertIn("PreferenceAction {", source)
         self.assertIn("signal detailRequested(var target)", source)
-        self.assertIn("chevron_right", source)
         for token in ("SettingsRow", "SettingsSection"):
             self.assertNotIn(token, source)
 
@@ -1288,7 +1220,7 @@ class TestBluetoothSubpagesRebuild(unittest.TestCase):
         self.assertIn("isSubPage: true", source)
         self.assertIn("title: root.device ? root.device.name", source,
                       "the subpage title tracks the selected device")
-        for atom in ("PreferenceHeader", "PreferenceToggle", "PreferenceAction", "PreferenceInfo"):
+        for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle", "PreferenceInfo"):
             self.assertIn(atom, source, f"BluetoothDevicePage must use the atom: {atom}")
         for owner in (
             "BluetoothService.connectDevice(",

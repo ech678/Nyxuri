@@ -128,7 +128,11 @@ class TestMediaCardContracts(unittest.TestCase):
     def test_media_card_supports_compact_mode(self):
         card = (QUICKSETTINGS / "MediaPlayerCard.qml").read_text(encoding="utf-8")
         sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        settings_page = (SHELL / "plugins" / "sidebars" / "GeneralSidebarPage.qml").read_text(encoding="utf-8")
+        sidebars_dir = SHELL / "plugins" / "sidebars"
+        settings_page = "\n".join(
+            p.read_text(encoding="utf-8")
+            for p in [sidebars_dir / "GeneralSidebarPage.qml", *sorted(sidebars_dir.glob("Sidebar*Section.qml"))]
+        )
         self.assertIn("implicitHeight: expanded ? 184 : 128", card)
         self.assertIn("seekBar.cancelSeek()", card)
         self.assertIn("expanded: !PersonalizationConfig.sidebarMediaCardCompact", sidebar)

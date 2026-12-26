@@ -19,6 +19,22 @@ group = "keyboard"
 order = 112
 aliases = ["general.clipboard", "spotlight.section.clipboard"]
 
+[[settings]]
+id = "clipboard.section.behavior"
+route = "clipboard"
+title = "Behavior & layout"
+context = "ClipboardPage"
+icon = "content_paste"
+aliases = ["paste", "history limit", "layout"]
+
+[[settings]]
+id = "clipboard.section.status"
+route = "clipboard"
+title = "Status"
+context = "ClipboardPage"
+icon = "check_circle"
+aliases = ["watcher", "cliphist"]
+
 [[actions]]
 id = "nyxuri:clipboard:toggle"
 target = "clipboard"

@@ -7,8 +7,13 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
+import qs.ui.m3 as M3
 import qs.ui.preferences
 
+// Umbriel compositor page (3 orthogonal sub-tabs):
+// Displays | Integration & Shortcuts | Permissions & Config.
+// Fixes missing PopupInputRegionService on Display mode select and replaces
+// silent-revoke click rows with explicit 2-click inline confirmation.
 NexusPageBase {
     id: root
 
@@ -30,6 +35,94 @@ NexusPageBase {
 
     property var parentModal: null
     property bool presentationActive: false
+    property string activeTab: "displays"
+    property string confirmRevokeKey: ""
+
+    readonly property var tabOptions: [
+        {
+            "label": I18n.tr("Displays"),
+            "icon": "monitor",
+            "value": "displays"
+        },
+        {
+            "label": I18n.tr("Integration"),
+            "icon": "extension",
+            "value": "integration"
+        },
+        {
+            "label": I18n.tr("Permissions & Config"),
+            "icon": "security",
+            "value": "permissions"
+        }
+    ]
+
+    readonly property int activeTabIndex: {
+        for (let i = 0; i < root.tabOptions.length; ++i) {
+            if (root.tabOptions[i].value === root.activeTab)
+                return i;
+        }
+        return 0;
+    }
+
+    readonly property var integrationItems: [
+        {
+            "feature": "hot-corners",
+            "icon": "touch_app",
+            "title": I18n.tr("Hot corners integration"),
+            "desc": I18n.tr("Disable Umbriel's built-in hot corners so Nyxuri Shell hot corners can take over.")
+        },
+        {
+            "feature": "overview",
+            "icon": "dashboard",
+            "title": I18n.tr("Overview integration"),
+            "desc": I18n.tr("Make the overview background transparent for Nyxuri's overview wallpaper.")
+        },
+        {
+            "feature": "cursor",
+            "icon": "arrow_selector_tool",
+            "title": I18n.tr("Cursor integration"),
+            "desc": I18n.tr("Create or connect the Nyxuri cursor configuration.")
+        }
+    ]
+
+    function showTab(tab) {
+        const valid = tab === "integration" || tab === "permissions" ? tab : "displays";
+        root.confirmRevokeKey = "";
+        if (root.activeTab === valid)
+            return;
+        root.activeTab = valid;
+        root.flickable.contentY = root.flickable.originY;
+    }
+
+    function tabForAnchor(anchorId) {
+        if (anchorId === "compositor-umbriel.section.integration")
+            return "integration";
+        if (anchorId === "compositor-umbriel.section.permissions")
+            return "permissions";
+        return "displays";
+    }
+
+    function syncTabFromSearch() {
+        const id = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
+        if (id.indexOf("compositor-umbriel.section.") === 0)
+            root.showTab(root.tabForAnchor(id));
+    }
+
+    function openSearchPath(path, serial) {
+        const id = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
+        root.showTab(root.tabForAnchor(id));
+        return "ready";
+    }
+
+    function stateLabel(state) {
+        if (state === "ready")
+            return I18n.tr("Ready");
+        if (state === "loading")
+            return I18n.tr("Checking…");
+        if (state === "unsupported")
+            return I18n.tr("Unsupported");
+        return I18n.tr("Needs setup");
+    }
 
     function applicationName(application) {
         const name = String(application || "");
@@ -70,408 +163,668 @@ NexusPageBase {
     }
 
     Component.onCompleted: {
+        root.syncTabFromSearch();
         CompositorDriver.refreshConfig();
         if (root.driver && typeof root.driver.refreshPermissions === "function")
             root.driver.refreshPermissions();
     }
 
-    ColumnLayout {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        width: root.cappedWidth
-        spacing: M3Tokens.dp(2)
+    Item {
+        width: parent.width
+        implicitHeight: pageColumn.implicitHeight
 
-        Connections {
-            target: CompositorDriver
+        ColumnLayout {
+            id: pageColumn
 
-            function onConnectedChanged() {
-                if (CompositorDriver.connected && root.driver) {
-                    CompositorDriver.refreshConfig();
-                    if (typeof root.driver.refreshPermissions === "function")
-                        root.driver.refreshPermissions();
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            width: root.cappedWidth
+            spacing: M3Tokens.spacing.medium
+
+            Connections {
+                target: SettingsSearch
+                function onSearchTargetChanged() {
+                    root.syncTabFromSearch();
                 }
             }
-        }
 
-        PreferenceHeader {
-            first: true
-            text: I18n.tr("Session and connection")
-        }
+            Connections {
+                target: CompositorDriver
 
-        PreferenceAction {
-            first: true
-            last: true
-            icon: "hub"
-            text: I18n.tr("Umbriel IPC")
-            subtext: !CompositorDriver.available
-                ? I18n.tr("Umbriel session not detected")
-                : CompositorDriver.connected ? I18n.tr("Connected") : CompositorDriver.reconnecting ? I18n.tr("Reconnecting") : I18n.tr("Disconnected")
-            trailingIcon: CompositorDriver.available && !CompositorDriver.connected ? "restart_alt" : ""
-            onClicked: {
-                if (CompositorDriver.available && !CompositorDriver.connected)
-                    CompositorDriver.reconnect();
+                function onConnectedChanged() {
+                    if (CompositorDriver.connected && root.driver) {
+                        CompositorDriver.refreshConfig();
+                        if (typeof root.driver.refreshPermissions === "function")
+                            root.driver.refreshPermissions();
+                    }
+                }
             }
-        }
 
-        PreferenceHeader {
-            text: I18n.tr("Displays")
-        }
+            M3.ButtonGroup {
+                id: umbrielTabBar
 
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: root.configStatusNotice.length > 0 && !root.overridesEnabled
-            tone: "info"
-            message: root.configStatusNotice
-        }
-
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: root.driver !== null && root.driver.configError.length > 0
-            tone: "error"
-            message: root.driver ? root.driver.configError : ""
-        }
-
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: root.previewActive
-            tone: "warning"
-            message: I18n.tr("Display changes will revert in %1 seconds unless confirmed.").arg(root.previewSecondsLeft)
-        }
-
-        PreferenceAction {
-            first: true
-            visible: root.previewActive
-            icon: "check"
-            text: I18n.tr("Keep display changes")
-            trailingIcon: "check"
-            onClicked: {
-                if (root.driver && typeof root.driver.confirmDisplayPreview === "function")
-                    root.driver.confirmDisplayPreview();
+                Layout.topMargin: M3Tokens.padding.extraSmall
+                Layout.alignment: Qt.AlignLeft
+                variant: "connected"
+                size: "s"
+                buttonVariant: "tonal"
+                selectionMode: "single"
+                selectionRequired: true
+                selectedIndex: root.activeTabIndex
+                model: root.tabOptions
+                onItemClicked: idx => root.showTab(String(root.tabOptions[idx].value))
             }
-        }
 
-        PreferenceAction {
-            last: true
-            visible: root.previewActive
-            icon: "undo"
-            text: I18n.tr("Revert display changes")
-            trailingIcon: "undo"
-            onClicked: {
-                if (root.driver && typeof root.driver.revertDisplayPreview === "function")
-                    root.driver.revertDisplayPreview();
-            }
-        }
-
-        PreferenceInfo {
-            first: true
-            last: true
-            visible: root.displays.length === 0
-            icon: "monitor"
-            label: I18n.tr("No displays detected")
-        }
-
-        Repeater {
-            model: root.displays
-
-            delegate: ColumnLayout {
-                required property var modelData
-                required property int index
-
+            // Tab 1: Displays
+            ColumnLayout {
+                visible: root.activeTab === "displays"
                 Layout.fillWidth: true
                 spacing: M3Tokens.dp(2)
 
-                PreferenceInfo {
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: visible ? M3Tokens.spacing.extraSmall : 0
+                    visible: root.previewActive
+                    tone: "warning"
+                    message: I18n.tr("Display changes will revert in %1 seconds unless confirmed.").arg(root.previewSecondsLeft)
+                }
+
+                PreferenceGroup {
+                    visible: root.previewActive
+
+                    ConnectedRect {
+                        Layout.fillWidth: true
+                        implicitHeight: previewActions.implicitHeight + M3Tokens.padding.medium * 2
+
+                        RowLayout {
+                            id: previewActions
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: M3Tokens.padding.largeIncreased
+                            anchors.rightMargin: M3Tokens.padding.largeIncreased
+                            spacing: M3Tokens.spacing.small
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+
+                            M3.Button {
+                                size: "s"
+                                variant: "tonal"
+                                icon: "undo"
+                                text: I18n.tr("Revert display changes")
+                                onClicked: {
+                                    if (root.driver && typeof root.driver.revertDisplayPreview === "function")
+                                        root.driver.revertDisplayPreview();
+                                }
+                            }
+
+                            M3.Button {
+                                size: "s"
+                                variant: "filled"
+                                icon: "check"
+                                text: I18n.tr("Keep display changes")
+                                onClicked: {
+                                    if (root.driver && typeof root.driver.confirmDisplayPreview === "function")
+                                        root.driver.confirmDisplayPreview();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: visible ? M3Tokens.spacing.extraSmall : 0
+                    visible: root.configStatusNotice.length > 0 && !root.overridesEnabled
+                    tone: "info"
+                    message: root.configStatusNotice
+                }
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: visible ? M3Tokens.spacing.extraSmall : 0
+                    visible: root.driver !== null && root.driver.configError.length > 0
+                    tone: "error"
+                    message: root.driver ? root.driver.configError : ""
+                }
+
+                PreferenceHeader {
+                    id: displaysHeader
+
                     first: true
-                    icon: "monitor"
-                    label: modelData.name + (modelData.label.length > 0 ? " · " + modelData.label : "")
-                    value: modelData.mode
-                    subtext: [Math.round(modelData.scale * 100) + "%", modelData.transform, modelData.hdr_active ? "HDR" : ""].filter(part => part.length > 0).join(" · ")
-                }
+                    text: I18n.tr("Displays")
 
-                PreferenceSelect {
-                    label: I18n.tr("Display mode")
-                    icon: "aspect_ratio"
-                    model: modelData.modes
-                    currentValue: modelData.mode
-                    enabled: root.overridesEnabled && !root.previewActive
-                    onSelected: value => {
-                        if (root.driver && typeof root.driver.previewDisplay === "function")
-                            root.driver.previewDisplay(modelData.configKey, "mode", String(value));
+                    SettingsSearchAnchor {
+                        target: displaysHeader
+                        anchorId: "compositor-umbriel.section.displays"
                     }
                 }
 
-                PreferenceToggle {
-                    icon: "sync"
-                    text: I18n.tr("Variable refresh rate")
-                    checked: modelData.vrr !== "disabled"
-                    enabled: root.overridesEnabled && !root.previewActive
-                    onToggled: checked => {
-                        if (root.driver && typeof root.driver.setDisplay === "function")
-                            root.driver.setDisplay(modelData.configKey, "vrr", checked ? "always" : "disabled");
+                PreferenceGroup {
+                    visible: root.displays.length === 0
+
+                    PreferenceInfo {
+                        icon: "monitor"
+                        label: I18n.tr("No displays detected")
                     }
                 }
 
-                PreferenceToggle {
-                    icon: "bolt"
-                    text: I18n.tr("Tearing")
-                    checked: modelData.tearing
-                    enabled: root.overridesEnabled && !root.previewActive
-                    onToggled: checked => {
-                        if (root.driver && typeof root.driver.setDisplay === "function")
-                            root.driver.setDisplay(modelData.configKey, "tearing", checked);
+                Repeater {
+                    model: root.displays
+
+                    delegate: ColumnLayout {
+                        required property var modelData
+                        required property int index
+
+                        Layout.fillWidth: true
+                        Layout.topMargin: index === 0 ? 0 : M3Tokens.spacing.medium
+                        spacing: M3Tokens.dp(2)
+
+                        PreferenceGroup {
+                            PreferenceInfo {
+                                icon: "monitor"
+                                label: modelData.name + (modelData.label.length > 0 ? " · " + modelData.label : "")
+                                value: modelData.mode
+                                subtext: [Math.round(modelData.scale * 100) + "%", modelData.transform, modelData.hdr_active ? "HDR" : ""].filter(part => part.length > 0).join(" · ")
+                            }
+
+                            PreferenceSelect {
+                                label: I18n.tr("Display mode")
+                                icon: "aspect_ratio"
+                                model: modelData.modes
+                                currentValue: modelData.mode
+                                enabled: root.overridesEnabled && !root.previewActive
+                                inputRegionService: PopupInputRegionService
+                                onSelected: value => {
+                                    if (root.driver && typeof root.driver.previewDisplay === "function")
+                                        root.driver.previewDisplay(modelData.configKey, "mode", String(value));
+                                }
+                            }
+
+                            PreferenceToggle {
+                                icon: "sync"
+                                text: I18n.tr("Variable refresh rate")
+                                checked: modelData.vrr !== "disabled"
+                                enabled: root.overridesEnabled && !root.previewActive
+                                onToggled: checked => {
+                                    if (root.driver && typeof root.driver.setDisplay === "function")
+                                        root.driver.setDisplay(modelData.configKey, "vrr", checked ? "always" : "disabled");
+                                }
+                            }
+
+                            PreferenceToggle {
+                                icon: "bolt"
+                                text: I18n.tr("Tearing")
+                                checked: modelData.tearing
+                                enabled: root.overridesEnabled && !root.previewActive
+                                onToggled: checked => {
+                                    if (root.driver && typeof root.driver.setDisplay === "function")
+                                        root.driver.setDisplay(modelData.configKey, "tearing", checked);
+                                }
+                            }
+
+                            PreferenceToggle {
+                                icon: "brightness_high"
+                                text: I18n.tr("HDR")
+                                checked: modelData.hdr !== "off"
+                                enabled: root.overridesEnabled && !root.previewActive
+                                onToggled: checked => {
+                                    if (root.driver && typeof root.driver.setDisplay === "function")
+                                        root.driver.setDisplay(modelData.configKey, "hdr", checked ? "auto" : "off");
+                                }
+                            }
+
+                            PreferenceToggle {
+                                icon: "memory"
+                                text: I18n.tr("Direct scanout")
+                                checked: modelData.direct_scanout
+                                enabled: root.overridesEnabled && !root.previewActive
+                                onToggled: checked => {
+                                    if (root.driver && typeof root.driver.setDisplay === "function")
+                                        root.driver.setDisplay(modelData.configKey, "direct_scanout", checked);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Tab 2: Integration & Shortcuts
+            ColumnLayout {
+                visible: root.activeTab === "integration"
+                Layout.fillWidth: true
+                spacing: M3Tokens.dp(2)
+
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: visible ? M3Tokens.spacing.extraSmall : 0
+                    visible: CompositorDriver.configFeatureError.length > 0
+                    tone: "error"
+                    message: CompositorDriver.configFeatureError
+                }
+
+                PreferenceHeader {
+                    first: true
+                    text: I18n.tr("Session and connection")
+                }
+
+                PreferenceGroup {
+                    PreferenceAction {
+                        icon: "hub"
+                        text: I18n.tr("Umbriel IPC")
+                        subtext: !CompositorDriver.available
+                            ? I18n.tr("Umbriel session not detected")
+                            : CompositorDriver.connected ? I18n.tr("Connected") : CompositorDriver.reconnecting ? I18n.tr("Reconnecting") : I18n.tr("Disconnected")
+                        trailingIcon: CompositorDriver.available && !CompositorDriver.connected ? "restart_alt" : ""
+                        onClicked: {
+                            if (CompositorDriver.available && !CompositorDriver.connected)
+                                CompositorDriver.reconnect();
+                        }
                     }
                 }
 
-                PreferenceToggle {
-                    icon: "brightness_high"
-                    text: I18n.tr("HDR")
-                    checked: modelData.hdr !== "off"
-                    enabled: root.overridesEnabled && !root.previewActive
-                    onToggled: checked => {
-                        if (root.driver && typeof root.driver.setDisplay === "function")
-                            root.driver.setDisplay(modelData.configKey, "hdr", checked ? "auto" : "off");
+                PreferenceHeader {
+                    visible: root.overridesEnabled
+                    text: I18n.tr("Integration")
+
+                    M3.IconButton {
+                        id: refreshConfigBtn
+                        size: "xs"
+                        variant: "standard"
+                        icon: "refresh"
+                        accessibleName: I18n.tr("Refresh")
+                        onClicked: CompositorDriver.refreshConfig()
+
+                        PopupToolTip {
+                            extraVisibleCondition: refreshConfigBtn.hovered
+                            text: refreshConfigBtn.accessibleName
+                        }
                     }
                 }
 
-                PreferenceToggle {
-                    last: true
-                    icon: "memory"
-                    text: I18n.tr("Direct scanout")
-                    checked: modelData.direct_scanout
-                    enabled: root.overridesEnabled && !root.previewActive
-                    onToggled: checked => {
-                        if (root.driver && typeof root.driver.setDisplay === "function")
-                            root.driver.setDisplay(modelData.configKey, "direct_scanout", checked);
+                PreferenceGroup {
+                    id: integrationGroup
+                    visible: root.overridesEnabled
+
+                    SettingsSearchAnchor {
+                        target: integrationGroup
+                        anchorId: "compositor-umbriel.section.integration"
+                    }
+
+                    Repeater {
+                        model: root.integrationItems
+
+                        delegate: ConnectedRect {
+                            id: featureRow
+
+                            required property var modelData
+                            readonly property string state: CompositorDriver.configState(modelData.feature)
+                            readonly property bool ready: state === "ready"
+                            readonly property bool busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === modelData.feature
+                            readonly property bool actionable: !ready && state !== "unsupported" && state !== "loading"
+
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(M3Tokens.dp(60), featureLayout.implicitHeight + M3Tokens.padding.medium * 2)
+
+                            RowLayout {
+                                id: featureLayout
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                                spacing: M3Tokens.spacing.small
+
+                                MaterialSymbol {
+                                    text: featureRow.ready ? "check_circle" : featureRow.modelData.icon
+                                    iconSize: M3Tokens.size.iconM
+                                    fill: 1
+                                    color: featureRow.ready ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: featureRow.modelData.title
+                                        color: M3Tokens.color.m3onSurface
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                                        font.weight: M3Tokens.type.baseline.bodyMedium.weight
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: featureRow.modelData.desc
+                                        color: M3Tokens.color.m3onSurfaceVariant
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                StyledText {
+                                    visible: !featureRow.actionable && !featureRow.busy
+                                    text: root.stateLabel(featureRow.state)
+                                    color: featureRow.ready ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurfaceVariant
+                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelMedium.size)
+                                    font.weight: M3Tokens.type.baseline.labelMedium.weight
+                                }
+
+                                M3.LoadingIndicator {
+                                    visible: featureRow.busy
+                                    size: M3Tokens.dp(18)
+                                    running: visible
+                                    contained: false
+                                }
+
+                                M3.Button {
+                                    visible: featureRow.actionable && !featureRow.busy
+                                    size: "xs"
+                                    variant: "tonal"
+                                    enabled: !CompositorDriver.configBusy
+                                    text: I18n.tr("Configure")
+                                    onClicked: CompositorDriver.setupConfig(featureRow.modelData.feature)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                PreferenceHeader {
+                    text: I18n.tr("Shortcuts")
+                }
+
+                PreferenceGroup {
+                    PreferenceAction {
+                        icon: "keyboard"
+                        text: I18n.tr("Shortcut map")
+                        subtext: I18n.tr("View parsed Umbriel TOML key bindings")
+                        trailingIcon: "open_in_new"
+                        onClicked: ShortcutMapService.open()
                     }
                 }
             }
-        }
 
-        PreferenceHeader {
-            visible: root.overridesEnabled
-            text: I18n.tr("Integration")
-        }
+            // Tab 3: Permissions & Config
+            ColumnLayout {
+                visible: root.activeTab === "permissions"
+                Layout.fillWidth: true
+                spacing: M3Tokens.dp(2)
 
-        CompositorSetupPrompt {
-            Layout.fillWidth: true
-            visible: root.overridesEnabled && CompositorDriver.hasConfigFeature("hot-corners") && CompositorDriver.configState("hot-corners") !== "ready" && (CompositorDriver.configState("hot-corners") !== "loading" || CompositorDriver.configFeatureError.length > 0)
-            title: I18n.tr("Hot corners integration")
-            description: I18n.tr("Disable Umbriel's built-in hot corners so Nyxuri Shell hot corners can take over.")
-            compositorLabel: CompositorDriver.compositorLabel
-            integrationState: CompositorDriver.configState("hot-corners")
-            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "hot-corners"
-            blocked: CompositorDriver.configBusy
-            error: CompositorDriver.configFeatureError
-            onSetupRequested: CompositorDriver.setupConfig("hot-corners")
-        }
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: visible ? M3Tokens.spacing.extraSmall : 0
+                    visible: root.globalShortcutsError.length > 0
+                    tone: "error"
+                    message: root.globalShortcutsError
+                }
 
-        CompositorSetupPrompt {
-            Layout.fillWidth: true
-            visible: root.overridesEnabled && CompositorDriver.configState("overview") !== "unsupported" && CompositorDriver.configState("overview") !== "ready" && (CompositorDriver.configState("overview") !== "loading" || CompositorDriver.configFeatureError.length > 0)
-            title: I18n.tr("Overview integration")
-            description: I18n.tr("Make the overview background transparent for Nyxuri's overview wallpaper.")
-            compositorLabel: CompositorDriver.compositorLabel
-            integrationState: CompositorDriver.configState("overview")
-            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "overview"
-            blocked: CompositorDriver.configBusy
-            error: CompositorDriver.configFeatureError
-            onSetupRequested: CompositorDriver.setupConfig("overview")
-        }
+                InlineStatusBanner {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: visible ? M3Tokens.spacing.extraSmall : 0
+                    visible: root.inputCaptureError.length > 0
+                    tone: "error"
+                    message: root.inputCaptureError
+                }
 
-        CompositorSetupPrompt {
-            Layout.fillWidth: true
-            visible: root.overridesEnabled && CompositorDriver.hasConfigFeature("cursor") && CompositorDriver.configState("cursor") !== "ready" && (CompositorDriver.configState("cursor") !== "loading" || CompositorDriver.configFeatureError.length > 0)
-            title: I18n.tr("Cursor integration")
-            description: I18n.tr("Create or connect the Nyxuri cursor configuration.")
-            compositorLabel: CompositorDriver.compositorLabel
-            integrationState: CompositorDriver.configState("cursor")
-            busy: CompositorDriver.configBusy && CompositorDriver.activeConfigFeature === "cursor"
-            blocked: CompositorDriver.configBusy
-            error: CompositorDriver.configFeatureError
-            onSetupRequested: CompositorDriver.setupConfig("cursor")
-        }
+                PreferenceHeader {
+                    id: globalShortcutsHeader
 
-        PreferenceInfo {
-            first: true
-            last: true
-            visible: root.overridesEnabled
-            icon: "check_circle"
-            label: I18n.tr("Integration status")
-            subtext: [
-                I18n.tr("Hot corners: %1").arg(CompositorDriver.configState("hot-corners")),
-                I18n.tr("Overview: %1").arg(CompositorDriver.configState("overview")),
-                I18n.tr("Cursor: %1").arg(CompositorDriver.configState("cursor"))
-            ].join(" · ")
-        }
+                    first: true
+                    text: I18n.tr("Global shortcuts")
 
-        PreferenceHeader {
-            text: I18n.tr("Global shortcuts")
-        }
+                    SettingsSearchAnchor {
+                        target: globalShortcutsHeader
+                        anchorId: "compositor-umbriel.section.permissions"
+                    }
 
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: root.globalShortcutsError.length > 0
-            tone: "error"
-            message: root.globalShortcutsError
-        }
+                    M3.IconButton {
+                        id: refreshPermsBtn
+                        size: "xs"
+                        variant: "standard"
+                        icon: "refresh"
+                        accessibleName: I18n.tr("Refresh")
+                        onClicked: {
+                            root.confirmRevokeKey = "";
+                            if (root.driver && typeof root.driver.refreshPermissions === "function")
+                                root.driver.refreshPermissions();
+                        }
 
-        PreferenceAction {
-            first: true
-            last: false
-            icon: "refresh"
-            text: I18n.tr("Refresh")
-            trailingIcon: ""
-            onClicked: {
-                if (root.driver && typeof root.driver.refreshPermissions === "function")
-                    root.driver.refreshPermissions();
-            }
-        }
+                        PopupToolTip {
+                            extraVisibleCondition: refreshPermsBtn.hovered
+                            text: refreshPermsBtn.accessibleName
+                        }
+                    }
+                }
 
-        PreferenceAction {
-            first: false
-            last: root.globalShortcutApplications.length === 0 && !root.globalShortcutsLoading && root.globalShortcutsError.length > 0
-            icon: "tune"
-            text: I18n.tr("Open global shortcut editor")
-            trailingIcon: "open_in_new"
-            onClicked: {
-                if (root.driver && typeof root.driver.openGlobalShortcutEditor === "function")
-                    root.driver.openGlobalShortcutEditor();
-            }
-        }
+                PreferenceGroup {
+                    PreferenceAction {
+                        icon: "tune"
+                        text: I18n.tr("Open global shortcut editor")
+                        trailingIcon: "open_in_new"
+                        onClicked: {
+                            if (root.driver && typeof root.driver.openGlobalShortcutEditor === "function")
+                                root.driver.openGlobalShortcutEditor();
+                        }
+                    }
 
-        PreferenceInfo {
-            first: false
-            last: true
-            visible: root.globalShortcutsLoading && root.globalShortcutApplications.length === 0
-            icon: "hourglass_top"
-            label: I18n.tr("Loading…")
-        }
+                    PreferenceInfo {
+                        visible: root.globalShortcutsLoading && root.globalShortcutApplications.length === 0
+                        icon: "hourglass_top"
+                        label: I18n.tr("Loading…")
+                    }
 
-        PreferenceInfo {
-            first: false
-            last: true
-            visible: !root.globalShortcutsLoading && root.globalShortcutApplications.length === 0 && root.globalShortcutsError.length === 0
-            icon: "keyboard"
-            label: I18n.tr("No global shortcut approvals")
-        }
+                    PreferenceInfo {
+                        visible: !root.globalShortcutsLoading && root.globalShortcutApplications.length === 0 && root.globalShortcutsError.length === 0
+                        icon: "keyboard"
+                        label: I18n.tr("No global shortcut approvals")
+                    }
 
-        Repeater {
-            model: root.globalShortcutApplications
+                    Repeater {
+                        model: root.globalShortcutApplications
 
-            delegate: PreferenceAction {
-                required property var modelData
-                required property int index
+                        delegate: ConnectedRect {
+                            id: shortcutRow
 
-                first: false
-                last: index === root.globalShortcutApplications.length - 1
-                icon: modelData.live ? "sensors" : "history"
-                text: root.applicationName(modelData.application)
-                subtext: root.globalShortcutSubtext(modelData)
-                trailingIcon: "delete"
-                onClicked: {
-                    if (root.driver && typeof root.driver.revokeGlobalShortcut === "function")
-                        root.driver.revokeGlobalShortcut(modelData.application);
+                            required property var modelData
+                            readonly property string key: "gs:" + String(modelData.application || "")
+                            readonly property bool confirming: root.confirmRevokeKey === key
+
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(M3Tokens.dp(56), shortcutLayout.implicitHeight + M3Tokens.padding.medium * 2)
+
+                            RowLayout {
+                                id: shortcutLayout
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                                spacing: M3Tokens.spacing.small
+
+                                MaterialSymbol {
+                                    text: shortcutRow.modelData.live ? "sensors" : "history"
+                                    iconSize: M3Tokens.size.iconM
+                                    fill: 1
+                                    color: M3Tokens.color.m3onSurfaceVariant
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: root.applicationName(shortcutRow.modelData.application)
+                                        color: M3Tokens.color.m3onSurface
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: root.globalShortcutSubtext(shortcutRow.modelData)
+                                        color: M3Tokens.color.m3onSurfaceVariant
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                M3.Button {
+                                    visible: shortcutRow.confirming
+                                    size: "xs"
+                                    variant: "text"
+                                    text: I18n.tr("Cancel")
+                                    onClicked: root.confirmRevokeKey = ""
+                                }
+
+                                M3.Button {
+                                    size: "xs"
+                                    variant: shortcutRow.confirming ? "filled" : "text"
+                                    tone: "error"
+                                    icon: "delete"
+                                    text: shortcutRow.confirming ? I18n.tr("Confirm") : I18n.tr("Revoke")
+                                    onClicked: {
+                                        if (!shortcutRow.confirming) {
+                                            root.confirmRevokeKey = shortcutRow.key;
+                                            return;
+                                        }
+                                        root.confirmRevokeKey = "";
+                                        if (root.driver && typeof root.driver.revokeGlobalShortcut === "function")
+                                            root.driver.revokeGlobalShortcut(shortcutRow.modelData.application);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                PreferenceHeader {
+                    text: I18n.tr("Input capture")
+                }
+
+                PreferenceGroup {
+                    PreferenceInfo {
+                        visible: root.inputCaptureLoading && root.inputCapturePermissions.length === 0
+                        icon: "hourglass_top"
+                        label: I18n.tr("Loading…")
+                    }
+
+                    PreferenceInfo {
+                        visible: !root.inputCaptureLoading && root.inputCapturePermissions.length === 0 && root.inputCaptureError.length === 0
+                        icon: "sensors"
+                        label: I18n.tr("No input capture grants")
+                    }
+
+                    Repeater {
+                        model: root.inputCapturePermissions
+
+                        delegate: ConnectedRect {
+                            id: captureRow
+
+                            required property var modelData
+                            readonly property string key: "ic:" + String(modelData.id || "")
+                            readonly property bool confirming: root.confirmRevokeKey === key
+
+                            Layout.fillWidth: true
+                            implicitHeight: Math.max(M3Tokens.dp(56), captureLayout.implicitHeight + M3Tokens.padding.medium * 2)
+
+                            RowLayout {
+                                id: captureLayout
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: M3Tokens.padding.largeIncreased
+                                anchors.rightMargin: M3Tokens.padding.largeIncreased
+                                spacing: M3Tokens.spacing.small
+
+                                MaterialSymbol {
+                                    text: "sensors"
+                                    iconSize: M3Tokens.size.iconM
+                                    fill: 1
+                                    color: M3Tokens.color.m3onSurfaceVariant
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 0
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: root.applicationName(captureRow.modelData.application)
+                                        color: M3Tokens.color.m3onSurface
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: root.inputCaptureSubtext(captureRow.modelData)
+                                        color: M3Tokens.color.m3onSurfaceVariant
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                M3.Button {
+                                    visible: captureRow.confirming
+                                    size: "xs"
+                                    variant: "text"
+                                    text: I18n.tr("Cancel")
+                                    onClicked: root.confirmRevokeKey = ""
+                                }
+
+                                M3.Button {
+                                    size: "xs"
+                                    variant: captureRow.confirming ? "filled" : "text"
+                                    tone: "error"
+                                    icon: "delete"
+                                    text: captureRow.confirming ? I18n.tr("Confirm") : I18n.tr("Revoke")
+                                    onClicked: {
+                                        if (!captureRow.confirming) {
+                                            root.confirmRevokeKey = captureRow.key;
+                                            return;
+                                        }
+                                        root.confirmRevokeKey = "";
+                                        if (root.driver && typeof root.driver.revokeInputCapturePermission === "function")
+                                            root.driver.revokeInputCapturePermission(captureRow.modelData.id);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                PreferenceHeader {
+                    text: I18n.tr("Capabilities and config")
+                }
+
+                PreferenceGroup {
+                    PreferenceInfo {
+                        icon: "blur_on"
+                        label: I18n.tr("Layer blur")
+                        subtext: I18n.tr("Managed natively by Umbriel [[layer_rule]] in config.toml / rules.toml")
+                    }
+
+                    PreferenceInfo {
+                        icon: "description"
+                        label: I18n.tr("Configuration directory")
+                        subtext: Paths.xdgConfigHome + "/umbriel/config.toml"
+                    }
+
+                    PreferenceInfo {
+                        visible: root.overridesEnabled
+                        icon: "tune"
+                        label: I18n.tr("Overrides file")
+                        subtext: root.driver ? String(root.driver.configOverridesPath || "") : ""
+                    }
                 }
             }
-        }
-
-        PreferenceHeader {
-            text: I18n.tr("Input capture")
-        }
-
-        InlineStatusBanner {
-            Layout.fillWidth: true
-            visible: root.inputCaptureError.length > 0
-            tone: "error"
-            message: root.inputCaptureError
-        }
-
-        PreferenceAction {
-            first: true
-            last: root.inputCapturePermissions.length === 0 && !root.inputCaptureLoading && root.inputCaptureError.length > 0
-            icon: "refresh"
-            text: I18n.tr("Refresh")
-            trailingIcon: ""
-            onClicked: {
-                if (root.driver && typeof root.driver.refreshPermissions === "function")
-                    root.driver.refreshPermissions();
-            }
-        }
-
-        PreferenceInfo {
-            first: false
-            last: true
-            visible: root.inputCaptureLoading && root.inputCapturePermissions.length === 0
-            icon: "hourglass_top"
-            label: I18n.tr("Loading…")
-        }
-
-        PreferenceInfo {
-            first: false
-            last: true
-            visible: !root.inputCaptureLoading && root.inputCapturePermissions.length === 0 && root.inputCaptureError.length === 0
-            icon: "sensors"
-            label: I18n.tr("No input capture grants")
-        }
-
-        Repeater {
-            model: root.inputCapturePermissions
-
-            delegate: PreferenceAction {
-                required property var modelData
-                required property int index
-
-                first: false
-                last: index === root.inputCapturePermissions.length - 1
-                icon: "sensors"
-                text: root.applicationName(modelData.application)
-                subtext: root.inputCaptureSubtext(modelData)
-                trailingIcon: "delete"
-                onClicked: {
-                    if (root.driver && typeof root.driver.revokeInputCapturePermission === "function")
-                        root.driver.revokeInputCapturePermission(modelData.id);
-                }
-            }
-        }
-
-        PreferenceHeader {
-            text: I18n.tr("Capabilities and config")
-        }
-
-        PreferenceInfo {
-            first: true
-            icon: "blur_on"
-            label: I18n.tr("Layer blur")
-            subtext: I18n.tr("Managed natively by Umbriel [[layer_rule]] in config.toml / rules.toml")
-        }
-
-        PreferenceInfo {
-            last: !root.overridesEnabled
-            icon: "description"
-            label: I18n.tr("Configuration directory")
-            subtext: Paths.xdgConfigHome + "/umbriel/config.toml"
-        }
-
-        PreferenceInfo {
-            last: true
-            visible: root.overridesEnabled
-            icon: "tune"
-            label: I18n.tr("Overrides file")
-            subtext: root.driver ? String(root.driver.configOverridesPath || "") : ""
-        }
-
-        PreferenceHeader {
-            text: I18n.tr("Shortcuts")
-        }
-
-        PreferenceAction {
-            first: true
-            last: true
-            icon: "keyboard"
-            text: I18n.tr("Shortcut map")
-            subtext: I18n.tr("View parsed Umbriel TOML key bindings")
-            trailingIcon: "open_in_new"
-            onClicked: ShortcutMapService.open()
         }
     }
 }
