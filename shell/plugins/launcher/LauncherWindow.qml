@@ -1,7 +1,5 @@
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -28,9 +26,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
-
-    Material.theme: Appearance.m3colors.darkmode ? Material.Dark : Material.Light
-    Material.accent: Appearance.colors.colPrimary
 
     property var pendingSearchActivation: null
     property bool queryUpdating: false
@@ -778,10 +773,10 @@ PanelWindow {
         Keys.priority: Keys.BeforeItem
         Keys.onPressed: event => root.handleKey(event, root.searchHasFocus)
 
-        readonly property real baseY: Math.max(Metrics.popupMargin, Math.min(root.height * 0.22 - searchBar.height / 2, root.height - searchBar.height - style.resultGap - Math.min(root.appGridMode ? style.appGridMaxHeight : style.resultMaxHeight, root.height * 0.55) - style.windowBottomMargin))
+        readonly property real baseY: Math.max(M3Tokens.padding.large, Math.min(root.height * 0.22 - searchBar.height / 2, root.height - searchBar.height - style.resultTopOffset - Math.min(root.appGridMode ? style.appGridMaxHeight : style.resultMaxHeight, root.height * 0.55) - style.windowBottomMargin))
 
-        width: Math.min(root.wallpaperMode ? style.wallpaperPanelWidth : style.canvasWidth, Math.max(0, root.width - Math.min(style.windowHorizontalMargin, Metrics.popupMargin) * 2))
-        height: searchBar.height + style.resultGap + (resultsPanel ? resultsPanel.height : 0)
+        width: Math.min(root.wallpaperMode ? style.wallpaperPanelWidth : style.canvasWidth, Math.max(0, root.width - Math.min(style.windowHorizontalMargin, M3Tokens.padding.large) * 2))
+        height: searchBar.height + style.resultTopOffset + (resultsPanel ? resultsPanel.height : 0)
         anchors.horizontalCenter: parent.horizontalCenter
         y: baseY + (M3Motion.reducedMotion ? 0 : style.initialYOffset * (1 - root.windowProgress))
         opacity: (root.windowPhase === "opening" || root.windowPhase === "open") ? 1 : 0
@@ -850,7 +845,7 @@ PanelWindow {
             active: root.resultsRetained
             asynchronous: false
             anchors.top: searchBar.bottom
-            anchors.topMargin: style.resultGap
+            anchors.topMargin: style.resultTopOffset
             anchors.horizontalCenter: parent.horizontalCenter
 
             sourceComponent: SpotlightResultsPanel {
@@ -877,7 +872,7 @@ PanelWindow {
                 providerAvailable: root.mode !== "files" || fileProvider.searchState !== "unavailable"
                 providerError: root.mode === "files" ? fileProvider.error : null
                 wallpaperHasMore: wallpaperProvider.hasMore
-                availableHeight: Math.max(0, root.height - spotlightRoot.baseY - searchBar.height - style.resultGap - style.windowBottomMargin)
+                availableHeight: Math.max(0, root.height - spotlightRoot.baseY - searchBar.height - style.resultTopOffset - style.windowBottomMargin)
 
                 onSearchActivationRequested: id => {
                     if (root.windowPhase !== "closing" && !root.queryUpdating)

@@ -23,7 +23,7 @@ Item {
     property bool controlHeld: false
     property bool keyboardNavActive: false
     property bool _pointerSelecting: false
-    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real viewportMaskRadius: M3Tokens.shape.large
     property real bottomSpacer: 0
 
     onSelectedIndexChanged: {
@@ -57,7 +57,7 @@ Item {
                 bottomRightRadius: listView.maskRadius
             }
         }
-        spacing: NexusStyle.spacing.small
+        spacing: M3Tokens.spacing.small
         model: root.results
         currentIndex: root.selectedIndex
         boundsBehavior: Flickable.StopAtBounds
@@ -79,9 +79,9 @@ Item {
 
         // Authentic Caelestia fluid tracking highlight (m3onSurface @ 8%)
         highlight: Rectangle {
-            radius: NexusStyle.rounding.large
-            color: Appearance.m3colors.m3onSurface
-            opacity: Appearance.interaction.hoverStateLayerOpacity
+            radius: root.viewportMaskRadius
+            color: M3Tokens.color.m3onSurface
+            opacity: M3Tokens.stateOpacity.hover
             y: listView.currentItem ? listView.currentItem.y : 0
             width: listView.width
             height: listView.currentItem ? listView.currentItem.height : 0
@@ -118,6 +118,7 @@ Item {
 
         delegate: ExpressiveListItem {
             width: listView.width
+            itemRadius: root.viewportMaskRadius
             selected: index === root.selectedIndex
             query: root.query
             fileMode: root.fileMode

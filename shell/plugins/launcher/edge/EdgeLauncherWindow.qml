@@ -1,8 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import Quickshell
 import Quickshell.Wayland
 import qs.commons
@@ -32,9 +30,6 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.windowPhase === "hidden" ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
-    Material.theme: Appearance.m3colors.darkmode ? Material.Dark : Material.Light
-    Material.accent: Appearance.colors.colPrimary
-
     property string windowPhase: "hidden"
     property real offsetScale: 1 - drawerReveal.spatialProgress
     property string mode: "apps"
@@ -46,9 +41,9 @@ PanelWindow {
     readonly property string appsLayout: "list"
     readonly property var resultsPanel: null
     readonly property bool showing: root.windowPhase !== "hidden" && root.visible
-    readonly property int skirtRadius: NexusStyle.rounding.extraLarge
+    readonly property int skirtRadius: M3Tokens.shape.extraLarge
     readonly property real effectiveOpacity: PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity
-    readonly property color drawerFillColor: Appearance.applyAlpha(Appearance.m3colors.m3surface, effectiveOpacity)
+    readonly property color drawerFillColor: Qt.alpha(M3Tokens.color.m3surface, effectiveOpacity)
 
     readonly property string effectiveMode: {
         if (root.query.startsWith(">"))
@@ -350,8 +345,8 @@ PanelWindow {
                     query: root.query
                     results: root.activeResults
                     selectedIndex: root.selectedResultIndex
-                    maxHeight: Math.max(240, root.height - NexusStyle.padding.extraLarge * 2)
-                    maxWidth: Math.max(400, root.width - NexusStyle.padding.extraLarge * 2 - root.skirtRadius * 2)
+                    maxHeight: Math.max(240, root.height - M3Tokens.padding.extraLarge * 2)
+                    maxWidth: Math.max(400, root.width - M3Tokens.padding.extraLarge * 2 - root.skirtRadius * 2)
                     loading: root.effectiveMode === "files" && fileProvider.searchState === "loading"
                     onQueryEdited: text => {
                         root.query = text;

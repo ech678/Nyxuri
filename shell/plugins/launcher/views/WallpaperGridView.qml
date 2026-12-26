@@ -8,7 +8,6 @@ import qs.services
 import qs.ui
 import ".."
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 GridView {
     id: root
@@ -19,7 +18,7 @@ GridView {
     required property int selectedIndex
     property bool hasMore: false
     property bool activeMode: false
-    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real viewportMaskRadius: M3Tokens.shape.large
     property real bottomSpacer: 0
     readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
 
@@ -98,26 +97,23 @@ GridView {
         width: root.cellWidth
         height: root.cellHeight
 
-        Rectangle {
+        M3.Surface {
             id: wallpaperCard
 
             anchors.fill: parent
             anchors.margins: root.style.wallpaperGridGap / 2
-            radius: NexusStyle.rounding.large
-            color: wallpaperDelegate.selected ? Appearance.colors.colSecondaryContainer : "transparent"
+            radius: root.viewportMaskRadius
+            animateRadius: false
+            colorAnimSpeed: M3Motion.fast
+            surfaceColor: wallpaperDelegate.selected ? M3Tokens.color.m3secondaryContainer : "transparent"
 
-            Behavior on color {
-                M3.ColorAnim {
-                    speed: M3Motion.fast
-                }
-            }
-
-            StateLayer {
+            M3.StateLayer {
+                id: cardState
                 anchors.fill: parent
-                layerRadius: NexusStyle.rounding.large
+                radius: wallpaperCard.radius
                 hovered: wallpaperMouse.containsMouse
                 pressed: wallpaperMouse.pressed
-                color: wallpaperDelegate.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+                color: wallpaperDelegate.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
             }
 
             Item {
@@ -133,21 +129,21 @@ GridView {
                     maskSource: Rectangle {
                         width: previewFrame.width
                         height: previewFrame.height
-                        radius: NexusStyle.rounding.large
+                        radius: wallpaperCard.radius
                     }
                 }
 
                 Rectangle {
                     anchors.fill: parent
-                    color: Appearance.m3colors.m3surfaceContainerHigh
+                    color: M3Tokens.color.m3surfaceContainerHigh
                 }
 
                 MaterialSymbol {
                     anchors.centerIn: parent
                     text: "image"
-                    iconSize: NexusStyle.icon.large
+                    iconSize: M3Tokens.size.iconL
                     fill: 1
-                    color: Appearance.colors.colOutline
+                    color: M3Tokens.color.m3outline
                 }
 
                 Image {
@@ -171,36 +167,34 @@ GridView {
                 Rectangle {
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    anchors.margins: NexusStyle.padding.small
+                    anchors.margins: M3Tokens.padding.small
                     width: root.style.wallpaperCurrentMarkSize
                     height: width
                     radius: width / 2
-                    color: Appearance.colors.colPrimaryContainer
+                    color: M3Tokens.color.m3primaryContainer
                     visible: wallpaperDelegate.isCurrentWallpaper
 
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: "check"
-                        iconSize: NexusStyle.icon.small
+                        iconSize: M3Tokens.size.iconS
                         fill: 1
-                        color: Appearance.colors.colOnPrimaryContainer
+                        color: M3Tokens.color.m3onPrimaryContainer
                     }
                 }
             }
 
-            StyledText {
+            M3.Label {
                 anchors.top: previewFrame.bottom
                 anchors.topMargin: root.style.wallpaperLabelGap
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: NexusStyle.padding.small
-                anchors.rightMargin: NexusStyle.padding.small
+                anchors.leftMargin: M3Tokens.padding.small
+                anchors.rightMargin: M3Tokens.padding.small
                 height: root.style.wallpaperLabelHeight
                 text: wallpaperDelegate.entry.title || ""
-                color: wallpaperDelegate.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.labelLarge
-                font.weight: Font.Medium
+                color: wallpaperDelegate.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+                role: "labelLarge"
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideMiddle
@@ -215,6 +209,9 @@ GridView {
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton
             onEntered: root.selectionRequested(wallpaperDelegate.index)
+            onPressed: mouse => cardState.startRipple(mouse.x, mouse.y)
+            onReleased: cardState.finishRipple()
+            onCanceled: cardState.clearRipple()
             onClicked: {
                 root.selectionRequested(wallpaperDelegate.index);
                 root.activationRequested(wallpaperDelegate.index);

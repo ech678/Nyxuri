@@ -8,7 +8,6 @@ import qs.ui
 import qs.services
 import ".."
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 GridView {
     id: root
@@ -17,7 +16,7 @@ GridView {
     required property var results
     required property int selectedIndex
     property bool searchActive: false
-    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real viewportMaskRadius: M3Tokens.shape.large
     property real bottomSpacer: 0
     readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
     readonly property int columns: Math.max(1, Math.min(PersonalizationConfig.spotlightGridColumns, Math.floor(width / style.appGridCellWidth)))
@@ -67,20 +66,16 @@ GridView {
         width: root.cellWidth
         height: root.cellHeight
 
-        Rectangle {
+        M3.Surface {
             id: tileSurface
 
             anchors.fill: parent
             anchors.margins: root.style.appGridGap / 2
-            radius: NexusStyle.rounding.large
-            color: (root.searchActive && tile.selected) ? Appearance.colors.colSecondaryContainer : Appearance.m3colors.m3surfaceContainerLow
+            radius: root.viewportMaskRadius
+            animateRadius: false
+            colorAnimSpeed: M3Motion.fast
+            surfaceColor: (root.searchActive && tile.selected) ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerLow
             scale: tileMouse.pressed ? root.style.appGridPressedScale : 1
-
-            Behavior on color {
-                M3.ColorAnim {
-                    speed: M3Motion.fast
-                }
-            }
 
             Behavior on scale {
                 M3.SpatialAnim {
@@ -88,12 +83,13 @@ GridView {
                 }
             }
 
-            StateLayer {
+            M3.StateLayer {
+                id: tileState
                 anchors.fill: parent
-                layerRadius: NexusStyle.rounding.large
+                radius: tileSurface.radius
                 hovered: tileMouse.containsMouse
                 pressed: tileMouse.pressed
-                color: tile.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+                color: (root.searchActive && tile.selected) ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
             }
 
             ThemeIcon {
@@ -101,7 +97,7 @@ GridView {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: NexusStyle.padding.medium
+                anchors.topMargin: M3Tokens.padding.medium
                 width: root.style.appGridIconSize
                 height: width
                 visible: !tile.modelData.symbol
@@ -131,7 +127,7 @@ GridView {
                     anchors.centerIn: parent
                     text: tile.modelData.symbol || ""
                     iconSize: root.style.appGridIconSize
-                    color: root.searchActive && tile.selected ? Appearance.colors.colOnSecondaryContainer : (tile.modelData.appObject?.dragOnly ? Appearance.colors.colOnSurfaceVariant : Appearance.colors.colPrimary)
+                    color: root.searchActive && tile.selected ? M3Tokens.color.m3onSecondaryContainer : (tile.modelData.appObject?.dragOnly ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3primary)
                     transform: Scale {
                         origin.x: appSymbol.width / 2
                         xScale: tile.modelData.appObject?.id === ApplicationService.smallSpaceApplication.id ? 0.5 : 1
@@ -139,21 +135,20 @@ GridView {
                 }
             }
 
-            StyledText {
+            M3.Label {
                 id: appName
 
                 anchors.top: appIcon.bottom
-                anchors.topMargin: NexusStyle.spacing.small
+                anchors.topMargin: M3Tokens.spacing.small
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.margins: NexusStyle.padding.small
+                anchors.margins: M3Tokens.padding.small
                 height: root.style.appGridLabelHeight
                 text: tile.modelData.title
                 textFormat: Text.PlainText
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodyMedium
-                font.weight: Font.Medium
-                color: root.searchActive && tile.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+                role: "bodyMedium"
+                emphasized: true
+                color: root.searchActive && tile.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignTop
                 maximumLineCount: 2
@@ -177,7 +172,12 @@ GridView {
                 if (containsMouse)
                     root.selectionRequested(tile.index);
             }
-            onPressed: appDrag.resetGesture()
+            onPressed: mouse => {
+                appDrag.resetGesture();
+                tileState.startRipple(mouse.x, mouse.y);
+            }
+            onReleased: tileState.finishRipple()
+            onCanceled: tileState.clearRipple()
             onClicked: {
                 if (appDrag.dragged)
                     return;

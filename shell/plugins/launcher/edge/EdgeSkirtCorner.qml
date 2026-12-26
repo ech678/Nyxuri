@@ -14,8 +14,8 @@ Item {
         BottomRight
     }
     property var corner: EdgeSkirtCorner.CornerEnum.TopLeft
-    property int implicitSize: NexusStyle.rounding.extraLarge
-    property color color: Appearance.m3colors.m3surface
+    property int implicitSize: M3Tokens.shape.extraLarge
+    property color color: M3Tokens.color.m3surface
 
     implicitWidth: implicitSize
     implicitHeight: implicitSize

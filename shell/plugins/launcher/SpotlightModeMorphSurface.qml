@@ -18,8 +18,8 @@ Item {
     required property real buttonGap
     required property real blurEdgeInset
 
-    property color surfaceColor: Appearance.colors.colSurfaceContainerHigh
-    property color shadowColor: Appearance.colors.colShadow
+    property color surfaceColor: M3Tokens.color.m3surfaceContainerHigh
+    property color shadowColor: Qt.alpha(M3Tokens.color.m3shadow, 0.3)
     property real shadowBlur: 0.72
     property real shadowVerticalOffset: 7
     readonly property var blurRegionItems: [mainBlurRegion, button0BlurRegion, button1BlurRegion, button2BlurRegion, neck0BlurRegion, neck1BlurRegion, neck2BlurRegion]

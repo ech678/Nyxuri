@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import qs.commons
@@ -10,24 +9,25 @@ import qs.ui
 import qs.commons.i18n
 import ".."
 import "./SearchHighlight.js" as Highlight
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 // Fork & Trim from references/caelestia/modules/launcher/items/AppItem.qml
-// Faithful Caelestia row geometry (57px height, clean spacing, no trailing "Open" clutter)
-// with Nyxuri L1/L2 tokens (NexusStyle + StateLayer) and M3E badge support for non-app results.
+// Faithful Caelestia row geometry (56dp M3 list row, clean spacing, no trailing "Open" clutter)
+// with Nyxuri L1/L2 tokens (M3Tokens + M3.StateLayer) and M3E badge support for non-app results.
 Item {
     id: root
 
     required property var modelData
     required property int index
     required property bool selected
+    property real itemRadius: M3Tokens.shape.large
     property string query: ""
     property bool fileMode: false
     property bool commandList: false
     property bool unifiedSearch: false
     property bool controlHeld: false
     property bool hoverEnabled: true
-    property int iconSize: 38
+    property int iconSize: M3Tokens.dp(40)
 
     signal selectionRequested(int idx)
     signal activationRequested(int idx)
@@ -61,20 +61,21 @@ Item {
         }
     }
 
-    implicitHeight: 57
+    implicitHeight: M3Tokens.size.controlM
 
-    StateLayer {
+    M3.StateLayer {
+        id: itemState
         anchors.fill: parent
-        layerRadius: NexusStyle.rounding.large
+        radius: root.itemRadius
         hovered: itemMouse.containsMouse
         pressed: itemMouse.pressed
-        color: Appearance.m3colors.m3onSurface
+        color: M3Tokens.color.m3onSurface
     }
 
     MouseArea {
         id: itemMouse
         anchors.fill: parent
-        anchors.rightMargin: revealButton.visible ? revealButton.width + NexusStyle.padding.small : 0
+        anchors.rightMargin: revealButton.visible ? revealButton.width + M3Tokens.padding.small : 0
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: root.fileMode ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
@@ -89,7 +90,12 @@ Item {
             if (root.hoverEnabled)
                 root.selectionRequested(root.index);
         }
-        onPressed: appDrag.resetGesture()
+        onPressed: mouse => {
+            appDrag.resetGesture();
+            itemState.startRipple(mouse.x, mouse.y);
+        }
+        onReleased: itemState.finishRipple()
+        onCanceled: itemState.clearRipple()
         onClicked: mouse => {
             if (appDrag.dragged)
                 return;
@@ -103,9 +109,9 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: NexusStyle.padding.medium
-        anchors.rightMargin: NexusStyle.padding.medium
-        spacing: NexusStyle.spacing.medium
+        anchors.leftMargin: M3Tokens.padding.large
+        anchors.rightMargin: M3Tokens.padding.large
+        spacing: M3Tokens.spacing.medium
 
         // Leading visual: App icon / File icon / Wallpaper 16:9 thumbnail / M3E shape badge
         Item {
@@ -147,13 +153,13 @@ Item {
                     maskSource: Rectangle {
                         width: wallpaperThumb.width
                         height: wallpaperThumb.height
-                        radius: NexusStyle.rounding.small
+                        radius: M3Tokens.shape.small
                     }
                 }
 
                 Rectangle {
                     anchors.fill: parent
-                    color: Appearance.m3colors.m3surfaceContainerHigh
+                    color: M3Tokens.color.m3surfaceContainerHigh
                 }
 
                 Image {
@@ -175,71 +181,72 @@ Item {
                     anchors.centerIn: parent
                     implicitSize: root.iconSize
                     shape: root.selected ? MaterialShapeCanvas.Shape.Cookie4Sided : MaterialShapeCanvas.Shape.Square
-                    color: root.selected ? Appearance.colors.colPrimaryContainer : Appearance.m3colors.m3surfaceContainerHigh
+                    color: root.selected ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
                 }
 
                 MaterialSymbol {
                     anchors.centerIn: parent
                     text: String(root.modelData?.symbol || root.modelData?.icon || "terminal")
-                    iconSize: NexusStyle.icon.small
+                    iconSize: M3Tokens.size.iconS
                     fill: root.selected ? 1 : 0
-                    color: root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSurfaceVariant
+                    color: root.selected ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
                 }
             }
         }
 
-        // Labels (Caelestia bodyMedium + bodySmall m3outline)
+        // Labels (Caelestia bodyMedium + bodySmall m3onSurfaceVariant)
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 1
+            spacing: M3Tokens.dp(2)
 
-            StyledText {
+            M3.Label {
                 Layout.fillWidth: true
-                text: Highlight.highlightContent(root.titleText, root.query, Appearance.colors.colPrimary)
+                text: Highlight.highlightContent(root.titleText, root.query, M3Tokens.color.m3primary)
                 textFormat: Text.StyledText
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodyMedium
-                font.weight: root.selected ? Font.Medium : Font.Normal
-                color: Appearance.colors.colOnSurface
+                role: "bodyMedium"
+                emphasized: root.selected
+                color: M3Tokens.color.m3onSurface
                 elide: Text.ElideRight
                 maximumLineCount: 1
             }
 
-            StyledText {
+            M3.Label {
                 Layout.fillWidth: true
                 visible: root.subtitleText !== ""
                 text: root.subtitleText
                 textFormat: Text.PlainText
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
-                color: Appearance.m3colors.m3outline
+                role: "bodySmall"
+                color: M3Tokens.color.m3onSurfaceVariant
                 elide: root.fileMode && root.controlHeld && root.selected ? Text.ElideMiddle : Text.ElideRight
                 maximumLineCount: 1
             }
         }
 
         // Subtle category badge for non-app unified search rows
-        StyledText {
+        M3.Label {
             Layout.alignment: Qt.AlignVCenter
             visible: root.categoryHint !== "" && !revealButton.visible
             text: root.categoryHint
             textFormat: Text.PlainText
-            font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.labelSmall
-            color: Appearance.m3colors.m3outline
+            role: "labelSmall"
+            color: M3Tokens.color.m3onSurfaceVariant
         }
 
         // File reveal action button
-        IconButton {
+        M3.IconButton {
             id: revealButton
             visible: root.fileMode && (root.selected || itemMouse.containsMouse)
-            controlSize: 32
-            iconSize: NexusStyle.icon.small
-            iconName: "folder_open"
-            tooltipText: I18n.tr("Show in file manager")
-            iconColor: Appearance.colors.colOnSurfaceVariant
+            size: "xs"
+            variant: "standard"
+            icon: "folder_open"
+            accessibleName: I18n.tr("Show in file manager")
             onClicked: root.revealRequested(root.index)
+
+            PopupToolTip {
+                extraVisibleCondition: revealButton.hovered
+                text: I18n.tr("Show in file manager")
+            }
         }
     }
 
@@ -249,17 +256,19 @@ Item {
         iconItem: root.modelData?.symbol ? symbolBadge : appIcon
     }
 
-    Menu {
+    StyledMenu {
         id: fileMenu
         onOpened: root.menuOpened()
         onClosed: root.menuClosed()
 
-        MenuItem {
+        StyledMenuItem {
             text: I18n.tr("Open")
+            iconName: "open_in_new"
             onTriggered: root.activationRequested(root.index)
         }
-        MenuItem {
+        StyledMenuItem {
             text: I18n.tr("Show in file manager")
+            iconName: "folder_open"
             onTriggered: root.revealRequested(root.index)
         }
     }

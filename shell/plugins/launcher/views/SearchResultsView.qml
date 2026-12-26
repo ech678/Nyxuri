@@ -4,6 +4,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import ".."
+import qs.ui.m3 as M3
 
 // Unified elegant Caelestia vertical list for Spotlight search results.
 Item {
@@ -15,7 +16,7 @@ Item {
     property string query: ""
     property string error: ""
     property real layoutWidth: width
-    property real viewportMaskRadius: NexusStyle.rounding.large
+    property real viewportMaskRadius: M3Tokens.shape.large
     property real bottomSpacer: 0
 
     readonly property var capacities: ({
@@ -41,16 +42,15 @@ Item {
         return Math.max(0, Math.min(results.length - 1, selectedIndex + (direction === "up" ? -1 : 1)));
     }
 
-    StyledText {
+    M3.Label {
         id: errorLabel
         width: parent.width
-        height: visible ? 32 : 0
+        height: visible ? M3Tokens.size.controlXS : 0
         visible: root.error !== ""
         text: root.error
         textFormat: Text.PlainText
-        color: Appearance.colors.colError
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodySmall
+        color: M3Tokens.color.m3error
+        role: "bodySmall"
         elide: Text.ElideRight
         verticalAlignment: Text.AlignVCenter
     }

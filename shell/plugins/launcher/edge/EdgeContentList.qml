@@ -1,8 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import qs.commons
 import qs.services
 import qs.ui
@@ -29,8 +27,8 @@ Item {
 
     readonly property bool showWallpapers: mode === "wallpapers"
     readonly property int itemWidth: 600
-    readonly property int itemHeight: 57
-    readonly property int itemSpacing: NexusStyle.spacing.small
+    readonly property int itemHeight: M3Tokens.size.controlM
+    readonly property int itemSpacing: M3Tokens.spacing.small
     readonly property int maxShown: 8
     readonly property int visibleCount: Math.min(maxShown, results.length)
     readonly property int listHeight: visibleCount > 0 ? (itemHeight + itemSpacing) * visibleCount - itemSpacing : 0
@@ -68,6 +66,7 @@ Item {
         query: root.query
         fileMode: root.mode === "files"
         commandList: root.mode === "commands"
+        viewportMaskRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLarge, M3Tokens.padding.large)
         onSelectionRequested: idx => root.selectionRequested(idx)
         onActivationRequested: idx => root.activationRequested(idx)
         onRevealRequested: idx => root.revealRequested(idx)
@@ -88,41 +87,39 @@ Item {
     Row {
         id: emptyState
         anchors.centerIn: parent
-        spacing: NexusStyle.spacing.medium
-        padding: NexusStyle.padding.large
+        spacing: M3Tokens.spacing.medium
+        padding: M3Tokens.padding.large
         visible: root.results.length === 0
 
-        BusyIndicator {
+        M3.LoadingIndicator {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.loading
             running: visible
-            Material.accent: Appearance.colors.colPrimary
+            size: M3Tokens.dp(32)
+            accessibleName: I18n.tr("Loading")
         }
 
         MaterialSymbol {
             anchors.verticalCenter: parent.verticalCenter
             visible: !root.loading
             text: root.mode === "wallpapers" ? "image" : root.mode === "files" ? "folder_search" : "manage_search"
-            iconSize: NexusStyle.icon.large
-            color: Appearance.m3colors.m3outline
+            iconSize: M3Tokens.size.iconL
+            color: M3Tokens.color.m3onSurfaceVariant
         }
 
         Column {
             anchors.verticalCenter: parent.verticalCenter
 
-            StyledText {
+            M3.Label {
                 text: root.loading ? I18n.tr("Searching…") : I18n.tr("No results")
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.titleMedium
-                font.weight: NexusStyle.font.titleWeight
-                color: Appearance.colors.colOnSurface
+                role: "titleMedium"
+                color: M3Tokens.color.m3onSurface
             }
 
-            StyledText {
+            M3.Label {
                 text: root.mode === "wallpapers" ? I18n.tr("No wallpapers match your query") : I18n.tr("Try typing something else, or press Tab to switch mode")
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
-                color: Appearance.m3colors.m3outline
+                role: "bodySmall"
+                color: M3Tokens.color.m3onSurfaceVariant
             }
         }
     }

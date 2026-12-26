@@ -16,7 +16,7 @@ PathView {
     signal selectionRequested(int index)
     signal activationRequested(int index)
 
-    readonly property int itemWidth: 260 + NexusStyle.padding.medium * 2
+    readonly property int itemWidth: 260 + M3Tokens.padding.medium * 2
     readonly property int numItems: {
         if (maxAvailableWidth <= 0 || results.length === 0)
             return 1;
@@ -37,7 +37,7 @@ PathView {
     }
 
     implicitWidth: Math.min(numItems, Math.max(1, count)) * itemWidth
-    implicitHeight: Math.round(260 * 9 / 16) + NexusStyle.padding.large + NexusStyle.padding.medium + 28
+    implicitHeight: Math.round(260 * 9 / 16) + M3Tokens.padding.large + M3Tokens.padding.medium + 28
     pathItemCount: numItems
     cacheItemCount: 4
 

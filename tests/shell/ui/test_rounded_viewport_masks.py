@@ -79,12 +79,12 @@ class SpotlightViewportMaskTest(unittest.TestCase):
 
     def test_panel_height_includes_footer_space_and_passes_mask_radii(self):
         source = read(LAUNCHER / "SpotlightResultsPanel.qml")
-        self.assertRegex(source, r"resultMaskRadius:\s*Math\.max\(0,\s*style\.resultRadius\s*-\s*style\.resultPadding\)")
+        self.assertRegex(source, r"resultMaskRadius:\s*M3Tokens\.innerRadius\(style\.resultRadius,\s*style\.resultPadding\)")
         self.assertRegex(
             source,
-            r"wallpaperMaskRadius:\s*Math\.max\(0,\s*style\.resultRadius\s*-\s*style\.wallpaperPanelPadding\)",
+            r"wallpaperMaskRadius:\s*M3Tokens\.innerRadius\(style\.resultRadius,\s*style\.wallpaperPanelPadding\)",
         )
-        self.assertRegex(source, r"resultBottomSpacer:\s*NexusStyle\.rounding\.large\s*\+\s*NexusStyle\.spacing\.small")
+        self.assertRegex(source, r"resultBottomSpacer:\s*root\.resultMaskRadius\s*\+\s*M3Tokens\.spacing\.small")
         heights = block(source, "readonly property int targetHeight:")
         self.assertGreaterEqual(heights.count("root.resultBottomSpacer"), 3)
         self.assertEqual(source.count("bottomSpacer: root.resultBottomSpacer"), 4)

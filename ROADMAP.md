@@ -13,7 +13,7 @@
 - [x] D5-1：修复 `M3.StateLayer` 两段式涟漪（对标 `QmlMaterial`）与复位 bug + 全库 `qs.ui*` 导入完备门禁
 - [x] D5-2：Settings(12) + Wallpaper(5) + Power(2) + `ui/preferences/` 收净（0 legacy / 0 `NexusStyle` / 0 `Metrics`），`SplitMenuButton` 晋升出 `legacy/`，首批物理删除 `ButtonLabel`/`InlineBusyIndicator`/`MaterialFilledTextField`（`legacy/` 14→10）
 - [ ] D5-3（暂定妥协，未完工）：左侧 `dashboard` M3E 一体化侧板 + 右侧 6 个 M3E 分段子菜单已落；右侧控制中心主面板暂退回三卡基线（`MediaPlayerCard` 移至底部）待重做，`zh_CN.toml` 遗留 key/缺译与 `WeatherHeader` 白天图标对比度待清（`NotificationContent` 已归零，`legacy/` 10→8）
-- [ ] D5-4：Launcher(6) + Clipboard(8) + Lock(3) + Dock(2) 换血（锁屏 `Metrics` 常量下沉）
+- [ ] D5-4：Launcher(6) 已清零（Spotlight 56dp 胶囊/24dp 间距/28dp 结果卡同心内角 16dp 与无框材质统一）；待续 Clipboard(8) + Lock(3) + Dock(2) 换血（锁屏 `Metrics` 常量下沉）
 - [ ] D5-5：Bar(17) + FilePicker + `ui/` 共享件收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）

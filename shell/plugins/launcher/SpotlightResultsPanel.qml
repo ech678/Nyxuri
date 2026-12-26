@@ -1,6 +1,4 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Effects
 import QtQuick.Layouts
 import qs.commons
@@ -46,9 +44,9 @@ Item {
     readonly property real wallpaperPreviewWidth: wallpaperGrid.previewWidth
     readonly property Item blurRegionItem: panelBlurRegion
     readonly property bool modalActive: fileMenuActive
-    readonly property real resultMaskRadius: Math.max(0, style.resultRadius - style.resultPadding)
-    readonly property real wallpaperMaskRadius: Math.max(0, style.resultRadius - style.wallpaperPanelPadding)
-    readonly property real resultBottomSpacer: NexusStyle.rounding.large + NexusStyle.spacing.small
+    readonly property real resultMaskRadius: M3Tokens.innerRadius(style.resultRadius, style.resultPadding)
+    readonly property real wallpaperMaskRadius: M3Tokens.innerRadius(style.resultRadius, style.wallpaperPanelPadding)
+    readonly property real resultBottomSpacer: root.resultMaskRadius + M3Tokens.spacing.small
 
     readonly property int targetHeight: {
         if (!expanded)
@@ -138,8 +136,6 @@ Item {
         anchors.fill: parent
         radius: root.style.resultRadius
         color: root.style.panelColor
-        border.width: 1
-        border.color: root.style.borderColor
         visible: false
     }
 
@@ -152,17 +148,6 @@ Item {
         shadowBlur: root.style.shadowBlur
         shadowVerticalOffset: root.style.shadowVerticalOffset
         shadowHorizontalOffset: 0
-    }
-
-    // Visual surface with crisp 1px border
-    Rectangle {
-        anchors.fill: parent
-        radius: root.style.resultRadius
-        color: "transparent"
-        border.width: 1
-        border.color: root.style.borderColor
-        antialiasing: true
-        z: 10
     }
 
     AppGridView {
@@ -247,17 +232,16 @@ Item {
         onMoreRequested: minCount => root.wallpaperMoreRequested(minCount)
     }
 
-    StyledText {
+    M3.Label {
         visible: root.fileHeaderHeight > 0
-        x: NexusStyle.padding.large
-        y: NexusStyle.padding.small
-        width: parent.width - NexusStyle.padding.large * 2
+        x: M3Tokens.padding.large
+        y: M3Tokens.padding.small
+        width: parent.width - M3Tokens.padding.large * 2
         text: root.fileError ? root.fileError.message : (root.fileState === "limited" ? I18n.tr("Limited results — refine your search") : I18n.tr("Enter — Open · Ctrl+Enter — Show in file manager"))
         textFormat: Text.PlainText
         elide: Text.ElideRight
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodySmall
-        color: root.fileError ? Appearance.colors.colError : Appearance.colors.colOnSurfaceVariant
+        role: "bodySmall"
+        color: root.fileError ? M3Tokens.color.m3error : M3Tokens.color.m3onSurfaceVariant
     }
 
     // Empty / Loading state
@@ -268,30 +252,30 @@ Item {
 
         Column {
             anchors.centerIn: parent
-            spacing: NexusStyle.spacing.small
+            spacing: M3Tokens.spacing.small
 
-            BusyIndicator {
+            M3.LoadingIndicator {
                 anchors.horizontalCenter: parent.horizontalCenter
                 running: root.loading
                 visible: root.loading
-                Material.accent: Appearance.colors.colPrimary
+                size: M3Tokens.dp(36)
+                accessibleName: I18n.tr("Loading")
             }
 
             MaterialSymbol {
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: !root.loading
                 text: root.fileMode ? "folder_search" : "search_off"
-                iconSize: NexusStyle.icon.large
-                color: Appearance.colors.colOnSurfaceVariant
+                iconSize: M3Tokens.size.iconL
+                color: M3Tokens.color.m3onSurfaceVariant
             }
 
-            StyledText {
+            M3.Label {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(520, root.width - NexusStyle.padding.extraLarge)
+                width: Math.min(520, root.width - M3Tokens.padding.extraLarge)
                 text: root.fileMode ? (root.fileError ? root.fileError.message : root.loading ? I18n.tr("Searching…") : root.fileState === "idle" ? I18n.tr("Search files and folders") : root.fileState === "limited" ? I18n.tr("Search stopped before completion — refine your search") : I18n.tr("No matching results")) : (root.loading ? I18n.tr("Reading…") : (!root.providerAvailable ? (root.providerError ? root.providerError.message : I18n.tr("Current provider is unavailable")) : I18n.tr("No matching results")))
-                color: Appearance.colors.colOnSurfaceVariant
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodyMedium
+                color: M3Tokens.color.m3onSurfaceVariant
+                role: "bodyMedium"
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
             }

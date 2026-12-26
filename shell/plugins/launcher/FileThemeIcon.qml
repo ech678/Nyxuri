@@ -104,6 +104,6 @@ Item {
         visible: !artwork.visible
         text: root.fallbackSymbol || (root.directory ? "folder" : "draft")
         iconSize: Math.min(root.width, root.height)
-        color: Appearance.colors.colOnSurfaceVariant
+        color: M3Tokens.color.m3onSurfaceVariant
     }
 }

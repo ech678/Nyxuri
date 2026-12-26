@@ -1,15 +1,13 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 // Fork & Trim from references/caelestia/components/controls/SearchBar.qml
-// Adapted to Nyxuri L1/L2 tokens (NexusStyle + Appearance + StateLayer + IconButton).
+// Adapted to Nyxuri L1/L2 tokens (M3Tokens + M3.Surface + M3.StateLayer + M3.IconButton).
 Item {
     id: root
 
@@ -30,24 +28,26 @@ Item {
         input.text = "";
     }
 
-    readonly property int verticalPad: Math.round((NexusStyle.padding.medium + NexusStyle.padding.large) / 2)
-    readonly property int leftPad: searchIcon.width + searchIcon.anchors.leftMargin + NexusStyle.spacing.medium + (modeChip.visible ? modeChip.width + NexusStyle.spacing.small : 0)
-    readonly property int rightPad: clearIcon.width + clearIcon.anchors.rightMargin + NexusStyle.spacing.medium
+    readonly property int verticalPad: Math.round((M3Tokens.padding.medium + M3Tokens.padding.large) / 2)
+    readonly property int leftPad: searchIcon.width + searchIcon.anchors.leftMargin + M3Tokens.spacing.medium + (modeChip.visible ? modeChip.width + M3Tokens.spacing.small : 0)
+    readonly property int rightPad: clearIcon.width + clearIcon.anchors.rightMargin + M3Tokens.spacing.medium
 
-    implicitHeight: Math.max(46, input.implicitHeight + verticalPad * 2)
+    implicitHeight: Math.max(M3Tokens.size.touchTarget, input.implicitHeight + verticalPad * 2)
 
-    Rectangle {
+    M3.Surface {
         id: bg
         anchors.fill: parent
-        color: Appearance.m3colors.m3surfaceContainer
-        radius: NexusStyle.rounding.full
+        tonalElevation: 2
+        radius: M3Tokens.shape.full
+        animateRadius: false
 
-        StateLayer {
+        M3.StateLayer {
+            id: bgState
             anchors.fill: parent
-            layerRadius: bg.radius
+            radius: bg.height / 2
             hovered: bgMouse.containsMouse && !input.activeFocus
             pressed: bgMouse.pressed && !input.activeFocus
-            color: Appearance.colors.colOnSurface
+            color: M3Tokens.color.m3onSurface
         }
 
         MouseArea {
@@ -55,6 +55,12 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.IBeamCursor
+            onPressed: mouse => {
+                if (!input.activeFocus)
+                    bgState.startRipple(mouse.x, mouse.y);
+            }
+            onReleased: bgState.finishRipple()
+            onCanceled: bgState.clearRipple()
             onClicked: root.forceInputFocus()
         }
     }
@@ -63,31 +69,29 @@ Item {
         id: searchIcon
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: NexusStyle.padding.large
+        anchors.leftMargin: M3Tokens.padding.large
         text: "search"
-        iconSize: NexusStyle.icon.small
-        color: Appearance.colors.colOnSurfaceVariant
+        iconSize: M3Tokens.size.iconS
+        color: M3Tokens.color.m3onSurfaceVariant
     }
 
     Rectangle {
         id: modeChip
         visible: root.modeBadge !== ""
         anchors.left: searchIcon.right
-        anchors.leftMargin: NexusStyle.spacing.small
+        anchors.leftMargin: M3Tokens.spacing.small
         anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: chipLabel.implicitWidth + NexusStyle.padding.medium
-        implicitHeight: 26
-        radius: NexusStyle.rounding.full
-        color: Appearance.colors.colSecondaryContainer
+        implicitWidth: chipLabel.implicitWidth + M3Tokens.padding.medium
+        implicitHeight: M3Tokens.dp(28)
+        radius: M3Tokens.shape.full
+        color: M3Tokens.color.m3secondaryContainer
 
-        StyledText {
+        M3.Label {
             id: chipLabel
             anchors.centerIn: parent
             text: root.modeBadge
-            font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.labelMedium
-            font.weight: NexusStyle.font.labelMediumWeight
-            color: Appearance.colors.colOnSecondaryContainer
+            role: "labelMedium"
+            color: M3Tokens.color.m3onSecondaryContainer
         }
 
         MouseArea {
@@ -97,7 +101,7 @@ Item {
         }
     }
 
-    StyledText {
+    M3.Label {
         id: placeholder
         anchors.left: parent.left
         anchors.right: parent.right
@@ -105,9 +109,8 @@ Item {
         anchors.leftMargin: root.leftPad
         anchors.rightMargin: root.rightPad
         text: root.placeholderText
-        color: Appearance.m3colors.m3outline
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodyMedium
+        color: M3Tokens.color.m3onSurfaceVariant
+        role: "bodyMedium"
         elide: Text.ElideRight
         opacity: input.text.length > 0 ? 0 : 1
 
@@ -125,12 +128,13 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.leftMargin: root.leftPad
         anchors.rightMargin: root.rightPad
-        color: Appearance.colors.colOnSurface
-        selectionColor: Appearance.colors.colPrimary
-        selectedTextColor: Appearance.colors.colOnPrimary
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodyMedium
-        renderType: Fonts.renderType
+        color: M3Tokens.color.m3onSurface
+        selectionColor: M3Tokens.color.m3primary
+        selectedTextColor: M3Tokens.color.m3onPrimary
+        font.family: M3Tokens.font.ui
+        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+        renderType: M3Tokens.font.renderType
+        font.hintingPreference: M3Tokens.font.hintingPreference
         clip: true
         focus: true
         onTextChanged: root.edited(text)
@@ -144,18 +148,23 @@ Item {
         }
     }
 
-    IconButton {
+    M3.IconButton {
         id: clearIcon
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.rightMargin: NexusStyle.padding.medium
-        controlSize: 28
-        iconSize: NexusStyle.icon.small
-        iconName: "close"
-        tooltipText: I18n.tr("Clear")
+        anchors.rightMargin: M3Tokens.padding.small
+        size: "xs"
+        variant: "standard"
+        icon: "close"
+        accessibleName: I18n.tr("Clear")
         enabled: input.text.length > 0
         opacity: input.text.length > 0 ? 1 : 0
         onClicked: root.clear()
+
+        PopupToolTip {
+            extraVisibleCondition: clearIcon.hovered && clearIcon.enabled
+            text: I18n.tr("Clear")
+        }
 
         Behavior on opacity {
             M3.EffectsAnim {

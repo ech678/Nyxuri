@@ -35,7 +35,7 @@ Item {
         search.clear();
     }
 
-    readonly property int padding: NexusStyle.padding.large
+    readonly property int padding: M3Tokens.padding.large
 
     implicitWidth: contentList.implicitWidth + padding * 2
     implicitHeight: search.height + contentList.implicitHeight + padding * 3

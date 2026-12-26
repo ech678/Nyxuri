@@ -1015,7 +1015,7 @@ Item {
     // Same composition as LauncherWindow: search-width stage + bleed holding
     // the real search bar with the real results panel docked below it.
     width: style.searchWidth + style.effectBleed * 2
-    height: bar.height + style.resultGap + panel.height
+    height: bar.height + style.resultTopOffset + panel.height
 
     Component.onCompleted: {
         Fonts.ui = "%(font)s";
@@ -1045,7 +1045,7 @@ Item {
         id: panel
 
         anchors.top: bar.bottom
-        anchors.topMargin: style.resultGap
+        anchors.topMargin: style.resultTopOffset
         anchors.horizontalCenter: parent.horizontalCenter
         targetWidth: bar.requestedMainWidth
         width: targetWidth

@@ -6,7 +6,6 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 // Fork & Trim from references/caelestia/modules/launcher/items/WallpaperItem.qml
 // Stripped of Caelestia.*, ClipRect, Elevation, Visual; wired to Nyxuri wallpaper data & L1/L2 tokens.
@@ -31,15 +30,16 @@ Item {
     readonly property int previewWidth: 260
     readonly property int previewHeight: Math.round(previewWidth * 9 / 16)
 
-    implicitWidth: previewWidth + NexusStyle.padding.medium * 2
-    implicitHeight: previewHeight + label.implicitHeight + NexusStyle.spacing.extraSmall + NexusStyle.padding.large + NexusStyle.padding.medium
+    implicitWidth: previewWidth + M3Tokens.padding.medium * 2
+    implicitHeight: previewHeight + label.implicitHeight + M3Tokens.spacing.extraSmall + M3Tokens.padding.large + M3Tokens.padding.medium
 
-    StateLayer {
+    M3.StateLayer {
+        id: itemState
         anchors.fill: parent
-        layerRadius: NexusStyle.rounding.large
+        radius: M3Tokens.shape.large
         hovered: itemMouse.containsMouse
         pressed: itemMouse.pressed
-        color: Appearance.colors.colOnSurface
+        color: M3Tokens.color.m3onSurface
     }
 
     MouseArea {
@@ -47,13 +47,16 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
+        onPressed: mouse => itemState.startRipple(mouse.x, mouse.y)
+        onReleased: itemState.finishRipple()
+        onCanceled: itemState.clearRipple()
         onClicked: root.clicked(root.index)
     }
 
     Item {
         id: imageFrame
         anchors.horizontalCenter: parent.horizontalCenter
-        y: NexusStyle.padding.large
+        y: M3Tokens.padding.large
         width: root.previewWidth
         height: root.previewHeight
 
@@ -62,20 +65,20 @@ Item {
             maskSource: Rectangle {
                 width: imageFrame.width
                 height: imageFrame.height
-                radius: NexusStyle.rounding.large
+                radius: M3Tokens.shape.large
             }
         }
 
         Rectangle {
             anchors.fill: parent
-            color: Appearance.m3colors.m3surfaceContainer
+            color: M3Tokens.color.m3surfaceContainer
         }
 
         MaterialSymbol {
             anchors.centerIn: parent
             text: "image"
-            iconSize: NexusStyle.icon.extraLarge
-            color: Appearance.colors.colOutline
+            iconSize: M3Tokens.size.iconXL
+            color: M3Tokens.color.m3outline
         }
 
         Image {
@@ -92,37 +95,35 @@ Item {
         Rectangle {
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: NexusStyle.padding.small
-            width: 28
-            height: 28
-            radius: NexusStyle.rounding.full
-            color: Appearance.colors.colPrimaryContainer
+            anchors.margins: M3Tokens.padding.small
+            width: M3Tokens.dp(28)
+            height: width
+            radius: M3Tokens.shape.full
+            color: M3Tokens.color.m3primaryContainer
             visible: root.activeCurrentWallpaper
 
             MaterialSymbol {
                 anchors.centerIn: parent
                 text: "check"
-                iconSize: NexusStyle.icon.small
+                iconSize: M3Tokens.size.iconS
                 fill: 1
-                color: Appearance.colors.colOnPrimaryContainer
+                color: M3Tokens.color.m3onPrimaryContainer
             }
         }
     }
 
-    StyledText {
+    M3.Label {
         id: label
         anchors.top: imageFrame.bottom
-        anchors.topMargin: NexusStyle.spacing.extraSmall
+        anchors.topMargin: M3Tokens.spacing.extraSmall
         anchors.horizontalCenter: parent.horizontalCenter
-        width: imageFrame.width - NexusStyle.padding.medium * 2
+        width: imageFrame.width - M3Tokens.padding.medium * 2
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: String(root.modelData?.title || "")
         textFormat: Text.PlainText
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.labelMedium
-        font.weight: NexusStyle.font.labelMediumWeight
-        color: PathView.isCurrentItem ? Appearance.colors.colPrimary : Appearance.colors.colOnSurface
+        role: "labelMedium"
+        color: PathView.isCurrentItem ? M3Tokens.color.m3primary : M3Tokens.color.m3onSurface
     }
 
     Behavior on scale {
