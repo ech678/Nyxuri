@@ -452,6 +452,46 @@ class TestDistroGuard(unittest.TestCase):
 
         self.assertTrue(result)  # cancelled-by-user path, not the distro guard
 
+    def test_install_summary_reports_already_enabled_honestly(self):
+        from nyxuri.deploy.engine import Step
+        from nyxuri.host.workflows import install_configs_workflow
+        from nyxuri.system.i18n import msg
+
+        class _Reporter:
+            def __init__(self):
+                self.summary_args = None
+
+            def phase(self, *args, **kwargs): pass
+            def step_start(self, *args, **kwargs): pass
+            def step_line(self, *args, **kwargs): pass
+            def step_finish(self, *args, **kwargs): pass
+
+            def summary(self, ok, headline, rows, sections):
+                self.summary_args = (ok, headline, rows, sections)
+
+        def fake_plugin_on(uid, install_packages=None):
+            return [Step(uid, True, "already-enabled")]
+
+        reporter = _Reporter()
+        with patch("nyxuri.host.workflows.catalog.plugin_ids", return_value=["fish", "kitty"]), \
+             patch("nyxuri.host.workflows.engine.plugin_on", side_effect=fake_plugin_on), \
+             patch("nyxuri.host.workflows.sync_gateway_scripts"), \
+             patch("nyxuri.host.workflows.store.mark_onboarded"):
+            ok = install_configs_workflow(
+                "config",
+                selection={"configs": ["fish", "kitty"], "wallpapers": False, "backup": False},
+                reporter=reporter,
+                skip_packages=True,
+            )
+
+        self.assertTrue(ok)
+        _ok, headline, rows, sections = reporter.summary_args
+        self.assertEqual(headline, msg("tui_summary_noop"))
+        cfg_row = next(r for r in rows if r[0] == msg("tui_kv_configs"))
+        self.assertEqual(cfg_row[2], "warn")
+        self.assertIn("2", cfg_row[1])
+        self.assertTrue(any(msg("summary_already_enabled_hint") in lines for _t, lines in sections))
+
     def test_component_menu_probes_declared_packages(self):
         """组件菜单对可选插件做已装判定：走声明包名，不再读退役的 detect 字段。
 

@@ -81,6 +81,18 @@ en = "Details"
 zh = "配置:       已安装 {0} 项"
 en = "Configs:        {0} installed"
 
+[summary_item_configs_already_enabled]
+zh = "配置:       {0} 项已启用（未重部署）"
+en = "Configs:        {0} already enabled (not redeployed)"
+
+[summary_item_configs_mixed]
+zh = "配置:       新装 {0} 项，已启用跳过 {1} 项"
+en = "Configs:        {0} installed, {1} already enabled (skipped)"
+
+[summary_already_enabled_hint]
+zh = "已启用插件不会在安装流程中覆盖配置；如需同步模板改动，请走 Update / `nyxuri update`。"
+en = "Already-enabled plugins are skipped during install; run Update / `nyxuri update` to sync template changes."
+
 [summary_item_configs_skip]
 zh = "配置:       已跳过"
 en = "Configs:        Skipped"
@@ -2008,6 +2020,18 @@ en = "{0} managed file(s)"
 [tui_summary_ok]
 zh = "部署完成"
 en = "Installation complete"
+
+[tui_summary_noop]
+zh = "未重部署（选中插件均已启用）"
+en = "No configs redeployed (already enabled)"
+
+[tui_self_update_uptodate_diffs]
+zh = "仓库已是最新，但检测到 {0} 个已启用插件与本地模板存在差异。是否同步配置？"
+en = "Repository is up to date, but {0} enabled plugin(s) differ from templates. Sync configs now?"
+
+[tui_choice_sync_configs]
+zh = "同步配置"
+en = "Sync configs"
 
 [tui_summary_update_ok]
 zh = "更新部署完成"

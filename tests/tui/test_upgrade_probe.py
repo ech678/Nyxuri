@@ -76,6 +76,37 @@ class TestUpgradeProbe(unittest.TestCase):
         self.assertFalse(info["ok"])
         self.assertEqual(info["error"], timeout_text)
 
+    def test_self_update_offers_config_sync_when_uptodate_with_diffs(self):
+        from nyxuri.tui.flows.upgrade import self_update
+
+        class _Session:
+            def __init__(self, confirm_return):
+                self.confirm_return = confirm_return
+                self.confirmed = None
+
+            def loading(self, _label, fn):
+                return fn()
+
+            def confirm(self, body, options, **kwargs):
+                self.confirmed = (body, options, kwargs)
+                return self.confirm_return
+
+            def run_task(self, *args, **kwargs):
+                raise AssertionError("should not jump straight to uptodate task when diffs exist")
+
+        fake_info = {"mode": "repo", "ok": True, "up_to_date": True, "cur_sha": "abc1234"}
+        fake_data = {"diffs": [("fish", ["-function nyxhelp"], True)], "missing_deps": []}
+        session = _Session(confirm_return=0)
+
+        with patch("nyxuri.tui.flows.upgrade._probe_self_update", return_value=fake_info), \
+             patch("nyxuri.tui.flows.upgrade._collect_upgrade_state", return_value=fake_data), \
+             patch("nyxuri.tui.flows.upgrade.pending_upgrade") as mock_pending:
+            self_update(session)
+
+        self.assertIsNotNone(session.confirmed)
+        self.assertIn("fish", session.confirmed[2]["context"][1])
+        mock_pending.assert_called_once_with(session, "")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -318,21 +318,33 @@ def _emit_summary(
     hook_diagnostics: Optional[List[str]] = None,
     notice_lines: Optional[List[str]] = None,
     carried_groups: Optional[Dict[str, List[str]]] = None,
+    skipped_items: Optional[List[str]] = None,
 ) -> None:
     """Emit structured summary data to a TUI TaskScreen reporter."""
     if chosen_items is None:
         chosen_items = discover_config_items()
     failed = list(failed_items or [])
+    skipped = list(skipped_items or [])
+    all_skipped = bool(chosen_items) and not failed and len(skipped) >= len(chosen_items)
     ok = not failed
     headline = (
         msg("tui_summary_failed")
         if failed
-        else (msg("tui_summary_update_ok") if mode == "update" else msg("tui_summary_ok"))
+        else (
+            msg("tui_summary_update_ok")
+            if mode == "update"
+            else (msg("tui_summary_noop") if all_skipped else msg("tui_summary_ok"))
+        )
     )
 
     rows = []
     if failed:
         rows.append((msg("tui_kv_configs"), msg("summary_item_configs_failed", ", ".join(failed)).split(":", 1)[-1].strip(), "fail"))
+    elif all_skipped:
+        rows.append((msg("tui_kv_configs"), msg("summary_item_configs_already_enabled", len(skipped)).split(":", 1)[-1].strip(), "warn"))
+    elif chosen_items and skipped:
+        installed_count = max(len(chosen_items) - len(skipped), 0)
+        rows.append((msg("tui_kv_configs"), msg("summary_item_configs_mixed", installed_count, len(skipped)).split(":", 1)[-1].strip(), "ok"))
     elif chosen_items:
         rows.append((msg("tui_kv_configs"), msg("summary_item_configs_ok", len(chosen_items)).split(":", 1)[-1].strip(), "ok"))
     else:
@@ -370,8 +382,13 @@ def _emit_summary(
             lines = carried_groups.get(kind) or []
             if lines:
                 sections.append((msg(key), sorted(set(lines))))
-    if notice_lines:
-        sections.append((msg("summary_section_notice"), list(notice_lines)))
+    effective_notices = list(notice_lines or [])
+    if skipped and not failed:
+        hint = msg("summary_already_enabled_hint")
+        if hint not in effective_notices:
+            effective_notices.append(hint)
+    if effective_notices:
+        sections.append((msg("summary_section_notice"), effective_notices))
     if ok:
         comps = [c for c in (chosen_items or []) if c in COMPOSITORS]
         wm = comps[0] if comps else detect_preferred_wm()
@@ -540,6 +557,7 @@ def install_configs_workflow(
         reporter.phase(msg("tui_phase_plugins", len(plugins_to_enable)))
 
     failed_items: List[str] = []
+    skipped_items: List[str] = []
     wallpaper_ok: Optional[bool] = None
     if skip_packages:
         pkg_installer = None
@@ -557,6 +575,8 @@ def install_configs_workflow(
                 print(f"  {line}")
         if not steps_succeeded(steps_res):
             failed_items.append(uid)
+        elif uid in chosen_configs and any(st.detail == "already-enabled" for st in steps_res):
+            skipped_items.append(uid)
         if uid == "wallpapers":
             wallpaper_ok = steps_succeeded(steps_res)
 
@@ -590,6 +610,7 @@ def install_configs_workflow(
             wallpaper_ok=wallpaper_ok,
             failed_items=failed_items,
             hook_diagnostics=hook_diags,
+            skipped_items=skipped_items,
         )
         return not failed_items
 
@@ -600,6 +621,7 @@ def install_configs_workflow(
             preserved_lines=[],
             wallpaper_ok=wallpaper_ok,
             failed_items=failed_items,
+            skipped_items=skipped_items,
         )
         return False
 
@@ -609,6 +631,7 @@ def install_configs_workflow(
         chosen_items=chosen_configs,
         preserved_lines=[],
         wallpaper_ok=wallpaper_ok,
+        skipped_items=skipped_items,
     )
     return True
 

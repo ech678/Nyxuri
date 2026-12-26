@@ -131,6 +131,21 @@ def self_update(s: Session) -> None:
         return
 
     if info.get("up_to_date"):
+        data = s.loading(msg("tui_loading_update"), _collect_upgrade_state)
+        if data["diffs"]:
+            names = ", ".join(uid for uid, _lines, _drifted in data["diffs"][:5])
+            if len(data["diffs"]) > 5:
+                names += "…"
+            choice = s.confirm(
+                [msg("tui_self_update_uptodate_diffs", len(data["diffs"]))],
+                [msg("tui_choice_sync_configs"), msg("tui_choice_cancel")],
+                default=0,
+                context=[msg("tui_self_update_uptodate"), names],
+            )
+            if choice == 0:
+                pending_upgrade(s, "")
+            return
+
         def _uptodate(task: TaskScreen):
             task.post_step_start("upd-ok", msg("tui_step_self_update"), tag=info.get("cur_sha", ""))
             task.post_step_finish("upd-ok", "skip", msg("tui_self_update_uptodate"))

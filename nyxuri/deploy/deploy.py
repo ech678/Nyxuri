@@ -132,6 +132,7 @@ def render_completion_screen(
     hook_diagnostics: Optional[List[str]] = None,
     notice_lines: Optional[List[str]] = None,
     carried_groups: Optional[Dict[str, List[str]]] = None,
+    skipped_items: Optional[List[str]] = None,
 ) -> None:
     """Render completion state, including non-blocking hook diagnostics.
 
@@ -152,17 +153,30 @@ def render_completion_screen(
         notice_lines = []
     if carried_groups is None:
         carried_groups = {}
+    skipped = list(skipped_items or [])
+    all_skipped = bool(chosen_items) and not failed_items and len(skipped) >= len(chosen_items)
 
-    title_key = "summary_title_failed" if failed_items else ("summary_title_update" if mode == "update" else ("summary_title_test" if mode == "test" else "summary_title_install"))
+    title_key = (
+        "summary_title_failed" if failed_items
+        else "summary_title_update" if mode == "update"
+        else "summary_title_test" if mode == "test"
+        else "tui_summary_noop" if all_skipped
+        else "summary_title_install"
+    )
     missing_deps = get_missing_deps() if mode == "full" else []
 
     def _render_body():
-        title_color = Colors.BOLD_RED if failed_items else Colors.BOLD_GREEN
+        title_color = Colors.BOLD_RED if failed_items else (Colors.BOLD_YELLOW if all_skipped else Colors.BOLD_GREEN)
         sys.stdout.write(f"  {title_color}{msg(title_key)}{Colors.RESET}\n\n")
         sys.stdout.write(f"  {Colors.BOLD_WHITE}{msg('summary_section_details')}{Colors.RESET}\n")
 
         if failed_items:
             sys.stdout.write(f"    {Colors.BOLD_RED}[✗]{Colors.RESET} {msg('summary_item_configs_failed', ', '.join(failed_items))}\n")
+        elif all_skipped:
+            sys.stdout.write(f"    {Colors.BOLD_YELLOW}[!]{Colors.RESET} {msg('summary_item_configs_already_enabled', len(skipped))}\n")
+        elif chosen_items and skipped:
+            installed_count = max(len(chosen_items) - len(skipped), 0)
+            sys.stdout.write(f"    {Colors.BOLD_GREEN}[✓]{Colors.RESET} {msg('summary_item_configs_mixed', installed_count, len(skipped))}\n")
         elif chosen_items or mode == "test":
             sys.stdout.write(f"    {Colors.BOLD_GREEN}[✓]{Colors.RESET} {msg('summary_item_configs_ok', len(chosen_items))}\n")
         else:
@@ -209,9 +223,14 @@ def render_completion_screen(
                 for cline in sorted(set(lines)):
                     sys.stdout.write(f"    {cline}\n")
 
-        if notice_lines:
+        effective_notices = list(notice_lines)
+        if skipped and not failed_items:
+            hint = msg("summary_already_enabled_hint")
+            if hint not in effective_notices:
+                effective_notices.append(hint)
+        if effective_notices:
             sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg('summary_section_notice')}{Colors.RESET}\n")
-            for nline in notice_lines:
+            for nline in effective_notices:
                 sys.stdout.write(f"    {nline}\n")
 
     if not sys.stdin.isatty() or mode == "test":
