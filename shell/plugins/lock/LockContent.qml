@@ -15,11 +15,11 @@ Item {
     property real screenHeight: height
     readonly property real availableWidth: width
     readonly property real availableHeight: height
-    readonly property bool veryCompact: availableHeight < Metrics.lockVeryCompactBreakpoint
-    readonly property bool compact: availableHeight < Metrics.lockCompactBreakpoint
-    readonly property bool spacious: availableHeight >= Metrics.lockFetchExpandedBreakpoint
+    readonly property bool veryCompact: availableHeight < LockMetrics.veryCompactBreakpoint
+    readonly property bool compact: availableHeight < LockMetrics.compactBreakpoint
+    readonly property bool spacious: availableHeight >= LockMetrics.fetchExpandedBreakpoint
     readonly property real centerScale: Math.min(1, root.screenHeight / 1440)
-    readonly property real centerWidth: Metrics.lockCenterWidth * centerScale
+    readonly property real centerWidth: LockMetrics.centerWidth * centerScale
     readonly property int clockHour24: clockTimer.now.getHours()
     readonly property int clockHour: UiPreferences.useTwelveHourClock ? ((clockHour24 + 11) % 12) + 1 : clockHour24
 
@@ -29,17 +29,17 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        spacing: Metrics.lockColumnGap
+        spacing: LockMetrics.columnGap
 
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: Metrics.lockCardGap
+            spacing: LockMetrics.cardGap
 
             WeatherCard {
                 Layout.fillWidth: true
-                radius: Metrics.lockCardRadiusSmall
-                topLeftRadius: Metrics.lockCardRadius
+                radius: LockMetrics.cardRadiusSmall
+                topLeftRadius: LockMetrics.cardRadius
                 availableHeight: root.availableHeight
             }
 
@@ -47,14 +47,14 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 detailLevel: root.spacious ? 3 : root.compact ? (root.veryCompact ? 0 : 1) : 2
-                radius: Metrics.lockCardRadiusSmall
+                radius: LockMetrics.cardRadiusSmall
             }
 
             MediaCard {
                 Layout.fillWidth: true
                 compact: root.compact
-                radius: Metrics.lockCardRadiusSmall
-                bottomLeftRadius: Metrics.lockCardRadius
+                radius: LockMetrics.cardRadiusSmall
+                bottomLeftRadius: LockMetrics.cardRadius
             }
         }
 
@@ -62,81 +62,81 @@ Item {
             Layout.preferredWidth: root.centerWidth
             Layout.fillHeight: true
             Layout.fillWidth: false
-            spacing: Metrics.lockColumnGap
+            spacing: LockMetrics.columnGap
 
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
-                spacing: Metrics.spacingS
+                spacing: M3Tokens.spacing.small
 
                 Text {
                     Layout.alignment: Qt.AlignVCenter
                     text: String(root.clockHour).padStart(2, "0")
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colSecondary
-                    font.family: Fonts.numeric
-                    font.pixelSize: Math.floor(Metrics.lockTimeFontSize * root.centerScale)
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3secondary
+                    font.family: M3Tokens.font.numeric
+                    font.pixelSize: Math.floor(LockMetrics.timeFontSize * root.centerScale)
                     font.bold: true
                 }
 
                 Text {
                     Layout.alignment: Qt.AlignVCenter
                     text: ":"
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colPrimary
-                    font.family: Fonts.numeric
-                    font.pixelSize: Math.floor(Metrics.lockTimeFontSize * root.centerScale)
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3primary
+                    font.family: M3Tokens.font.numeric
+                    font.pixelSize: Math.floor(LockMetrics.timeFontSize * root.centerScale)
                     font.bold: true
                 }
 
                 Text {
                     Layout.alignment: Qt.AlignVCenter
                     text: Qt.formatTime(clockTimer.now, "mm")
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colSecondary
-                    font.family: Fonts.numeric
-                    font.pixelSize: Math.floor(Metrics.lockTimeFontSize * root.centerScale)
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3secondary
+                    font.family: M3Tokens.font.numeric
+                    font.pixelSize: Math.floor(LockMetrics.timeFontSize * root.centerScale)
                     font.bold: true
                 }
 
                 Text {
-                    Layout.leftMargin: Metrics.spacingS
+                    Layout.leftMargin: M3Tokens.spacing.small
                     Layout.alignment: Qt.AlignVCenter
                     visible: UiPreferences.useTwelveHourClock
                     text: Qt.formatTime(clockTimer.now, "AP")
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colPrimary
-                    font.family: Fonts.numeric
-                    font.pixelSize: Math.floor(Metrics.lockTimeSuffixFontSize * root.centerScale)
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3primary
+                    font.family: M3Tokens.font.numeric
+                    font.pixelSize: Math.floor(LockMetrics.timeSuffixFontSize * root.centerScale)
                     font.bold: true
                 }
             }
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: -Metrics.lockOuterPadding * 2
+                Layout.topMargin: -LockMetrics.outerPadding * 2
                 text: Qt.formatDate(clockTimer.now, "dddd, d MMMM yyyy")
-                renderType: Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
-                color: Appearance.colors.colTertiary
-                font.family: Fonts.numeric
-                font.pixelSize: Math.floor(Metrics.lockDateFontSize * root.centerScale)
+                renderType: M3Tokens.font.renderType
+                font.hintingPreference: M3Tokens.font.hintingPreference
+                color: M3Tokens.color.m3tertiary
+                font.family: M3Tokens.font.numeric
+                font.pixelSize: Math.floor(LockMetrics.dateFontSize * root.centerScale)
                 font.bold: true
             }
 
             Item {
                 Layout.preferredWidth: root.centerWidth / 2
                 Layout.preferredHeight: root.centerWidth / 2
-                Layout.topMargin: Metrics.lockColumnGap
+                Layout.topMargin: LockMetrics.columnGap
                 Layout.alignment: Qt.AlignHCenter
 
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    color: Appearance.colors.colLayer2
+                    color: M3Tokens.color.m3surfaceContainer
                 }
 
                 Rectangle {
@@ -182,8 +182,8 @@ Item {
                     renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
                     font.hintingPreference: Font.PreferNoHinting
                     visible: avatarImg.status !== Image.Ready && fallbackAvatarImg.status !== Image.Ready
-                    color: Appearance.colors.colOnSurfaceVariant
-                    font.family: Fonts.materialSymbolsRounded
+                    color: M3Tokens.color.m3onSurfaceVariant
+                    font.family: M3Tokens.font.iconRounded
                     font.pixelSize: parent.width * 0.45
                 }
             }
@@ -192,7 +192,7 @@ Item {
                 id: authCard
 
                 Layout.preferredWidth: root.centerWidth * 0.8
-                Layout.preferredHeight: Metrics.lockAuthHeight
+                Layout.preferredHeight: LockMetrics.authHeight
                 Layout.alignment: Qt.AlignHCenter
                 context: root.context
                 onRequestUnlock: {
@@ -203,14 +203,14 @@ Item {
 
             Item {
                 Layout.fillWidth: true
-                Layout.topMargin: -Metrics.spacingXL
+                Layout.topMargin: -M3Tokens.spacing.extraLarge
                 implicitHeight: Math.max(errorMessage.implicitHeight, stateMessage.implicitHeight, 18)
 
-                Text {
+                M3.Label {
                     id: errorMessage
 
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
+                    role: "bodyMedium"
+                    fontKind: "numeric"
                     property string msg: root.context && root.context.showFailure ? I18n.tr("Incorrect password. Try again.") : ""
                     property string pendingText: ""
 
@@ -247,9 +247,7 @@ Item {
                     text: ""
                     opacity: 0
                     scale: 0.7
-                    color: Appearance.colors.colError
-                    font.family: Fonts.numeric
-                    font.pixelSize: NexusStyle.font.bodyMedium
+                    color: M3Tokens.color.m3error
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     lineHeight: 1.2
@@ -368,10 +366,10 @@ Item {
                     }
                 }
 
-                Text {
+                M3.Label {
                     id: stateMessage
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
+                    role: "bodyLarge"
+                    fontKind: "numeric"
                     // Hide immediately on loss of trust, including any fading old text.
                     visible: KeyboardIndicators.available
 
@@ -429,9 +427,7 @@ Item {
                     text: ""
                     opacity: 0
                     scale: 0.7
-                    color: Appearance.colors.colOnSurfaceVariant
-                    font.family: Fonts.numeric
-                    font.pixelSize: NexusStyle.font.bodyLarge
+                    color: M3Tokens.color.m3onSurfaceVariant
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     lineHeight: 1.2
@@ -536,12 +532,12 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: Metrics.lockCardGap
+            spacing: LockMetrics.cardGap
 
             SystemGrid {
                 Layout.fillWidth: true
-                radius: Metrics.lockCardRadiusSmall
-                topRightRadius: Metrics.lockCardRadius
+                radius: LockMetrics.cardRadiusSmall
+                topRightRadius: LockMetrics.cardRadius
             }
 
             NotificationCard {
@@ -549,8 +545,8 @@ Item {
                 Layout.fillHeight: true
                 compact: root.compact
                 veryCompact: root.veryCompact
-                radius: Metrics.lockCardRadiusSmall
-                bottomRightRadius: Metrics.lockCardRadius
+                radius: LockMetrics.cardRadiusSmall
+                bottomRightRadius: LockMetrics.cardRadius
             }
         }
     }

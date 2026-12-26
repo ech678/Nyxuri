@@ -74,6 +74,14 @@ Item {
         return false;
     }
 
+    function segmentItemAt(index) {
+        if (index < 0)
+            return null;
+        if (root.useModel)
+            return index < modelRepeater.count ? modelRepeater.itemAt(index) : null;
+        return index < root._customKids.length ? root._customKids[index] : null;
+    }
+
     function _selectItem(idx) {
         if (root.effectiveSelectionMode === "single") {
             if (root.selectedIndex === idx) {

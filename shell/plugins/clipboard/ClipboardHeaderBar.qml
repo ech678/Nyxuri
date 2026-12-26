@@ -5,7 +5,6 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 // Header: Expressive search pill + layout cycler + clear confirm + close
 RowLayout {
@@ -35,15 +34,15 @@ RowLayout {
     }
 
     Layout.fillWidth: true
-    spacing: NexusStyle.spacing.small
+    spacing: M3Tokens.spacing.small
 
     Rectangle {
         Layout.fillWidth: true
-        height: 44
-        radius: NexusStyle.rounding.full
-        color: Appearance.m3colors.m3surfaceContainerHigh
+        height: M3Tokens.dp(44)
+        radius: M3Tokens.shape.full
+        color: M3Tokens.color.m3surfaceContainerHigh
         border.width: searchInput.activeFocus ? 1.5 : 1
-        border.color: searchInput.activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
+        border.color: searchInput.activeFocus ? M3Tokens.color.m3primary : M3Tokens.color.m3outlineVariant
 
         Behavior on border.color {
             M3.ColorAnim {
@@ -53,29 +52,28 @@ RowLayout {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: NexusStyle.padding.large
-            anchors.rightMargin: NexusStyle.padding.small
-            spacing: NexusStyle.spacing.small
+            anchors.leftMargin: M3Tokens.padding.large
+            anchors.rightMargin: M3Tokens.padding.small
+            spacing: M3Tokens.spacing.small
 
             MaterialSymbol {
                 text: "content_paste"
-                iconSize: NexusStyle.icon.small
-                color: Appearance.colors.colPrimary
+                iconSize: M3Tokens.size.iconS
+                color: M3Tokens.color.m3primary
             }
 
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                StyledText {
+                M3.Label {
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     visible: searchInput.text.length === 0
                     text: I18n.tr("Search clipboard history")
                     textFormat: Text.PlainText
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodyMedium
-                    color: Appearance.colors.colOnSurfaceVariant
+                    role: "bodyMedium"
+                    color: M3Tokens.color.m3onSurfaceVariant
                     opacity: 0.75
                     elide: Text.ElideRight
                 }
@@ -84,12 +82,12 @@ RowLayout {
                     id: searchInput
                     anchors.fill: parent
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Appearance.colors.colOnSurface
-                    selectionColor: Appearance.colors.colPrimary
-                    selectedTextColor: Appearance.colors.colOnPrimary
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodyMedium
-                    renderType: Fonts.renderType
+                    color: M3Tokens.color.m3onSurface
+                    selectionColor: M3Tokens.color.m3primary
+                    selectedTextColor: M3Tokens.color.m3onPrimary
+                    font.family: M3Tokens.font.ui
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                    renderType: M3Tokens.font.renderType
                     clip: true
                     focus: true
                     Keys.priority: Keys.BeforeItem
@@ -107,70 +105,112 @@ RowLayout {
 
             Rectangle {
                 visible: root.resultCount > 0
-                implicitWidth: countText.implicitWidth + NexusStyle.padding.medium
-                implicitHeight: 24
-                radius: NexusStyle.rounding.full
-                color: Appearance.colors.colPrimaryContainer
+                implicitWidth: countText.implicitWidth + M3Tokens.padding.medium
+                implicitHeight: M3Tokens.dp(24)
+                radius: M3Tokens.shape.full
+                color: M3Tokens.color.m3primaryContainer
 
-                StyledText {
+                M3.Label {
                     id: countText
                     anchors.centerIn: parent
                     text: String(root.resultCount)
                     textFormat: Text.PlainText
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.labelMedium
-                    font.weight: NexusStyle.font.labelMediumWeight
-                    color: Appearance.colors.colOnPrimaryContainer
+                    role: "labelMedium"
+                    color: M3Tokens.color.m3onPrimaryContainer
                 }
             }
 
-            IconButton {
+            M3.IconButton {
+                id: clearSearchBtn
                 visible: root.searchText.length > 0
-                controlSize: 28
-                iconSize: NexusStyle.icon.small
-                iconName: "close"
-                tooltipText: I18n.tr("Clear search")
+                size: "xs"
+                widthVariant: "narrow"
+                variant: "standard"
+                expandTouchTarget: false
+                icon: "close"
+                accessibleName: I18n.tr("Clear search")
                 onClicked: root.searchEdited("")
+
+                PopupToolTip {
+                    extraVisibleCondition: clearSearchBtn.hovered
+                    text: I18n.tr("Clear search")
+                }
             }
         }
     }
 
-    IconButton {
-        iconName: root.notesMode ? "dashboard" : (root.detailsMode ? "view_sidebar" : "view_agenda")
-        selected: root.notesMode || root.detailsMode
-        tooltipText: root.notesMode ? I18n.tr("Staggered notes (Ctrl+\\)") : (root.detailsMode ? I18n.tr("Split details (Ctrl+\\)") : I18n.tr("Compact list (Ctrl+\\)"))
+    M3.IconButton {
+        id: layoutBtn
+        size: "s"
+        variant: "tonal"
+        toggleable: true
+        autoToggle: false
+        checked: root.notesMode || root.detailsMode
+        icon: root.notesMode ? "dashboard" : (root.detailsMode ? "view_sidebar" : "view_agenda")
+        accessibleName: root.notesMode ? I18n.tr("Staggered notes (Ctrl+\\)") : (root.detailsMode ? I18n.tr("Split details (Ctrl+\\)") : I18n.tr("Compact list (Ctrl+\\)"))
         onClicked: root.cycleLayoutRequested()
+
+        PopupToolTip {
+            extraVisibleCondition: layoutBtn.hovered
+            text: layoutBtn.accessibleName
+        }
     }
 
-    IconButton {
+    M3.IconButton {
+        id: clearBtn
         visible: !root.showClearConfirm && ClipboardService.entries.length > 0
-        iconName: "delete_sweep"
-        tooltipText: I18n.tr("Clear history (Shift+Del)")
+        size: "s"
+        variant: "standard"
+        icon: "delete_sweep"
+        accessibleName: I18n.tr("Clear history (Shift+Del)")
         onClicked: root.clearConfirmRequested()
+
+        PopupToolTip {
+            extraVisibleCondition: clearBtn.hovered
+            text: I18n.tr("Clear history (Shift+Del)")
+        }
     }
 
     RowLayout {
         visible: root.showClearConfirm
-        spacing: NexusStyle.spacing.extraSmall
+        spacing: M3Tokens.spacing.extraSmall
 
-        ActionButton {
-            filled: true
-            iconName: "delete_forever"
+        M3.Button {
+            size: "s"
+            variant: "filled"
+            tone: "error"
+            icon: "delete_forever"
             text: (ClipboardService.pins || []).length > 0 ? I18n.tr("Clear unpinned") : I18n.tr("Clear all")
             onClicked: ClipboardService.clear(true)
         }
 
-        IconButton {
-            iconName: "close"
-            tooltipText: I18n.tr("Cancel")
+        M3.IconButton {
+            id: cancelClearBtn
+            size: "s"
+            variant: "standard"
+            icon: "close"
+            accessibleName: I18n.tr("Cancel")
             onClicked: root.clearCancelRequested()
+
+            PopupToolTip {
+                extraVisibleCondition: cancelClearBtn.hovered
+                text: I18n.tr("Cancel")
+            }
         }
     }
 
-    IconButton {
+    M3.IconButton {
+        id: closeBtn
         visible: !root.showClearConfirm
-        iconName: "close"
-        tooltipText: I18n.tr("Close")
+        size: "s"
+        variant: "standard"
+        icon: "close"
+        accessibleName: I18n.tr("Close")
         onClicked: root.closeRequested()
+
+        PopupToolTip {
+            extraVisibleCondition: closeBtn.hovered
+            text: I18n.tr("Close")
+        }
     }
 }

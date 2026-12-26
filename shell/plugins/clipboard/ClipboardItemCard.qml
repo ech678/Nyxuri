@@ -8,7 +8,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../../commons/FileUtils.js" as FileUtils
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 // M3 Expressive list row delegate for split details and compact list views.
 Item {
@@ -135,21 +135,29 @@ Item {
 
     implicitHeight: root.isImage && root.compactMode ? 72 : 64
 
-    StateLayer {
+    M3.StateLayer {
+        id: cardStateLayer
         anchors.fill: parent
-        layerRadius: NexusStyle.rounding.large
+        radius: M3Tokens.shape.large
+        showFocusRing: false
         hovered: itemMouse.containsMouse
         pressed: itemMouse.pressed
-        color: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+        color: root.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
     }
 
     MouseArea {
         id: itemMouse
         anchors.fill: parent
-        anchors.rightMargin: actionsRow.visible ? actionsRow.width + NexusStyle.padding.small : 0
+        anchors.rightMargin: actionsRow.visible ? actionsRow.width + M3Tokens.padding.small : 0
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onPressed: mouse => {
+            if (mouse.button === Qt.LeftButton)
+                cardStateLayer.startRipple(mouse.x, mouse.y);
+        }
+        onReleased: cardStateLayer.finishRipple()
+        onCanceled: cardStateLayer.clearRipple()
         onPositionChanged: {
             if (root.hoverEnabled)
                 root.hoveredIndex(root.index);
@@ -174,9 +182,9 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: NexusStyle.padding.medium
-        anchors.rightMargin: NexusStyle.padding.medium
-        spacing: NexusStyle.spacing.medium
+        anchors.leftMargin: M3Tokens.padding.medium
+        anchors.rightMargin: M3Tokens.padding.medium
+        spacing: M3Tokens.spacing.medium
 
         // Leading visual: Image thumbnail / Color M3E shape / M3E Shape-wrapped icon
         Item {
@@ -189,10 +197,10 @@ Item {
                 id: thumbFrame
                 anchors.fill: parent
                 visible: root.isImage
-                radius: NexusStyle.rounding.medium
-                color: Appearance.m3colors.m3surfaceContainerHigh
+                radius: M3Tokens.shape.medium
+                color: M3Tokens.color.m3surfaceContainerHigh
                 border.width: 1
-                border.color: Appearance.colors.colOutlineVariant
+                border.color: M3Tokens.color.m3outlineVariant
 
                 Item {
                     id: thumbMaskBox
@@ -203,7 +211,7 @@ Item {
                         maskSource: Rectangle {
                             width: thumbMaskBox.width
                             height: thumbMaskBox.height
-                            radius: Math.max(0, NexusStyle.rounding.medium - 1)
+                            radius: Math.max(0, M3Tokens.shape.medium - 1)
                         }
                     }
 
@@ -218,13 +226,12 @@ Item {
                     }
                 }
 
-                MaterialLoadingIndicator {
+                M3.LoadingIndicator {
                     anchors.centerIn: parent
                     visible: root.isImage && thumbImg.status !== Image.Ready
                     running: visible
                     contained: false
-                    implicitWidth: 26
-                    implicitHeight: 26
+                    size: M3Tokens.dp(26)
                 }
             }
 
@@ -246,33 +253,32 @@ Item {
                     anchors.centerIn: parent
                     implicitSize: 40
                     shape: root.selected ? MaterialShapeCanvas.Shape.Cookie4Sided : MaterialShapeCanvas.Shape.Square
-                    color: root.isPin ? Appearance.colors.colTertiaryContainer : (root.selected ? Appearance.colors.colPrimaryContainer : Appearance.m3colors.m3surfaceContainerHigh)
+                    color: root.isPin ? M3Tokens.color.m3tertiaryContainer : (root.selected ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh)
                 }
 
                 MaterialSymbol {
                     anchors.centerIn: parent
                     text: root.iconSymbol
-                    iconSize: NexusStyle.icon.small
+                    iconSize: M3Tokens.size.iconS
                     fill: root.selected || root.isPin ? 1 : 0
-                    color: root.isPin ? Appearance.colors.colOnTertiaryContainer : (root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnSurfaceVariant)
+                    color: root.isPin ? M3Tokens.color.m3onTertiaryContainer : (root.selected ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant)
                 }
             }
 
             // Alt+1..9 quick index overlay
             Rectangle {
                 anchors.fill: parent
-                radius: NexusStyle.rounding.medium
+                radius: M3Tokens.shape.medium
                 visible: root.altHeld && root.quickIndex >= 1 && root.quickIndex <= 9
-                color: Appearance.colors.colPrimary
+                color: M3Tokens.color.m3primary
 
-                StyledText {
+                M3.Label {
                     anchors.centerIn: parent
                     text: String(root.quickIndex)
                     textFormat: Text.PlainText
-                    font.family: Fonts.mono
-                    font.pixelSize: NexusStyle.font.labelLarge
-                    font.weight: NexusStyle.font.labelLargeWeight
-                    color: Appearance.colors.colOnPrimary
+                    fontKind: "mono"
+                    role: "labelLarge"
+                    color: M3Tokens.color.m3onPrimary
                 }
             }
         }
@@ -281,20 +287,20 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 2
+            spacing: M3Tokens.dp(2)
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.spacing.extraSmall
+                spacing: M3Tokens.spacing.extraSmall
 
-                StyledText {
+                M3.Label {
                     Layout.fillWidth: true
                     text: root.titleText
                     textFormat: Text.PlainText
-                    font.family: (root.isColor || root.isCode) ? Fonts.mono : Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodyMedium
-                    font.weight: root.selected ? Font.Medium : Font.Normal
-                    color: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurface
+                    fontKind: (root.isColor || root.isCode) ? "mono" : "ui"
+                    role: "bodyMedium"
+                    emphasized: root.selected
+                    color: root.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
                     elide: Text.ElideRight
                     maximumLineCount: 1
                 }
@@ -302,19 +308,18 @@ Item {
                 MaterialSymbol {
                     visible: root.isPinned
                     text: "keep"
-                    iconSize: NexusStyle.icon.small
+                    iconSize: M3Tokens.size.iconS
                     fill: 1
-                    color: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colTertiary
+                    color: root.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3tertiary
                 }
             }
 
-            StyledText {
+            M3.Label {
                 Layout.fillWidth: true
                 text: root.subtitleText
                 textFormat: Text.PlainText
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
-                color: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
+                role: "bodySmall"
+                color: root.selected ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurfaceVariant
                 opacity: root.selected ? 0.85 : 1.0
                 elide: Text.ElideMiddle
                 maximumLineCount: 1
@@ -325,62 +330,90 @@ Item {
         Row {
             id: actionsRow
             Layout.alignment: Qt.AlignVCenter
-            spacing: NexusStyle.spacing.extraSmall
+            spacing: M3Tokens.spacing.extraSmall
             visible: root.selected || itemMouse.containsMouse || root.actionForThis
 
-            StyledText {
+            M3.Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.actionForThis && (root.actionState === "copied" || root.actionState === "pasted" || root.actionState === "error")
                 text: root.actionState === "pasted" ? I18n.tr("Pasted") : (root.actionState === "copied" ? I18n.tr("Copied") : I18n.tr("Failed"))
                 textFormat: Text.PlainText
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.labelMedium
-                font.weight: NexusStyle.font.labelMediumWeight
-                color: root.actionState === "error" ? Appearance.colors.colError : Appearance.colors.colPrimary
+                role: "labelMedium"
+                color: root.actionState === "error" ? M3Tokens.color.m3error : M3Tokens.color.m3primary
             }
 
-            IconButton {
+            M3.IconButton {
+                id: pinBtn
                 visible: (!root.actionForThis || root.actionState === "idle") && !root.isImage && root.kind !== "binary"
-                controlSize: 30
-                iconSize: NexusStyle.icon.small
-                iconName: "keep"
-                selected: root.isPinned
-                tooltipText: root.isPinned ? I18n.tr("Unpin (Ctrl+P)") : I18n.tr("Pin (Ctrl+P)")
-                iconColor: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
+                size: "xs"
+                widthVariant: "narrow"
+                variant: "standard"
+                expandTouchTarget: false
+                toggleable: true
+                autoToggle: false
+                checked: root.isPinned
+                icon: "keep"
+                accessibleName: root.isPinned ? I18n.tr("Unpin (Ctrl+P)") : I18n.tr("Pin (Ctrl+P)")
                 onClicked: root.pinClicked()
+
+                PopupToolTip {
+                    extraVisibleCondition: pinBtn.hovered
+                    text: pinBtn.accessibleName
+                }
             }
 
-            IconButton {
+            M3.IconButton {
+                id: pasteBtn
                 visible: (!root.actionForThis || root.actionState === "idle") && root.canPaste
-                controlSize: 30
-                iconSize: NexusStyle.icon.small
-                iconName: "content_paste"
-                tooltipText: I18n.tr("Paste (Enter)")
+                size: "xs"
+                widthVariant: "narrow"
+                variant: "standard"
+                expandTouchTarget: false
+                icon: "content_paste"
+                accessibleName: I18n.tr("Paste (Enter)")
                 enabled: !root.actionRunning
-                iconColor: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
                 onClicked: root.pasteClicked()
+
+                PopupToolTip {
+                    extraVisibleCondition: pasteBtn.hovered
+                    text: pasteBtn.accessibleName
+                }
             }
 
-            IconButton {
+            M3.IconButton {
+                id: copyBtn
                 visible: !root.actionForThis || root.actionState === "idle"
-                controlSize: 30
-                iconSize: NexusStyle.icon.small
-                iconName: "content_copy"
-                tooltipText: I18n.tr("Copy")
+                size: "xs"
+                widthVariant: "narrow"
+                variant: "standard"
+                expandTouchTarget: false
+                icon: "content_copy"
+                accessibleName: I18n.tr("Copy")
                 enabled: !root.actionRunning
-                iconColor: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
                 onClicked: root.copyClicked()
+
+                PopupToolTip {
+                    extraVisibleCondition: copyBtn.hovered
+                    text: copyBtn.accessibleName
+                }
             }
 
-            IconButton {
+            M3.IconButton {
+                id: deleteBtn
                 visible: !root.actionForThis || root.actionState === "idle"
-                controlSize: 30
-                iconSize: NexusStyle.icon.small
-                iconName: "delete"
-                tooltipText: root.isPin ? I18n.tr("Unpin (Del)") : I18n.tr("Delete (Del)")
+                size: "xs"
+                widthVariant: "narrow"
+                variant: "standard"
+                expandTouchTarget: false
+                icon: "delete"
+                accessibleName: root.isPin ? I18n.tr("Unpin (Del)") : I18n.tr("Delete (Del)")
                 enabled: !root.actionRunning
-                iconColor: root.selected ? Appearance.colors.colOnSecondaryContainer : Appearance.colors.colOnSurfaceVariant
                 onClicked: root.deleteClicked()
+
+                PopupToolTip {
+                    extraVisibleCondition: deleteBtn.hovered
+                    text: deleteBtn.accessibleName
+                }
             }
         }
     }

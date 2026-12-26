@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import ".."
 import qs.commons
 import qs.services
 
@@ -10,9 +11,9 @@ Rectangle {
     readonly property string systemUser: SystemIdentityService.accountName
     readonly property string hostName: SystemIdentityService.hostName
     readonly property string distroId: SystemIdentityService.distroId
-    readonly property int sidePadding: detailLevel <= 1 ? Metrics.lockOuterPadding : Metrics.lockOuterPadding * 2
-    readonly property int topPadding: Metrics.lockOuterPadding
-    readonly property int bottomPadding: detailLevel <= 1 ? Metrics.lockOuterPadding : Metrics.lockOuterPadding * 2
+    readonly property int sidePadding: detailLevel <= 1 ? LockMetrics.outerPadding : LockMetrics.outerPadding * 2
+    readonly property int topPadding: LockMetrics.outerPadding
+    readonly property int bottomPadding: detailLevel <= 1 ? LockMetrics.outerPadding : LockMetrics.outerPadding * 2
     readonly property int promptSize: 45
     readonly property int fetchFontSize: width >= 533 ? 20 : 17
     readonly property int headerFontSize: width >= 533 ? 20 : 17
@@ -42,14 +43,14 @@ Rectangle {
     }
 
     function paletteModel() {
-        const colors = [Appearance.colors.colPrimary, Appearance.colors.colSecondary, Appearance.colors.colTertiary, Appearance.colors.colPrimaryContainer, Appearance.colors.colSecondaryContainer, Appearance.colors.colTertiaryContainer, Appearance.colors.colPrimary, Appearance.colors.colSecondary];
+        const colors = [M3Tokens.color.m3primary, M3Tokens.color.m3secondary, M3Tokens.color.m3tertiary, M3Tokens.color.m3primaryContainer, M3Tokens.color.m3secondaryContainer, M3Tokens.color.m3tertiaryContainer, M3Tokens.color.m3primary, M3Tokens.color.m3secondary];
         const count = Math.max(0, Math.min(8, Math.floor(root.infoColumnWidth / 34)));
         return colors.slice(0, count);
     }
 
     implicitHeight: contentLayout.implicitHeight + topPadding + bottomPadding
-    color: Appearance.colors.colLayer2
-    radius: Metrics.lockCardRadius
+    color: M3Tokens.color.m3surfaceContainer
+    radius: LockMetrics.cardRadius
     clip: true
 
     ColumnLayout {
@@ -60,27 +61,27 @@ Rectangle {
         anchors.rightMargin: root.sidePadding
         anchors.topMargin: root.topPadding
         anchors.bottomMargin: root.bottomPadding
-        spacing: 7
+        spacing: M3Tokens.spacing.small
 
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
             visible: root.detailLevel > 0
-            spacing: 12
+            spacing: M3Tokens.spacing.medium
 
             Rectangle {
                 Layout.preferredWidth: root.promptSize
                 Layout.preferredHeight: root.promptSize
-                color: Appearance.colors.colPrimary
-                radius: Metrics.lockCardRadiusSmall
+                color: M3Tokens.color.m3primary
+                radius: LockMetrics.cardRadiusSmall
 
                 Text {
                     anchors.centerIn: parent
                     text: ">"
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colOnPrimary
-                    font.family: Fonts.numeric
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3onPrimary
+                    font.family: M3Tokens.font.numeric
                     font.pixelSize: root.headerFontSize
                     font.bold: true
                 }
@@ -89,10 +90,10 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: "fastfetch"
-                renderType: Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
-                color: Appearance.colors.colOnSurface
-                font.family: Fonts.numeric
+                renderType: M3Tokens.font.renderType
+                font.hintingPreference: M3Tokens.font.hintingPreference
+                color: M3Tokens.color.m3onSurface
+                font.family: M3Tokens.font.numeric
                 font.pixelSize: root.headerFontSize
                 font.bold: true
                 elide: Text.ElideRight
@@ -116,10 +117,10 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: root.distroLogo()
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colPrimary
-                    font.family: Fonts.numeric
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3primary
+                    font.family: M3Tokens.font.numeric
                     font.pixelSize: Math.floor(Math.min(parent.width, parent.height) * 0.94)
                     font.bold: true
                 }
@@ -131,15 +132,15 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter
                 Layout.leftMargin: root.width >= 300 ? 0 : Math.floor(root.width * 0.1)
-                spacing: 4
+                spacing: M3Tokens.spacing.extraSmall
 
                 Text {
                     Layout.fillWidth: true
                     text: root.systemUser + "@" + root.hostName
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colPrimary
-                    font.family: Fonts.numeric
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    color: M3Tokens.color.m3primary
+                    font.family: M3Tokens.font.numeric
                     font.pixelSize: root.fetchFontSize
                     font.bold: true
                     elide: Text.ElideRight
@@ -150,8 +151,8 @@ Rectangle {
                     Layout.preferredHeight: 2
                     Layout.topMargin: 1
                     Layout.bottomMargin: 2
-                    radius: 1
-                    color: Appearance.colors.colOnSurfaceVariant
+                    radius: M3Tokens.dp(1)
+                    color: M3Tokens.color.m3onSurfaceVariant
                     opacity: 0.45
                 }
 
@@ -159,7 +160,7 @@ Rectangle {
                     icon: "desktop_windows"
                     label: "OS"
                     value: SystemIdentityService.distroName
-                    accent: Appearance.colors.colPrimary
+                    accent: M3Tokens.color.m3primary
                     visible: root.detailLevel >= 1
                 }
 
@@ -167,7 +168,7 @@ Rectangle {
                     icon: "window"
                     label: "WM"
                     value: SystemIdentityService.wmName
-                    accent: Appearance.colors.colSecondary
+                    accent: M3Tokens.color.m3secondary
                     visible: root.detailLevel >= 1
                 }
 
@@ -175,21 +176,21 @@ Rectangle {
                     icon: "person"
                     label: "USER"
                     value: root.systemUser
-                    accent: Appearance.colors.colTertiary
+                    accent: M3Tokens.color.m3tertiary
                 }
 
                 FetchLine {
                     icon: "schedule"
                     label: "UP"
                     value: SystemIdentityService.uptimeText
-                    accent: Appearance.colors.colSecondary
+                    accent: M3Tokens.color.m3secondary
                 }
 
                 FetchLine {
                     icon: "memory"
                     label: "KERN"
                     value: SystemIdentityService.kernelRelease
-                    accent: Appearance.colors.colPrimary
+                    accent: M3Tokens.color.m3primary
                     visible: root.detailLevel >= 2
                 }
 
@@ -197,7 +198,7 @@ Rectangle {
                     icon: "terminal"
                     label: "SH"
                     value: SystemIdentityService.shellName
-                    accent: Appearance.colors.colTertiary
+                    accent: M3Tokens.color.m3tertiary
                     visible: root.detailLevel >= 2
                 }
 
@@ -205,7 +206,7 @@ Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.topMargin: 6
                     visible: root.detailLevel >= 3
-                    spacing: 8
+                    spacing: M3Tokens.spacing.small
 
                     Repeater {
                         model: root.paletteModel()
@@ -215,7 +216,7 @@ Rectangle {
 
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 18
-                            radius: 7
+                            radius: M3Tokens.shape.small
                             color: modelData
                         }
                     }
@@ -230,19 +231,19 @@ Rectangle {
         property string icon: ""
         property string label: ""
         property string value: ""
-        property color accent: Appearance.colors.colPrimary
+        property color accent: M3Tokens.color.m3primary
 
         implicitHeight: root.lineHeight
-        spacing: 7
+        spacing: M3Tokens.spacing.small
 
         Text {
             Layout.preferredWidth: 22
             text: line.icon
-            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            renderType: M3Tokens.font.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
             font.hintingPreference: Font.PreferNoHinting
             color: line.accent
-            font.family: Fonts.materialSymbolsOutlined
-            font.pixelSize: NexusStyle.icon.medium
+            font.family: M3Tokens.font.iconOutlined
+            font.pixelSize: M3Tokens.size.iconM
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }
@@ -250,10 +251,10 @@ Rectangle {
         Text {
             Layout.preferredWidth: root.lineLabelWidth
             text: line.label + ":"
-            renderType: Fonts.renderType
-            font.hintingPreference: Fonts.hintingPreference
+            renderType: M3Tokens.font.renderType
+            font.hintingPreference: M3Tokens.font.hintingPreference
             color: line.accent
-            font.family: Fonts.numeric
+            font.family: M3Tokens.font.numeric
             font.pixelSize: root.fetchFontSize
             font.bold: true
             elide: Text.ElideRight
@@ -262,10 +263,10 @@ Rectangle {
         Text {
             Layout.fillWidth: true
             text: line.value || "--"
-            renderType: Fonts.renderType
-            font.hintingPreference: Fonts.hintingPreference
-            color: Appearance.colors.colOnSurface
-            font.family: Fonts.numeric
+            renderType: M3Tokens.font.renderType
+            font.hintingPreference: M3Tokens.font.hintingPreference
+            color: M3Tokens.color.m3onSurface
+            font.family: M3Tokens.font.numeric
             font.pixelSize: root.fetchFontSize
             elide: Text.ElideRight
         }

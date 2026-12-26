@@ -9,7 +9,6 @@ import qs.ui
 import qs.commons.i18n
 import "../../commons/FileUtils.js" as FileUtils
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 // M3 Expressive Bento sticky-note card for staggered masonry clipboard view.
 Item {
@@ -64,34 +63,37 @@ Item {
         return lum < 0.55;
     }
 
+    readonly property color onScrimInk: Qt.rgba(1, 1, 1, 0.96)
+    readonly property color onScrimInkMuted: Qt.rgba(1, 1, 1, 0.82)
+
     readonly property color cardSurfaceColor: {
         if (isColor)
             return Qt.color(colorHex);
         if (isPin)
-            return Appearance.colors.colTertiaryContainer;
+            return M3Tokens.color.m3tertiaryContainer;
         if (selected)
-            return Appearance.colors.colSecondaryContainer;
-        return Appearance.m3colors.m3surfaceContainerHigh;
+            return M3Tokens.color.m3secondaryContainer;
+        return M3Tokens.color.m3surfaceContainerHigh;
     }
 
     readonly property color inkPrimary: {
         if (isColor)
-            return darkColorBg ? Appearance.colors.colOnImage : Appearance.applyAlpha(Appearance.m3colors.m3scrim, 0.87);
+            return darkColorBg ? root.onScrimInk : Qt.alpha(M3Tokens.color.m3scrim, 0.87);
         if (isPin)
-            return Appearance.colors.colOnTertiaryContainer;
+            return M3Tokens.color.m3onTertiaryContainer;
         if (selected)
-            return Appearance.colors.colOnSecondaryContainer;
-        return Appearance.colors.colOnSurface;
+            return M3Tokens.color.m3onSecondaryContainer;
+        return M3Tokens.color.m3onSurface;
     }
 
     readonly property color inkSecondary: {
         if (isColor)
-            return darkColorBg ? Appearance.colors.colOnImageMuted : Appearance.applyAlpha(Appearance.m3colors.m3scrim, 0.65);
+            return darkColorBg ? root.onScrimInkMuted : Qt.alpha(M3Tokens.color.m3scrim, 0.65);
         if (isPin)
-            return Appearance.applyAlpha(Appearance.colors.colOnTertiaryContainer, 0.82);
+            return Qt.alpha(M3Tokens.color.m3onTertiaryContainer, 0.82);
         if (selected)
-            return Appearance.applyAlpha(Appearance.colors.colOnSecondaryContainer, 0.82);
-        return Appearance.colors.colOnSurfaceVariant;
+            return Qt.alpha(M3Tokens.color.m3onSecondaryContainer, 0.82);
+        return M3Tokens.color.m3onSurfaceVariant;
     }
 
     readonly property string badgeText: {
@@ -143,10 +145,10 @@ Item {
     Rectangle {
         id: cardBg
         anchors.fill: parent
-        radius: NexusStyle.rounding.largeIncreased
+        radius: M3Tokens.shape.largeIncreased
         color: root.cardSurfaceColor
         border.width: root.selected ? 2 : 1
-        border.color: root.selected ? Appearance.colors.colPrimary : (root.isPin ? Appearance.applyAlpha(Appearance.colors.colTertiary, 0.35) : Appearance.colors.colOutlineVariant)
+        border.color: root.selected ? M3Tokens.color.m3primary : (root.isPin ? Qt.alpha(M3Tokens.color.m3tertiary, 0.35) : M3Tokens.color.m3outlineVariant)
         clip: true
         antialiasing: true
 
@@ -162,9 +164,11 @@ Item {
             }
         }
 
-        StateLayer {
+        M3.StateLayer {
+            id: cardStateLayer
             anchors.fill: parent
-            layerRadius: cardBg.radius
+            radius: cardBg.radius
+            showFocusRing: false
             hovered: cardMouse.containsMouse
             pressed: cardMouse.pressed
             color: root.inkPrimary
@@ -176,6 +180,12 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressed: mouse => {
+                if (mouse.button === Qt.LeftButton)
+                    cardStateLayer.startRipple(mouse.x, mouse.y);
+            }
+            onReleased: cardStateLayer.finishRipple()
+            onCanceled: cardStateLayer.clearRipple()
             onPositionChanged: {
                 if (root.hoverEnabled)
                     root.hoveredIndex(root.cardIndex);
@@ -213,7 +223,7 @@ Item {
                     maskSource: Rectangle {
                         width: imageMaskBox.width
                         height: imageMaskBox.height
-                        radius: Math.max(0, NexusStyle.rounding.largeIncreased - (root.selected ? 2 : 1))
+                        radius: Math.max(0, M3Tokens.shape.largeIncreased - (root.selected ? 2 : 1))
                     }
                 }
 
@@ -235,45 +245,42 @@ Item {
                 }
             }
 
-            MaterialLoadingIndicator {
+            M3.LoadingIndicator {
                 anchors.centerIn: parent
                 visible: root.isImage && thumbImage.status !== Image.Ready
                 running: visible
                 contained: false
-                implicitWidth: 36
-                implicitHeight: 36
+                size: M3Tokens.dp(36)
             }
 
             // Bottom floating image metadata pill
             Rectangle {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
-                anchors.margins: NexusStyle.padding.small
-                implicitWidth: imgMetaRow.implicitWidth + NexusStyle.padding.medium
-                implicitHeight: 24
-                radius: NexusStyle.rounding.full
-                color: Appearance.applyAlpha(Appearance.m3colors.m3scrim, 0.65)
+                anchors.margins: M3Tokens.padding.small
+                implicitWidth: imgMetaRow.implicitWidth + M3Tokens.padding.medium
+                implicitHeight: M3Tokens.dp(24)
+                radius: M3Tokens.shape.full
+                color: Qt.alpha(M3Tokens.color.m3scrim, 0.65)
 
                 Row {
                     id: imgMetaRow
                     anchors.centerIn: parent
-                    spacing: NexusStyle.spacing.extraSmall
+                    spacing: M3Tokens.spacing.extraSmall
 
                     MaterialSymbol {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "image"
-                        iconSize: NexusStyle.icon.small
-                        color: Appearance.colors.colOnImage
+                        iconSize: M3Tokens.size.iconS
+                        color: root.onScrimInk
                     }
 
-                    StyledText {
+                    M3.Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.imageMetaText
                         textFormat: Text.PlainText
-                        font.family: Fonts.ui
-                        font.pixelSize: NexusStyle.font.labelSmall
-                        font.weight: NexusStyle.font.labelMediumWeight
-                        color: Appearance.colors.colOnImage
+                        role: "labelSmall"
+                        color: root.onScrimInk
                     }
                 }
             }
@@ -282,27 +289,25 @@ Item {
         // Color swatch card layout
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: NexusStyle.padding.medium
+            anchors.margins: M3Tokens.padding.medium
             visible: root.isColor
-            spacing: NexusStyle.spacing.extraSmall
+            spacing: M3Tokens.spacing.extraSmall
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.spacing.extraSmall
+                spacing: M3Tokens.spacing.extraSmall
 
                 MaterialSymbol {
                     text: "palette"
-                    iconSize: NexusStyle.icon.small
+                    iconSize: M3Tokens.size.iconS
                     color: root.inkSecondary
                 }
 
-                StyledText {
+                M3.Label {
                     Layout.fillWidth: true
                     text: I18n.tr("Color")
                     textFormat: Text.PlainText
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.labelMedium
-                    font.weight: NexusStyle.font.labelMediumWeight
+                    role: "labelMedium"
                     color: root.inkSecondary
                 }
             }
@@ -311,13 +316,12 @@ Item {
                 Layout.fillHeight: true
             }
 
-            StyledText {
+            M3.Label {
                 Layout.fillWidth: true
                 text: root.colorHex.toUpperCase()
                 textFormat: Text.PlainText
-                font.family: Fonts.mono
-                font.pixelSize: NexusStyle.font.titleMedium
-                font.weight: NexusStyle.font.titleWeight
+                fontKind: "mono"
+                role: "titleMedium"
                 color: root.inkPrimary
                 elide: Text.ElideRight
             }
@@ -326,37 +330,35 @@ Item {
         // Text / Link / Code / File sticky-note body
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: NexusStyle.padding.medium
+            anchors.margins: M3Tokens.padding.medium
             visible: !root.isImage && !root.isColor
-            spacing: NexusStyle.spacing.small
+            spacing: M3Tokens.spacing.small
 
             // Note header row: icon chip + label + pin indicator
             RowLayout {
                 Layout.fillWidth: true
-                spacing: NexusStyle.spacing.extraSmall
+                spacing: M3Tokens.spacing.extraSmall
 
                 Rectangle {
-                    implicitWidth: 24
-                    implicitHeight: 24
-                    radius: NexusStyle.rounding.small
-                    color: root.isPin ? Appearance.applyAlpha(Appearance.colors.colOnTertiaryContainer, 0.14) : (root.selected ? Appearance.colors.colPrimaryContainer : Appearance.m3colors.m3surfaceContainerHighest)
+                    implicitWidth: M3Tokens.dp(24)
+                    implicitHeight: M3Tokens.dp(24)
+                    radius: M3Tokens.shape.small
+                    color: root.isPin ? Qt.alpha(M3Tokens.color.m3onTertiaryContainer, 0.14) : (root.selected ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHighest)
 
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: String(root.entry?.icon || "notes")
-                        iconSize: NexusStyle.icon.small
+                        iconSize: M3Tokens.size.iconS
                         fill: root.selected || root.isPin ? 1 : 0
-                        color: root.isPin ? Appearance.colors.colOnTertiaryContainer : (root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colPrimary)
+                        color: root.isPin ? M3Tokens.color.m3onTertiaryContainer : (root.selected ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3primary)
                     }
                 }
 
-                StyledText {
+                M3.Label {
                     Layout.fillWidth: true
                     text: root.badgeText
                     textFormat: Text.PlainText
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.labelMedium
-                    font.weight: NexusStyle.font.labelMediumWeight
+                    role: "labelMedium"
                     color: root.inkSecondary
                     elide: Text.ElideRight
                 }
@@ -364,14 +366,14 @@ Item {
                 MaterialSymbol {
                     visible: root.isPinned
                     text: "keep"
-                    iconSize: NexusStyle.icon.small
+                    iconSize: M3Tokens.size.iconS
                     fill: 1
-                    color: root.isPin ? Appearance.colors.colOnTertiaryContainer : Appearance.colors.colTertiary
+                    color: root.isPin ? M3Tokens.color.m3onTertiaryContainer : M3Tokens.color.m3tertiary
                 }
             }
 
             // Note content text
-            StyledText {
+            M3.Label {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 text: {
@@ -382,8 +384,8 @@ Item {
                     return root.rawPreview.trim();
                 }
                 textFormat: Text.PlainText
-                font.family: root.isCode ? Fonts.mono : Fonts.ui
-                font.pixelSize: root.isCode ? NexusStyle.font.monoSmall : NexusStyle.font.bodySmall
+                fontKind: root.isCode ? "mono" : "ui"
+                role: "bodySmall"
                 lineHeight: 1.32
                 color: root.inkPrimary
                 wrapMode: Text.WrapAnywhere
@@ -396,22 +398,22 @@ Item {
         Rectangle {
             anchors.left: parent.left
             anchors.top: parent.top
-            anchors.margins: NexusStyle.padding.small
+            anchors.margins: M3Tokens.padding.small
             visible: root.altHeld && root.quickIndex >= 1 && root.quickIndex <= 9
-            implicitWidth: 24
-            implicitHeight: 24
-            radius: NexusStyle.rounding.small
-            color: Appearance.colors.colPrimary
+            implicitWidth: M3Tokens.dp(24)
+            implicitHeight: M3Tokens.dp(24)
+            radius: M3Tokens.shape.small
+            color: M3Tokens.color.m3primary
             z: 5
 
-            StyledText {
+            M3.Label {
                 anchors.centerIn: parent
                 text: String(root.quickIndex)
                 textFormat: Text.PlainText
-                font.family: Fonts.mono
-                font.pixelSize: NexusStyle.font.labelMedium
-                font.weight: NexusStyle.font.labelLargeWeight
-                color: Appearance.colors.colOnPrimary
+                fontKind: "mono"
+                role: "labelMedium"
+                emphasized: true
+                color: M3Tokens.color.m3onPrimary
             }
         }
 
@@ -420,14 +422,14 @@ Item {
             id: hoverActionsPill
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: NexusStyle.padding.small
+            anchors.margins: M3Tokens.padding.small
             visible: cardMouse.containsMouse || root.selected || root.actionForThis
-            implicitWidth: hoverActionsRow.implicitWidth + NexusStyle.padding.small
-            implicitHeight: 32
-            radius: NexusStyle.rounding.full
-            color: Appearance.applyAlpha(Appearance.m3colors.m3surfaceContainerHighest, 0.94)
+            implicitWidth: hoverActionsRow.implicitWidth + M3Tokens.padding.small
+            implicitHeight: M3Tokens.size.controlXS
+            radius: M3Tokens.shape.full
+            color: Qt.alpha(M3Tokens.color.m3surfaceContainerHighest, 0.94)
             border.width: 1
-            border.color: Appearance.colors.colOutlineVariant
+            border.color: M3Tokens.color.m3outlineVariant
             z: 6
 
             MouseArea {
@@ -438,59 +440,91 @@ Item {
             Row {
                 id: hoverActionsRow
                 anchors.centerIn: parent
-                spacing: 2
+                spacing: M3Tokens.dp(2)
 
-                StyledText {
+                M3.Label {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.actionForThis && (root.actionState === "copied" || root.actionState === "pasted" || root.actionState === "error")
-                    leftPadding: NexusStyle.padding.extraSmall
-                    rightPadding: NexusStyle.padding.extraSmall
+                    leftPadding: M3Tokens.padding.extraSmall
+                    rightPadding: M3Tokens.padding.extraSmall
                     text: root.actionState === "pasted" ? I18n.tr("Pasted") : (root.actionState === "copied" ? I18n.tr("Copied") : I18n.tr("Failed"))
                     textFormat: Text.PlainText
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.labelSmall
-                    font.weight: NexusStyle.font.labelMediumWeight
-                    color: root.actionState === "error" ? Appearance.colors.colError : Appearance.colors.colPrimary
+                    role: "labelSmall"
+                    color: root.actionState === "error" ? M3Tokens.color.m3error : M3Tokens.color.m3primary
                 }
 
-                IconButton {
+                M3.IconButton {
+                    id: notePinBtn
                     visible: (!root.actionForThis || root.actionState === "idle") && !root.isImage && root.kind !== "binary"
-                    controlSize: 28
-                    iconSize: NexusStyle.icon.small
-                    iconName: "keep"
-                    selected: root.isPinned
-                    tooltipText: root.isPinned ? I18n.tr("Unpin (Ctrl+P)") : I18n.tr("Pin (Ctrl+P)")
+                    size: "xs"
+                    widthVariant: "narrow"
+                    variant: "standard"
+                    expandTouchTarget: false
+                    toggleable: true
+                    autoToggle: false
+                    checked: root.isPinned
+                    icon: "keep"
+                    accessibleName: root.isPinned ? I18n.tr("Unpin (Ctrl+P)") : I18n.tr("Pin (Ctrl+P)")
                     onClicked: root.pinClicked()
+
+                    PopupToolTip {
+                        extraVisibleCondition: notePinBtn.hovered
+                        text: notePinBtn.accessibleName
+                    }
                 }
 
-                IconButton {
+                M3.IconButton {
+                    id: notePasteBtn
                     visible: (!root.actionForThis || root.actionState === "idle") && root.canPaste
-                    controlSize: 28
-                    iconSize: NexusStyle.icon.small
-                    iconName: "content_paste"
-                    tooltipText: I18n.tr("Paste (Enter)")
+                    size: "xs"
+                    widthVariant: "narrow"
+                    variant: "standard"
+                    expandTouchTarget: false
+                    icon: "content_paste"
+                    accessibleName: I18n.tr("Paste (Enter)")
                     enabled: !root.actionRunning
                     onClicked: root.pasteClicked()
+
+                    PopupToolTip {
+                        extraVisibleCondition: notePasteBtn.hovered
+                        text: notePasteBtn.accessibleName
+                    }
                 }
 
-                IconButton {
+                M3.IconButton {
+                    id: noteCopyBtn
                     visible: !root.actionForThis || root.actionState === "idle"
-                    controlSize: 28
-                    iconSize: NexusStyle.icon.small
-                    iconName: "content_copy"
-                    tooltipText: I18n.tr("Copy")
+                    size: "xs"
+                    widthVariant: "narrow"
+                    variant: "standard"
+                    expandTouchTarget: false
+                    icon: "content_copy"
+                    accessibleName: I18n.tr("Copy")
                     enabled: !root.actionRunning
                     onClicked: root.copyClicked()
+
+                    PopupToolTip {
+                        extraVisibleCondition: noteCopyBtn.hovered
+                        text: noteCopyBtn.accessibleName
+                    }
                 }
 
-                IconButton {
+                M3.IconButton {
+                    id: noteDeleteBtn
                     visible: !root.actionForThis || root.actionState === "idle"
-                    controlSize: 28
-                    iconSize: NexusStyle.icon.small
-                    iconName: "delete"
-                    tooltipText: root.isPin ? I18n.tr("Unpin (Del)") : I18n.tr("Delete (Del)")
+                    size: "xs"
+                    widthVariant: "narrow"
+                    variant: "standard"
+                    expandTouchTarget: false
+                    icon: "delete"
+                    accessibleName: root.isPin ? I18n.tr("Unpin (Del)") : I18n.tr("Delete (Del)")
                     enabled: !root.actionRunning
                     onClicked: root.deleteClicked()
+
+                    PopupToolTip {
+                        extraVisibleCondition: noteDeleteBtn.hovered
+                        text: noteDeleteBtn.accessibleName
+                    }
                 }
             }
         }

@@ -3,7 +3,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 // 3. Empty / Loading / Error State
 Column {
@@ -16,11 +16,13 @@ Column {
     property real windowWidth: 0
 
     anchors.centerIn: parent
-    spacing: NexusStyle.spacing.small
+    spacing: M3Tokens.spacing.small
     visible: !root.available || root.resultCount === 0
 
-    MaterialLoadingIndicator {
+    M3.LoadingIndicator {
         anchors.horizontalCenter: parent.horizontalCenter
+        size: M3Tokens.size.iconXL
+        contained: false
         visible: ClipboardService.loading && root.resultCount === 0
         running: visible
     }
@@ -29,18 +31,17 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         visible: !(ClipboardService.loading && root.resultCount === 0)
         text: !root.available ? "content_paste_off" : "search_off"
-        iconSize: NexusStyle.icon.large
-        color: Appearance.colors.colOnSurfaceVariant
+        iconSize: M3Tokens.size.iconL
+        color: M3Tokens.color.m3onSurfaceVariant
     }
 
-    StyledText {
+    M3.Label {
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(360, root.windowWidth - NexusStyle.padding.extraLarge)
+        width: Math.min(360, root.windowWidth - M3Tokens.padding.extraLarge)
         text: ClipboardService.loading && root.resultCount === 0 ? I18n.tr("Reading…") : !root.available ? (ClipboardService.error ? ClipboardService.error.message : I18n.tr("Clipboard history is unavailable")) : (root.searchText.trim() !== "" || root.activeCategory !== "all" ? I18n.tr("No matching results") : I18n.tr("Clipboard history is empty"))
         textFormat: Text.PlainText
-        font.family: Fonts.ui
-        font.pixelSize: NexusStyle.font.bodyMedium
-        color: Appearance.colors.colOnSurfaceVariant
+        role: "bodyMedium"
+        color: M3Tokens.color.m3onSurfaceVariant
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
     }

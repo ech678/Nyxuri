@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
+import ".."
 import qs.commons
 import qs.services
 import qs.ui
@@ -19,11 +20,11 @@ Rectangle {
     property string artist: (player && player.trackArtist) ? player.trackArtist : I18n.tr("Not playing")
 
     Layout.fillWidth: true
-    implicitHeight: contentLayout.implicitHeight + Metrics.lockOuterPadding * 2
-    color: Appearance.colors.colLayer2
-    radius: Metrics.lockCardRadius
+    implicitHeight: contentLayout.implicitHeight + LockMetrics.outerPadding * 2
+    color: M3Tokens.color.m3surfaceContainer
+    radius: LockMetrics.cardRadius
     clip: true
-    layer.enabled: true
+    layer.enabled: false
 
     Image {
         id: coverArt
@@ -43,24 +44,24 @@ Rectangle {
 
         anchors.fill: parent
         visible: false
-        layer.enabled: true
+        layer.enabled: false
 
         gradient: Gradient {
             orientation: Gradient.Horizontal
 
             GradientStop {
                 position: 0
-                color: Appearance.applyAlpha(Appearance.colors.colScrim, 0.5)
+                color: Qt.alpha(M3Tokens.color.m3scrim, 0.5)
             }
 
             GradientStop {
                 position: 0.4
-                color: Appearance.applyAlpha(Appearance.colors.colScrim, 0.2)
+                color: Qt.alpha(M3Tokens.color.m3scrim, 0.2)
             }
 
             GradientStop {
                 position: 0.8
-                color: Appearance.applyAlpha(Appearance.colors.colScrim, 0)
+                color: Qt.alpha(M3Tokens.color.m3scrim, 0)
             }
         }
     }
@@ -86,11 +87,11 @@ Rectangle {
         Text {
             anchors.centerIn: parent
             text: "music_note"
-            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            renderType: M3Tokens.font.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
             font.hintingPreference: Font.PreferNoHinting
-            color: Appearance.colors.colOnSurfaceVariant
-            font.family: Fonts.materialSymbolsRounded
-            font.pixelSize: NexusStyle.icon.extraLarge
+            color: M3Tokens.color.m3onSurfaceVariant
+            font.family: M3Tokens.font.iconRounded
+            font.pixelSize: M3Tokens.size.iconXL
             opacity: 0.2
         }
     }
@@ -101,52 +102,46 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: Metrics.lockOuterPadding
+        anchors.margins: LockMetrics.outerPadding
         spacing: 0
 
-        Text {
-            Layout.topMargin: root.compact ? 0 : Metrics.spacingM
-            Layout.bottomMargin: root.compact ? Metrics.spacingS : Metrics.spacingM
+        M3.Label {
+            Layout.topMargin: root.compact ? 0 : M3Tokens.spacing.medium
+            Layout.bottomMargin: root.compact ? M3Tokens.spacing.small : M3Tokens.spacing.medium
             visible: !root.compact
-            renderType: Fonts.renderType
-            font.hintingPreference: Fonts.hintingPreference
+            role: "bodyLarge"
+            emphasized: true
+            fontKind: "numeric"
             text: I18n.tr("Now playing")
-            color: Appearance.colors.colOnSurfaceVariant
-            font.family: Fonts.numeric
-            font.pixelSize: NexusStyle.font.bodyLarge
-            font.weight: 500
+            color: M3Tokens.color.m3onSurfaceVariant
             elide: Text.ElideRight
         }
 
-        Text {
+        M3.Label {
             Layout.fillWidth: true
+            role: "headlineSmall"
+            fontKind: "numeric"
             text: root.artist
-            renderType: Fonts.renderType
-            font.hintingPreference: Fonts.hintingPreference
-            color: Appearance.colors.colPrimary
-            font.family: Fonts.numeric
-            font.pixelSize: NexusStyle.font.headlineSmall
-            font.weight: 600
+            color: M3Tokens.color.m3primary
+            font.weight: Font.DemiBold
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }
 
-        Text {
+        M3.Label {
             Layout.fillWidth: true
+            role: "titleLarge"
+            fontKind: "numeric"
             text: root.title
-            renderType: Fonts.renderType
-            font.hintingPreference: Fonts.hintingPreference
-            color: Appearance.colors.colOnSurface
-            font.family: Fonts.numeric
-            font.pixelSize: NexusStyle.font.titleLarge
+            color: M3Tokens.color.m3onSurface
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
         }
 
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: root.compact ? Metrics.spacingS : Metrics.spacingXL
-            spacing: Metrics.lockOuterPadding
+            Layout.topMargin: root.compact ? M3Tokens.spacing.small : M3Tokens.spacing.extraLarge
+            spacing: LockMetrics.outerPadding
 
             PlayerControl {
                 icon: "skip_previous"
@@ -164,26 +159,19 @@ Rectangle {
                 enabled: root.hasMedia
                 opacity: enabled ? 1 : 0.45
                 isPlaying: root.isPlaying
-                playingBg: Appearance.colors.colPrimary
-                playingFg: Appearance.colors.colOnPrimary
-                pausedBg: Appearance.colors.colPrimaryContainer
-                pausedFg: Appearance.colors.colOnPrimaryContainer
-                stateLayerPlaying: Appearance.colors.colOnPrimary
-                stateLayerPaused: Appearance.colors.colOnPrimaryContainer
+                playingBg: M3Tokens.color.m3primary
+                playingFg: M3Tokens.color.m3onPrimary
+                pausedBg: M3Tokens.color.m3primaryContainer
+                pausedFg: M3Tokens.color.m3onPrimaryContainer
+                stateLayerPlaying: M3Tokens.color.m3onPrimary
+                stateLayerPaused: M3Tokens.color.m3onPrimaryContainer
                 buttonSize: 64
                 iconSize: 31
-                iconFontFamily: Fonts.materialSymbolsRounded
-                morphExpandWidth: Metrics.lockOuterPadding
-                morphPressWidth: Metrics.lockOuterPadding * 2
-                morphPlayingRadius: Appearance.rounding.normal
-                morphPressRadius: Appearance.rounding.normal
-                spatialAnimationDuration: M3Motion.spatialSpec(M3Motion.fast).duration
-                spatialCurve: M3Motion.spatialSpec(M3Motion.fast).bezierCurve
-                colorAnimationDuration: M3Motion.effectsSpec(M3Motion.slow).duration
-                colorCurve: M3Motion.effectsSpec(M3Motion.slow).bezierCurve
-                iconSwapHalfDuration: M3Motion.effectsSpec(M3Motion.normal).duration
-                iconOutCurve: M3Motion.exitSpatial.bezierCurve
-                iconInCurve: M3Motion.effectsSpec(M3Motion.normal).bezierCurve
+                iconFontFamily: M3Tokens.font.iconRounded
+                morphExpandWidth: LockMetrics.outerPadding
+                morphPressWidth: LockMetrics.outerPadding * 2
+                morphPlayingRadius: M3Tokens.shape.large
+                morphPressRadius: M3Tokens.shape.large
                 onClicked: {
                     if (root.player)
                         root.player.togglePlaying();
@@ -220,45 +208,47 @@ Rectangle {
         property string icon: ""
         property bool active: false
         property bool canUse: true
-        property string colour: "Secondary"
+        property color activeColor: M3Tokens.color.m3secondary
+        property color activeContentColor: M3Tokens.color.m3onSecondary
+        property color inactiveColor: M3Tokens.color.m3secondaryContainer
+        property color inactiveContentColor: M3Tokens.color.m3onSecondaryContainer
         readonly property int baseWidth: 69
         readonly property int baseHeight: 59
-        readonly property int iconBoxSize: Metrics.controlHeightM
+        readonly property int iconBoxSize: M3Tokens.size.controlS
 
         signal clicked
 
-        Layout.preferredWidth: baseWidth + (active ? Metrics.lockOuterPadding : 0)
+        Layout.preferredWidth: baseWidth + (active ? LockMetrics.outerPadding : 0)
         implicitWidth: baseWidth
         implicitHeight: baseHeight
-        color: active ? Appearance.colors[`col${colour}`] : Appearance.colors[`col${colour}Container`]
-        radius: active || controlState.pressed ? Appearance.rounding.normal : Math.min(implicitWidth, implicitHeight) / 2
+        color: control.active ? control.activeColor : control.inactiveColor
+        radius: control.active || controlState.pressed ? M3Tokens.shape.large : Math.min(implicitWidth, implicitHeight) / 2
         opacity: canUse ? 1 : 0.45
 
-        Rectangle {
-            anchors.fill: parent
-            radius: parent.radius
-            color: control.active ? Appearance.colors[`colOn${control.colour}`] : Appearance.colors[`colOn${control.colour}Container`]
-            opacity: controlState.pressed ? 0.2 : controlState.containsMouse ? 0.12 : 0
+        M3.StateLayer {
+            id: controlStateLayer
 
-            Behavior on opacity {
-                M3.EffectsAnim {
-                    speed: M3Motion.fast
-                }
-            }
+            anchors.fill: parent
+            enabled: control.canUse
+            radius: parent.radius
+            showFocusRing: false
+            hovered: controlState.containsMouse
+            pressed: controlState.pressed
+            color: control.active ? control.activeContentColor : control.inactiveContentColor
         }
 
         Text {
             id: controlIcon
 
-            renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+            renderType: M3Tokens.font.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
             font.hintingPreference: Font.PreferNoHinting
             width: control.iconBoxSize
             height: control.iconBoxSize
             anchors.centerIn: parent
             text: control.icon
-            color: control.active ? Appearance.colors[`colOn${control.colour}`] : Appearance.colors[`colOn${control.colour}Container`]
-            font.family: Fonts.materialSymbolsRounded
-            font.pixelSize: NexusStyle.icon.large
+            color: control.active ? control.activeContentColor : control.inactiveContentColor
+            font.family: M3Tokens.font.iconRounded
+            font.pixelSize: M3Tokens.size.iconL
             font.weight: 500
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -271,6 +261,9 @@ Rectangle {
             enabled: control.canUse
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => controlStateLayer.startRipple(mouse.x, mouse.y)
+            onReleased: controlStateLayer.finishRipple()
+            onCanceled: controlStateLayer.clearRipple()
             onClicked: control.clicked()
         }
 

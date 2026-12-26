@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
+import ".."
 import qs.commons
 import qs.services
 import qs.ui
@@ -16,12 +17,12 @@ Rectangle {
         return b.receivedAt - a.receivedAt;
     })
     readonly property int notificationCount: notifications.length
-    readonly property int cardMargin: Metrics.lockOuterPadding
+    readonly property int cardMargin: LockMetrics.outerPadding
     readonly property real listTopLeftRadius: Math.max(0, root.topLeftRadius - root.cardMargin)
     readonly property real listTopRightRadius: Math.max(0, root.topRightRadius - root.cardMargin)
     readonly property real listBottomLeftRadius: Math.max(0, root.bottomLeftRadius - root.cardMargin)
     readonly property real listBottomRightRadius: Math.max(0, root.bottomRightRadius - root.cardMargin)
-    readonly property real listBottomSpacer: NexusStyle.rounding.large + NexusStyle.spacing.small
+    readonly property real listBottomSpacer: M3Tokens.shape.large + M3Tokens.spacing.small
 
     function formatTime(timestamp) {
         const date = new Date(Number(timestamp));
@@ -41,25 +42,22 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.fillHeight: true
-    color: Appearance.colors.colLayer2
-    radius: Metrics.lockCardRadius
+    color: M3Tokens.color.m3surfaceContainer
+    radius: LockMetrics.cardRadius
     clip: true
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.cardMargin
-        spacing: Metrics.spacingM
+        spacing: M3Tokens.spacing.medium
 
-        Text {
+        M3.Label {
             Layout.fillWidth: true
+            role: "bodyLarge"
+            emphasized: true
+            fontKind: "numeric"
             text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr("Notifications")
-            renderType: Fonts.renderType
-            font.hintingPreference: Fonts.hintingPreference
-
-            color: Appearance.colors.colOutline
-            font.family: Fonts.numeric
-            font.pixelSize: NexusStyle.font.bodyLarge
-            font.weight: 500
+            color: M3Tokens.color.m3onSurfaceVariant
             elide: Text.ElideRight
         }
 
@@ -74,7 +72,7 @@ Rectangle {
             ColumnLayout {
                 anchors.centerIn: parent
                 width: parent.width
-                spacing: Metrics.spacingXL
+                spacing: M3Tokens.spacing.extraLarge
                 opacity: root.notificationCount > 0 ? 0 : 1
                 scale: root.notificationCount > 0 ? 0.96 : 1
                 visible: opacity > 0
@@ -82,19 +80,16 @@ Rectangle {
                 MaterialSymbol {
                     Layout.alignment: Qt.AlignHCenter
                     text: "notifications_off"
-                    iconSize: 48
-                    color: Appearance.colors.colOutlineVariant
+                    iconSize: M3Tokens.size.iconXL
+                    color: M3Tokens.color.m3outlineVariant
                 }
 
-                Text {
+                M3.Label {
                     Layout.alignment: Qt.AlignHCenter
+                    role: "headlineSmall"
+                    fontKind: "numeric"
                     text: I18n.tr("No notifications")
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: Appearance.colors.colOutlineVariant
-                    font.family: Fonts.numeric
-                    font.pixelSize: NexusStyle.font.headlineSmall
-                    font.weight: 500
+                    color: M3Tokens.color.m3onSurfaceVariant
                 }
 
                 Behavior on opacity {
@@ -116,7 +111,7 @@ Rectangle {
                 anchors.fill: parent
                 visible: root.notificationCount > 0
                 clip: true
-                layer.enabled: true
+                layer.enabled: false
                 layer.effect: OpacityMask {
                     maskSource: Rectangle {
                         width: listView.width
@@ -133,7 +128,7 @@ Rectangle {
                     width: listView.width
                     height: root.listBottomSpacer
                 }
-                spacing: Metrics.spacingS
+                spacing: M3Tokens.spacing.small
                 animateMovement: true
                 model: root.notifications
 
@@ -144,15 +139,15 @@ Rectangle {
 
                     width: ListView.view ? ListView.view.width : 0
                     height: Math.max(84, contentRow.implicitHeight + 14)
-                    radius: Metrics.lockCardRadiusSmall
-                    color: Appearance.colors.colLayer3
+                    radius: LockMetrics.cardRadiusSmall
+                    color: M3Tokens.color.m3surfaceContainerHigh
 
                     RowLayout {
                         id: contentRow
 
                         anchors.fill: parent
                         anchors.margins: 14
-                        spacing: 12
+                        spacing: M3Tokens.spacing.medium
 
                         NotificationVisual {
                             resolvedAppIcon: IconThemeService.resolveIcon(appIcon)
@@ -168,56 +163,46 @@ Rectangle {
                         ColumnLayout {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            spacing: 4
+                            spacing: M3Tokens.spacing.extraSmall
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                spacing: M3Tokens.spacing.small
 
-                                Text {
-                                    text: delegateRoot.modelData ? delegateRoot.modelData.appName : ""
-                                    renderType: Fonts.renderType
-                                    font.hintingPreference: Fonts.hintingPreference
-                                    color: Appearance.colors.colPrimary
-                                    font.family: Fonts.numeric
-                                    font.pixelSize: NexusStyle.font.bodySmall
+                                M3.Label {
+                                    role: "bodySmall"
+                                    fontKind: "numeric"
                                     font.bold: true
+                                    text: delegateRoot.modelData ? delegateRoot.modelData.appName : ""
+                                    color: M3Tokens.color.m3primary
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
 
-                                Text {
+                                M3.Label {
                                     Layout.alignment: Qt.AlignVCenter
+                                    role: "bodySmall"
+                                    fontKind: "numeric"
                                     text: delegateRoot.modelData ? root.formatTime(delegateRoot.modelData.receivedAt) : ""
-                                    renderType: Fonts.renderType
-                                    font.hintingPreference: Fonts.hintingPreference
-                                    color: Appearance.colors.colOnSurfaceVariant
-                                    font.family: Fonts.numeric
-                                    font.pixelSize: NexusStyle.font.bodySmall
+                                    color: M3Tokens.color.m3onSurfaceVariant
                                     opacity: 0.7
                                 }
                             }
 
-                            Text {
-                                text: delegateRoot.modelData ? delegateRoot.modelData.summary : ""
-                                renderType: Fonts.renderType
-                                font.hintingPreference: Fonts.hintingPreference
-                                color: Appearance.colors.colOnSurface
-                                font.family: Fonts.ui
-                                font.pixelSize: NexusStyle.font.bodyLarge
+                            M3.Label {
+                                role: "bodyLarge"
                                 font.bold: true
+                                text: delegateRoot.modelData ? delegateRoot.modelData.summary : ""
+                                color: M3Tokens.color.m3onSurface
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
 
-                            Text {
+                            M3.Label {
+                                role: "bodyLarge"
                                 text: delegateRoot.modelData ? root.sanitizedBody(delegateRoot.modelData.body) : ""
                                 textFormat: Text.StyledText
-                                renderType: Fonts.renderType
-                                font.hintingPreference: Fonts.hintingPreference
-                                color: Appearance.colors.colOnSurfaceVariant
-                                font.family: Fonts.ui
-                                font.pixelSize: NexusStyle.font.bodyLarge
+                                color: M3Tokens.color.m3onSurfaceVariant
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                                 maximumLineCount: 2
@@ -271,17 +256,14 @@ Rectangle {
             }
         }
 
-        Text {
+        M3.Label {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.veryCompact
-            renderType: Fonts.renderType
-            font.hintingPreference: Fonts.hintingPreference
+            role: "titleLarge"
+            fontKind: "numeric"
             text: root.notificationCount > 0 ? I18n.tr("%1 notifications").arg(root.notificationCount) : I18n.tr("No notifications")
-
-            color: Appearance.colors.colOnSurfaceVariant
-            font.family: Fonts.numeric
-            font.pixelSize: NexusStyle.font.titleLarge
+            color: M3Tokens.color.m3onSurfaceVariant
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
         }

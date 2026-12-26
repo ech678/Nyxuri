@@ -3,9 +3,9 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
-// Connected category filter chips (StyledButtonGroup; hidden in staggered notes mode)
+// Connected category filter chips (M3.ButtonGroup; hidden in staggered notes mode)
 HorizontalFadeFlickable {
     id: root
 
@@ -63,17 +63,33 @@ HorizontalFadeFlickable {
         ];
     }
 
+    function syncSelectedIndex() {
+        const list = Array.isArray(root.categories) ? root.categories : [];
+        const idx = list.findIndex(entry => String(entry && entry.value !== undefined ? entry.value : "") === root.activeCategory);
+        categoryGroup.selectedIndex = idx;
+    }
+
     Layout.fillWidth: true
     implicitHeight: categoryGroup.implicitHeight
-    fadeWidth: 20
+    fadeWidth: M3Tokens.dp(20)
     contentWidth: categoryGroup.implicitWidth + edgePadding * 2
     contentHeight: categoryGroup.implicitHeight
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    onActiveCategoryChanged: Qt.callLater(root.revealActive)
+    onActiveCategoryChanged: {
+        root.syncSelectedIndex();
+        Qt.callLater(root.revealActive);
+    }
+    onCategoriesChanged: {
+        root.syncSelectedIndex();
+        Qt.callLater(root.revealActive);
+    }
     onWidthChanged: Qt.callLater(root.revealActive)
     onContentWidthChanged: Qt.callLater(root.revealActive)
-    Component.onCompleted: Qt.callLater(root.revealActive)
+    Component.onCompleted: {
+        root.syncSelectedIndex();
+        Qt.callLater(root.revealActive);
+    }
 
     function revealActive() {
         if (!root.overflows) {
@@ -86,16 +102,18 @@ HorizontalFadeFlickable {
         root.revealItem(categoryGroup.segmentItemAt(index), root.fadeWidth);
     }
 
-    StyledButtonGroup {
+    M3.ButtonGroup {
         id: categoryGroup
         x: root.edgePadding
+        variant: "connected"
+        size: "xs"
+        buttonVariant: "tonal"
+        selectionMode: "single"
+        selectionRequired: true
         model: root.categories
-        currentValue: root.activeCategory
-        buttonHeight: 32
-        horizontalPadding: 14
-        iconSize: NexusStyle.icon.small
-        textPixelSize: NexusStyle.font.labelMedium
-        contentSpacing: 6
-        onValueSelected: value => root.categorySelected(String(value || "all"))
+        onItemClicked: idx => {
+            const entry = idx >= 0 && idx < root.categories.length ? root.categories[idx] : null;
+            root.categorySelected(String(entry && entry.value !== undefined ? entry.value : "all"));
+        }
     }
 }

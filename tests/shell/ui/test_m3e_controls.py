@@ -101,6 +101,7 @@ Window {
     M3.IconButton { id: ibToggle; size: "s"; variant: "filled"; toggleable: true; icon: "star" }
     M3.IconButton { id: ibErr; size: "s"; variant: "standard"; tone: "error"; icon: "delete" }
     M3.IconButton { id: ibOnErrCont; size: "xs"; variant: "standard"; tone: "onErrorContainer"; icon: "refresh" }
+    M3.IconButton { id: ibNoExpand; size: "xs"; widthVariant: "narrow"; variant: "standard"; expandTouchTarget: false; icon: "close" }
 
     // --- M3.ButtonGroup (model + declarative) ---
     M3.ButtonGroup {
@@ -331,6 +332,8 @@ Window {
                     ibFillAfter: ibFillAfter,
                     ibErrIsError: String(ibErr._contentColor) === String(M3Tokens.color.m3error),
                     ibOnErrContMatches: String(ibOnErrCont._contentColor) === String(M3Tokens.color.m3onErrorContainer),
+                    ibNoExpandHits: [ibNoExpand._extraHitX, ibNoExpand._extraHitY],
+                    grpConnSegValid: grpConn.segmentItemAt(1) !== null && grpConn.segmentItemAt(9) === null,
 
                     grpSpacings: [grpStdXS.groupSpacing, grpStdS.groupSpacing, grpStdM.groupSpacing, grpConn.groupSpacing],
                     grpWidthDeltas: [delta0, delta1, delta2],
@@ -517,6 +520,8 @@ class TestM3EControlsOffscreen(unittest.TestCase):
             self.assertEqual(data["ibFillAfter"], 1)
             self.assertTrue(data["ibErrIsError"])
             self.assertTrue(data["ibOnErrContMatches"])
+            self.assertEqual(data["ibNoExpandHits"], [0, 0])
+            self.assertTrue(data["grpConnSegValid"])
 
             # M3.ButtonGroup (model + fillWidth + declarative)
             self.assertEqual(data["grpSpacings"], [18, 12, 8, 2])

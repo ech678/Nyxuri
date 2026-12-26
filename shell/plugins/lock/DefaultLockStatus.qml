@@ -4,7 +4,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -35,15 +35,15 @@ Item {
     readonly property string networkIcon: NetworkService.wifiMaterialSymbol
 
     implicitWidth: statusRow.width
-    implicitHeight: 40
+    implicitHeight: M3Tokens.size.controlS
 
     Row {
         id: statusRow
-        spacing: 8
-        height: 40
+        spacing: M3Tokens.spacing.small
+        height: M3Tokens.size.controlS
 
         Row {
-            spacing: 2
+            spacing: M3Tokens.dp(2)
             MediaButton {
                 iconName: "skip_previous"
                 accessibleName: I18n.tr("Previous track")
@@ -66,8 +66,9 @@ Item {
 
         Item {
             id: titleViewport
+            readonly property int marqueePauseMs: 1800
             width: Math.max(40, Math.min(220, root.parent.width - 530))
-            height: 40
+            height: M3Tokens.size.controlS
             clip: true
             readonly property real overflow: Math.max(0, titleText.implicitWidth - width)
             onOverflowChanged: restartScroll()
@@ -77,14 +78,12 @@ Item {
                 if (overflow > 0 && root.visible)
                     titleScroll.start();
             }
-            Text {
+            M3.Label {
                 id: titleText
                 anchors.verticalCenter: parent.verticalCenter
-                renderType: titleScroll.running ? (Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering) : Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
+                renderType: titleScroll.running ? (M3Tokens.font.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering) : M3Tokens.font.renderType
                 text: root.title
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodyLarge
+                role: "bodyLarge"
                 color: "#F5F7FA"
                 onTextChanged: Qt.callLater(titleViewport.restartScroll)
             }
@@ -98,7 +97,7 @@ Item {
                 id: titleScroll
                 loops: Animation.Infinite
                 PauseAnimation {
-                    duration: 1800
+                    duration: M3Motion.scaledDuration(titleViewport.marqueePauseMs)
                 }
                 NumberAnimation {
                     target: titleText
@@ -109,7 +108,7 @@ Item {
                     easing.bezierCurve: [0.25, 0.1, 0.25, 1, 1, 1]
                 }
                 PauseAnimation {
-                    duration: 1800
+                    duration: M3Motion.scaledDuration(titleViewport.marqueePauseMs)
                 }
                 NumberAnimation {
                     target: titleText
@@ -123,19 +122,17 @@ Item {
         }
 
         Row {
-            spacing: 4
+            spacing: M3Tokens.spacing.extraSmall
             StatusIcon {
                 symbol: WeatherService.hasValidData ? WeatherService.currentIconName || "cloud" : "cloud_off"
                 description: WeatherService.hasValidData ? WeatherService.currentWeatherText : I18n.tr("Weather unavailable")
             }
-            Text {
-                height: 40
+            M3.Label {
+                height: M3Tokens.size.controlS
                 verticalAlignment: Text.AlignVCenter
-                renderType: Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
                 text: WeatherService.hasValidData ? Math.round(UiPreferences.weatherTemperature(WeatherService.currentTemperatureC)) + UiPreferences.weatherTemperatureSymbol() : "—"
-                font.family: Fonts.numeric
-                font.pixelSize: NexusStyle.font.bodyLarge
+                role: "bodyLarge"
+                fontKind: "numeric"
                 color: "#F5F7FA"
             }
         }
@@ -159,48 +156,81 @@ Item {
         }
         Row {
             visible: PowerService.present
-            spacing: 4
+            spacing: M3Tokens.spacing.extraSmall
             StatusIcon {
                 symbol: PowerService.charging ? "battery_android_bolt" : !isFinite(root.batteryPercent) ? "battery_android_question" : root.batteryPercent >= 95 ? "battery_android_full" : "battery_android_" + Math.max(0, Math.min(6, Math.floor(root.batteryPercent / 15)))
                 description: PowerService.full ? I18n.tr("Fully charged") : PowerService.charging ? I18n.tr("Charging") : PowerService.powerConnected ? I18n.tr("Plugged in") : I18n.tr("On battery")
             }
-            Text {
-                height: 40
+            M3.Label {
+                height: M3Tokens.size.controlS
                 verticalAlignment: Text.AlignVCenter
-                renderType: Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
                 text: isFinite(root.batteryPercent) ? Math.round(root.batteryPercent) + "%" : "—"
-                font.family: Fonts.numeric
-                font.pixelSize: NexusStyle.font.bodyLarge
+                role: "bodyLarge"
+                fontKind: "numeric"
                 color: "#F5F7FA"
             }
         }
     }
 
-    component MediaButton: IconButton {
-        controlSize: 40
-        iconSize: 24
-        iconColor: "#F5F7FA"
-        normalContainerColor: "transparent"
-        normalHoverStateLayerColor: "#20FFFFFF"
-        normalPressedStateLayerColor: "#30FFFFFF"
+    component MediaButton: Item {
+        id: mediaBtn
+        property string iconName: ""
+        property string accessibleName: ""
+        signal clicked
+
+        width: M3Tokens.size.controlS
+        height: M3Tokens.size.controlS
+        focus: false
+        activeFocusOnTab: false
         opacity: enabled ? 1 : 0.35
-        showTooltip: false
-        focusPolicy: Qt.NoFocus
+
+        Accessible.role: Accessible.Button
+        Accessible.name: mediaBtn.accessibleName
+        Accessible.onPressAction: if (mediaBtn.enabled) mediaBtn.clicked()
+
+        M3.StateLayer {
+            id: btnState
+            anchors.fill: parent
+            enabled: mediaBtn.enabled
+            radius: Math.min(width, height) / 2
+            color: "#F5F7FA"
+            showFocusRing: false
+            hovered: btnMouse.containsMouse
+            pressed: btnMouse.pressed
+        }
+
+        MaterialSymbol {
+            anchors.centerIn: parent
+            text: mediaBtn.iconName
+            iconSize: M3Tokens.size.iconM
+            color: "#F5F7FA"
+        }
+
+        MouseArea {
+            id: btnMouse
+            anchors.fill: parent
+            enabled: mediaBtn.enabled
+            hoverEnabled: true
+            cursorShape: mediaBtn.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onPressed: mouse => btnState.startRipple(mouse.x, mouse.y)
+            onReleased: btnState.finishRipple()
+            onCanceled: btnState.clearRipple()
+            onClicked: mediaBtn.clicked()
+        }
     }
     component StatusIcon: Item {
         id: status
         required property string symbol
         required property string description
         property bool active: true
-        width: 28
-        height: 40
+        width: M3Tokens.dp(28)
+        height: M3Tokens.size.controlS
         Accessible.role: Accessible.StaticText
         Accessible.name: description
         MaterialSymbol {
             anchors.centerIn: parent
             text: status.symbol
-            iconSize: 24
+            iconSize: M3Tokens.size.iconM
             color: status.active ? "#F5F7FA" : "#80F5F7FA"
         }
     }

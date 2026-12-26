@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
@@ -582,7 +581,7 @@ PanelWindow {
     // Soft scrim + click outside to close
     Rectangle {
         anchors.fill: parent
-        color: Appearance.applyAlpha(Appearance.m3colors.m3scrim, Math.max(0, Math.min(1, panelReveal.effectsProgress)) * 0.24)
+        color: Qt.alpha(M3Tokens.color.m3scrim, Math.max(0, Math.min(1, panelReveal.effectsProgress)) * 0.24)
 
         MouseArea {
             anchors.fill: parent
@@ -594,8 +593,8 @@ PanelWindow {
     FocusScope {
         id: panelContainer
         focus: true
-        width: Math.min(root.panelWidth, Math.max(360, root.width - NexusStyle.padding.extraLarge))
-        height: Math.min(root.panelMaxHeight, Math.max(340, root.height - NexusStyle.padding.extraLarge * 2))
+        width: Math.min(root.panelWidth, Math.max(360, root.width - M3Tokens.padding.extraLarge))
+        height: Math.min(root.panelMaxHeight, Math.max(340, root.height - M3Tokens.padding.extraLarge * 2))
         anchors.centerIn: parent
 
         Behavior on width {
@@ -632,7 +631,7 @@ PanelWindow {
         Item {
             id: panelBlurAnchor
             anchors.fill: parent
-            readonly property real radius: NexusStyle.rounding.extraLarge
+            readonly property real radius: M3Tokens.shape.extraLarge
         }
 
         StyledRectangularShadow {
@@ -643,17 +642,17 @@ PanelWindow {
         Rectangle {
             id: panelSurface
             anchors.fill: parent
-            radius: NexusStyle.rounding.extraLarge
+            radius: M3Tokens.shape.extraLarge
             antialiasing: true
-            color: Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity)
+            color: Qt.alpha(M3Tokens.color.m3surface, PersonalizationConfig.spotlightOpacity >= 0 ? PersonalizationConfig.spotlightOpacity : PersonalizationConfig.shellBackgroundOpacity)
             border.width: 1
-            border.color: Appearance.colors.colLayer0Border
+            border.color: M3Tokens.color.m3outlineVariant
             clip: true
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: NexusStyle.padding.large
-                spacing: NexusStyle.spacing.medium
+                anchors.margins: M3Tokens.padding.large
+                spacing: M3Tokens.spacing.medium
 
                 ClipboardHeaderBar {
                     id: headerBar

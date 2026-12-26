@@ -50,8 +50,8 @@ class ClipboardViewportMaskTest(unittest.TestCase):
     def test_masonry_flickable_rounds_both_ends_and_scrolls_clear(self):
         source = read("ClipboardMasonryView.qml")
         self.assertIn("import Qt5Compat.GraphicalEffects", source)
-        self.assertRegex(source, r"viewportMaskRadius:\s*NexusStyle\.rounding\.largeIncreased")
-        self.assertRegex(source, r"bottomSpacer:\s*NexusStyle\.rounding\.largeIncreased\s*\+\s*NexusStyle\.spacing\.small")
+        self.assertRegex(source, r"viewportMaskRadius:\s*M3Tokens\.shape\.largeIncreased")
+        self.assertRegex(source, r"bottomSpacer:\s*M3Tokens\.shape\.largeIncreased\s*\+\s*M3Tokens\.spacing\.small")
         flick = block(source, "Flickable {")
         self.assertRegex(flick, r"clip:\s*true")
         self.assertRegex(flick, r"layer\.effect:\s*OpacityMask\s*\{")
@@ -64,8 +64,8 @@ class ClipboardViewportMaskTest(unittest.TestCase):
     def test_entry_list_viewport_rounds_rows_and_adds_footer_space(self):
         source = read("ClipboardEntryList.qml")
         self.assertIn("import Qt5Compat.GraphicalEffects", source)
-        self.assertRegex(source, r"viewportMaskRadius:\s*NexusStyle\.rounding\.large\b")
-        self.assertRegex(source, r"bottomSpacer:\s*NexusStyle\.rounding\.large\s*\+\s*NexusStyle\.spacing\.small")
+        self.assertRegex(source, r"viewportMaskRadius:\s*M3Tokens\.shape\.large\b")
+        self.assertRegex(source, r"bottomSpacer:\s*M3Tokens\.shape\.large\s*\+\s*M3Tokens\.spacing\.small")
         view = block(source, "ListView {")
         self.assertRegex(view, r"clip:\s*true")
         self.assertRegex(view, r"layer\.effect:\s*OpacityMask\s*\{")
@@ -78,7 +78,7 @@ class ClipboardViewportMaskTest(unittest.TestCase):
         source = read("ClipboardPreviewPane.qml")
         self.assertRegex(
             source,
-            r"radius:\s*M3Tokens\.innerRadius\(NexusStyle\.rounding\.large,\s*NexusStyle\.padding\.small\)",
+            r"radius:\s*M3Tokens\.innerRadius\(M3Tokens\.shape\.large,\s*M3Tokens\.padding\.small\)",
         )
         text_scroll = item_block(source, "id: textScroll")
         self.assertRegex(text_scroll, r"clip:\s*true")
@@ -93,9 +93,9 @@ class ClipboardViewportMaskTest(unittest.TestCase):
         source = read("ClipboardQuickPreview.qml")
         self.assertRegex(
             source,
-            r"color:\s*Appearance\.applyAlpha\(Appearance\.m3colors\.m3scrim,\s*0\.42\)\s*\n\s*radius:\s*0\b",
+            r"color:\s*Qt\.alpha\(M3Tokens\.color\.m3scrim,\s*0\.42\)\s*\n\s*radius:\s*0\b",
         )
-        self.assertNotIn("radius: NexusStyle.rounding.large", source)
+        self.assertNotIn("radius: M3Tokens.shape.large", source)
 
 
 if __name__ == "__main__":

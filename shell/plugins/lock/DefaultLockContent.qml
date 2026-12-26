@@ -124,13 +124,13 @@ Item {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -24 * root.uiScale + root.clockOffset
         width: parent.width - 48
-        spacing: 12
+        spacing: M3Tokens.spacing.medium
         opacity: root.clockOpacity
         scale: root.clockScale
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 18
+            spacing: M3Tokens.dp(18)
 
             Text {
                 text: (UiPreferences.useTwelveHourClock ? String((root.now.getHours() + 11) % 12 + 1) : String(root.now.getHours()).padStart(2, "0")) + ":" + Qt.formatTime(root.now, "mm")
@@ -174,7 +174,7 @@ Item {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -24 * root.uiScale + root.authOffset
         width: root.contentWidth
-        spacing: 24 * root.uiScale
+        spacing: M3Tokens.spacingRaw.extraLarge * root.uiScale
         opacity: root.authOpacity
         scale: root.authScale
 
@@ -220,7 +220,7 @@ Item {
 
         Column {
             width: parent.width
-            spacing: 18 * root.uiScale
+            spacing: M3Tokens.dp(18) * root.uiScale
 
             Text {
                 width: parent.width
@@ -229,10 +229,10 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: SystemIdentityService.accountName
                 color: "white"
-                renderType: Fonts.renderType
-                font.hintingPreference: Fonts.hintingPreference
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.displaySmall * root.uiScale
+                renderType: M3Tokens.font.renderType
+                font.hintingPreference: M3Tokens.font.hintingPreference
+                font.family: M3Tokens.font.ui
+                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.displaySmall.size) * root.uiScale
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
@@ -264,10 +264,10 @@ Item {
                     anchors.centerIn: parent
                     visible: root.context.currentText.length === 0 && !root.busy
                     text: I18n.tr("Password")
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.titleLarge * root.uiScale
+                    renderType: M3Tokens.font.renderType
+                    font.hintingPreference: M3Tokens.font.hintingPreference
+                    font.family: M3Tokens.font.ui
+                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.titleLarge.size) * root.uiScale
                     color: "#4D5861"
                 }
 
@@ -287,7 +287,7 @@ Item {
                     orientation: ListView.Horizontal
                     interactive: false
                     clip: true
-                    spacing: 10 * root.uiScale
+                    spacing: M3Tokens.dp(10) * root.uiScale
                     model: dots
                     // Center short input; smoothly follow the tail once it fills
                     // the viewport. Never jump by a whole dot with positionViewAtEnd.
@@ -366,7 +366,7 @@ Item {
                             to: 1
                         }
                         PauseAnimation {
-                            duration: 80
+                            duration: M3Motion.scaledDuration(80)
                         }
                         M3.EffectsAnim {
                             speed: M3Motion.fast
@@ -375,7 +375,7 @@ Item {
                             to: 0
                         }
                         PauseAnimation {
-                            duration: 80
+                            duration: M3Motion.scaledDuration(80)
                         }
                     }
                 }

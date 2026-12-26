@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -10,34 +11,32 @@ Rectangle {
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: NexusStyle.padding.large + (ClipboardService.lastUndoToken !== "" ? 44 : 0)
+    anchors.bottomMargin: M3Tokens.padding.large + (ClipboardService.lastUndoToken !== "" ? M3Tokens.dp(44) : 0)
     visible: root.actionError !== ""
-    implicitWidth: actionErrorRow.implicitWidth + NexusStyle.padding.large
-    implicitHeight: 34
-    radius: NexusStyle.rounding.full
-    color: Appearance.colors.colErrorContainer
+    implicitWidth: actionErrorRow.implicitWidth + M3Tokens.padding.large
+    implicitHeight: M3Tokens.dp(34)
+    radius: M3Tokens.shape.full
+    color: M3Tokens.color.m3errorContainer
     z: 26
 
     Row {
         id: actionErrorRow
         anchors.centerIn: parent
-        spacing: NexusStyle.spacing.small
+        spacing: M3Tokens.spacing.small
 
         MaterialSymbol {
             anchors.verticalCenter: parent.verticalCenter
             text: "error"
-            iconSize: NexusStyle.icon.small
-            color: Appearance.colors.colOnErrorContainer
+            iconSize: M3Tokens.size.iconS
+            color: M3Tokens.color.m3onErrorContainer
         }
 
-        StyledText {
+        M3.Label {
             anchors.verticalCenter: parent.verticalCenter
             text: root.actionError
             textFormat: Text.PlainText
-            font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.labelMedium
-            font.weight: NexusStyle.font.labelMediumWeight
-            color: Appearance.colors.colOnErrorContainer
+            role: "labelMedium"
+            color: M3Tokens.color.m3onErrorContainer
         }
     }
 }

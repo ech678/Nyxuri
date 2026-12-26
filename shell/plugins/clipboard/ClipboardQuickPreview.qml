@@ -23,7 +23,7 @@ Rectangle {
 
     anchors.fill: parent
     visible: root.open && root.entryId !== ""
-    color: Appearance.applyAlpha(Appearance.m3colors.m3scrim, 0.42)
+    color: Qt.alpha(M3Tokens.color.m3scrim, 0.42)
     radius: 0
     z: 20
 
@@ -34,8 +34,8 @@ Rectangle {
 
     Loader {
         anchors.centerIn: parent
-        width: Math.min(parent.width - NexusStyle.padding.extraLarge, 640)
-        height: Math.min(parent.height - NexusStyle.padding.large, 440)
+        width: Math.min(parent.width - M3Tokens.padding.extraLarge, 640)
+        height: Math.min(parent.height - M3Tokens.padding.large, 440)
         active: root.open && root.entryId !== ""
 
         sourceComponent: ClipboardPreviewPane {

@@ -21,6 +21,7 @@ Item {
     property string accessibleName: ""
     property bool forcePressed: false
     property bool forceHovered: false
+    property bool expandTouchTarget: true
 
     property real overrideTopLeftRadius: -1
     property real overrideTopRightRadius: -1
@@ -181,8 +182,8 @@ Item {
         ? (root.tone === "error" ? M3Tokens.color.m3error : M3Tokens.color.m3outline)
         : Qt.alpha(M3Tokens.color.m3onSurface, M3Tokens.stateOpacity.disabledContainer)
 
-    readonly property real _extraHitX: Math.max(0, (M3Tokens.size.touchTarget - root.implicitWidth) / 2)
-    readonly property real _extraHitY: Math.max(0, (M3Tokens.size.touchTarget - root.containerHeight) / 2)
+    readonly property real _extraHitX: root.expandTouchTarget ? Math.max(0, (M3Tokens.size.touchTarget - root.implicitWidth) / 2) : 0
+    readonly property real _extraHitY: root.expandTouchTarget ? Math.max(0, (M3Tokens.size.touchTarget - root.containerHeight) / 2) : 0
 
     property bool _ready: false
 

@@ -3,7 +3,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 // Floating bottom-center Undo Snackbar (zero footer chrome when idle)
 Rectangle {
@@ -11,20 +11,22 @@ Rectangle {
 
     anchors.horizontalCenter: parent.horizontalCenter
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: NexusStyle.padding.large
+    anchors.bottomMargin: M3Tokens.padding.large
     visible: ClipboardService.lastUndoToken !== ""
-    implicitWidth: undoRow.implicitWidth + NexusStyle.padding.large
-    implicitHeight: 34
-    radius: NexusStyle.rounding.full
-    color: Appearance.m3colors.m3inverseSurface
+    implicitWidth: undoRow.implicitWidth + M3Tokens.padding.large
+    implicitHeight: M3Tokens.dp(34)
+    radius: M3Tokens.shape.full
+    color: M3Tokens.color.m3inverseSurface
     z: 25
 
-    StateLayer {
+    M3.StateLayer {
+        id: undoStateLayer
         anchors.fill: parent
-        layerRadius: parent.radius
+        radius: parent.radius
+        showFocusRing: false
         hovered: undoMouse.containsMouse
         pressed: undoMouse.pressed
-        color: Appearance.m3colors.m3inverseOnSurface
+        color: M3Tokens.color.m3inverseOnSurface
     }
 
     MouseArea {
@@ -32,29 +34,30 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
+        onPressed: mouse => undoStateLayer.startRipple(mouse.x, mouse.y)
+        onReleased: undoStateLayer.finishRipple()
+        onCanceled: undoStateLayer.clearRipple()
         onClicked: ClipboardService.undoDelete()
     }
 
     Row {
         id: undoRow
         anchors.centerIn: parent
-        spacing: NexusStyle.spacing.small
+        spacing: M3Tokens.spacing.small
 
         MaterialSymbol {
             anchors.verticalCenter: parent.verticalCenter
             text: "undo"
-            iconSize: NexusStyle.icon.small
-            color: Appearance.m3colors.m3inversePrimary
+            iconSize: M3Tokens.size.iconS
+            color: M3Tokens.color.m3inversePrimary
         }
 
-        StyledText {
+        M3.Label {
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.tr("Deleted · Undo (Ctrl+Z)")
             textFormat: Text.PlainText
-            font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.labelMedium
-            font.weight: NexusStyle.font.labelMediumWeight
-            color: Appearance.m3colors.m3inverseOnSurface
+            role: "labelMedium"
+            color: M3Tokens.color.m3inverseOnSurface
         }
     }
 }

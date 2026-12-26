@@ -29,8 +29,8 @@ RowLayout {
     property string actionError: ""
     property real _lastListPointerX: -1
     property real _lastListPointerY: -1
-    readonly property real viewportMaskRadius: NexusStyle.rounding.large
-    readonly property real bottomSpacer: NexusStyle.rounding.large + NexusStyle.spacing.small
+    readonly property real viewportMaskRadius: M3Tokens.shape.large
+    readonly property real bottomSpacer: M3Tokens.shape.large + M3Tokens.spacing.small
 
     signal selectRequested(int idx)
     signal activateRequested(int idx, bool keepOpen, bool plainText, bool autoPaste)
@@ -52,7 +52,7 @@ RowLayout {
 
     anchors.fill: parent
     visible: !root.notesMode && root.available && root.entries.length > 0
-    spacing: NexusStyle.spacing.medium
+    spacing: M3Tokens.spacing.medium
 
     Item {
         Layout.fillWidth: true
@@ -77,7 +77,7 @@ RowLayout {
                     bottomRightRadius: listView.maskRadius
                 }
             }
-            spacing: NexusStyle.spacing.extraSmall
+            spacing: M3Tokens.spacing.extraSmall
             model: root.entries
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
@@ -96,8 +96,8 @@ RowLayout {
             }
 
             highlight: Rectangle {
-                radius: NexusStyle.rounding.large
-                color: Appearance.colors.colSecondaryContainer
+                radius: M3Tokens.shape.large
+                color: M3Tokens.color.m3secondaryContainer
                 y: listView.currentItem ? listView.currentItem.y : 0
                 width: listView.width
                 height: listView.currentItem ? listView.currentItem.height : 0

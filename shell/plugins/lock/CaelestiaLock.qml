@@ -29,9 +29,9 @@ Item {
     readonly property real lockRatio: 16 / 9
     readonly property real targetHeight: Math.max(1, height * root.lockHeightMult)
     readonly property real targetWidth: targetHeight * root.lockRatio
-    readonly property real compactSize: Math.min(Metrics.lockIconPanelSize, targetHeight)
+    readonly property real compactSize: Math.min(LockMetrics.iconPanelSize, targetHeight)
     readonly property real compactRadius: compactSize / 4
-    readonly property real panelRadius: Metrics.lockCardRadius * 1.5
+    readonly property real panelRadius: LockMetrics.panelRadius
     readonly property bool contentMaskActive: root.contentOpacity > 0 && (root.isExiting || root.morphProgress < 0.999 || root.contentScale < 0.999)
 
     function resolveSnapshot() {
@@ -104,7 +104,7 @@ Item {
         id: immediateFallback
 
         anchors.fill: parent
-        color: Appearance.colors.colLayer0Base
+        color: M3Tokens.color.m3surface
     }
 
     Image {
@@ -242,7 +242,7 @@ Item {
         radius: root.compactRadius + (root.panelRadius - root.compactRadius) * root.morphProgress
         rotation: root.containerRotation
         scale: root.containerScale
-        color: BlurService.backgroundColor(Appearance.colors.colLayer0)
+        color: BlurService.backgroundColor(M3Tokens.color.m3surface)
         layer.enabled: true
 
         Text {
@@ -252,7 +252,7 @@ Item {
             text: "lock"
             rotation: 180
             renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.QtRendering
-            color: Appearance.colors.colOnSurface
+            color: M3Tokens.color.m3onSurface
             font.family: Fonts.materialSymbolsRounded
             font.pixelSize: root.compactSize * 0.56
             font.bold: true
@@ -280,8 +280,8 @@ Item {
                 id: lockContent
 
                 anchors.centerIn: parent
-                width: root.targetWidth - Metrics.lockOuterPadding * 2
-                height: root.targetHeight - Metrics.lockOuterPadding * 2
+                width: root.targetWidth - LockMetrics.outerPadding * 2
+                height: root.targetHeight - LockMetrics.outerPadding * 2
                 context: root.context
                 screenHeight: root.height
                 opacity: root.contentOpacity
@@ -292,7 +292,7 @@ Item {
 
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: Appearance.colors.colShadow
+            shadowColor: M3Tokens.color.m3shadow
             shadowBlur: 0.8
             shadowVerticalOffset: 8
         }

@@ -11,7 +11,7 @@ WlSessionLockSurface {
     property var snapshotProvider: null
     // Freeze the selection for this lock session.
     property string style: "default"
-    color: root.style === "caelestia" ? Appearance.colors.colLayer0Base : "#15191D"
+    color: root.style === "caelestia" ? M3Tokens.color.m3surface : "#15191D"
 
     function forceFieldFocus() {
         if (loader.item && typeof loader.item.forceAuthFocus === "function") {

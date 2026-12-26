@@ -124,7 +124,7 @@ class LockNotificationMaskTest(unittest.TestCase):
     def test_notification_list_masks_to_card_corners_and_adds_footer_space(self):
         source = read(LOCK_CARDS / "NotificationCard.qml")
         self.assertIn("import Qt5Compat.GraphicalEffects", source)
-        self.assertRegex(source, r"listBottomSpacer:\s*NexusStyle\.rounding\.large\s*\+\s*NexusStyle\.spacing\.small")
+        self.assertRegex(source, r"listBottomSpacer:\s*M3Tokens\.shape\.large\s*\+\s*M3Tokens\.spacing\.small")
         for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
             self.assertRegex(
                 source,
@@ -223,11 +223,13 @@ class AuthPillClippingTest(unittest.TestCase):
     def test_auth_pill_removes_rectangular_clip_and_keeps_rounded_ripple(self):
         source = read(LOCK_CARDS / "AuthCard.qml")
         frame = item_block(source, "id: inputFrame")
-        frame_head = frame[:frame.index("RippleEffect {")]
+        frame_head = frame[:frame.index("M3.StateLayer {")]
         self.assertIn("radius: height / 2", frame_head)
         self.assertNotIn("clip: true", frame_head)
-        self.assertIn("RippleEffect {", frame)
-        self.assertIn("shapeRadius: inputFrame.radius", frame)
+        self.assertIn("M3.StateLayer {", frame)
+        self.assertIn("id: inputStateLayer", frame)
+        self.assertIn("radius: inputFrame.radius", frame)
+        self.assertIn("inputStateLayer.startRipple(mouse.x, mouse.y)", frame)
         self.assertEqual(source.count("clip: true"), 1)
         mid = item_block(source, "Layout.fillWidth: true\n                Layout.fillHeight: true\n                clip: true")
         self.assertIn("PasswordCapture {", mid)

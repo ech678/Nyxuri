@@ -7,7 +7,6 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 // Deterministic shortest-column staggered masonry view with 2D spatial keyboard navigation.
 Item {
@@ -26,8 +25,8 @@ Item {
     property real _totalContentHeight: 0
     property int _columnCount: 3
     property int _displayCap: 120
-    readonly property real viewportMaskRadius: NexusStyle.rounding.largeIncreased
-    readonly property real bottomSpacer: NexusStyle.rounding.largeIncreased + NexusStyle.spacing.small
+    readonly property real viewportMaskRadius: M3Tokens.shape.largeIncreased
+    readonly property real bottomSpacer: M3Tokens.shape.largeIncreased + M3Tokens.spacing.small
     readonly property int edgeInset: 6
     property real _lastPointerX: -1
     property real _lastPointerY: -1
@@ -80,8 +79,8 @@ Item {
 
     function recomputeLayout(): void {
         const inset = root.edgeInset;
-        const gap = NexusStyle.spacing.medium;
-        const availW = Math.max(320, flickable.width - inset * 2 - NexusStyle.padding.small);
+        const gap = M3Tokens.spacing.medium;
+        const availW = Math.max(320, flickable.width - inset * 2 - M3Tokens.padding.small);
         const cols = availW >= 680 ? 3 : 2;
         const colW = Math.floor((availW - gap * (cols - 1)) / cols);
         const colHeights = [];
@@ -141,7 +140,7 @@ Item {
         if (idx < 0 || idx >= root._layoutPositions.length)
             return;
         const pos = root._layoutPositions[idx];
-        const pad = root.edgeInset + NexusStyle.padding.extraSmall;
+        const pad = root.edgeInset + M3Tokens.padding.extraSmall;
         const top = pos.y - pad;
         const bottom = pos.y + pos.h + pad;
         const viewTop = flickable.contentY;
@@ -224,7 +223,7 @@ Item {
             }
         }
         contentWidth: width
-        contentHeight: root._totalContentHeight + (showMoreBtn.visible ? showMoreBtn.height + NexusStyle.spacing.medium : 0) + root.bottomSpacer
+        contentHeight: root._totalContentHeight + (showMoreBtn.visible ? showMoreBtn.height + M3Tokens.spacing.medium : 0) + root.bottomSpacer
         boundsBehavior: Flickable.StopAtBounds
 
         ScrollBar.vertical: StyledScrollBar {}
@@ -304,12 +303,14 @@ Item {
             }
         }
 
-        ActionButton {
+        M3.Button {
             id: showMoreBtn
             anchors.horizontalCenter: parent.horizontalCenter
-            y: root._totalContentHeight + NexusStyle.spacing.small
+            y: root._totalContentHeight + M3Tokens.spacing.small
             visible: Array.isArray(root.entries) && root.entries.length > root._displayCap
-            iconName: "expand_more"
+            size: "s"
+            variant: "tonal"
+            icon: "expand_more"
             text: I18n.tr("Show more (%1)").arg(Math.max(0, (root.entries ? root.entries.length : 0) - root._displayCap))
             onClicked: {
                 root._displayCap += 120;

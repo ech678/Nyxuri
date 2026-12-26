@@ -41,26 +41,4 @@ QtObject {
     readonly property real avatarS: 32 * root.scale
     readonly property real avatarM: 48 * root.scale
     readonly property real avatarL: 64 * root.scale
-    // Lock shell design rules. Runtime output geometry stays local to each
-    // WlSessionLockSurface and is compared against these logical-pixel tokens.
-    readonly property real lockCenterWidth: 600 * root.scale
-    readonly property real lockColumnGap: 40 * root.scale
-    readonly property real lockCardGap: spacingL
-    readonly property real lockOuterPadding: 20 * root.scale
-    readonly property real lockCardPadding: spacingXL
-    readonly property real lockCardRadius: 33 * root.scale
-    readonly property real lockCardRadiusSmall: cornerL
-    readonly property real lockAuthHeight: 64 * root.scale
-    readonly property real lockTimeFontSize: 112 * root.scale
-    readonly property real lockTimeSuffixFontSize: 75 * root.scale
-    readonly property real lockDateFontSize: 37 * root.scale
-    readonly property real lockIconPanelSize: 213 * root.scale
-    readonly property real lockCompactBreakpoint: 640
-    readonly property real lockVeryCompactBreakpoint: 540
-    readonly property real lockForecastBreakpoint: 680
-    readonly property real lockFetchExpandedBreakpoint: 700
-    readonly property real lockResourceProgressPadding: 60 * root.scale
-    readonly property real lockResourceProgressStroke: 9 * root.scale
-    readonly property real lockResourceProgressGap: 9 * root.scale
-    readonly property real lockResourceIconScale: 0.82
 }

@@ -1,13 +1,10 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 import ".."
 import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
 FocusScope {
     id: root
@@ -23,7 +20,7 @@ FocusScope {
     signal requestUnlock
 
     Layout.fillWidth: true
-    Layout.preferredHeight: Metrics.lockAuthHeight
+    Layout.preferredHeight: LockMetrics.authHeight
     function forceAuthFocus() {
         capture.forceAuthFocus();
     }
@@ -46,43 +43,43 @@ FocusScope {
         id: inputFrame
 
         anchors.fill: parent
-        color: Appearance.colors.colLayer2
+        color: M3Tokens.color.m3surfaceContainer
         radius: height / 2
 
-        RippleEffect {
-            id: rippleEffect
+        M3.StateLayer {
+            id: inputStateLayer
 
             anchors.fill: parent
-            color: Appearance.colors.colOnSurface
-            effectOpacity: Appearance.interaction.rippleOpacity
-            shapeRadius: inputFrame.radius
+            color: M3Tokens.color.m3onSurface
+            radius: inputFrame.radius
+            showFocusRing: false
+            hovered: frameMouse.containsMouse && frameMouse.mouseX < enterButton.x
+            pressed: frameMouse.pressed && frameMouse.mouseX < enterButton.x
         }
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: Metrics.spacingXS
-            spacing: Metrics.spacingL
+            anchors.margins: M3Tokens.spacing.extraSmall
+            spacing: M3Tokens.spacing.large
 
             Item {
-                Layout.preferredWidth: Metrics.controlHeightXL
+                Layout.preferredWidth: M3Tokens.size.controlM
                 Layout.fillHeight: true
 
                 Item {
                     id: progressHost
 
                     anchors.centerIn: parent
-                    width: 32
-                    height: 32
+                    width: M3Tokens.dp(32)
+                    height: M3Tokens.dp(32)
 
-                    BusyIndicator {
+                    M3.LoadingIndicator {
                         anchors.centerIn: parent
-                        width: parent.width
-                        height: parent.height
-                        padding: 0
+                        size: M3Tokens.dp(32)
+                        contained: false
+                        indicatorColor: M3Tokens.color.m3secondary
                         running: root.busy
                         opacity: root.busy ? 1 : 0
-                        Material.theme: Appearance.m3colors.darkmode ? Material.Dark : Material.Light
-                        Material.accent: Appearance.colors.colSecondary
 
                         Behavior on opacity {
                             M3.EffectsAnim {
@@ -96,11 +93,11 @@ FocusScope {
 
                         anchors.centerIn: parent
                         text: "lock"
-                        renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                        renderType: M3Tokens.font.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
                         font.hintingPreference: Font.PreferNoHinting
-                        color: Appearance.colors.colOnSurface
-                        font.family: Fonts.materialSymbolsRounded
-                        font.pixelSize: NexusStyle.icon.medium
+                        color: M3Tokens.color.m3onSurface
+                        font.family: M3Tokens.font.iconRounded
+                        font.pixelSize: M3Tokens.size.iconM
                         opacity: root.busy ? 0 : 1
 
                         Behavior on opacity {
@@ -147,18 +144,16 @@ FocusScope {
                     ignoreUnknownSignals: true
                 }
 
-                Text {
+                M3.Label {
                     id: placeholder
 
                     property bool animateOnNextShow: true
 
                     anchors.centerIn: parent
+                    role: "bodyLarge"
+                    fontKind: "numeric"
                     text: root.busy ? I18n.tr("Loading…") : I18n.tr("Enter password")
-                    renderType: Fonts.renderType
-                    font.hintingPreference: Fonts.hintingPreference
-                    color: root.busy ? Appearance.colors.colSecondary : Appearance.colors.colOutline
-                    font.family: Fonts.numeric
-                    font.pixelSize: NexusStyle.font.bodyLarge
+                    color: root.busy ? M3Tokens.color.m3secondary : M3Tokens.color.m3onSurfaceVariant
                     opacity: root.hasText ? 0 : 1
                     scale: root.hasText ? 0.96 : 1
 
@@ -210,7 +205,7 @@ FocusScope {
                     implicitWidth: fullWidth
                     implicitHeight: dotSize
                     orientation: ListView.Horizontal
-                    spacing: Metrics.spacingS
+                    spacing: M3Tokens.spacing.small
                     interactive: false
                     model: dotsModel
 
@@ -243,7 +238,7 @@ FocusScope {
                             width: dotsList.dotSize * 1.2
                             height: dotsList.dotSize * 1.2
                             radius: width / 2
-                            color: Appearance.colors.colOnSurface
+                            color: M3Tokens.color.m3onSurface
 
                             SequentialAnimation {
                                 id: appearAnimation
@@ -355,23 +350,20 @@ FocusScope {
                 id: enterButton
 
                 Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: implicitWidth + (root.enterPressed ? Metrics.lockOuterPadding * 2 : root.hasText ? Metrics.lockOuterPadding : 0)
-                implicitWidth: enterIcon.implicitWidth + Metrics.lockOuterPadding * 2
-                implicitHeight: enterIcon.implicitHeight + Metrics.spacingM * 2
-                radius: root.hasText || root.enterPressed ? Metrics.cornerL : Math.min(implicitWidth, implicitHeight) / 2
-                color: root.hasText ? Appearance.colors.colPrimary : Appearance.colors.colLayer3
+                Layout.preferredWidth: implicitWidth + (root.enterPressed ? LockMetrics.outerPadding * 2 : root.hasText ? LockMetrics.outerPadding : 0)
+                implicitWidth: enterIcon.implicitWidth + LockMetrics.outerPadding * 2
+                implicitHeight: enterIcon.implicitHeight + M3Tokens.spacing.medium * 2
+                radius: root.hasText || root.enterPressed ? LockMetrics.cardRadiusSmall : Math.min(implicitWidth, implicitHeight) / 2
+                color: root.hasText ? M3Tokens.color.m3primary : M3Tokens.color.m3surfaceContainerHigh
 
-                Rectangle {
+                M3.StateLayer {
                     anchors.fill: parent
                     radius: parent.radius
-                    color: root.hasText ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurface
-                    opacity: root.enterPressed ? 0.2 : root.enterHovered ? 0.12 : 0
-
-                    Behavior on opacity {
-                        M3.EffectsAnim {
-                            speed: M3Motion.fast
-                        }
-                    }
+                    rippleEnabled: false
+                    showFocusRing: false
+                    hovered: root.enterHovered
+                    pressed: root.enterPressed
+                    color: root.hasText ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
                 }
 
                 Text {
@@ -379,11 +371,11 @@ FocusScope {
 
                     anchors.centerIn: parent
                     text: "arrow_forward"
-                    renderType: Fonts.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
+                    renderType: M3Tokens.font.renderType === Text.CurveRendering ? Text.CurveRendering : Text.NativeRendering
                     font.hintingPreference: Font.PreferNoHinting
-                    color: root.hasText ? Appearance.colors.colOnPrimary : Appearance.colors.colOnSurface
-                    font.family: Fonts.materialSymbolsRounded
-                    font.pixelSize: NexusStyle.icon.medium
+                    color: root.hasText ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
+                    font.family: M3Tokens.font.iconRounded
+                    font.pixelSize: M3Tokens.size.iconM
                     font.weight: 500
                 }
 
@@ -415,9 +407,11 @@ FocusScope {
             hoverEnabled: true
             cursorShape: root.enterEnabled && mouseX >= enterButton.x ? Qt.PointingHandCursor : Qt.IBeamCursor
             onPressed: mouse => {
-                rippleEffect.startAt(mouse.x, mouse.y);
+                inputStateLayer.startRipple(mouse.x, mouse.y);
                 capture.forceActiveFocus();
             }
+            onReleased: inputStateLayer.finishRipple()
+            onCanceled: inputStateLayer.clearRipple()
             onClicked: mouse => {
                 capture.forceActiveFocus();
                 if (root.enterEnabled && mouse.x >= enterButton.x)
