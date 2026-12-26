@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.legacy
 
 RippleButton {
     id: root

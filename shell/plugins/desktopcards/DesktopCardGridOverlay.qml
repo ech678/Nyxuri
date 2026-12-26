@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import qs.commons.cards
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -33,7 +34,7 @@ Item {
     }
 
     Behavior on opacity {
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
         }
     }

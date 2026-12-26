@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 RippleButton {
     id: root
@@ -48,7 +50,7 @@ RippleButton {
                 color: Appearance.colors.colOnLayer2
 
                 Behavior on rotation {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
                 }

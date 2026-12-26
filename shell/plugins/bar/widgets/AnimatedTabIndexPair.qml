@@ -4,6 +4,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 // idx1 is the "leading" indicator position, idx2 is the "following" one
 // The former animates faster than the latter, see the NumberAnimations below
@@ -17,13 +18,13 @@ QtObject {
     property int idx2Duration: 300
 
     Behavior on idx1 {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }
     }
     Behavior on idx2 {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }

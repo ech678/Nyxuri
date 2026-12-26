@@ -3,6 +3,8 @@ import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 StyledFlickable {
     id: root
@@ -47,14 +49,14 @@ StyledFlickable {
         return sectionExpansion * strength * (1 + Math.min(12, Math.max(0, order)) * 0.16);
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: pullReturn
         speed: M3Motion.fast
         target: root
         property: "pullOffset"
         to: 0
     }
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: headerReturn
         speed: M3Motion.normal
         target: root

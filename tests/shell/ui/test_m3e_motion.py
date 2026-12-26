@@ -1,13 +1,13 @@
 """Offscreen Qt6 behavioral probe tests for Phase 3 M3E motion & birth-law container.
 
 Synthesizes a minimal qs.* import tree pointing at the real shell/commons and
-shell/ui directories (zero Quickshell runtime required) and runs
+shell/ui/m3 directories (zero Quickshell runtime required) and runs
 /usr/lib/qt6/bin/qml under QT_QPA_PLATFORM=offscreen to verify:
-1. M3SpatialAnim (expressive/standard/exiting), M3EffectsAnim, M3ColorAnim
+1. M3.SpatialAnim (expressive/standard/exiting), M3.EffectsAnim, M3.ColorAnim
    bindings, speedScale scaling, and animationsEnabled: false -> 0ms.
-2. Live overshoot check: M3SpatialAnim (expressive fast) overshoots > 1.0,
-   while M3EffectsAnim stays strictly <= 1.0 (critically damped, zero overshoot).
-3. M3RevealContainer lifecycle: mount-open (open: true), close (open: false),
+2. Live overshoot check: M3.SpatialAnim (expressive fast) overshoots > 1.0,
+   while M3.EffectsAnim stays strictly <= 1.0 (critically damped, zero overshoot).
+3. M3.RevealContainer lifecycle: mount-open (open: true), close (open: false),
    single opened()/closed() emission, mid-flight reopen cancels close cleanly,
    originEdge transforms/signs, and Appearance.reducedMotion fade fallback.
 """
@@ -27,23 +27,22 @@ QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
 
 COMMONS_FILES = (
     "Appearance.qml",
-    "Animations.qml",
     "Fonts.qml",
     "M3Tokens.qml",
     "M3Motion.qml",
 )
 
-UI_FILES = (
-    "M3SpatialAnim.qml",
-    "M3EffectsAnim.qml",
-    "M3ColorAnim.qml",
-    "M3RevealContainer.qml",
+M3_FILES = (
+    "SpatialAnim.qml",
+    "EffectsAnim.qml",
+    "ColorAnim.qml",
+    "RevealContainer.qml",
 )
 
 PROBE_QML = r"""import QtQuick
 import QtQuick.Window
 import qs.commons
-import qs.ui
+import qs.ui.m3 as M3
 
 Window {
     id: win
@@ -65,31 +64,30 @@ Window {
             effectsPeak = effectsVal;
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: spFast
         speed: M3Motion.fast
     }
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: spStd
         speed: M3Motion.normal
         schemeOverride: "standard"
     }
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: spExit
         speed: M3Motion.normal
         exiting: true
     }
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: efFast
         speed: M3Motion.fast
     }
-    M3ColorAnim {
+    M3.ColorAnim {
         id: coNorm
         speed: M3Motion.normal
     }
 
-    // Live sampling targets
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: liveSpatial
         target: win
         property: "spatialVal"
@@ -97,7 +95,7 @@ Window {
         to: 1
         speed: M3Motion.fast
     }
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: liveEffects
         target: win
         property: "effectsVal"
@@ -106,217 +104,178 @@ Window {
         speed: M3Motion.fast
     }
 
-    // Mount-open container
-    property int mountOpenedCount: 0
-    property int mountClosedCount: 0
-    M3RevealContainer {
-        id: mountOpen
-        width: 200
-        height: 120
+    // Origin edge geometry checks
+    M3.RevealContainer { id: revTop; width: 100; height: 60; originEdge: "top"; revealMode: "grow" }
+    M3.RevealContainer { id: revBottom; width: 100; height: 60; originEdge: "bottom"; revealMode: "grow" }
+    M3.RevealContainer { id: revLeft; width: 100; height: 60; originEdge: "left"; revealMode: "grow" }
+    M3.RevealContainer { id: revRight; width: 100; height: 60; originEdge: "right"; revealMode: "grow" }
+    M3.RevealContainer { id: revSlide; width: 100; height: 60; originEdge: "right"; revealMode: "slide" }
+
+    // Mount-open lifecycle
+    M3.RevealContainer {
+        id: mountRev
+        width: 100; height: 60
         open: true
         originEdge: "top"
         revealMode: "grow"
         speed: M3Motion.fast
-        onOpened: win.mountOpenedCount += 1
-        onClosed: win.mountClosedCount += 1
-        Rectangle { anchors.fill: parent }
+        property int openedCount: 0
+        property int closedCount: 0
+        onOpened: openedCount++
+        onClosed: closedCount++
     }
 
-    // Lifecycle & mid-flight interrupt container
-    property int interruptOpenedCount: 0
-    property int interruptClosedCount: 0
-    M3RevealContainer {
-        id: interruptBox
-        width: 200
-        height: 120
+    // Mid-flight reopen interruption lifecycle
+    M3.RevealContainer {
+        id: interruptRev
+        width: 100; height: 60
+        open: false
+        originEdge: "right"
+        revealMode: "slide"
+        speed: M3Motion.fast
+        property int openedCount: 0
+        property int closedCount: 0
+        onOpened: openedCount++
+        onClosed: closedCount++
+    }
+
+    // Reduced motion lifecycle
+    M3.RevealContainer {
+        id: reducedRev
+        width: 100; height: 60
         open: false
         originEdge: "bottom"
         revealMode: "grow"
         speed: M3Motion.fast
-        onOpened: win.interruptOpenedCount += 1
-        onClosed: win.interruptClosedCount += 1
-        Rectangle { anchors.fill: parent }
+        property int openedCount: 0
+        property int closedCount: 0
+        onOpened: openedCount++
+        onClosed: closedCount++
     }
 
-    // Origin edge geometry checks
-    M3RevealContainer { id: edgeTop; width: 120; height: 80; originEdge: "top"; revealMode: "grow" }
-    M3RevealContainer { id: edgeBottom; width: 120; height: 80; originEdge: "bottom"; revealMode: "grow" }
-    M3RevealContainer { id: edgeLeft; width: 120; height: 80; originEdge: "left"; revealMode: "grow" }
-    M3RevealContainer { id: edgeRight; width: 120; height: 80; originEdge: "right"; revealMode: "grow" }
-    M3RevealContainer { id: edgeCenter; width: 120; height: 80; originEdge: "center"; revealMode: "grow" }
-    M3RevealContainer { id: slideDrawer; width: 200; height: 100; originEdge: "bottom"; revealMode: "slide" }
-
-    // Reduced motion container
-    property int reducedOpenedCount: 0
-    property int reducedClosedCount: 0
-    M3RevealContainer {
-        id: reducedBox
-        width: 160
-        height: 90
-        open: false
-        originEdge: "left"
-        revealMode: "grow"
-        speed: M3Motion.fast
-        onOpened: win.reducedOpenedCount += 1
-        onClosed: win.reducedClosedCount += 1
-    }
-
+    property var results: ({})
     property int stage: 0
-    property var report: ({})
 
-    function finish() {
-        console.log("MOTION_PROBE_JSON:" + JSON.stringify(win.report));
-        Qt.exit(0);
+    function _captureOriginSigns() {
+        const topHost = revTop.children[0];
+        const botHost = revBottom.children[0];
+        const leftHost = revLeft.children[0];
+        const rightHost = revRight.children[0];
+        const slideHost = revSlide.children[0];
+        return [
+            topHost.transform[1].y < 0,
+            botHost.transform[1].y > 0,
+            leftHost.transform[1].x < 0,
+            rightHost.transform[1].x > 0,
+            slideHost.transform[1].x > 0
+        ];
     }
 
     Component.onCompleted: {
-        // Static token & scheme checks
-        win.report.spFastDur = spFast.duration;
-        win.report.spStdDur = spStd.duration;
-        win.report.spExitDur = spExit.duration;
-        win.report.efFastDur = efFast.duration;
-        win.report.coNormDur = coNorm.duration;
+        Appearance.motionSpeedScale = 1.0;
+        Appearance.motionScheme = "expressive";
+        Appearance.reducedMotion = false;
 
-        // speedScale test (2x faster -> half duration)
+        results.spFastDur = spFast.duration;
+        results.spStdDur = spStd.duration;
+        results.spExitDur = spExit.duration;
+        results.efFastDur = efFast.duration;
+        results.coNormDur = coNorm.duration;
+
         Appearance.motionSpeedScale = 2.0;
-        win.report.scaledSpFastDur = spFast.duration;
+        results.scaledSpFastDur = spFast.duration;
         Appearance.motionSpeedScale = 1.0;
 
-        // Origin edge transformOrigin mappings & translate signs (at progress = 0)
-        win.report.origins = [
-            edgeTop.resolvedTransformOrigin === Item.Top,
-            edgeBottom.resolvedTransformOrigin === Item.Bottom,
-            edgeLeft.resolvedTransformOrigin === Item.Left,
-            edgeRight.resolvedTransformOrigin === Item.Right,
-            edgeCenter.resolvedTransformOrigin === Item.Center
+        results.origins = [
+            revTop.resolvedTransformOrigin === Item.Top,
+            revBottom.resolvedTransformOrigin === Item.Bottom,
+            revLeft.resolvedTransformOrigin === Item.Left,
+            revRight.resolvedTransformOrigin === Item.Right,
+            revSlide.resolvedTransformOrigin === Item.Right
         ];
-        const tTop = edgeTop.children[0].transform[1].y;
-        const tBot = edgeBottom.children[0].transform[1].y;
-        const tLeft = edgeLeft.children[0].transform[1].x;
-        const tRight = edgeRight.children[0].transform[1].x;
-        const tCenter = edgeCenter.children[0].transform[1].x + edgeCenter.children[0].transform[1].y;
-        win.report.translateSigns = [tTop < 0, tBot > 0, tLeft < 0, tRight > 0, tCenter === 0];
-        win.report.slideDefaultOpacity = slideDrawer.children[0].opacity;
+        results.translateSigns = _captureOriginSigns();
+        results.slideDefaultOpacity = revSlide.children[0].opacity;
 
-        // Check mount-open starts in opening phase
-        win.report.mountInitialPhase = mountOpen.phase;
-        win.report.mountInitialPresented = mountOpen.presented;
+        results.mountInitialPhase = mountRev.phase;
+        results.mountInitialPresented = mountRev.presented;
 
-        // Use fast speed scale (3x) so all live animation checks finish in < 0.7s
-        Appearance.motionSpeedScale = 3.0;
-        liveSpatial.restart();
-        liveEffects.restart();
-        interruptBox.open = true;
-    }
-
-    // Periodic sampler for curve peaks (overshoot vs critically damped)
-    Timer {
-        interval: 8
-        repeat: true
-        running: win.stage === 0
-        onTriggered: {
-            if (win.spatialVal > win.spatialPeak)
-                win.spatialPeak = win.spatialVal;
-            if (win.effectsVal > win.effectsPeak)
-                win.effectsPeak = win.effectsVal;
-        }
-    }
-
-    // Step 1: after ~180ms at 3x speed (350/3 = 117ms), enter completes
-    Timer {
-        interval: 210
-        running: true
-        onTriggered: {
-            win.stage = 1;
-            win.report.spatialPeak = win.spatialPeak;
-            win.report.effectsPeak = win.effectsPeak;
-            win.report.mountAfterOpen = {
-                phase: mountOpen.phase,
-                settled: mountOpen.settled,
-                opened: win.mountOpenedCount,
-                closed: win.mountClosedCount,
-                spatial: mountOpen.spatialProgress,
-                effects: mountOpen.effectsProgress
-            };
-            win.report.interruptAfterOpen = {
-                phase: interruptBox.phase,
-                opened: win.interruptOpenedCount
-            };
-
-            // Start closing interruptBox and mountOpen
-            mountOpen.open = false;
-            interruptBox.open = false;
-            // Re-open interruptBox mid-flight (25ms later, before 200/3=67ms exit finishes)
-            reopenTimer.restart();
-            afterCloseTimer.restart();
-        }
+        liveSpatial.start();
+        liveEffects.start();
+        stepTimer.interval = 420;
+        stepTimer.start();
     }
 
     Timer {
-        id: reopenTimer
-        interval: 25
+        id: stepTimer
         repeat: false
         onTriggered: {
-            win.report.interruptMidClosePhase = interruptBox.phase;
-            interruptBox.open = true;
-        }
-    }
-
-    Timer {
-        id: afterCloseTimer
-        interval: 260
-        repeat: false
-        onTriggered: {
-            win.report.mountAfterClose = {
-                phase: mountOpen.phase,
-                presented: mountOpen.presented,
-                opened: win.mountOpenedCount,
-                closed: win.mountClosedCount
-            };
-            win.report.interruptAfterReopen = {
-                phase: interruptBox.phase,
-                opened: win.interruptOpenedCount,
-                closed: win.interruptClosedCount
-            };
-
-            // Reduced motion check
-            Appearance.reducedMotion = true;
-            win.report.reducedSpatialSchemeDur = spFast.duration;
-            win.report.reducedSlideOpacity = slideDrawer.children[0].opacity;
-            reducedBox.open = true;
-            reducedMidTimer.restart();
-        }
-    }
-
-    Timer {
-        id: reducedMidTimer
-        interval: 120
-        repeat: false
-        onTriggered: {
-            win.report.reducedOpen = {
-                phase: reducedBox.phase,
-                opened: win.reducedOpenedCount,
-                scale: reducedBox.children[0].scale,
-                tx: reducedBox.children[0].transform[1].x
-            };
-            reducedBox.open = false;
-            reducedEndTimer.restart();
-        }
-    }
-
-    Timer {
-        id: reducedEndTimer
-        interval: 120
-        repeat: false
-        onTriggered: {
-            win.report.reducedClose = {
-                phase: reducedBox.phase,
-                presented: reducedBox.presented,
-                closed: win.reducedClosedCount
-            };
-            Appearance.reducedMotion = false;
-            Appearance.motionSpeedScale = 1.0;
-            win.finish();
+            if (win.stage === 0) {
+                win.results.spatialPeak = win.spatialPeak;
+                win.results.effectsPeak = win.effectsPeak;
+                win.results.mountAfterOpen = {
+                    phase: mountRev.phase,
+                    settled: mountRev.settled,
+                    opened: mountRev.openedCount,
+                    closed: mountRev.closedCount
+                };
+                mountRev.open = false;
+                interruptRev.open = true;
+                win.stage = 1;
+                stepTimer.interval = 420;
+                stepTimer.start();
+            } else if (win.stage === 1) {
+                win.results.mountAfterClose = {
+                    phase: mountRev.phase,
+                    presented: mountRev.presented,
+                    closed: mountRev.closedCount
+                };
+                win.results.interruptAfterOpen = {
+                    phase: interruptRev.phase,
+                    opened: interruptRev.openedCount
+                };
+                interruptRev.open = false;
+                win.stage = 2;
+                stepTimer.interval = 60;
+                stepTimer.start();
+            } else if (win.stage === 2) {
+                win.results.interruptMidClosePhase = interruptRev.phase;
+                interruptRev.open = true;
+                win.stage = 3;
+                stepTimer.interval = 420;
+                stepTimer.start();
+            } else if (win.stage === 3) {
+                win.results.interruptAfterReopen = {
+                    phase: interruptRev.phase,
+                    opened: interruptRev.openedCount,
+                    closed: interruptRev.closedCount
+                };
+                Appearance.reducedMotion = true;
+                reducedRev.open = true;
+                win.stage = 4;
+                stepTimer.interval = 260;
+                stepTimer.start();
+            } else if (win.stage === 4) {
+                const host = reducedRev.children[0];
+                win.results.reducedOpen = {
+                    phase: reducedRev.phase,
+                    opened: reducedRev.openedCount,
+                    scale: host.scale,
+                    tx: host.transform[1].y
+                };
+                reducedRev.open = false;
+                win.stage = 5;
+                stepTimer.interval = 260;
+                stepTimer.start();
+            } else if (win.stage === 5) {
+                win.results.reducedClose = {
+                    phase: reducedRev.phase,
+                    presented: reducedRev.presented,
+                    closed: reducedRev.closedCount
+                };
+                Appearance.reducedMotion = false;
+                console.log("MOTION_PROBE_JSON:" + JSON.stringify(win.results));
+                Qt.exit(0);
+            }
         }
     }
 
@@ -344,9 +303,9 @@ def _write_qmldir(directory: Path, module_name: str, files: list[Path]) -> None:
 
 def _build_import_tree(root: Path) -> None:
     commons_dir = root / "qs" / "commons"
-    ui_dir = root / "qs" / "ui"
+    m3_dir = root / "qs" / "ui" / "m3"
     commons_dir.mkdir(parents=True)
-    ui_dir.mkdir(parents=True)
+    m3_dir.mkdir(parents=True)
 
     quickshell_dir = root / "Quickshell"
     quickshell_dir.mkdir(parents=True)
@@ -360,16 +319,16 @@ def _build_import_tree(root: Path) -> None:
         commons_links.append(dst)
     _write_qmldir(commons_dir, "qs.commons", commons_links)
 
-    ui_links = []
-    for name in UI_FILES:
-        dst = ui_dir / name
-        dst.symlink_to(SHELL / "ui" / name)
-        ui_links.append(dst)
-    _write_qmldir(ui_dir, "qs.ui", ui_links)
+    m3_links = []
+    for name in M3_FILES:
+        dst = m3_dir / name
+        dst.symlink_to(SHELL / "ui" / "m3" / name)
+        m3_links.append(dst)
+    _write_qmldir(m3_dir, "qs.ui.m3", m3_links)
 
 
 class TestM3EMotionOffscreen(unittest.TestCase):
-    """Runtime behavioral probe for Phase 3 M3E motion & M3RevealContainer."""
+    """Runtime behavioral probe for Phase 3 M3E motion & M3.RevealContainer."""
 
     def test_motion_primitives_and_reveal_container_lifecycle(self) -> None:
         if not QML_RUNNER.is_file():

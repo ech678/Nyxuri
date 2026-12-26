@@ -7,6 +7,9 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Pair new device subpage (T3 M4): NexusPageBase subpage with its own back
 // arrow; the discovery lease follows page-readiness, presentation and radio
@@ -114,7 +117,7 @@ NexusPageBase {
         first: nearbyRow.index === 0
         last: nearbyRow.index === nearbyList.count - 1
 
-        M3StateLayer {
+        M3.StateLayer {
             id: stateLayer
             anchors.fill: parent
             enabled: rowPress.enabled
@@ -273,21 +276,21 @@ NexusPageBase {
                         Layout.fillWidth: true
                     }
 
-                    M3Button {
+                    M3.Button {
                         size: "s"
                         variant: "text"
                         text: I18n.tr("Cancel")
                         onClicked: BluetoothPairingAgent.stop()
                     }
 
-                    M3Button {
+                    M3.Button {
                         size: "s"
                         variant: "tonal"
                         text: I18n.tr("Reject")
                         onClicked: BluetoothPairingAgent.reject()
                     }
 
-                    M3Button {
+                    M3.Button {
                         size: "s"
                         variant: "filled"
                         text: BluetoothPairingAgent.requestKind === "passkey" || BluetoothPairingAgent.requestKind === "pin" ? I18n.tr("Submit") : I18n.tr("Confirm")

@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import QtQuick.Window
 import qs.commons
 
 // Material 3 Expressive motion physics & dual-scheme token source.
@@ -26,6 +27,11 @@ QtObject {
     readonly property real speedScale: Math.max(0.25, Math.min(3.0, Appearance.motionSpeedScale))
     // Nyxuri Variant: step duration for slider/input boundary rejection shake.
     readonly property int shakeStepDuration: 45
+    // Material 3 two-phase ripple timings (adapted from QmlMaterial ripple_motion.cpp).
+    readonly property int rippleHoldDuration: 450
+    readonly property int rippleReleaseDuration: 350
+    readonly property int rippleFadeDelay: 120
+    readonly property int rippleFadeDuration: 180
 
     // Expressive scheme (M3 recommended default: spatial bounces, effects never overshoot).
     readonly property QtObject expressive: QtObject {
@@ -133,6 +139,15 @@ QtObject {
         if (!root.enabled)
             return 0;
         return Math.max(1, Math.round(ms / root.speedScale));
+    }
+
+    // Window-visibility motion gate (inspired by QmlMaterial).
+    // Prevents timers, rotations, and springs from running in hidden or minimized windows.
+    function activeFor(item) {
+        if (!root.enabled || !item || !item.visible)
+            return false;
+        const win = item.Window ? item.Window.window : null;
+        return !win || (win.visible && win.visibility !== Window.Minimized);
     }
 
     // From M3 transitions.md §3 ("Exit the screen"): Emphasized accelerate, short4 (200ms).

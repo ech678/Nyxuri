@@ -5,6 +5,7 @@ import Quickshell.Services.Notifications
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 
 MouseArea {
     id: root
@@ -64,7 +65,7 @@ MouseArea {
             }));
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             target: background.anchors
             property: "leftMargin"
@@ -222,7 +223,7 @@ MouseArea {
                     removeDisplaced: Transition {}
 
                     Behavior on spacing {
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.normal
                         }
                     }
@@ -252,7 +253,7 @@ MouseArea {
                 }
 
                 Behavior on spacing {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
                 }
@@ -262,7 +263,7 @@ MouseArea {
         Behavior on anchors.leftMargin {
             enabled: !dragManager.dragging && !destroyAnimation.running
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
@@ -270,7 +271,7 @@ MouseArea {
         Behavior on implicitHeight {
             id: implicitHeightAnim
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }

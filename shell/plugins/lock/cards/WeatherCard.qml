@@ -4,6 +4,7 @@ import qs.services
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -245,13 +246,13 @@ Rectangle {
         }
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on scale {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
@@ -374,13 +375,13 @@ Rectangle {
         }
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on scale {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
@@ -393,12 +394,12 @@ Rectangle {
         running: root.loadingState
         loops: Animation.Infinite
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
             to: 1
         }
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
             to: 0
         }

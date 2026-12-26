@@ -7,6 +7,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "PluginsPageMath.js" as PluginsPageMath
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Plugins control plane: three-tab management surface following Noctalia / DMS
 // patterns adapted to Nyxuri's M3 Nexus scaffold and single-truth ledger:
@@ -85,7 +87,7 @@ NexusPageBase {
         spacing: M3Tokens.dp(2)
 
         // Sub-tab Switcher (M3E Connected ButtonGroup)
-        M3ButtonGroup {
+        M3.ButtonGroup {
             id: pluginsTabBar
 
             readonly property var tabList: [

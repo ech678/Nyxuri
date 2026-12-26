@@ -5,6 +5,9 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
+import qs.ui.legacy
 
 // D4e multi-bar manager card (dux BarHubHeader pattern, Nexus ConnectedRect
 // skin): lists every [[bar.configs]] entry with selection, enable switch,
@@ -122,7 +125,7 @@ ColumnLayout {
                 first: barRow.index === 0
                 last: barRow.index === root.configs.length - 1
 
-                M3StateLayer {
+                M3.StateLayer {
                     id: rowState
                     anchors.fill: parent
                     color: M3Tokens.color.m3primary
@@ -235,7 +238,7 @@ ColumnLayout {
                             onClicked: PersonalizationConfig.deleteBarConfig(barRow.modelData.id)
                         }
 
-                        M3Switch {
+                        M3.Switch {
                             id: barEnableSwitch
 
                             checkedIcon: "check"

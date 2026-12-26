@@ -6,6 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
+import qs.ui.legacy
 
 ConnectedRect {
     id: catalogCard

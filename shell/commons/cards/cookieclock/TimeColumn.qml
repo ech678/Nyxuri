@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Column {
     id: root
@@ -33,7 +34,7 @@ Column {
             font.weight: Font.Bold
 
             Behavior on font.pixelSize {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }

@@ -3,6 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Rectangle {
     id: root
@@ -92,31 +94,31 @@ Rectangle {
 
     Behavior on color {
         enabled: Appearance.animationsEnabled
-        M3ColorAnim {
+        M3.ColorAnim {
             speed: M3Motion.fast
         }
     }
     Behavior on radius {
         enabled: Appearance.animationsEnabled
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
     Behavior on implicitWidth {
         enabled: Appearance.animationsEnabled && !root.editMode
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
     Behavior on baseWidth {
         enabled: Appearance.animationsEnabled
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
     Behavior on opacity {
         enabled: Appearance.animationsEnabled
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
         }
     }
@@ -159,13 +161,13 @@ Rectangle {
 
                 Behavior on radius {
                     enabled: Appearance.animationsEnabled
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
                     enabled: Appearance.animationsEnabled
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -189,7 +191,7 @@ Rectangle {
 
                     Behavior on color {
                         enabled: Appearance.animationsEnabled
-                        M3ColorAnim {
+                        M3.ColorAnim {
                             speed: M3Motion.fast
                         }
                     }

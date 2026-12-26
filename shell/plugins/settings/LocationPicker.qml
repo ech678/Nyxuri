@@ -5,6 +5,9 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../../commons/WeatherVisuals.js" as WeatherVisuals
+import qs.ui.m3 as M3
+import qs.ui.legacy
+import "components"
 
 ColumnLayout {
     id: root
@@ -160,7 +163,7 @@ ColumnLayout {
     }
 
     // Active resolved location summary
-    M3Surface {
+    M3.Surface {
         Layout.fillWidth: true
         implicitHeight: summaryRow.implicitHeight + M3Tokens.padding.medium * 2
         tonalElevation: 3
@@ -204,7 +207,7 @@ ColumnLayout {
                 }
             }
 
-            M3Surface {
+            M3.Surface {
                 implicitWidth: sourceLabel.implicitWidth + M3Tokens.padding.small * 2
                 implicitHeight: sourceLabel.implicitHeight + M3Tokens.padding.extraSmall * 2
                 radius: M3Tokens.shape.full
@@ -247,7 +250,7 @@ ColumnLayout {
     }
 
     // Inline geocoding suggestions
-    M3Surface {
+    M3.Surface {
         id: suggestionsCard
         Layout.fillWidth: true
         visible: root.expanded
@@ -287,7 +290,7 @@ ColumnLayout {
 
                     readonly property real itemRadius: M3Tokens.innerRadius(suggestionsCard.radius, M3Tokens.padding.extraSmall)
 
-                    M3StateLayer {
+                    M3.StateLayer {
                         anchors.fill: parent
                         radius: suggestionItem.itemRadius
                         hovered: suggestionMouse.containsMouse
@@ -367,7 +370,7 @@ ColumnLayout {
             busy: WeatherService.loading || WeatherService.geocodingLoading || root.resolving
         }
 
-        M3Button {
+        M3.Button {
             id: saveLocationButton
 
             size: "xs"
@@ -378,7 +381,7 @@ ColumnLayout {
             onClicked: root.saveLocation()
         }
 
-        M3Button {
+        M3.Button {
             size: "xs"
             variant: "tonal"
             text: I18n.tr("Use automatic location")

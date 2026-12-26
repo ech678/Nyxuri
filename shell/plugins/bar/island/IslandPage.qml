@@ -7,6 +7,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../options"
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Island page shell (T3 M4 + B8.4): overview renders as a NexusPageBase over
 // the M1 atom suite; the horizontal-clock subpage loads through the routed

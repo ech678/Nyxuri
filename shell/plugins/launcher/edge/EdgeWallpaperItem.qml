@@ -5,6 +5,8 @@ import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 // Fork & Trim from references/caelestia/modules/launcher/items/WallpaperItem.qml
 // Stripped of Caelestia.*, ClipRect, Elevation, Visual; wired to Nyxuri wallpaper data & L1/L2 tokens.
@@ -124,13 +126,13 @@ Item {
     }
 
     Behavior on scale {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
 
     Behavior on opacity {
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.normal
         }
     }

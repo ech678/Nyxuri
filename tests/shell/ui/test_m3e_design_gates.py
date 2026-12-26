@@ -2,9 +2,9 @@
 
 Pins exact official Material 3 Expressive values from
 .agents/skills/m3-expressive/references/tokens.md onto shell/commons/M3Tokens.qml
-and shell/commons/M3Motion.qml, enforces zero legacy dialect inside all new M3*
-foundation files, and caps legacy debt across shell/ so drift can only shrink
-across Phases 2-5.
+and shell/commons/M3Motion.qml, enforces zero legacy/Qt5Compat/bare-Text dialect
+inside all canonical shell/ui/m3/*.qml files, and caps legacy debt across shell/
+so drift can only shrink across Step 3 surface migrations.
 """
 
 from __future__ import annotations
@@ -19,41 +19,49 @@ from tests.utils import REPO_ROOT
 SHELL = REPO_ROOT / "shell"
 M3_TOKENS = SHELL / "commons" / "M3Tokens.qml"
 M3_MOTION = SHELL / "commons" / "M3Motion.qml"
-M3_PHASE2_CONTROLS = (
-    SHELL / "ui" / "M3Button.qml",
-    SHELL / "ui" / "M3IconButton.qml",
-    SHELL / "ui" / "M3ButtonGroup.qml",
-    SHELL / "ui" / "M3SplitButton.qml",
-    SHELL / "ui" / "M3Switch.qml",
-    SHELL / "ui" / "M3Slider.qml",
-    SHELL / "ui" / "M3TextField.qml",
-    SHELL / "ui" / "M3LoadingIndicator.qml",
-)
-M3_FOUNDATION_FILES = (
+M3_UI_DIR = SHELL / "ui" / "m3"
+
+M3_REQUIRED_FILES = (
     M3_TOKENS,
     M3_MOTION,
-    SHELL / "ui" / "M3SpatialAnim.qml",
-    SHELL / "ui" / "M3EffectsAnim.qml",
-    SHELL / "ui" / "M3ColorAnim.qml",
-    SHELL / "ui" / "M3Surface.qml",
-    SHELL / "ui" / "M3StateLayer.qml",
-    SHELL / "ui" / "M3RevealContainer.qml",
-) + M3_PHASE2_CONTROLS
+    M3_UI_DIR / "SpatialAnim.qml",
+    M3_UI_DIR / "EffectsAnim.qml",
+    M3_UI_DIR / "ColorAnim.qml",
+    M3_UI_DIR / "Surface.qml",
+    M3_UI_DIR / "MorphSurface.qml",
+    M3_UI_DIR / "Elevation.qml",
+    M3_UI_DIR / "FocusIndicator.qml",
+    M3_UI_DIR / "StateLayer.qml",
+    M3_UI_DIR / "RevealContainer.qml",
+    M3_UI_DIR / "Label.qml",
+    M3_UI_DIR / "ButtonSurface.qml",
+    M3_UI_DIR / "Button.qml",
+    M3_UI_DIR / "IconButton.qml",
+    M3_UI_DIR / "ButtonGroup.qml",
+    M3_UI_DIR / "Switch.qml",
+    M3_UI_DIR / "Slider.qml",
+    M3_UI_DIR / "TextField.qml",
+    M3_UI_DIR / "LoadingIndicator.qml",
+)
 
-# Measured 2026-12-20 baseline caps (tightened after Phase 4 Settings M3E
-# reset & Phase 5 variant knobs). Lower these after each Phase 4 cleanup; never raise.
+# Measured 2026-12-26 Pre-Step-3 baseline caps. Lower after each surface
+# migration; never raise.
 BASELINE_CAPS = {
-    "metrics_refs": (r"\bMetrics\.", 224),
-    "sizes_refs": (r"\bSizes\.", 39),
-    "appearance_rounding": (r"\bAppearance\.rounding\b", 162),
+    "metrics_refs": (r"\bMetrics\.", 219),
+    "sizes_refs": (r"\bSizes\.", 0),
+    "m3_palette_refs": (r"\bM3Palette\.", 0),
+    "animations_refs": (r"\bAnimations\.", 0),
+    "appearance_rounding": (r"\bAppearance\.rounding\b", 156),
     "appearance_spacing": (r"\bAppearance\.spacing\b", 71),
     "number_animation": (r"\bNumberAnimation\b", 27),
     "color_animation": (r"\bColorAnimation\b", 0),
-    "hardcoded_duration": (r"\bduration\s*:\s*\d+", 25),
+    "hardcoded_duration": (r"\bduration\s*:\s*\d+", 23),
     "legacy_anim_factory": (r"\.(?:numberAnimation|colorAnimation)\.createObject\b", 0),
     "element_move_anim": (r"\bElementMoveAnimation\b", 0),
-    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 36),
-    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 222),
+    "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 35),
+    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 209),
+    "nexus_style_refs": (r"\bNexusStyle\.", 1071),
+    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 96),
 }
 
 
@@ -63,7 +71,9 @@ def _legacy_qml_files() -> list[Path]:
         rel = p.relative_to(SHELL)
         if len(rel.parts) >= 2 and rel.parts[:2] == ("scripts", "dev"):
             continue
-        if rel.name.startswith("M3") and rel.parts[0] in ("commons", "ui"):
+        if len(rel.parts) >= 2 and rel.parts[:2] == ("ui", "m3"):
+            continue
+        if rel.name.startswith("M3") and rel.parts[0] == "commons":
             continue
         files.append(p)
     return files
@@ -100,6 +110,10 @@ class TestM3TokensContract(unittest.TestCase):
         self.assertIn("Math.max(0, outerRadius - padding)", self.src)
         self.assertIn("function resolvedRadius(tokenRadius, width, height)", self.src)
         self.assertIn("iconButtonXL: root.dp(40)", self.src)
+        self.assertIn("touchTarget: Math.max(48, root.dp(48))", self.src)
+        self.assertIn("readonly property QtObject font:", self.src)
+        self.assertIn("readonly property QtObject elevation:", self.src)
+        self.assertIn("function shadowSpec(level)", self.src)
 
     def test_thirty_style_type_scale_baseline_and_emphasized(self) -> None:
         baseline_block = self.src.split("readonly property QtObject baseline:", 1)[1].split(
@@ -172,9 +186,6 @@ class TestM3TokensContract(unittest.TestCase):
             self.assertIn(pin, self.src, f"missing stateOpacity token: {pin}")
         self.assertNotRegex(self.src, r"property color \w*(Hover|Active|Pressed)\b")
         self.assertNotIn("colLayer", self.src)
-        # Qt6 QML treats sibling `surface` + `onSurface` properties as a signal
-        # handler collision, silently leaving `onSurface` at #000000. All color
-        # roles inside M3Tokens.color must carry the `m3` prefix.
         color_block = self.src.split("readonly property QtObject color:", 1)[1].split(
             "function tonalSurface(", 1
         )[0]
@@ -222,11 +233,16 @@ class TestM3MotionContract(unittest.TestCase):
         self.assertIn("loadingRotationDuration: 4666", self.src)
         self.assertIn("readonly property bool reducedMotion: Appearance.reducedMotion === true", self.src)
         self.assertIn("readonly property int shakeStepDuration: 45", self.src)
+        self.assertIn("readonly property int rippleHoldDuration: 450", self.src)
+        self.assertIn("readonly property int rippleReleaseDuration: 350", self.src)
+        self.assertIn("readonly property int rippleFadeDelay: 120", self.src)
+        self.assertIn("readonly property int rippleFadeDuration: 180", self.src)
+        self.assertIn("function activeFor(item)", self.src)
         self.assertIn("readonly property QtObject exitSpatial:", self.src)
         exit_block = self.src.split("readonly property QtObject exitSpatial:", 1)[1].split("}", 1)[0]
         self.assertIn("duration: 200", exit_block)
         self.assertIn("[0.3, 0, 0.8, 0.15, 1, 1]", exit_block)
-        spatial_anim_src = (SHELL / "ui" / "M3SpatialAnim.qml").read_text(encoding="utf-8")
+        spatial_anim_src = (M3_UI_DIR / "SpatialAnim.qml").read_text(encoding="utf-8")
         self.assertIn("property bool exiting: false", spatial_anim_src)
         self.assertIn("M3Motion.exitSpatial", spatial_anim_src)
         for scheme, tokens in expected.items():
@@ -242,30 +258,32 @@ class TestM3MotionContract(unittest.TestCase):
 
 
 class TestM3NewPrimitivesZeroDialect(unittest.TestCase):
-    """Zero tolerance for legacy dialects inside new M3* foundation files."""
+    """Zero tolerance for legacy dialects, Qt5Compat, bare Text, or self-bound size inside shell/ui/m3/."""
 
     def test_m3_files_are_pure_and_dialect_free(self) -> None:
         forbidden = (
             ("Metrics.", r"\bMetrics\."),
             ("Sizes.", r"\bSizes\."),
+            ("M3Palette.", r"\bM3Palette\."),
+            ("Animations.", r"\bAnimations\."),
             ("Appearance.rounding", r"\bAppearance\.rounding\b"),
             ("Appearance.spacing", r"\bAppearance\.spacing\b"),
             ("colLayer", r"\bcolLayer"),
             ("hex color", r"#[0-9a-fA-F]{3,8}\b"),
             ("QtQuick.Controls", r"import\s+QtQuick\.Controls"),
+            ("Qt5Compat", r"Qt5Compat"),
             ("Quickshell import", r"import\s+Quickshell"),
             ("qs.services import", r"import\s+qs\.services"),
+            ("self-bound width", r"\bwidth\s*:\s*implicitWidth\b"),
+            ("self-bound height", r"\bheight\s*:\s*implicitHeight\b"),
         )
         discovered = sorted(
-            list((SHELL / "commons").glob("M3*.qml")) + list((SHELL / "ui").glob("M3*.qml"))
+            list((SHELL / "commons").glob("M3*.qml")) + list(M3_UI_DIR.glob("*.qml"))
         )
-        for required in M3_FOUNDATION_FILES:
+        for required in M3_REQUIRED_FILES:
             self.assertTrue(required.is_file(), f"missing M3 file: {required}")
-        all_m3_files = sorted(set(M3_FOUNDATION_FILES) | set(discovered))
+        all_m3_files = sorted(set(M3_REQUIRED_FILES) | set(discovered))
         for path in all_m3_files:
-            # M3Palette.qml is a pre-Phase-0 legacy palette singleton, not an M3E primitive.
-            if path.name == "M3Palette.qml":
-                continue
             self.assertTrue(path.is_file(), f"missing M3 foundation file: {path}")
             code = "\n".join(
                 ln for ln in path.read_text(encoding="utf-8").splitlines()
@@ -280,6 +298,12 @@ class TestM3NewPrimitivesZeroDialect(unittest.TestCase):
                 self.assertIsNone(
                     re.search(r"\bduration\s*:\s*\d+", code),
                     f"{path.relative_to(REPO_ROOT)} hardcodes animation duration",
+                )
+            # In shell/ui/m3/*.qml (except Label.qml itself), ban bare Text { (use Label).
+            if path.parent == M3_UI_DIR and path.name != "Label.qml":
+                self.assertIsNone(
+                    re.search(r"\bText\s*\{", code),
+                    f"{path.relative_to(REPO_ROOT)} contains bare Text {{; use M3 Label instead",
                 )
 
 
@@ -301,6 +325,60 @@ class TestGlobalRatchetCaps(unittest.TestCase):
             "M3E ratchet gate tripped — new legacy dialect usage introduced:\n  "
             + "\n  ".join(violations),
         )
+
+
+class TestShellUiImportCompleteness(unittest.TestCase):
+    """Every shell QML file referencing qs.ui* types must import the owning module."""
+
+    def test_no_missing_qs_ui_module_imports(self) -> None:
+        ui_root = SHELL / "ui"
+        modules = (
+            ("qs.ui", ui_root, sorted(p.stem for p in ui_root.glob("*.qml"))),
+            (
+                "qs.ui.preferences",
+                ui_root / "preferences",
+                sorted(p.stem for p in (ui_root / "preferences").glob("*.qml")),
+            ),
+            (
+                "qs.ui.legacy",
+                ui_root / "legacy",
+                sorted(p.stem for p in (ui_root / "legacy").glob("*.qml")),
+            ),
+        )
+        missing: list[str] = []
+        m3_ref_pat = re.compile(r"\bM3\.[A-Z]")
+        m3_imp_pat = re.compile(r"^\s*import\s+qs\.ui\.m3\s+as\s+M3\b", re.M)
+        imp_pat = re.compile(r"^\s*import\s+([^\s;]+)", re.M)
+        mod_pats = [
+            (
+                mod_name,
+                mod_dir.resolve(),
+                re.compile(r"(?<![.\w])(" + "|".join(re.escape(t) for t in types) + r")\s*(?:\{|\.)"),
+            )
+            for mod_name, mod_dir, types in modules
+            if types
+        ]
+        for path in live_files(SHELL, (".qml",)):
+            rel = path.relative_to(SHELL)
+            if len(rel.parts) >= 2 and rel.parts[:2] == ("scripts", "dev"):
+                continue
+            raw = path.read_text(encoding="utf-8", errors="ignore")
+            code = re.sub(r"/\*.*?\*/", "", raw, flags=re.S)
+            code = re.sub(r"//.*", "", code)
+            imports = set(imp_pat.findall(code))
+            if m3_ref_pat.search(code) and not m3_imp_pat.search(code):
+                missing.append(f"{rel}: missing `import qs.ui.m3 as M3`")
+            parent_resolved = path.parent.resolve()
+            for mod_name, mod_dir, pat in mod_pats:
+                if parent_resolved == mod_dir or mod_name in imports:
+                    continue
+                hits = sorted({
+                    h for h in pat.findall(code)
+                    if h != path.stem and not (path.parent / f"{h}.qml").exists()
+                })
+                if hits:
+                    missing.append(f"{rel}: missing `import {mod_name}` for {hits}")
+        self.assertEqual(missing, [], "Missing qs.ui* imports:\n  " + "\n  ".join(missing))
 
 
 if __name__ == "__main__":

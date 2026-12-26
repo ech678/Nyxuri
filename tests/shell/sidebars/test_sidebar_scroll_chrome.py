@@ -30,7 +30,7 @@ class SidebarScrollChromeTest(unittest.TestCase):
         night = (QUICKSETTINGS / "NightModeContent.qml").read_text(encoding="utf-8")
         self.assertIn("GammaControlPage {", night)
         self.assertIn("maskCornerRadius: 20", night)
-        scaffold = (SHELL_DIR / "ui" / "NexusPageBase.qml").read_text(encoding="utf-8")
+        scaffold = (SHELL_DIR / "ui" / "preferences" / "NexusPageBase.qml").read_text(encoding="utf-8")
         self.assertIn("layer.enabled: root.maskCornerRadius > 0", scaffold)
         self.assertIn("topLeftRadius: root.maskTopCorners ? root.maskCornerRadius : 0", scaffold)
         self.assertIn("bottomRightRadius: root.maskBottomCorners ? root.maskCornerRadius : 0", scaffold)

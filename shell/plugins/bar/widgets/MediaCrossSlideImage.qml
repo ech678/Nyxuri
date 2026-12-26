@@ -1,5 +1,6 @@
 import QtQuick
 import qs.ui
+import "../components"
 
 Item {
     id: root

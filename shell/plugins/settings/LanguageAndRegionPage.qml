@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.commons.i18n
 import qs.ui
+import qs.ui.preferences
 
 // Language & region page (T3 M4): NexusPageBase scaffold + M1 atom rows.
 // The functional location picker stays a custom editor inside a connected

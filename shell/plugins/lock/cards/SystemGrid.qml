@@ -4,6 +4,7 @@ import QtQuick.Shapes
 import qs.commons
 import qs.ui
 import qs.services
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -122,7 +123,7 @@ Rectangle {
         }
 
         Behavior on animatedValue {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }

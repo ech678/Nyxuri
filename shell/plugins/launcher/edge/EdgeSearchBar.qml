@@ -5,6 +5,8 @@ import QtQuick.Controls
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 // Fork & Trim from references/caelestia/components/controls/SearchBar.qml
 // Adapted to Nyxuri L1/L2 tokens (NexusStyle + Appearance + StateLayer + IconButton).
@@ -110,7 +112,7 @@ Item {
         opacity: input.text.length > 0 ? 0 : 1
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
             }
         }
@@ -156,7 +158,7 @@ Item {
         onClicked: root.clear()
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
             }
         }

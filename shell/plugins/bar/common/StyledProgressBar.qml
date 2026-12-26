@@ -6,6 +6,8 @@ import qs.commons
 import qs.ui
 import QtQuick
 import QtQuick.Controls
+import qs.ui.m3 as M3
+import "../components"
 
 /**
  * Material 3 progress bar. See https://m3.material.io/components/progress-indicators/overview
@@ -24,13 +26,13 @@ ProgressBar {
     property real waveFps: 60
 
     Behavior on waveAmplitudeMultiplier {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
 
     Behavior on value {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }

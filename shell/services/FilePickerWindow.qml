@@ -14,6 +14,8 @@ import qs.ui
 import qs.services
 import qs.commons.i18n
 import "FilePickerMath.js" as FilePickerMath
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 FloatingWindow {
     id: root
@@ -398,7 +400,7 @@ FloatingWindow {
         scale: 0.97 + revealProgress * 0.03
 
         Behavior on revealProgress {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
@@ -681,17 +683,17 @@ FloatingWindow {
                                 }
 
                                 Behavior on opacity {
-                                    M3EffectsAnim {
+                                    M3.EffectsAnim {
                                         speed: M3Motion.fast
                                     }
                                 }
                                 Behavior on scale {
-                                    M3SpatialAnim {
+                                    M3.SpatialAnim {
                                         speed: M3Motion.normal
                                     }
                                 }
                                 Behavior on rotation {
-                                    M3SpatialAnim {
+                                    M3.SpatialAnim {
                                         speed: M3Motion.normal
                                     }
                                 }

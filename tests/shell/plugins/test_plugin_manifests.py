@@ -145,7 +145,8 @@ class TestHostClosure(unittest.TestCase):
     def test_shell_root_guarantees_the_shared_layer_pools(self):
         root = read("shell.qml")
         for module in ("qs.commons", "qs.commons.cards", "qs.commons.i18n",
-                       "qs.services", "qs.services.cards", "qs.ui"):
+                       "qs.services", "qs.services.cards", "qs.ui",
+                       "qs.ui.m3", "qs.ui.preferences", "qs.ui.legacy"):
             self.assertIn(f"import {module}", root,
                           f"shell.qml must import {module} (loader-form rule 3)")
 
@@ -584,14 +585,14 @@ class TestBarWidgetHostExtension(unittest.TestCase):
                       "BarWidgetRegistry.materialPill(name)",
                       "function capsulePaint(entryOrName)",
                       "BarLayoutEngine.capsulePaint(entryOrName, root)",
-                      "M3Palette.pillContainer(root.capsulePaint(entryOrName).palette)",
+                      "BarPalette.pillContainer(root.capsulePaint(entryOrName).palette, M3Tokens.color)",
                       "pillPalette: root.capsulePaint(modelData).palette"):
             self.assertIn(token, content)
         engine = read("plugins", "bar", "common", "BarLayoutEngine.js")
         self.assertIn('import "BarCapsulePaintPolicy.js" as CapsulePaint', engine)
         self.assertIn("function capsulePaint(entryOrName, root)", engine)
         capsule = read("plugins", "bar", "host", "BarCapsule.qml")
-        self.assertIn("M3Palette.pillInk(root.pillPalette)", capsule)
+        self.assertIn("BarPalette.pillInk(root.pillPalette, M3Tokens.color, ColorUtils)", capsule)
         self.assertNotIn("groupTintBucket", capsule)
         self.assertIn("function resolve(entryOrName, context)",
                       read("plugins", "bar", "common", "BarCapsulePaintPolicy.js"))

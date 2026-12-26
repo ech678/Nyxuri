@@ -31,7 +31,7 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertIn("id: wheel", text)
 
     def test_visual_picker_masks_preview_box_for_bar_style_only(self):
-        text = self._read("ui/PreferenceVisualPicker.qml")
+        text = self._read("plugins/bar/components/PreferenceVisualPicker.qml")
         self.assertIn('layer.enabled: root.previewMode === "barStyle"', text)
         self.assertIn("radius: previewBox.radius", text)
         self.assertIn('visible: root.previewMode === "edge"', text)

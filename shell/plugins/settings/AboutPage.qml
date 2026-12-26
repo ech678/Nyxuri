@@ -7,6 +7,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // About page (M3 Expressive): hero card with the product mark, then System /
 // Software / Configuration segmented groups. Version data comes from
@@ -40,7 +42,7 @@ NexusPageBase {
                 width: parent.width - M3Tokens.padding.largeIncreased * 2
                 spacing: M3Tokens.spacing.small
 
-                M3Surface {
+                M3.Surface {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredWidth: M3Tokens.dp(72)
                     Layout.preferredHeight: M3Tokens.dp(72)

@@ -5,6 +5,7 @@ import Qt5Compat.GraphicalEffects
 import M3Shapes
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -30,7 +31,7 @@ Item {
     Accessible.name: root.accessibilityName
 
     Behavior on animatedLevel {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.slow
             schemeOverride: "standard"
         }

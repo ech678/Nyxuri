@@ -6,6 +6,7 @@ import qs.ui
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
+import qs.ui.legacy
 
 Item {
     id: root

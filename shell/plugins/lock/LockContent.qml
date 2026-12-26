@@ -6,6 +6,7 @@ import qs.ui
 import qs.services
 import "cards"
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -264,14 +265,14 @@ Item {
 
                         onFinished: errorFlashAnim.restart()
 
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.normal
                             target: errorMessage
                             property: "scale"
                             to: 1
                         }
 
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             target: errorMessage
                             property: "opacity"
@@ -285,14 +286,14 @@ Item {
                         onFinished: errorFlashAnim.restart()
 
                         ParallelAnimation {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.normal
                                 target: errorMessage
                                 property: "scale"
                                 to: 0.7
                             }
 
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                                 target: errorMessage
                                 property: "opacity"
@@ -308,14 +309,14 @@ Item {
                         }
 
                         ParallelAnimation {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.normal
                                 target: errorMessage
                                 property: "scale"
                                 to: 1
                             }
 
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                                 target: errorMessage
                                 property: "opacity"
@@ -333,14 +334,14 @@ Item {
                                 root.context.showFailure = false;
                         }
 
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             target: errorMessage
                             property: "opacity"
                             to: 0.3
                         }
 
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             target: errorMessage
                             property: "opacity"
@@ -351,14 +352,14 @@ Item {
                     ParallelAnimation {
                         id: errorExitAnim
 
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.normal
                             target: errorMessage
                             property: "scale"
                             to: 0.7
                         }
 
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.slow
                             target: errorMessage
                             property: "opacity"
@@ -442,14 +443,14 @@ Item {
                     ParallelAnimation {
                         id: stateEnterAnim
 
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.normal
                             target: stateMessage
                             property: "scale"
                             to: 1
                         }
 
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             target: stateMessage
                             property: "opacity"
@@ -461,14 +462,14 @@ Item {
                         id: stateSwapAnim
 
                         ParallelAnimation {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.normal
                                 target: stateMessage
                                 property: "scale"
                                 to: 0.7
                             }
 
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                                 target: stateMessage
                                 property: "opacity"
@@ -484,14 +485,14 @@ Item {
                         }
 
                         ParallelAnimation {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.normal
                                 target: stateMessage
                                 property: "scale"
                                 to: 1
                             }
 
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                                 target: stateMessage
                                 property: "opacity"
@@ -508,14 +509,14 @@ Item {
                                 stateMessage.text = "";
                         }
 
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.normal
                             target: stateMessage
                             property: "scale"
                             to: 0.7
                         }
 
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.slow
                             target: stateMessage
                             property: "opacity"
@@ -525,7 +526,7 @@ Item {
                 }
 
                 Behavior on implicitHeight {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
                 }

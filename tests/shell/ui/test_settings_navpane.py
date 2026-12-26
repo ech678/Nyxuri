@@ -171,8 +171,8 @@ class TestWindowShellIsReskinnedNotRewired(unittest.TestCase):
         self.assertIn("pageSlideTranslate", source)
         self.assertIn('schemeOverride: "standard"', source,
                       "common page transitions stay non-bouncy per M3 transitions.md")
-        self.assertIn("M3EffectsAnim {", source)
-        self.assertIn("M3SpatialAnim {", source)
+        self.assertIn("M3.EffectsAnim {", source)
+        self.assertIn("M3.SpatialAnim {", source)
 
     def test_route_descriptions_bridge_through_the_catalog(self):
         source = _read("ControlCenterWindow.qml")
@@ -203,14 +203,15 @@ class TestNavPaneComposition(unittest.TestCase):
                              f"{name} must not leak into the atom pool")
 
     def test_atom_pool_is_untouched_by_the_shell(self):
-        # S0-1: the eleven M1 atoms live flat in ui/ beside the control
-        # library; the standalone settings/controls pool must stay gone.
+        # Preference atoms live in ui/preferences/; NexusSearchBar lives in plugins/settings/components/.
         try:
-            from tests.shell.ui.test_preference_atoms import ATOMS
+            from tests.shell.ui.test_preference_atoms import PREF_ATOMS
         except ImportError:
-            from test_preference_atoms import ATOMS
-        for name in ATOMS:
-            self.assertTrue((CONTROLS / name).is_file(), f"{name} missing from ui/")
+            from test_preference_atoms import PREF_ATOMS
+        prefs_dir = CONTROLS / "preferences"
+        for name in PREF_ATOMS:
+            self.assertTrue((prefs_dir / name).is_file(), f"{name} missing from ui/preferences/")
+        self.assertTrue((SETTINGS / "components" / "NexusSearchBar.qml").is_file())
         self.assertFalse((SETTINGS / "controls").exists(),
                          "the old settings/controls pool must stay gone (S0-1)")
 
@@ -248,7 +249,7 @@ class TestNavPaneComposition(unittest.TestCase):
     def test_row_matches_the_caelestia_shape(self):
         source = re.sub(r"\s+", " ", _read("NexusNavRow.qml"))
         self.assertIn("ConnectedRect {", source)
-        self.assertIn("M3StateLayer {", source)
+        self.assertIn("M3.StateLayer {", source)
         self.assertIn("property string description:", source)
         self.assertIn("M3Tokens.shape.full", source)
         self.assertIn("M3Tokens.shape.extraLargeIncreased", source)

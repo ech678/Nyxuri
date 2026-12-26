@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 ScrollBar {
     id: root
@@ -46,19 +47,19 @@ ScrollBar {
         opacity: root.policy === ScrollBar.AlwaysOn || ((root.active || root.positionActive || root.hovered || root.pressed) && root.size < 1.0) ? (root.engaged ? 0.9 : Appearance.scrollBar.activeOpacity) : Appearance.scrollBar.inactiveOpacity
 
         Behavior on implicitWidth {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }

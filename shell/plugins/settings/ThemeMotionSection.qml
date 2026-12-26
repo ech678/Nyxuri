@@ -6,6 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 ColumnLayout {
     id: root
@@ -102,7 +104,7 @@ ColumnLayout {
                 }
             }
 
-            M3ButtonGroup {
+            M3.ButtonGroup {
                 variant: "connected"
                 size: "xs"
                 buttonVariant: "tonal"
@@ -152,7 +154,7 @@ ColumnLayout {
                 }
             }
 
-            M3ButtonGroup {
+            M3.ButtonGroup {
                 variant: "connected"
                 size: "xs"
                 buttonVariant: "tonal"

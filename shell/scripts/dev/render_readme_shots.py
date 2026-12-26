@@ -154,8 +154,8 @@ def fetch_now_playing(art_dir: Path) -> dict | None:
 # --- synthetic import tree -------------------------------------------------
 
 COMMONS_SINGLETONS = [
-    "Appearance", "Animations", "ColorUtils", "Fonts",
-    "M3Palette", "Metrics", "NexusStyle", "Sizes", "Resources",
+    "Appearance", "ColorUtils", "Fonts",
+    "Metrics", "NexusStyle", "Resources",
 ]
 # Non-singleton commons types referenced through the module namespace.
 COMMONS_TYPES = ["CoverScheme"]

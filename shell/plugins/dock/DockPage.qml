@@ -5,6 +5,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "."
+import qs.ui.preferences
 
 NexusPageBase {
     id: root

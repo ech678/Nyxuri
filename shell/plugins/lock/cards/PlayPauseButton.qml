@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -51,7 +52,7 @@ Item {
     scale: playMa.pressed ? pressedScale : (playMa.containsMouse ? hoverScale : 1.0)
 
     Behavior on scale {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
@@ -76,17 +77,17 @@ Item {
         color: root.isPlaying ? root.playingBg : root.pausedBg
 
         Behavior on width {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
         Behavior on radius {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
         Behavior on color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.normal
             }
         }
@@ -99,7 +100,7 @@ Item {
             opacity: playMa.pressed ? root.stateLayerPressedOpacity : (playMa.containsMouse ? root.stateLayerHoverOpacity : 0.0)
             visible: opacity > 0
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }
@@ -117,7 +118,7 @@ Item {
             font.pixelSize: root.iconSize
 
             Behavior on color {
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -125,7 +126,7 @@ Item {
             // 图标切换动画：缩小→换文字→放大
             Behavior on text {
                 SequentialAnimation {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                         target: playIcon
                         property: "scale"
@@ -135,7 +136,7 @@ Item {
                         target: playIcon
                         property: "text"
                     }
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                         target: playIcon
                         property: "scale"

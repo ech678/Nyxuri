@@ -7,6 +7,10 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
+import qs.ui.legacy
+import "components"
 
 // Connection profile editor (T3 M4): atom rows inside the network config
 // modal. Basic information rides the info atom, IPv4 method the toggle +
@@ -194,7 +198,7 @@ StyledFlickable {
             Layout.fillWidth: true
             spacing: M3Tokens.spacing.small
 
-            M3Button {
+            M3.Button {
                 size: "xs"
                 variant: "tonal"
                 visible: root.connectionIsActive
@@ -204,7 +208,7 @@ StyledFlickable {
                 onClicked: NetworkService.disconnectNetwork(root.target)
             }
 
-            M3Button {
+            M3.Button {
                 size: "xs"
                 variant: "filled"
                 visible: root.nativeNetwork && !root.connectionIsActive
@@ -219,7 +223,7 @@ StyledFlickable {
                 }
             }
 
-            M3Button {
+            M3.Button {
                 size: "xs"
                 variant: "outlined"
                 visible: root.profile !== null && !root.isWired
@@ -382,7 +386,7 @@ StyledFlickable {
                 visible: root.saving
             }
 
-            M3Button {
+            M3.Button {
                 size: "s"
                 variant: "filled"
                 text: I18n.tr("Apply")

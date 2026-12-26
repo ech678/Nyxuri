@@ -183,7 +183,7 @@ class TestShellManagement(unittest.TestCase):
                             f"shell/LICENSE cites missing path: {ref_path}")
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "Components")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "ui", "ThemeIcon.qml")))
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "ui", "FileThemeIcon.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "launcher", "FileThemeIcon.qml")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "ui", "SvgIcon.qml")))
 
         # Legacy mother directories and upstream artifacts eliminated
@@ -344,7 +344,7 @@ class TestShellManagement(unittest.TestCase):
         ui_dir = os.path.join(shell_dir, "ui")
         ui_subdirs = sorted(e for e in os.listdir(ui_dir)
                             if os.path.isdir(os.path.join(ui_dir, e)))
-        self.assertEqual(ui_subdirs, ["shapes"])
+        self.assertEqual(ui_subdirs, ["legacy", "m3", "preferences", "shapes"])
 
         # 4. KM4.6: fallback/ executed. The M3Shapes named-module shim (pure-QML
         # stand-in for the retired external plugin) lives beside the vendored
@@ -455,7 +455,7 @@ class TestShellManagement(unittest.TestCase):
         shell_dir = os.path.join(repo_root, "shell")
 
         # 1. RippleButton exposes wheelAction and dispatches to onWheel
-        rb_path = os.path.join(shell_dir, "ui", "RippleButton.qml")
+        rb_path = os.path.join(shell_dir, "ui", "legacy", "RippleButton.qml")
         with open(rb_path, "r", encoding="utf-8") as f:
             rb_content = f.read()
         self.assertIn("property var wheelAction", rb_content)
@@ -1198,7 +1198,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertFalse(os.path.exists(island_notif_dir), "island/notifications directory must be removed to avoid duplication")
 
         # 4. SplitMenuButton is in ui/ as a pure UI control
-        split_btn = os.path.join(shell_dir, "ui", "SplitMenuButton.qml")
+        split_btn = os.path.join(shell_dir, "ui", "legacy", "SplitMenuButton.qml")
         self.assertTrue(os.path.isfile(split_btn), "SplitMenuButton must exist in ui/")
         with open(split_btn, "r", encoding="utf-8") as f:
             btn_content = f.read()

@@ -466,8 +466,8 @@ class TrayContractTest(unittest.TestCase):
         popup = read_bar_file("StyledPopup.qml")
         self.assertGreater(
             popup.index("StyledRectangularShadow {"),
-            popup.index("M3RevealContainer {"),
-            "StyledRectangularShadow must stay a sibling of popupBackground inside M3RevealContainer",
+            popup.index("M3.RevealContainer {"),
+            "StyledRectangularShadow must stay a sibling of popupBackground inside M3.RevealContainer",
         )
 
     def test_store_round_trips_the_tray_block(self):

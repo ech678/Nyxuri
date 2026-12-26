@@ -7,6 +7,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 
 // Translucent M3 Expressive adaptive List-Detail shell (Caelestia Nexus aesthetic
 // + official M3 layout.md breakpoints):
@@ -655,14 +656,14 @@ FloatingWindow {
         }
     }
 
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: paneSlideAnim
         speed: M3Motion.fast
         target: root
         property: "_detailProgress"
     }
 
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: fadeOutAnim
         speed: M3Motion.fast
         target: pageContainer
@@ -678,14 +679,14 @@ FloatingWindow {
     ParallelAnimation {
         id: switchAnim
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
             target: pageContainer
             property: "opacity"
             to: 1
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             schemeOverride: "standard"
             speed: M3Motion.fast
             target: pageSlideTranslate

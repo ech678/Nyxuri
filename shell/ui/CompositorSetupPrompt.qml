@@ -3,6 +3,8 @@ import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 ColumnLayout {
     id: root
@@ -65,7 +67,7 @@ ColumnLayout {
                 }
             }
 
-            M3Button {
+            M3.Button {
                 size: "xs"
                 variant: "filled"
                 text: I18n.tr("Set up")

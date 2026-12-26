@@ -254,7 +254,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             implicitWidth: accentAmpmLabel.implicitWidth + 8
             implicitHeight: Math.max(18, accentAmpmLabel.implicitHeight + 4)
-            color: M3Palette.tertiaryContainer
+            color: M3Tokens.color.m3tertiaryContainer
             radius: root.customRadius >= 0 ? root.customRadius : Math.min(height / 2, Appearance.rounding.small)
 
             StyledText {
@@ -263,7 +263,7 @@ Item {
                 font.pixelSize: horizRow.fontPx * 0.9
                 font.family: horizRow.family
                 font.weight: horizRow.weight
-                color: M3Palette.tertiaryContainerForeground
+                color: M3Tokens.color.m3onTertiaryContainer
                 text: horizRow.ampm.toUpperCase()
             }
         }

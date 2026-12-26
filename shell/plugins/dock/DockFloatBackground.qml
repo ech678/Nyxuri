@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 // Floating translucent frosted-glass shelf background.
 Rectangle {
@@ -17,19 +18,19 @@ Rectangle {
 
     Behavior on radius {
         enabled: Appearance.animationsEnabled
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
     Behavior on color {
         enabled: Appearance.animationsEnabled
-        M3ColorAnim {
+        M3.ColorAnim {
             speed: M3Motion.fast
         }
     }
     Behavior on border.color {
         enabled: Appearance.animationsEnabled
-        M3ColorAnim {
+        M3.ColorAnim {
             speed: M3Motion.fast
         }
     }

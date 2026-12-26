@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Shared click-action section for per-widget options pages (D4b). The
 // page facade (BarWidgetPage) supplies value()/set()/isModified()/reset()

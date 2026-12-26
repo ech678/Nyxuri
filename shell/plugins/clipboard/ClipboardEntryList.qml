@@ -7,6 +7,7 @@ import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 
 // 2. List / Split Details View
 RowLayout {
@@ -103,13 +104,13 @@ RowLayout {
                 visible: listView.currentItem !== null
 
                 Behavior on y {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
                 }
 
                 Behavior on height {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }

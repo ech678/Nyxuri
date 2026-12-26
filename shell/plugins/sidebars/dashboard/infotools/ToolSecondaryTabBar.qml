@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 TabBar {
     id: root
@@ -15,14 +16,14 @@ TabBar {
     implicitHeight: 48
 
     Behavior on leadingIndex {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }
     }
 
     Behavior on trailingIndex {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
         }

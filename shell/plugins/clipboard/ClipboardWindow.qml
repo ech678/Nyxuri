@@ -12,6 +12,7 @@ import qs.commons.i18n
 import "../../services/ClipboardParser.js" as ClipboardParser
 import "ClipboardView.js" as ClipboardView
 import "ClipboardKeys.js" as ClipboardKeys
+import qs.ui.m3 as M3
 
 // M3 Expressive independent clipboard overlay with staggered masonry notes,
 // master-detail split, and compact list layouts.
@@ -542,7 +543,7 @@ PanelWindow {
         }
     }
 
-    M3RevealContainer {
+    M3.RevealContainer {
         id: panelReveal
         controllerOnly: true
         open: root.windowPhase === "opening" || root.windowPhase === "open"
@@ -598,13 +599,13 @@ PanelWindow {
         anchors.centerIn: parent
 
         Behavior on width {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
 
         Behavior on height {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }

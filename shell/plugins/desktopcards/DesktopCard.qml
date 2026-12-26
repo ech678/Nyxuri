@@ -8,6 +8,7 @@ import qs.services.cards
 import qs.commons.cards
 import "./DesktopCardLayout.js" as DesktopCardLayout
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -152,7 +153,7 @@ Item {
     }
 
     Behavior on scale {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }

@@ -11,7 +11,10 @@ import Quickshell.Services.Mpris
 import Quickshell.Wayland
 import "../common"
 import "../host"
+import "../host/BarPalette.js" as BarPalette
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.ui.legacy
+import "../components"
 
 // Pure media widget content. Outer capsule background, padding, and StateLayer
 // hover belong exclusively to BarCapsule; all visual options (album art,
@@ -70,12 +73,12 @@ Item {
     readonly property real probeRowAssignedWidth: horizRow.width
     readonly property real probeWidgetWidth: root.width
 
-    readonly property color mediaContainer: M3Palette.pillContainer("media")
+    readonly property color mediaContainer: BarPalette.pillContainer("media", M3Tokens.color)
     readonly property color mediaInk: root.contentColor
-    readonly property color playContainer: root.isPlaying ? M3Palette.primary : M3Palette.surfaceContainerLow
-    readonly property color playInk: ColorUtils.ensureReadable(root.isPlaying ? M3Palette.primaryForeground : M3Palette.surfaceForeground, root.playContainer, 4.5)
-    readonly property color playHover: root.isPlaying ? ColorUtils.mix(M3Palette.primary, Appearance.colors.colLayer1Hover, 0.87) : M3Palette.primaryContainerHover
-    readonly property color playActive: root.isPlaying ? ColorUtils.mix(M3Palette.primary, Appearance.colors.colLayer1Active, 0.7) : M3Palette.primaryContainerActive
+    readonly property color playContainer: root.isPlaying ? M3Tokens.color.m3primary : M3Tokens.color.m3surfaceContainerLow
+    readonly property color playInk: ColorUtils.ensureReadable(root.isPlaying ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface, root.playContainer, 4.5)
+    readonly property color playHover: ColorUtils.mix(root.playContainer, root.playInk, 1 - M3Tokens.stateOpacity.hover)
+    readonly property color playActive: ColorUtils.mix(root.playContainer, root.playInk, 1 - M3Tokens.stateOpacity.pressed)
     readonly property color transparentHover: ColorUtils.applyAlpha(root.mediaInk, 0.12)
     readonly property color transparentActive: ColorUtils.applyAlpha(root.mediaInk, 0.22)
 
@@ -250,7 +253,7 @@ Item {
                 implicitWidth: root.artSize
                 implicitHeight: root.artSize
                 radius: height / 2
-                color: M3Palette.primaryContainer
+                color: M3Tokens.color.m3primaryContainer
                 Layout.alignment: Qt.AlignVCenter
                 layer.enabled: true
                 layer.effect: OpacityMask {
@@ -278,7 +281,7 @@ Item {
                     anchors.centerIn: parent
                     text: "account_circle"
                     iconSize: Math.round(root.artSize * 0.72) * BarScale.iconFor(root.widgetBar, root.widgetEntry)
-                    color: M3Palette.primaryContainerForeground
+                    color: M3Tokens.color.m3onPrimaryContainer
                     visible: avatarImg.status === Image.Error || avatarImg.status === Image.Null
                 }
             }

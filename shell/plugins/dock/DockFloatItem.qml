@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import "."
+import qs.ui.m3 as M3
 
 // Floating dock icon overlay:
 // - Exposes `iconScale` (cascade neighbor magnification + click pulse)
@@ -42,7 +43,7 @@ Item {
 
     Behavior on _magnifyScale {
         enabled: Appearance.animationsEnabled
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
@@ -51,13 +52,13 @@ Item {
 
     SequentialAnimation {
         id: pulseAnim
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             target: root
             property: "_pulseScale"
             to: 0.88
         }
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             target: root
             property: "_pulseScale"
@@ -79,13 +80,13 @@ Item {
 
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }
         Behavior on scale {
             enabled: Appearance.animationsEnabled
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
@@ -117,13 +118,13 @@ Item {
 
                 Behavior on implicitWidth {
                     enabled: Appearance.animationsEnabled
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
                     enabled: Appearance.animationsEnabled
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -140,7 +141,7 @@ Item {
 
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }

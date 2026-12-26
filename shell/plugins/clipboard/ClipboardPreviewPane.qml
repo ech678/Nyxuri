@@ -10,6 +10,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../../commons/FileUtils.js" as FileUtils
+import qs.ui.legacy
 
 // Hero M3 Expressive clipboard preview card (split pane & masonry Space-preview sheet).
 Rectangle {

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.legacy
 
 RippleButton {
     id: root

@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // CustomButton entry options (D4i, argv-only commands — never spawns a shell).
 ColumnLayout {

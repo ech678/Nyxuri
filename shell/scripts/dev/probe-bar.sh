@@ -57,14 +57,13 @@ cleanup() {
     if [[ -n ${bus_pid} ]]; then
         kill "${bus_pid}" 2>/dev/null || true
     fi
-    rm -rf -- "${tmp}"
+    if [[ ${NYXURI_PROBE_KEEP:-0} == 1 ]]; then
+        printf 'probe tree kept at: %s\n' "${tmp}" >&2
+    else
+        rm -rf -- "${tmp}"
+    fi
 }
 
-# NYXURI_PROBE_KEEP=1 keeps the staged tree for post-mortem inspection.
-if [[ ${NYXURI_PROBE_KEEP:-0} == 1 ]]; then
-    unset -f cleanup
-    printf 'probe tree kept at: %s\n' "${tmp}" >&2
-fi
 trap cleanup EXIT INT TERM
 
 cp -a "${shell_root}" "${tmp}/shell" || exit 3
@@ -79,7 +78,7 @@ export QML_IMPORT_PATH="${tmp}/shell/ui/shapes${QML_IMPORT_PATH:+:${QML_IMPORT_P
 export QML2_IMPORT_PATH="${tmp}/shell/ui/shapes${QML2_IMPORT_PATH:+:${QML2_IMPORT_PATH}}"
 export NYXURI_PROBE_SHELL="${tmp}/shell"
 export QT_QPA_PLATFORMTHEME=""
-unset NIRI_SOCKET DISPLAY
+unset NIRI_SOCKET DISPLAY NYXURI_ORIGINAL_CACHE_HOME NYXURI_SHELL_GENERATED_HOME
 
 if [[ ${mode} == auto ]]; then
     if command -v weston >/dev/null 2>&1; then

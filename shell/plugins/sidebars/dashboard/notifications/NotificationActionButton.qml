@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell.Services.Notifications
 import qs.commons
 import qs.ui
+import qs.ui.legacy
 
 RippleButton {
     id: root

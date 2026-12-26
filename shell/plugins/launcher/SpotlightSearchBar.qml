@@ -5,6 +5,8 @@ import qs.services
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -33,7 +35,7 @@ Item {
     }
     SequentialAnimation {
         id: errorPulse
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
             target: root
             property: "errorStrength"
@@ -43,7 +45,7 @@ Item {
         PauseAnimation {
             duration: 500
         }
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
             target: root
             property: "errorStrength"

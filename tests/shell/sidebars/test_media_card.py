@@ -47,14 +47,18 @@ def _setup_mock_qs_imports(root: Path) -> Path:
     )
     ui = imports / "qs" / "ui"
     ui.mkdir(parents=True)
-    (ui / "qmldir").write_text(
-        "module qs.ui\n"
-        "M3SpatialAnim 1.0 M3SpatialAnim.qml\n"
-        "M3EffectsAnim 1.0 M3EffectsAnim.qml\n",
+    (ui / "qmldir").write_text("module qs.ui\nUiStub 1.0 UiStub.qml\n", encoding="utf-8")
+    (ui / "UiStub.qml").write_text("import QtQuick\nItem {}\n", encoding="utf-8")
+    m3 = ui / "m3"
+    m3.mkdir(parents=True, exist_ok=True)
+    (m3 / "qmldir").write_text(
+        "module qs.ui.m3\n"
+        "SpatialAnim 1.0 SpatialAnim.qml\n"
+        "EffectsAnim 1.0 EffectsAnim.qml\n",
         encoding="utf-8",
     )
-    os.symlink(SHELL / "ui" / "M3SpatialAnim.qml", ui / "M3SpatialAnim.qml")
-    os.symlink(SHELL / "ui" / "M3EffectsAnim.qml", ui / "M3EffectsAnim.qml")
+    os.symlink(SHELL / "ui" / "m3" / "SpatialAnim.qml", m3 / "SpatialAnim.qml")
+    os.symlink(SHELL / "ui" / "m3" / "EffectsAnim.qml", m3 / "EffectsAnim.qml")
     (i18n / "qmldir").write_text(
         "module qs.commons.i18n\nsingleton I18n 1.0 I18n.qml\n",
         encoding="utf-8",

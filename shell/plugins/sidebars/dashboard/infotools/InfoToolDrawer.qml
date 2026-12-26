@@ -7,6 +7,8 @@ import qs.ui
 import qs.services
 import "../../../../commons/DateFormat.js" as DateFormat
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Rectangle {
     id: root
@@ -41,7 +43,7 @@ Rectangle {
     focus: active
 
     Behavior on implicitHeight {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
@@ -251,7 +253,7 @@ Rectangle {
                     color: Appearance.m3colors.m3secondaryContainer
 
                     Behavior on y {
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                         }
                     }
@@ -294,7 +296,7 @@ Rectangle {
                                     color: tabButton.toggled ? Appearance.m3colors.m3onSecondaryContainer : Appearance.m3colors.m3onSurfaceVariant
 
                                     Behavior on color {
-                                        M3ColorAnim {
+                                        M3.ColorAnim {
                                             speed: M3Motion.normal
                                         }
                                     }
@@ -336,14 +338,14 @@ Rectangle {
     SequentialAnimation {
         id: collapseTransition
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.normal
             target: expandedRow
             property: "opacity"
             to: 0
         }
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.normal
             target: collapsedRow
             property: "opacity"
@@ -361,14 +363,14 @@ Rectangle {
     SequentialAnimation {
         id: expandTransition
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.normal
             target: collapsedRow
             property: "opacity"
             to: 0
         }
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.normal
             target: expandedRow
             property: "opacity"
@@ -389,14 +391,14 @@ Rectangle {
         property bool down: true
 
         ParallelAnimation {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
                 target: pageLoader
                 property: "opacity"
                 to: 0
             }
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
                 target: pageLoader.anchors
                 property: "topMargin"
@@ -415,14 +417,14 @@ Rectangle {
         }
 
         ParallelAnimation {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
                 target: pageLoader.anchors
                 property: "topMargin"
                 to: 0
             }
 
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
                 target: pageLoader
                 property: "opacity"

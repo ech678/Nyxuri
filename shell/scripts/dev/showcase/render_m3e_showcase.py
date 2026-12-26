@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Offscreen-render the Phase 1 Material 3 Expressive foundation showcase.
+"""Offscreen-render the Material 3 Expressive showcases.
 
-Builds a minimal synthetic Qt import tree pointing at the real shell/commons
-and shell/ui directories (zero Quickshell runtime required), then captures
-both Dark and Light PNGs using QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml.
+Builds a minimal synthetic Qt import tree pointing at the real shell/commons,
+shell/ui, shell/ui/m3, shell/ui/preferences, and shell/ui/legacy directories
+(zero Quickshell runtime required), then captures both Dark and Light PNGs using
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qml.
 """
 
 from __future__ import annotations
@@ -37,8 +38,11 @@ def _build_import_tree(root: Path) -> None:
     qs_dir = root / "qs"
     commons_dir = qs_dir / "commons"
     ui_dir = qs_dir / "ui"
-    commons_dir.mkdir(parents=True)
-    ui_dir.mkdir(parents=True)
+    m3_dir = ui_dir / "m3"
+    prefs_dir = ui_dir / "preferences"
+    legacy_dir = ui_dir / "legacy"
+    for d in (commons_dir, m3_dir, prefs_dir, legacy_dir):
+        d.mkdir(parents=True)
 
     # Minimal Quickshell stub so Appearance.qml loads under plain Qt6 qml.
     quickshell_dir = root / "Quickshell"
@@ -46,12 +50,11 @@ def _build_import_tree(root: Path) -> None:
     (quickshell_dir / "Singleton.qml").write_text("import QtQuick\nQtObject {}\n", encoding="utf-8")
     (quickshell_dir / "qmldir").write_text("module Quickshell\nSingleton 1.0 Singleton.qml\n", encoding="utf-8")
 
-    commons_names = ("Appearance.qml", "Animations.qml", "Fonts.qml", "M3Tokens.qml", "M3Motion.qml", "NexusStyle.qml")
+    commons_names = ("Appearance.qml", "Fonts.qml", "M3Tokens.qml", "M3Motion.qml", "NexusStyle.qml")
     commons_files = []
     for name in commons_names:
-        src = SHELL / "commons" / name
         dst = commons_dir / name
-        dst.symlink_to(src)
+        dst.symlink_to(SHELL / "commons" / name)
         commons_files.append(dst)
     _write_qmldir(commons_dir, "qs.commons", commons_files)
 
@@ -68,47 +71,20 @@ def _build_import_tree(root: Path) -> None:
     ui_names = (
         "MaterialSymbol.qml",
         "MaterialShapeCanvas.qml",
-        "M3SpatialAnim.qml",
-        "M3EffectsAnim.qml",
-        "M3ColorAnim.qml",
-        "M3Surface.qml",
-        "M3StateLayer.qml",
-        "M3RevealContainer.qml",
-        "M3Button.qml",
-        "M3IconButton.qml",
-        "M3ButtonGroup.qml",
-        "M3SplitButton.qml",
-        "M3Switch.qml",
-        "M3Slider.qml",
-        "M3TextField.qml",
-        "M3LoadingIndicator.qml",
         "StyledText.qml",
         "StyledScrollBar.qml",
         "StyledListView.qml",
         "StyledFlickable.qml",
-        "VerticalFadeFlickable.qml",
         "WheelScrollController.qml",
-        "ConnectedRect.qml",
-        "PreferenceHeader.qml",
-        "PreferenceGroup.qml",
-        "PreferenceToggle.qml",
-        "PreferenceSlider.qml",
-        "PreferenceInput.qml",
-        "PreferenceSelect.qml",
-        "PreferenceAction.qml",
-        "PreferenceInfo.qml",
-        "SplitMenuButton.qml",
-        "NexusSearchBar.qml",
     )
     ui_files = []
     for name in ui_names:
         src = SHELL / "ui" / name
-        if not src.is_file():
-            continue
-        dst = ui_dir / name
-        dst.symlink_to(src)
-        ui_files.append(dst)
-    # Stub PopupToolTip (uses Quickshell Edges) & Settings nav components for offscreen showcase.
+        if src.is_file():
+            dst = ui_dir / name
+            dst.symlink_to(src)
+            ui_files.append(dst)
+    # Stub PopupToolTip (uses Quickshell Edges) & Settings nav/components for offscreen showcase.
     tooltip_stub = ui_dir / "PopupToolTip.qml"
     tooltip_stub.write_text(
         'import QtQuick\nItem { property string text: ""; property bool extraVisibleCondition: false }\n',
@@ -119,8 +95,34 @@ def _build_import_tree(root: Path) -> None:
         dst = ui_dir / nav_name
         dst.symlink_to(SHELL / "plugins" / "settings" / nav_name)
         ui_files.append(dst)
+    ui_comp_dir = ui_dir / "components"
+    ui_comp_dir.mkdir(parents=True)
+    for comp_name in ("NexusSearchBar.qml", "VerticalFadeFlickable.qml"):
+        dst = ui_comp_dir / comp_name
+        dst.symlink_to(SHELL / "plugins" / "settings" / "components" / comp_name)
     (ui_dir / "shapes").symlink_to(SHELL / "ui" / "shapes")
     _write_qmldir(ui_dir, "qs.ui", ui_files)
+
+    m3_files = []
+    for src in sorted((SHELL / "ui" / "m3").glob("*.qml")):
+        dst = m3_dir / src.name
+        dst.symlink_to(src)
+        m3_files.append(dst)
+    _write_qmldir(m3_dir, "qs.ui.m3", m3_files)
+
+    prefs_files = []
+    for src in sorted((SHELL / "ui" / "preferences").glob("*.qml")):
+        dst = prefs_dir / src.name
+        dst.symlink_to(src)
+        prefs_files.append(dst)
+    _write_qmldir(prefs_dir, "qs.ui.preferences", prefs_files)
+
+    legacy_files = []
+    for src in sorted((SHELL / "ui" / "legacy").glob("*.qml")):
+        dst = legacy_dir / src.name
+        dst.symlink_to(src)
+        legacy_files.append(dst)
+    _write_qmldir(legacy_dir, "qs.ui.legacy", legacy_files)
 
 
 def _render_mode(

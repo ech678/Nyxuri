@@ -7,6 +7,8 @@ import qs.services
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -438,7 +440,7 @@ Item {
     ParallelAnimation {
         id: controlPointAnimation
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root
@@ -446,7 +448,7 @@ Item {
             to: root.animationTargetCurve[0]
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root
@@ -454,7 +456,7 @@ Item {
             to: root.animationTargetCurve[1]
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root
@@ -462,7 +464,7 @@ Item {
             to: root.animationTargetCurve[2]
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root

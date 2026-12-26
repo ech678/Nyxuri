@@ -24,6 +24,7 @@ import qs.commons
 import qs.ui
 import "../common"
 import "clock"
+import "../components"
 
 Item {
     id: diIdleRoot

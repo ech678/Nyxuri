@@ -5,6 +5,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -97,13 +98,13 @@ Rectangle {
                 }
 
                 Behavior on opacity {
-                    M3EffectsAnim {
+                    M3.EffectsAnim {
                         speed: M3Motion.slow
                     }
                 }
 
                 Behavior on scale {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
                 }
@@ -229,14 +230,14 @@ Rectangle {
 
                 add: Transition {
                     ParallelAnimation {
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             property: "opacity"
                             from: 0
                             to: 1
                         }
 
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.normal
                             property: "scale"
                             from: 0.92
@@ -247,13 +248,13 @@ Rectangle {
 
                 remove: Transition {
                     ParallelAnimation {
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             property: "opacity"
                             to: 0
                         }
 
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                             property: "scale"
                             to: 0.6
@@ -262,7 +263,7 @@ Rectangle {
                 }
 
                 displaced: Transition {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                         property: "y"
                     }

@@ -7,6 +7,7 @@ import qs.ui
 import qs.services
 import "../common"
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.ui.m3 as M3
 
 // Alternate indicator renderers for Workspaces:
 // - pills (Noctalia v5 expandable active pill + circular inactive badges)
@@ -142,17 +143,17 @@ Item {
                 implicitHeight: root.vertical ? Math.max(root.pillBaseSize, targetLen) : root.pillBaseSize
 
                 Behavior on implicitWidth {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on implicitHeight {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -206,13 +207,13 @@ Item {
 
             Behavior on cellStart {
                 enabled: root.style === "gnome"
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
             Behavior on cellLength {
                 enabled: root.style === "gnome"
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -233,12 +234,12 @@ Item {
                 opacity: cell.active ? 1 : (cell.isOccupied ? 0.72 : (cell.hovered ? 0.65 : 0.4))
 
                 Behavior on color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on opacity {
-                    M3EffectsAnim {
+                    M3.EffectsAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -258,17 +259,17 @@ Item {
                 opacity: cell.active ? 1 : (cell.isOccupied ? 0.75 : (cell.hovered ? 0.7 : 0.42))
 
                 Behavior on width {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on height {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -284,12 +285,12 @@ Item {
                 opacity: cell.active ? 0 : (cell.isOccupied ? 0.8 : (cell.hovered ? 0.85 : 0.45))
 
                 Behavior on popScale {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on diameter {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -326,7 +327,7 @@ Item {
             }
 
             Behavior on pop {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }

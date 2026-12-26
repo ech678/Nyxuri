@@ -7,6 +7,10 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
+import qs.ui.legacy
+import "components"
 
 // Network page (T3 M4): NexusPageBase scaffold + M1 atom rows. Wired and
 // active rows ride the action/info atoms; the nearby list keeps its fixed
@@ -167,7 +171,7 @@ NexusPageBase {
         first: wifiListRow.index === 0
         last: wifiListRow.index === root.nearbyNetworks.length - 1
 
-        M3StateLayer {
+        M3.StateLayer {
             id: stateLayer
             anchors.fill: parent
             color: M3Tokens.color.m3onSurface
@@ -472,7 +476,7 @@ NexusPageBase {
                             delegate: WifiListRow {}
 
                             Behavior on opacity {
-                                M3EffectsAnim {}
+                                M3.EffectsAnim {}
                             }
                         }
 
@@ -496,7 +500,7 @@ NexusPageBase {
                             }
 
                             Behavior on opacity {
-                                M3EffectsAnim {}
+                                M3.EffectsAnim {}
                             }
                         }
 
@@ -543,7 +547,7 @@ NexusPageBase {
                                 Layout.fillWidth: true
                             }
 
-                            M3Button {
+                            M3.Button {
                                 size: "s"
                                 variant: "text"
                                 text: I18n.tr("Cancel")
@@ -553,7 +557,7 @@ NexusPageBase {
                                 }
                             }
 
-                            M3Button {
+                            M3.Button {
                                 size: "s"
                                 variant: "filled"
                                 text: I18n.tr("Connect")
@@ -569,7 +573,7 @@ NexusPageBase {
                 }
 
                 Behavior on opacity {
-                    M3EffectsAnim {}
+                    M3.EffectsAnim {}
                 }
             }
 

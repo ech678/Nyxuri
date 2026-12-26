@@ -31,8 +31,6 @@ Singleton {
     // shared layer cannot read config or probe the compositor itself.
     property bool compositorBlurEnabled: true
     property QtObject m3colors
-    property QtObject animationCurves
-    property QtObject animation
     // Motion switch for components that guard Behavior blocks. Kept as a
     // token so a future "reduce motion" preference has one owner; always on
     // today (the end4 bar/members sweep read this name).
@@ -251,13 +249,10 @@ Singleton {
         property color colErrorContainerActive: root.mix(colErrorContainer, colOnErrorContainer, 0.70)
     }
 
-    animationCurves: Animations.curves
-    animation: Animations.animation
-
     interaction: QtObject {
         readonly property int rippleDuration: 700
         readonly property real rippleOpacity: 0.22
-        readonly property int stateLayerTransitionDuration: Animations.durations.expressiveFastEffects
+        readonly property int stateLayerTransitionDuration: 150
         // D0 state-layer contract (M3 / caelestia tokens): hover 8%, focus
         // 10%, press 10% (was 0.12, aligned 2026-11-21), drag 16%, selected
         // 10%.

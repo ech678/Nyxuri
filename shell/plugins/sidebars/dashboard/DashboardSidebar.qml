@@ -8,6 +8,7 @@ import qs.commons.i18n
 import "../common"
 import "./notifications"
 import "./infotools"
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -81,7 +82,7 @@ Item {
 
     Behavior on primaryHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }
@@ -89,7 +90,7 @@ Item {
 
     Behavior on notificationHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }
@@ -97,7 +98,7 @@ Item {
 
     Behavior on drawerHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }
@@ -182,7 +183,7 @@ Item {
             root.contentRetained = false;
     }
 
-    M3RevealContainer {
+    M3.RevealContainer {
         id: revealController
         controllerOnly: true
         open: root.presentationOpen

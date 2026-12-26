@@ -6,6 +6,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -63,7 +64,7 @@ Rectangle {
 
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }

@@ -95,7 +95,7 @@ class SpotlightViewportMaskTest(unittest.TestCase):
 
 class SplitMenuPopupMaskTest(unittest.TestCase):
     def test_popup_list_gets_rounded_viewport_footer_and_concentric_rows(self):
-        source = read(UI / "SplitMenuButton.qml")
+        source = read(UI / "legacy" / "SplitMenuButton.qml")
         self.assertIn("import Qt5Compat.GraphicalEffects", source)
         self.assertRegex(source, r"menuListSpacer:\s*M3Tokens\.dp\(16\)")
         self.assertRegex(
@@ -104,7 +104,7 @@ class SplitMenuPopupMaskTest(unittest.TestCase):
         )
         self.assertIn("root.menuListSpacer", block(source, "readonly property real menuPreferredHeight:"))
         self.assertRegex(source, r"clip:\s*true")
-        self.assertRegex(source, r"background:\s*M3Surface\s*\{[\s\S]*?radius:\s*M3Tokens\.shape\.large")
+        self.assertRegex(source, r"background:\s*M3\.Surface\s*\{[\s\S]*?radius:\s*M3Tokens\.shape\.large")
         menu_list = block(source, "StyledListView {")
         self.assertRegex(menu_list, r"layer\.effect:\s*OpacityMask\s*\{")
         self.assertRegex(menu_list, r"width:\s*menuList\.width")
@@ -115,7 +115,7 @@ class SplitMenuPopupMaskTest(unittest.TestCase):
             menu_list,
             r"footer:\s*Item\s*\{[\s\S]*?height:\s*root\.filteredModel\.length\s*>\s*0\s*\?\s*root\.menuListSpacer\s*:\s*0",
         )
-        self.assertRegex(menu_list, r"M3Surface\s*\{[\s\S]*?radius:\s*root\.menuListMaskRadius")
+        self.assertRegex(menu_list, r"M3\.Surface\s*\{[\s\S]*?radius:\s*root\.menuListMaskRadius")
         for token in ("optionsPopup", "closePolicy:", "onClosed:", "updatePopupGeometry"):
             self.assertIn(token, source)
 
@@ -169,15 +169,14 @@ class SharedControlRoundingTest(unittest.TestCase):
         self.assertNotIn("Appearance.rounding.extraSmall", source)
 
     def test_m3_state_layer_ripple_uses_parent_corner_mask(self):
-        source = read(UI / "M3StateLayer.qml")
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
+        source = read(UI / "m3" / "StateLayer.qml")
+        self.assertIn("import QtQuick.Shapes", source)
+        self.assertNotIn("import Qt5Compat", source)
         ripple = block(source, "id: rippleShapeComp")
-        self.assertRegex(ripple, r"clip:\s*true")
-        self.assertRegex(ripple, r"layer\.effect:\s*OpacityMask\s*\{")
-        self.assertRegex(ripple, r"width:\s*root\.width")
-        self.assertRegex(ripple, r"height:\s*root\.height")
-        for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
-            self.assertRegex(ripple, corner + r":\s*root\." + corner)
+        self.assertIn("ShapePath {", ripple)
+        self.assertIn("RadialGradient {", ripple)
+        for corner in ("topLeftRadius", "topRightRadius", "bottomRightRadius", "bottomLeftRadius"):
+            self.assertIn(f"root._clampCorner(root.{corner})", ripple)
 
 
 class LockMorphContentMaskTest(unittest.TestCase):

@@ -7,6 +7,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui
+import qs.ui.preferences
 
 // Gamma control page (M3 rebuild): the whole form moves onto the M1 atoms —
 // gamma/contrast/dimming/temperature sliders, night mode and IP-location

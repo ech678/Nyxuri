@@ -9,6 +9,8 @@ import qs.ui
 import qs.services
 import qs.commons.i18n
 import "BezierCurveMath.js" as BezierCurveMath
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 FloatingWindow {
     id: root
@@ -326,7 +328,7 @@ FloatingWindow {
     ParallelAnimation {
         id: curveAnimation
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root
@@ -334,7 +336,7 @@ FloatingWindow {
             to: root.animationTargetCurve[0]
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root
@@ -342,7 +344,7 @@ FloatingWindow {
             to: root.animationTargetCurve[1]
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root
@@ -350,7 +352,7 @@ FloatingWindow {
             to: root.animationTargetCurve[2]
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             schemeOverride: "standard"
             target: root
@@ -690,13 +692,13 @@ FloatingWindow {
             scale: root.manualInputVisible ? 1 : 0.96
 
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }
 
             Behavior on scale {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -805,7 +807,7 @@ FloatingWindow {
         property real expandedSize: 50
         property real collapsedRadius: 18
         property real morphProgress: expanded ? 1 : 0
-        readonly property QtObject spatialMotion: Appearance.animation.elementMoveFast
+        readonly property QtObject spatialMotion: M3Motion.spatialSpec(M3Motion.fast)
         readonly property real currentSize: collapsedSize + (expandedSize - collapsedSize) * morphProgress
         readonly property real currentRadius: collapsedRadius + (expandedSize / 2 - collapsedRadius) * morphProgress
 
@@ -817,7 +819,7 @@ FloatingWindow {
         height: currentSize
 
         Behavior on morphProgress {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
@@ -857,7 +859,7 @@ FloatingWindow {
         property real revealProgress: expanded ? 1 : 0
         readonly property real horizontalPadding: 16
         readonly property int motionDelay: expanded ? (order - 1) * 18 : (itemCount - order) * 12
-        readonly property QtObject spatialMotion: Appearance.animation.elementMoveFast
+        readonly property QtObject spatialMotion: M3Motion.spatialSpec(M3Motion.fast)
         readonly property real visibleProgress: Math.max(0, Math.min(1, revealProgress))
 
         signal clicked
@@ -877,7 +879,7 @@ FloatingWindow {
                 PauseAnimation {
                     duration: miniFab.motionDelay
                 }
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }

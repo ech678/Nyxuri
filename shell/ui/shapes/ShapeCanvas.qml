@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import "shapes/Morph.js" as Morph
+import qs.ui.m3 as M3
 
 Canvas {
     id: root
@@ -23,7 +24,7 @@ Canvas {
     property var prevRoundedPolygon: null
     property double progress: 1
     property var morph: new Morph.Morph(roundedPolygon, roundedPolygon)
-    property Animation animation: M3SpatialAnim {
+    property Animation animation: M3.SpatialAnim {
         speed: M3Motion.normal
     }
 

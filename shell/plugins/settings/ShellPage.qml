@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Shell control plane (T3 M4): NexusPageBase scaffold + M1 atom rows. Every
 // row still binds straight to its owning service — the page mirrors no state.

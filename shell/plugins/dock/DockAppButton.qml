@@ -6,6 +6,7 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import "."
+import qs.ui.m3 as M3
 
 DockButton {
     id: root
@@ -121,7 +122,7 @@ DockButton {
         spread: 0
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }
@@ -341,7 +342,7 @@ DockButton {
 
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }
@@ -394,13 +395,13 @@ DockButton {
 
                             Behavior on implicitWidth {
                                 enabled: Appearance.animationsEnabled
-                                M3SpatialAnim {
+                                M3.SpatialAnim {
                                     speed: M3Motion.fast
                                 }
                             }
                             Behavior on color {
                                 enabled: Appearance.animationsEnabled
-                                M3ColorAnim {
+                                M3.ColorAnim {
                                     speed: M3Motion.fast
                                 }
                             }

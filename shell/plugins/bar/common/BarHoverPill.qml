@@ -5,6 +5,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import qs.services
+import qs.ui.m3 as M3
 
 // Pure expandable content host (icon slot + smoothly clipped text region).
 // Outer capsule fill, border, 1:1 circular geometry, and StateLayer hover live
@@ -61,14 +62,14 @@ Item {
     property real animVertTextH: root.textTargetH
 
     Behavior on animHorizTextW {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }
     }
 
     Behavior on animVertTextH {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }

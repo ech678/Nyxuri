@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -177,7 +178,7 @@ Item {
         }
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: entrance
         speed: M3Motion.slow
         target: root
@@ -186,7 +187,7 @@ Item {
         to: 1
     }
 
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: exitAnimation
         speed: M3Motion.normal
         target: root

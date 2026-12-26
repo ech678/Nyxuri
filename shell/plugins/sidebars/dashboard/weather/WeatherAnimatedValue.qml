@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 QtObject {
     id: root
@@ -15,7 +16,7 @@ QtObject {
     property real currentValue: valid && !enabled ? targetValue : (valid ? 0 : NaN)
     property bool hasAnimated: false
 
-    property M3SpatialAnim valueAnimation: M3SpatialAnim {
+    property M3.SpatialAnim valueAnimation: M3.SpatialAnim {
         speed: M3Motion.fast
         target: root
         property: "currentValue"

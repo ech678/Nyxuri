@@ -7,6 +7,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
+import qs.ui.preferences
 
 NexusPageBase {
     id: root

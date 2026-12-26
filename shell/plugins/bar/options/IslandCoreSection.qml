@@ -5,6 +5,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.ui.preferences
 
 // Shared Island configuration surface consumed by both IslandOptions (widget
 // chip / live right-click editor) and IslandPage (bar.island routed subpage).

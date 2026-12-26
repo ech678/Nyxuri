@@ -4,6 +4,7 @@ import qs.ui
 import qs.services
 import "../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -505,7 +506,7 @@ Item {
         onTriggered: transitionAnimation.restart()
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: transitionAnimation
         speed: M3Motion.fast
         target: root

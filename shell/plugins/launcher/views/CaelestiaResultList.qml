@@ -7,6 +7,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import ".."
+import qs.ui.m3 as M3
 
 // Fork & Trim from references/caelestia/modules/launcher/AppList.qml
 // Authentic Caelestia fluid tracking highlight (8% m3onSurface) + spring transitions + keyboard/mouse harmony.
@@ -87,20 +88,20 @@ Item {
             visible: listView.currentItem !== null && root.selectedIndex >= 0
 
             Behavior on y {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
 
             Behavior on height {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
         }
 
         add: Transition {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
                 property: "opacity"
                 from: 0
@@ -109,7 +110,7 @@ Item {
         }
 
         displaced: Transition {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
                 property: "y"
             }

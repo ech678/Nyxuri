@@ -7,6 +7,7 @@ import qs.ui
 import qs.commons.i18n
 import "../common"
 import "../../../services/BarDefaults.js" as BarDefaults
+import qs.ui.preferences
 
 ColumnLayout {
     id: root

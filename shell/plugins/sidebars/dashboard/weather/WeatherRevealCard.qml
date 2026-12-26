@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -113,7 +114,7 @@ Item {
         }
 
         ParallelAnimation {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
                 target: root
                 property: "visualOpacity"
@@ -121,7 +122,7 @@ Item {
                 to: 1
             }
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
                 target: root
                 property: "entryOffset"
@@ -129,7 +130,7 @@ Item {
                 to: 0
             }
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
                 target: root
                 property: "entryScale"

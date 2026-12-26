@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.services
+import qs.ui.m3 as M3
 
 // The runtime half of a manifest-declared search anchor: the section it is
 // attached to registers itself by anchor id (the title/context/icon data
@@ -112,7 +113,7 @@ Item {
             opacity: root.highlightOpacity
             visible: opacity > 0
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.normal
                 }
             }

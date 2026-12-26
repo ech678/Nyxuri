@@ -7,6 +7,8 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -52,7 +54,7 @@ Item {
 
     Behavior on implicitHeight {
         enabled: root.animationsEnabled && root.activeTracking
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
@@ -158,7 +160,7 @@ Item {
 
             Behavior on color {
                 enabled: root.animationsEnabled
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -197,7 +199,7 @@ Item {
 
                 Behavior on opacity {
                     enabled: root.animationsEnabled
-                    M3EffectsAnim {
+                    M3.EffectsAnim {
                         speed: M3Motion.normal
                     }
                 }
@@ -266,7 +268,7 @@ Item {
 
         Behavior on containerColor {
             enabled: root.animationsEnabled
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.normal
             }
         }
@@ -336,7 +338,7 @@ Item {
 
         Behavior on width {
             enabled: root.animationsEnabled && root.activeTracking
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
@@ -390,14 +392,14 @@ Item {
 
             Behavior on morphRadius {
                 enabled: root.animationsEnabled
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
 
             Behavior on containerColor {
                 enabled: root.animationsEnabled
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -432,14 +434,14 @@ Item {
 
         Behavior on x {
             enabled: root.animationsEnabled && root.activeTracking
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on width {
             enabled: root.animationsEnabled && root.activeTracking
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
@@ -495,7 +497,7 @@ Item {
 
             Behavior on opacity {
                 enabled: root.animationsEnabled && root.activeTracking
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.normal
                 }
             }

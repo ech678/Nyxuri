@@ -72,7 +72,7 @@ class ClipboardCategoryBarOverflowTest(unittest.TestCase):
         self.assertEqual(source.count('value: "'), 7)
 
     def test_shared_button_group_exposes_segments_and_accessible_names(self):
-        source = read(UI / "StyledButtonGroup.qml")
+        source = read(UI / "legacy" / "StyledButtonGroup.qml")
         self.assertIn("function segmentItemAt(index)", source)
         self.assertIn("return segmentRepeater.itemAt(index);", source)
         self.assertIn("id: segmentRepeater", source)

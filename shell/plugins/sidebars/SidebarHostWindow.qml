@@ -8,6 +8,7 @@ import "dashboard"
 import "quicksettings"
 import qs.services
 import qs.ui
+import "common"
 
 PanelWindow {
     id: root

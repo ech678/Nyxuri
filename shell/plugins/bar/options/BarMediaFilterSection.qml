@@ -5,6 +5,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../../../commons/MediaPlayerFilter.js" as MediaPlayerFilter
+import qs.ui.preferences
 
 // Shared bar-domain MPRIS player filter editor ([bar.media]): consumed by
 // MediaOptions, IslandOptions, and IslandPage so blocking a player applies

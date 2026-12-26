@@ -8,6 +8,8 @@ import qs.commons.i18n
 import "../../../services/BarDefaults.js" as BarDefaults
 import "../../../services/DensityPresets.js" as DensityPresets
 import "../common/BarColorHelper.js" as BarColorHelper
+import qs.ui.preferences
+import "../components"
 
 // Appearance tab for Bar settings: orthogonally organized into four clean
 // sections without preset walls, behavior toggles, or hot-corner leakage.

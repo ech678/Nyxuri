@@ -6,6 +6,8 @@ import ".."
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 FocusScope {
     id: root
@@ -83,7 +85,7 @@ FocusScope {
                         Material.accent: Appearance.colors.colSecondary
 
                         Behavior on opacity {
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                             }
                         }
@@ -102,7 +104,7 @@ FocusScope {
                         opacity: root.busy ? 0 : 1
 
                         Behavior on opacity {
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                             }
                         }
@@ -163,13 +165,13 @@ FocusScope {
                     Behavior on opacity {
                         enabled: placeholder.animateOnNextShow
 
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                         }
                     }
 
                     Behavior on scale {
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                         }
                     }
@@ -215,7 +217,7 @@ FocusScope {
                     Behavior on implicitWidth {
                         id: implicitWidthBehavior
 
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.normal
                         }
                     }
@@ -249,7 +251,7 @@ FocusScope {
                                 running: true
 
                                 ParallelAnimation {
-                                    M3EffectsAnim {
+                                    M3.EffectsAnim {
                                         speed: M3Motion.fast
                                         target: characterShape
                                         property: "opacity"
@@ -257,7 +259,7 @@ FocusScope {
                                         to: 1
                                     }
 
-                                    M3SpatialAnim {
+                                    M3.SpatialAnim {
                                         speed: M3Motion.fast
                                         target: characterShape
                                         property: "scale"
@@ -265,7 +267,7 @@ FocusScope {
                                         to: 1
                                     }
 
-                                    M3SpatialAnim {
+                                    M3.SpatialAnim {
                                         speed: M3Motion.normal
                                         target: character
                                         property: "implicitWidth"
@@ -281,18 +283,18 @@ FocusScope {
                                 }
 
                                 PauseAnimation {
-                                    duration: Appearance.animation.expressiveEffects.duration * 0.9
+                                    duration: Math.round(M3Motion.effectsSpec(M3Motion.normal).duration * 0.9)
                                 }
 
                                 ParallelAnimation {
-                                    M3SpatialAnim {
+                                    M3.SpatialAnim {
                                         speed: M3Motion.fast
                                         target: characterShape
                                         property: "scale"
                                         to: 2 / 3
                                     }
 
-                                    M3SpatialAnim {
+                                    M3.SpatialAnim {
                                         speed: M3Motion.normal
                                         target: character
                                         property: "implicitWidth"
@@ -317,14 +319,14 @@ FocusScope {
                                 }
 
                                 ParallelAnimation {
-                                    M3EffectsAnim {
+                                    M3.EffectsAnim {
                                         speed: M3Motion.fast
                                         target: characterShape
                                         property: "opacity"
                                         to: 0
                                     }
 
-                                    M3SpatialAnim {
+                                    M3.SpatialAnim {
                                         speed: M3Motion.fast
                                         target: characterShape
                                         property: "scale"
@@ -340,7 +342,7 @@ FocusScope {
                             }
 
                             Behavior on color {
-                                M3ColorAnim {
+                                M3.ColorAnim {
                                     speed: M3Motion.normal
                                 }
                             }
@@ -366,7 +368,7 @@ FocusScope {
                     opacity: root.enterPressed ? 0.2 : root.enterHovered ? 0.12 : 0
 
                     Behavior on opacity {
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                         }
                     }
@@ -386,19 +388,19 @@ FocusScope {
                 }
 
                 Behavior on Layout.preferredWidth {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
 
                 Behavior on radius {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
 
                 Behavior on color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.normal
                     }
                 }

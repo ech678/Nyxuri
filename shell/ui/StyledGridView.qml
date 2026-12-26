@@ -1,6 +1,7 @@
 import QtQuick
 import qs.ui
 import QtQuick.Controls
+import qs.ui.m3 as M3
 
 GridView {
     id: root
@@ -32,7 +33,7 @@ GridView {
     Component {
         id: elementMoveAnimation
 
-        M3SpatialAnim {}
+        M3.SpatialAnim {}
     }
 
     add: Transition {

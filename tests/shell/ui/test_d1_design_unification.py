@@ -37,31 +37,19 @@ class StateLayerUnificationTest(unittest.TestCase):
         self.assertFalse(os.path.exists(bar_file("StateOverlay.qml")))
 
     def test_animation_tokens_resolve(self):
-        # Every Appearance.animation.<token> reference must name a token the
-        # Animations ladder actually defines. end4 carried elementMoveSmall;
-        # the M3 ladder never did, so the Workspaces port silently ran dead
-        # animations and warned at runtime (fixed in D4e by mapping to
-        # elementMoveFast = the same expressiveFastSpatial values).
-        animations = read(os.path.join(SHELL, "commons", "Animations.qml"))
-        block = animations[animations.index("animation: QtObject {"):]
-        defined = set(re.findall(r"readonly property QtObject (\w+):", block))
-        self.assertIn("elementMoveFast", defined)
-        self.assertNotIn("elementMoveSmall", defined)
-        referenced = {}
+        # Retired Animations.qml singleton stays gone; motion comes from M3Motion.
+        self.assertFalse(os.path.exists(os.path.join(SHELL, "commons", "Animations.qml")))
         for root_dir, dirs, files in os.walk(SHELL):
-            if any(part in root_dir for part in ("references", "native")):
+            if any(part in root_dir for part in ("references", "native", "dev")):
                 continue
             for name in files:
                 if not name.endswith((".qml", ".js")):
                     continue
                 content = read(os.path.join(root_dir, name))
-                for token in re.findall(r"Appearance\.animation\.(\w+)", content):
-                    referenced.setdefault(token, []).append(name)
-        unknown = {token: files for token, files in referenced.items() if token not in defined}
-        self.assertEqual(unknown, {}, f"unknown animation tokens: {unknown}")
+                self.assertEqual(re.findall(r"Appearance\.animation\.(\w+)", content), [], name)
 
     def test_ui_state_layer_carries_drag_state(self):
-        content = read(os.path.join(UI_DIR, "StateLayer.qml"))
+        content = read(os.path.join(UI_DIR, "legacy", "StateLayer.qml"))
         self.assertIn("property bool dragged: false", content)
         self.assertIn("dragOpacity: Appearance.interaction.dragStateLayerOpacity", content)
         # Priority: press > drag > hover > focus > selected.
@@ -76,7 +64,7 @@ class StateLayerUnificationTest(unittest.TestCase):
         self.assertIn("selectedStateLayerOpacity: 0.10", content)
 
     def test_ripple_button_opacity_chain_defaults_to_contract(self):
-        content = read(os.path.join(UI_DIR, "RippleButton.qml"))
+        content = read(os.path.join(UI_DIR, "legacy", "RippleButton.qml"))
         # The dead `stateLayerOpacity: 1` chain is gone; all four opacities
         # default to the interaction tokens.
         self.assertNotIn("property real stateLayerOpacity", content)
@@ -88,7 +76,7 @@ class StateLayerUnificationTest(unittest.TestCase):
     def test_ripple_button_toggled_colors_are_live(self):
         """The tray-arrow bug: colBackgroundToggled* were plain dead
         properties — assignments never reached the background."""
-        content = read(os.path.join(UI_DIR, "RippleButton.qml"))
+        content = read(os.path.join(UI_DIR, "legacy", "RippleButton.qml"))
         self.assertIn("color: root.toggled ? (root.pointerHovered ? root.colBackgroundToggledHover : root.colBackgroundToggled) : root.containerColor", content)
         self.assertIn("color: root.toggled ? root.colRippleToggled : root.rippleColor", content)
 

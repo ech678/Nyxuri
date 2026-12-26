@@ -12,6 +12,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.preferences
+import qs.ui.legacy
 
 MaterialDialog {
     id: root

@@ -4,6 +4,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Widget picker dialog for BarLaneSection's "Add widget" button. Lists the
 // shared BarWidgetCatalog entries, enforces the cross-bar island singleton

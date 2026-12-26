@@ -7,6 +7,7 @@ import qs.ui
 import qs.services
 import "../../commons/SystemFormat.js" as Format
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -243,14 +244,14 @@ Item {
         }
 
         Behavior on color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }
     }
 
     Behavior on animatedLevel {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.slow
             schemeOverride: "standard"
         }

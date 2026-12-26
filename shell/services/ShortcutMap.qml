@@ -10,6 +10,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "ShortcutMapLayout.js" as ShortcutMapLayout
+import qs.ui.m3 as M3
 
 PanelWindow {
     id: root
@@ -109,7 +110,7 @@ PanelWindow {
                     font.weight: M3Tokens.type.emphasized.headlineMedium.weight
                     elide: Text.ElideRight
                 }
-                M3IconButton {
+                M3.IconButton {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     size: "s"

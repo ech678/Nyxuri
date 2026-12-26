@@ -6,6 +6,7 @@ import qs.commons.i18n
 import qs.ui
 import M3Shapes
 import "../common"
+import "../components"
 
 StyledPopup {
     id: root

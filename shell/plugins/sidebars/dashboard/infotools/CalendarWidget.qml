@@ -8,6 +8,8 @@ import qs.services
 import "CalendarLayout.js" as CalendarLayout
 import "../../../../commons/DateFormat.js" as DateFormat
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -223,7 +225,7 @@ Item {
             font.weight: dayButton.bold ? Font.DemiBold : Font.Normal
 
             Behavior on color {
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.normal
                 }
             }

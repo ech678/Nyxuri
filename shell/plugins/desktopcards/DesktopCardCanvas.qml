@@ -5,6 +5,7 @@ import qs.ui
 import qs.services
 import "./DesktopCardLayout.js" as DesktopCardLayout
 import "../../commons/cards/SystemCardPlacement.js" as Placement
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -590,7 +591,7 @@ Item {
                 }
             }
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 id: wallpaperTransition
                 speed: M3Motion.normal
                 target: slot
@@ -600,7 +601,7 @@ Item {
                 onStopped: slot.finishWallpaperTransition()
             }
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 id: screenTransition
                 speed: M3Motion.normal
                 target: slot
@@ -613,7 +614,7 @@ Item {
             Behavior on x {
                 enabled: slot.positionInitialized && slot.active && !slot.dragging && slot.collisionPreviewPosition !== null
 
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -621,7 +622,7 @@ Item {
             Behavior on y {
                 enabled: slot.positionInitialized && slot.active && !slot.dragging && slot.collisionPreviewPosition !== null
 
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -629,7 +630,7 @@ Item {
             Behavior on layoutWallpaperX {
                 enabled: slot.positionInitialized && slot.active && slot.placementSpace === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
 
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -637,7 +638,7 @@ Item {
             Behavior on layoutWallpaperY {
                 enabled: slot.positionInitialized && slot.active && slot.placementSpace === Placement.wallpaper && !slot.wallpaperTransitionActive && !slot.dragging
 
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }

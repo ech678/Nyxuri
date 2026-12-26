@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Text {
     id: root
@@ -49,7 +50,7 @@ Text {
 
     Behavior on fill {
         enabled: root.animateFill
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
         }
     }

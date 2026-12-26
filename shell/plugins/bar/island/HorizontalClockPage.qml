@@ -7,6 +7,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Horizontal clock style subpage (T3 M4): NexusPageBase subpage with its own
 // back arrow. Font axes and digit offsets ride the slider atom (live `moved`

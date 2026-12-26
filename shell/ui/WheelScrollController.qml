@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 MouseArea {
     id: root
@@ -107,7 +108,7 @@ MouseArea {
         writingPosition = false;
     }
 
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: scrollAnimation
         speed: M3Motion.normal
         target: root

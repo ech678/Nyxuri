@@ -7,6 +7,8 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import "../common"
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../host/BarPalette.js" as BarPalette
+import qs.ui.m3 as M3
 
 // Pure system tray widget: supports auto / drawer (single circular toggle button) / inline.
 Item {
@@ -105,7 +107,7 @@ Item {
                 color: root.iconColorOverridden ? root.iconColor : root.contentColor
                 rotation: root.configuredIcon !== "" ? 0 : ((root.trayOverflowOpen ? 180 : 0) - (90 * root.vertical) + (180 * root.invertSide))
                 Behavior on rotation {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -143,7 +145,7 @@ Item {
                             widgetBar: root.widgetBar
                             widgetEntry: root.widgetEntry
                             tintIcon: root.tintIcons
-                            iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("tray")
+                            iconTintColor: root.iconColorOverridden ? root.iconColor : BarPalette.pillInk("tray", M3Tokens.color, ColorUtils)
                             showItemId: root.showItemId
                             iconScale: root.iconSizeScale
                             Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
@@ -165,7 +167,7 @@ Item {
                 widgetBar: root.widgetBar
                 widgetEntry: root.widgetEntry
                 tintIcon: root.tintIcons
-                iconTintColor: root.iconColorOverridden ? root.iconColor : M3Palette.pillInk("tray")
+                iconTintColor: root.iconColorOverridden ? root.iconColor : BarPalette.pillInk("tray", M3Tokens.color, ColorUtils)
                 showItemId: root.showItemId
                 iconScale: root.iconSizeScale
                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter

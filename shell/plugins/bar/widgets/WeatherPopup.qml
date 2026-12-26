@@ -13,6 +13,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 import "../common"
+import "../components"
 
 StyledPopup {
     id: root

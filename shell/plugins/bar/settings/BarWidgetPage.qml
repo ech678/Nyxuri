@@ -6,6 +6,7 @@ import qs.ui
 import qs.commons.i18n
 import "../common"
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.ui.preferences
 
 // Per-instance widget editor (D4b, dux BarWidgetTab pattern): resolves one
 // lane entry by uid, exposes the value()/set() facade every options page

@@ -10,6 +10,7 @@ import qs.ui
 import qs.commons.i18n
 import ".."
 import "./SearchHighlight.js" as Highlight
+import qs.ui.legacy
 
 // Fork & Trim from references/caelestia/modules/launcher/items/AppItem.qml
 // Faithful Caelestia row geometry (57px height, clean spacing, no trailing "Open" clutter)

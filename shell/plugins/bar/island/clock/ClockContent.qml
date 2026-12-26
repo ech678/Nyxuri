@@ -3,6 +3,7 @@ import qs.commons
 import qs.services
 import "../../../../commons/DateFormat.js" as DateFormat
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -390,7 +391,7 @@ Item {
             y: -digitContainer.targetDigit * digitContainer.lineHeight
 
             Behavior on y {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }

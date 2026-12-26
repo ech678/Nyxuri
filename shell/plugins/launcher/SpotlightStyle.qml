@@ -73,18 +73,18 @@ QtObject {
     readonly property int windowCloseDuration: 175
     readonly property int railDuration: 620
     readonly property int webDuration: 340
-    readonly property int panelDuration: Appearance.animation.expressiveDefaultSpatial.duration
+    readonly property int panelDuration: M3Motion.spatialSpec(M3Motion.normal).duration
     readonly property real initialScale: 0.96
     readonly property real initialYOffset: -8
     readonly property real railWidthContraction: modeRailReservedWidth
     readonly property real shadowBlur: 0.72
     readonly property real shadowVerticalOffset: 7
-    readonly property var windowEnterCurve: Appearance.animationCurves.emphasizedDecel
-    readonly property var windowExitCurve: Appearance.animationCurves.emphasizedAccel
-    readonly property var panelCurve: Appearance.animationCurves.expressiveDefaultSpatial
-    readonly property var effectsCurve: Appearance.animationCurves.standardDecel
-    readonly property var wallpaperHoverCurve: Appearance.animationCurves.standard
-    readonly property var webCurve: Appearance.animationCurves.standard
+    readonly property var windowEnterCurve: M3Motion.spatialSpec(M3Motion.normal).bezierCurve
+    readonly property var windowExitCurve: M3Motion.exitSpatial.bezierCurve
+    readonly property var panelCurve: M3Motion.spatialSpec(M3Motion.normal).bezierCurve
+    readonly property var effectsCurve: M3Motion.effectsSpec(M3Motion.normal).bezierCurve
+    readonly property var wallpaperHoverCurve: M3Motion.spatialSpec(M3Motion.normal, "standard").bezierCurve
+    readonly property var webCurve: M3Motion.spatialSpec(M3Motion.normal, "standard").bezierCurve
 
     function clamp(value, lower, upper) {
         return Math.max(lower, Math.min(upper, value));

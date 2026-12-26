@@ -7,6 +7,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Sidebars page (T3 M4): NexusPageBase scaffold + M1 atom rows. The desktop
 // card layout block keeps its twin segmented pickers (mode + placement

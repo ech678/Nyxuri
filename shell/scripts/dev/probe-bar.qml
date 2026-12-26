@@ -12,6 +12,9 @@ import qs.commons.cards
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.m3
+import qs.ui.preferences
+import qs.ui.legacy
 import "commons/BarGeometry.js" as BarGeometry
 import "services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "services/BarDefaults.js" as BarDefaults

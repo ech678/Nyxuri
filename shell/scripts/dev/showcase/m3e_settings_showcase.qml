@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Offscreen visual showcase for the Android 16 Material 3 Expressive Settings
 // reset (D5 Phase 4 Settings + Phase 5 variant knobs). Uses real atom components
@@ -144,7 +146,7 @@ Rectangle {
                     Layout.preferredWidth: Math.min(M3Tokens.dp(800), parent.width)
                     spacing: M3Tokens.padding.medium
 
-                    M3IconButton {
+                    M3.IconButton {
                         size: "s"
                         variant: "tonal"
                         icon: "arrow_back"
@@ -176,7 +178,7 @@ Rectangle {
                         spacing: M3Tokens.dp(2)
 
                         // Theme mode tabs
-                        M3ButtonGroup {
+                        M3.ButtonGroup {
                             Layout.topMargin: M3Tokens.padding.extraSmall
                             Layout.bottomMargin: M3Tokens.padding.small
                             Layout.alignment: Qt.AlignLeft
@@ -237,7 +239,7 @@ Rectangle {
                                     }
                                 }
 
-                                M3Button {
+                                M3.Button {
                                     size: "s"
                                     variant: "filled"
                                     icon: "colorize"
@@ -297,7 +299,7 @@ Rectangle {
                                     }
                                 }
 
-                                M3ButtonGroup {
+                                M3.ButtonGroup {
                                     variant: "connected"
                                     size: "xs"
                                     buttonVariant: "tonal"

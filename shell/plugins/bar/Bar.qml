@@ -12,6 +12,7 @@ import "../../commons/BarGeometry.js" as BarGeometry
 import "../../services/BarDefaults.js" as BarDefaults
 import "common/BarStyle.js" as BarStyle
 import "common/BarModel.js" as BarModel
+import qs.ui.m3 as M3
 
 Scope {
     id: bar
@@ -593,7 +594,7 @@ Scope {
 
                                     Timer {
                                         id: reservationShowTimer
-                                        interval: Appearance.animationsEnabled ? Appearance.animation.elementMoveEnter.duration : 1
+                                        interval: M3Motion.enabled ? M3Motion.exitSpatial.duration : 1
                                         onTriggered: {
                                             if (barRoot.autoHideEnabled && barRoot.pushWindowsWhenShown && (barRoot.pointerShow || barRoot.interactionHold))
                                                 barRoot.reservationActive = true;
@@ -602,7 +603,7 @@ Scope {
 
                                     Timer {
                                         id: reservationHideTimer
-                                        interval: Appearance.animationsEnabled ? Appearance.animation.elementMoveEnter.duration : 1
+                                        interval: M3Motion.enabled ? M3Motion.exitSpatial.duration : 1
                                         onTriggered: {
                                             if (!barRoot.pointerShow && !barRoot.interactionHold && !barRoot.hideHold)
                                                 barRoot.reservationActive = false;
@@ -753,12 +754,12 @@ Scope {
                                             height: barRoot.vertical ? parent.height : barRoot.thickness
                                             opacity: barRoot.barVisualOpacity
                                             Behavior on x {
-                                                M3SpatialAnim {
+                                                M3.SpatialAnim {
                                                     speed: M3Motion.fast
                                                 }
                                             }
                                             Behavior on y {
-                                                M3SpatialAnim {
+                                                M3.SpatialAnim {
                                                     speed: M3Motion.fast
                                                 }
                                             }

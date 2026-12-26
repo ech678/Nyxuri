@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import "."
+import qs.ui.m3 as M3
 
 // Pill-style background for a single dock icon: translucent capsule on focused/active app.
 Item {
@@ -31,13 +32,13 @@ Item {
 
         Behavior on color {
             enabled: Appearance.animationsEnabled
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }
         Behavior on border.color {
             enabled: Appearance.animationsEnabled
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }
@@ -56,7 +57,7 @@ Item {
 
         Behavior on opacity {
             enabled: Appearance.animationsEnabled
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }
@@ -88,19 +89,19 @@ Item {
 
                 Behavior on implicitWidth {
                     enabled: Appearance.animationsEnabled
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on implicitHeight {
                     enabled: Appearance.animationsEnabled
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on color {
                     enabled: Appearance.animationsEnabled
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -117,7 +118,7 @@ Item {
 
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }

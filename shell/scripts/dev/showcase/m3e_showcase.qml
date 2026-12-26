@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 // Material 3 Expressive Phase 1 foundation gallery (Light / Dark + scheme &
 // densityScale interactive controls). Pure QML showcase — no shell services.
@@ -81,7 +82,7 @@ Item {
     onModeChanged: root.applyPalette()
     Component.onCompleted: root.applyPalette()
 
-    M3Surface {
+    M3.Surface {
         anchors.fill: parent
         tonalElevation: 0
         animateColor: false
@@ -107,7 +108,7 @@ Item {
                         font.letterSpacing: M3Tokens.type.emphasized.headlineMedium.tracking
                     }
                     Text {
-                        text: "Phase 1 · M3Tokens + M3Motion (" + M3Motion.scheme + ") + M3Surface + M3StateLayer · density " + M3Tokens.densityScale.toFixed(2) + "x"
+                        text: "Phase 1 · M3Tokens + M3Motion (" + M3Motion.scheme + ") + M3.Surface + M3.StateLayer · density " + M3Tokens.densityScale.toFixed(2) + "x"
                         color: M3Tokens.color.m3onSurfaceVariant
                         font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
                         font.weight: M3Tokens.type.baseline.bodyMedium.weight
@@ -126,7 +127,7 @@ Item {
                             { label: "1.0x", val: M3Tokens.densityStandard },
                             { label: "1.1x", val: M3Tokens.densityComfortable }
                         ]
-                        delegate: M3Surface {
+                        delegate: M3.Surface {
                             required property var modelData
                             readonly property bool active: Math.abs(Appearance.densityScale - modelData.val) < 0.01
                             implicitWidth: chipText.implicitWidth + M3Tokens.padding.large * 2
@@ -134,8 +135,9 @@ Item {
                             radius: active ? M3Tokens.shape.small : M3Tokens.shape.full
                             surfaceColor: active ? M3Tokens.color.m3primary : M3Tokens.color.m3surfaceContainerHigh
 
-                            M3StateLayer {
+                            M3.StateLayer {
                                 id: chipState
+                                anchors.fill: parent
                                 hovered: chipMouse.containsMouse
                                 pressed: chipMouse.pressed
                                 color: parent.active ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSurface
@@ -160,14 +162,15 @@ Item {
                         }
                     }
 
-                    M3Surface {
+                    M3.Surface {
                         implicitWidth: schemeLabel.implicitWidth + M3Tokens.padding.large * 2
                         implicitHeight: M3Tokens.size.controlXS
                         radius: M3Tokens.shape.full
                         surfaceColor: M3Tokens.color.m3secondaryContainer
 
-                        M3StateLayer {
+                        M3.StateLayer {
                             id: schemeState
+                            anchors.fill: parent
                             hovered: schemeMouse.containsMouse
                             pressed: schemeMouse.pressed
                             color: M3Tokens.color.m3onSecondaryContainer
@@ -218,7 +221,7 @@ Item {
                             { title: "High 3", level: 3 },
                             { title: "Highest 4", level: 4 }
                         ]
-                        delegate: M3Surface {
+                        delegate: M3.Surface {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: M3Tokens.dp(66)
@@ -261,7 +264,7 @@ Item {
                             { name: "Tertiary Container", bg: "m3tertiaryContainer", fg: "m3onTertiaryContainer" },
                             { name: "Error", bg: "m3error", fg: "m3onError" }
                         ]
-                        delegate: M3Surface {
+                        delegate: M3.Surface {
                             required property var modelData
                             Layout.fillWidth: true
                             implicitHeight: M3Tokens.dp(46)
@@ -287,7 +290,7 @@ Item {
                 spacing: M3Tokens.spacing.large
 
                 // 2. Type Scale: Baseline vs Emphasized
-                M3Surface {
+                M3.Surface {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 52
@@ -356,7 +359,7 @@ Item {
                     spacing: M3Tokens.spacing.large
 
                     // 3a. 10-step Shape Scale
-                    M3Surface {
+                    M3.Surface {
                         Layout.fillWidth: true
                         tonalElevation: 1
                         radius: M3Tokens.shape.extraLarge
@@ -394,7 +397,7 @@ Item {
                                         { k: "extraExtraLarge", lbl: "48*" },
                                         { k: "full", lbl: "full" }
                                     ]
-                                    delegate: M3Surface {
+                                    delegate: M3.Surface {
                                         required property var modelData
                                         Layout.fillWidth: true
                                         implicitHeight: M3Tokens.dp(46)
@@ -414,13 +417,13 @@ Item {
                             }
 
                             // Optical roundness demo: outer 28 - padding 12 = inner 16
-                            M3Surface {
+                            M3.Surface {
                                 Layout.fillWidth: true
                                 implicitHeight: M3Tokens.dp(62)
                                 tonalElevation: 2
                                 radius: M3Tokens.shape.extraLarge
 
-                                M3Surface {
+                                M3.Surface {
                                     readonly property int pad: M3Tokens.padding.medium
                                     anchors.fill: parent
                                     anchors.margins: pad
@@ -440,7 +443,7 @@ Item {
                     }
 
                     // 3b. StateLayer 5-state showcase (pure 8/10/10/16% ink)
-                    M3Surface {
+                    M3.Surface {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         tonalElevation: 1
@@ -452,7 +455,7 @@ Item {
                             spacing: M3Tokens.spacing.medium
 
                             Text {
-                                text: "4. M3StateLayer (onSurface ink · 8% / 10% / 10% / 16%)"
+                                text: "4. M3.StateLayer (onSurface ink · 8% / 10% / 10% / 16%)"
                                 color: M3Tokens.color.m3onSurfaceVariant
                                 font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
                                 font.weight: M3Tokens.type.emphasized.labelLarge.weight
@@ -470,14 +473,15 @@ Item {
                                         { label: "Press\n10%", h: false, f: false, p: true, d: false, dis: false },
                                         { label: "Drag\n16%", h: false, f: false, p: false, d: true, dis: false }
                                     ]
-                                    delegate: M3Surface {
+                                    delegate: M3.Surface {
                                         required property var modelData
                                         Layout.fillWidth: true
                                         implicitHeight: M3Tokens.dp(62)
                                         tonalElevation: 3
                                         radius: modelData.p ? M3Tokens.shape.small : M3Tokens.shape.large
 
-                                        M3StateLayer {
+                                        M3.StateLayer {
+                                            anchors.fill: parent
                                             hovered: parent.modelData.h
                                             focused: parent.modelData.f
                                             pressed: parent.modelData.p
@@ -500,15 +504,16 @@ Item {
                             }
 
                             // Interactive test button (live ripple + corner morph)
-                            M3Surface {
+                            M3.Surface {
                                 id: demoBtn
                                 Layout.fillWidth: true
                                 implicitHeight: M3Tokens.size.controlS
                                 radius: demoMouse.pressed ? M3Tokens.shape.small : M3Tokens.shape.full
                                 surfaceColor: M3Tokens.color.m3primary
 
-                                M3StateLayer {
+                                M3.StateLayer {
                                     id: demoState
+                                    anchors.fill: parent
                                     hovered: demoMouse.containsMouse
                                     pressed: demoMouse.pressed
                                     color: M3Tokens.color.m3onPrimary

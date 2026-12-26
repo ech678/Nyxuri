@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Spacer entry options (D4b): the slot's fixed size.
 ColumnLayout {

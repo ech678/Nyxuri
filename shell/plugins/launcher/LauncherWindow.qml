@@ -9,6 +9,7 @@ import qs.services
 import qs.ui
 import "../../commons/SpotlightCommands.js" as Commands
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 PanelWindow {
     id: root
@@ -693,7 +694,7 @@ PanelWindow {
             root.reconcileSelection();
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: windowAnimation
 
         target: root
@@ -733,7 +734,7 @@ PanelWindow {
         }
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: railAnimation
 
         target: root
@@ -742,7 +743,7 @@ PanelWindow {
         schemeOverride: "standard"
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: webAnimation
 
         target: root
@@ -788,7 +789,7 @@ PanelWindow {
         transformOrigin: Item.Top
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }

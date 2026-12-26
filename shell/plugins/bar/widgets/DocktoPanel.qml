@@ -11,6 +11,8 @@ import qs.commons.i18n
 import qs.ui
 import "../common"
 import "../common/BarStyle.js" as BarStyle
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -180,12 +182,12 @@ Item {
             implicitHeight: root.isMaterial && root.vertical ? flow.implicitHeight + Math.round(root.btnSize * 0.36) : root.isMaterial ? root.btnSize + 6 : root.vertical ? flow.implicitHeight + 4 : PersonalizationConfig.resolvedBarHeight(root.barAxes)
 
             Behavior on implicitWidth {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
             Behavior on implicitHeight {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
@@ -215,7 +217,7 @@ Item {
 
                         opacity: 1
                         Behavior on opacity {
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                             }
                         }

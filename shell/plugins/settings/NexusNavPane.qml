@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.ui
+import "components"
 
 // Master navigation pane (Caelestia Nexus NavPane on M3Tokens):
 // - Pure borderless pill search bar on top with live SpotlightCatalog filtering

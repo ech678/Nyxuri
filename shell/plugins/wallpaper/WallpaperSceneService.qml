@@ -7,6 +7,7 @@ import qs.ui
 import "../../commons/SidebarPolicy.js" as SidebarPolicy
 import qs.services
 import "../../commons/WallpaperMath.js" as WallpaperMath
+import qs.ui.m3 as M3
 
 Singleton {
     id: root
@@ -222,13 +223,13 @@ Singleton {
             readonly property string analysisKey: sourcePath + "|revision=" + serviceRevision + "|" + fillModeName + "|" + Math.round(canvasWidth) + "x" + Math.round(canvasHeight) + "|" + Math.round(imagePixelWidth) + "x" + Math.round(imagePixelHeight) + "|" + (externalBackend ? "external" : "nyxuri")
 
             Behavior on animatedOffsetX {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
 
             Behavior on animatedOffsetY {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }

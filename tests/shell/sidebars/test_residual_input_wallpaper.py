@@ -21,7 +21,7 @@ class ResidualInputWallpaperContracts(unittest.TestCase):
         self._env.__exit__(None, None, None)
 
     def test_preference_input_rejects_invalid_commit(self):
-        source = read("ui/PreferenceInput.qml")
+        source = read("ui/preferences/PreferenceInput.qml")
         self.assertIn("if (root.value !== input.text && root.valid)", source)
         commit_fn = source[source.index("function _commitInput():"):source.index("Layout.fillWidth:")]
         self.assertIn("if (!root.valid) {", commit_fn)

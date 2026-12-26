@@ -31,6 +31,8 @@ import "../common"
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../../../services/BarDefaults.js" as BarDefaults
 import "../common/BarStyle.js" as BarStyle
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 ButtonMouseArea {
     id: root
@@ -312,17 +314,17 @@ ButtonMouseArea {
                         implicitHeight: root.vertical ? undirectionalLength : undirectionalWidth
 
                         Behavior on undirectionalWidth {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.fast
                             }
                         }
                         Behavior on undirectionalLength {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.fast
                             }
                         }
                         Behavior on undirectionalOffset {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.fast
                             }
                         }
@@ -422,12 +424,12 @@ ButtonMouseArea {
                         implicitSize: Math.round(root.workspaceIconSize / 2) * 2
 
                         Behavior on opacity {
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 speed: M3Motion.fast
                             }
                         }
                         Behavior on cornerMargin {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.fast
                             }
                         }
@@ -456,12 +458,12 @@ ButtonMouseArea {
                             scale: ((!root.superPressAndHeld && root.showAppIcons) ? root.workspaceIconSize : root.workspaceIconSizeShrinked) / root.workspaceIconSize
 
                             Behavior on opacity {
-                                M3EffectsAnim {
+                                M3.EffectsAnim {
                                     speed: M3Motion.fast
                                 }
                             }
                             Behavior on scale {
-                                M3SpatialAnim {
+                                M3.SpatialAnim {
                                     speed: M3Motion.fast
                                 }
                             }

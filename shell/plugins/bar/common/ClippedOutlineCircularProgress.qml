@@ -5,6 +5,7 @@ import qs.commons
 import qs.ui
 import QtQuick
 import QtQuick.Shapes
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -31,7 +32,7 @@ Item {
 
     Behavior on degree {
         enabled: root.enableAnimation
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             schemeOverride: "standard"
         }

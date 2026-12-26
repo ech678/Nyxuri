@@ -8,6 +8,7 @@ import qs.ui
 import qs.services
 import qs.commons.i18n
 import "./views"
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -76,21 +77,21 @@ Item {
 
     Behavior on width {
         enabled: root.animationsEnabled
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
 
     Behavior on height {
         enabled: root.animationsEnabled
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
 
     Behavior on opacity {
         enabled: root.animationsEnabled
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.normal
         }
     }
@@ -116,7 +117,7 @@ Item {
         return searchResults.navigationIndex(direction);
     }
 
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: contentFade
         speed: M3Motion.normal
         target: root

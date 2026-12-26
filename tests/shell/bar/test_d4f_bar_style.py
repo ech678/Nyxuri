@@ -88,7 +88,7 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         self.assertIn("height: root.vertical ? parent.height : Math.min(parent.width, parent.height)", capsule)
         self.assertIn("layerRadius: Math.min(width, height) / 2", capsule)
         pill = read(bar_file("BarHoverPill.qml"))
-        self.assertIn("M3SpatialAnim", pill)
+        self.assertIn("M3.SpatialAnim", pill)
         self.assertIn('schemeOverride: "standard"', pill)
         self.assertNotIn("Appearance.animation.elementMoveFast.duration", pill)
         self.assertIn("readonly property real animTextW: Math.max(0, Math.round(root.animHorizTextW))", pill)
@@ -129,7 +129,7 @@ class AppearanceUiStructureTest(unittest.TestCase):
     def setUpClass(cls):
         cls.appearance = read(bar_file("BarAppearanceSection.qml"))
         cls.behavior = read(bar_file("BarBehaviorSection.qml"))
-        cls.picker = read(os.path.join(UI_DIR, "PreferenceVisualPicker.qml"))
+        cls.picker = read(os.path.join(BAR_DIR, "components", "PreferenceVisualPicker.qml"))
 
     def test_section_order_and_clean_separation(self):
         idx_form = self.appearance.index('I18n.tr("Form & position")')

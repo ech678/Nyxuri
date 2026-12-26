@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 PanelWindow {
     id: root
@@ -104,7 +105,7 @@ PanelWindow {
             onClicked: root.requestDismiss()
         }
 
-        M3RevealContainer {
+        M3.RevealContainer {
             id: menuReveal
             anchors.centerIn: parent
             width: menuBackground.width
@@ -235,13 +236,13 @@ PanelWindow {
                                     layer.mipmap: true
 
                                     Behavior on scale {
-                                        M3SpatialAnim {
+                                        M3.SpatialAnim {
                                             speed: M3Motion.fast
                                         }
                                     }
 
                                     Behavior on color {
-                                        M3ColorAnim {
+                                        M3.ColorAnim {
                                             speed: M3Motion.fast
                                         }
                                     }
@@ -269,7 +270,7 @@ PanelWindow {
                         }
 
                         Behavior on color {
-                            M3ColorAnim {
+                            M3.ColorAnim {
                                 speed: M3Motion.fast
                             }
                         }

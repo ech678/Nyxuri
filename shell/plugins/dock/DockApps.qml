@@ -5,6 +5,7 @@ import Quickshell
 import qs.commons
 import qs.ui
 import "."
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -243,13 +244,13 @@ Item {
 
         Behavior on implicitWidth {
             enabled: Appearance.animationsEnabled
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
         Behavior on implicitHeight {
             enabled: Appearance.animationsEnabled
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
@@ -258,7 +259,7 @@ Item {
 
         add: Transition {
             enabled: listView._animOk
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
                 properties: "opacity,scale"
                 from: 0
@@ -267,7 +268,7 @@ Item {
         }
         remove: Transition {
             enabled: listView._animOk
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
                 properties: "opacity,scale"
                 to: 0
@@ -323,13 +324,13 @@ Item {
 
                 Behavior on x {
                     enabled: Appearance.animationsEnabled && !root.dropSettlingActive && !dockDelegate.isBeingDragged && !dockDelegate.isDropSettling
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
                 }
                 Behavior on y {
                     enabled: Appearance.animationsEnabled && !root.dropSettlingActive && !dockDelegate.isBeingDragged && !dockDelegate.isDropSettling
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.normal
                     }
                 }
@@ -341,13 +342,13 @@ Item {
 
             Behavior on scale {
                 enabled: Appearance.animationsEnabled && !root.floatStyle
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
             Behavior on opacity {
                 enabled: Appearance.animationsEnabled
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }

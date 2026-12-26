@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Active window entry options (D4b): the end4 280px title clamp and click actions.
 ColumnLayout {

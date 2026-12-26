@@ -7,6 +7,7 @@ import qs.commons
 import qs.ui
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarStyle.js" as BarStyle
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -89,7 +90,7 @@ Item {
                     }
                 }
                 Behavior on opacity {
-                    M3EffectsAnim {
+                    M3.EffectsAnim {
                         speed: M3Motion.normal
                     }
                 }
@@ -131,7 +132,7 @@ Item {
                     }
                 }
                 Behavior on opacity {
-                    M3EffectsAnim {
+                    M3.EffectsAnim {
                         speed: M3Motion.normal
                     }
                 }

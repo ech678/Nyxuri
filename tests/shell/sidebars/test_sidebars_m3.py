@@ -186,20 +186,32 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
     )
     (ui / "qmldir").write_text(
         "module qs.ui\n"
-        "StateLayer 1.0 StateLayer.qml\n"
         "MaterialSymbol 1.0 MaterialSymbol.qml\n"
         "PopupToolTip 1.0 PopupToolTip.qml\n"
-        "StyledRectangularShadow 1.0 StyledRectangularShadow.qml\n"
-        "M3SpatialAnim 1.0 M3SpatialAnim.qml\n"
-        "M3EffectsAnim 1.0 M3EffectsAnim.qml\n"
-        "M3ColorAnim 1.0 M3ColorAnim.qml\n"
-        "M3RevealContainer 1.0 M3RevealContainer.qml\n",
+        "StyledRectangularShadow 1.0 StyledRectangularShadow.qml\n",
         encoding="utf-8",
     )
-    for name in ("M3SpatialAnim.qml", "M3EffectsAnim.qml", "M3ColorAnim.qml", "M3RevealContainer.qml"):
-        os.symlink(SHELL / "ui" / name, ui / name)
-    for name in ("StateLayer.qml", "MaterialSymbol.qml"):
-        (ui / name).write_text((SHELL / "ui" / name).read_text(encoding="utf-8"), encoding="utf-8")
+    m3 = ui / "m3"
+    m3.mkdir(parents=True)
+    (m3 / "qmldir").write_text(
+        "module qs.ui.m3\n"
+        "SpatialAnim 1.0 SpatialAnim.qml\n"
+        "EffectsAnim 1.0 EffectsAnim.qml\n"
+        "ColorAnim 1.0 ColorAnim.qml\n"
+        "RevealContainer 1.0 RevealContainer.qml\n",
+        encoding="utf-8",
+    )
+    for name in ("SpatialAnim.qml", "EffectsAnim.qml", "ColorAnim.qml", "RevealContainer.qml"):
+        os.symlink(SHELL / "ui" / "m3" / name, m3 / name)
+    legacy = ui / "legacy"
+    legacy.mkdir(parents=True)
+    (legacy / "qmldir").write_text(
+        "module qs.ui.legacy\n"
+        "StateLayer 1.0 StateLayer.qml\n",
+        encoding="utf-8",
+    )
+    (legacy / "StateLayer.qml").write_text((SHELL / "ui" / "legacy" / "StateLayer.qml").read_text(encoding="utf-8"), encoding="utf-8")
+    (ui / "MaterialSymbol.qml").write_text((SHELL / "ui" / "MaterialSymbol.qml").read_text(encoding="utf-8"), encoding="utf-8")
     (ui / "StyledRectangularShadow.qml").write_text(
         "import QtQuick\nItem { property var target; visible: false }\n",
         encoding="utf-8",

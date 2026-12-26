@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 // Material 3 Expressive Phase 3 Motion Physics & Birth-Law Showcase (Dark / Light).
 // Pure QML showcase — zero shell services, zero QtQuick.Controls.
@@ -87,7 +88,7 @@ Item {
     onModeChanged: root.applyPalette()
     Component.onCompleted: root.applyPalette()
 
-    component BezierCurveCard: M3Surface {
+    component BezierCurveCard: M3.Surface {
         id: card
         property string titleText: ""
         property string metaText: ""
@@ -124,7 +125,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                M3Surface {
+                M3.Surface {
                     tonalElevation: 2
                     surfaceColor: card.allowOvershoot ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3secondaryContainer
                     radius: M3Tokens.shape.full
@@ -209,7 +210,7 @@ Item {
         }
     }
 
-    component RevealDemoTile: M3Surface {
+    component RevealDemoTile: M3.Surface {
         id: tile
         property string demoTitle: ""
         property string demoSubtitle: ""
@@ -264,7 +265,7 @@ Item {
             opacity: 0.35
         }
 
-        M3RevealContainer {
+        M3.RevealContainer {
             id: demoReveal
             anchors.fill: parent
             anchors.margins: M3Tokens.padding.large
@@ -273,7 +274,7 @@ Item {
             revealMode: tile.modeName
             speed: M3Motion.fast
 
-            M3Surface {
+            M3.Surface {
                 anchors.fill: parent
                 tonalElevation: 1
                 radius: M3Tokens.innerRadius(M3Tokens.shape.large, M3Tokens.padding.large)
@@ -326,7 +327,7 @@ Item {
         }
     }
 
-    component MetricChip: M3Surface {
+    component MetricChip: M3.Surface {
         id: chip
         property string label: ""
         property string valueText: ""
@@ -373,7 +374,7 @@ Item {
         }
     }
 
-    M3Surface {
+    M3.Surface {
         anchors.fill: parent
         tonalElevation: 0
         animateColor: false
@@ -402,14 +403,14 @@ Item {
                     }
 
                     Text {
-                        text: "Single physics truth (M3Motion) · Spatial / Effects decoupling · Unified M3RevealContainer"
+                        text: "Single physics truth (M3Motion) · Spatial / Effects decoupling · Unified M3.RevealContainer"
                         color: M3Tokens.color.m3onSurfaceVariant
                         font.family: Fonts.ui
                         font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
                     }
                 }
 
-                M3Surface {
+                M3.Surface {
                     tonalElevation: 2
                     surfaceColor: M3Tokens.color.m3tertiaryContainer
                     radius: M3Tokens.shape.full
@@ -431,7 +432,7 @@ Item {
             }
 
             // Panel A: Motion Physics Schemes
-            M3Surface {
+            M3.Surface {
                 Layout.fillWidth: true
                 tonalElevation: 1
                 radius: M3Tokens.shape.extraLarge
@@ -499,8 +500,8 @@ Item {
                 }
             }
 
-            // Panel B: Birth-Law M3RevealContainer Matrix
-            M3Surface {
+            // Panel B: Birth-Law M3.RevealContainer Matrix
+            M3.Surface {
                 Layout.fillWidth: true
                 tonalElevation: 1
                 radius: M3Tokens.shape.extraLarge
@@ -515,7 +516,7 @@ Item {
                     spacing: M3Tokens.spacing.medium
 
                     Text {
-                        text: "B. Unified Birth-Law Container (M3RevealContainer) — 4 Live Origin Archetypes"
+                        text: "B. Unified Birth-Law Container (M3.RevealContainer) — 4 Live Origin Archetypes"
                         color: M3Tokens.color.m3onSurface
                         font.family: Fonts.ui
                         font.pixelSize: M3Tokens.type.baseline.titleMedium.size
@@ -564,7 +565,7 @@ Item {
             }
 
             // Panel C: Phase 3 Ratchet Ledger
-            M3Surface {
+            M3.Surface {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 tonalElevation: 1

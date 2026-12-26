@@ -5,6 +5,8 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import "../common"
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 // Refactored Dynamic Island lyrics orchestrator (mature Inline / Stacked design):
 //   - Zero offscreen OpacityMask around text (pixel-crisp integer alignment)
@@ -126,7 +128,7 @@ Item {
         color: (diLyricsRoot.useArtTint && !diLyricsRoot.islandTransparent) ? ColorUtils.applyAlpha(coverScheme.colPrimaryContainer, 0.16) : "transparent"
 
         Behavior on color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }

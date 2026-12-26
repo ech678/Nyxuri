@@ -7,6 +7,8 @@ import qs.ui
 import "../../../services/BarDefaults.js" as BarDefaults
 import "../common/BarWidgetFiles.js" as BarWidgetFiles
 import "../common/BarStyle.js" as BarStyle
+import "./BarPalette.js" as BarPalette
+import qs.ui.legacy
 
 // Unified capsule container host for every bar lane item:
 // - Single atomic widget (including 1:1 circular icon buttons)
@@ -200,7 +202,7 @@ Item {
     readonly property var autoFillOnColor: root.explicitColorOverride ? root.resolveOnTokenColor(root.overrides.color) : null
     readonly property bool hasContentOverride: root.resolveColorOverridden(root.overrides.textColor) || root.resolveColorOverridden(root.barAxes ? root.barAxes.widgetTextColor : "") || root.autoFillOnColor !== null
     readonly property bool contentColorOverridden: root.hasContentOverride
-    readonly property color tintDefaultInk: root.pillPalette !== "" ? M3Palette.pillInk(root.pillPalette) : M3Palette.pillInk(root.widgetName)
+    readonly property color tintDefaultInk: root.pillPalette !== "" ? BarPalette.pillInk(root.pillPalette, M3Tokens.color, ColorUtils) : BarPalette.pillInk(root.widgetName, M3Tokens.color, ColorUtils)
     readonly property color defaultInk: root.paintMaterialPill ? root.tintDefaultInk : ColorUtils.ensureReadable(Appearance.colors.colOnLayer1, root.showsBackground ? root.resolvedFillColor : Appearance.colors.colLayer0, 4.5)
     readonly property color contentColor: {
         if (root.resolveColorOverridden(root.overrides.textColor))

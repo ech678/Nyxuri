@@ -7,6 +7,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import ".."
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 GridView {
     id: root
@@ -105,7 +107,7 @@ GridView {
             color: wallpaperDelegate.selected ? Appearance.colors.colSecondaryContainer : "transparent"
 
             Behavior on color {
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.fast
                 }
             }
@@ -160,7 +162,7 @@ GridView {
                     scale: wallpaperMouse.containsMouse || wallpaperDelegate.selected ? root.style.wallpaperHoverScale : 1
 
                     Behavior on scale {
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                         }
                     }

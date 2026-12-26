@@ -8,6 +8,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Wallpaper page (M3 rebuild): NexusPageBase scaffold. The preview heroes,
 // cycle/fill/transition button groups and the Bézier easing editor stay

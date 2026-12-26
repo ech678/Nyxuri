@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Island entry options (D4e e5): delegates core / media / filter / lyrics
 // controls to the shared IslandCoreSection and adds quick links to the

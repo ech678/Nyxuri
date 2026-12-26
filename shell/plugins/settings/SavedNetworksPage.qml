@@ -6,6 +6,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Saved networks page (M3 Expressive): segmented list of remembered Wi-Fi profiles.
 Item {
@@ -37,7 +39,7 @@ Item {
         first: savedRow.index === 0
         last: savedRow.index === savedList.count - 1
 
-        M3StateLayer {
+        M3.StateLayer {
             id: stateLayer
             anchors.fill: parent
             color: M3Tokens.color.m3onSurface

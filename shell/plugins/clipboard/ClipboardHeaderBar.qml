@@ -4,6 +4,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 // Header: Expressive search pill + layout cycler + clear confirm + close
 RowLayout {
@@ -44,7 +46,7 @@ RowLayout {
         border.color: searchInput.activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colOutlineVariant
 
         Behavior on border.color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }

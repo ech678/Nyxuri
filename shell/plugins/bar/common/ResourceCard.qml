@@ -5,6 +5,7 @@ import qs.commons
 import qs.ui
 import QtQuick
 import QtQuick.Layouts
+import "../components"
 
 Rectangle {
     id: root

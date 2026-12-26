@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 // Fork & Trim: dux-shell quickshell/Modules/DBar/Widgets/MediaLyricLine.qml
 // Crisp integer-pixel lyric viewport with:
@@ -352,7 +353,7 @@ Item {
         onTriggered: root.place()
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: slideAnim
         speed: M3Motion.fast
         target: root
@@ -361,7 +362,7 @@ Item {
         onFinished: outgoingFace.text = ""
     }
 
-    M3EffectsAnim {
+    M3.EffectsAnim {
         id: sweepMotion
         speed: M3Motion.fast
         target: currentFace

@@ -4,6 +4,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Power & Idle settings page owned by shell.power (S0-3a).
 // Renders Idle status, fullscreen Idle Dim stepper, and the drag-reorderable

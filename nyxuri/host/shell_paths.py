@@ -146,6 +146,7 @@ def probe_running_shells(
                         return "nyxuri-shell"
                 except OSError:
                     pass
+                return None
             # Argv fallback: the running shell may have no `-p` left to read.
             if is_nyxuri_shell_env(pid):
                 return "nyxuri-shell"

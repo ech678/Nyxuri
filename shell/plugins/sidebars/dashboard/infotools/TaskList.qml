@@ -7,6 +7,8 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -108,7 +110,7 @@ Item {
         opacity: root.taskList.length === 0 ? 1 : 0
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
             }
         }

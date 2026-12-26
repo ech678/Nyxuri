@@ -6,6 +6,8 @@ import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 // Deterministic shortest-column staggered masonry view with 2D spatial keyboard navigation.
 Item {
@@ -231,7 +233,7 @@ Item {
         }
 
         Behavior on contentY {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
                 schemeOverride: "standard"
             }

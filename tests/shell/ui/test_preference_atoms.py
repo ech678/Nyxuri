@@ -15,9 +15,10 @@ import unittest
 from pathlib import Path
 from tests.utils import REPO_ROOT
 
-CONTROLS = REPO_ROOT / "shell" / "ui"
+CONTROLS = REPO_ROOT / "shell" / "ui" / "preferences"
+SETTINGS_COMPONENTS = REPO_ROOT / "shell" / "plugins" / "settings" / "components"
 
-ATOMS = (
+PREF_ATOMS = (
     "ConnectedRect.qml",
     "PreferenceHeader.qml",
     "PreferenceToggle.qml",
@@ -27,12 +28,15 @@ ATOMS = (
     "PreferenceStepper.qml",
     "PreferenceAction.qml",
     "PreferenceInfo.qml",
-    "NexusSearchBar.qml",
     "NexusPageBase.qml",
 )
 
+ATOMS = PREF_ATOMS + ("NexusSearchBar.qml",)
+
 
 def _source(name: str) -> str:
+    if name == "NexusSearchBar.qml":
+        return (SETTINGS_COMPONENTS / name).read_text(encoding="utf-8")
     return (CONTROLS / name).read_text(encoding="utf-8")
 
 
@@ -40,12 +44,11 @@ class TestSuiteShape(unittest.TestCase):
     """The pool exists, is complete, and holds nothing else."""
 
     def test_exactly_the_eleven_atoms_ship(self):
-        self.assertTrue(CONTROLS.is_dir(), "ui/ directory missing")
-        # S0-1: the atoms live flat in ui/ beside the control library, so the
-        # pool check is membership — all eleven present, none missing.
+        self.assertTrue(CONTROLS.is_dir(), "ui/preferences/ directory missing")
         shipped = {p.name for p in CONTROLS.glob("*.qml")}
-        missing = [name for name in ATOMS if name not in shipped]
-        self.assertEqual(missing, [], f"missing atoms in ui/: {missing}")
+        missing = [name for name in PREF_ATOMS if name not in shipped]
+        self.assertEqual(missing, [], f"missing atoms in ui/preferences/: {missing}")
+        self.assertTrue((SETTINGS_COMPONENTS / "NexusSearchBar.qml").is_file())
 
     def test_no_upstream_or_sideeffect_imports(self):
         forbidden = (
@@ -84,7 +87,7 @@ class TestConnectedForm(unittest.TestCase):
         # Whitespace-insensitive: qmlformat reflows long ternaries, the
         # contract is the rounding logic, not the line breaks.
         source = re.sub(r"\s+", " ", _source("ConnectedRect.qml"))
-        self.assertRegex(source, r"\bM3Surface \{")
+        self.assertRegex(source, r"\bM3\.MorphSurface \{")
         self.assertIn("tonalElevation: 2", source)
         self.assertIn("property bool first", source)
         self.assertIn("property bool last", source)
@@ -107,7 +110,7 @@ class TestConnectedForm(unittest.TestCase):
         self.assertIn("property bool first", source)
         self.assertIn("M3Tokens.color.m3onSurfaceVariant", source)
         self.assertIn("M3Tokens.type.baseline.labelMedium", source)
-        self.assertIn("M3IconButton {", source)
+        self.assertIn("M3.IconButton {", source)
 
 
 class TestRowAtoms(unittest.TestCase):
@@ -120,9 +123,9 @@ class TestRowAtoms(unittest.TestCase):
         self.assertIn("property alias checked: toggleItem.checked", source)
         self.assertRegex(source, r"signal toggled\b")
         self.assertIn("onClicked: root.toggle()", source)
-        self.assertIn("M3Switch {", source)
+        self.assertIn("M3.Switch {", source)
         self.assertIn("onToggled: root.toggled(toggleItem.checked)", source)
-        self.assertIn("M3StateLayer {", source)
+        self.assertIn("M3.StateLayer {", source)
         self.assertIn("M3Tokens.color.m3onSurfaceVariant", source)
 
     def test_slider_row(self):
@@ -131,7 +134,7 @@ class TestRowAtoms(unittest.TestCase):
         self.assertIn("signal committed(real value)", source)
         self.assertIn("property real wheelStep:", source)
         self.assertNotIn("import QtQuick.Templates", source)
-        self.assertIn("M3Slider {", source)
+        self.assertIn("M3.Slider {", source)
         self.assertIn("wheelEnabled: true", source)
         self.assertIn("function snapValue(raw)", source)
         self.assertIn("root.snapValue(", source)
@@ -140,7 +143,7 @@ class TestRowAtoms(unittest.TestCase):
         source = _source("PreferenceInput.qml")
         self.assertNotIn("import QtQuick.Controls", source)
         self.assertNotIn("Metrics.", source)
-        self.assertIn("M3TextField {", source)
+        self.assertIn("M3.TextField {", source)
         self.assertIn("signal valueEdited(string value)", source)
         self.assertIn("signal editingFinished(string value)", source)
         self.assertIn("property var validate", source)
@@ -186,13 +189,13 @@ class TestWindowChrome(unittest.TestCase):
     def test_search_bar_is_a_pill_textfield(self):
         source = _source("NexusSearchBar.qml")
         self.assertNotIn("import QtQuick.Controls", source)
-        self.assertRegex(source, re.compile(r"^M3Surface \{", re.MULTILINE))
+        self.assertRegex(source, re.compile(r"^M3\.Surface \{", re.MULTILINE))
         self.assertIn("TextInput {", source)
         self.assertIn("M3Tokens.shape.full", source)
         self.assertIn('text: "search"', source)
-        self.assertIn("M3StateLayer {", source)
+        self.assertIn("M3.StateLayer {", source)
         self.assertIn("clearButtonLoader", source)
-        self.assertIn("M3IconButton {", source)
+        self.assertIn("M3.IconButton {", source)
         self.assertIn("signal moveHighlight", source)
         self.assertIn("signal acceptResult", source)
         self.assertIn("signal escapePressed", source)

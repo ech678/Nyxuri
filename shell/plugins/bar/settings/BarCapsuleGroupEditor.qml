@@ -8,6 +8,8 @@ import qs.ui
 import "../../../services/BarDefaults.js" as BarDefaults
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarColorHelper.js" as BarColorHelper
+import qs.ui.preferences
+import qs.ui.legacy
 
 // Shared editor for capsuleGroup containers, hosted both in the settings
 // BarCapsuleGroupDialog and in the desktop right-click BarLiveEditorWindow.

@@ -2,6 +2,8 @@ import QtQuick
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -43,7 +45,7 @@ Item {
         opacity: overlayHover.hovered ? 1 : 0
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 RowLayout {
     id: root
@@ -17,7 +18,7 @@ RowLayout {
 
     spacing: M3Tokens.spacing.small
 
-    M3IconButton {
+    M3.IconButton {
         visible: root.showBack
         enabled: root.closeEnabled
         size: "s"
@@ -53,7 +54,7 @@ RowLayout {
         }
     }
 
-    M3IconButton {
+    M3.IconButton {
         enabled: root.closeEnabled
         size: "s"
         variant: "standard"

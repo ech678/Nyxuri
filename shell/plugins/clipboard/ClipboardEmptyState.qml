@@ -3,6 +3,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.legacy
 
 // 3. Empty / Loading / Error State
 Column {

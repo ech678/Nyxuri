@@ -8,6 +8,7 @@ import qs.services
 import qs.commons
 import qs.ui
 import "../common"
+import "../host/BarPalette.js" as BarPalette
 
 MouseArea {
     id: root
@@ -22,7 +23,7 @@ MouseArea {
     property bool targetMenuOpen: false
     // Injected by the SysTray delegates (D4b entry axes).
     property bool tintIcon: true
-    property color iconTintColor: M3Palette.pillInk("tray")
+    property color iconTintColor: BarPalette.pillInk("tray", M3Tokens.color, ColorUtils)
     property bool showItemId: false
 
     signal menuOpened(qsWindow: var)

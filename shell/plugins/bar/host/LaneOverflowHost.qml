@@ -20,6 +20,7 @@ import qs.ui
 import qs.commons.i18n
 import "../common"
 import "../common/OverflowLayout.js" as OverflowLayout
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -114,7 +115,7 @@ Item {
                 color: Appearance.colors.colOnLayer1
 
                 Behavior on fill {
-                    M3EffectsAnim {
+                    M3.EffectsAnim {
                         speed: M3Motion.fast
                     }
                 }

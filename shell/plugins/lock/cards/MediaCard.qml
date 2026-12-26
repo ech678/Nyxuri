@@ -5,6 +5,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -72,7 +73,7 @@ Rectangle {
         visible: opacity > 0
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.slow
             }
         }
@@ -176,13 +177,13 @@ Rectangle {
                 morphPressWidth: Metrics.lockOuterPadding * 2
                 morphPlayingRadius: Appearance.rounding.normal
                 morphPressRadius: Appearance.rounding.normal
-                spatialAnimationDuration: Appearance.animation.expressiveFastSpatial.duration
-                spatialCurve: Appearance.animation.expressiveFastSpatial.bezierCurve
-                colorAnimationDuration: Appearance.animation.standard.duration
-                colorCurve: Appearance.animation.standard.bezierCurve
-                iconSwapHalfDuration: Appearance.animation.standardSmall.duration
-                iconOutCurve: Appearance.animation.standardAccel.bezierCurve
-                iconInCurve: Appearance.animation.standardDecel.bezierCurve
+                spatialAnimationDuration: M3Motion.spatialSpec(M3Motion.fast).duration
+                spatialCurve: M3Motion.spatialSpec(M3Motion.fast).bezierCurve
+                colorAnimationDuration: M3Motion.effectsSpec(M3Motion.slow).duration
+                colorCurve: M3Motion.effectsSpec(M3Motion.slow).bezierCurve
+                iconSwapHalfDuration: M3Motion.effectsSpec(M3Motion.normal).duration
+                iconOutCurve: M3Motion.exitSpatial.bezierCurve
+                iconInCurve: M3Motion.effectsSpec(M3Motion.normal).bezierCurve
                 onClicked: {
                     if (root.player)
                         root.player.togglePlaying();
@@ -240,7 +241,7 @@ Rectangle {
             opacity: controlState.pressed ? 0.2 : controlState.containsMouse ? 0.12 : 0
 
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }
@@ -274,19 +275,19 @@ Rectangle {
         }
 
         Behavior on Layout.preferredWidth {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on radius {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.normal
             }
         }

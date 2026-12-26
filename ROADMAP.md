@@ -6,13 +6,15 @@
 ## 进行中
 
 ### D5 跨表面统一 / M3 Expressive（[design-system](llms-wiki/shell/design-system.md)）
-- 红线：新代码只消费 `M3Tokens`/`M3Motion`/`M3Surface`/`M3StateLayer`，旧债棘轮只减不增
-- [x] Phase 0：引入官方 M3E 技能与 21 篇规范（`.agents/skills/m3-expressive/`）+ 克隆 `QmlMaterial` + 棘轮门禁
-- [x] Phase 1：`M3Tokens`（可自定义 `densityScale`）/ `M3Motion` 双 Scheme / 基础原语 / 双模式离屏展板
-- [x] Phase 2：L3 M3E 正典控件套件（Button XS–XL / ButtonGroup / SplitButton / Switch / Slider / Loading）
-- [x] Phase 3：动效与出生律大改（收口 419 处裸 `NumberAnimation` 与统一弹层生长容器）
-- [x] Phase 4（Settings 首站）+ Phase 5 变体旋钮：Android 16 响应式主从壳、实时搜索、原子套件换血、`ThemePage` 密度/动效/减弱动效旋钮
-- [ ] Phase 4 续：逐表面换血清账（Sidebars → Launcher → Lock → Bar）
+- 红线：新代码只消费 `M3Tokens` / `M3Motion` / `M3.*`，禁止向 `shell/ui/legacy/` 新增引用；每清零一表面即下压棘轮并删除归零旧件
+- [x] Phase 0–3：引入官方 M3E 规范与棘轮、`M3Tokens`/`M3Motion` 双 Scheme、L3 控件套件（Button/ButtonGroup/Switch/Slider/Loading）、动效与出生律大改
+- [x] Phase 4（Settings 首站）+ Phase 5：响应式主从壳、实时搜索、原子换血、密度/动效旋钮
+- [x] D5-Pre 底座重整：`shell/ui/` 分区（`m3/`、`preferences/`、`legacy/`）+ 18 单域归位 + 退役 3 单例 + 根治 `M3.Label`/Elevation/FocusIndicator/真缺口 `TextField`/滑块气泡 + 棘轮封顶
+- [x] D5-1：修复 `M3.StateLayer` 两段式涟漪（对标 `QmlMaterial`）与复位 bug + 全库 `qs.ui*` 导入完备门禁
+- [ ] D5-2：Settings(12) + Wallpaper(5) + Power(2) + `ui/preferences/` 收净，首批删除归零 legacy 控件
+- [ ] D5-3：Sidebars(29) + `NotificationContent` 换血（`M3.*` + `M3Tokens` + 补齐点击涟漪）
+- [ ] D5-4：Launcher(6) + Clipboard(8) + Lock(3) + Dock(2) 换血（锁屏 `Metrics` 常量下沉）
+- [ ] D5-5：Bar(17) + FilePicker + `ui/` 共享件收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 - [x] 实机隔离跑通（bar/wallpaper/dock/IPC）

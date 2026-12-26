@@ -11,6 +11,8 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Account page (M3 rebuild): NexusPageBase scaffold + AccountProfileHeader
 // hero, then Language / Bluetooth / Keyboard shortcuts / Personalization
@@ -224,7 +226,7 @@ NexusPageBase {
                 }
             }
 
-            M3Button {
+            M3.Button {
                 size: "xs"
                 variant: deviceRow.modelData.connected ? "tonal" : "filled"
                 text: root.bluetoothActionText(deviceRow.modelData)
@@ -236,7 +238,7 @@ NexusPageBase {
                 Layout.preferredWidth: moreButton.implicitWidth
                 Layout.preferredHeight: moreButton.implicitHeight
 
-                M3IconButton {
+                M3.IconButton {
                     id: moreButton
 
                     anchors.fill: parent
@@ -476,7 +478,7 @@ NexusPageBase {
                 Repeater {
                     model: root.wallpaperChoices
 
-                    delegate: M3Surface {
+                    delegate: M3.Surface {
                         id: wallpaperChoice
 
                         required property string modelData
@@ -519,7 +521,7 @@ NexusPageBase {
                             layer.enabled: true
                         }
 
-                        M3StateLayer {
+                        M3.StateLayer {
                             id: wpState
                             anchors.fill: parent
                             color: M3Tokens.color.m3onSurface

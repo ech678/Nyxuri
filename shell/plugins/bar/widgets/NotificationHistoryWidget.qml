@@ -4,6 +4,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../host/BarPalette.js" as BarPalette
 
 AtomicBarPillWidget {
     id: root
@@ -34,7 +35,7 @@ AtomicBarPillWidget {
         radius: 3
         color: root.isMaterial ? root.resolvedIconInk : Appearance.colors.colPrimary
         border.width: 1
-        border.color: root.isMaterial ? M3Palette.pillContainer("indicators") : Appearance.m3colors.m3surfaceContainer
+        border.color: root.isMaterial ? BarPalette.pillContainer("indicators", M3Tokens.color) : Appearance.m3colors.m3surfaceContainer
     }
 
     onActivated: {

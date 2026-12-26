@@ -6,6 +6,7 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import "FilePickerMath.js" as FilePickerMath
+import qs.ui.legacy
 
 Rectangle {
     id: root

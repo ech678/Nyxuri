@@ -2,6 +2,7 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 // Concentric album art disc for the Dynamic Island lyrics face.
 // Uses direct Image OpacityMask (matching DiIdle / Media) so circular edges
@@ -47,7 +48,7 @@ Item {
             }
 
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }

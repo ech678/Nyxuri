@@ -7,6 +7,7 @@ import qs.ui
 import qs.commons
 import qs.commons.i18n
 import "../common"
+import qs.ui.legacy
 
 PanelWindow {
     id: root

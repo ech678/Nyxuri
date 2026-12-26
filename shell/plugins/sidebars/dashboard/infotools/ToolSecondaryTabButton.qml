@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 TabButton {
     id: root
@@ -53,7 +55,7 @@ TabButton {
             color: root.checked ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
 
             Behavior on color {
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -67,7 +69,7 @@ TabButton {
             font.pixelSize: NexusStyle.font.bodySmall
 
             Behavior on color {
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.normal
                 }
             }

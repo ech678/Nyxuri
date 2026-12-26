@@ -406,6 +406,29 @@ class TestShellProcessDetection(unittest.TestCase):
                 proc.terminate()
                 proc.wait()
 
+    def test_foreign_profile_qs_is_not_claimed_even_with_inherited_env(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as raw:
+            foreign = Path(raw) / "other-shell"
+            foreign.mkdir()
+            link = Path(raw) / "qs"
+            link.symlink_to(shutil.which("sh") or "/bin/sh")
+            env = os.environ.copy()
+            env["NYXURI_ORIGINAL_CACHE_HOME"] = raw
+            env["NYXURI_SHELL_GENERATED_HOME"] = raw
+            proc = subprocess.Popen(
+                [str(link), "-c", "sleep 10", "qs", "-p", str(foreign)],
+                env=env,
+            )
+            try:
+                time.sleep(0.2)
+                self.assertTrue(self._wait_for(proc.pid, False),
+                                "an explicit non-nyxuri -p profile was claimed as nyxuri-shell")
+            finally:
+                proc.terminate()
+                proc.wait()
+
 
 class TestT4ShellDiagnosticsAndFailureFeedback(unittest.TestCase):
     """T4: runtime transparency in shell status, log tail on startup failure."""

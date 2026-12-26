@@ -2,6 +2,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -38,7 +39,7 @@ Item {
 
     Behavior on amplitudeFraction {
         enabled: root.animationsEnabled && root.visible
-        M3SpatialAnim {
+        M3.SpatialAnim {
             id: ampAnim
             speed: M3Motion.slow
         }

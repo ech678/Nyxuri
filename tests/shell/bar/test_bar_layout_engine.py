@@ -178,7 +178,7 @@ console.log(JSON.stringify({
             "function shouldPaintMaterialPill(entryOrName)",
             "return root.capsulePaint(entryOrName).paint;",
             "function getMaterialPillColor(entryOrName)",
-            "return M3Palette.pillContainer(root.capsulePaint(entryOrName).palette);",
+            "return BarPalette.pillContainer(root.capsulePaint(entryOrName).palette, M3Tokens.color);",
             "paintMaterialPill: root.shouldPaintMaterialPill(modelData)",
             "bgColor: root.getMaterialPillColor(modelData)",
             "pillPalette: root.capsulePaint(modelData).palette",
@@ -189,21 +189,20 @@ console.log(JSON.stringify({
         for token in (
             'BarClickActions.option(entry ? entry.widgetId : "", entry, "rightClickAction")',
             "property string pillPalette: \"\"",
-            "M3Palette.pillInk(root.pillPalette)",
+            "BarPalette.pillInk(root.pillPalette, M3Tokens.color, ColorUtils)",
         ):
             self.assertIn(token, capsule)
         self.assertNotIn("groupTintBucket", capsule)
         self.assertNotIn("pluginPalette", capsule)
         self.assertNotIn("BarWidgetDefaults", capsule)
-        palette = (REPO / "shell" / "commons" / "M3Palette.qml").read_text(encoding="utf-8")
+        palette = (REPO / "shell" / "plugins" / "bar" / "host" / "BarPalette.js").read_text(encoding="utf-8")
         for token in (
             'case "primary":',
             'case "secondary":',
             'case "tertiary":',
-            "function containerFor(token: string): color",
-            "return pillContainer(String(token || \"default\"));",
-            "function containerInk(token: string): color",
-            "return pillInk(String(token || \"default\"));",
+            "function pillContainer(name, colors)",
+            "function pillInk(name, colors, colorUtils)",
+            "function pillAccent(name, accent, colors, colorUtils)",
         ):
             self.assertIn(token, palette)
 

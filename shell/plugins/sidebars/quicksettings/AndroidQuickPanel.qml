@@ -6,6 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Rectangle {
     id: root
@@ -258,7 +260,7 @@ Rectangle {
 
     Behavior on implicitHeight {
         enabled: Appearance.animationsEnabled && root.pullExpansion === 0
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }

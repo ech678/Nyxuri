@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -170,7 +171,7 @@ Item {
             clip: true
 
             Behavior on width {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     alwaysRunToEnd: true
                     speed: M3Motion.fast
                     exiting: !contentRoot.shown
@@ -178,7 +179,7 @@ Item {
             }
 
             Behavior on height {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     alwaysRunToEnd: true
                     speed: M3Motion.fast
                     exiting: !contentRoot.shown
@@ -186,7 +187,7 @@ Item {
             }
 
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     alwaysRunToEnd: true
                     speed: M3Motion.fast
                 }

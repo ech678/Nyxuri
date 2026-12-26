@@ -23,6 +23,8 @@ import qs.services
 import qs.ui
 import "../../commons/ZenPalette.js" as Zen
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 ColumnLayout {
     id: root
@@ -130,13 +132,13 @@ ColumnLayout {
                     Component.onCompleted: initialized = true
                     Behavior on displayX {
                         enabled: dot.initialized && !root.draggingPoints
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                         }
                     }
                     Behavior on displayY {
                         enabled: dot.initialized && !root.draggingPoints
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                         }
                     }
@@ -145,7 +147,7 @@ ColumnLayout {
                     border.color: "#ffffff"
                     scale: drag.pressed ? 1.15 : 1
                     Behavior on scale {
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                         }
                     }
@@ -237,7 +239,7 @@ ColumnLayout {
             // Animate page units so resizing never adds a second scrolling motion.
             property real displayedPage: root.page
             Behavior on displayedPage {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                     schemeOverride: "standard"
                 }
@@ -270,7 +272,7 @@ ColumnLayout {
                                     onColorsChanged: requestPaint()
                                     scale: presetMouse.pressed ? 0.95 : presetMouse.containsMouse ? 1.05 : 1
                                     Behavior on scale {
-                                        M3SpatialAnim {
+                                        M3.SpatialAnim {
                                             speed: M3Motion.fast
                                         }
                                     }
@@ -416,7 +418,7 @@ ColumnLayout {
                 color: UiPreferences.darkMode ? "#ffffff" : "#000000"
                 scale: opacitySlider.pressed ? 1.06 : 1
                 Behavior on scale {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -448,7 +450,7 @@ ColumnLayout {
                     color: UiPreferences.darkMode ? "#4dffffff" : "#4d000000"
                     opacity: index <= root.paletteState.grain * 16 ? 1 : 0.4
                     Behavior on opacity {
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                         }
                     }
@@ -506,7 +508,7 @@ ColumnLayout {
                 rotation: root.paletteState.grain * 360
                 color: UiPreferences.darkMode ? "#d1d1d1" : "#757575"
                 Behavior on height {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }

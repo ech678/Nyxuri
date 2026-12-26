@@ -6,6 +6,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 ColumnLayout {
     id: root
@@ -83,7 +85,7 @@ ColumnLayout {
                 }
             }
 
-            M3Button {
+            M3.Button {
                 Layout.alignment: Qt.AlignVCenter
                 size: "s"
                 variant: "filled"
@@ -118,7 +120,7 @@ ColumnLayout {
             anchors.rightMargin: M3Tokens.padding.largeIncreased
             spacing: M3Tokens.spacing.small
 
-            M3ButtonGroup {
+            M3.ButtonGroup {
                 Layout.alignment: Qt.AlignLeft
                 variant: "connected"
                 size: "xs"
@@ -130,7 +132,7 @@ ColumnLayout {
                 onItemClicked: idx => ThemeService.setMatugenScheme(root.schemeRow1[idx].value)
             }
 
-            M3ButtonGroup {
+            M3.ButtonGroup {
                 Layout.alignment: Qt.AlignLeft
                 variant: "connected"
                 size: "xs"

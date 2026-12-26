@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.legacy
 
 // Connected category filter chips (StyledButtonGroup; hidden in staggered notes mode)
 HorizontalFadeFlickable {

@@ -10,6 +10,8 @@ import Quickshell.Wayland
 import qs.commons
 import qs.commons.i18n
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 PopupWindow {
     id: root
@@ -117,7 +119,7 @@ PopupWindow {
                 stackView.pop();
         }
 
-        M3RevealContainer {
+        M3.RevealContainer {
             id: menuReveal
             anchors {
                 left: parent.left
@@ -161,12 +163,12 @@ PopupWindow {
                 implicitHeight: stackView.implicitHeight + popupBackground.padding * 2
 
                 Behavior on implicitHeight {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
                 Behavior on implicitWidth {
-                    M3SpatialAnim {
+                    M3.SpatialAnim {
                         speed: M3Motion.fast
                     }
                 }
@@ -213,7 +215,7 @@ PopupWindow {
         opacity: shown ? 1 : 0
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
             }
         }

@@ -5,6 +5,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -24,12 +26,12 @@ Item {
     property real authScale: authenticating ? 1 : 0.94
 
     Behavior on clockScale {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
     Behavior on authScale {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.slow
         }
     }
@@ -55,22 +57,22 @@ Item {
     // Independent effects and spatial curves keep the incoming form legible
     // while the clock clears it. Reversing midway continues from current values.
     Behavior on clockOpacity {
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.fast
         }
     }
     Behavior on clockOffset {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
     Behavior on authOpacity {
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.normal
         }
     }
     Behavior on authOffset {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.slow
         }
     }
@@ -294,13 +296,13 @@ Item {
                     contentX: Math.max(0, naturalWidth - availableWidth) - leftMargin
                     cacheBuffer: 52 * root.uiScale
                     Behavior on contentX {
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                             schemeOverride: "standard"
                         }
                     }
                     Behavior on width {
-                        M3SpatialAnim {
+                        M3.SpatialAnim {
                             speed: M3Motion.fast
                         }
                     }
@@ -324,7 +326,7 @@ Item {
                             height: width
                             radius: width / 2
                             color: "#20252B"
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 id: appear
                                 speed: M3Motion.fast
                                 running: true
@@ -333,7 +335,7 @@ Item {
                                 from: 0
                                 to: 1
                             }
-                            M3EffectsAnim {
+                            M3.EffectsAnim {
                                 id: disappear
                                 speed: M3Motion.fast
                                 target: circle
@@ -357,7 +359,7 @@ Item {
                     SequentialAnimation {
                         id: failureFlash
                         loops: 2
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             target: errorBorder
                             property: "opacity"
@@ -367,7 +369,7 @@ Item {
                         PauseAnimation {
                             duration: 80
                         }
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.fast
                             target: errorBorder
                             property: "opacity"

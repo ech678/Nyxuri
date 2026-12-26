@@ -12,6 +12,10 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "TemplateGridSectionMath.js" as TemplateGridSectionMath
+import qs.ui.m3 as M3
+import qs.ui.preferences
+import qs.ui.legacy
+import "components"
 
 ColumnLayout {
     id: root
@@ -495,18 +499,18 @@ ColumnLayout {
                         : Appearance.applyAlpha(Appearance.m3colors.m3outlineVariant, 0.45)
 
                 Behavior on color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
 
                 Behavior on border.color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }
 
-                M3StateLayer {
+                M3.StateLayer {
                     anchors.fill: parent
                     color: tile.hasError
                         ? M3Tokens.color.m3onErrorContainer
@@ -688,7 +692,7 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: unavailableHeader.implicitHeight + NexusStyle.padding.medium * 2
 
-            M3StateLayer {
+            M3.StateLayer {
                 anchors.fill: parent
                 color: M3Tokens.color.m3onSurface
                 hovered: unavailMouse.containsMouse

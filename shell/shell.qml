@@ -19,6 +19,9 @@ import qs.commons.i18n
 import qs.services
 import qs.services.cards
 import qs.ui
+import qs.ui.m3
+import qs.ui.preferences
+import qs.ui.legacy
 
 // ShellRoot — the Omarchy microkernel host skeleton (P0 / lain-connect).
 // It owns assembly (slot Repeater), host-level intent sources (corner gestures),

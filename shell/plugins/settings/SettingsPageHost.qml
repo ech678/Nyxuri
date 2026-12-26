@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -127,14 +128,14 @@ Item {
 
             Behavior on opacity {
                 enabled: root.presentationActive && pageLayer.animate
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.normal
                 }
             }
 
             Behavior on x {
                 enabled: root.presentationActive && pageLayer.animate
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }

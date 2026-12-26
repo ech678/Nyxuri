@@ -6,6 +6,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Connected devices shell (M3 Expressive): overview delegates its top-level
 // subpages load through SettingsPageHost and render their own subpage titles

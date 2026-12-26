@@ -720,7 +720,7 @@ class TestGeneralBarPageRebuild(unittest.TestCase):
     def test_tab_switcher_and_section_composition(self):
         source = _read("GeneralBarPage.qml")
         self.assertIn("property string barTab", source)
-        self.assertIn("M3ButtonGroup {", source,
+        self.assertIn("M3.ButtonGroup {", source,
                       "the appearance/modules tab switcher must stay a connected button group")
         self.assertIn("BarAppearanceSection {", source)
         self.assertIn("BarModulesSection {", source)

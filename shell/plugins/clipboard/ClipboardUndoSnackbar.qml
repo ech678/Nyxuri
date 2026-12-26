@@ -3,6 +3,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.legacy
 
 // Floating bottom-center Undo Snackbar (zero footer chrome when idle)
 Rectangle {

@@ -9,6 +9,7 @@ import qs.services
 import qs.ui
 import "../../commons/ZenPalette.js" as Zen
 import qs.commons.i18n
+import qs.ui.legacy
 
 Item {
     id: root

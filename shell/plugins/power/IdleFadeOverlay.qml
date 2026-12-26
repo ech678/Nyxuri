@@ -10,6 +10,7 @@ import qs.commons
 import qs.ui
 import Quickshell
 import Quickshell.Wayland
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -43,7 +44,7 @@ Item {
                     right: true
                 }
 
-                M3ColorAnim on color {
+                M3.ColorAnim on color {
                     speed: M3Motion.normal
                     running: true
                     from: Qt.rgba(0, 0, 0, 0)

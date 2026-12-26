@@ -79,7 +79,7 @@ Item {
 
     Behavior on scaleMaximum {
         NumberAnimation {
-            duration: Appearance.animation.expressiveSlowEffects.duration
+            duration: M3Motion.effectsSpec(M3Motion.slow).duration
             easing.type: Easing.Linear
         }
     }

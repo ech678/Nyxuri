@@ -8,6 +8,7 @@ import qs.services
 import qs.commons
 import qs.ui
 import "../common"
+import "../components"
 
 Item {
     id: diNotifsRoot

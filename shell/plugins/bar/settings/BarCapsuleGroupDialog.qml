@@ -5,6 +5,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import "../components"
 
 // Settings modal dialog for inspecting & customizing a capsuleGroup.
 MaterialDialog {

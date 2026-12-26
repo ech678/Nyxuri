@@ -8,6 +8,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../views"
+import qs.ui.m3 as M3
 
 // Fork & Trim from references/caelestia/modules/launcher/ContentList.qml
 // Exact Caelestia proportions: itemWidth 600, itemHeight 57, spacing 8.
@@ -47,13 +48,13 @@ Item {
     clip: true
 
     Behavior on implicitWidth {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
 
     Behavior on implicitHeight {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }

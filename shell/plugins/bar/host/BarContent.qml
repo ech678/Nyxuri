@@ -36,6 +36,8 @@ import "../common/OverflowLayout.js" as OverflowLayout
 import "../common/BarStyle.js" as BarStyle
 import "../common/BarLayoutEngine.js" as BarLayoutEngine
 import "../common/BarOverflow.js" as BarOverflow
+import "../components"
+import "./BarPalette.js" as BarPalette
 
 Item {
     id: root
@@ -330,7 +332,7 @@ Item {
     }
 
     function getMaterialPillColor(entryOrName) {
-        return M3Palette.pillContainer(root.capsulePaint(entryOrName).palette);
+        return BarPalette.pillContainer(root.capsulePaint(entryOrName).palette, M3Tokens.color);
     }
 
     property Item liveEditorAnchor: null

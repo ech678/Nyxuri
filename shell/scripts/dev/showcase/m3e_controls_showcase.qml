@@ -2,9 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
-// Material 3 Expressive Phase 2 L3 Canonical Controls Gallery (Dark / Light).
-// Pure QML showcase — zero shell services, zero QtQuick.Controls.
+// Material 3 Expressive L3 Canonical Controls Gallery (Dark / Light).
+// Pure QML showcase — zero shell services, zero QtQuick.Controls, zero Qt5Compat.
 Item {
     id: root
 
@@ -87,7 +88,7 @@ Item {
     onModeChanged: root.applyPalette()
     Component.onCompleted: root.applyPalette()
 
-    M3Surface {
+    M3.Surface {
         anchors.fill: parent
         tonalElevation: 0
         animateColor: false
@@ -105,24 +106,21 @@ Item {
 
                 ColumnLayout {
                     spacing: M3Tokens.spacing.extraSmall
-                    Text {
-                        text: "Nyxuri Shell · Material 3 Expressive L3 Controls"
-                        color: M3Tokens.color.m3onSurface
-                        font.pixelSize: M3Tokens.type.emphasized.headlineMedium.size
-                        font.weight: M3Tokens.type.emphasized.headlineMedium.weight
-                        font.letterSpacing: M3Tokens.type.emphasized.headlineMedium.tracking
+                    M3.Label {
+                        role: "headlineMedium"
+                        emphasized: true
+                        text: "Nyxuri Shell · Material 3 Expressive L3 Controls (D5-Pre)"
                     }
-                    Text {
-                        text: "Phase 2 · 8 Canonical Pure-QML Controls · Zero QtQuick.Controls · Scheme: " + M3Motion.scheme + " · Mode: " + root.mode
+                    M3.Label {
+                        role: "bodyMedium"
                         color: M3Tokens.color.m3onSurfaceVariant
-                        font.pixelSize: M3Tokens.type.baseline.bodyMedium.size
-                        font.weight: M3Tokens.type.baseline.bodyMedium.weight
+                        text: "Pure QtQuick qs.ui.m3 · Zero Qt5Compat / QtQuick.Controls · Elevated Shadow · Dual-Stroke Focus · True Notch Outline · " + root.mode
                     }
                 }
 
                 Item { Layout.fillWidth: true }
 
-                M3Button {
+                M3.Button {
                     size: "s"
                     variant: "tonal"
                     shape: "round"
@@ -132,8 +130,8 @@ Item {
                 }
             }
 
-            // Row 1: M3Button (Size ladder + 5 color variants + shapes + toggle + disabled)
-            M3Surface {
+            // Row 1: M3.Button (Size ladder + 5 color variants + elevated shadow + shapes + toggle + disabled)
+            M3.Surface {
                 Layout.fillWidth: true
                 tonalElevation: 2
                 radius: M3Tokens.shape.extraLarge
@@ -145,51 +143,51 @@ Item {
                     anchors.margins: M3Tokens.padding.large
                     spacing: M3Tokens.spacing.medium
 
-                    Text {
-                        text: "M3Button · Sizes (XS–XL), 5 Color Variants, Round/Square, Toggle & Pressed Morph"
+                    M3.Label {
+                        role: "labelLarge"
+                        emphasized: true
                         color: M3Tokens.color.m3onSurfaceVariant
-                        font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
-                        font.weight: M3Tokens.type.emphasized.labelLarge.weight
+                        text: "M3.Button · Sizes (XS–XL), 5 Variants (Elevated Shadow L1→L2), Round/Square, Toggle & Pressed Morph"
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: M3Tokens.spacing.medium
 
-                        M3Button { size: "xs"; variant: "filled"; text: "XS 32"; icon: "add" }
-                        M3Button { size: "s"; variant: "filled"; text: "Small 40"; icon: "add" }
-                        M3Button { size: "m"; variant: "tonal"; text: "Medium 56"; icon: "bolt" }
-                        M3Button { size: "l"; variant: "filled"; shape: "square"; text: "Large 96"; icon: "rocket_launch" }
-                        M3Button { size: "xl"; variant: "tonal"; shape: "round"; text: "XL 136"; icon: "auto_awesome" }
+                        M3.Button { size: "xs"; variant: "filled"; text: "XS 32"; icon: "add" }
+                        M3.Button { size: "s"; variant: "filled"; text: "Small 40"; icon: "add" }
+                        M3.Button { size: "m"; variant: "tonal"; text: "Medium 56"; icon: "bolt" }
+                        M3.Button { size: "l"; variant: "filled"; shape: "square"; text: "Large 96"; icon: "rocket_launch" }
+                        M3.Button { size: "xl"; variant: "tonal"; shape: "round"; text: "XL 136"; icon: "auto_awesome" }
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: M3Tokens.spacing.small
 
-                        M3Button { size: "s"; variant: "filled"; text: "Filled" }
-                        M3Button { size: "s"; variant: "tonal"; text: "Tonal" }
-                        M3Button { size: "s"; variant: "elevated"; text: "Elevated" }
-                        M3Button { size: "s"; variant: "outlined"; text: "Outlined" }
-                        M3Button { size: "s"; variant: "text"; text: "Text" }
-                        M3Button { size: "s"; variant: "filled"; shape: "square"; text: "Square" }
-                        M3Button { size: "s"; variant: "filled"; toggleable: true; checked: false; icon: "favorite"; text: "Unselected" }
-                        M3Button { size: "s"; variant: "filled"; toggleable: true; checked: true; icon: "favorite"; text: "Selected" }
-                        M3Button { size: "s"; variant: "outlined"; toggleable: true; checked: true; icon: "bookmark"; text: "Saved" }
-                        M3Button { size: "s"; variant: "filled"; forcePressed: true; text: "Pressed" }
-                        M3Button { size: "s"; variant: "filled"; enabled: false; text: "Disabled" }
+                        M3.Button { size: "s"; variant: "filled"; text: "Filled" }
+                        M3.Button { size: "s"; variant: "tonal"; text: "Tonal" }
+                        M3.Button { size: "s"; variant: "elevated"; text: "Elevated L1" }
+                        M3.Button { size: "s"; variant: "elevated"; forceHovered: true; text: "Elevated L2" }
+                        M3.Button { size: "s"; variant: "outlined"; text: "Outlined" }
+                        M3.Button { size: "s"; variant: "text"; text: "Text (12dp)" }
+                        M3.Button { size: "s"; variant: "filled"; shape: "square"; text: "Square" }
+                        M3.Button { size: "s"; variant: "filled"; toggleable: true; checked: false; icon: "favorite"; text: "Unselected" }
+                        M3.Button { size: "s"; variant: "filled"; toggleable: true; checked: true; icon: "favorite"; text: "Selected" }
+                        M3.Button { size: "s"; variant: "filled"; forcePressed: true; text: "Pressed" }
+                        M3.Button { size: "s"; variant: "filled"; enabled: false; text: "Disabled" }
                     }
                 }
             }
 
-            // Row 2: M3IconButton + M3ButtonGroup + M3SplitButton
+            // Row 2: M3.IconButton + M3.ButtonGroup + M3.Label & FocusIndicator
             RowLayout {
                 Layout.fillWidth: true
                 spacing: M3Tokens.spacing.large
 
                 // IconButtons
-                M3Surface {
-                    Layout.preferredWidth: 468
+                M3.Surface {
+                    Layout.preferredWidth: 448
                     Layout.fillWidth: false
                     tonalElevation: 2
                     radius: M3Tokens.shape.extraLarge
@@ -201,38 +199,38 @@ Item {
                         anchors.margins: M3Tokens.padding.large
                         spacing: M3Tokens.spacing.medium
 
-                        Text {
-                            text: "M3IconButton · Styles, Widths & Toggle"
+                        M3.Label {
+                            role: "labelLarge"
+                            emphasized: true
                             color: M3Tokens.color.m3onSurfaceVariant
-                            font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
-                            font.weight: M3Tokens.type.emphasized.labelLarge.weight
+                            text: "M3.IconButton · Styles, Widths & Toggle"
                         }
 
                         RowLayout {
                             spacing: M3Tokens.spacing.small
-                            M3IconButton { size: "xs"; variant: "filled"; icon: "edit" }
-                            M3IconButton { size: "s"; variant: "filled"; icon: "edit" }
-                            M3IconButton { size: "s"; variant: "tonal"; icon: "palette" }
-                            M3IconButton { size: "s"; variant: "outlined"; icon: "share" }
-                            M3IconButton { size: "s"; variant: "standard"; icon: "more_vert" }
-                            M3IconButton { size: "s"; variant: "filled"; toggleable: true; checked: false; icon: "star" }
-                            M3IconButton { size: "s"; variant: "filled"; toggleable: true; checked: true; icon: "star" }
-                            M3IconButton { size: "s"; variant: "outlined"; toggleable: true; checked: true; icon: "notifications" }
+                            M3.IconButton { size: "xs"; variant: "filled"; icon: "edit" }
+                            M3.IconButton { size: "s"; variant: "filled"; icon: "edit" }
+                            M3.IconButton { size: "s"; variant: "tonal"; icon: "palette" }
+                            M3.IconButton { size: "s"; variant: "outlined"; icon: "share" }
+                            M3.IconButton { size: "s"; variant: "standard"; icon: "more_vert" }
+                            M3.IconButton { size: "s"; variant: "filled"; toggleable: true; checked: false; icon: "star" }
+                            M3.IconButton { size: "s"; variant: "filled"; toggleable: true; checked: true; icon: "star" }
+                            M3.IconButton { size: "s"; variant: "outlined"; toggleable: true; checked: true; icon: "notifications" }
                         }
 
                         RowLayout {
                             spacing: M3Tokens.spacing.small
-                            M3IconButton { size: "m"; widthVariant: "narrow"; variant: "tonal"; icon: "skip_previous" }
-                            M3IconButton { size: "m"; widthVariant: "default"; variant: "filled"; icon: "play_arrow" }
-                            M3IconButton { size: "m"; widthVariant: "wide"; variant: "tonal"; icon: "skip_next" }
-                            M3IconButton { size: "m"; shape: "square"; variant: "outlined"; icon: "tune" }
-                            M3IconButton { size: "m"; variant: "filled"; enabled: false; icon: "lock" }
+                            M3.IconButton { size: "m"; widthVariant: "narrow"; variant: "tonal"; icon: "skip_previous" }
+                            M3.IconButton { size: "m"; widthVariant: "default"; variant: "filled"; icon: "play_arrow" }
+                            M3.IconButton { size: "m"; widthVariant: "wide"; variant: "tonal"; icon: "skip_next" }
+                            M3.IconButton { size: "m"; shape: "square"; variant: "outlined"; icon: "tune" }
+                            M3.IconButton { size: "m"; variant: "filled"; enabled: false; icon: "lock" }
                         }
                     }
                 }
 
-                // ButtonGroups + SplitButtons
-                M3Surface {
+                // ButtonGroups (Model + Connected fillWidth + Declarative)
+                M3.Surface {
                     Layout.fillWidth: true
                     tonalElevation: 2
                     radius: M3Tokens.shape.extraLarge
@@ -244,16 +242,18 @@ Item {
                         anchors.margins: M3Tokens.padding.large
                         spacing: M3Tokens.spacing.medium
 
-                        Text {
-                            text: "M3ButtonGroup (Standard / Connected 2dp) & M3SplitButton (180° Standard Rotate)"
+                        M3.Label {
+                            role: "labelLarge"
+                            emphasized: true
                             color: M3Tokens.color.m3onSurfaceVariant
-                            font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
-                            font.weight: M3Tokens.type.emphasized.labelLarge.weight
+                            text: "M3.ButtonGroup (Standard / Connected 2dp / fillWidth) & FocusIndicator / M3.Label"
                         }
 
                         RowLayout {
+                            Layout.fillWidth: true
                             spacing: M3Tokens.spacing.large
-                            M3ButtonGroup {
+
+                            M3.ButtonGroup {
                                 variant: "standard"
                                 size: "s"
                                 buttonVariant: "tonal"
@@ -264,9 +264,11 @@ Item {
                                 ]
                             }
 
-                            M3ButtonGroup {
+                            M3.ButtonGroup {
+                                Layout.fillWidth: true
                                 variant: "connected"
                                 size: "s"
+                                fillWidth: true
                                 buttonVariant: "tonal"
                                 selectionMode: "single"
                                 selectionRequired: true
@@ -280,22 +282,47 @@ Item {
                         }
 
                         RowLayout {
-                            spacing: M3Tokens.spacing.medium
-                            M3SplitButton { size: "s"; variant: "filled"; text: "Save"; icon: "save"; expanded: false }
-                            M3SplitButton { size: "s"; variant: "filled"; text: "Save"; icon: "save"; expanded: true }
-                            M3SplitButton { size: "s"; variant: "tonal"; text: "Share"; icon: "share"; expanded: false }
-                            M3SplitButton { size: "s"; variant: "outlined"; text: "Export"; expanded: true }
+                            Layout.fillWidth: true
+                            spacing: M3Tokens.spacing.large
+
+                            // Dual-stroke FocusIndicator demo
+                            M3.Surface {
+                                implicitWidth: 180
+                                implicitHeight: 40
+                                radius: M3Tokens.shape.full
+                                tonalElevation: 3
+                                M3.FocusIndicator {
+                                    active: true
+                                    radius: parent.radius
+                                }
+                                M3.Label {
+                                    anchors.centerIn: parent
+                                    role: "labelLarge"
+                                    text: "FocusRing (3+1dp)"
+                                }
+                            }
+
+                            M3.Label {
+                                role: "titleMedium"
+                                text: "Baseline Title M"
+                            }
+                            M3.Label {
+                                role: "titleMedium"
+                                emphasized: true
+                                color: M3Tokens.color.m3primary
+                                text: "Emphasized Title M"
+                            }
                         }
                     }
                 }
             }
 
-            // Row 3: M3Switch + M3Slider
+            // Row 3: M3.Switch + M3.Slider
             RowLayout {
                 Layout.fillWidth: true
                 spacing: M3Tokens.spacing.large
 
-                M3Surface {
+                M3.Surface {
                     Layout.preferredWidth: 390
                     tonalElevation: 2
                     radius: M3Tokens.shape.extraLarge
@@ -307,11 +334,11 @@ Item {
                         anchors.margins: M3Tokens.padding.large
                         spacing: M3Tokens.spacing.medium
 
-                        Text {
-                            text: "M3Switch · 52×32 Track · 16/24/28 Handle"
+                        M3.Label {
+                            role: "labelLarge"
+                            emphasized: true
                             color: M3Tokens.color.m3onSurfaceVariant
-                            font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
-                            font.weight: M3Tokens.type.emphasized.labelLarge.weight
+                            text: "M3.Switch · 52×32 Track · 16/24/28 Handle"
                         }
 
                         GridLayout {
@@ -321,39 +348,39 @@ Item {
 
                             RowLayout {
                                 spacing: M3Tokens.spacing.small
-                                M3Switch { checked: false; checkedIcon: ""; uncheckedIcon: "" }
-                                Text { text: "Off (16dp)"; color: M3Tokens.color.m3onSurface; font.pixelSize: M3Tokens.type.baseline.bodySmall.size }
+                                M3.Switch { checked: false; checkedIcon: ""; uncheckedIcon: "" }
+                                M3.Label { role: "bodySmall"; text: "Off (16dp)" }
                             }
                             RowLayout {
                                 spacing: M3Tokens.spacing.small
-                                M3Switch { checked: true; checkedIcon: "check" }
-                                Text { text: "On (24dp)"; color: M3Tokens.color.m3onSurface; font.pixelSize: M3Tokens.type.baseline.bodySmall.size }
+                                M3.Switch { checked: true; checkedIcon: "check" }
+                                M3.Label { role: "bodySmall"; text: "On (24dp)" }
                             }
                             RowLayout {
                                 spacing: M3Tokens.spacing.small
-                                M3Switch { checked: false; checkedIcon: "check"; uncheckedIcon: "close" }
-                                Text { text: "Dual icon"; color: M3Tokens.color.m3onSurface; font.pixelSize: M3Tokens.type.baseline.bodySmall.size }
+                                M3.Switch { checked: false; checkedIcon: "check"; uncheckedIcon: "close" }
+                                M3.Label { role: "bodySmall"; text: "Dual icon" }
                             }
                             RowLayout {
                                 spacing: M3Tokens.spacing.small
-                                M3Switch { checked: true; forcePressed: true; checkedIcon: "check" }
-                                Text { text: "Pressed (28dp)"; color: M3Tokens.color.m3onSurface; font.pixelSize: M3Tokens.type.baseline.bodySmall.size }
+                                M3.Switch { checked: true; forcePressed: true; checkedIcon: "check" }
+                                M3.Label { role: "bodySmall"; text: "Pressed (28dp)" }
                             }
                             RowLayout {
                                 spacing: M3Tokens.spacing.small
-                                M3Switch { checked: false; enabled: false }
-                                Text { text: "Disabled off"; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.bodySmall.size }
+                                M3.Switch { checked: false; enabled: false }
+                                M3.Label { role: "bodySmall"; color: M3Tokens.color.m3onSurfaceVariant; text: "Disabled off" }
                             }
                             RowLayout {
                                 spacing: M3Tokens.spacing.small
-                                M3Switch { checked: true; enabled: false }
-                                Text { text: "Disabled on"; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.bodySmall.size }
+                                M3.Switch { checked: true; enabled: false }
+                                M3.Label { role: "bodySmall"; color: M3Tokens.color.m3onSurfaceVariant; text: "Disabled on" }
                             }
                         }
                     }
                 }
 
-                M3Surface {
+                M3.Surface {
                     Layout.fillWidth: true
                     tonalElevation: 2
                     radius: M3Tokens.shape.extraLarge
@@ -365,11 +392,11 @@ Item {
                         anchors.margins: M3Tokens.padding.large
                         spacing: M3Tokens.spacing.small
 
-                        Text {
-                            text: "M3Slider · XS–M, Discrete Stops, Centered, Inset Icon & Pressed Handle Morph"
+                        M3.Label {
+                            role: "labelLarge"
+                            emphasized: true
                             color: M3Tokens.color.m3onSurfaceVariant
-                            font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
-                            font.weight: M3Tokens.type.emphasized.labelLarge.weight
+                            text: "M3.Slider · XS–M, Discrete Stops, Centered, Inset Icon & Pressed Handle Morph"
                         }
 
                         GridLayout {
@@ -381,92 +408,107 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: M3Tokens.spacing.small
-                                Text { text: "XS"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelMedium.size }
-                                M3Slider { Layout.fillWidth: true; size: "xs"; value: 0.62 }
+                                M3.Label { role: "labelMedium"; text: "XS"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant }
+                                M3.Slider { Layout.fillWidth: true; size: "xs"; value: 0.62 }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: M3Tokens.spacing.small
-                                Text { text: "Discrete"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelMedium.size }
-                                M3Slider { Layout.fillWidth: true; size: "s"; from: 0; to: 100; stepSize: 20; value: 40 }
+                                M3.Label { role: "labelMedium"; text: "Discrete"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant }
+                                M3.Slider { Layout.fillWidth: true; size: "s"; from: 0; to: 100; stepSize: 20; value: 40 }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: M3Tokens.spacing.small
-                                Text { text: "Centered"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelMedium.size }
-                                M3Slider { Layout.fillWidth: true; size: "s"; variant: "centered"; from: -50; to: 50; value: 28 }
+                                M3.Label { role: "labelMedium"; text: "Centered"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant }
+                                M3.Slider { Layout.fillWidth: true; size: "s"; variant: "centered"; from: -50; to: 50; value: 28 }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: M3Tokens.spacing.small
-                                Text { text: "M+Icon"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelMedium.size }
-                                M3Slider { Layout.fillWidth: true; size: "m"; value: 0.72; insetIcon: "volume_up" }
+                                M3.Label { role: "labelMedium"; text: "M+Icon"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant }
+                                M3.Slider { Layout.fillWidth: true; size: "m"; value: 0.72; insetIcon: "volume_up" }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: M3Tokens.spacing.small
-                                Text { text: "Pressed"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelMedium.size }
-                                M3Slider { Layout.fillWidth: true; size: "xs"; value: 0.50; forcePressed: true; showValueIndicator: false }
+                                M3.Label { role: "labelMedium"; text: "Pressed"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant }
+                                M3.Slider { Layout.fillWidth: true; size: "xs"; value: 0.50; forcePressed: true; showValueIndicator: false }
                             }
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: M3Tokens.spacing.small
-                                Text { text: "Disabled"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelMedium.size }
-                                M3Slider { Layout.fillWidth: true; size: "xs"; value: 0.35; enabled: false }
+                                M3.Label { role: "labelMedium"; text: "Disabled"; Layout.preferredWidth: 56; color: M3Tokens.color.m3onSurfaceVariant }
+                                M3.Slider { Layout.fillWidth: true; size: "xs"; value: 0.35; enabled: false }
                             }
                         }
                     }
                 }
             }
 
-            // Row 4: M3TextField + M3LoadingIndicator
+            // Row 4: M3.TextField (true transparent notch over BOTH m3surface & m3surfaceContainerHigh!) + M3.LoadingIndicator
             RowLayout {
                 Layout.fillWidth: true
                 spacing: M3Tokens.spacing.large
 
-                M3Surface {
+                // Direct on m3surface (elevation 0) to prove zero mask patch
+                M3.Surface {
                     Layout.fillWidth: true
-                    tonalElevation: 2
+                    tonalElevation: 0
+                    surfaceVariant: "outlined"
                     radius: M3Tokens.shape.extraLarge
-                    implicitHeight: tfCol.implicitHeight + M3Tokens.padding.large * 2
+                    implicitHeight: tfCol0.implicitHeight + M3Tokens.padding.large * 2
 
                     ColumnLayout {
-                        id: tfCol
+                        id: tfCol0
                         anchors.fill: parent
                         anchors.margins: M3Tokens.padding.large
                         spacing: M3Tokens.spacing.medium
 
-                        Text {
-                            text: "M3TextField · Filled & Outlined (Pure QtQuick.TextInput, Floating Label, Error & Counter)"
+                        M3.Label {
+                            role: "labelLarge"
+                            emphasized: true
                             color: M3Tokens.color.m3onSurfaceVariant
-                            font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
-                            font.weight: M3Tokens.type.emphasized.labelLarge.weight
+                            text: "M3.TextField · True Transparent Notch over m3surface (0) & High (3)"
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: M3Tokens.spacing.large
+                            spacing: M3Tokens.spacing.medium
 
-                            M3TextField {
+                            M3.TextField {
                                 Layout.fillWidth: true
                                 variant: "outlined"
                                 label: "Username"
-                                placeholderText: "Type name"
+                                text: "Echoes678"
                                 leadingIcon: "person"
-                                supportingText: "Visible on profile"
-                                labelBackgroundColor: M3Tokens.tonalSurface(2)
+                                supportingText: "On m3surface (0)"
                             }
-                            M3TextField {
+
+                            M3.Surface {
                                 Layout.fillWidth: true
-                                variant: "outlined"
-                                label: "Workspace"
-                                text: "Nyxuri"
-                                forceFocused: true
-                                maxLength: 20
-                                supportingText: "Focused state"
-                                labelBackgroundColor: M3Tokens.tonalSurface(2)
+                                Layout.preferredWidth: highTf.implicitWidth + M3Tokens.padding.medium * 2
+                                tonalElevation: 3
+                                radius: M3Tokens.shape.large
+                                implicitWidth: highTf.implicitWidth + M3Tokens.padding.medium * 2
+                                implicitHeight: highTf.implicitHeight + M3Tokens.padding.medium * 2
+
+                                M3.TextField {
+                                    id: highTf
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.margins: M3Tokens.padding.medium
+                                    variant: "outlined"
+                                    label: "Workspace"
+                                    text: "Nyxuri"
+                                    forceFocused: true
+                                    maxLength: 20
+                                    supportingText: "On High (3)"
+                                }
                             }
-                            M3TextField {
+
+                            M3.TextField {
                                 Layout.fillWidth: true
                                 variant: "filled"
                                 label: "Display Name"
@@ -474,22 +516,21 @@ Item {
                                 leadingIcon: "badge"
                                 supportingText: "Filled variant"
                             }
-                            M3TextField {
+
+                            M3.TextField {
                                 Layout.fillWidth: true
                                 variant: "outlined"
                                 label: "Password"
                                 text: "123"
                                 error: true
-                                supportingText: "At least 8 chars"
                                 errorText: "Too short (min 8)"
-                                labelBackgroundColor: M3Tokens.tonalSurface(2)
                             }
                         }
                     }
                 }
 
-                M3Surface {
-                    Layout.preferredWidth: 320
+                M3.Surface {
+                    Layout.preferredWidth: 300
                     tonalElevation: 2
                     radius: M3Tokens.shape.extraLarge
                     implicitHeight: ldCol.implicitHeight + M3Tokens.padding.large * 2
@@ -500,11 +541,11 @@ Item {
                         anchors.margins: M3Tokens.padding.large
                         spacing: M3Tokens.spacing.medium
 
-                        Text {
-                            text: "M3LoadingIndicator · 7 Shapes"
+                        M3.Label {
+                            role: "labelLarge"
+                            emphasized: true
                             color: M3Tokens.color.m3onSurfaceVariant
-                            font.pixelSize: M3Tokens.type.emphasized.labelLarge.size
-                            font.weight: M3Tokens.type.emphasized.labelLarge.weight
+                            text: "M3.LoadingIndicator · 7 Shapes"
                         }
 
                         RowLayout {
@@ -513,18 +554,18 @@ Item {
 
                             ColumnLayout {
                                 spacing: M3Tokens.spacing.extraSmall
-                                M3LoadingIndicator { Layout.alignment: Qt.AlignHCenter; size: 48; contained: false; shapeIndex: 0 }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: "Default"; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelSmall.size }
+                                M3.LoadingIndicator { Layout.alignment: Qt.AlignHCenter; size: 48; contained: false; shapeIndex: 0 }
+                                M3.Label { Layout.alignment: Qt.AlignHCenter; role: "labelSmall"; color: M3Tokens.color.m3onSurfaceVariant; text: "Default" }
                             }
                             ColumnLayout {
                                 spacing: M3Tokens.spacing.extraSmall
-                                M3LoadingIndicator { Layout.alignment: Qt.AlignHCenter; size: 48; contained: true; shapeIndex: 1 }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: "Contained"; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelSmall.size }
+                                M3.LoadingIndicator { Layout.alignment: Qt.AlignHCenter; size: 48; contained: true; shapeIndex: 1 }
+                                M3.Label { Layout.alignment: Qt.AlignHCenter; role: "labelSmall"; color: M3Tokens.color.m3onSurfaceVariant; text: "Contained" }
                             }
                             ColumnLayout {
                                 spacing: M3Tokens.spacing.extraSmall
-                                M3LoadingIndicator { Layout.alignment: Qt.AlignHCenter; size: 72; contained: true; shapeIndex: 4 }
-                                Text { Layout.alignment: Qt.AlignHCenter; text: "72dp"; color: M3Tokens.color.m3onSurfaceVariant; font.pixelSize: M3Tokens.type.baseline.labelSmall.size }
+                                M3.LoadingIndicator { Layout.alignment: Qt.AlignHCenter; size: 72; contained: true; shapeIndex: 4 }
+                                M3.Label { Layout.alignment: Qt.AlignHCenter; role: "labelSmall"; color: M3Tokens.color.m3onSurfaceVariant; text: "72dp" }
                             }
                         }
                     }

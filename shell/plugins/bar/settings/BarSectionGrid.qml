@@ -8,6 +8,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
+import qs.ui.legacy
 
 // 3-section module editor supporting top-level atomic widgets and 1-level
 // reversible capsuleGroups. No legacy "Split all" banner.

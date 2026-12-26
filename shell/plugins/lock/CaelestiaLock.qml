@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -24,8 +25,10 @@ Item {
     property real contentOpacity: 0
     property real contentScale: 0
     property real backgroundBlur: 0
-    readonly property real targetHeight: Math.max(1, height * Sizes.lockHeightMult)
-    readonly property real targetWidth: targetHeight * Sizes.lockRatio
+    readonly property real lockHeightMult: 0.7
+    readonly property real lockRatio: 16 / 9
+    readonly property real targetHeight: Math.max(1, height * root.lockHeightMult)
+    readonly property real targetWidth: targetHeight * root.lockRatio
     readonly property real compactSize: Math.min(Metrics.lockIconPanelSize, targetHeight)
     readonly property real compactRadius: compactSize / 4
     readonly property real panelRadius: Metrics.lockCardRadius * 1.5
@@ -166,7 +169,7 @@ Item {
         running: false
         onFinished: root.focusAuth()
 
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.slow
             target: root
             property: "backgroundBlur"
@@ -175,14 +178,14 @@ Item {
 
         SequentialAnimation {
             ParallelAnimation {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                     target: root
                     property: "containerScale"
                     to: 1
                 }
 
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                     target: root
                     property: "containerRotation"
@@ -191,35 +194,35 @@ Item {
             }
 
             ParallelAnimation {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                     target: root
                     property: "morphProgress"
                     to: 1
                 }
 
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                     target: lockIcon
                     property: "rotation"
                     to: 360
                 }
 
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                     target: lockIcon
                     property: "opacity"
                     to: 0
                 }
 
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                     target: root
                     property: "contentOpacity"
                     to: 1
                 }
 
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                     target: root
                     property: "contentScale"
@@ -306,42 +309,42 @@ Item {
         }
 
         ParallelAnimation {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
                 target: root
                 property: "morphProgress"
                 to: 0
             }
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
                 target: root
                 property: "contentScale"
                 to: 0
             }
 
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
                 target: root
                 property: "contentOpacity"
                 to: 0
             }
 
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.slow
                 target: lockIcon
                 property: "opacity"
                 to: 1
             }
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
                 target: lockIcon
                 property: "rotation"
                 to: 360
             }
 
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.slow
                 target: root
                 property: "backgroundBlur"
@@ -351,10 +354,10 @@ Item {
 
         SequentialAnimation {
             PauseAnimation {
-                duration: Animations.durations.small
+                duration: M3Motion.scaledDuration(M3Motion.effectsSpec(M3Motion.normal).duration)
             }
 
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.fast
                 target: morphContainer
                 property: "opacity"

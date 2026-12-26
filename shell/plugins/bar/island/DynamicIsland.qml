@@ -17,6 +17,8 @@ import "../common"
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarStyle.js" as BarStyle
 import "IslandModel.js" as IslandModel
+import qs.ui.m3 as M3
+import "../components"
 
 Item {
     id: root
@@ -521,14 +523,14 @@ Item {
 
     Behavior on implicitWidth {
         enabled: !root.vertical
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
 
     Behavior on implicitHeight {
         enabled: root.vertical
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
         }
     }
@@ -552,14 +554,14 @@ Item {
 
         Behavior on width {
             enabled: !root.vertical
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }
 
         Behavior on height {
             enabled: root.vertical
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }

@@ -5,6 +5,7 @@ import qs.commons
 import qs.ui
 import "../common"
 import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../host/BarPalette.js" as BarPalette
 
 MouseArea {
     id: root
@@ -79,7 +80,7 @@ MouseArea {
         anchors.horizontalCenterOffset: powerLabel.visible ? -(powerLabel.implicitWidth + 4) / 2 : 0
         value: percentage
         rotation: root.vertical ? -90 : 0
-        highlightColor: (isLow && !isCharging) ? M3Palette.error : (root.contentColorOverridden ? root.contentColor : M3Palette.pillInk("battery"))
+        highlightColor: (isLow && !isCharging) ? M3Tokens.color.m3error : (root.contentColorOverridden ? root.contentColor : BarPalette.pillInk("battery", M3Tokens.color, ColorUtils))
         Item {
             anchors.centerIn: parent
             width: batteryProgress.valueBarWidth
@@ -151,7 +152,7 @@ MouseArea {
         text: root.showPercent ? `${Math.round(root.percentage * 100)}%` : ""
         suffix: root.showPower && root.powerText !== "" ? ` · ${root.powerText}` : ""
         tooltipText: `${Math.round(root.percentage * 100)}%${root.powerText !== "" ? " • " + root.powerText : ""}`
-        iconColor: (root.isLow && !root.isCharging) ? M3Palette.error : (root.iconColorOverridden ? root.iconColor : root.contentColor)
+        iconColor: (root.isLow && !root.isCharging) ? M3Tokens.color.m3error : (root.iconColorOverridden ? root.iconColor : root.contentColor)
         textColor: root.contentColor
     }
 

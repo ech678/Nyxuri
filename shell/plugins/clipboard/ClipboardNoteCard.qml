@@ -8,6 +8,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../../commons/FileUtils.js" as FileUtils
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 // M3 Expressive Bento sticky-note card for staggered masonry clipboard view.
 Item {
@@ -133,7 +135,7 @@ Item {
     z: selected ? 3 : (cardMouse.containsMouse ? 2 : 1)
 
     Behavior on scale {
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
@@ -149,13 +151,13 @@ Item {
         antialiasing: true
 
         Behavior on color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }
 
         Behavior on border.color {
-            M3ColorAnim {
+            M3.ColorAnim {
                 speed: M3Motion.fast
             }
         }
@@ -226,7 +228,7 @@ Item {
                     opacity: status === Image.Ready ? 1 : 0
 
                     Behavior on opacity {
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.normal
                         }
                     }

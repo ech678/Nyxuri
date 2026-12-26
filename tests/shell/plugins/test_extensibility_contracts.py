@@ -527,13 +527,13 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
         self.assertNotIn("BarWidgetActions.", content)
 
     def test_palette_and_material_pill_mapping_wiring(self):
-        palette = _read("commons", "M3Palette.qml")
+        palette = _read("plugins", "bar", "host", "BarPalette.js")
         for token in (
             'case "primary":',
             'case "secondary":',
             'case "tertiary":',
-            "function containerFor(token: string): color",
-            "function containerInk(token: string): color",
+            "function pillContainer(name, colors)",
+            "function pillInk(name, colors, colorUtils)",
         ):
             self.assertIn(token, palette)
         content = _read("plugins", "bar", "host", "BarContent.qml")
@@ -548,7 +548,7 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
             "function shouldPaintMaterialPill(entryOrName)",
             "return root.capsulePaint(entryOrName).paint;",
             "function getMaterialPillColor(entryOrName)",
-            "return M3Palette.pillContainer(root.capsulePaint(entryOrName).palette);",
+            "return BarPalette.pillContainer(root.capsulePaint(entryOrName).palette, M3Tokens.color);",
             "pillPalette: root.capsulePaint(modelData).palette",
         ):
             self.assertIn(token, content)
@@ -564,7 +564,7 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
         capsule = _read("plugins", "bar", "host", "BarCapsule.qml")
         for token in (
             "property string pillPalette: \"\"",
-            "M3Palette.pillInk(root.pillPalette)",
+            "BarPalette.pillInk(root.pillPalette, M3Tokens.color, ColorUtils)",
         ):
             self.assertIn(token, capsule)
         self.assertNotIn("groupTintBucket", capsule)

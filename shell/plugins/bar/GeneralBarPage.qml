@@ -6,6 +6,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "settings"
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Bar & Island settings plugin root.
 // Clean 3-tab surface: Appearance | Modules | Behavior (plus Island & per-widget subpages).
@@ -160,7 +162,7 @@ Item {
                     Layout.bottomMargin: NexusStyle.padding.small
                 }
 
-                M3ButtonGroup {
+                M3.ButtonGroup {
                     id: barTabBar
 
                     readonly property var tabList: [

@@ -6,6 +6,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import "BarStyle.js" as BarStyle
+import qs.ui.m3 as M3
 
 LazyLoader {
     id: root
@@ -174,7 +175,7 @@ LazyLoader {
             onHoveredChanged: root.popupHovered = hovered
         }
 
-        M3RevealContainer {
+        M3.RevealContainer {
             id: popupReveal
             anchors {
                 fill: parent

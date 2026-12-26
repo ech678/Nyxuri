@@ -459,7 +459,7 @@ class PaletteReuseHarness:
         self.services.mkdir(parents=True, exist_ok=True)
         self.commons.mkdir(parents=True, exist_ok=True)
         shutil.copy2(SERVICE, self.services / "ColorExtractionService.qml")
-        for name in ("WallpaperSource.js", "ZenPalette.js", "Appearance.qml", "Animations.qml", "Fonts.qml"):
+        for name in ("WallpaperSource.js", "ZenPalette.js", "Appearance.qml", "Fonts.qml"):
             shutil.copy2(SHELL_DIR / "commons" / name, self.commons / name)
         i18n = self.commons / "i18n"
         i18n.mkdir(parents=True, exist_ok=True)

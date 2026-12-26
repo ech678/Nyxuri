@@ -8,6 +8,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Theme page (M3 Expressive rebuild): Light/Dark preview cards with zero
 // hardcoded hex values, dynamic color scheme extraction & M3ButtonGroup
@@ -132,7 +134,7 @@ NexusPageBase {
         }
     }
 
-    component ThemePreviewCard: M3Surface {
+    component ThemePreviewCard: M3.Surface {
         id: themeCard
 
         required property string mode
@@ -159,7 +161,7 @@ NexusPageBase {
         scale: cardMouse.pressed ? 0.985 : 1
 
         Behavior on scale {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.fast
             }
         }
@@ -247,7 +249,7 @@ NexusPageBase {
             }
         }
 
-        M3StateLayer {
+        M3.StateLayer {
             id: cardState
             anchors.fill: parent
             color: themeCard.active ? themeCard.selectedOnAccent : M3Tokens.color.m3onSurface
@@ -289,7 +291,7 @@ NexusPageBase {
         }
 
         // Sub-tab switcher (M3E Connected ButtonGroup): Appearance | Templates
-        M3ButtonGroup {
+        M3.ButtonGroup {
             id: themeTabBar
 
             Layout.topMargin: M3Tokens.padding.extraSmall
@@ -416,14 +418,14 @@ NexusPageBase {
                         Layout.fillWidth: true
                     }
 
-                    M3Button {
+                    M3.Button {
                         size: "s"
                         variant: "text"
                         text: I18n.tr("Cancel")
                         onClicked: templateDialog.close()
                     }
 
-                    M3Button {
+                    M3.Button {
                         size: "s"
                         variant: "filled"
                         text: I18n.tr("Delete")

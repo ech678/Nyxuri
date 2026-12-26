@@ -106,14 +106,15 @@ QtObject {
         readonly property int extraExtraLarge: root.dp(root.spacingRaw.extraExtraLarge)
     }
 
-    // --- M3E Control Heights & Optical Icon Sizes ---
+    // --- M3E Control Heights, Optical Icon Sizes & Accessibility Floors ---
     readonly property QtObject size: QtObject {
         readonly property int controlXS: root.dp(32)
         readonly property int controlS: root.dp(40)
         readonly property int controlM: root.dp(56)
         readonly property int controlL: root.dp(96)
         readonly property int controlXL: root.dp(136)
-        readonly property int touchTarget: root.dp(48)
+        // Accessibility floor: interactive hit target never shrinks below 48dp under compact density.
+        readonly property int touchTarget: Math.max(48, root.dp(48))
         readonly property int iconXS: root.dp(18)
         readonly property int iconS: root.dp(20)
         readonly property int iconM: root.dp(24)
@@ -121,6 +122,49 @@ QtObject {
         readonly property int iconXL: root.dp(48)
         readonly property int iconButtonXL: root.dp(40)
         readonly property int divider: 1
+        // Unscaled M3 focus indicator geometry (dual-stroke secondary + onSecondary).
+        readonly property int focusRingOuter: 3
+        readonly property int focusRingInner: 1
+        readonly property int focusRingOffset: 2
+    }
+
+    // --- Font Family & Rendering Bridge (single source for m3/Text & controls) ---
+    readonly property QtObject font: QtObject {
+        readonly property string ui: Fonts.ui
+        readonly property string mono: Fonts.mono
+        readonly property string numeric: Fonts.numeric
+        readonly property string expressive: Fonts.expressive
+        readonly property string iconRounded: Fonts.materialSymbolsRounded
+        readonly property string iconOutlined: Fonts.materialSymbolsOutlined
+        readonly property int renderType: Fonts.renderType
+        readonly property int hintingPreference: Fonts.hintingPreference
+    }
+
+    // --- M3 Elevation Levels (dp) & RectangularShadow Mapping ---
+    readonly property QtObject elevation: QtObject {
+        readonly property int level0: 0
+        readonly property int level1: 1
+        readonly property int level2: 3
+        readonly property int level3: 6
+        readonly property int level4: 8
+        readonly property int level5: 12
+    }
+
+    function shadowSpec(level) {
+        switch (level) {
+        case 1:
+            return { blur: 4, offsetY: 1, spread: 0, opacity: 0.18 };
+        case 2:
+            return { blur: 8, offsetY: 2, spread: 0.5, opacity: 0.22 };
+        case 3:
+            return { blur: 12, offsetY: 4, spread: 1, opacity: 0.25 };
+        case 4:
+            return { blur: 16, offsetY: 6, spread: 1.5, opacity: 0.28 };
+        case 5:
+            return { blur: 20, offsetY: 8, spread: 2, opacity: 0.30 };
+        default:
+            return { blur: 0, offsetY: 0, spread: 0, opacity: 0 };
+        }
     }
 
     // --- 30-Style Official M3E Type Scale (TypeScaleTokens v0_103) ---
@@ -362,6 +406,7 @@ QtObject {
         readonly property color m3success: Appearance.m3colors.m3success
     }
 
+    // Tonal surface ladder: -1 = Lowest, 0 = surface, 1 = Low, 2 = Container, 3 = High, 4 = Highest.
     function tonalSurface(level) {
         switch (level) {
         case 0:

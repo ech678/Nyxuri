@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
 
 StyledFlickable {
     id: root
@@ -75,13 +76,13 @@ StyledFlickable {
     }
 
     Behavior on leftFadeOpacity {
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.slow
         }
     }
 
     Behavior on rightFadeOpacity {
-        M3EffectsAnim {
+        M3.EffectsAnim {
             speed: M3Motion.slow
         }
     }

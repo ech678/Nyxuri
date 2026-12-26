@@ -6,6 +6,8 @@ import qs.services
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "./weather"
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -85,12 +87,12 @@ Item {
                 }
             }
             Behavior on leftSlow {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
             Behavior on rightSlow {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }

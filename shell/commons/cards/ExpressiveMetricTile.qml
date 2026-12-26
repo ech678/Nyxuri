@@ -5,6 +5,7 @@ import M3Shapes
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -57,7 +58,7 @@ Rectangle {
     }).join("，")
 
     Behavior on color {
-        M3ColorAnim {
+        M3.ColorAnim {
             speed: M3Motion.fast
         }
     }
@@ -75,13 +76,13 @@ Rectangle {
         rotation: 18
         shape: root.resolvedShape
         color: root.accentColor
-        animationDuration: Appearance.animation.expressiveSlowSpatial.duration
+        animationDuration: M3Motion.spatialSpec(M3Motion.slow).duration
         animationEasing: Easing.OutBack
         z: 4
         Accessible.name: root.label + I18n.tr(" icon")
 
         Behavior on implicitSize {
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.slow
             }
         }
@@ -206,7 +207,7 @@ Rectangle {
                 elide: Text.ElideRight
 
                 Behavior on color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }

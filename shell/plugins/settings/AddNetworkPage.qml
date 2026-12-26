@@ -6,6 +6,10 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
+import qs.ui.legacy
+import "components"
 
 // Add network page (M3 Expressive): atom rows inside the network config modal. The
 // SSID and password stay full-width labeled fields (the Caelestia Add network
@@ -128,13 +132,13 @@ StyledFlickable {
             clip: true
 
             Behavior on Layout.preferredHeight {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.fast
                 }
             }
 
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.fast
                 }
             }
@@ -172,7 +176,7 @@ StyledFlickable {
                 visible: root.submitting
             }
 
-            M3Button {
+            M3.Button {
                 size: "s"
                 variant: "filled"
                 text: I18n.tr("Connect and add")

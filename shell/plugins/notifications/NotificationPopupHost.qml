@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.ui.m3 as M3
 
 Scope {
     id: root
@@ -68,7 +69,7 @@ Scope {
             Item {
                 anchors.fill: parent
 
-                M3RevealContainer {
+                M3.RevealContainer {
                     id: notifReveal
                     anchors.centerIn: parent
                     width: popupWindow.notifWidth
@@ -94,7 +95,7 @@ Scope {
                         clip: true
 
                         Behavior on height {
-                            M3SpatialAnim {
+                            M3.SpatialAnim {
                                 speed: M3Motion.fast
                             }
                         }

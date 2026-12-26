@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Shared per-instance options for standalone atomic pill widgets.
 ColumnLayout {

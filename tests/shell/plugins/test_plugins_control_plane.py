@@ -98,7 +98,7 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
         self.assertIn("PluginRegistry.toggles.filter(p => !p.isThirdParty)", page)
         self.assertIn("PluginRegistry.toggles.filter(p => p.isThirdParty)", page)
         for token in (
-            "M3ButtonGroup {",
+            "M3.ButtonGroup {",
             '"installed"',
             '"browse"',
             '"repos"',

@@ -7,7 +7,7 @@ import qs.commons
 // + appearanceconfig.hpp; D-1 promoted this table to the single library-wide
 // type scale, so every surface (bar included) reads type from here — the
 // end4 Appearance.font ladder and the old commons/Typography singleton are
-// retired. Colors stay in Appearance/M3Palette; this object owns geometry,
+// retired. Colors stay in Appearance/M3Tokens; this object owns geometry,
 // rhythm and type sizes only, and the contract tests pin every value.
 QtObject {
     readonly property QtObject rounding: QtObject {

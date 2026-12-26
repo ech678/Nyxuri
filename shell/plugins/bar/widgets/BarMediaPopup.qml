@@ -7,6 +7,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../common"
+import qs.ui.legacy
 
 Rectangle {
     id: root

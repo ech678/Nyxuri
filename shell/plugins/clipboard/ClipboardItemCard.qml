@@ -8,6 +8,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../../commons/FileUtils.js" as FileUtils
+import qs.ui.legacy
 
 // M3 Expressive list row delegate for split details and compact list views.
 Item {

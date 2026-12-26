@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons.i18n
 import qs.ui
+import qs.ui.preferences
 
 PreferenceSelect {
     id: root

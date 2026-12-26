@@ -4,6 +4,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.preferences
 
 // Spotlight page (T3 M4): NexusPageBase scaffold + M1 select/stepper atoms.
 // Clipboard settings moved to shell/plugins/clipboard/ClipboardPage.qml.

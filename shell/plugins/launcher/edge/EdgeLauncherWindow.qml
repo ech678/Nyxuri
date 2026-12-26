@@ -10,6 +10,7 @@ import qs.services
 import qs.ui
 import ".."
 import "../../../commons/SpotlightCommands.js" as Commands
+import qs.ui.m3 as M3
 
 // Fork & Trim from references/caelestia/modules/launcher/Wrapper.qml
 // Faithful 1:1 Caelestia bottom-edge drawer with concave skirt wings fusing seamlessly into screen bottom.
@@ -244,7 +245,7 @@ PanelWindow {
         }
     }
 
-    M3RevealContainer {
+    M3.RevealContainer {
         id: drawerReveal
         controllerOnly: true
         open: root.windowPhase === "opening" || root.windowPhase === "open"

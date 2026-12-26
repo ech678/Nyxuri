@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Two-line navigation row (Caelestia Nexus NavLocations item on M3Tokens):
 // uniform circular secondaryContainer icon badge, bodyMedium label, labelSmall
@@ -26,7 +28,7 @@ ConnectedRect {
     surfaceColor: root.active ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHigh
     uniformRadius: rowPress.pressed ? M3Tokens.shape.medium : (root.active ? M3Tokens.shape.extraLargeIncreased : -1)
 
-    M3StateLayer {
+    M3.StateLayer {
         id: stateLayer
 
         anchors.fill: parent
@@ -68,7 +70,7 @@ ConnectedRect {
             color: root.active ? M3Tokens.color.m3primary : M3Tokens.color.m3secondaryContainer
 
             Behavior on color {
-                M3ColorAnim {
+                M3.ColorAnim {
                     speed: M3Motion.fast
                 }
             }
@@ -83,7 +85,7 @@ ConnectedRect {
                 color: root.active ? M3Tokens.color.m3onPrimary : M3Tokens.color.m3onSecondaryContainer
 
                 Behavior on color {
-                    M3ColorAnim {
+                    M3.ColorAnim {
                         speed: M3Motion.fast
                     }
                 }

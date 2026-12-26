@@ -7,6 +7,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 Item {
     id: root
@@ -50,9 +52,9 @@ Item {
 
             transitions: Transition {
                 AnchorAnimation {
-                    duration: Appearance.animation.expressiveDefaultEffects.duration
-                    easing.type: Appearance.animation.expressiveDefaultEffects.type
-                    easing.bezierCurve: Appearance.animation.expressiveDefaultEffects.bezierCurve
+                    duration: M3Motion.effectsSpec(M3Motion.normal).duration
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: M3Motion.effectsSpec(M3Motion.normal).bezierCurve
                 }
             }
 
@@ -88,7 +90,7 @@ Item {
             opacity: TimerService.stopwatchLaps.length > 0 ? 1 : 0
 
             Behavior on opacity {
-                M3EffectsAnim {
+                M3.EffectsAnim {
                     speed: M3Motion.normal
                 }
             }

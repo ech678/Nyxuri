@@ -7,6 +7,8 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
+import qs.ui.preferences
 
 // Bluetooth device subpage (T3 M4): NexusPageBase subpage titled by the
 // device itself. The connect/disconnect and battery rows carry trailing
@@ -122,7 +124,7 @@ NexusPageBase {
                     elide: Text.ElideRight
                 }
 
-                M3Button {
+                M3.Button {
                     visible: root.device !== null
                     size: "xs"
                     variant: root.device && !root.device.connected ? "filled" : "tonal"
@@ -240,7 +242,7 @@ NexusPageBase {
                 }
 
                 // M3 Expressive linear battery meter (replaces retired ThinReadOnlySlider).
-                M3Surface {
+                M3.Surface {
                     id: batteryTrack
 
                     readonly property real ratio: Math.max(0, Math.min(1, root.device && root.device.batteryAvailable ? root.device.battery : 0))
@@ -254,7 +256,7 @@ NexusPageBase {
                     surfaceColor: M3Tokens.color.m3secondaryContainer
                     Accessible.name: root.device && root.device.batteryAvailable ? I18n.tr("Device battery %1%").arg(root.device.batteryLevel) : I18n.tr("Device battery unavailable")
 
-                    M3Surface {
+                    M3.Surface {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
@@ -298,14 +300,14 @@ NexusPageBase {
                         Layout.fillWidth: true
                     }
 
-                    M3Button {
+                    M3.Button {
                         size: "s"
                         variant: "text"
                         text: I18n.tr("Cancel")
                         onClicked: forgetDialog.close()
                     }
 
-                    M3Button {
+                    M3.Button {
                         size: "s"
                         variant: "filled"
                         enabled: root.device !== null && !BluetoothService.busy

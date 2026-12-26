@@ -6,6 +6,7 @@ import Quickshell.Services.Notifications
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -83,7 +84,7 @@ Item {
             NotificationService.discardNotification(root.notificationObject.notificationId);
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.normal
             target: background.anchors
             property: "leftMargin"
@@ -138,7 +139,7 @@ Item {
         anchors.rightMargin: 10
 
         Behavior on opacity {
-            M3EffectsAnim {
+            M3.EffectsAnim {
                 speed: M3Motion.normal
             }
         }
@@ -198,7 +199,7 @@ Item {
                     color: Appearance.colors.colSubtext
 
                     Behavior on opacity {
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.normal
                         }
                     }
@@ -297,7 +298,7 @@ Item {
                     }
 
                     Behavior on opacity {
-                        M3EffectsAnim {
+                        M3.EffectsAnim {
                             speed: M3Motion.normal
                         }
                     }
@@ -313,14 +314,14 @@ Item {
                 }
 
                 Behavior on opacity {
-                    M3EffectsAnim {
+                    M3.EffectsAnim {
                         speed: M3Motion.normal
                     }
                 }
             }
 
             Behavior on anchors.margins {
-                M3SpatialAnim {
+                M3.SpatialAnim {
                     speed: M3Motion.normal
                 }
             }
@@ -329,7 +330,7 @@ Item {
         Behavior on anchors.leftMargin {
             enabled: !dragManager.dragging && !destroyAnimation.running
 
-            M3SpatialAnim {
+            M3.SpatialAnim {
                 speed: M3Motion.normal
             }
         }

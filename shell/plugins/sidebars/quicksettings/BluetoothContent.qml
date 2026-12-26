@@ -8,6 +8,8 @@ import qs.services
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 WidgetPanel {
     id: root
@@ -165,11 +167,11 @@ WidgetPanel {
             Material.accent: Appearance.colors.colPrimary
 
             Behavior on Layout.preferredHeight {
-                M3SpatialAnim {}
+                M3.SpatialAnim {}
             }
 
             Behavior on opacity {
-                M3EffectsAnim {}
+                M3.EffectsAnim {}
             }
         }
 
@@ -255,11 +257,11 @@ WidgetPanel {
                         }
 
                         Behavior on Layout.preferredHeight {
-                            M3SpatialAnim {}
+                            M3.SpatialAnim {}
                         }
 
                         Behavior on opacity {
-                            M3EffectsAnim {}
+                            M3.EffectsAnim {}
                         }
                     }
 

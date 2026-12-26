@@ -8,6 +8,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.ui
+import qs.ui.legacy
 
 // Unified live right-click editor window for any Bar widget or capsuleGroup.
 // Embeds the exact same BarWidgetPage / BarCapsuleGroupEditor used in Settings.

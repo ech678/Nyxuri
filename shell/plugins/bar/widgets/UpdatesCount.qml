@@ -32,9 +32,9 @@ MouseArea {
         if (root.iconColorOverridden)
             return root.iconColor;
         if (UpdatesService.updateStronglyAdvised)
-            return M3Palette.error;
+            return M3Tokens.color.m3error;
         if (UpdatesService.updateAdvised)
-            return M3Palette.tertiary;
+            return M3Tokens.color.m3tertiary;
         return root.contentColor;
     }
 

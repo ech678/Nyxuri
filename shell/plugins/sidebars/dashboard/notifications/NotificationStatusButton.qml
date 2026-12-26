@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
+import qs.ui.m3 as M3
+import qs.ui.legacy
 
 RippleButton {
     id: root
@@ -28,7 +30,7 @@ RippleButton {
 
     Behavior on implicitWidth {
         enabled: Appearance.animationsEnabled
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }

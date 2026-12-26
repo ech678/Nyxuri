@@ -9,6 +9,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import "../common"
+import qs.ui.legacy
 
 RippleButton {
     id: root

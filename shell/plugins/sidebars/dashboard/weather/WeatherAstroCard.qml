@@ -4,6 +4,7 @@ import M3Shapes
 import qs.commons
 import qs.ui
 import qs.commons.i18n
+import qs.ui.m3 as M3
 
 Rectangle {
     id: root
@@ -202,7 +203,7 @@ Rectangle {
     ParallelAnimation {
         id: pathEntryAnimation
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             target: root
             property: "displayProgress"
@@ -210,7 +211,7 @@ Rectangle {
             to: root.progressTarget
         }
 
-        M3SpatialAnim {
+        M3.SpatialAnim {
             speed: M3Motion.fast
             target: root
             property: "iconRotation"
@@ -224,7 +225,7 @@ Rectangle {
         }
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: phaseEntryAnimation
         speed: M3Motion.fast
         target: root
@@ -234,7 +235,7 @@ Rectangle {
         onFinished: root.animatedPhaseAngle = root.phaseAngle
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: progressUpdateAnimation
         speed: M3Motion.slow
         target: root
@@ -242,7 +243,7 @@ Rectangle {
         to: root.progressTarget
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: phaseUpdateAnimation
         speed: M3Motion.slow
         target: root
@@ -250,7 +251,7 @@ Rectangle {
         to: root.phaseAngle
     }
 
-    M3SpatialAnim {
+    M3.SpatialAnim {
         id: iconRotationUpdateAnimation
         speed: M3Motion.slow
         target: root
