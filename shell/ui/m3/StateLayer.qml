@@ -235,6 +235,8 @@ Item {
         Shape {
             id: rippleShape
             anchors.fill: parent
+            asynchronous: false
+            preferredRendererType: Shape.CurveRenderer
             opacity: root.rippleOpacity
 
             readonly property real tl: root._clampCorner(root.topLeftRadius)
@@ -245,7 +247,10 @@ Item {
             ShapePath {
                 strokeWidth: 0
                 strokeColor: "transparent"
-                fillColor: "transparent"
+                // Non-transparent fillColor prevents Qt6 GeometryRenderer fallback from
+                // culling the fill pass when fillGradient is active (invisible on GPU RHI,
+                // masked by software offscreen backend).
+                fillColor: Qt.alpha(root.pressedColor, 1.0)
                 fillGradient: RadialGradient {
                     centerX: root.pressX
                     centerY: root.pressY

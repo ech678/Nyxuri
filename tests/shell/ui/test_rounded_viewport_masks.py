@@ -175,6 +175,10 @@ class SharedControlRoundingTest(unittest.TestCase):
         ripple = block(source, "id: rippleShapeComp")
         self.assertIn("ShapePath {", ripple)
         self.assertIn("RadialGradient {", ripple)
+        self.assertIn("preferredRendererType: Shape.CurveRenderer", ripple)
+        self.assertIn("asynchronous: false", ripple)
+        self.assertNotIn('fillColor: "transparent"', ripple)
+        self.assertIn("fillColor: Qt.alpha(root.pressedColor, 1.0)", ripple)
         for corner in ("topLeftRadius", "topRightRadius", "bottomRightRadius", "bottomLeftRadius"):
             self.assertIn(f"root._clampCorner(root.{corner})", ripple)
 
