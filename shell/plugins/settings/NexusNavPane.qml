@@ -6,6 +6,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 import "components"
+import "NexusNavMath.js" as NexusNavMath
 
 // Master navigation pane (Caelestia Nexus NavPane on M3Tokens):
 // - Pure borderless pill search bar on top with live SpotlightCatalog filtering
@@ -30,26 +31,7 @@ ColumnLayout {
     signal routeActivated(int index)
     signal searchEntryActivated(var entry)
 
-    readonly property var navModel: {
-        const rows = [];
-        let previousGroup = null;
-        for (let index = 0; index < root.routes.length; ++index) {
-            const route = root.routes[index];
-            const groupStart = route.group !== previousGroup;
-            rows.push({
-                route: route,
-                routeIndex: index,
-                groupStart: groupStart
-            });
-            previousGroup = route.group;
-        }
-        for (let position = 0; position < rows.length; ++position) {
-            const next = rows[position + 1];
-            rows[position].first = position === 0 || rows[position].groupStart === true;
-            rows[position].last = position === rows.length - 1 || (next !== undefined && next.groupStart === true);
-        }
-        return rows;
-    }
+    readonly property var navModel: NexusNavMath.buildNavModel(root.routes, root.showActiveIndicator ? root.currentIndex : -1)
 
     readonly property var filteredSearchResults: {
         const q = root.searchQuery;

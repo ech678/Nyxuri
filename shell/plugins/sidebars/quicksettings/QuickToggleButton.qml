@@ -1,12 +1,10 @@
-// Adapted from references/iNiR/modules/ii/sidebarRight/quickToggles/androidStyle/AndroidQuickToggleButton.qml (Fork & Trim -> Material You / NexusStyle).
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
-Rectangle {
+Item {
     id: root
 
     readonly property bool materialQuickToggleButton: true
@@ -27,291 +25,409 @@ Rectangle {
     property real baseCellHeight: collapsedSize
     property real cellSpacing: 6
     property int cellSize: expanded ? 2 : 1
-    property real padding: 6
+    property real padding: 0
 
     property var parentGroup: root.parent
     readonly property int indexInParent: parentGroup && parentGroup.indexOfButton ? parentGroup.indexOfButton(root) : -1
     readonly property int clickIndex: parentGroup && parentGroup.clickIndex !== undefined ? parentGroup.clickIndex : -1
     readonly property bool isAtSide: indexInParent === 0 || (parentGroup && indexInParent === parentGroup.childrenCount - 1)
-    readonly property bool expandedSplitStyle: expanded
-    readonly property bool expandedAltAction: expandedSplitStyle && hasAltAction && !editMode
+    readonly property bool splitTile: root.expanded && root.hasAltAction && !root.editMode
+    readonly property bool expandedAltAction: root.splitTile
+    readonly property bool filledTile: root.toggled && !root.splitTile
     property bool down: false
     property bool suppressRelease: false
-    property real baseWidth: (expanded && expandedWidth > 0) ? expandedWidth : baseCellWidth * cellSize + cellSpacing * (cellSize - 1)
-    property real baseHeight: baseCellHeight
-    property real clickedWidth: baseWidth + (isAtSide ? 8 : 14)
-    property real clickedHeight: baseHeight
-    readonly property real restingRadius: toggled ? NexusStyle.rounding.large : baseHeight / 2
+    property string _pressedArea: ""
 
-    signal triggered
-    signal altTriggered
-    signal toggleEnabledRequested
+    readonly property real baseWidth: (expanded && expandedWidth > 0) ? expandedWidth : baseCellWidth * cellSize + cellSpacing * (cellSize - 1)
+    readonly property real baseHeight: baseCellHeight
+    readonly property real clickedWidth: baseWidth + (isAtSide ? 8 : 14)
+    readonly property real clickedHeight: baseHeight
+    readonly property real restingRadius: toggled ? M3Tokens.shape.large : baseHeight / 2
+    readonly property real pressedRadius: M3Tokens.shape.medium
+
+    readonly property color activeContainerColor: M3Tokens.color.m3primary
+    readonly property color activeContentColor: M3Tokens.color.m3onPrimary
+    readonly property color idleContainerColor: M3Tokens.color.m3surfaceContainerHigh
+    readonly property color idleContentColor: M3Tokens.color.m3onSurface
+    readonly property color secondaryContentColor: root.filledTile ? Qt.alpha(root.activeContentColor, 0.86) : M3Tokens.color.m3onSurfaceVariant
+    readonly property color contentColor: root.toggled ? root.activeContentColor : root.idleContentColor
+
+    signal triggered()
+    signal altTriggered()
+    signal toggleEnabledRequested()
     signal wheelMoved(int delta)
+
+    function setGroupClickIndex() {
+        if (root.parentGroup && root.parentGroup.clickIndex !== undefined)
+            root.parentGroup.clickIndex = root.indexInParent;
+    }
 
     Layout.fillWidth: bounce && clickIndex >= 0 && indexInParent >= clickIndex - 1 && indexInParent <= clickIndex + 1
     Layout.fillHeight: bounce && clickIndex >= 0 && indexInParent >= clickIndex - 1 && indexInParent <= clickIndex + 1
-
     implicitWidth: down && bounce ? clickedWidth : baseWidth
     implicitHeight: down && bounce ? clickedHeight : baseHeight
-    radius: down ? NexusStyle.rounding.medium : restingRadius
-    opacity: isUnused ? 0.85 : (available || editMode ? 1.0 : 0.45)
-    clip: true
     enabled: available || editMode
-    border.width: editMode ? 1 : 0
-    border.color: editMode ? Appearance.applyAlpha(Appearance.m3colors.m3primary, isUnused ? 0.35 : 0.55) : "transparent"
+    opacity: (!available && !editMode) ? 0.45 : 1.0
+    Accessible.role: Accessible.Button
+    Accessible.name: root.title
+    Accessible.description: root.subtitle
 
-    readonly property bool filledTile: toggled && (!expandedSplitStyle || !hasAltAction)
-    readonly property color contentColor: {
-        if (!root.enabled)
-            return Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.38);
-        if (root.filledTile)
-            return Appearance.m3colors.m3onPrimary;
-        return Appearance.m3colors.m3onSurface;
-    }
-    readonly property color secondaryContentColor: {
-        if (!root.enabled)
-            return Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.38);
-        if (root.filledTile)
-            return Appearance.applyAlpha(Appearance.m3colors.m3onPrimary, 0.85);
-        return Appearance.m3colors.m3onSurfaceVariant;
-    }
-    readonly property color iconColor: {
-        if (expanded)
-            return toggled ? Appearance.m3colors.m3onPrimary : Appearance.m3colors.m3onSurfaceVariant;
-        return contentColor;
-    }
-    readonly property color containerColor: {
-        if (!root.enabled)
-            return Appearance.applyAlpha(Appearance.m3colors.m3onSurface, 0.12);
-        if (root.isUnused)
-            return Appearance.m3colors.m3surfaceContainerHigh;
-        if (root.filledTile)
-            return Appearance.m3colors.m3primary;
-        return Appearance.m3colors.m3surfaceContainerHigh;
-    }
-
-    color: containerColor
-
-    Behavior on color {
-        enabled: Appearance.animationsEnabled
-        M3.ColorAnim {
-            speed: M3Motion.fast
-        }
-    }
-    Behavior on radius {
-        enabled: Appearance.animationsEnabled
-        M3.SpatialAnim {
-            speed: M3Motion.fast
-        }
-    }
     Behavior on implicitWidth {
-        enabled: Appearance.animationsEnabled && !root.editMode
+        enabled: M3Motion.activeFor(root) && !root.editMode
         M3.SpatialAnim {
             speed: M3Motion.fast
         }
     }
-    Behavior on baseWidth {
-        enabled: Appearance.animationsEnabled
+    Behavior on implicitHeight {
+        enabled: M3Motion.activeFor(root) && !root.editMode
         M3.SpatialAnim {
-            speed: M3Motion.normal
+            speed: M3Motion.fast
         }
     }
     Behavior on opacity {
-        enabled: Appearance.animationsEnabled
+        enabled: M3Motion.activeFor(root)
         M3.EffectsAnim {
             speed: M3Motion.fast
         }
     }
 
-    StateLayer {
-        anchors.fill: parent
-        layerRadius: root.radius
-        hovered: buttonMouse.containsMouse && !iconMouseArea.containsMouse
-        pressed: root.down && !iconMouseArea.pressed
-        color: root.contentColor
-    }
-
     RowLayout {
-        z: 1
+        id: splitLayout
+
         anchors.fill: parent
-        anchors.leftMargin: root.expanded ? root.padding : 0
-        anchors.rightMargin: root.expanded ? (root.padding + NexusStyle.spacing.extraSmall) : 0
-        anchors.topMargin: root.expanded ? root.padding : 0
-        anchors.bottomMargin: root.expanded ? root.padding : 0
-        spacing: NexusStyle.spacing.small
+        visible: root.splitTile
+        spacing: M3Tokens.dp(2)
 
-        MouseArea {
-            id: iconMouseArea
+        M3.Surface {
+            id: leftSurface
 
-            Layout.preferredWidth: root.expanded ? height : root.width
-            Layout.preferredHeight: root.expanded ? root.height - root.padding * 2 : root.height
-            Layout.alignment: Qt.AlignVCenter
-            acceptedButtons: root.expandedAltAction ? Qt.LeftButton : Qt.NoButton
-            hoverEnabled: root.expandedAltAction
-            cursorShape: root.expandedAltAction ? Qt.PointingHandCursor : Qt.ArrowCursor
+            Layout.preferredWidth: root.baseHeight
+            Layout.fillHeight: true
+            radius: root.down && root._pressedArea === "left" ? root.pressedRadius : root.restingRadius
+            surfaceColor: root.toggled ? root.activeContainerColor : root.idleContainerColor
+            animateRadius: true
+            animateColor: true
+            radiusAnimSpeed: M3Motion.fast
+            colorAnimSpeed: M3Motion.fast
 
-            onClicked: root.triggered()
+            M3.StateLayer {
+                anchors.fill: parent
+                hovered: leftMouse.containsMouse
+                pressed: root.down && root._pressedArea === "left"
+                color: root.toggled ? root.activeContentColor : root.idleContentColor
+                pressX: leftMouse.mouseX
+                pressY: leftMouse.mouseY
+            }
 
-            Rectangle {
-                id: iconBackground
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: root.iconName
+                iconSize: M3Tokens.size.iconM
+                fill: root.toggled ? 1 : 0
+                animateFill: true
+                color: root.toggled ? root.activeContentColor : root.idleContentColor
+            }
+
+            MouseArea {
+                id: leftMouse
 
                 anchors.fill: parent
-                radius: Math.max(0, root.radius - root.padding)
-                color: root.expandedSplitStyle ? (root.toggled ? Appearance.m3colors.m3primary : Appearance.m3colors.m3surfaceContainerHighest) : "transparent"
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
 
-                Behavior on radius {
-                    enabled: Appearance.animationsEnabled
-                    M3.SpatialAnim {
-                        speed: M3Motion.fast
+                onPressed: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        root.altTriggered();
+                        return;
                     }
+                    root.suppressRelease = false;
+                    root.down = true;
+                    root._pressedArea = "left";
+                    root.setGroupClickIndex();
                 }
-                Behavior on color {
-                    enabled: Appearance.animationsEnabled
-                    M3.ColorAnim {
-                        speed: M3Motion.fast
+                onReleased: mouse => {
+                    if (mouse.button !== Qt.LeftButton)
+                        return;
+                    root.down = false;
+                    if (root.suppressRelease) {
+                        root.suppressRelease = false;
+                        return;
                     }
+                    root.triggered();
                 }
+                onCanceled: {
+                    if (root._pressedArea === "left")
+                        root.down = false;
+                }
+                onPressAndHold: {
+                    root.down = false;
+                    root.suppressRelease = true;
+                    root.altTriggered();
+                }
+            }
+        }
 
-                StateLayer {
-                    anchors.fill: parent
-                    visible: root.expandedAltAction
-                    layerRadius: iconBackground.radius
-                    hovered: iconMouseArea.containsMouse
-                    pressed: iconMouseArea.pressed
-                    color: root.iconColor
+        M3.Surface {
+            id: rightSurface
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: root.down && root._pressedArea === "right" ? root.pressedRadius : root.restingRadius
+            surfaceColor: root.idleContainerColor
+            animateRadius: true
+            animateColor: true
+            radiusAnimSpeed: M3Motion.fast
+            colorAnimSpeed: M3Motion.fast
+
+            M3.StateLayer {
+                anchors.fill: parent
+                hovered: rightMouse.containsMouse
+                pressed: root.down && root._pressedArea === "right"
+                color: root.idleContentColor
+                pressX: rightMouse.mouseX
+                pressY: rightMouse.mouseY
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: M3Tokens.padding.medium
+                anchors.rightMargin: M3Tokens.padding.small
+                spacing: M3Tokens.spacing.small
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 0
+
+                    M3.Label {
+                        Layout.fillWidth: true
+                        role: "labelLarge"
+                        text: root.title
+                        color: root.idleContentColor
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
+
+                    M3.Label {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        role: "bodySmall"
+                        text: root.subtitle
+                        color: root.secondaryContentColor
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
                 }
 
                 MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: root.iconName
-                    iconSize: root.expanded ? NexusStyle.icon.small : NexusStyle.icon.medium
-                    fill: root.toggled ? 1 : 0
-                    animateFill: true
-                    color: root.iconColor
+                    text: "chevron_right"
+                    iconSize: M3Tokens.size.iconS
+                    color: M3Tokens.color.m3onSurfaceVariant
+                }
+            }
 
-                    Behavior on color {
-                        enabled: Appearance.animationsEnabled
-                        M3.ColorAnim {
-                            speed: M3Motion.fast
-                        }
+            MouseArea {
+                id: rightMouse
+
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onPressed: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        root.altTriggered();
+                        return;
                     }
+                    root.suppressRelease = false;
+                    root.down = true;
+                    root._pressedArea = "right";
+                    root.setGroupClickIndex();
+                }
+                onReleased: mouse => {
+                    if (mouse.button !== Qt.LeftButton)
+                        return;
+                    root.down = false;
+                    if (root.suppressRelease) {
+                        root.suppressRelease = false;
+                        return;
+                    }
+                    root.altTriggered();
+                }
+                onCanceled: {
+                    if (root._pressedArea === "right")
+                        root.down = false;
+                }
+                onPressAndHold: {
+                    root.down = false;
+                    root.suppressRelease = true;
+                    root.altTriggered();
                 }
             }
         }
+    }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 0
+    M3.Surface {
+        id: tileSurface
+
+        anchors.fill: parent
+        visible: !root.splitTile
+        radius: root.down && root._pressedArea === "main" ? root.pressedRadius : root.restingRadius
+        surfaceColor: root.toggled ? root.activeContainerColor : root.idleContainerColor
+        animateRadius: true
+        animateColor: true
+        radiusAnimSpeed: M3Motion.fast
+        colorAnimSpeed: M3Motion.fast
+
+        M3.StateLayer {
+            anchors.fill: parent
+            hovered: mainMouse.containsMouse
+            pressed: root.down && root._pressedArea === "main"
+            color: root.contentColor
+            pressX: mainMouse.mouseX
+            pressY: mainMouse.mouseY
+        }
+
+        MaterialSymbol {
+            visible: !root.expanded
+            anchors.centerIn: parent
+            text: root.editMode && root.isUnused ? "add" : root.iconName
+            iconSize: M3Tokens.size.iconM
+            fill: root.toggled ? 1 : 0
+            animateFill: true
+            color: root.editMode && root.isUnused ? M3Tokens.color.m3primary : root.contentColor
+        }
+
+        RowLayout {
             visible: root.expanded
+            anchors.fill: parent
+            anchors.leftMargin: M3Tokens.padding.medium
+            anchors.rightMargin: root.editMode ? M3Tokens.padding.large : M3Tokens.padding.small
+            spacing: M3Tokens.spacing.small
 
-            Text {
-                Layout.fillWidth: true
-                text: root.title
-                renderType: Fonts.renderType !== undefined ? Fonts.renderType : Text.NativeRendering
-                font.hintingPreference: Fonts.hintingPreference !== undefined ? Fonts.hintingPreference : Font.PreferDefaultHinting
-                elide: Text.ElideRight
+            MaterialSymbol {
+                text: root.iconName
+                iconSize: M3Tokens.size.iconM
+                fill: root.toggled ? 1 : 0
+                animateFill: true
                 color: root.contentColor
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.labelLarge
-                font.weight: NexusStyle.font.labelLargeWeight
+                Layout.alignment: Qt.AlignVCenter
             }
 
-            Text {
+            ColumnLayout {
                 Layout.fillWidth: true
-                visible: text.length > 0
-                text: root.subtitle
-                renderType: Fonts.renderType !== undefined ? Fonts.renderType : Text.NativeRendering
-                font.hintingPreference: Fonts.hintingPreference !== undefined ? Fonts.hintingPreference : Font.PreferDefaultHinting
-                elide: Text.ElideRight
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 0
+
+                M3.Label {
+                    Layout.fillWidth: true
+                    role: "labelLarge"
+                    text: root.title
+                    color: root.contentColor
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+
+                M3.Label {
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    role: "bodySmall"
+                    text: root.subtitle
+                    color: root.secondaryContentColor
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                }
+            }
+
+            MaterialSymbol {
+                visible: root.hasAltAction && !root.editMode
+                text: "chevron_right"
+                iconSize: M3Tokens.size.iconS
                 color: root.secondaryContentColor
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.bodySmall
+                Layout.alignment: Qt.AlignVCenter
             }
         }
 
-        MaterialSymbol {
-            visible: root.expanded && root.hasAltAction && !root.editMode
-            Layout.alignment: Qt.AlignVCenter
-            text: "chevron_right"
-            iconSize: NexusStyle.icon.small
-            color: root.secondaryContentColor
-        }
+        MouseArea {
+            id: mainMouse
 
-        MaterialSymbol {
-            visible: root.editMode && root.isUnused
-            Layout.alignment: Qt.AlignVCenter
-            text: "add"
-            iconSize: NexusStyle.icon.small
-            color: Appearance.m3colors.m3primary
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+
+            onPressed: mouse => {
+                if (root.isUnused)
+                    return;
+                if (mouse.button === Qt.RightButton) {
+                    root.altTriggered();
+                    return;
+                }
+                if (root.editMode)
+                    return;
+                root.suppressRelease = false;
+                root.down = true;
+                root._pressedArea = "main";
+                root.setGroupClickIndex();
+            }
+            onReleased: mouse => {
+                root.down = false;
+                if (mouse.button !== Qt.LeftButton)
+                    return;
+                if (root.editMode) {
+                    root.toggleEnabledRequested();
+                    return;
+                }
+                if (root.isUnused)
+                    return;
+                if (root.suppressRelease) {
+                    root.suppressRelease = false;
+                    return;
+                }
+                root.triggered();
+            }
+            onCanceled: root.down = false
+            onPressAndHold: {
+                if (root.editMode) {
+                    if (!root.isUnused)
+                        root.altTriggered();
+                    return;
+                }
+                root.down = false;
+                root.suppressRelease = true;
+                root.altTriggered();
+            }
+            onWheel: wheel => {
+                wheel.accepted = root.editMode && !root.isUnused;
+                if (wheel.accepted)
+                    root.wheelMoved(wheel.angleDelta.y);
+            }
         }
     }
 
-    MouseArea {
-        id: buttonMouse
-        z: 0
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+    Rectangle {
+        visible: root.editMode && !root.isUnused
+        z: 6
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: M3Tokens.dp(6)
+        width: M3Tokens.dp(18)
+        height: width
+        radius: width / 2
+        color: M3Tokens.color.m3primaryContainer
 
-        function setGroupClickIndex() {
-            if (root.parentGroup && root.parentGroup.clickIndex !== undefined)
-                root.parentGroup.clickIndex = root.indexInParent;
-        }
-
-        onPressed: event => {
-            if (root.isUnused)
-                return;
-            if (event.button === Qt.RightButton) {
-                root.altTriggered();
-                return;
-            }
-            if (root.editMode)
-                return;
-            root.suppressRelease = false;
-            root.down = true;
-            setGroupClickIndex();
-        }
-
-        onReleased: event => {
-            root.down = false;
-            if (event.button !== Qt.LeftButton)
-                return;
-            if (root.editMode) {
-                root.toggleEnabledRequested();
-                return;
-            }
-            if (root.suppressRelease) {
-                root.suppressRelease = false;
-                return;
-            }
-
-            if (root.expandedAltAction)
-                root.altTriggered();
-            else
-                root.triggered();
-        }
-        onCanceled: root.down = false
-        onPressAndHold: {
-            if (root.editMode) {
-                if (!root.isUnused)
-                    root.altTriggered();
-                return;
-            }
-            root.down = false;
-            root.suppressRelease = true;
-            root.altTriggered();
-        }
-        onWheel: wheel => {
-            wheel.accepted = root.editMode && !root.isUnused;
-            if (root.editMode && !root.isUnused)
-                root.wheelMoved(wheel.angleDelta.y);
+        MaterialSymbol {
+            anchors.centerIn: parent
+            text: "remove"
+            iconSize: M3Tokens.dp(12)
+            fill: 1
+            color: M3Tokens.color.m3onPrimaryContainer
         }
     }
 
     PopupToolTip {
-        extraVisibleCondition: root.tooltipText.length > 0 && (buttonMouse.containsMouse || iconMouseArea.containsMouse)
+        extraVisibleCondition: root.tooltipText.length > 0 && (leftMouse.containsMouse || rightMouse.containsMouse || mainMouse.containsMouse)
         text: root.tooltipText
     }
 }

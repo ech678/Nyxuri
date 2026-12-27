@@ -445,11 +445,13 @@ console.log(JSON.stringify({
         out = self._node("""
 const sidebar = SchemaDefs.SCHEMA.sidebar;
 const normalized = ConfigSchema.normalizeTree({
-  sidebar: { dashboardSide: "right", quickSettingsSide: "bad", width: 999 }
+  sidebar: { dashboardSide: "right", quickSettingsSide: "bad", width: 999, quickSettingsWidth: 999, quickSettingsHeightMode: "weird" }
 }, SchemaDefs.SCHEMA, {}, []);
 console.log(JSON.stringify({
   keys: Object.keys(sidebar),
   defaults: [sidebar.dashboardSide.default, sidebar.quickSettingsSide.default],
+  qsWidthSpec: [sidebar.quickSettingsWidth.min, sidebar.quickSettingsWidth.max, sidebar.quickSettingsWidth.default],
+  qsHeightSpec: [sidebar.quickSettingsHeightMode.values, sidebar.quickSettingsHeightMode.default],
   normalized: [sidebar.dashboardSide.normalize("right", "left"), sidebar.dashboardSide.normalize("bad", "left"), sidebar.quickSettingsSide.normalize("left", "right")],
   built: ConfigSchema.buildDefaults(sidebar, {}),
   treeSidebar: normalized.sidebar,
@@ -461,18 +463,24 @@ console.log(JSON.stringify({
 """, modules=modules)
         self.assertEqual(out["keys"], [
             "keepLoaded", "dashboardSide", "quickSettingsSide", "width",
-            "framed", "dashboardWidth",
+            "framed", "dashboardWidth", "quickSettingsWidth", "quickSettingsHeightMode",
             "opacity", "blurEnabled", "mediaCardCompact", "collapseEmptyNotifications"
         ])
+        self.assertEqual(out["qsWidthSpec"], [340, 560, 400])
+        self.assertEqual(out["qsHeightSpec"], [["full", "auto"], "full"])
         self.assertEqual(out["defaults"], ["left", "right"])
         self.assertEqual(out["normalized"], ["right", "left", "left"])
         self.assertEqual(out["built"]["dashboardSide"], "left")
         self.assertEqual(out["built"]["quickSettingsSide"], "right")
         self.assertEqual(out["built"]["framed"], True)
         self.assertEqual(out["built"]["dashboardWidth"], 420)
+        self.assertEqual(out["built"]["quickSettingsWidth"], 400)
+        self.assertEqual(out["built"]["quickSettingsHeightMode"], "full")
         self.assertEqual(out["treeSidebar"]["dashboardSide"], "right")
         self.assertEqual(out["treeSidebar"]["quickSettingsSide"], "right")
         self.assertEqual(out["treeSidebar"]["width"], 640)
+        self.assertEqual(out["treeSidebar"]["quickSettingsWidth"], 560)
+        self.assertEqual(out["treeSidebar"]["quickSettingsHeightMode"], "full")
         self.assertEqual(out["options"], out["policyDefaults"])
         self.assertEqual(out["options"], {"dashboard": "left", "quickSettings": "right"})
         self.assertEqual(out["hotCorners"], ["disabled", "overview"] + out["policyTargets"])
@@ -480,6 +488,7 @@ console.log(JSON.stringify({
         options_src = OPTIONS_PATH.read_text(encoding="utf-8")
         config_src = (SHELL_DIR / "services" / "PersonalizationConfig.qml").read_text(encoding="utf-8")
         account_src = (SHELL_DIR / "plugins" / "sidebars" / "SidebarAppearanceSection.qml").read_text(encoding="utf-8")
+        codec_src = (SHELL_DIR / "services" / "personalization" / "PersonalizationBarCodec.js").read_text(encoding="utf-8")
         self.assertIn("SidebarPolicy.roles()", schema_src)
         self.assertIn("SidebarPolicy.configTargets()", schema_src)
         self.assertNotIn('"dashboardSide"', schema_src)
@@ -489,6 +498,13 @@ console.log(JSON.stringify({
         self.assertIn("SidebarPolicy.role(role)", config_src)
         self.assertIn("SidebarPolicy.configTargetEntries()", account_src)
         self.assertIn("hotCornerActionOptions", account_src)
+        self.assertIn('"quickSettingsWidth": root.quickSettingsWidth', codec_src)
+        self.assertIn('"quickSettingsHeightMode": root.quickSettingsHeightMode', codec_src)
+        self.assertIn('root.quickSettingsHeightMode = sidebar.quickSettingsHeightMode === "auto" ? "auto" : "full";', codec_src)
+        self.assertIn('label: I18n.tr("Quick settings width")', account_src)
+        self.assertIn('label: I18n.tr("Quick settings height")', account_src)
+        self.assertIn("PersonalizationConfig.setQuickSettingsWidth", account_src)
+        self.assertIn("PersonalizationConfig.setQuickSettingsHeightMode", account_src)
 
     def test_pages_land_every_view_and_use_generic_writes(self):
         out = self._node("""

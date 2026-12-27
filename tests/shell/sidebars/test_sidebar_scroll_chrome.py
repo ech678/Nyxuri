@@ -11,14 +11,21 @@ WEATHER = SIDEBARS / "dashboard" / "weather"
 
 
 class SidebarScrollChromeTest(unittest.TestCase):
-    def test_quick_settings_uses_floating_cards_and_scroll_mask(self):
+    def test_quick_settings_uses_unified_sheet_and_scroll_mask(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("FloatingCardSurface {", qs_sidebar)
+        qs_panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
+        # Android 16 QPR1 layout: one full-height M3 sheet, no nested cards.
+        self.assertNotIn("FloatingCardSurface {", qs_sidebar)
+        self.assertIn("SidebarSheetFrame {", qs_sidebar)
+        self.assertIn("FloatingIsland {", qs_sidebar)
         self.assertIn("QuickSettings {", qs_sidebar)
-        self.assertIn("SidebarFlickable {", (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8"))
-        # Media card is placed at the bottom: primary -> secondary -> media
-        self.assertLess(qs_sidebar.index("id: primarySurface"), qs_sidebar.index("id: secondarySurface"))
-        self.assertLess(qs_sidebar.index("id: secondarySurface"), qs_sidebar.index("id: mediaSurface"))
+        self.assertIn("SidebarFlickable {", qs_panel)
+        self.assertIn("clip: true", qs_panel)
+        self.assertIn("contentHeight: contentColumn.implicitHeight", qs_panel)
+        # Main content order: sliders -> tile grid -> fixed media -> footer.
+        self.assertLess(qs_panel.index("QuickSliders {"), qs_panel.index("AndroidQuickPanel {"))
+        self.assertLess(qs_panel.index("AndroidQuickPanel {"), qs_panel.index("MediaPlayerCard {"))
+        self.assertLess(qs_panel.index("MediaPlayerCard {"), qs_panel.index("QuickSettingsFooter {"))
         flickable = (SIDEBARS / "common" / "SidebarFlickable.qml").read_text(encoding="utf-8")
         self.assertIn("layer.enabled: root.maskCornerRadius > 0 && (root.maskTopCorners || root.maskBottomCorners)", flickable)
         self.assertIn("maskSource: Rectangle", flickable)
@@ -34,12 +41,19 @@ class SidebarScrollChromeTest(unittest.TestCase):
             self.assertNotIn("SettingsSection", text, name)
             self.assertNotIn("scale: 0.8", text, name)
 
-    def test_quick_settings_reserves_media_card_at_bottom(self):
+    def test_quick_settings_supports_width_and_height_modes(self):
         text = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        self.assertIn("readonly property real mediaTopY:", text)
-        self.assertIn("readonly property real primaryTopY: Math.round(root.topClearance)", text)
-        self.assertIn("readonly property real maxSecondaryHeight:", text)
-        self.assertIn("mediaHeight - cardGap * 2", text)
+        self.assertIn("M3Tokens.dp(PersonalizationConfig.quickSettingsWidth)", text)
+        self.assertIn('readonly property bool fullHeight: PersonalizationConfig.quickSettingsHeightMode !== "auto"', text)
+        self.assertIn("property real sheetHeight: root.fullHeight", text)
+        self.assertIn("Math.min(root.availableTotalHeight, Math.max(M3Tokens.dp(260), root.desiredContentHeight))", text)
+        self.assertIn("quickSettingsLoader.item ? Math.ceil(quickSettingsLoader.item.desiredHeight * root.uiScale) : 0", text)
+        self.assertIn("readonly property alias blurBackgroundItem: sheetFrame.blurItem", text)
+        settings = (SIDEBARS / "SidebarAppearanceSection.qml").read_text(encoding="utf-8")
+        self.assertIn('label: I18n.tr("Quick settings width")', settings)
+        self.assertIn('label: I18n.tr("Quick settings height")', settings)
+        self.assertIn("PersonalizationConfig.setQuickSettingsWidth", settings)
+        self.assertIn("PersonalizationConfig.setQuickSettingsHeightMode", settings)
 
     def test_notification_list_masks_scroll_viewport_and_footer(self):
         text = (DASHBOARD / "notifications" / "NotificationList.qml").read_text(encoding="utf-8")

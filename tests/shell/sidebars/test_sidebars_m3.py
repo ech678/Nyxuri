@@ -169,6 +169,8 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "  property real shellBackgroundOpacity: 0.95;\n"
         "  property bool sidebarFramed: true;\n"
         "  property int dashboardSidebarWidth: 420;\n"
+        "  property int quickSettingsWidth: 400;\n"
+        "  property string quickSettingsHeightMode: 'full';\n"
         "}\n",
         encoding="utf-8",
     )
@@ -210,6 +212,7 @@ class TestSidebarsRefresh(unittest.TestCase):
         for restored in (
             QUICKSETTINGS / "QuickSettingsSidebar.qml",
             QUICKSETTINGS / "QuickSettings.qml",
+            QUICKSETTINGS / "QuickSettingsFooter.qml",
             QUICKSETTINGS / "QuickSliders.qml",
             QUICKSETTINGS / "AndroidQuickPanel.qml",
             QUICKSETTINGS / "QuickToggleButton.qml",
@@ -239,15 +242,21 @@ class TestSidebarsRefresh(unittest.TestCase):
 
     def test_restored_quicksettings_places_media_card_at_bottom(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
+        qs_panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
         host_win = (SIDEBARS / "SidebarHostWindow.qml").read_text(encoding="utf-8")
-        self.assertIn("FloatingCardSurface {", qs_sidebar)
+        # One unified M3 sheet (framed SidebarSheetFrame, or frameless
+        # FloatingIsland) hosts both the main panel and lazy subviews.
+        self.assertIn("SidebarSheetFrame {", qs_sidebar)
+        self.assertIn("FloatingIsland {", qs_sidebar)
         self.assertIn("QuickSettings {", qs_sidebar)
-        # Visual stack order: primary -> secondary (middle when open) -> media (always bottom)
-        self.assertLess(qs_sidebar.index("id: primarySurface"), qs_sidebar.index("id: secondarySurface"))
-        self.assertLess(qs_sidebar.index("id: secondarySurface"), qs_sidebar.index("id: mediaSurface"))
-        self.assertIn("readonly property real primaryTopY: Math.round(root.topClearance)", qs_sidebar)
-        self.assertIn("readonly property real mediaTopY:", qs_sidebar)
-        self.assertIn("mediaHeight - cardGap * 2", qs_sidebar)
+        self.assertIn("quickSettingsLoader", qs_sidebar)
+        self.assertIn("subViewLoader", qs_sidebar)
+        self.assertIn("readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null", qs_sidebar)
+        # Fixed media card at the bottom of the sheet: after the scrollable
+        # sliders and tile grid, above the footer action bar.
+        self.assertLess(qs_panel.index("id: sidebarScroll"), qs_panel.index("id: mediaCardItem"))
+        self.assertLess(qs_panel.index("id: mediaCardItem"), qs_panel.index("id: footerDivider"))
+        self.assertLess(qs_panel.index("id: footerDivider"), qs_panel.index("QuickSettingsFooter {"))
         # Host blur & Esc contract
         self.assertIn("backgroundItem: root.primaryBlurBackgroundItem()", host_win)
         self.assertIn("additionalBackgroundItems: root.blurBackgroundItems()", host_win)

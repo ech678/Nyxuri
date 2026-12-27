@@ -6,7 +6,7 @@ import qs.ui
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
 Item {
     id: root
@@ -14,32 +14,38 @@ Item {
     property string roleId: "quicksettings"
     property var screen: null
     property bool foreground: false
+    property bool mediaActive: true
     property bool editMode: false
+
     readonly property string defaultView: SidebarPolicy.defaultView(root.roleId)
     readonly property string activeView: WidgetState.sidebarView(root.roleId) || root.defaultView
+    readonly property alias mediaCard: mediaCardItem
 
     function toggleView(view) {
         WidgetState.setSidebarView(root.roleId, root.activeView === view ? root.defaultView : view);
     }
 
     function applySubViewRequest(view, openSidebar) {
+        root.editMode = false;
         root.toggleView(view);
         if (openSidebar)
             WidgetState.setSidebarOpen(root.roleId, true);
     }
 
     readonly property string displayColorConsumerId: root.roleId + "." + String(root.screen ? root.screen.name : "default")
+
     function syncDisplayColorConsumer() {
         DisplayColor.setConsumer(root.displayColorConsumerId, root.foreground);
     }
+
     Component.onCompleted: root.syncDisplayColorConsumer()
     onForegroundChanged: root.syncDisplayColorConsumer()
     Component.onDestruction: DisplayColor.setConsumer(root.displayColorConsumerId, false)
 
     readonly property bool readyForPresentation: true
     readonly property bool capturesWheel: quickPanel.capturesWheel
-    readonly property real outerPadding: NexusStyle.padding.large
-    readonly property real desiredHeight: Math.ceil(outerPadding * 2 + headerRow.implicitHeight + NexusStyle.spacing.medium + sliders.implicitHeight + NexusStyle.spacing.medium + quickPanel.implicitHeight)
+    readonly property real outerPadding: M3Tokens.padding.large
+    readonly property real desiredHeight: Math.ceil(root.outerPadding * 2 + headerRow.implicitHeight + M3Tokens.spacing.medium + sliders.implicitHeight + M3Tokens.spacing.medium + quickPanel.implicitHeight + M3Tokens.spacing.small + mediaCardItem.implicitHeight + M3Tokens.spacing.small + footerDivider.height + M3Tokens.spacing.small + footer.implicitHeight)
 
     function capturesWheelAt(x, y) {
         const pt = quickPanel.mapFromItem(root, x, y);
@@ -48,146 +54,138 @@ Item {
 
     implicitHeight: desiredHeight
 
-    SidebarFlickable {
-        id: sidebarScroll
-
+    ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.outerPadding
-        maskCornerRadius: 20
-        maskTopCorners: false
-        maskBottomCorners: true
-        contentWidth: width
-        contentHeight: contentColumn.implicitHeight + sidebarScroll.contentTopInset
+        spacing: 0
 
-        ColumnLayout {
-            id: contentColumn
+        RowLayout {
+            id: headerRow
 
-            y: sidebarScroll.contentTopInset
-            width: parent.width
-            spacing: NexusStyle.spacing.medium
+            Layout.fillWidth: true
+            spacing: M3Tokens.spacing.small
 
-            // Compact control-center action strip (no personal profile card)
-            RowLayout {
-                id: headerRow
-
+            M3.Label {
                 Layout.fillWidth: true
-                Layout.topMargin: sidebarScroll.gapFor(0, 1)
-                spacing: NexusStyle.spacing.small
+                role: "titleLarge"
+                emphasized: true
+                text: I18n.tr("Quick Settings")
+                color: M3Tokens.color.m3onSurface
+                elide: Text.ElideRight
+                maximumLineCount: 1
+            }
 
-                MaterialSymbol {
-                    text: "tune"
-                    iconSize: NexusStyle.icon.medium
-                    color: Appearance.m3colors.m3primary
+            M3.Surface {
+                id: batteryPill
+
+                visible: Battery.available
+                implicitWidth: batteryRow.implicitWidth + M3Tokens.padding.medium * 2
+                implicitHeight: M3Tokens.dp(32)
+                radius: height / 2
+                surfaceColor: Battery.isCharging ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
+                animateRadius: false
+                animateColor: false
+
+                RowLayout {
+                    id: batteryRow
+
+                    anchors.centerIn: parent
+                    spacing: M3Tokens.spacing.extraSmall
+
+                    MaterialSymbol {
+                        text: Battery.isCharging ? "battery_charging_full" : "battery_std"
+                        iconSize: M3Tokens.dp(16)
+                        color: Battery.isCharging ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
+                    }
+
+                    M3.Label {
+                        role: "labelLarge"
+                        text: Math.round(Battery.percentage) + "%"
+                        color: Battery.isCharging ? M3Tokens.color.m3onPrimaryContainer : M3Tokens.color.m3onSurfaceVariant
+                    }
                 }
+            }
+        }
 
-                StyledText {
+        Item {
+            Layout.preferredHeight: M3Tokens.spacing.medium
+        }
+
+        SidebarFlickable {
+            id: sidebarScroll
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentWidth: width
+            contentHeight: contentColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+
+            ColumnLayout {
+                id: contentColumn
+
+                width: sidebarScroll.width
+                spacing: M3Tokens.spacing.medium
+
+                QuickSliders {
+                    id: sliders
+
                     Layout.fillWidth: true
-                    text: I18n.tr("Quick Settings")
-                    font.pixelSize: NexusStyle.font.titleSmall
-                    font.weight: NexusStyle.font.titleWeight
-                    color: Appearance.m3colors.m3onSurface
-                    elide: Text.ElideRight
+                    screen: root.screen
+                    onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
                 }
 
-                Rectangle {
-                    visible: Battery.available
-                    implicitWidth: batRow.implicitWidth + NexusStyle.padding.small * 2
-                    implicitHeight: 28
-                    radius: NexusStyle.rounding.full
-                    color: Battery.isCharging ? Appearance.m3colors.m3primaryContainer : Appearance.m3colors.m3surfaceContainerHigh
+                AndroidQuickPanel {
+                    id: quickPanel
 
-                    RowLayout {
-                        id: batRow
-
-                        anchors.centerIn: parent
-                        spacing: 4
-
-                        MaterialSymbol {
-                            text: Battery.isCharging ? "battery_charging_full" : "battery_std"
-                            iconSize: 15
-                            color: Battery.isCharging ? Appearance.m3colors.m3onPrimaryContainer : Appearance.m3colors.m3onSurfaceVariant
-                        }
-
-                        StyledText {
-                            text: Math.round(Battery.percentage) + "%"
-                            font.pixelSize: NexusStyle.font.labelMedium
-                            font.weight: NexusStyle.font.labelMediumWeight
-                            color: Battery.isCharging ? Appearance.m3colors.m3onPrimaryContainer : Appearance.m3colors.m3onSurfaceVariant
-                        }
-                    }
-                }
-
-                Repeater {
-                    model: [
-                        {
-                            id: "edit",
-                            icon: "edit",
-                            tip: root.editMode ? I18n.tr("Done") : I18n.tr("Edit tiles"),
-                            active: root.editMode
-                        },
-                        {
-                            id: "settings",
-                            icon: "settings",
-                            tip: I18n.tr("Settings"),
-                            active: false
-                        },
-                        {
-                            id: "power",
-                            icon: "power_settings_new",
-                            tip: I18n.tr("Power"),
-                            active: false
-                        }
-                    ]
-
-                    delegate: IconButton {
-                        id: actionBtn
-
-                        required property var modelData
-
-                        controlSize: 34
-                        iconName: actionBtn.modelData.icon
-                        selectedIconName: "check"
-                        iconSize: NexusStyle.icon.small
-                        selected: actionBtn.modelData.active
-                        tooltipText: actionBtn.modelData.tip
-                        onClicked: {
-                            switch (actionBtn.modelData.id) {
-                            case "edit":
-                                root.editMode = !root.editMode;
-                                break;
-                            case "settings":
-                                WidgetState.closeAllPopups();
-                                ActionGateway.requestSettingsOpen();
-                                break;
-                            case "power":
-                                ActionGateway.requestSessionOpen(root.screen);
-                                break;
-                            }
-                        }
-                    }
+                    Layout.fillWidth: true
+                    editMode: root.editMode
+                    onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
                 }
             }
+        }
 
-            QuickSliders {
-                id: sliders
+        Item {
+            Layout.preferredHeight: M3Tokens.spacing.small
+        }
 
-                Layout.fillWidth: true
-                Layout.topMargin: sidebarScroll.gapFor(1, 1)
-                detailed: true
-                pullExpansion: sidebarScroll.detailExpansion
-                screen: root.screen
-                onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
+        MediaPlayerCard {
+            id: mediaCardItem
+
+            Layout.fillWidth: true
+            activeTracking: root.mediaActive
+            expanded: !PersonalizationConfig.sidebarMediaCardCompact
+            cardRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLargeIncreased, root.outerPadding)
+        }
+
+        Item {
+            Layout.preferredHeight: M3Tokens.spacing.small
+        }
+
+        Rectangle {
+            id: footerDivider
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: M3Tokens.color.m3outlineVariant
+            opacity: 0.45
+        }
+
+        Item {
+            Layout.preferredHeight: M3Tokens.spacing.small
+        }
+
+        QuickSettingsFooter {
+            id: footer
+
+            Layout.fillWidth: true
+            editMode: root.editMode
+            onEditToggled: root.editMode = !root.editMode
+            onSettingsRequested: {
+                WidgetState.closeAllPopups();
+                ActionGateway.requestSettingsOpen();
             }
-
-            AndroidQuickPanel {
-                id: quickPanel
-
-                Layout.fillWidth: true
-                Layout.topMargin: sidebarScroll.gapFor(2, 1)
-                editMode: root.editMode
-                pullExpansion: sidebarScroll.sectionExpansion
-                onSubViewRequested: (view, openSidebar) => root.applySubViewRequest(view, openSidebar)
-            }
+            onPowerRequested: ActionGateway.requestSessionOpen(root.screen)
         }
     }
 }

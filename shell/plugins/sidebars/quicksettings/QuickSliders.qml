@@ -4,61 +4,57 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import qs.ui.legacy
+import qs.ui.m3 as M3
 
-Rectangle {
-    id: root
+ColumnLayout {
+    id: quickSliders
 
     signal subViewRequested(string view, bool openSidebar)
 
     readonly property real gammaCutoff: 0.3
     property var screen: null
-    property bool detailed: false
-    property real pullExpansion: 0
     readonly property var brightnessMonitor: BrightnessService.getMonitorForScreen(screen)
     readonly property real brightnessValue: brightnessMonitor ? brightnessMonitor.brightness : BrightnessService.brightnessValue
-    property real verticalPadding: detailed ? Metrics.spacingL : 4
-    property real horizontalPadding: detailed ? Metrics.spacingL : 12
+    readonly property bool dimmingActive: (DisplayColor.dimming * 100) !== 100
 
     Layout.fillWidth: true
-    implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
-    implicitHeight: contentItem.implicitHeight + verticalPadding * 2
-    radius: NexusStyle.rounding.largeIncreased
-    color: Appearance.m3colors.m3surfaceContainer
+    spacing: M3Tokens.spacing.medium
 
-    component SliderShake: SequentialAnimation {
-        id: shakeSeq
+    component Shake: SequentialAnimation {
+        id: shake
+
         required property Item targetItem
+
         NumberAnimation {
-            target: shakeSeq.targetItem
+            target: shake.targetItem
             property: "shakeOffset"
             to: -5
             duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
             easing.type: Easing.OutQuad
         }
         NumberAnimation {
-            target: shakeSeq.targetItem
+            target: shake.targetItem
             property: "shakeOffset"
             to: 5
             duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
             easing.type: Easing.InOutQuad
         }
         NumberAnimation {
-            target: shakeSeq.targetItem
+            target: shake.targetItem
             property: "shakeOffset"
             to: -4
             duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
             easing.type: Easing.InOutQuad
         }
         NumberAnimation {
-            target: shakeSeq.targetItem
+            target: shake.targetItem
             property: "shakeOffset"
             to: 3
             duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
             easing.type: Easing.InOutQuad
         }
         NumberAnimation {
-            target: shakeSeq.targetItem
+            target: shake.targetItem
             property: "shakeOffset"
             to: 0
             duration: M3Motion.scaledDuration(M3Motion.shakeStepDuration)
@@ -66,28 +62,91 @@ Rectangle {
         }
     }
 
-    ColumnLayout {
-        id: contentItem
+    component SliderHeader: RowLayout {
+        id: header
 
-        anchors {
-            fill: parent
-            leftMargin: root.horizontalPadding
-            rightMargin: root.horizontalPadding
-            topMargin: root.verticalPadding
-            bottomMargin: root.verticalPadding
+        property string title: ""
+        property string valueText: ""
+        property bool locked: false
+        property string lockOnText: ""
+        property string lockOffText: ""
+        property bool hasMenu: false
+        property string menuText: ""
+
+        signal lockToggled()
+        signal menuRequested()
+
+        Layout.fillWidth: true
+        spacing: M3Tokens.spacing.extraSmall
+
+        M3.Label {
+            Layout.fillWidth: true
+            role: "titleSmall"
+            text: header.title
+            color: M3Tokens.color.m3onSurface
+            elide: Text.ElideRight
+            maximumLineCount: 1
         }
-        spacing: (root.detailed ? Metrics.spacingS : 0) + root.pullExpansion
 
-        SliderHeading {
-            visible: root.detailed
+        M3.Label {
+            role: "labelMedium"
+            text: header.valueText
+            color: M3Tokens.color.m3onSurfaceVariant
+        }
+
+        M3.IconButton {
+            id: lockButton
+
+            size: "xs"
+            variant: "tonal"
+            toggleable: true
+            autoToggle: false
+            checked: header.locked
+            icon: header.locked ? "lock" : "lock_open"
+            accessibleName: header.locked ? header.lockOnText : header.lockOffText
+            onClicked: header.lockToggled()
+
+            PopupToolTip {
+                extraVisibleCondition: lockButton.hovered
+                text: lockButton.accessibleName
+            }
+        }
+
+        M3.IconButton {
+            id: menuButton
+
+            visible: header.hasMenu
+            size: "xs"
+            variant: "tonal"
+            icon: "chevron_right"
+            accessibleName: header.menuText
+            onClicked: header.menuRequested()
+
+            PopupToolTip {
+                extraVisibleCondition: menuButton.hovered
+                text: menuButton.accessibleName
+            }
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: M3Tokens.spacing.extraSmall
+
+        SliderHeader {
             title: I18n.tr("Brightness")
-            detail: root.screen ? root.screen.name : ""
+            valueText: quickSliders.dimmingActive
+                ? I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100))
+                : Math.round(quickSliders.brightnessValue * 100) + "%"
             locked: WidgetState.brightnessLocked
+            lockOnText: I18n.tr("Unlock brightness")
+            lockOffText: I18n.tr("Lock brightness")
             onLockToggled: WidgetState.brightnessLocked = !WidgetState.brightnessLocked
         }
 
         Item {
             id: brightnessWrap
+
             Layout.fillWidth: true
             implicitHeight: brightnessSlider.implicitHeight
             property real shakeOffset: 0
@@ -95,42 +154,56 @@ Rectangle {
                 x: brightnessWrap.shakeOffset
             }
 
-            SliderShake {
+            Shake {
                 id: brightnessShake
                 targetItem: brightnessWrap
             }
 
-            QuickMaterialSlider {
+            M3.Slider {
                 id: brightnessSlider
+
                 anchors.fill: parent
-                Accessible.name: I18n.tr("Brightness")
+                size: "m"
+                from: 0.0
+                to: 1.0
+                value: currentPosition()
+                autoUpdateValue: false
                 enabled: !WidgetState.brightnessLocked
-                materialSymbol: "light_mode"
-                secondaryMaterialSymbol: "wb_twilight"
-                secondaryIconLocation: root.gammaCutoff
-                stopIndicatorValues: (DisplayColor.dimming * 100) !== 100 && root.brightnessValue > 0 ? [root.gammaCutoff + root.brightnessValue * (1 - root.gammaCutoff)] : []
-                // Single source of truth for slider position; keeps the wheel in
-                // the same two-zone mapping as dragging instead of bypassing it.
+                locked: WidgetState.brightnessLocked
+                insetIcon: "light_mode"
+                markerRatio: quickSliders.gammaCutoff
+                showMarker: true
+                showStops: false
+                showValueIndicator: true
+                accessibleName: I18n.tr("Brightness")
+                activeColorOverride: quickSliders.dimmingActive ? M3Tokens.color.m3tertiary : "transparent"
+                activeOnColorOverride: quickSliders.dimmingActive ? M3Tokens.color.m3onTertiary : "transparent"
+
                 function currentPosition() {
-                    return (DisplayColor.dimming * 100) === 100 ? root.gammaCutoff + root.brightnessValue * (1 - root.gammaCutoff) : ((DisplayColor.dimming * 100) - (DisplayColor.dimmingLowerLimit * 100)) / (100 - (DisplayColor.dimmingLowerLimit * 100)) * root.gammaCutoff;
+                    return (DisplayColor.dimming * 100) === 100 ? quickSliders.gammaCutoff + quickSliders.brightnessValue * (1 - quickSliders.gammaCutoff) : ((DisplayColor.dimming * 100) - (DisplayColor.dimmingLowerLimit * 100)) / (100 - (DisplayColor.dimmingLowerLimit * 100)) * quickSliders.gammaCutoff;
                 }
 
                 function applyPosition(pos) {
-                    if (pos >= root.gammaCutoff) {
-                        BrightnessService.setBrightnessForScreen(root.screen, (pos - root.gammaCutoff) / (1 - root.gammaCutoff));
+                    if (pos >= quickSliders.gammaCutoff) {
+                        BrightnessService.setBrightnessForScreen(quickSliders.screen, (pos - quickSliders.gammaCutoff) / (1 - quickSliders.gammaCutoff));
                         if ((DisplayColor.dimming * 100) !== 100)
                             DisplayColor.setDimming(1);
                     } else {
-                        if (root.brightnessValue > 0)
-                            BrightnessService.setBrightnessForScreen(root.screen, 0, true);
-                        DisplayColor.setDimming(pos / root.gammaCutoff * (1 - DisplayColor.dimmingLowerLimit) + DisplayColor.dimmingLowerLimit);
+                        if (quickSliders.brightnessValue > 0)
+                            BrightnessService.setBrightnessForScreen(quickSliders.screen, 0, true);
+                        DisplayColor.setDimming(pos / quickSliders.gammaCutoff * (1 - DisplayColor.dimmingLowerLimit) + DisplayColor.dimmingLowerLimit);
                     }
                 }
 
-                value: currentPosition()
-                percentText: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : `${Math.round(DisplayColor.dimming * 100)}%`
-                tooltipContent: (DisplayColor.dimming * 100) === 100 ? `${Math.round(root.brightnessValue * 100)}%` : I18n.tr("Software dimming: %1%").arg(Math.round(DisplayColor.dimming * 100))
-                onMoved: applyPosition(value)
+                valueFormatter: function(v) {
+                    if (v >= quickSliders.gammaCutoff)
+                        return Math.round((v - quickSliders.gammaCutoff) / (1 - quickSliders.gammaCutoff) * 100) + "%";
+                    const dimming = v / quickSliders.gammaCutoff * (1 - DisplayColor.dimmingLowerLimit) + DisplayColor.dimmingLowerLimit;
+                    return Math.round(dimming * 100) + "%";
+                }
+
+                onMoved: next => applyPosition(next)
+                onLockedInteraction: brightnessShake.restart()
                 onPressedChanged: {
                     if (!pressed)
                         value = currentPosition();
@@ -141,7 +214,7 @@ Rectangle {
                     z: 10
                     acceptedButtons: Qt.RightButton
                     onClicked: {
-                        BrightnessService.setBrightnessForScreen(root.screen, 1.0);
+                        BrightnessService.setBrightnessForScreen(quickSliders.screen, 1.0);
                         if ((DisplayColor.dimming * 100) !== 100)
                             DisplayColor.setDimming(1);
                         brightnessSlider.value = 1.0;
@@ -157,7 +230,7 @@ Rectangle {
                 }
 
                 Connections {
-                    target: root
+                    target: quickSliders
                     function onBrightnessValueChanged() {
                         if (!brightnessSlider.pressed)
                             brightnessSlider.value = brightnessSlider.currentPosition();
@@ -183,25 +256,31 @@ Rectangle {
                 onWheel: brightnessShake.restart()
             }
         }
+    }
 
-        SliderHeading {
-            visible: root.detailed
-            Layout.topMargin: (root.detailed ? Metrics.spacingS : 0) + root.pullExpansion * 1.5
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: M3Tokens.spacing.extraSmall
+
+        SliderHeader {
             title: I18n.tr("Sound")
-            detail: VolumeService.sinkName
+            valueText: VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(VolumeService.sinkVolume * 100) + "%"
             locked: WidgetState.volumeLocked
+            lockOnText: I18n.tr("Unlock volume")
+            lockOffText: I18n.tr("Lock volume")
+            hasMenu: true
+            menuText: I18n.tr("Details")
             onLockToggled: {
                 if (!WidgetState.volumeLocked)
                     WidgetState.lockedSinkVolume = VolumeService.sinkVolume;
                 WidgetState.volumeLocked = !WidgetState.volumeLocked;
             }
-            onMenuRequested: {
-                root.subViewRequested("audio", false);
-            }
+            onMenuRequested: quickSliders.subViewRequested("audio", false)
         }
 
         Item {
             id: soundWrap
+
             Layout.fillWidth: true
             implicitHeight: soundSlider.implicitHeight
             property real shakeOffset: 0
@@ -209,7 +288,7 @@ Rectangle {
                 x: soundWrap.shakeOffset
             }
 
-            SliderShake {
+            Shake {
                 id: soundShake
                 targetItem: soundWrap
             }
@@ -221,23 +300,34 @@ Rectangle {
                 }
             }
 
-            QuickMaterialSlider {
+            M3.Slider {
                 id: soundSlider
+
                 anchors.fill: parent
-                Accessible.name: I18n.tr("Sound")
-                enabled: VolumeService.outputAvailable && !WidgetState.volumeLocked
-                materialSymbol: VolumeService.sinkMuted ? "volume_off" : "volume_up"
+                size: "m"
+                from: 0.0
                 to: 1.5
                 value: VolumeService.sinkVolume
-                percentText: VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(value * 100) + "%"
-                onMoved: VolumeService.setSinkVolume(value)
+                autoUpdateValue: false
+                enabled: VolumeService.outputAvailable && !WidgetState.volumeLocked
+                locked: WidgetState.volumeLocked
+                insetIcon: VolumeService.sinkMuted ? "volume_off" : "volume_up"
+                markerRatio: 1.0 / 1.5
+                showMarker: true
+                showStops: false
+                showValueIndicator: true
+                accessibleName: I18n.tr("Sound")
+                activeColorOverride: VolumeService.sinkVolume > 1.0 ? M3Tokens.color.m3tertiary : "transparent"
+                activeOnColorOverride: VolumeService.sinkVolume > 1.0 ? M3Tokens.color.m3onTertiary : "transparent"
+                valueFormatter: function(v) {
+                    return VolumeService.sinkMuted ? I18n.tr("Muted") : Math.round(v * 100) + "%";
+                }
 
-                Connections {
-                    target: VolumeService
-                    function onSinkVolumeChanged() {
-                        if (!soundSlider.pressed)
-                            soundSlider.value = VolumeService.sinkVolume;
-                    }
+                onMoved: next => VolumeService.setSinkVolume(next)
+                onLockedInteraction: soundShake.restart()
+                onPressedChanged: {
+                    if (!pressed)
+                        value = VolumeService.sinkVolume;
                 }
 
                 MouseArea {
@@ -257,6 +347,14 @@ Rectangle {
                         event.accepted = true;
                     }
                 }
+
+                Connections {
+                    target: VolumeService
+                    function onSinkVolumeChanged() {
+                        if (!soundSlider.pressed)
+                            soundSlider.value = VolumeService.sinkVolume;
+                    }
+                }
             }
 
             MouseArea {
@@ -268,140 +366,6 @@ Rectangle {
                 onPressed: soundShake.restart()
                 onWheel: soundShake.restart()
             }
-        }
-
-        SliderHeading {
-            visible: root.detailed
-            Layout.topMargin: (root.detailed ? Metrics.spacingS : 0) + root.pullExpansion * 1.5
-            title: I18n.tr("Microphone")
-            detail: VolumeService.sourceName
-            locked: WidgetState.micLocked
-            onLockToggled: WidgetState.micLocked = !WidgetState.micLocked
-            onMenuRequested: {
-                root.subViewRequested("microphone", false);
-            }
-        }
-
-        Item {
-            id: micWrap
-            Layout.fillWidth: true
-            implicitHeight: micSlider.implicitHeight
-            property real shakeOffset: 0
-            transform: Translate {
-                x: micWrap.shakeOffset
-            }
-
-            SliderShake {
-                id: micShake
-                targetItem: micWrap
-            }
-
-            QuickMaterialSlider {
-                id: micSlider
-                anchors.fill: parent
-                Accessible.name: I18n.tr("Microphone")
-                enabled: VolumeService.inputAvailable && !WidgetState.micLocked
-                materialSymbol: VolumeService.sourceMuted ? "mic_off" : "mic"
-                value: VolumeService.sourceVolume
-                percentText: VolumeService.sourceMuted ? I18n.tr("Muted") : Math.round(value * 100) + "%"
-                onMoved: VolumeService.setSourceVolume(value)
-
-                Connections {
-                    target: VolumeService
-                    function onSourceVolumeChanged() {
-                        if (!micSlider.pressed)
-                            micSlider.value = VolumeService.sourceVolume;
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    z: 10
-                    acceptedButtons: Qt.RightButton
-                    onClicked: {
-                        VolumeService.setSourceVolume(1.0);
-                        micSlider.value = 1.0;
-                    }
-                    onWheel: event => {
-                        if (event.angleDelta.y === 0)
-                            return;
-                        const next = Math.max(0, Math.min(1.0, micSlider.value + (event.angleDelta.y > 0 ? 0.05 : -0.05)));
-                        micSlider.value = next;
-                        VolumeService.setSourceVolume(next);
-                        event.accepted = true;
-                    }
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                z: 20
-                visible: WidgetState.micLocked
-                acceptedButtons: Qt.AllButtons
-                cursorShape: Qt.ForbiddenCursor
-                onPressed: micShake.restart()
-                onWheel: micShake.restart()
-            }
-        }
-    }
-
-    component SliderHeading: ColumnLayout {
-        id: heading
-        property string title: ""
-        property string detail: ""
-        property bool locked: false
-        signal lockToggled
-        signal menuRequested
-        Layout.fillWidth: true
-        spacing: Metrics.spacingXXS + root.pullExpansion * 0.5
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            StyledText {
-                Layout.fillWidth: true
-                text: heading.title
-                color: Appearance.m3colors.m3onSurface
-                font.family: Fonts.ui
-                font.pixelSize: NexusStyle.font.titleSmall
-                font.weight: NexusStyle.font.titleWeight
-                elide: Text.ElideRight
-            }
-
-            IconButton {
-                controlSize: 28
-                iconSize: 16
-                iconName: heading.locked ? "lock" : "lock_open"
-                selected: heading.locked
-                normalContainerColor: Appearance.m3colors.m3surfaceContainerHigh
-                selectedContainerColor: Appearance.m3colors.m3secondaryContainer
-                iconColor: Appearance.m3colors.m3onSurfaceVariant
-                selectedIconColor: Appearance.m3colors.m3onSecondaryContainer
-                normalHoverStateLayerColor: Appearance.m3colors.m3onSurface
-                normalPressedStateLayerColor: Appearance.m3colors.m3onSurface
-                onClicked: heading.lockToggled()
-            }
-
-            IconButton {
-                controlSize: 28
-                iconSize: 18
-                iconName: "chevron_right"
-                normalContainerColor: Appearance.m3colors.m3surfaceContainerHigh
-                iconColor: Appearance.m3colors.m3onSurfaceVariant
-                normalHoverStateLayerColor: Appearance.m3colors.m3onSurface
-                normalPressedStateLayerColor: Appearance.m3colors.m3onSurface
-                onClicked: heading.menuRequested()
-            }
-        }
-        StyledText {
-            Layout.fillWidth: true
-            text: heading.detail
-            visible: text.length > 0
-            elide: Text.ElideRight
-            color: Appearance.m3colors.m3onSurfaceVariant
-            font.family: Fonts.ui
-            font.pixelSize: NexusStyle.font.bodySmall
         }
     }
 }
