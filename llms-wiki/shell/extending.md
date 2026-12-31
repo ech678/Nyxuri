@@ -31,7 +31,7 @@ settings 值：PluginSettings → manifest controls 默认值（单一默认来�
 扩展的硬边界（ARCH001 / ARCH002 / 测试门禁）：
 
 - 插件之间**不得**静态 import，也不得用 `Loader`/`Qt.resolvedUrl` 动态装载另一插件的 QML/JS；
-  共享能力上收 `services/`（如 `ShortcutMap.qml`、`WallpaperImageViewport.qml`、`ZenPaletteRenderer.qml`），
+  共享能力上收 `services/surfaces/`（如 `ShortcutMap.qml`、`WallpaperImageViewport.qml`），
   纯展示复用到 `commons/` 或 `ui/`。
 - 宿主与插件都不得按插件内部文件路径装载组件；宿主只认 `PluginRegistry` 数据与 `ActionGateway` 能力面。
 - `commons/` 与 `ui/` 零副作用：不读配置、不启动进程、不读环境、不写文件；`Quickshell`/`M3Shapes`
