@@ -169,6 +169,8 @@ def _setup_mock_qs_tree(tmp: Path) -> Path:
         "  property real shellBackgroundOpacity: 0.95;\n"
         "  property bool sidebarFramed: true;\n"
         "  property int dashboardSidebarWidth: 420;\n"
+        "  property int quickSettingsWidth: 440;\n"
+        "  property string quickSettingsHeightMode: 'auto';\n"
         "}\n",
         encoding="utf-8",
     )
@@ -200,13 +202,12 @@ class TestSidebarsRefresh(unittest.TestCase):
         self.assertFalse((SHELL / "ui" / "SidebarFlickable.qml").exists())
         self.assertTrue((COMMON / "WidgetPanel.qml").is_file())
         self.assertTrue((COMMON / "SidebarFlickable.qml").is_file())
-        self.assertTrue((COMMON / "FloatingCardSurface.qml").is_file())
         self.assertTrue((COMMON / "FloatingIsland.qml").is_file())
         self.assertTrue((COMMON / "SidebarSheetFrame.qml").is_file())
         self.assertTrue((COMMON / "SectionLabel.qml").is_file())
         self.assertTrue((COMMON / "SegmentedGroup.qml").is_file())
         self.assertTrue((DASHBOARD / "infotools" / "ToolsPane.qml").is_file())
-        # Restored HEAD quicksettings main panel
+        # Active quicksettings main panel files
         for restored in (
             QUICKSETTINGS / "QuickSettingsSidebar.qml",
             QUICKSETTINGS / "QuickSettings.qml",
@@ -214,12 +215,15 @@ class TestSidebarsRefresh(unittest.TestCase):
             QUICKSETTINGS / "AndroidQuickPanel.qml",
             QUICKSETTINGS / "QuickToggleButton.qml",
             QUICKSETTINGS / "QuickToggleGroup.qml",
-            QUICKSETTINGS / "SettingsActionRow.qml",
         ):
             self.assertTrue(restored.is_file(), f"restored file missing: {restored}")
-        # Removed experimental quicksettings files and retired dashboard wrappers
+        # Removed legacy/experimental files and retired dashboard wrappers
         for retired in (
+            SHELL / "ui" / "legacy" / "QuickMaterialSlider.qml",
+            COMMON / "FloatingCardSurface.qml",
             COMMON / "SettingsSection.qml",
+            QUICKSETTINGS / "SettingsActionRow.qml",
+            QUICKSETTINGS / "QuickSettingsFooter.qml",
             DASHBOARD / "ProfileHeaderCard.qml",
             DASHBOARD / "infotools" / "InfoToolDrawer.qml",
             DASHBOARD / "infotools" / "ToolSecondaryTabBar.qml",
@@ -239,15 +243,23 @@ class TestSidebarsRefresh(unittest.TestCase):
 
     def test_restored_quicksettings_places_media_card_at_bottom(self):
         qs_sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
+        qs_panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
         host_win = (SIDEBARS / "SidebarHostWindow.qml").read_text(encoding="utf-8")
-        self.assertIn("FloatingCardSurface {", qs_sidebar)
+        # One unified M3 sheet (framed SidebarSheetFrame, or frameless
+        # FloatingIsland) hosts both the main panel and lazy subviews.
+        self.assertIn("SidebarSheetFrame {", qs_sidebar)
+        self.assertIn("FloatingIsland {", qs_sidebar)
         self.assertIn("QuickSettings {", qs_sidebar)
-        # Visual stack order: primary -> secondary (middle when open) -> media (always bottom)
-        self.assertLess(qs_sidebar.index("id: primarySurface"), qs_sidebar.index("id: secondarySurface"))
-        self.assertLess(qs_sidebar.index("id: secondarySurface"), qs_sidebar.index("id: mediaSurface"))
-        self.assertIn("readonly property real primaryTopY: Math.round(root.topClearance)", qs_sidebar)
-        self.assertIn("readonly property real mediaTopY:", qs_sidebar)
-        self.assertIn("mediaHeight - cardGap * 2", qs_sidebar)
+        self.assertIn("quickSettingsLoader", qs_sidebar)
+        self.assertIn("subViewLoader", qs_sidebar)
+        self.assertIn("readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null", qs_sidebar)
+        # Fixed media card at the bottom of the sheet, below the scrollable
+        # sliders and tile grid; actions live in the header row for desktop ergonomics.
+        self.assertLess(qs_panel.index("id: headerRow"), qs_panel.index("id: sidebarScroll"))
+        self.assertLess(qs_panel.index("id: sidebarScroll"), qs_panel.index("id: mediaCardItem"))
+        self.assertIn("id: editButton", qs_panel)
+        self.assertIn("id: settingsButton", qs_panel)
+        self.assertIn("id: powerButton", qs_panel)
         # Host blur & Esc contract
         self.assertIn("backgroundItem: root.primaryBlurBackgroundItem()", host_win)
         self.assertIn("additionalBackgroundItems: root.blurBackgroundItems()", host_win)

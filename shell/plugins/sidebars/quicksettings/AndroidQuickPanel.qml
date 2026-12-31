@@ -7,9 +7,8 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
-import qs.ui.legacy
 
-Rectangle {
+Item {
     id: root
 
     signal subViewRequested(string view, bool openSidebar)
@@ -17,13 +16,23 @@ Rectangle {
     property bool editMode: false
     property real pullExpansion: 0
     readonly property bool capturesWheel: editMode
-    readonly property real panelPadding: NexusStyle.padding.small
-    readonly property real tileSpacing: NexusStyle.spacing.small
-    readonly property real baseCellHeight: 56
+    readonly property real panelPadding: 0
+    readonly property real tileSpacing: M3Tokens.spacing.small
+    readonly property real baseCellHeight: M3Tokens.dp(64)
     readonly property int toggleColumns: Math.max(2, Math.min(4, Math.floor((width - panelPadding * 2 + tileSpacing) / (baseCellHeight * 1.25 + tileSpacing))))
     readonly property real baseCellWidth: {
         const availableWidth = Math.max(0, width - panelPadding * 2 - tileSpacing * (toggleColumns - 1));
-        return Math.max(baseCellHeight, Math.min(baseCellHeight * 1.65, availableWidth / toggleColumns));
+        return Math.max(baseCellHeight, availableWidth / toggleColumns);
+    }
+
+    function rowCellWidth(rowData) {
+        if (!Array.isArray(rowData) || rowData.length === 0)
+            return root.baseCellWidth;
+        let units = 0;
+        for (let i = 0; i < rowData.length; i += 1)
+            units += Math.min(root.toggleColumns, Math.max(1, root.sizeForToggle(rowData[i])));
+        const availableWidth = Math.max(0, root.width - root.panelPadding * 2 - root.tileSpacing * Math.max(0, units - 1));
+        return units > 0 ? availableWidth / units : root.baseCellWidth;
     }
 
     readonly property var toggleRows: rowsForToggles(QuickToggleConfig.toggles)
@@ -254,12 +263,10 @@ Rectangle {
     }
 
     Layout.fillWidth: true
-    implicitHeight: contentColumn.implicitHeight + panelPadding * 2
-    radius: NexusStyle.rounding.largeIncreased
-    color: Appearance.m3colors.m3surfaceContainer
+    implicitHeight: contentColumn.implicitHeight
 
     Behavior on implicitHeight {
-        enabled: Appearance.animationsEnabled && root.pullExpansion === 0
+        enabled: M3Motion.activeFor(root)
         M3.SpatialAnim {
             speed: M3Motion.normal
         }
@@ -279,7 +286,7 @@ Rectangle {
         Column {
             id: usedRows
             width: parent.width
-            spacing: root.tileSpacing + root.pullExpansion
+            spacing: root.tileSpacing
 
             Repeater {
                 model: ScriptModel {
@@ -288,10 +295,11 @@ Rectangle {
 
                 QuickToggleGroup {
                     id: toggleRow
-                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: parent.width
 
                     required property int modelData
                     readonly property var rowData: root.toggleRows[modelData] || []
+                    readonly property real unitWidth: root.rowCellWidth(rowData)
 
                     spacing: root.tileSpacing
 
@@ -317,7 +325,7 @@ Rectangle {
                             editMode: root.editMode
                             isUnused: false
                             hasAltAction: root.hasAltActionForType(toggleType)
-                            baseCellWidth: root.baseCellWidth
+                            baseCellWidth: toggleRow.unitWidth
                             baseCellHeight: root.baseCellHeight
                             cellSpacing: root.tileSpacing
                             cellSize: toggleSize
@@ -351,49 +359,32 @@ Rectangle {
         Column {
             width: parent.width
             visible: root.editMode
-            spacing: NexusStyle.spacing.small
+            spacing: M3Tokens.spacing.small
 
             Rectangle {
-                width: parent.width - NexusStyle.padding.large
-                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
                 height: 1
-                color: Appearance.m3colors.m3outlineVariant
+                color: M3Tokens.color.m3outlineVariant
+                opacity: 0.5
             }
 
             RowLayout {
                 width: parent.width
-                spacing: NexusStyle.spacing.small
+                spacing: M3Tokens.spacing.small
 
-                StyledText {
+                M3.Label {
                     Layout.fillWidth: true
+                    role: "bodySmall"
                     text: I18n.tr("Tap to add/hide · Right-click to resize · Scroll to reorder")
-                    font.family: Fonts.ui
-                    font.pixelSize: NexusStyle.font.bodySmall
-                    color: Appearance.m3colors.m3onSurfaceVariant
+                    color: M3Tokens.color.m3onSurfaceVariant
                     elide: Text.ElideRight
                 }
 
-                RippleButton {
-                    implicitWidth: resetLabel.implicitWidth + NexusStyle.padding.medium * 2
-                    implicitHeight: 28
-                    buttonRadius: NexusStyle.rounding.full
-                    buttonRadiusPressed: NexusStyle.rounding.small
-                    containerColor: Appearance.m3colors.m3secondaryContainer
-                    rippleColor: Appearance.m3colors.m3onSecondaryContainer
-                    hoverStateLayerColor: Appearance.m3colors.m3onSecondaryContainer
-                    focusStateLayerColor: Appearance.m3colors.m3onSecondaryContainer
-                    pressedStateLayerColor: Appearance.m3colors.m3onSecondaryContainer
+                M3.Button {
+                    size: "s"
+                    variant: "tonal"
+                    text: I18n.tr("Reset")
                     onClicked: QuickToggleConfig.resetDefaults()
-
-                    contentItem: StyledText {
-                        id: resetLabel
-                        anchors.centerIn: parent
-                        text: I18n.tr("Reset")
-                        font.family: Fonts.ui
-                        font.pixelSize: NexusStyle.font.labelMedium
-                        font.weight: NexusStyle.font.labelMediumWeight
-                        color: Appearance.m3colors.m3onSecondaryContainer
-                    }
                 }
             }
 
@@ -410,7 +401,7 @@ Rectangle {
 
                     QuickToggleGroup {
                         id: unusedRow
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width
 
                         required property int modelData
                         readonly property var rowData: root.unusedToggleRows[modelData] || []

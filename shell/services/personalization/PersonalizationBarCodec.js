@@ -154,6 +154,8 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
                 "width": root.sidebarWidth,
                 "framed": root.sidebarFramed,
                 "dashboardWidth": root.dashboardSidebarWidth,
+                "quickSettingsWidth": root.quickSettingsWidth,
+                "quickSettingsHeightMode": root.quickSettingsHeightMode,
                 "opacity": root.sidebarOpacity,
                 "blurEnabled": root.sidebarBlurEnabled,
                 "mediaCardCompact": root.sidebarMediaCardCompact,
@@ -387,6 +389,10 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
         root.dashboardSidebarWidth = sidebar.dashboardWidth !== undefined
             ? root.normalizedBoundedInt(sidebar.dashboardWidth, 420, 340, 560)
             : (isFinite(legacyWidth) ? root.normalizedBoundedInt(legacyWidth, 420, 340, 560) : 420);
+        root.quickSettingsWidth = sidebar.quickSettingsWidth !== undefined
+            ? root.normalizedBoundedInt(sidebar.quickSettingsWidth, 440, 340, 560)
+            : 440;
+        root.quickSettingsHeightMode = sidebar.quickSettingsHeightMode === "full" ? "full" : "auto";
         root.sidebarOpacity = (sidebar.opacity === undefined || Number(sidebar.opacity) < 0) ? -1 : normalizedBoundedReal(sidebar.opacity, 1, 0, 1);
         root.sidebarBlurEnabled = sidebar.blurEnabled !== false;
         root.sidebarMediaCardCompact = sidebar.mediaCardCompact === true;

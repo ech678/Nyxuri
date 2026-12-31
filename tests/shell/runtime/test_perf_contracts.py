@@ -117,11 +117,17 @@ class PerformanceContractTest(unittest.TestCase):
         ):
             self.assertIn(token, dashboard)
         qs = QUICKSETTINGS.read_text(encoding="utf-8")
+        # The unified panel loads once when the sidebar is retained; subviews
+        # and the media card ride that lazy root instead of eager components.
         for token in (
-            "readonly property var mediaCard: mediaLoader.item",
+            "id: quickSettingsLoader",
             "active: root.contentRetained",
-            "sourceComponent: mediaCardComponent",
-            "mediaCard ? mediaCard.implicitHeight : 0",
+            "sourceComponent: quickSettingsComponent",
+            "readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null",
+            "mediaActive: root.contentOperational",
+            "id: subViewLoader",
+            "active: root.contentRetained && root.hasSubView",
+            "sourceComponent: root.hasSubView ? (root.subViewComponents[root.activeSubView] || null) : null",
         ):
             self.assertIn(token, qs)
 

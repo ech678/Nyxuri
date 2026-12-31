@@ -47,11 +47,11 @@ M3_REQUIRED_FILES = (
 # Measured 2026-12-26 Pre-Step-3 baseline caps. Lower after each surface
 # migration; never raise.
 BASELINE_CAPS = {
-    "metrics_refs": (r"\bMetrics\.", 22),
+    "metrics_refs": (r"\bMetrics\.", 9),
     "sizes_refs": (r"\bSizes\.", 0),
     "m3_palette_refs": (r"\bM3Palette\.", 0),
     "animations_refs": (r"\bAnimations\.", 0),
-    "appearance_rounding": (r"\bAppearance\.rounding\b", 101),
+    "appearance_rounding": (r"\bAppearance\.rounding\b", 98),
     "appearance_spacing": (r"\bAppearance\.spacing\b", 53),
     "number_animation": (r"\bNumberAnimation\b", 22),
     "color_animation": (r"\bColorAnimation\b", 0),
@@ -59,9 +59,9 @@ BASELINE_CAPS = {
     "legacy_anim_factory": (r"\.(?:numberAnimation|colorAnimation)\.createObject\b", 0),
     "element_move_anim": (r"\bElementMoveAnimation\b", 0),
     "hardcoded_radius": (r"\bradius\s*:\s*(?!0\b)\d+", 28),
-    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 124),
-    "nexus_style_refs": (r"\bNexusStyle\.", 236),
-    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 22),
+    "hardcoded_spacing": (r"\bspacing\s*:\s*(?!0\b)\d+", 121),
+    "nexus_style_refs": (r"\bNexusStyle\.", 184),
+    "legacy_ui_imports": (r"import\s+qs\.ui\.legacy\b", 17),
 }
 
 ZERO_LEGACY_DIRS = (
@@ -71,7 +71,7 @@ ZERO_LEGACY_DIRS = (
     "ui/preferences",
     "plugins/bar/settings",
     "plugins/bar/options",
-    "plugins/sidebars/dashboard",
+    "plugins/sidebars",
     "plugins/launcher",
     "plugins/clipboard",
     "plugins/lock",

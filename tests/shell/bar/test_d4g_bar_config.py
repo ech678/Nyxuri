@@ -448,7 +448,10 @@ class CornerJunctionTest(unittest.TestCase):
             self.assertIn("ScreenBarLayout.reservation(panelScreen, root.onLeft ? \"left\" : \"right\")", sidebar)
             self.assertIn("ScreenBarLayout.reservation(panelScreen, \"top\")", sidebar)
             self.assertIn("ScreenBarLayout.reservation(panelScreen, \"bottom\")", sidebar)
-            self.assertIn("topClearance - bottomClearance", sidebar)
+        # Dashboard subtracts the projections directly; Quick Settings folds
+        # them into top/bottom clearance before computing its sheet height.
+        self.assertIn("topClearance - bottomClearance", self.dash_sidebar)
+        self.assertIn("root.layoutHeight - root.topClearance - root.bottomClearance", self.qs_sidebar)
 
     def test_bridge_edge_views_are_gone_and_popups_thread_their_bar(self):
         self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))

@@ -81,17 +81,21 @@ class TestMediaCardContracts(unittest.TestCase):
     def test_media_card_wires_sidebar_close_and_active_player(self):
         card = (QUICKSETTINGS / "MediaPlayerCard.qml").read_text(encoding="utf-8")
         sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
-        floating_card = (SHELL / "plugins" / "sidebars" / "common" / "FloatingCardSurface.qml").read_text(encoding="utf-8")
+        panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
+        sheet_frame = (SHELL / "plugins" / "sidebars" / "common" / "SidebarSheetFrame.qml").read_text(encoding="utf-8")
         squiggly = (QUICKSETTINGS / "SquigglyProgress.qml").read_text(encoding="utf-8")
         self.assertIn("MediaService.active ?? null", card)
         self.assertNotIn("primaryPlayer", card)
         self.assertIn("function closeOutputs()", card)
         self.assertIn("mediaCard.closeOutputs()", sidebar)
-        self.assertIn("cardRadius: mediaSurface.cardRadius / root.uiScale", sidebar)
-        self.assertIn("borderWidth: mediaCard && mediaCard.hasReadyArt ? 0 : 1", sidebar)
-        self.assertIn("blurEnabled: !(mediaCard && mediaCard.hasReadyArt)", sidebar)
-        self.assertIn('surfaceColor: mediaCard && mediaCard.hasReadyArt ? "transparent"', sidebar)
-        self.assertIn("activeTracking: root.contentOperational", sidebar)
+        # The card is embedded in the unified Quick Settings sheet and reached
+        # through the lazy panel loader.
+        self.assertIn("MediaPlayerCard {", panel)
+        self.assertIn("activeTracking: root.mediaActive", panel)
+        self.assertIn("mediaActive: root.contentOperational", sidebar)
+        self.assertIn("readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null", sidebar)
+        self.assertIn("cardRadius: M3Tokens.innerRadius(M3Tokens.shape.extraLargeIncreased, root.outerPadding)", panel)
+        self.assertIn("antialiasing: true", sheet_frame)
         self.assertIn("VolumeService.outputDevices", card)
         self.assertIn("MediaSeekBar {", card)
         self.assertIn("property real cardRadius:", card)
@@ -99,7 +103,6 @@ class TestMediaCardContracts(unittest.TestCase):
         self.assertIn("layer.samples: 4", card)
         self.assertIn("layer.smooth: true", card)
         self.assertIn("antialiasing: true", card)
-        self.assertIn("antialiasing: true", floating_card)
         self.assertIn("Canvas {", squiggly)
         self.assertIn("NumberAnimation {", squiggly)
         self.assertIn("antialiasing: true", squiggly)
@@ -126,7 +129,7 @@ class TestMediaCardContracts(unittest.TestCase):
 
     def test_media_card_supports_compact_mode(self):
         card = (QUICKSETTINGS / "MediaPlayerCard.qml").read_text(encoding="utf-8")
-        sidebar = (QUICKSETTINGS / "QuickSettingsSidebar.qml").read_text(encoding="utf-8")
+        panel = (QUICKSETTINGS / "QuickSettings.qml").read_text(encoding="utf-8")
         sidebars_dir = SHELL / "plugins" / "sidebars"
         settings_page = "\n".join(
             p.read_text(encoding="utf-8")
@@ -134,7 +137,7 @@ class TestMediaCardContracts(unittest.TestCase):
         )
         self.assertIn("implicitHeight: expanded ? 172 : 124", card)
         self.assertIn("seekBar.cancelSeek()", card)
-        self.assertIn("expanded: !PersonalizationConfig.sidebarMediaCardCompact", sidebar)
+        self.assertIn("expanded: !PersonalizationConfig.sidebarMediaCardCompact", panel)
         self.assertIn("PersonalizationConfig.sidebarMediaCardCompact", settings_page)
         self.assertIn("PersonalizationConfig.setSidebarMediaCardCompact", settings_page)
 

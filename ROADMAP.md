@@ -12,7 +12,7 @@
 - [x] D5-Pre 底座重整：`shell/ui/` 分区（`m3/`、`preferences/`、`legacy/`）+ 18 单域归位 + 退役 3 单例 + 根治 `M3.Label`/Elevation/FocusIndicator/真缺口 `TextField`/滑块气泡 + 棘轮封顶
 - [x] D5-1：修复 `M3.StateLayer` 两段式涟漪（对标 `QmlMaterial`）与复位 bug + 全库 `qs.ui*` 导入完备门禁
 - [x] D5-2：Settings(12) + Wallpaper(5) + Power(2) + `ui/preferences/` 收净（0 legacy / 0 `NexusStyle` / 0 `Metrics`），`SplitMenuButton` 晋升出 `legacy/`，首批物理删除 `ButtonLabel`/`InlineBusyIndicator`/`MaterialFilledTextField`（`legacy/` 14→10）
-- [ ] D5-3（暂定妥协，未完工）：左侧 `dashboard` M3E 一体化侧板 + 右侧 6 个 M3E 分段子菜单已落；右侧控制中心主面板暂退回三卡基线（`MediaPlayerCard` 移至底部）待重做，`zh_CN.toml` 遗留 key/缺译与 `WeatherHeader` 白天图标对比度待清（`NotificationContent` 已归零，`legacy/` 10→8）
+- [ ] D5-3（收尾中）：左侧 `dashboard` M3E 一体化侧板 + 右侧 6 个 M3E 分段子菜单已落；控制中心主面板已按 Android 16 QPR1 重做并精修（统一侧板、默认 `auto` 高度与 `440dp` 宽度、Header 操作按钮、分体磁贴 `4dp` 内角连通、末行等分拉满、滑块静止态去多余刻度、编辑模式防裁切），Settings 导航激活行圆角已修、`zh_CN.toml` 遗键与缺译已清零；物理删除 `QuickMaterialSlider`/`FloatingCardSurface`/`SettingsActionRow`/`QuickSettingsFooter`（`plugins/sidebars` 归零，`legacy/` 5→4）；仅剩 `WeatherHeader` 白天图标对比度待清
 - [ ] D5-4：Launcher(6) + Clipboard(8) + Lock(3) 已清零（锁屏 `Metrics` 常量下沉 `LockMetrics.qml`，物理删除 `ActionButton`/`MaterialLoadingIndicator`/`StyledButtonGroup`，`legacy/` 8→5）；待续 Dock(2) 换血
 - [ ] D5-5：Bar(17) + FilePicker + `ui/` 共享件收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
 

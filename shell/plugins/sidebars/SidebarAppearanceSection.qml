@@ -126,12 +126,16 @@ ColumnLayout {
         text: I18n.tr("Size & material")
         showReset: !PersonalizationConfig.sidebarFramed
             || PersonalizationConfig.dashboardSidebarWidth !== 420
+            || PersonalizationConfig.quickSettingsWidth !== 440
+            || PersonalizationConfig.quickSettingsHeightMode !== "auto"
             || PersonalizationConfig.sidebarOpacity >= 0
             || !PersonalizationConfig.sidebarBlurEnabled
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
             PersonalizationConfig.setSidebarFramed(true);
             PersonalizationConfig.setDashboardSidebarWidth(420);
+            PersonalizationConfig.setQuickSettingsWidth(440);
+            PersonalizationConfig.setQuickSettingsHeightMode("auto");
             PersonalizationConfig.setSidebarOpacity(-1);
             PersonalizationConfig.setSidebarBlurEnabled(true);
         }
@@ -159,6 +163,33 @@ ColumnLayout {
             modified: PersonalizationConfig.dashboardSidebarWidth !== 420
             onMoved: value => PersonalizationConfig.setDashboardSidebarWidth(Math.round(value))
             onResetRequested: PersonalizationConfig.setDashboardSidebarWidth(420)
+        }
+
+        PreferenceSlider {
+            icon: "view_sidebar"
+            label: I18n.tr("Quick settings width")
+            valueLabel: Math.round(PersonalizationConfig.quickSettingsWidth) + " px"
+            value: PersonalizationConfig.quickSettingsWidth
+            from: 340
+            to: 560
+            stepSize: 10
+            modified: PersonalizationConfig.quickSettingsWidth !== 440
+            onMoved: value => PersonalizationConfig.setQuickSettingsWidth(Math.round(value))
+            onResetRequested: PersonalizationConfig.setQuickSettingsWidth(440)
+        }
+
+        PreferenceSelect {
+            icon: "height"
+            label: I18n.tr("Quick settings height")
+            model: [
+                { "label": I18n.tr("Auto height"), "value": "auto" },
+                { "label": I18n.tr("Full height"), "value": "full" }
+            ]
+            currentValue: PersonalizationConfig.quickSettingsHeightMode
+            modified: PersonalizationConfig.quickSettingsHeightMode !== "auto"
+            inputRegionService: PopupInputRegionService
+            onSelected: value => PersonalizationConfig.setQuickSettingsHeightMode(value)
+            onResetRequested: PersonalizationConfig.setQuickSettingsHeightMode("auto")
         }
 
         PreferenceToggle {

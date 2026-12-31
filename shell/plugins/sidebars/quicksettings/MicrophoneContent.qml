@@ -28,6 +28,17 @@ WidgetPanel {
     showBackButton: true
     backAction: () => WidgetState.setSidebarView(root.roleId, SidebarPolicy.defaultView(root.roleId))
 
+    headerTools: M3.IconButton {
+        size: "s"
+        variant: "tonal"
+        toggleable: true
+        autoToggle: false
+        checked: WidgetState.micLocked
+        icon: WidgetState.micLocked ? "lock" : "lock_open"
+        accessibleName: WidgetState.micLocked ? I18n.tr("Unlock microphone") : I18n.tr("Lock microphone")
+        onClicked: WidgetState.micLocked = !WidgetState.micLocked
+    }
+
     footer: M3.Button {
         Layout.fillWidth: true
         size: "s"

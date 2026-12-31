@@ -346,6 +346,8 @@ Singleton {
     property int sidebarWidth: 420
     property bool sidebarFramed: true
     property int dashboardSidebarWidth: 420
+    property int quickSettingsWidth: 440
+    property string quickSettingsHeightMode: "auto"
     property real sidebarOpacity: -1
     property bool sidebarBlurEnabled: true
     property bool sidebarMediaCardCompact: false
@@ -822,6 +824,14 @@ Singleton {
 
     function setDashboardSidebarWidth(value) {
         setValue("dashboardSidebarWidth", normalizedBoundedInt(value, 420, 340, 560));
+    }
+
+    function setQuickSettingsWidth(value) {
+        setValue("quickSettingsWidth", normalizedBoundedInt(value, 440, 340, 560));
+    }
+
+    function setQuickSettingsHeightMode(value) {
+        setValue("quickSettingsHeightMode", value === "full" ? "full" : "auto");
     }
 
     function setSidebarOpacity(value) {

@@ -3,50 +3,29 @@ import QtQuick.Layouts
 import qs.commons
 import qs.services
 import qs.ui
+import qs.ui.m3 as M3
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
-import qs.ui.m3 as M3
 
 Item {
     id: root
 
-    signal presentationClosed
+    signal presentationClosed()
 
     property string roleId: "quicksettings"
     property var panelScreen: null
     property bool presentationAllowed: true
+    property bool keepLoaded: PersonalizationConfig.keepSidebarsLoaded
+
     readonly property bool requestedOpen: WidgetState.isSidebarOpen(root.roleId)
     readonly property bool onLeft: PersonalizationConfig.sidebarSide(root.roleId) === "left"
+    readonly property string originEdge: root.onLeft ? "left" : "right"
+    readonly property bool framed: PersonalizationConfig.sidebarFramed
 
-    // ScreenBarLayout avoidance insets
-    readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
-    readonly property real topInset: ScreenBarLayout.reservation(panelScreen, "top")
-    readonly property real bottomInset: ScreenBarLayout.reservation(panelScreen, "bottom")
-    readonly property real outerMargin: Metrics.popupMargin
-    readonly property real topClearance: outerMargin + topInset
-    readonly property real bottomClearance: outerMargin + bottomInset
-    readonly property real leftClearance: outerMargin + (root.onLeft ? railInset : 0)
-    readonly property real rightClearance: outerMargin + (root.onLeft ? 0 : railInset)
-
-    readonly property real uiScale: height > 0 ? Math.max(0.75, Math.min(1.0, height / 1300)) : 1.0
-    readonly property real configuredBaseWidth: PersonalizationConfig.sidebarWidth === 420 ? Metrics.sidebarWidthComfortable : PersonalizationConfig.sidebarWidth
-    readonly property real sidebarWidth: Math.round(Math.min(configuredBaseWidth, Math.max(0, width - leftClearance - rightClearance)))
-    readonly property real cardGap: Math.round(NexusStyle.spacing.medium * uiScale)
-    property real _availableHeightValue: 0
-    readonly property real availableTotalHeight: _availableHeightValue
-    function refreshAvailableHeight() {
-        root._availableHeightValue = Math.max(0, height - topClearance - bottomClearance);
-    }
-    function scheduleAvailableHeightRefresh() {
-        Qt.callLater(root.refreshAvailableHeight);
-    }
-    onHeightChanged: root.scheduleAvailableHeightRefresh()
-    onTopClearanceChanged: root.scheduleAvailableHeightRefresh()
-    onBottomClearanceChanged: root.scheduleAvailableHeightRefresh()
-
-    readonly property string activeView: WidgetState.sidebarView(root.roleId) || SidebarPolicy.defaultView(root.roleId)
+    readonly property string defaultView: SidebarPolicy.defaultView(root.roleId)
+    readonly property string activeView: WidgetState.sidebarView(root.roleId) || root.defaultView
     readonly property string activeSubView: SidebarPolicy.subviewIds(root.roleId).indexOf(root.activeView) >= 0 ? root.activeView : ""
-    readonly property bool hasSubView: activeSubView.length > 0
+    readonly property bool hasSubView: root.activeSubView.length > 0
     readonly property var subViewComponents: ({
             "network": subNetworkComponent,
             "bluetooth": subBluetoothComponent,
@@ -56,34 +35,41 @@ Item {
             "night": subNightComponent
         })
 
-    // Independent floating card geometry: primarySurface -> secondarySurface -> mediaSurface (bottom)
-    readonly property real mediaHeight: Math.ceil((mediaCard ? mediaCard.implicitHeight : 0) * uiScale)
-    readonly property real primaryNaturalHeight: Math.ceil((quickSettingsLoader.item ? quickSettingsLoader.item.desiredHeight : 430) * uiScale)
-    readonly property real minPrimaryHeight: Math.min(primaryNaturalHeight, Math.max(0, availableTotalHeight - mediaHeight - cardGap))
-    readonly property real secondaryReserve: hasSubView ? Math.min(Math.max(120, secondaryNaturalHeight), Math.max(0, availableTotalHeight - mediaHeight - cardGap * 2 - minPrimaryHeight)) : 0
-    readonly property real targetPrimaryHeight: Math.round(Math.min(primaryNaturalHeight, Math.max(minPrimaryHeight, availableTotalHeight - mediaHeight - cardGap - (hasSubView ? secondaryReserve + cardGap : 0))))
-    readonly property real primaryTopY: Math.round(root.topClearance)
-    readonly property real secondaryTopY: Math.round(primaryTopY + root.primaryHeight + cardGap)
-    readonly property real maxSecondaryHeight: Math.max(0, availableTotalHeight - targetPrimaryHeight - mediaHeight - cardGap * 2)
-    readonly property real mediaTopY: Math.round(root.secondaryHeight > 0 ? (secondaryTopY + root.secondaryHeight + cardGap) : (primaryTopY + root.primaryHeight + cardGap))
-    readonly property real secondaryNaturalHeight: Math.ceil((subViewLoader.item && subViewLoader.item.desiredContentHeight > 0 ? subViewLoader.item.desiredContentHeight : 320) * uiScale)
-    property real _targetSecondaryHeightValue: 0
-    readonly property real targetSecondaryHeight: _targetSecondaryHeightValue
-    function refreshTargetSecondaryHeight() {
-        root._targetSecondaryHeightValue = Math.round(hasSubView ? Math.min(maxSecondaryHeight, Math.max(Math.min(120, maxSecondaryHeight), secondaryNaturalHeight)) : 0);
-    }
-    function scheduleTargetSecondaryHeightRefresh() {
-        Qt.callLater(root.refreshTargetSecondaryHeight);
-    }
-    onHasSubViewChanged: root.scheduleTargetSecondaryHeightRefresh()
-    onMaxSecondaryHeightChanged: root.scheduleTargetSecondaryHeightRefresh()
-    onSecondaryNaturalHeightChanged: root.scheduleTargetSecondaryHeightRefresh()
-    onAvailableTotalHeightChanged: root.scheduleTargetSecondaryHeightRefresh()
+    readonly property real railInset: ScreenBarLayout.reservation(panelScreen, root.onLeft ? "left" : "right")
+    readonly property real topInset: ScreenBarLayout.reservation(panelScreen, "top")
+    readonly property real bottomInset: ScreenBarLayout.reservation(panelScreen, "bottom")
+    readonly property real outerMargin: M3Tokens.padding.large
+    readonly property real topClearance: outerMargin + topInset
+    readonly property real bottomClearance: outerMargin + bottomInset
+    readonly property real leftClearance: outerMargin + (root.onLeft ? railInset : 0)
+    readonly property real rightClearance: outerMargin + (root.onLeft ? 0 : railInset)
 
-    property real primaryHeight: targetPrimaryHeight
-    property real secondaryHeight: targetSecondaryHeight
+    readonly property real layoutHeight: height > 0 ? height : (panelScreen ? panelScreen.height : 0)
+    readonly property real uiScale: layoutHeight > 0 ? Math.max(0.8, Math.min(1.0, layoutHeight / 1080)) : 1.0
+    readonly property real configuredBaseWidth: M3Tokens.dp(PersonalizationConfig.quickSettingsWidth)
+    readonly property real sidebarWidth: Math.round(Math.min(configuredBaseWidth, Math.max(0, width - leftClearance - rightClearance)))
+    property real _availableHeightValue: 0
+    readonly property real availableTotalHeight: _availableHeightValue
 
-    Behavior on primaryHeight {
+    function refreshAvailableHeight() {
+        root._availableHeightValue = Math.max(0, root.layoutHeight - root.topClearance - root.bottomClearance);
+    }
+
+    function scheduleAvailableHeightRefresh() {
+        Qt.callLater(root.refreshAvailableHeight);
+    }
+
+    onHeightChanged: root.scheduleAvailableHeightRefresh()
+    onTopClearanceChanged: root.scheduleAvailableHeightRefresh()
+    onBottomClearanceChanged: root.scheduleAvailableHeightRefresh()
+
+    readonly property bool fullHeight: PersonalizationConfig.quickSettingsHeightMode === "full"
+    readonly property real desiredContentHeight: quickSettingsLoader.item ? Math.ceil(quickSettingsLoader.item.desiredHeight) : 0
+    property real sheetHeight: root.fullHeight
+        ? root.availableTotalHeight
+        : Math.min(root.availableTotalHeight, Math.max(M3Tokens.dp(260), root.desiredContentHeight))
+
+    Behavior on sheetHeight {
         enabled: root.panelPresented && root.revealProgress >= 0.99
         M3.SpatialAnim {
             speed: M3Motion.fast
@@ -91,185 +77,181 @@ Item {
         }
     }
 
-    Behavior on secondaryHeight {
-        enabled: root.panelPresented && root.revealProgress >= 0.99
-        M3.SpatialAnim {
-            speed: M3Motion.fast
-            schemeOverride: "standard"
-        }
-    }
+    readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
 
-    readonly property alias blurBackgroundItem: primarySurface.blurItem
-    readonly property var blurBackgroundItems: [primarySurface.blurItem, secondarySurface.blurItem, mediaSurface.blurItem]
+    readonly property alias blurBackgroundItem: sheetFrame.blurItem
+    readonly property var blurBackgroundItems: {
+        if (root.framed)
+            return sheetFrame.blurItem ? [sheetFrame.blurItem] : [];
+        return unifiedIsland.blurItem ? [unifiedIsland.blurItem] : [];
+    }
 
     property bool panelPresented: false
     property bool contentRetained: false
-    readonly property var mediaCard: mediaLoader.item
     property bool presentationOpen: false
     readonly property real revealProgress: revealController.spatialProgress
     readonly property bool contentReady: quickSettingsLoader.status === Loader.Ready && quickSettingsLoader.item !== null && quickSettingsLoader.item.readyForPresentation
-    readonly property bool contentOperational: panelPresented
+    readonly property bool contentOperational: root.panelPresented
+    readonly property var mediaCard: quickSettingsLoader.item ? quickSettingsLoader.item.mediaCard : null
 
     function preparePresentation() {
-        contentRetained = true;
-        startPresentation();
+        root.contentRetained = true;
+        root.startPresentation();
     }
 
     function startPresentation() {
-        if (!requestedOpen || !contentReady || !presentationAllowed)
+        if (!root.requestedOpen || !root.contentReady || !root.presentationAllowed)
             return;
-        panelPresented = true;
-        presentationOpen = true;
+        root.panelPresented = true;
+        root.presentationOpen = true;
     }
 
     function beginClosing() {
-        if (mediaCard)
-            mediaCard.closeOutputs();
-        presentationOpen = false;
-        if (panelPresented)
+        if (root.mediaCard)
+            root.mediaCard.closeOutputs();
+        root.presentationOpen = false;
+        if (root.panelPresented)
             return;
-        if (!PersonalizationConfig.keepSidebarsLoaded)
-            contentRetained = false;
+        if (!root.keepLoaded)
+            root.contentRetained = false;
         root.presentationClosed();
     }
 
     function finishClosing() {
-        if (requestedOpen)
+        if (root.requestedOpen)
             return;
-        presentationOpen = false;
-        panelPresented = false;
-        if (mediaCard)
-            mediaCard.closeOutputs();
+        root.presentationOpen = false;
+        root.panelPresented = false;
+        if (root.mediaCard)
+            root.mediaCard.closeOutputs();
         if (quickSettingsLoader.item)
             quickSettingsLoader.item.editMode = false;
-        if (!PersonalizationConfig.keepSidebarsLoaded)
-            contentRetained = false;
+        if (!root.keepLoaded)
+            root.contentRetained = false;
         root.presentationClosed();
     }
 
     function containsPoint(hostX, hostY) {
         if (!root.panelPresented)
             return false;
-        return mediaSurface.containsPoint(root, hostX, hostY) || primarySurface.containsPoint(root, hostX, hostY) || secondarySurface.containsPoint(root, hostX, hostY);
+        return sheetFrame.containsPoint(root, hostX, hostY);
     }
 
     Component.onCompleted: {
         root.scheduleAvailableHeightRefresh();
-        root.scheduleTargetSecondaryHeightRefresh();
-        if (requestedOpen)
-            preparePresentation();
+        if (root.requestedOpen)
+            root.preparePresentation();
     }
 
     onRequestedOpenChanged: {
-        if (requestedOpen) {
-            preparePresentation();
+        if (root.requestedOpen) {
+            root.preparePresentation();
         } else {
-            if (mediaCard)
-                mediaCard.closeOutputs();
-            beginClosing();
+            if (root.mediaCard)
+                root.mediaCard.closeOutputs();
+            root.beginClosing();
         }
     }
 
     onPresentationAllowedChanged: {
-        if (presentationAllowed)
-            startPresentation();
+        if (root.presentationAllowed)
+            root.startPresentation();
     }
 
     onContentReadyChanged: {
-        if (contentReady)
-            startPresentation();
+        if (root.contentReady)
+            root.startPresentation();
     }
 
     M3.RevealContainer {
         id: revealController
+
         controllerOnly: true
         open: root.presentationOpen
-        originEdge: root.onLeft ? "left" : "right"
+        originEdge: root.originEdge
         revealMode: "grow"
         speed: M3Motion.normal
+
         onClosed: {
             if (!root.presentationOpen && root.panelPresented)
                 root.finishClosing();
         }
     }
 
-    readonly property real cardX: root.onLeft ? root.leftClearance : root.width - root.rightClearance - root.sidebarWidth
-
-    // 1. Detached Primary Quick Settings card (top)
-    FloatingCardSurface {
-        id: primarySurface
+    SidebarSheetFrame {
+        id: sheetFrame
 
         active: root.panelPresented
-        onLeft: root.onLeft
-        slideFromBelow: root.bottomInset > 0
+        framed: root.framed
+        originEdge: root.originEdge
         revealProgress: root.revealProgress
         spatialProgress: revealController.spatialProgress
         effectsProgress: revealController.effectsProgress
         uiScale: root.uiScale
+        contentPadding: 0
+        blurEnabled: PersonalizationConfig.sidebarBlurEnabled
         x: root.cardX
-        y: root.primaryTopY
+        y: root.topClearance
         width: root.sidebarWidth
-        height: root.primaryHeight
+        height: root.sheetHeight
 
-        Loader {
-            id: quickSettingsLoader
+        FloatingIsland {
+            id: unifiedIsland
 
+            z: 0
             anchors.fill: parent
-            active: root.contentRetained
-            asynchronous: true
-            sourceComponent: quickSettingsComponent
+            visible: !root.framed
+            active: !root.framed && root.panelPresented
+            originEdge: root.originEdge
+            staggerIndex: 0
+            revealProgress: root.revealProgress
+            spatialProgress: revealController.spatialProgress
+            effectsProgress: revealController.effectsProgress
+            islandRadius: M3Tokens.shape.extraLarge
+            blurEnabled: PersonalizationConfig.sidebarBlurEnabled
         }
-    }
 
-    // 2. Detached Subview card (opened between primarySurface and mediaSurface)
-    FloatingCardSurface {
-        id: secondarySurface
+        Item {
+            id: contentHost
 
-        active: root.panelPresented && root.hasSubView && root.secondaryHeight > 0
-        onLeft: root.onLeft
-        slideFromBelow: root.bottomInset > 0
-        revealProgress: root.revealProgress
-        spatialProgress: revealController.spatialProgress
-        effectsProgress: revealController.effectsProgress
-        uiScale: root.uiScale
-        x: root.cardX
-        y: root.secondaryTopY
-        width: root.sidebarWidth
-        height: root.secondaryHeight
-
-        Loader {
-            id: subViewLoader
-
+            z: 1
             anchors.fill: parent
-            active: root.contentRetained && root.hasSubView
-            sourceComponent: root.hasSubView ? (root.subViewComponents[root.activeSubView] || null) : null
-        }
-    }
 
-    // 3. Detached Media Player card (always at the bottom)
-    FloatingCardSurface {
-        id: mediaSurface
+            Loader {
+                id: quickSettingsLoader
 
-        active: root.panelPresented
-        onLeft: root.onLeft
-        slideFromBelow: root.bottomInset > 0
-        revealProgress: root.revealProgress
-        spatialProgress: revealController.spatialProgress
-        effectsProgress: revealController.effectsProgress
-        uiScale: root.uiScale
-        borderWidth: mediaCard && mediaCard.hasReadyArt ? 0 : 1
-        blurEnabled: !(mediaCard && mediaCard.hasReadyArt)
-        surfaceColor: mediaCard && mediaCard.hasReadyArt ? "transparent" : Appearance.applyAlpha(Appearance.colors.colLayer0Base, PersonalizationConfig.sidebarOpacity >= 0 ? PersonalizationConfig.sidebarOpacity : PersonalizationConfig.shellBackgroundOpacity)
-        x: root.cardX
-        y: root.mediaTopY
-        width: root.sidebarWidth
-        height: root.mediaHeight
+                anchors.fill: parent
+                active: root.contentRetained
+                asynchronous: true
+                opacity: root.hasSubView ? 0 : 1
+                visible: opacity > 0.001
+                enabled: !root.hasSubView
+                sourceComponent: quickSettingsComponent
 
-        Loader {
-            id: mediaLoader
-            anchors.fill: parent
-            active: root.contentRetained
-            sourceComponent: mediaCardComponent
+                Behavior on opacity {
+                    enabled: M3Motion.activeFor(root)
+                    M3.EffectsAnim {
+                        speed: M3Motion.fast
+                    }
+                }
+            }
+
+            Loader {
+                id: subViewLoader
+
+                anchors.fill: parent
+                active: root.contentRetained && root.hasSubView
+                opacity: root.hasSubView ? 1 : 0
+                visible: opacity > 0.001
+                sourceComponent: root.hasSubView ? (root.subViewComponents[root.activeSubView] || null) : null
+
+                Behavior on opacity {
+                    enabled: M3Motion.activeFor(root)
+                    M3.EffectsAnim {
+                        speed: M3Motion.fast
+                    }
+                }
+            }
         }
     }
 
@@ -280,70 +262,66 @@ Item {
             roleId: root.roleId
             screen: root.panelScreen
             foreground: root.contentOperational && !root.hasSubView
-        }
-    }
-
-    Component {
-        id: mediaCardComponent
-
-        MediaPlayerCard {
-            anchors.fill: parent
-            activeTracking: root.contentOperational
-            expanded: !PersonalizationConfig.sidebarMediaCardCompact
-            cardRadius: mediaSurface.cardRadius / root.uiScale
+            mediaActive: root.contentOperational
         }
     }
 
     Component {
         id: subNetworkComponent
+
         NetworkContent {
             roleId: root.roleId
-            outerPadding: NexusStyle.padding.large
+            outerPadding: M3Tokens.padding.large
             foreground: root.contentOperational
         }
     }
 
     Component {
         id: subBluetoothComponent
+
         BluetoothContent {
             roleId: root.roleId
-            outerPadding: NexusStyle.padding.large
+            outerPadding: M3Tokens.padding.large
             foreground: root.contentOperational
         }
     }
 
     Component {
         id: subIdleComponent
+
         IdleContent {
             roleId: root.roleId
-            outerPadding: NexusStyle.padding.large
+            outerPadding: M3Tokens.padding.large
             foreground: root.contentOperational
         }
     }
 
     Component {
         id: subAudioComponent
+
         AudioContent {
             roleId: root.roleId
-            outerPadding: NexusStyle.padding.large
+            outerPadding: M3Tokens.padding.large
             foreground: root.contentOperational
         }
     }
 
     Component {
         id: subMicrophoneComponent
+
         MicrophoneContent {
             roleId: root.roleId
-            outerPadding: NexusStyle.padding.large
+            outerPadding: M3Tokens.padding.large
             foreground: root.contentOperational
         }
     }
 
     Component {
         id: subNightComponent
+
         NightModeContent {
             roleId: root.roleId
-            outerPadding: NexusStyle.padding.large
+            outerPadding: M3Tokens.padding.large
         }
     }
 }

@@ -9,6 +9,8 @@ Geometry and type come from NexusStyle (unscaled Caelestia token parity).
 """
 
 import re
+import json
+import subprocess
 import tomllib
 import unittest
 from pathlib import Path
@@ -245,6 +247,55 @@ class TestNavPaneComposition(unittest.TestCase):
                          "original sidebar uses pure geometric grouping with no text headers")
         self.assertIn("groupStart", source,
                       "category starts drive the extra gap plus connected rounding")
+        self.assertIn("NexusNavMath.buildNavModel(root.routes, root.showActiveIndicator ? root.currentIndex : -1)",
+                      source, "an active pill only breaks its group when the indicator is shown")
+
+    def _nav_model(self, routes, active_index):
+        source = (SETTINGS / "NexusNavMath.js").read_text(encoding="utf-8")
+        script = "\n".join([
+            "const vm = require('vm');",
+            "const ctx = {};",
+            "vm.createContext(ctx);",
+            "vm.runInContext(" + json.dumps(source.replace(".pragma library", "")) + ", ctx);",
+            "const routes = " + json.dumps(routes) + ";",
+            "const rows = ctx.buildNavModel(routes, " + json.dumps(active_index) + ");",
+            "console.log(JSON.stringify(rows.map(r => ({id: r.route.id, first: r.first, last: r.last, groupStart: r.groupStart}))));",
+        ])
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+        return {row["id"]: row for row in json.loads(result.stdout)}
+
+    def test_active_row_breaks_connected_corners(self):
+        routes = [
+            {"id": "network", "group": "connectivity"},
+            {"id": "connected-devices", "group": "connectivity"},
+            {"id": "spotlight", "group": "keyboard"},
+            {"id": "clipboard", "group": "keyboard"},
+            {"id": "about", "group": "about"},
+        ]
+        grouped = self._nav_model(routes, -1)
+        self.assertTrue(grouped["spotlight"]["first"])
+        self.assertFalse(grouped["spotlight"]["last"])
+        self.assertFalse(grouped["clipboard"]["first"])
+        self.assertTrue(grouped["clipboard"]["last"])
+        active = self._nav_model(routes, 3)
+        self.assertTrue(active["spotlight"]["last"],
+                        "the row above an active pill must round its bottom corners")
+        self.assertTrue(active["spotlight"]["first"])
+        self.assertTrue(active["clipboard"]["last"])
+        chain = [
+            {"id": "a", "group": "g"},
+            {"id": "b", "group": "g"},
+            {"id": "c", "group": "g"},
+        ]
+        middle = self._nav_model(chain, 1)
+        self.assertTrue(middle["a"]["first"])
+        self.assertTrue(middle["a"]["last"])
+        self.assertTrue(middle["c"]["first"])
+        self.assertTrue(middle["c"]["last"])
+        first = self._nav_model(chain, 0)
+        self.assertTrue(first["b"]["first"])
+        last = self._nav_model(chain, 2)
+        self.assertTrue(last["b"]["last"])
 
     def test_row_matches_the_caelestia_shape(self):
         source = re.sub(r"\s+", " ", _read("NexusNavRow.qml"))

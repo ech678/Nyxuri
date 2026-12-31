@@ -829,8 +829,8 @@ class TestGeneralSidebarPageRebuild(unittest.TestCase):
         for atom in ("PreferenceHeader", "PreferenceGroup", "PreferenceToggle", "PreferenceSelect",
                      "PreferenceStepper", "PreferenceInput"):
             self.assertIn(atom, source, f"GeneralSidebarPage must use the atom: {atom}")
-        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 10,
-                         "ten select rows (incl. hot corners) must register the popup input region")
+        self.assertEqual(source.count("inputRegionService: PopupInputRegionService"), 11,
+                         "eleven select rows (incl. hot corners and quick settings height) must register the popup input region")
 
     def test_sampling_consumer_lifecycle_survives(self):
         source = _read("GeneralSidebarPage.qml")
