@@ -11,6 +11,7 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import qs.ui.containers
+import "BarSectionGridMath.js" as GridMath
 
 // High-intuition 3-column lane & capsule-group board (Noctalia bar_widget_editor
 // workflow on pure M3 Expressive tokens):
@@ -96,44 +97,11 @@ Item {
 
     // Resolve capsuleGroup color token to M3Tokens (zero Appearance.m3colors).
     function resolveGroupColor(raw): color {
-        const token = String(raw || "");
-        if (/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(token))
-            return Qt.color(token);
-        switch (token) {
-        case "primaryContainer":
-            return M3Tokens.color.m3primaryContainer;
-        case "secondaryContainer":
-            return M3Tokens.color.m3secondaryContainer;
-        case "tertiaryContainer":
-            return M3Tokens.color.m3tertiaryContainer;
-        case "surfaceContainerLowest":
-            return M3Tokens.color.m3surfaceContainerLowest;
-        case "surfaceContainerLow":
-            return M3Tokens.color.m3surfaceContainerLow;
-        case "surfaceContainer":
-            return M3Tokens.color.m3surfaceContainer;
-        case "surfaceContainerHigh":
-            return M3Tokens.color.m3surfaceContainerHigh;
-        case "surfaceContainerHighest":
-            return M3Tokens.color.m3surfaceContainerHighest;
-        case "layer0":
-            return M3Tokens.color.m3surface;
-        case "layer1":
-            return M3Tokens.color.m3surfaceContainer;
-        case "outline":
-            return M3Tokens.color.m3outline;
-        case "outlineVariant":
-            return M3Tokens.color.m3outlineVariant;
-        case "transparent":
-            return "transparent";
-        default:
-            return M3Tokens.color.m3primary;
-        }
+        return GridMath.resolveGroupColorToken(raw, M3Tokens.color);
     }
 
     function hasDistinctGroupColor(raw): bool {
-        const token = String(raw || "");
-        return token !== "" && token !== "surfaceContainer" && token !== "layer1";
+        return GridMath.hasDistinctGroupColor(raw);
     }
 
     function dropTargetAt(overlay, overlayX, overlayY, draggingWidgetId, draggingUid): var {

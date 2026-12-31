@@ -103,9 +103,11 @@ class TemplateServiceHarness:
         (self.services / "theme").mkdir(parents=True, exist_ok=True)
         (self.services / "shell").mkdir(parents=True, exist_ok=True)
         shutil.copy2(TEMPLATE_SERVICE, self.services / "theme" / "TemplateService.qml")
+        shutil.copy2(SHELL_DIR / "services" / "theme" / "TemplateServiceLogic.js", self.services / "theme" / "TemplateServiceLogic.js")
         shutil.copy2(SHELL_DIR / "services" / "CommandRunner.qml", self.services / "CommandRunner.qml")
+        (self.commons / "lib").mkdir(parents=True, exist_ok=True)
         for name in ("ThemeColor.js", "ThemePalette.js", "TemplateExpr.js"):
-            shutil.copy2(SHELL_DIR / "commons" / name, self.commons / name)
+            shutil.copy2(SHELL_DIR / "commons" / "lib" / name, self.commons / "lib" / name)
         _write(self.commons / "HarnessAnchor.qml", "pragma Singleton\nimport QtQuick\nimport Quickshell\nSingleton {}\n")
         i18n = self.commons / "i18n"
         _write(i18n / "qmldir", "module qs.commons.i18n\nsingleton I18n 1.0 I18n.qml\n")

@@ -10,6 +10,7 @@ import qs.services.surfaces
 import qs.ui
 import qs.commons.i18n
 import "UmbrielPermissionsModel.js" as UmbrielPermissionsModel
+import "UmbrielSettingsFormat.js" as UmbrielFormat
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import qs.ui.containers
@@ -118,48 +119,14 @@ NexusPageBase {
         return "ready";
     }
 
-    function stateLabel(state) {
-        if (state === "ready")
-            return I18n.tr("Ready");
-        if (state === "loading")
-            return I18n.tr("Checking…");
-        if (state === "unsupported")
-            return I18n.tr("Unsupported");
-        return I18n.tr("Needs setup");
-    }
-
-    function applicationName(application) {
-        const name = String(application || "");
-        return name.length > 0 ? name : I18n.tr("Unidentified application");
-    }
-
-    function globalShortcutSubtext(application) {
-        const parts = [application.live ? I18n.tr("Live") : I18n.tr("Remembered")];
-        const shortcuts = Array.isArray(application.shortcuts) ? application.shortcuts : [];
-        for (let i = 0; i < shortcuts.length; i++) {
-            const shortcut = shortcuts[i];
-            const label = shortcut.description || shortcut.id || I18n.tr("Unassigned");
-            let line = label + " · " + (shortcut.trigger || I18n.tr("Unassigned"));
-            if (shortcut.pending)
-                line += " · " + I18n.tr("Pending approval");
-            parts.push(line);
-        }
-        return parts.join(" · ");
-    }
-
+    function stateLabel(state) { return UmbrielFormat.stateLabel(state, I18n.tr); }
+    function applicationName(application) { return UmbrielFormat.applicationName(application, I18n.tr); }
+    function globalShortcutSubtext(application) { return UmbrielFormat.globalShortcutSubtext(application, I18n.tr); }
     function capabilityText(mask) {
-        const keys = UmbrielPermissionsModel.inputCaptureCapabilityKeys(mask);
-        const names = keys.map(key => key === "keyboard" ? I18n.tr("Keyboard") : key === "pointer" ? I18n.tr("Pointer") : I18n.tr("Unknown"));
-        return names.length > 0 ? names.join(" + ") : I18n.tr("Unknown");
+        return UmbrielFormat.capabilityText(UmbrielPermissionsModel.inputCaptureCapabilityKeys(mask), I18n.tr);
     }
-
     function persistText(mode) {
-        const key = UmbrielPermissionsModel.inputCapturePersistModeKey(mode);
-        if (key === "remembered")
-            return I18n.tr("Remembered");
-        if (key === "application")
-            return I18n.tr("While the application runs");
-        return I18n.tr("Unknown");
+        return UmbrielFormat.persistText(UmbrielPermissionsModel.inputCapturePersistModeKey(mode), I18n.tr);
     }
 
     function inputCaptureSubtext(permission) {

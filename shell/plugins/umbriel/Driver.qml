@@ -17,6 +17,7 @@ import "../../commons/lib/CompositorModel.js" as CompositorModel
 import "../../commons/lib/DesktopEnv.js" as DesktopEnv
 import "UmbrielModel.js" as UmbrielModel
 import "UmbrielPermissionsModel.js" as UmbrielPermissionsModel
+import "UmbrielProtocol.js" as UmbrielProtocol
 import "../../commons/Toml.js" as Toml
 
 Scope {
@@ -244,51 +245,20 @@ Scope {
     }
 
     function _resolveConfigPath(raw, baseDir) {
-        let p = String(raw || "").trim();
-        if (!p)
-            return "";
-        if (p.startsWith("~/"))
-            p = Paths.homeDir + "/" + p.slice(2);
-        else if (!p.startsWith("/"))
-            p = (baseDir || root.umbrielConfigDir) + "/" + p;
-        return p;
+        return UmbrielProtocol.resolveConfigPath(raw, baseDir, Paths.homeDir, root.umbrielConfigDir);
     }
 
     function _extractIncludePaths(parsed, baseDir) {
-        const out = [];
-        const groups = [
-            parsed && parsed.include ? parsed.include.files : null,
-            parsed && parsed.include && parsed.include.optional ? parsed.include.optional.files : null
-        ];
-        for (let g = 0; g < groups.length; g++) {
-            const list = Array.isArray(groups[g]) ? groups[g] : [];
-            for (let i = 0; i < list.length; i++) {
-                const p = root._resolveConfigPath(list[i], baseDir);
-                if (p && out.indexOf(p) < 0)
-                    out.push(p);
-            }
-        }
-        return out;
+        return UmbrielProtocol.extractIncludePaths(parsed, baseDir, Paths.homeDir, root.umbrielConfigDir);
     }
 
     function _dirOf(filePath) {
-        const idx = String(filePath || "").lastIndexOf("/");
-        return idx > 0 ? String(filePath).slice(0, idx) : root.umbrielConfigDir;
+        return UmbrielProtocol.dirOf(filePath, root.umbrielConfigDir);
     }
 
     function _appendIncludes(paths) {
-        if (!paths || paths.length === 0)
-            return;
-        const merged = root._includePaths.slice();
-        let added = false;
-        for (let i = 0; i < paths.length; i++) {
-            const p = paths[i];
-            if (p && p !== root.umbrielMainConfig && merged.indexOf(p) < 0) {
-                merged.push(p);
-                added = true;
-            }
-        }
-        if (added)
+        const merged = UmbrielProtocol.mergeIncludePaths(root._includePaths, paths, root.umbrielMainConfig);
+        if (merged)
             root._includePaths = merged;
     }
 
@@ -760,24 +730,11 @@ Scope {
     }
 
     function _applyWorkspaces(list) {
-        const newWorkspaces = {};
-        for (const ws of (list || [])) {
-            const oldWs = root.workspacesMap[ws.id];
-            const updatedWs = Object.assign({}, ws);
-            updatedWs.index = ws.idx;
-            updatedWs.isActive = !!ws.is_active;
-            updatedWs.isFocused = !!ws.is_focused;
-            updatedWs.activeWindowId = ws.active_window_id || (oldWs ? oldWs.activeWindowId : 0);
-            updatedWs.windowCount = ws.window_count || 0;
-            newWorkspaces[ws.id] = updatedWs;
-        }
-        root.workspacesMap = newWorkspaces;
-        const sorted = Object.values(newWorkspaces).sort((a, b) => a.idx - b.idx);
-        _syncWorkspacesModel(sorted);
-
-        const focused = sorted.find(w => w.isFocused || w.is_focused) || null;
-        if (focused)
-            root.currentOutput = focused.output || "";
+        const res = UmbrielProtocol.projectWorkspaces(root.workspacesMap, list);
+        root.workspacesMap = res.workspacesMap;
+        _syncWorkspacesModel(res.sorted);
+        if (res.currentOutput !== null)
+            root.currentOutput = res.currentOutput;
         root.workspacesChanged();
     }
 

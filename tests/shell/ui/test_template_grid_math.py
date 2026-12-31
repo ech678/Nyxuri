@@ -5,7 +5,7 @@ from pathlib import Path
 from tests.utils import REPO_ROOT
 
 REPO = REPO_ROOT
-SETTINGS = REPO / "shell" / "plugins" / "settings"
+SETTINGS = REPO / "shell" / "plugins" / "settings" / "sections"
 MATH = SETTINGS / "TemplateGridSectionMath.js"
 SECTION = SETTINGS / "TemplateGridSection.qml"
 

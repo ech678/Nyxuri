@@ -8,6 +8,7 @@ import qs.commons
 import "../commons/lib/SpotlightSearch.js" as SpotlightSearch
 import "../commons/i18n/Languages.js" as Languages
 import qs.commons.i18n
+import "UiPreferencesMath.js" as PrefsMath
 
 Singleton {
     id: root
@@ -240,12 +241,7 @@ Singleton {
         root.save();
     }
 
-    function normalizedSystemMonitorGpuId(value) {
-        if (typeof value !== "string")
-            return "auto";
-
-        return value.trim() || "auto";
-    }
+    function normalizedSystemMonitorGpuId(value) { return PrefsMath.normalizedSystemMonitorGpuId(value); }
 
     function setSystemMonitorGpuId(value) {
         const normalized = root.normalizedSystemMonitorGpuId(value);
@@ -256,10 +252,7 @@ Singleton {
         root.save();
     }
 
-    function normalizedDiskDevice(value, fallback) {
-        const normalized = String(value || "").trim();
-        return normalized === "" ? String(fallback || "") : normalized;
-    }
+    function normalizedDiskDevice(value, fallback) { return PrefsMath.normalizedDiskDevice(value, fallback); }
 
     function setSystemMonitorDiskDevice(value) {
         const normalized = root.normalizedDiskDevice(value, "");
@@ -288,16 +281,7 @@ Singleton {
         root.save();
     }
 
-    function normalizedSystemMonitorIntervalMs(value) {
-        if (value === undefined || value === null || String(value).trim() === "")
-            return -1;
-
-        const numberValue = Number(value);
-        if (!isFinite(numberValue))
-            return -1;
-
-        return Math.max(100, Math.min(60000, Math.round(numberValue)));
-    }
+    function normalizedSystemMonitorIntervalMs(value) { return PrefsMath.normalizedSystemMonitorIntervalMs(value); }
 
     function setSystemMonitorIntervalMs(value) {
         const normalized = root.normalizedSystemMonitorIntervalMs(value);
@@ -326,10 +310,7 @@ Singleton {
         SessionState.setControlPlaneResourceSampling(enabled);
     }
 
-    function allowedValue(value, allowed, fallback) {
-        const normalized = String(value || "");
-        return allowed.indexOf(normalized) >= 0 ? normalized : fallback;
-    }
+    function allowedValue(value, allowed, fallback) { return PrefsMath.allowedValue(value, allowed, fallback); }
 
     function setSidebarClockStyle(value) {
         const normalized = root.allowedValue(value, ["digital", "cookie"], "digital");

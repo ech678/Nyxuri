@@ -9,6 +9,7 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.services.shell
+import "NotificationModel.js" as NotificationModel
 
 Singleton {
     id: root
@@ -372,58 +373,15 @@ Singleton {
     }
 
     function rebuildDerivedIndexes() {
-        const nextLatest = {};
-        const nextNotificationIndex = {};
-        const nextPopupList = [];
-        const nextGroups = {};
-        const nextPopupGroups = {};
-        const appendGroup = (groups, notif) => {
-            const appName = notif.appName || I18n.tr("System");
-            if (!groups[appName]) {
-                groups[appName] = {
-                    appName,
-                    appIcon: notif.appIcon,
-                    notifications: [],
-                    receivedAt: notif.receivedAt
-                };
-            }
-            groups[appName].notifications.push(notif);
-            // Preserve groupsForList's fallback: when latestTimeForApp has no
-            // matching (display) key, the last notification wins.
-            groups[appName].receivedAt = notif.receivedAt;
-            if (!groups[appName].appIcon && notif.appIcon)
-                groups[appName].appIcon = notif.appIcon;
-        };
-
-        // Build both group projections from this same traversal.  Popup groups are
-        // sorted below because popupList has the public receivedAt ordering.
-        root.list.forEach(notif => {
-            nextNotificationIndex[String(notif.notificationId)] = notif;
-            if (!nextLatest[notif.appName] || notif.receivedAt > nextLatest[notif.appName])
-                nextLatest[notif.appName] = notif.receivedAt;
-            appendGroup(nextGroups, notif);
-            if (notif.popup) {
-                nextPopupList.push(notif);
-                appendGroup(nextPopupGroups, notif);
-            }
-        });
-        Object.keys(nextGroups).forEach(appName => {
-            nextGroups[appName].receivedAt = nextLatest[appName] || nextGroups[appName].receivedAt;
-        });
-        Object.keys(nextPopupGroups).forEach(appName => {
-            nextPopupGroups[appName].receivedAt = nextLatest[appName] || nextPopupGroups[appName].receivedAt;
-            nextPopupGroups[appName].notifications.sort((a, b) => b.receivedAt - a.receivedAt);
-        });
-        nextPopupList.sort((a, b) => b.receivedAt - a.receivedAt);
-
+        const result = NotificationModel.buildDerivedIndexes(root.list, I18n.tr("System"));
         // Publish the projections after deriving them from the same list snapshot.
-        root.notificationIndex = nextNotificationIndex;
-        root.latestTimeForApp = nextLatest;
-        root.popupList = nextPopupList;
-        root.groupsByAppName = nextGroups;
-        root.popupGroupsByAppName = nextPopupGroups;
-        root.appNameList = root.appNameListForGroups(nextGroups);
-        root.popupAppNameList = root.appNameListForGroups(nextPopupGroups);
+        root.notificationIndex = result.notificationIndex;
+        root.latestTimeForApp = result.latestTimeForApp;
+        root.popupList = result.popupList;
+        root.groupsByAppName = result.groupsByAppName;
+        root.popupGroupsByAppName = result.popupGroupsByAppName;
+        root.appNameList = result.appNameList;
+        root.popupAppNameList = result.popupAppNameList;
     }
 
     // Quickshell passes Notification.expireTimeout through verbatim as the
@@ -432,9 +390,7 @@ Singleton {
     // int32). 0 is clamped to the default so a sticky notification cannot
     // pin the island forever; the full text stays in the dashboard history.
     function popupTimeoutMs(expireTimeout) {
-        if (expireTimeout <= 0)
-            return root.defaultPopupTimeoutMs;
-        return Math.max(1, Math.round(expireTimeout));
+        return NotificationModel.popupTimeoutMs(expireTimeout, root.defaultPopupTimeoutMs);
     }
 
     function nativeActions(notifObject) {
@@ -470,28 +426,15 @@ Singleton {
     }
 
     function durableHistorySource(source) {
-        const value = source || "";
-        return value.startsWith("image://qsimage/") ? "" : value;
+        return NotificationModel.durableHistorySource(source);
     }
 
     function notifToJSON(notif) {
-        return {
-            "notificationId": notif.notificationId,
-            "localKind": notif.localKind,
-            "filePath": notif.filePath,
-            "appIcon": root.durableHistorySource(notif.appIcon),
-            "appName": notif.appName,
-            "body": String(notif.body === undefined || notif.body === null ? "" : notif.body).slice(0, 65536),
-            "desktopEntry": notif.desktopEntry,
-            "image": root.durableHistorySource(notif.image),
-            "receivedAt": notif.receivedAt,
-            "summary": String(notif.summary === undefined || notif.summary === null ? "" : notif.summary).slice(0, 65536),
-            "urgency": notif.urgency
-        };
+        return NotificationModel.notifToJSON(notif);
     }
 
     function stringifyList(notifications) {
-        return JSON.stringify(notifications.filter(notif => !notif.isTransient).map(notif => root.notifToJSON(notif)), null, 2);
+        return NotificationModel.stringifyList(notifications);
     }
 
     function refresh() {
@@ -530,27 +473,11 @@ Singleton {
     }
 
     function appNameListForGroups(groups) {
-        return Object.keys(groups).sort((a, b) => groups[b].receivedAt - groups[a].receivedAt);
+        return NotificationModel.appNameListForGroups(groups);
     }
 
     function groupsForList(notifications) {
-        const groups = {};
-        notifications.forEach(notif => {
-            const appName = notif.appName || I18n.tr("System");
-            if (!groups[appName]) {
-                groups[appName] = {
-                    appName,
-                    appIcon: notif.appIcon,
-                    notifications: [],
-                    receivedAt: 0
-                };
-            }
-            groups[appName].notifications.push(notif);
-            groups[appName].receivedAt = root.latestTimeForApp[appName] || notif.receivedAt;
-            if (!groups[appName].appIcon && notif.appIcon)
-                groups[appName].appIcon = notif.appIcon;
-        });
-        return groups;
+        return NotificationModel.groupsForList(notifications, root.latestTimeForApp, I18n.tr("System"));
     }
 
     // Qt 6.12 list properties compare content on assignment: self-assigning a

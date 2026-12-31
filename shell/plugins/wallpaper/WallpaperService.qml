@@ -7,6 +7,7 @@ import qs.commons
 import qs.services
 import qs.services.theme
 import "../../commons/lib/WallpaperSource.js" as WallpaperSource
+import "WallpaperServiceLogic.js" as Logic
 import qs.commons.i18n
 
 Singleton {
@@ -75,11 +76,7 @@ Singleton {
         return value.substring(value.lastIndexOf("/") + 1);
     }
 
-    function parentFolder(path) {
-        if (!path || path.indexOf("/") === -1)
-            return "";
-        return path.substring(0, path.lastIndexOf("/"));
-    }
+    function parentFolder(path) { return Logic.parentFolder(path); }
 
     function normalizedPath(value) {
         return WallpaperSource.localPath(value);
@@ -106,53 +103,8 @@ Singleton {
         return PersonalizationConfig.overviewPerMonitorWallpaper ? PersonalizationConfig.overviewMonitorFillMode(screenName) : PersonalizationConfig.overviewWallpaperFillMode;
     }
 
-    function qtFillMode(modeName) {
-        switch (modeName) {
-        case "Stretch":
-            return Image.Stretch;
-        case "Fit":
-        case "PreserveAspectFit":
-            return Image.PreserveAspectFit;
-        case "Fill":
-        case "PreserveAspectCrop":
-        case "panorama":
-            return Image.PreserveAspectCrop;
-        case "Tile":
-            return Image.Tile;
-        case "TileVertically":
-            return Image.TileVertically;
-        case "TileHorizontally":
-            return Image.TileHorizontally;
-        case "Pad":
-            return Image.Pad;
-        default:
-            return Image.PreserveAspectCrop;
-        }
-    }
-
-    function shaderFillMode(modeName) {
-        switch (modeName) {
-        case "Stretch":
-            return 0;
-        case "Fit":
-        case "PreserveAspectFit":
-            return 1;
-        case "Fill":
-        case "PreserveAspectCrop":
-        case "panorama":
-            return 2;
-        case "Tile":
-            return 3;
-        case "TileVertically":
-            return 4;
-        case "TileHorizontally":
-            return 5;
-        case "Pad":
-            return 6;
-        default:
-            return 2;
-        }
-    }
+    function qtFillMode(modeName) { return Logic.qtFillMode(modeName, Image); }
+    function shaderFillMode(modeName) { return Logic.shaderFillMode(modeName); }
 
     function _wallpaperPathForScope(scope) {
         const value = String(scope || "");

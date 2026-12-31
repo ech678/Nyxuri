@@ -12,6 +12,7 @@ import qs.commons
 import qs.services
 import qs.services.shell
 import "../../commons/lib/CompositorModel.js" as CompositorModel
+import "NiriProtocol.js" as NiriProtocol
 
 Scope {
     id: root
@@ -537,72 +538,22 @@ Scope {
     }
 
     function handleWorkspacesChanged(data) {
-        const newWorkspaces = {};
-        for (const ws of (data.workspaces || [])) {
-            const oldWs = root.workspacesMap[ws.id];
-            const updatedWs = Object.assign({}, ws);
-            updatedWs.index = ws.idx;
-            updatedWs.isActive = !!ws.is_active;
-            updatedWs.isFocused = !!ws.is_focused;
-            updatedWs.activeWindowId = ws.active_window_id || (oldWs ? oldWs.activeWindowId : 0);
-            newWorkspaces[ws.id] = updatedWs;
-        }
-
-        root.workspacesMap = newWorkspaces;
-        const sorted = Object.values(newWorkspaces).sort((a, b) => a.idx - b.idx);
-        _syncWorkspacesModel(sorted);
-
-        const focused = sorted.find(w => w.isFocused || w.is_focused) || null;
-        if (focused) {
-            currentOutput = focused.output || "";
-        }
-
+        const res = NiriProtocol.projectWorkspacesChanged(root.workspacesMap, data.workspaces);
+        root.workspacesMap = res.workspacesMap;
+        _syncWorkspacesModel(res.sorted);
+        if (res.currentOutput !== null)
+            currentOutput = res.currentOutput;
         root.workspacesChanged();
     }
 
     function handleWorkspaceActivated(data) {
-        const ws = root.workspacesMap[data.id];
-        if (!ws)
+        const res = NiriProtocol.projectWorkspaceActivated(root.workspacesMap, data);
+        if (!res)
             return;
-        const output = ws.output;
-        const updatedWorkspaces = {};
-        let hasChanges = false;
-
-        for (const id in root.workspacesMap) {
-            const workspace = root.workspacesMap[id];
-            const got_activated = workspace.id === data.id;
-            const needsUpdate = (workspace.output === output) || data.focused;
-
-            if (!needsUpdate) {
-                updatedWorkspaces[id] = workspace;
-                continue;
-            }
-
-            const updatedWs = Object.assign({}, workspace);
-            if (workspace.output === output) {
-                updatedWs.is_active = got_activated;
-                updatedWs.isActive = got_activated;
-            }
-            if (data.focused) {
-                updatedWs.is_focused = got_activated;
-                updatedWs.isFocused = got_activated;
-            }
-
-            updatedWorkspaces[id] = updatedWs;
-            hasChanges = true;
-        }
-
-        if (!hasChanges)
-            return;
-        root.workspacesMap = updatedWorkspaces;
-        const sorted = Object.values(updatedWorkspaces).sort((a, b) => a.idx - b.idx);
-        _syncWorkspacesModel(sorted);
-
-        const focused = sorted.find(w => w.isFocused || w.is_focused) || null;
-        if (focused) {
-            currentOutput = focused.output || "";
-        }
-
+        root.workspacesMap = res.workspacesMap;
+        _syncWorkspacesModel(res.sorted);
+        if (res.currentOutput !== null)
+            currentOutput = res.currentOutput;
         root.workspacesChanged();
     }
 
@@ -663,48 +614,14 @@ Scope {
         if (window.is_focused === true)
             root._latestFocusedWindowId = window.id;
         const currentList = _windowsDirty ? _pendingWindows : windows;
-        const existingIndex = currentList.findIndex(w => w.id === window.id);
-        let updatedWindows;
-
-        if (existingIndex >= 0) {
-            updatedWindows = [...currentList];
-            updatedWindows[existingIndex] = window;
-        } else {
-            updatedWindows = [...currentList, window];
-        }
-
-        scheduleWindowsUpdate(updatedWindows);
+        scheduleWindowsUpdate(NiriProtocol.projectWindowOpenedOrChanged(currentList, window));
     }
 
     function handleWindowLayoutsChanged(data) {
-        if (!data.changes)
-            return;
         const currentList = _windowsDirty ? _pendingWindows : windows;
-        const updatedWindows = [...currentList];
-        let hasChanges = false;
-
-        for (const change of data.changes) {
-            const windowId = change[0];
-            const layoutData = change[1];
-            const windowIndex = updatedWindows.findIndex(w => w.id === windowId);
-            if (windowIndex < 0)
-                continue;
-
-            const updatedWindow = Object.assign({}, updatedWindows[windowIndex]);
-            updatedWindow.layout = layoutData;
-            const pos = layoutData?.pos_in_scrolling_layout;
-            if (Array.isArray(pos)) {
-                updatedWindow.layoutColumn = pos[0];
-                updatedWindow.layoutRow = pos[1];
-                updatedWindow.hasLayoutPosition = true;
-            }
-            updatedWindows[windowIndex] = updatedWindow;
-            hasChanges = true;
-        }
-
-        if (hasChanges) {
+        const updatedWindows = NiriProtocol.projectWindowLayoutsChanged(currentList, data.changes);
+        if (updatedWindows)
             scheduleWindowsUpdate(updatedWindows);
-        }
     }
 
     function handleOutputsChanged(data) {

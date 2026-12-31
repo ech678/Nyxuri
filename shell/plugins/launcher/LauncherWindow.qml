@@ -10,6 +10,7 @@ import "../../commons/lib/SpotlightCommands.js" as Commands
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import "components"
+import "components/LauncherNavMath.js" as NavMath
 import "providers"
 import qs.ui.effects
 
@@ -212,22 +213,9 @@ PanelWindow {
         root.controlHeld = event.key !== Qt.Key_Control && (event.modifiers & Qt.ControlModifier) !== 0;
     }
 
-    function normalizedMode(value) {
-        const requested = String(value || "").toLowerCase();
-        return requested === "search" || requested === "apps" || requested === "wallpapers" || requested === "files" || requested === "commands" ? requested : "";
-    }
-
-    function modeIndex(value) {
-        if (value === "files")
-            return 2;
-        if (value === "wallpapers")
-            return 1;
-        return value === "apps" ? 0 : -1;
-    }
-
-    function modeForIndex(index) {
-        return ["apps", "wallpapers", "files"][Math.max(0, Math.min(style.modeButtonCount - 1, index))];
-    }
+    function normalizedMode(value) { return NavMath.normalizedMode(value); }
+    function modeIndex(value) { return NavMath.modeIndex(value); }
+    function modeForIndex(index) { return NavMath.modeForIndex(index, style.modeButtonCount); }
 
     function animateWindow(target) {
         root._windowAnimationTarget = target;
