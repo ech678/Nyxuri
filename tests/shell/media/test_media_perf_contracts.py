@@ -88,7 +88,7 @@ class BarMediaPerfContracts(unittest.TestCase):
         self.assertIn('source: root.showAlbumArt ? root.displayedArtFilePath : ""', source)
 
     def test_visualizer_instantiates_only_the_active_orientation(self):
-        source = read_media("plugins/bar/widgets/media/Visualizer.qml")
+        source = read_media("plugins/bar/widgets/media/VisualizerWidget.qml")
         self.assertIn("model: root.vertical ? 0 : root.barCount", source)
         self.assertIn("model: root.vertical ? root.barCount : 0", source)
         self.assertIn("height: root.height", source)

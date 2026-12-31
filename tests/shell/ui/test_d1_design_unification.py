@@ -105,7 +105,7 @@ class StateLayerUnificationTest(unittest.TestCase):
         and single-domain controls sit in their sole owning plugins."""
         for retired_tip in ("M3ToolTip.qml", "StyledToolTip.qml"):
             self.assertFalse(os.path.exists(os.path.join(UI_DIR, retired_tip)), retired_tip)
-        self.assertTrue(os.path.isfile(os.path.join(UI_DIR, "PopupToolTip.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(UI_DIR, "containers", "PopupToolTip.qml")))
 
         for root_dir, dirs, files in os.walk(SHELL):
             if any(part in root_dir for part in ("references", "vendor", "archive")):
@@ -174,7 +174,7 @@ class D1WeatherWiringTest(unittest.TestCase):
         self.assertIn('"visualizer"', defaults)
         files = read(bar_file("BarWidgetFiles.js"))
         self.assertIn('weather: "widgets/WeatherBar.qml"', files)
-        self.assertIn('visualizer: "widgets/Visualizer.qml"', files)
+        self.assertIn('visualizer: "widgets/media/VisualizerWidget.qml"', files)
 
 
 class DateFormatKeyTest(unittest.TestCase):

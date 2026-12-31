@@ -70,7 +70,7 @@ class TestBarMediaFilterContracts(unittest.TestCase):
         di_lyrics = _read("plugins/bar/island/DiLyrics.qml")
         self.assertIn("di.activePlayer?.trackArtUrl", di_lyrics)
 
-        visualizer = _read("plugins/bar/widgets/media/Visualizer.qml")
+        visualizer = _read("plugins/bar/widgets/media/VisualizerWidget.qml")
         self.assertIn("readonly property MprisPlayer activePlayer: MprisController.barActivePlayer", visualizer)
 
         island_vis = _read("services/media/IslandVisualizerService.qml")

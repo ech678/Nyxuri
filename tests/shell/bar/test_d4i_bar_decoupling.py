@@ -49,8 +49,8 @@ class BarCanvasDefaultsTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.bar_defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
-        cls.density = read(os.path.join(SERVICES_DIR, "DensityPresets.js"))
+        cls.bar_defaults = read(os.path.join(SERVICES_DIR, "bar", "BarDefaults.js"))
+        cls.density = read(os.path.join(SERVICES_DIR, "bar", "DensityPresets.js"))
         cls.config = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_baseline_visual_defaults_preserved(self):
@@ -178,8 +178,8 @@ class HoverPillAndWidgetOptionsTest(unittest.TestCase):
         cls.catalog = read(os.path.join(SHELL, "ui", "BarWidgetCatalog.qml"))
         cls.battery = read(bar_file("BatteryIndicator.qml"))
         cls.clock = read(bar_file("ClockWidget.qml"))
-        cls.visualizer = read(bar_file("Visualizer.qml"))
-        cls.sysmon = read(os.path.join(BAR_DIR, "options", "SysmonMetricOptions.qml"))
+        cls.visualizer = read(bar_file("VisualizerWidget.qml"))
+        cls.sysmon = read(bar_file("SysmonMetricOptions.qml"))
 
     def test_hover_pill_dual_orientation_and_license(self):
         self.assertIn("property bool vertical", self.hover_pill)
@@ -190,10 +190,10 @@ class HoverPillAndWidgetOptionsTest(unittest.TestCase):
     def test_previously_empty_and_new_widgets_have_options_pages(self):
         self.assertIn('visualizer: "VisualizerOptions.qml"', self.catalog)
         self.assertIn('notificationHistory: "NotificationHistoryOptions.qml"', self.catalog)
-        self.assertIn('cpuUsage: "SysmonMetricOptions.qml"', self.catalog)
+        self.assertIn('cpuUsage: "system/SysmonMetricOptions.qml"', self.catalog)
         self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "VisualizerOptions.qml")))
         self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "NotificationHistoryOptions.qml")))
-        self.assertTrue(os.path.exists(os.path.join(BAR_DIR, "options", "SysmonMetricOptions.qml")))
+        self.assertTrue(os.path.exists(bar_file("SysmonMetricOptions.qml")))
 
     def test_existing_widgets_wire_new_axes(self):
         self.assertIn("BarHoverPill", self.battery)
@@ -311,7 +311,7 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
 
         media = read(bar_file("Media.qml"))
         media_opts = read(os.path.join(BAR_DIR, "options", "MediaOptions.qml"))
-        defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        defaults = read(os.path.join(SERVICES_DIR, "bar", "BarWidgetDefaults.js"))
         self.assertIn('layoutStyle: "stacked"', defaults)
         self.assertIn("layoutStyles", media_opts)
         self.assertIn("stackedTrackCol", media)
@@ -330,7 +330,7 @@ class Batch3SplitWidgetsAndGridTest(unittest.TestCase):
         ):
             self.assertIn(role, capsule)
 
-        bar_defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        bar_defaults = read(os.path.join(SERVICES_DIR, "bar", "BarDefaults.js"))
         self.assertIn('fontFamily: ""', bar_defaults)
         self.assertIn("fontWeight: -1", bar_defaults)
 

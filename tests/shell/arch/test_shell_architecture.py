@@ -428,7 +428,7 @@ class TestShellManagement(unittest.TestCase):
         shell_dir = os.path.join(repo_root, "shell")
 
         # 1. Pruned Cava: Visualizer provides spectrum without Clavis.Cava
-        vis_path = bar_file("Visualizer.qml")
+        vis_path = bar_file("VisualizerWidget.qml")
         with open(vis_path, "r", encoding="utf-8") as f:
             vis_content = f.read()
         self.assertNotIn("Clavis.Cava", vis_content)

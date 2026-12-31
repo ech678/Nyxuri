@@ -38,7 +38,7 @@ _WIDGETS = (
     "ResourceUsageMonitor.qml", "ScreenSnipWidget.qml",
     "Separator.qml", "SettingsButtonWidget.qml", "SidebarButton.qml", "Spacer.qml", "SwapUsageWidget.qml",
     "SysTray.qml", "SysTrayItem.qml", "SysTrayMenu.qml", "SysTrayMenuEntry.qml",
-    "Taskbar.qml", "TrayService.qml", "UpdatesCount.qml", "Visualizer.qml",
+    "Taskbar.qml", "TrayService.qml", "UpdatesCount.qml", "VisualizerWidget.qml",
     "VolumeWidget.qml", "WeatherBar.qml", "WeatherCard.qml", "WeatherPopup.qml",
     "Workspaces.qml", "WorkspacesAlt.qml",
 )

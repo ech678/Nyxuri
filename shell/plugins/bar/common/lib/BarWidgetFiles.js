@@ -5,7 +5,7 @@ var FILES = {
     clock: "widgets/system/ClockWidget.qml",
     tray: "widgets/tray/SysTray.qml",
     weather: "widgets/WeatherBar.qml",
-    visualizer: "widgets/media/Visualizer.qml",
+    visualizer: "widgets/media/VisualizerWidget.qml",
     battery: "widgets/system/BatteryIndicator.qml",
     launcherButton: "widgets/controls/LauncherButton.qml",
     powerButton: "widgets/controls/PowerButton.qml",
