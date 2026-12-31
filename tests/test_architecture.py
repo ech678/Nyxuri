@@ -704,5 +704,66 @@ class TestPythonPackageArchitecture(unittest.TestCase):
         )
 
 
+class TestPythonEntropyRatchets(unittest.TestCase):
+    """Permanent monotonic ratchets locking Pillars 2-4 across nyxuri/."""
+
+    def _scan_nyxuri(self) -> tuple[list[str], list[str], list[str], list[str], list[str], list[str], list[str]]:
+        untyped: list[str] = []
+        globals_found: list[str] = []
+        long_funcs: list[str] = []
+        broad_excepts: list[str] = []
+        ext_sub: list[str] = []
+        ext_rm: list[str] = []
+        ext_write: list[str] = []
+        for path in sorted(NYXURI_DIR.rglob("*.py")):
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            src = path.read_text(encoding="utf-8")
+            tree = ast.parse(src, rel)
+            lines = src.splitlines()
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if node.returns is None:
+                        untyped.append(f"{rel}:{node.lineno}:{node.name}")
+                    for arg in list(node.args.posonlyargs) + list(node.args.args) + list(node.args.kwonlyargs):
+                        if arg.arg not in ("self", "cls") and arg.annotation is None:
+                            untyped.append(f"{rel}:{node.lineno}:{node.name}:{arg.arg}")
+                    length = getattr(node, "end_lineno", node.lineno) - node.lineno + 1
+                    if length > 80:
+                        long_funcs.append(f"{rel}:{node.lineno}:{node.name}({length}L)")
+                elif isinstance(node, ast.Global):
+                    globals_found.append(f"{rel}:{node.lineno}")
+                elif isinstance(node, ast.ExceptHandler):
+                    if isinstance(node.type, ast.Name) and node.type.id == "Exception":
+                        if "# boundary:" not in lines[node.lineno - 1]:
+                            broad_excepts.append(f"{rel}:{node.lineno}:unmarked")
+                        else:
+                            broad_excepts.append(f"{rel}:{node.lineno}")
+                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                    if (
+                        node.func.attr == "run"
+                        and isinstance(node.func.value, ast.Name)
+                        and node.func.value.id == "subprocess"
+                        and rel != "nyxuri/system/proc.py"
+                    ):
+                        ext_sub.append(f"{rel}:{node.lineno}")
+                    elif node.func.attr in ("rmtree", "unlink") and rel not in ("nyxuri/system/fs.py", "nyxuri/deploy/atomic.py"):
+                        ext_rm.append(f"{rel}:{node.lineno}")
+                    elif node.func.attr in ("write_text", "write_bytes") and rel not in ("nyxuri/system/fs.py", "nyxuri/deploy/atomic.py"):
+                        ext_write.append(f"{rel}:{node.lineno}")
+        return untyped, globals_found, long_funcs, broad_excepts, ext_sub, ext_rm, ext_write
+
+    def test_nyxuri_swiss_watch_ratchets(self):
+        untyped, globals_found, long_funcs, broad_excepts, ext_sub, ext_rm, ext_write = self._scan_nyxuri()
+        self.assertEqual(untyped, [], f"Untyped functions in nyxuri/: {untyped[:10]}")
+        self.assertEqual(globals_found, [], f"global statements in nyxuri/: {globals_found}")
+        self.assertEqual(long_funcs, [], f"Functions >80L in nyxuri/: {long_funcs}")
+        self.assertEqual(ext_sub, [], f"Direct subprocess.run outside proc.py: {ext_sub}")
+        self.assertEqual(ext_rm, [], f"Direct rmtree/unlink outside fs.py/atomic.py: {ext_rm}")
+        self.assertEqual(ext_write, [], f"Direct write_text/write_bytes outside fs.py/atomic.py: {ext_write}")
+        unmarked = [e for e in broad_excepts if e.endswith(":unmarked")]
+        self.assertEqual(unmarked, [], f"Unmarked broad except Exception: {unmarked}")
+        self.assertLessEqual(len(broad_excepts), 13, f"Broad except Exception grew: {broad_excepts}")
+
+
 if __name__ == "__main__":
     unittest.main()

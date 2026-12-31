@@ -33,8 +33,11 @@ jobs:
       - name: Check scan and probe scripts
         run: bash -n shell/scripts/system/plugin-scan.sh shell/scripts/dev/probe-thirdparty.sh
 
+      - name: Protocol single-source parity check
+        run: python3 -m nyxuri.deploy.protocol_spec --check
+
       - name: Architecture and docs gates
-        run: python3 -m unittest tests.test_architecture tests.test_check tests.test_ai_specs -v
+        run: python3 -m unittest tests.test_architecture tests.test_check tests.test_ai_specs tests.deploy.test_protocol_parity -v
 
       - name: Portable Python and Node contracts
         run: |
@@ -89,11 +92,17 @@ jobs:
         run: |
           python3 -m unittest \
             tests.shell.arch.test_shell_architecture \
+            tests.shell.arch.test_shell_contracts_r \
+            tests.shell.arch.test_entropy_ratchets \
             tests.shell.arch.test_qml_structure \
             tests.shell.arch.test_refactor_cleanup \
             tests.shell.arch.test_lifecycle_audit \
             tests.shell.arch.test_resource_integrity \
             tests.shell.runtime.test_i18n_catalog \
+            tests.shell.runtime.test_extracted_js_modules \
+            tests.shell.config.test_toml_parser \
+            tests.shell.runtime.test_lyrics_binary_search \
+            tests.shell.theme.test_theme_pipeline_trio \
             tests.shell.plugins.test_plugin_manifests \
             tests.shell.plugins.test_extensibility_contracts \
             tests.shell.plugins.test_plugin_decoupling \
