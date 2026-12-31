@@ -33,6 +33,8 @@ Singleton {
     property string themeDetectionError: ""
     property bool _previewingCursor: false
     property bool _cursorDirtyPreview: false
+    property var _iconDetectHandle: null
+    property var _cursorDetectHandle: null
     readonly property bool cursorIntegrationReady: CompositorDriver.cursorIntegrationReady
     readonly property string cursorLastError: CompositorDriver.cursorLastError
     readonly property bool cursorSyncBusy: CompositorDriver.cursorSyncBusy
@@ -238,7 +240,7 @@ Singleton {
     }
 
     function ensureAvailableThemes() {
-        if (root.themesDetected || detectIconThemesProcess.running || detectCursorThemesProcess.running)
+        if (root.themesDetected || root._iconDetectHandle || root._cursorDetectHandle)
             return;
         root.detectAvailableThemes();
     }
@@ -250,12 +252,34 @@ Singleton {
         root.themeDetectionError = "";
         const paths = root.dataDirs().map(dir => dir + "/icons").concat([Paths.homeDir + "/.icons"]);
         const script = Paths.scriptPath("theme", "list-cursor-icon-themes.sh");
-        detectIconThemesProcess.command = ["bash", script, "icon", ...paths];
-        detectCursorThemesProcess.command = ["bash", script, "cursor", ...paths];
-        detectIconThemesProcess.running = false;
-        detectCursorThemesProcess.running = false;
-        detectIconThemesProcess.running = true;
-        detectCursorThemesProcess.running = true;
+        if (root._iconDetectHandle && typeof root._iconDetectHandle.cancel === "function")
+            root._iconDetectHandle.cancel();
+        if (root._cursorDetectHandle && typeof root._cursorDetectHandle.cancel === "function")
+            root._cursorDetectHandle.cancel();
+        root._iconDetectHandle = CommandRunner.run(["bash", script, "icon", ...paths], {}, result => {
+            root._iconDetectHandle = null;
+            if (result.exitCode !== 0) {
+                root.themeDetectionError = I18n.tr("Unable to detect icon themes");
+                root.themesDetected = false;
+                return;
+            }
+            root.availableIconThemes = root.parseDetectedThemes(result.stdout, I18n.tr("System default"), PersonalizationConfig.iconTheme, false);
+            root._iconThemesDetected = true;
+            root.themeDetectionError = "";
+            root.themesDetected = root._iconThemesDetected && root._cursorThemesDetected;
+        });
+        root._cursorDetectHandle = CommandRunner.run(["bash", script, "cursor", ...paths], {}, result => {
+            root._cursorDetectHandle = null;
+            if (result.exitCode !== 0) {
+                root.themeDetectionError = I18n.tr("Unable to detect cursor themes");
+                root.themesDetected = false;
+                return;
+            }
+            root.availableCursorThemes = root.parseDetectedThemes(result.stdout, I18n.tr("System default"), PersonalizationConfig.cursorTheme, true);
+            root._cursorThemesDetected = true;
+            root.themeDetectionError = "";
+            root.themesDetected = root._iconThemesDetected && root._cursorThemesDetected;
+        });
     }
 
     function applyCursorSettings() {
@@ -317,48 +341,12 @@ Singleton {
 
     onSystemDefaultCursorThemeChanged: root.applyCursorSettings()
 
-    Process {
-        id: detectIconThemesProcess
-        onExited: code => {
-            if (code !== 0) {
-                root.themeDetectionError = I18n.tr("Unable to detect icon themes");
-                root.themesDetected = false;
-                return;
-            }
-            root._iconThemesDetected = true;
-            root.themeDetectionError = "";
-            root.themesDetected = root._iconThemesDetected && root._cursorThemesDetected;
-        }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.availableIconThemes = root.parseDetectedThemes(this.text, I18n.tr("System default"), PersonalizationConfig.iconTheme, false);
-            }
-        }
-    }
-
-    Process {
-        id: detectCursorThemesProcess
-        onExited: code => {
-            if (code !== 0) {
-                root.themeDetectionError = I18n.tr("Unable to detect cursor themes");
-                root.themesDetected = false;
-                return;
-            }
-            root._cursorThemesDetected = true;
-            root.themeDetectionError = "";
-            root.themesDetected = root._iconThemesDetected && root._cursorThemesDetected;
-        }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.availableCursorThemes = root.parseDetectedThemes(this.text, I18n.tr("System default"), PersonalizationConfig.cursorTheme, true);
-            }
-        }
-    }
-
     Component.onDestruction: {
-        if (detectIconThemesProcess)
-            detectIconThemesProcess.running = false;
-        if (detectCursorThemesProcess)
-            detectCursorThemesProcess.running = false;
+        if (root._iconDetectHandle && typeof root._iconDetectHandle.cancel === "function")
+            root._iconDetectHandle.cancel();
+        if (root._cursorDetectHandle && typeof root._cursorDetectHandle.cancel === "function")
+            root._cursorDetectHandle.cancel();
+        root._iconDetectHandle = null;
+        root._cursorDetectHandle = null;
     }
 }

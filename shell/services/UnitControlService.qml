@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.services
 import qs.commons.i18n
 
@@ -15,11 +14,11 @@ import qs.commons.i18n
 Singleton {
     id: root
 
-    readonly property bool busy: proc.running
+    property bool busy: false
     property string lastError: ""
     property string pendingUnitId: ""
     property bool _pendingEnable: false
-    property bool _started: false
+    property var _activeHandle: null
 
     // A held session lock refuses to be turned off (shell AGENTS: 锁屏中
     // 禁止停用 lock); ActionGateway.unitProtected owns the rule. `unitId` is
@@ -34,73 +33,38 @@ Singleton {
         root.lastError = "";
         root.pendingUnitId = unitId;
         root._pendingEnable = enable;
-        root._started = false;
+        root.busy = true;
         // Parameter array, never a shell string (LIFE004).
-        proc.command = [Paths.binHome + "/nyxuri", enable ? "on" : "off", unitId];
-        proc.running = true;
-        watchdog.restart();
-        spawnWatch.restart();
+        const argv = [Paths.binHome + "/nyxuri", enable ? "on" : "off", unitId];
         LogService.info("units", "dispatch: nyxuri " + (enable ? "on" : "off") + " " + unitId);
+        root._activeHandle = CommandRunner.run(argv, { timeoutMs: 15000 }, result => {
+            root._activeHandle = null;
+            root.busy = false;
+            if (root.pendingUnitId === "")
+                return;
+            if (result.spawnFailed) {
+                root.lastError = I18n.tr("The nyxuri command line tool is unavailable");
+                LogService.error("units", root.lastError);
+            } else if (result.timedOut) {
+                root.lastError = "nyxuri unit switch timed out";
+                LogService.error("units", root.lastError);
+            } else if (result.exitCode !== 0) {
+                root.lastError = "nyxuri " + (root._pendingEnable ? "on" : "off") + " " + root.pendingUnitId + " failed (exit " + result.exitCode + ")";
+                LogService.error("units", root.lastError);
+            } else {
+                LogService.info("units", "unit switch done: " + root.pendingUnitId);
+            }
+            root.pendingUnitId = "";
+        });
         return true;
     }
 
-    function _finish(code) {
-        watchdog.stop();
-        spawnWatch.stop();
-        if (root.pendingUnitId === "")
-            return;
-        if (code !== 0) {
-            root.lastError = "nyxuri " + (root._pendingEnable ? "on" : "off") + " " + root.pendingUnitId + " failed (exit " + code + ")";
-            LogService.error("units", root.lastError);
-        } else {
-            LogService.info("units", "unit switch done: " + root.pendingUnitId);
-        }
-        root.pendingUnitId = "";
-    }
-
-    Process {
-        id: proc
-
-        stdout: StdioCollector {}
-        stderr: StdioCollector {}
-        onStarted: root._started = true
-        onExited: (code, status) => root._finish(code)
-    }
-
-    Timer {
-        id: spawnWatch
-
-        interval: 1500
-        repeat: false
-        onTriggered: root._checkSpawn()
-    }
-
-    function _checkSpawn() {
-        if (root._started || root.pendingUnitId === "")
-            return;
-        proc.running = false;
-        watchdog.stop();
-        root.lastError = I18n.tr("The nyxuri command line tool is unavailable");
-        LogService.error("units", root.lastError);
-        root.pendingUnitId = "";
-    }
-
-    // Bounded: a hung CLI must not pin the busy state forever.
-    Timer {
-        id: watchdog
-
-        interval: 15000
-        onTriggered: {
-            if (!proc.running)
-                return;
-            proc.running = false;
-            root.lastError = "nyxuri unit switch timed out";
-            root.pendingUnitId = "";
-        }
-    }
-
     Component.onDestruction: {
-        watchdog.stop();
-        proc.running = false;
+        const handle = root._activeHandle;
+        root._activeHandle = null;
+        if (handle && typeof handle.cancel === "function")
+            handle.cancel();
+        root.busy = false;
+        root.pendingUnitId = "";
     }
 }

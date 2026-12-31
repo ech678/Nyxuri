@@ -32,8 +32,11 @@ class RuntimeServicesRegressionTest(unittest.TestCase):
 
     def test_runtime_plugin_and_command_guards(self):
         custom = self.read("services/BarCustomCommandService.qml")
-        self.assertIn("pollTimeout", custom)
-        self.assertIn("onExited", custom)
+        self.assertIn("CommandRunner.run(", custom)
+        self.assertIn("timeoutMs: 10000", custom)
+        runner = self.read("services/CommandRunner.qml")
+        self.assertIn("watchdog", runner)
+        self.assertIn("onExited", runner)
         bluetooth = self.read("services/BluetoothPairingAgent.qml")
         self.assertIn("_probeInFlight", bluetooth)
         self.assertIn("_startAfterProbe", bluetooth)

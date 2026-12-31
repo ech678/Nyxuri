@@ -401,6 +401,7 @@ class TestLayeredTomlEngine(unittest.TestCase):
                     return "x";
                 }
             });
+            const barSectionJson = () => ({});
             const ConfigService = { schemaVersion: 8 };
             const json = (() => { """ + to_json_match.group(1) + """ return json; })();
             function flatten(obj, prefix = "") {
@@ -529,7 +530,8 @@ class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
         self.assertIn("SessionState.setCardLayouts", uip)
 
         pc = self._service("PersonalizationConfig.qml")
-        pc_json = pc[pc.index("function toJson()"):pc.index("function barSectionJson()")]
+        codec = self._service("personalization/PersonalizationBarCodec.js")
+        pc_json = codec[codec.index("function toJson()"):codec.index("function barSectionJson()")]
         self.assertNotIn("recentColors", pc_json)
         self.assertIn("SessionState.pushRecentWallpaperColor", pc)
 

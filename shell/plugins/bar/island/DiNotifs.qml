@@ -68,7 +68,7 @@ Item {
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
-            text: TimeService.hours + ":" + TimeService.minutes
+            text: DateTime.hours + ":" + DateTime.minutes
             font.pixelSize: NexusStyle.font.labelSmall * BarScale.fontFor(di.widgetBar)
             font.features: {
                 "tnum": 1
@@ -157,7 +157,7 @@ Item {
             topMargin: 8
         }
         visible: !di.vertical
-        text: TimeService.hours + ":" + TimeService.minutes
+        text: DateTime.hours + ":" + DateTime.minutes
         font.pixelSize: NexusStyle.font.bodyMedium * BarScale.fontFor(di.widgetBar) - 2
         color: Appearance.colors.colOnLayer0
         opacity: 0.8

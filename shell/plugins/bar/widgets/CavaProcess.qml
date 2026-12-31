@@ -12,13 +12,14 @@ Item {
     property real normalizationCeiling: 100
     readonly property bool audioSignalActive: points.length > 0 && points.some(p => p > 0)
 
+    ServiceRef {
+        service: IslandVisualizerService
+        active: root.active
+    }
+
     onActiveChanged: {
-        if (active) {
-            IslandVisualizerService.acquire();
-        } else {
-            IslandVisualizerService.release();
+        if (!active)
             root.points = [];
-        }
     }
 
     Connections {
@@ -27,12 +28,6 @@ Item {
             if (root.active) {
                 root.points = IslandVisualizerService.points;
             }
-        }
-    }
-
-    Component.onDestruction: {
-        if (active) {
-            IslandVisualizerService.release();
         }
     }
 }

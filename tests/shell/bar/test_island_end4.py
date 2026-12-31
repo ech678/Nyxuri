@@ -2,7 +2,7 @@
 
 Verifies:
   - DiNotifs.qml and DiOsd.qml exist and carry GPL-3 Fork & Trim headers
-  - DiNotifs connects to TimeService, ThemeService, and NotificationService actions
+  - DiNotifs connects to DateTime, ThemeService, and NotificationService actions
   - DiOsd connects to dynamic island OSD bindings and VolumeService
   - DynamicIsland.qml contentProviders registers the timer face and alwaysWinIds
   - DynamicIsland.qml connects to RecordingService, AudioRecordingService,
@@ -69,7 +69,7 @@ class IslandEnd4FacesContractTest(unittest.TestCase):
     def test_di_notifs_contracts(self):
         content = read_end4("DiNotifs.qml")
         self.assertIn("IconThemeService.resolveIcon", content)
-        self.assertIn("TimeService.hours", content)
+        self.assertIn("DateTime.hours", content)
         self.assertIn("NotificationService.dismissPopup", content)
         self.assertIn("NotificationService.invokeDefaultAction", content)
         self.assertIn("MaterialShapeWrappedMaterialSymbol", content)

@@ -56,7 +56,7 @@ class ResidualNetworkUpdatesContracts(unittest.TestCase):
 
     def test_updates_helper_failure_surfaces_error(self):
         source = read("services/UpdatesService.qml")
-        finish = source[source.index("function finishAur"):source.index("Component.onCompleted:")]
+        finish = source[source.index("function finishAur"):source.index("Component.onDestruction:")]
         self.assertIn("if (exitCode !== -1 && exitCode !== 0 && exitCode !== 1 && exitCode !== 2)", finish)
         self.assertIn('root.errorMessage = I18n.tr("Update check failed");', finish)
 

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import qs.commons.i18n
+import "LyricsMath.js" as LyricsMath
 
 Singleton {
     id: root
@@ -358,13 +359,7 @@ Singleton {
             return;
         }
         const position = root.positionMs();
-        let index = -1;
-        for (let i = 0; i < root.lines.length; i += 1) {
-            if (root.lines[i].timeMs <= position)
-                index = i;
-            else
-                break;
-        }
+        const index = LyricsMath.activeLineIndex(root.lines, position);
         root.activeIndex = index;
         if (index >= 0 && index + 1 < root.lines.length) {
             const cur = root.lines[index];

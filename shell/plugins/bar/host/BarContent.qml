@@ -349,7 +349,9 @@ Item {
             liveAnchorProxy.y = Math.round(anchorPoint.y);
             liveAnchorProxy.width = Math.max(1, Math.round(root.liveEditorSourceAnchor.width));
             liveAnchorProxy.height = Math.max(1, Math.round(root.liveEditorSourceAnchor.height));
-        } catch (error) {}
+        } catch (error) {
+            console.warn("BarContent: failed to map live editor anchor:", error);
+        }
     }
 
     function openLiveEditor(anchorItem, uid, isGroup) {

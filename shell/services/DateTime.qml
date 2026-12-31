@@ -25,9 +25,15 @@ Singleton {
         id: clock
 
         precision: GlobalStates.screenLocked ? SystemClock.Seconds : SystemClock.Minutes
+        onDateChanged: root.refreshNow()
     }
 
+    property double now: Date.now()
     readonly property date currentDate: clock.date
+    readonly property string day: Qt.formatDateTime(clock.date, "d")
+    readonly property string month: Qt.formatDateTime(clock.date, "MMM")
+    readonly property string hours: Qt.formatDateTime(clock.date, "hh")
+    readonly property string minutes: Qt.formatDateTime(clock.date, "mm")
     readonly property string time: UiPreferences.shortTime(clock.date)
     // Like time, but keeps :ss when the shell is locked — bar clocks stay
     // minute-precision in normal use.
@@ -37,4 +43,8 @@ Singleton {
     // axis (D4b): ClockWidget formats per instance, so there is no global
     // long form anymore.
     readonly property string collapsedCalendarFormat: Qt.formatDateTime(clock.date, "dd MMMM yyyy")
+
+    function refreshNow() {
+        root.now = Date.now();
+    }
 }

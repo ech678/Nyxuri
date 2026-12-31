@@ -9,7 +9,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
+import qs.services
 
 Item {
     id: root
@@ -19,7 +19,7 @@ Item {
     property int nextTokenId: 0
     property string activeToken: ""
     property bool busy: false
-    property bool _done: false
+    property var _activeHandle: null
 
     function nextToken() {
         root.nextTokenId += 1;
@@ -36,61 +36,22 @@ Item {
             return false;
         root.busy = true;
         root.activeToken = String(token || "");
-        root._done = false;
-        telemetryProc._out = "";
-        telemetryProc.command = argv;
-        telemetryProc.running = true;
-        pollTimeout.restart();
+        root._activeHandle = CommandRunner.run(argv, { timeoutMs: 10000 }, result => {
+            root._activeHandle = null;
+            const finishedToken = root.activeToken;
+            root.busy = false;
+            root.activeToken = "";
+            root.telemetry(finishedToken, result.timedOut ? "" : String(result.stdout || ""));
+        });
         return true;
     }
 
-    function _finish(output) {
-        if (root._done)
-            return;
-        root._done = true;
-        pollTimeout.stop();
-        const token = root.activeToken;
+    Component.onDestruction: {
+        const handle = root._activeHandle;
+        root._activeHandle = null;
+        if (handle && typeof handle.cancel === "function")
+            handle.cancel();
         root.busy = false;
         root.activeToken = "";
-        root.telemetry(token, String(output || ""));
-    }
-
-    Component.onDestruction: {
-        pollTimeout.stop();
-        telemetryProc.running = false;
-    }
-
-    Timer {
-        id: pollTimeout
-        interval: 10000
-        repeat: false
-        onTriggered: {
-            if (!telemetryProc.running)
-                return;
-            telemetryProc.running = false;
-            root._finish("");
-        }
-    }
-
-    Process {
-        id: telemetryProc
-        property string _out: ""
-
-        command: []
-        onRunningChanged: {
-            if (running) {
-                _out = "";
-                root._done = false;
-            }
-        }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                telemetryProc._out = this.text;
-            }
-        }
-        onExited: exitCode => {
-            if (!root._done)
-                root._finish(telemetryProc._out);
-        }
     }
 }

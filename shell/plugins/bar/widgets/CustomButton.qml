@@ -71,7 +71,9 @@ Item {
                 root.dynamicText = val.slice(0, root.maxTextLength);
                 root.dynamicTooltip = obj && obj.tooltip !== undefined ? String(obj.tooltip) : val;
                 return;
-            } catch (e) {}
+            } catch (e) {
+                console.warn("CustomButton: invalid JSON payload:", e);
+            }
         }
         const firstLine = trimmed.split("\n")[0];
         root.dynamicText = firstLine.slice(0, root.maxTextLength);

@@ -2,12 +2,14 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import qs.services
 import qs.commons.i18n
 
 Singleton {
     id: root
+
+    property int _refCount: 0
+    readonly property bool hasConsumers: root._refCount > 0
 
     property string state: "idle"
     property int officialCount: 0
@@ -19,13 +21,9 @@ Singleton {
 
     property string officialBinary: ""
     property string aurBinary: ""
-    property bool _officialProbing: false
     property int _aurIndex: 0
     property int _generation: 0
-    property int _officialProbeGeneration: 0
-    property int _officialProcessGeneration: 0
-    property int _aurProbeGeneration: 0
-    property int _aurProcessGeneration: 0
+    property var _activeHandle: null
 
     readonly property int count: root.officialCount + root.aurCount
     readonly property bool ready: root.state === "ready"
@@ -39,6 +37,18 @@ Singleton {
     readonly property int refreshIntervalMs: 6 * 60 * 60 * 1000
 
     signal refreshed
+
+    function acquire() {
+        root._refCount += 1;
+        if (root._refCount === 1 && root.lastCheckedAt === 0)
+            scheduleTimer.restart();
+    }
+
+    function release() {
+        root._refCount = Math.max(0, root._refCount - 1);
+        if (!root.hasConsumers)
+            scheduleTimer.stop();
+    }
 
     function parsePackages(text) {
         const names = [];
@@ -58,6 +68,13 @@ Singleton {
         return String(Quickshell.env(name) || "");
     }
 
+    function _cancelActive() {
+        const handle = root._activeHandle;
+        root._activeHandle = null;
+        if (handle && typeof handle.cancel === "function")
+            handle.cancel();
+    }
+
     function beginRefresh() {
         if (root.state === "checking")
             return false;
@@ -67,8 +84,7 @@ Singleton {
         root.aurPackages = [];
         root._aurIndex = 0;
         root._generation += 1;
-        refreshTimeout.restart();
-        root.startOfficial();
+        root.startOfficial(root._generation);
         return true;
     }
 
@@ -76,187 +92,130 @@ Singleton {
         return root.beginRefresh();
     }
 
-    function startOfficial() {
+    function startOfficial(gen) {
         const override = root.envValue("NYXURI_UPDATES_OFFICIAL_CMD");
         if (override.length > 0) {
-            root.runOfficial(override);
+            root.runOfficial(override, gen);
             return;
         }
-        root._officialProbing = true;
-        root._officialProbeGeneration = root._generation;
-        root.probeOfficial("checkupdates");
+        root._activeHandle = CommandRunner.run(["which", "checkupdates"], { timeoutMs: 4000 }, result => {
+            if (gen !== root._generation)
+                return;
+            root._activeHandle = null;
+            root.runOfficial(result.exitCode === 0 ? "checkupdates" : "pacman", gen);
+        });
     }
 
-    function probeOfficial(binary) {
-        officialProbe.command = ["which", binary];
-        officialProbe.running = true;
-    }
-
-    function runOfficial(binary) {
+    function runOfficial(binary, gen) {
         root.officialBinary = binary;
         const args = binary === "pacman" ? ["pacman", "-Qu"] : [binary];
-        officialProcess.running = false;
-        officialProcess.command = args;
-        root._officialProcessGeneration = root._generation;
-        officialProcess.running = true;
+        root._activeHandle = CommandRunner.run(args, { timeoutMs: 12000 }, result => {
+            if (gen !== root._generation)
+                return;
+            root._activeHandle = null;
+            if (result.timedOut) {
+                root.officialPackages = root.parsePackages(result.stdout);
+                root.officialCount = root.officialPackages.length;
+                root.state = "ready";
+                root.lastCheckedAt = Date.now();
+                root.refreshed();
+                return;
+            }
+            if (result.exitCode === 0 || result.exitCode === 1 || result.exitCode === 2) {
+                root.officialPackages = root.parsePackages(result.stdout);
+                root.officialCount = root.officialPackages.length;
+                root.startAur(gen);
+                return;
+            }
+            root.errorMessage = I18n.tr("Update check failed");
+            root.state = "error";
+        });
     }
 
-    function finishOfficial(exitCode) {
-        if (exitCode === 0 || exitCode === 1 || exitCode === 2) {
-            root.officialPackages = root.parsePackages(officialOutput.text);
-            root.officialCount = root.officialPackages.length;
-            root.startAur();
-            return;
-        }
-        root.errorMessage = I18n.tr("Update check failed");
-        root.state = "error";
-        refreshTimeout.stop();
-    }
-
-    function startAur() {
+    function startAur(gen) {
         const override = root.envValue("NYXURI_UPDATES_AUR_HELPER");
         if (override.length > 0) {
-            root.runAur(override);
+            root.runAur(override, gen);
             return;
         }
-        root.probeAur();
+        root.probeAur(gen);
     }
 
-    function probeAur() {
+    function probeAur(gen) {
         if (root._aurIndex >= root.aurCandidates.length) {
-            root.finishAur(-1);
+            root.finishAur(-1, "", gen);
             return;
         }
-        aurProbe.command = ["which", root.aurCandidates[root._aurIndex]];
-        root._aurProbeGeneration = root._generation;
-        aurProbe.running = true;
+        const candidate = root.aurCandidates[root._aurIndex];
+        root._activeHandle = CommandRunner.run(["which", candidate], { timeoutMs: 4000 }, result => {
+            if (gen !== root._generation)
+                return;
+            root._activeHandle = null;
+            if (result.exitCode === 0) {
+                root.runAur(candidate, gen);
+                return;
+            }
+            root._aurIndex += 1;
+            root.probeAur(gen);
+        });
     }
 
-    function runAur(binary) {
+    function runAur(binary, gen) {
         root.aurBinary = binary;
-        aurProcess.running = false;
-        aurProcess.command = [binary, "-Qu", "--aur"];
-        root._aurProcessGeneration = root._generation;
-        aurProcess.running = true;
+        root._activeHandle = CommandRunner.run([binary, "-Qu", "--aur"], { timeoutMs: 12000 }, result => {
+            if (gen !== root._generation)
+                return;
+            root._activeHandle = null;
+            if (result.timedOut) {
+                root.aurPackages = root.parsePackages(result.stdout);
+                root.aurCount = root.aurPackages.length;
+                root.state = "ready";
+                root.lastCheckedAt = Date.now();
+                root.refreshed();
+                return;
+            }
+            root.finishAur(result.exitCode, result.stdout, gen);
+        });
     }
 
-    function finishAur(exitCode) {
+    function finishAur(exitCode, stdoutText, gen) {
+        if (gen !== root._generation)
+            return;
         if (exitCode !== -1 && exitCode !== 0 && exitCode !== 1 && exitCode !== 2) {
             root.errorMessage = I18n.tr("Update check failed");
             root.state = "error";
-            refreshTimeout.stop();
             return;
         }
         if (exitCode === 0 || exitCode === 1 || exitCode === 2)
-            root.aurPackages = root.parsePackages(aurOutput.text);
+            root.aurPackages = root.parsePackages(stdoutText);
         else
             root.aurPackages = [];
         root.aurCount = root.aurPackages.length;
         root.state = "ready";
         root.lastCheckedAt = Date.now();
-        refreshTimeout.stop();
         root.refreshed();
     }
 
-    Component.onCompleted: scheduleTimer.restart()
-
     Component.onDestruction: {
         scheduleTimer.stop();
-        refreshTimeout.stop();
         root._generation += 1;
-        officialProbe.running = false;
-        aurProbe.running = false;
-        officialProcess.running = false;
-        aurProcess.running = false;
+        root._cancelActive();
     }
 
     Timer {
         id: scheduleTimer
         interval: 4000
         repeat: false
-        onTriggered: root.refresh()
+        onTriggered: {
+            if (root.hasConsumers)
+                root.refresh();
+        }
     }
 
     Timer {
         interval: root.refreshIntervalMs
         repeat: true
-        running: true
+        running: root.hasConsumers
         onTriggered: root.refresh()
-    }
-
-    Timer {
-        id: refreshTimeout
-        interval: 12000
-        repeat: false
-        onTriggered: {
-            if (root.state !== "checking")
-                return;
-            root._officialProbing = false;
-            officialProbe.running = false;
-            aurProbe.running = false;
-            officialProcess.running = false;
-            aurProcess.running = false;
-            root._generation += 1;
-            root.officialPackages = root.parsePackages(officialOutput.text);
-            root.officialCount = root.officialPackages.length;
-            root.aurPackages = root.parsePackages(aurOutput.text);
-            root.aurCount = root.aurPackages.length;
-            root.state = "ready";
-            root.lastCheckedAt = Date.now();
-            root.refreshed();
-        }
-    }
-
-    Process {
-        id: officialProbe
-        command: ["which", "checkupdates"]
-        onExited: exitCode => {
-            if (root._officialProbeGeneration !== root._generation)
-                return;
-            if (exitCode === 0)
-                root.runOfficial("checkupdates");
-            else if (root._officialProbing)
-                root.runOfficial("pacman");
-            root._officialProbing = false;
-        }
-    }
-
-    Process {
-        id: aurProbe
-        command: ["which", "yay"]
-        onExited: exitCode => {
-            if (root._aurProbeGeneration !== root._generation)
-                return;
-            if (exitCode === 0) {
-                root.runAur(root.aurCandidates[root._aurIndex]);
-                return;
-            }
-            root._aurIndex += 1;
-            root.probeAur();
-        }
-    }
-
-    Process {
-        id: officialProcess
-        command: ["checkupdates"]
-        stdout: StdioCollector {
-            id: officialOutput
-        }
-        onExited: exitCode => {
-            if (root._officialProcessGeneration === root._generation)
-                root.finishOfficial(exitCode);
-        }
-    }
-
-    Process {
-        id: aurProcess
-        command: ["yay", "-Qu", "--aur"]
-        stdout: StdioCollector {
-            id: aurOutput
-        }
-        onExited: exitCode => {
-            if (root._aurProcessGeneration === root._generation)
-                root.finishAur(exitCode);
-        }
     }
 }

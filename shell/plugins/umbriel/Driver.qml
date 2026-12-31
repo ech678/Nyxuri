@@ -343,7 +343,9 @@ Scope {
                 try {
                     const parsed = Toml.parse(content);
                     root._appendIncludes(root._extractIncludePaths(parsed, root._dirOf(modelData)));
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("UmbrielDriver: failed to parse include TOML:", modelData, e);
+                }
                 root._rebuildShortcuts();
             }
             onLoadFailed: {
@@ -425,7 +427,9 @@ Scope {
                             console.warn("UmbrielDriver: refused", umbrielRequest.current?.action ?? umbrielRequest.current?.cmd, "-", reply.err);
                         exitCode = 1;
                     }
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("UmbrielDriver: failed to parse IPC reply JSON:", e);
+                }
                 umbrielRequest.reply = reply;
                 root.finishUmbrielRequest(exitCode);
                 umbrielRequest.connected = false;

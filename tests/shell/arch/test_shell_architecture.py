@@ -1335,7 +1335,7 @@ class TestShellManagement(unittest.TestCase):
         renamed_services = {
             "VolumeService.qml": "Volume.qml",
             "BrightnessService.qml": "Brightness.qml",
-            "TimeService.qml": "Time.qml",
+            "DateTime.qml": "TimeService.qml",
             "WeatherService.qml": "WeatherPlugin.qml",
             "NotificationService.qml": "NotificationManager.qml",
             "MediaService.qml": "MediaManager.qml",

@@ -52,7 +52,9 @@ Singleton {
                     response = JSON.parse(output.text);
                     if (!response || response.schemaVersion !== 1 || response.command !== "file." + action || typeof response.ok !== "boolean" || (exitCode !== 0 && response.ok) || (response.ok && (response.error !== null || typeof response.fileExists !== "boolean" || ["open", "reveal", "directory"].indexOf(response.mode) === -1)))
                         response = null;
-                } catch (error) {}
+                } catch (error) {
+                    console.warn("FileActionService: invalid response for " + action + ":", error);
+                }
                 request.complete(response);
             }
         }

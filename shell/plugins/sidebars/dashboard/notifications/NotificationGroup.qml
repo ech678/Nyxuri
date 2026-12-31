@@ -167,7 +167,7 @@ MouseArea {
                             Layout.rightMargin: M3Tokens.spacing.small
                             role: "labelSmall"
                             fontKind: "numeric"
-                            text: notifUtils.getFriendlyNotifTimeString(root.notificationGroup ? root.notificationGroup.receivedAt : 0, TimeService.now)
+                            text: notifUtils.getFriendlyNotifTimeString(root.notificationGroup ? root.notificationGroup.receivedAt : 0, DateTime.now)
                             color: M3Tokens.color.m3onSurfaceVariant
                         }
                     }

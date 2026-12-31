@@ -88,7 +88,7 @@ Item {
         if (activeInfo) {
             NotificationService.hideAllPopups();
             NotificationService.markAllRead();
-            TimeService.refreshNow();
+            DateTime.refreshNow();
         }
     }
     onContentOperationalChanged: root.syncNotificationsState()

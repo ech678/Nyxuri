@@ -23,6 +23,11 @@ MouseArea {
     readonly property string configuredIcon: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "iconName") || "")
     readonly property string configuredDisplayMode: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "displayMode") || "always")
     readonly property bool hasUpdates: UpdatesService.count > 0
+
+    ServiceRef {
+        service: UpdatesService
+        active: root.visible
+    }
     readonly property bool showText: root.configuredDisplayMode !== "alwaysHide" && root.hasUpdates && (root.configuredDisplayMode === "always" || root.containsMouse)
     readonly property bool circularWhenCompact: !root.showText
     readonly property bool hasRightAction: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "rightClickAction") || "none") !== "none"

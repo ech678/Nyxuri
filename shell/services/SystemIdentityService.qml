@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.services
 import qs.commons.i18n
 
 Singleton {
@@ -80,9 +81,12 @@ Singleton {
             root.uptimeSeconds = root._baseUptimeSeconds + monotonicTimer.elapsedMs() / 1000;
     }
 
-    function _consumeIdentity() {
+    property var _identityHandle: null
+    property var _gpuHandle: null
+    property var _versionHandle: null
+    function _consumeIdentity(rawText) {
         try {
-            const payload = JSON.parse(identityOutput.text.trim());
+            const payload = JSON.parse(String(rawText || "").trim());
             if (payload.schemaVersion !== root.supportedSchemaVersion || !payload.system || typeof payload.system !== "object")
                 throw new Error("schemaVersion or system field is invalid");
 
@@ -100,17 +104,26 @@ Singleton {
             return;
 
         root._initializationStarted = true;
-        identityProcess.started = false;
-        identityProcess.command = [root.commandName, "sysmon", "system", "--format", "json"];
-        identityProcess.running = true;
+        root._identityHandle = CommandRunner.run([root.commandName, "sysmon", "system", "--format", "json"], {}, result => {
+            root._identityHandle = null;
+            if (result.exitCode === 0)
+                root._consumeIdentity(result.stdout);
+            else
+                root.errorMessage = I18n.tr("Unable to read system identity");
+        });
     }
 
     // GPU enumeration is only needed by the Dashboard system-information card.
     // Keep it out of the core identity startup path; the result remains cached
     // for every later consumer and the public gpuModelName API is unchanged.
     function ensureGpuModel() {
-        if (!gpuProcess.running && root.gpuModelName === "")
-            gpuProcess.running = true;
+        if (!root._gpuHandle && root.gpuModelName === "") {
+            root._gpuHandle = CommandRunner.run(["lspci", "-mm"], {}, result => {
+                root._gpuHandle = null;
+                if (result.exitCode === 0)
+                    root.gpuModelName = root._parseGpuModel(result.stdout);
+            });
+        }
     }
 
     // On-demand runtime version probe (About page): spawns once, caches.
@@ -118,7 +131,11 @@ Singleton {
         if (root._versionProbeStarted)
             return;
         root._versionProbeStarted = true;
-        versionProcess.running = true;
+        root._versionHandle = CommandRunner.run(["quickshell", "--version"], {}, result => {
+            root._versionHandle = null;
+            if (result.exitCode === 0)
+                root.quickshellVersion = String(result.stdout).trim().split(/\s+/)[1] || "";
+        });
     }
 
     function _parseGpuModel(output) {
@@ -196,69 +213,15 @@ Singleton {
         }
     }
 
-    Process {
-        id: identityProcess
-
-        property bool started: false
-
-        onStarted: identityProcess.started = true
-        onRunningChanged: if (!running && !started && !root.ready)
-            root.errorMessage = I18n.tr("Unable to read system identity")
-
-        onExited: (exitCode, exitStatus) => {
-            if (exitCode === 0)
-                root._consumeIdentity();
-            else
-                root.errorMessage = I18n.tr("Unable to read system identity");
-        }
-
-        stdout: StdioCollector {
-            id: identityOutput
-        }
-
-        stderr: StdioCollector {}
-    }
-
-    Process {
-        id: gpuProcess
-
-        command: ["lspci", "-mm"]
-
-        onExited: exitCode => {
-            if (exitCode === 0)
-                root.gpuModelName = root._parseGpuModel(gpuOutput.text);
-        }
-
-        stdout: StdioCollector {
-            id: gpuOutput
-        }
-
-        stderr: StdioCollector {}
-    }
-
-    Process {
-        id: versionProcess
-
-        command: ["quickshell", "--version"]
-
-        onExited: exitCode => {
-            if (exitCode === 0)
-                root.quickshellVersion = String(versionOutput.text).trim().split(/\s+/)[1] || "";
-        }
-
-        stdout: StdioCollector {
-            id: versionOutput
-        }
-
-        stderr: StdioCollector {}
-    }
-
     Component.onDestruction: {
-        if (identityProcess)
-            identityProcess.running = false;
-        if (gpuProcess)
-            gpuProcess.running = false;
-        if (versionProcess)
-            versionProcess.running = false;
+        if (root._identityHandle && typeof root._identityHandle.cancel === "function")
+            root._identityHandle.cancel();
+        if (root._gpuHandle && typeof root._gpuHandle.cancel === "function")
+            root._gpuHandle.cancel();
+        if (root._versionHandle && typeof root._versionHandle.cancel === "function")
+            root._versionHandle.cancel();
+        root._identityHandle = null;
+        root._gpuHandle = null;
+        root._versionHandle = null;
     }
 }

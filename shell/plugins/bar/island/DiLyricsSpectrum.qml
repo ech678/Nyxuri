@@ -18,6 +18,11 @@ Item {
 
     readonly property bool hasSignal: root._acquired && IslandVisualizerService.cavaAvailable && root.signal
 
+    ServiceRef {
+        service: IslandVisualizerService
+        active: root.active
+    }
+
     visible: root.hasSignal
     implicitWidth: root.hasSignal ? 14 : 0
     implicitHeight: Math.max(8, Math.round(root.maxBarHeight))
@@ -54,11 +59,9 @@ Item {
     function syncLease(): void {
         if (root.active && !root._acquired) {
             root._acquired = true;
-            IslandVisualizerService.acquire();
             root.applyPoints(IslandVisualizerService.points);
         } else if (!root.active && root._acquired) {
             root._acquired = false;
-            IslandVisualizerService.release();
             root.applyPoints([]);
         }
     }
@@ -68,7 +71,6 @@ Item {
     Component.onDestruction: {
         if (root._acquired) {
             root._acquired = false;
-            IslandVisualizerService.release();
             root.applyPoints([]);
         }
     }

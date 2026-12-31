@@ -58,24 +58,32 @@ Singleton {
             if (typeof root._driver.keyboardLayoutsChanged === "object") {
                 try {
                     root._driver.keyboardLayoutsChanged.disconnect(root.keyboardLayoutsChanged);
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("CompositorDriver: disconnect keyboardLayoutsChanged failed:", e);
+                }
             }
             if (typeof root._driver.workspacesChanged === "object") {
                 try {
                     root._driver.workspacesChanged.disconnect(root.workspacesChanged);
-                } catch (e) {}
+                } catch (e) {
+                    console.warn("CompositorDriver: disconnect workspacesChanged failed:", e);
+                }
             }
         }
         root._driver = driver;
         if (driver.keyboardLayoutsChanged) {
             try {
                 driver.keyboardLayoutsChanged.connect(root.keyboardLayoutsChanged);
-            } catch (e) {}
+            } catch (e) {
+                console.warn("CompositorDriver: connect keyboardLayoutsChanged failed:", e);
+            }
         }
         if (driver.workspacesChanged) {
             try {
                 driver.workspacesChanged.connect(root.workspacesChanged);
-            } catch (e) {}
+            } catch (e) {
+                console.warn("CompositorDriver: connect workspacesChanged failed:", e);
+            }
         }
         root.driverChanged();
     }
@@ -86,12 +94,16 @@ Singleton {
         if (driver.keyboardLayoutsChanged) {
             try {
                 driver.keyboardLayoutsChanged.disconnect(root.keyboardLayoutsChanged);
-            } catch (e) {}
+            } catch (e) {
+                console.warn("CompositorDriver: detach keyboardLayoutsChanged failed:", e);
+            }
         }
         if (driver.workspacesChanged) {
             try {
                 driver.workspacesChanged.disconnect(root.workspacesChanged);
-            } catch (e) {}
+            } catch (e) {
+                console.warn("CompositorDriver: detach workspacesChanged failed:", e);
+            }
         }
         root._driver = null;
         root.driverChanged();
