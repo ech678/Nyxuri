@@ -11,6 +11,7 @@ import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 MouseArea {
     id: root
 
+    property string updatesLeaseId: ""
     property color contentColor: Appearance.colors.colOnLayer1
     property bool contentColorOverridden: false
     property color iconColor: Appearance.colors.colOnLayer1
@@ -27,6 +28,12 @@ MouseArea {
     readonly property bool circularWhenCompact: !root.showText
     readonly property bool hasRightAction: String(BarWidgetDefaults.option("updatesCount", root.widgetEntry, "rightClickAction") || "none") !== "none"
     readonly property bool consumesRightClick: root.hasRightAction
+
+    Component.onCompleted: {
+        root.updatesLeaseId = UpdatesService.allocateLeaseId("bar.updatesCount");
+        UpdatesService.acquire(root.updatesLeaseId);
+    }
+    Component.onDestruction: UpdatesService.release(root.updatesLeaseId)
 
     readonly property color resolvedInk: {
         if (root.iconColorOverridden)

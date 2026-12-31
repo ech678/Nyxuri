@@ -11,6 +11,7 @@ import qs.ui.m3 as M3
 Item {
     id: root
 
+    property string keyboardLeaseId: ""
     property var context: null
     property real screenHeight: height
     readonly property real availableWidth: width
@@ -562,7 +563,13 @@ Item {
         onTriggered: now = new Date()
     }
 
+    Component.onCompleted: {
+        root.keyboardLeaseId = KeyboardIndicators.allocateLeaseId("lock.content");
+        KeyboardIndicators.acquire(root.keyboardLeaseId);
+    }
+
     Component.onDestruction: {
         clockTimer.stop();
+        KeyboardIndicators.release(root.keyboardLeaseId);
     }
 }

@@ -11,6 +11,7 @@ var diagnosticsSchemaVersion = 1;
 var maxTextCharacters = 512;
 var maxErrorEntries = 12;
 var maxServiceEntries = 64;
+var maxHostEntries = 32;
 
 function maskHome(value, homePath) {
     var text = String(value === undefined || value === null ? "" : value);
@@ -60,6 +61,7 @@ function buildDiagnostics(input) {
         "modules": [],
         "dependencies": [],
         "services": [],
+        "hosts": [],
         "errors": [],
         "sampling": {
             "enabled": source.samplingEnabled === true,
@@ -114,6 +116,18 @@ function buildDiagnostics(input) {
             "restarts": Math.max(0, Math.round(Number(service.restarts) || 0)),
             "maxRestarts": Math.max(0, Math.round(Number(service.maxRestarts) || 0)),
             "lastVerdict": sanitizeText(service.lastVerdict, home)
+        });
+    });
+
+    var hosts = Array.isArray(source.hosts) ? source.hosts : [];
+    hosts.slice(0, maxHostEntries).forEach(function (host) {
+        if (!host || !host.role)
+            return;
+        payload.hosts.push({
+            "role": sanitizeText(host.role, home),
+            "owner": sanitizeText(host.owner, home),
+            "available": host.available === true,
+            "registeredOwner": sanitizeText(host.registeredOwner, home)
         });
     });
 

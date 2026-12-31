@@ -1,6 +1,7 @@
 # State Ops — 快照生命周期与勾选式卸载
 
 > 状态域两件事：snapshot（30 个滚动快照，防灾回滚点）与 uninstall（勾选式清理）。
+> 更新/安装前自动快照有 Notice 路径；中断 swap 恢复与 append-only 只读日志见下方快照/CLI 说明。
 > 源码：`nyxuri/host/backup.py`、`nyxuri/host/uninstall.py`；CLI 动词见
 > [operation-map](operation-map.md)。
 
@@ -37,10 +38,12 @@
 - 参数化显式保留（#56）：若用户显式指定 `--keep-custom`，则保留当前实机侧产生的 `*__custom__*` 自定义文件并在终端明确提示，兼顾灵活性与安全性。
 - 回滚同样不走所有权 carry（#139）：裸调用默认 `carry=False`，受管文件精确还原快照内容，不保留实机侧偏离快照的改动（回滚前已有 `pre_rollback_` 快照兜底）。
 
+创建成功路径由 CLI 打印；`update`/`install` 的部署前自动快照路径进入完成摘要 Notice；中断 swap 在下一个非只读启动由 `workflows.recover_startup_swaps()` 恢复并提示目标路径与 `install.log`。只读/无锁命令以 append-only 方式写 `install.log`（不轮转、不写会话头、不拿全局锁）。
+
 ## CLI 接口
 
 ```bash
-nyxuri snapshot [note]                  # 创建新快照
+nyxuri snapshot [note]                  # 创建新快照并打印路径
 nyxuri snapshot list                    # 列出所有可用快照（带序号与时间）
 nyxuri snapshot delete [index]          # 删除指定序号的快照
 nyxuri rollback [index] [--keep-custom] # 回滚到指定快照（默认精确恢复，可选显式保留自定义配置）
@@ -53,36 +56,32 @@ nyxuri rollback [index] [--keep-custom] # 回滚到指定快照（默认精确�
 
 ## 勾选清单
 
-默认勾选 = 原 standard 范围（归档配置 + 删 CLI + 已装模块）。其余默认不勾。
+默认勾选 = 归档配置（`configs`）+ 删 CLI（`cli`）+ 已启用且声明生命周期钩子的插件。其余默认不勾。
 
 ```
-用户配置          Nyxuri 自身        可选模块（已装的才显示）
-[✓] configs       [✓] cli             [✓] fcitx  (~/.local/share/fcitx5/themes/nyxmellow/)
-[ ] nyx_dir       [ ] state           [✓] gtk    (~/.config/gtk-3.0,4.0/gtk.css)
-[ ] archives      [ ] cache           [✓] greeter [sudo]  (/etc/greetd, /etc/polkit-1, /var/lib/)
-[ ] wallpapers                        [✓] fisher (~/.config/fish/functions/fisher.fish, conf.d/)
+用户配置          Nyxuri 自身        已启用且声明钩子的插件（动态发现）
+[✓] configs       [✓] cli            [✓] <uid>  (post_install / post_remove)
+[ ] nyx_dir       [ ] state
+[ ] archives      [ ] cache
+[ ] wallpapers
 ```
 
-模块项只显示已装的（`fcitx5_installed` / `gtktheme_registered` / `greeter_installed` / fisher.fish 存在），旁边显示实际路径。
+插件项只列出当前已启用且声明 `post_install` / `post_remove` 的插件；没有固定 `HOOK_PLUGINS` 常量。
 
 ## CLI 适配
 
 - `nyxuri uninstall`（无参）→ 交互勾选清单（默认 standard 范围）
-- `nyxuri uninstall --all` → 跳过勾选、全选 + 确认（配置不归档；独立 `purge` 动词已退役）
-- 非交互式（管道，非 TTY）→ 默认全选 + 归档配置
+- `nyxuri uninstall`（无参）→ 交互勾选清单（默认勾选如上）
+- `nyxuri uninstall --all` → 跳过勾选、全选 + 确认（配置不归档；旧 `standard` / `restore` / `purge` 模式已退役）
+- 非交互式（管道，非 TTY）→ 同一套默认勾选 + 归档配置
 - 检测到 system 模式 → 清单末尾提示"源码包归 pacman 管，完全卸载请再跑 `sudo pacman -R nyxuri-git`"
+- `data_dir`（`~/.local/share/nyxuri`：第三方插件、仓库缓存、trash）不在卸载清单内；需要时手动删除
 
-## 5 处历史 [gap]（已修复）
-
-| 历史遗留问题 | 落在哪个勾选项 | 修复策略 |
-|---|---|---|
-| `~/.config/nyxuri_archive_*` 不清 | `[ ] archives` 独立项 | purge/全选时勾上，glob 清（只清预存的，保护当次新建的归档） |
-| `/var/lib/noctalia-greeter/` 残留 | `[✓] Noctalia Greeter` 插件项 | `greeter` 插件 `hooks/deactivate` 执行 `sudo rm -rf /var/lib/...` |
-| fisher + fish 插件谁都不清 | `[✓] fisher` 插件项 | `fish` 插件 `hooks/remove-fisher`：fish 在→`fisher remove --all`；不在→直接 rm conf.d/ 降级清理 |
-| standard 漏调 greeter 清理 | `[✓] Greeter` 默认勾 | standard 范围默认包含 greeter 插件项 |
-| 旧 quickphrase.conf 修改的清退 | `[✓] fcitx5-rime` 插件项 | `fcitx5-rime` 插件 `hooks/deactivate` 恢复热键并清理皮肤 |
+## 插件钩子
 
 卸载时先动态发现“已启用且声明了 `post_install`/`post_remove` 钩子”的插件，勾选后统一经 `engine.plugin_off(uid, cascade=True)` 调度执行其专属清理钩子；没有固定 `HOOK_PLUGINS` 常量。
+
+钩子失败会写入 `Step.hook_failed`，由 `steps_succeeded()` 计入失败：CLI 非零退出、TUI 标 fail，并保留 off 明细与 Vault 路径（不会静默继续删除）。
 
 ## 卸载执行顺序
 
@@ -90,12 +89,12 @@ nyxuri rollback [index] [--keep-custom] # 回滚到指定快照（默认精确�
 1. 插件钩子清理 FIRST   已启用且声明钩子的插件执行 plugin_off
                         （fcitx 读 state_dir 的 .prev 备份；greeter 的 sudo 在这步）
 2. configs              归档后删（交互）/ 直接删（--all）
-3. nyx_dir              ~/.config/nyxuri/（快照 + 用户形态；连带清理历史小写 ~/.config/nyxniri）
+3. nyx_dir              ~/.config/nyxuri/（快照 + 用户形态）
 4. archives             只删预存的 Nyxuri_archive_*（保护 step 2 刚建的归档）
-5. wallpapers           <XDG 图片目录>/Wallpapers/（如 ~/图片/Wallpapers，经 get_pics_dir 解析；读 .nyxuri-managed.json / .nyxniri-managed.json 仅清理受管壁纸，绝不误伤用户私人壁纸）
+5. wallpapers           <XDG 图片目录>/Wallpapers/（如 ~/图片/Wallpapers，经 get_pics_dir 解析；读 .nyxuri-managed.json 仅清理受管壁纸，绝不误伤用户私人壁纸）
 6. cli                  ~/.local/bin/nyxuri
-7. state                ~/.local/state/nyxuri/（AFTER 插件钩子；连带清理历史小写目录）
-8. cache                ~/.cache/nyxuri/（连带清理历史小写目录 ~/.cache/nyxniri）
+7. state                ~/.local/state/nyxuri/（AFTER 插件钩子）
+8. cache                ~/.cache/nyxuri/
 ```
 
 **核心时序**：插件恢复先于 `~/.config/nyxuri/` 删除——fcitx 的 classicui/quickphrase 恢复要读 state_dir/nyx_dir 里的备份，备份目录必须活到插件恢复完成之后。删 Nyxuri dir 永远排在所有插件钩子之后。

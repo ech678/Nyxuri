@@ -29,7 +29,6 @@ from nyxuri.system.shell_config import load_shell_config
 from nyxuri.state.store import active_shell
 from nyxuri.host import qsipc
 
-PROBE_TIMEOUT = 0.8
 GSETTINGS_TIMEOUT = 1.0
 NOCTALIA_READ_TIMEOUT = 0.8
 NOCTALIA_SET_TIMEOUT = 1.5

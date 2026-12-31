@@ -67,6 +67,7 @@ class Step:
     plugin: str
     ok: bool
     detail: str = ""
+    hook_failed: bool = False
 
 
 # --- plugin-changed event port ----------------------------------------------
@@ -697,6 +698,7 @@ def plugin_on(
                     plugin_id,
                     replayed,
                     "hook-replayed" if replayed else f"hook-failed: {manifest.post_install}",
+                    hook_failed=not replayed,
                 )
             )
         return results
@@ -767,12 +769,14 @@ def plugin_on(
                 # hook below, which may lay further engine-owned products.)
                 carried_rels = list(policy.carried.get(uid, {}))
         hook_note = ""
+        hook_failed = False
         if manifest.post_install:
             # Runs BEFORE the state snapshot: a hook that lands files inside
             # the plugin's own living area makes them engine-managed, so
             # ``off`` wipes them through the normal white-paper path (KM3).
             if not run_plugin_hook(uid, manifest, manifest.post_install):
                 hook_note = f"; hook-failed: {manifest.post_install}"
+                hook_failed = True
         if not runtime and not declaration_only and not manifest.merge:
             # Post-hook snapshot (hook products are engine-laid), minus the
             # files the swap carried as user-owned (#139).
@@ -792,7 +796,7 @@ def plugin_on(
             vault=None,
         )
         _emit(uid, "enabled")
-        results.append(Step(uid, True, "enabled" + hook_note))
+        results.append(Step(uid, True, "enabled" + hook_note, hook_failed=hook_failed))
     return results
 
 
@@ -830,8 +834,10 @@ def plugin_off(plugin_id: str, *, cascade: bool = False) -> List[Step]:
         foreign = [] if (runtime or declaration_only) else _wipe_plugin(uid, dest, rec, manifest,
                                                                         drifted_out=drifted)
         detail = "disabled"
+        hook_failed = False
         if manifest.post_remove and not run_plugin_hook(uid, manifest, manifest.post_remove):
             detail += f"; hook-failed: {manifest.post_remove}"
+            hook_failed = True
         if archived:
             detail += f"; archived: {len(archived)}"
         if drifted:
@@ -855,7 +861,7 @@ def plugin_off(plugin_id: str, *, cascade: bool = False) -> List[Step]:
             vault=str(vault_dir(uid)) if (archived or drifted) else None,
         )
         _emit(uid, "disabled")
-        results.append(Step(uid, True, detail))
+        results.append(Step(uid, True, detail, hook_failed=hook_failed))
     return results
 
 

@@ -27,7 +27,7 @@ TempEnv 把 HOME 指向 tmpdir、建目录骨架、override `XDG_*` 环境变量
   Quickshell、`probe-*.sh`）、`tests/shell` 其余集成段、`tests/deploy` 的沙箱部署/事务/形态/硬件/诊断重集成、
   `tests/system` 的 fcitx/greeter/主题同步等宿主二进制相关段，以及全量 `unittest discover` 与
   `HOME=$(mktemp -d) python3 -m nyxuri test`。
-- **定向测试秒级、全量含集成段**：纯 Python 状态/部署/CLI 单测按域秒级返回；全量 `unittest discover`
+- **定向测试按域返回、全量含集成段**：多数纯 Python 状态/部署/CLI 单测秒级返回（`tests.test_architecture` 约 20s）；全量 `unittest discover`
   含 Qt/QML/Quickshell、`niri`/`matugen`/Node 等条件集成段，会按环境跳过或耗时数分钟，不属于日常必跑。
 - **免非 Arch 杂音**：依赖宿主二进制或路径的测试应显式 `skipIf`（缺 `niri`/`quickshell`/`matugen` 等），
   避免在非 Arch 或最小环境中出现虚假报错；参考树 `references/`、`shell/references/` 不参与扫描。
@@ -56,7 +56,7 @@ shell/theme/doctor/backup/uninstall/workflows、`nyxuri/ops.py`、`system/clean.
 系统脚本与 `tests/**.py` 自身改动的路由，并对任意 `nyxuri/` 改动追加架构测试；`tests/**.py` 测试文件
 改动跑自身，非 `test_` 模块（包 `__init__.py` 与辅助模块）改跑所在包目录的 discover。
 `deploy/claim_utils.py` / `deploy/source_utils.py`（含 `tests/tui/test_upgrade_probe.py`）/
-`deploy/templates.py` 已有专门路由。TUI 快速定向：`flows/upgrade.py` → `test_upgrade_probe.py`；
+`deploy/templates.py` 已有专门路由。2026-12-31 补齐：`system/steps.py`/`deploy/engine.py`/`deploy/sources.py` → `tests/system/test_steps.py` + `tests/test_cli.py`；`cli.py`/`workflows.py`/`backup.py`/`env.py` → `tests/test_cli.py` + `tests/system/test_startup_transparency.py`；`tui/__main__.py` 只跑 startup 透明化定向；`host/tools.py` → `test_action_tools.py`；R7 透明化接入 shell/ops/cli/doctor/theme/tools/backup 路由；插件目录改动跑 `tests/plugins` discover 与 fcitx/greeter/niri 专项。TUI 快速定向：`flows/upgrade.py` → `test_upgrade_probe.py`；
 `flows/ops.py` → `test_shell_menu.py`；`cli.py` / `ops.py` → `test_cli.py`（`cli.py` 另加
 `test_ai_specs.py`）+ shell ops/cli 定向子集 + `test_shell_menu.py` + `test_upgrade_probe.py` +
 `tests/tui/test_tui.py` 的 `TestTextualIsolation` 与 CLI↔TUI 映射/移除确认两条；`system/clean.py` →

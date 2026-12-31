@@ -13,9 +13,6 @@ var SCHEMA_VERSION = 1;
 var KINDS = ["config", "edge", "overlay", "drawer",
              "surface:desktop", "popup:notification", "service", "bar-widget",
              "sidebar"];
-var UI_KINDS = KINDS.filter(function (kind) {
-    return kind !== "config";
-});
 
 var TOP_KEYS = ["schemaVersion", "id", "kinds", "label", "order", "morphology",
                 "support", "description", "target", "payload", "packages",

@@ -1,6 +1,6 @@
 """Portable template rendering — /home/user → real $HOME, dynamic paths.
 
-Called by deployment and preset switching for each selected app, or by the
+Called by deployment and form switching for each selected app, or by the
 test pipeline for all apps. Kept side-effect-light: pure text substitution
 on already-deployed config files.
 """

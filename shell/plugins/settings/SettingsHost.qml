@@ -91,26 +91,6 @@ Scope {
         }
     }
 
-    Connections {
-        target: ActionGateway
-
-        function onSettingsOpenRequested(pageId) {
-            root.open(pageId);
-        }
-
-        function onSettingsCloseRequested() {
-            root.close();
-        }
-
-        function onSettingsToggleRequested(pageId) {
-            root.toggle(pageId);
-        }
-
-        function onSettingsSearchRequested(searchId) {
-            root.openSearch(searchId);
-        }
-    }
-
     // Unit self-registration (unit-model.md §6): the settings unit owns its
     // gateway presence and its IPC surface; both exist exactly while the
     // unit is loaded.
@@ -120,7 +100,7 @@ Scope {
     }
 
     function diagnosticsJson(): string {
-        return ShellControlService.diagnosticsJson();
+        return ShellDiagnosticsService.diagnosticsJson();
     }
 
     IpcHandler {

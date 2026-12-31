@@ -814,10 +814,6 @@ Singleton {
         setValue("shellBlurXray", !!value);
     }
 
-    function setSidebarWidth(value) {
-        setValue("sidebarWidth", normalizedBoundedInt(value, 420, 320, 640));
-    }
-
     function setSidebarFramed(value) {
         setValue("sidebarFramed", value !== false);
     }

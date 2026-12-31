@@ -688,6 +688,55 @@ class TestCoreVerbs(unittest.TestCase):
             code, out, _ = self._run("on", "kitty")
         self.assertEqual(code, 1)
         self.assertIn("missing declared packages: kitty, fish", out)
+        self.assertIn("[✗]", out)
+        self.assertNotIn("[✓]", out)
+
+    def test_on_hook_failure_prints_failure_and_exits_1(self):
+        from nyxuri.deploy.engine import Step
+        steps = [Step("kitty", True, "enabled; hook-failed: post_install", hook_failed=True)]
+        with patch("nyxuri.deploy.engine.plugin_on", return_value=steps), \
+             patch("nyxuri.deploy.engine.missing_packages", return_value=[]):
+            code, out, _ = self._run("on", "kitty")
+        self.assertEqual(code, 1)
+        self.assertIn("enabled", out)
+        self.assertIn("system configuration failed: post_install", out)
+        self.assertIn("[✗]", out)
+
+    def test_remove_prints_off_details_vault_and_backup(self):
+        from nyxuri.deploy.engine import Step
+        result = {
+            "id": "org.demo.plugin",
+            "dir": "/tmp/plugin",
+            "backup": "/tmp/trash/org.demo.plugin",
+            "off_failed": False,
+            "off_steps": [Step("org.demo.plugin", True, "disabled; archived: 2; foreign-left: keep.txt")],
+            "vault": "/tmp/state/vault/org.demo.plugin",
+        }
+        with patch("nyxuri.deploy.sources.require_third_party"), \
+             patch("nyxuri.deploy.sources.remove", return_value=result):
+            code, out, _ = self._run("remove", "org.demo.plugin", "-y")
+        self.assertEqual(code, 0)
+        self.assertIn("archived 2 custom file(s) to the Archive", out)
+        self.assertIn("foreign file(s) left untouched: keep.txt", out)
+        self.assertIn("Archive: /tmp/state/vault/org.demo.plugin", out)
+        self.assertIn("Non-pristine plugin tree backed up: /tmp/trash/org.demo.plugin", out)
+
+    def test_remove_off_failure_prints_steps_and_exits_1(self):
+        from nyxuri.deploy.engine import Step
+        result = {
+            "id": "org.demo.plugin",
+            "dir": None,
+            "backup": None,
+            "off_failed": True,
+            "off_steps": [Step("org.demo.plugin", False, "hook-failed: cleanup")],
+            "vault": "/tmp/state/vault/org.demo.plugin",
+        }
+        with patch("nyxuri.deploy.sources.require_third_party"), \
+             patch("nyxuri.deploy.sources.remove", return_value=result):
+            code, _, err = self._run("remove", "org.demo.plugin", "-y")
+        self.assertEqual(code, 1)
+        self.assertIn("system configuration failed: cleanup", err)
+        self.assertIn("Archive: /tmp/state/vault/org.demo.plugin", err)
 
     def test_off_forwards_cascade_flag(self):
         from nyxuri.deploy.engine import Step
@@ -767,6 +816,14 @@ class TestCoreVerbs(unittest.TestCase):
             code, _, _ = self._run("snapshot", "list")
         listing.assert_called_once()
         self.assertEqual(code, 0)
+
+    def test_snapshot_create_prints_success_path(self):
+        code, out, _ = self._run("snapshot", "before-tweak")
+        self.assertEqual(code, 0)
+        backups = sorted((self._ctx.home / ".config" / "nyxuri" / "backups").glob("snapshot_*"))
+        self.assertEqual(len(backups), 1, out)
+        self.assertIn("Snapshot created", out)
+        self.assertIn(str(backups[0]), out)
 
 
 class TestTypeAnnotationsIntegrity(unittest.TestCase):
@@ -911,7 +968,8 @@ class TestSharedRenderLines(unittest.TestCase):
             out = io.StringIO()
             if is_tty:
                 out.isatty = lambda: True
-            with patch("nyxuri.deploy.engine.audit_plugins", return_value=report), \
+            with patch.dict(os.environ, {"NO_COLOR": ""}), \
+                 patch("nyxuri.deploy.engine.audit_plugins", return_value=report), \
                  patch("nyxuri.cli.run_doctor"), \
                  patch("nyxuri.system.ask.owns_tty", return_value=owns), \
                  contextlib.redirect_stdout(out):
@@ -1056,3 +1114,37 @@ class TestRepoAndUpdateCLI(unittest.TestCase):
         self.assertEqual(code, 0)
         res = json.loads(out)
         self.assertEqual(res["results"][0]["status"], "skipped")
+
+    def test_update_plugin_redeploy_failure_is_reported(self):
+        from nyxuri.cli import _cmd_update_plugin
+        from nyxuri.deploy.engine import Step
+        preview = {"ref": "main", "diff": "M payload.txt\n", "old_commit": "a", "new_commit": "b"}
+        applied = {
+            "id": "demo",
+            "applied": True,
+            "redeployed": False,
+            "redeploy_ok": False,
+            "redeploy_steps": [Step("demo", False, "missing-packages: foo")],
+        }
+        with patch("nyxuri.deploy.sources.update", return_value=preview), \
+             patch("nyxuri.deploy.sources.update_apply", return_value=applied):
+            code, out, _ = self._run_fn(_cmd_update_plugin, "demo", "-y")
+        self.assertEqual(code, 1)
+        self.assertIn("Updated: demo", out)
+        self.assertIn("missing declared packages: foo", out)
+        self.assertNotIn("re-applied configuration", out)
+
+    def test_update_all_reports_redeploy_failure(self):
+        from nyxuri.cli import _cmd_update
+        rows = [{
+            "id": "demo",
+            "status": "updated",
+            "ref": "main",
+            "redeployed": False,
+            "redeploy_ok": False,
+            "redeploy_error": "demo: missing declared packages: foo",
+        }]
+        with patch("nyxuri.deploy.sources.update_all", return_value=rows):
+            code, _, err = self._run_fn(_cmd_update, "--all", "-y")
+        self.assertEqual(code, 1)
+        self.assertIn("missing declared packages: foo", err)

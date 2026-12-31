@@ -21,6 +21,10 @@ Singleton {
     property list<string> numLockPaths: []
     property var _capsLockStates: ({})
     property var _numLockStates: ({})
+    property var _leaseOwners: ({})
+    property int leaseCount: 0
+    property int _leaseSequence: 0
+    property bool _popupReady: false
     property string _knownLayoutName: ""
     property bool _destroying: false
     property bool _numLockReliable: false
@@ -28,8 +32,9 @@ Singleton {
 
     property bool capsLock: false
     property bool numLock: false
-    property bool ready: false
+    property bool ready: true
     readonly property bool available: root.ready
+    readonly property bool active: root.leaseCount > 0
     property string popupKind: ""
     property bool popupActive: false
     property string popupText: ""
@@ -47,6 +52,47 @@ Singleton {
     readonly property string capsMaterialIcon: "keyboard_capslock"
     readonly property string numMaterialIcon: "dialpad"
     readonly property string popupMaterialIcon: root.popupKind === "layout" ? "language" : root.popupKind === "caps" ? root.capsMaterialIcon : root.popupKind === "submap" ? "keyboard" : root.numMaterialIcon
+
+    function allocateLeaseId(prefix) {
+        root._leaseSequence += 1;
+        return String(prefix || "keyboard-indicators") + ":" + root._leaseSequence;
+    }
+
+    function acquire(owner) {
+        const key = String(owner || "");
+        if (key === "" || root._leaseOwners[key] === true)
+            return;
+        const next = Object.assign({}, root._leaseOwners);
+        next[key] = true;
+        root._leaseOwners = next;
+        root.leaseCount = Object.keys(next).length;
+        if (root.leaseCount === 1)
+            root.refreshLedPaths();
+    }
+
+    function release(owner) {
+        const key = String(owner || "");
+        if (root._leaseOwners[key] !== true)
+            return;
+        const next = Object.assign({}, root._leaseOwners);
+        delete next[key];
+        root._leaseOwners = next;
+        root.leaseCount = Object.keys(next).length;
+        if (root.leaseCount === 0)
+            root._stopMonitoring();
+    }
+
+    function _stopMonitoring() {
+        ledDiscoveryProc.running = false;
+        root._capsLockStates = ({});
+        root._numLockStates = ({});
+        root._numLockReliable = false;
+        root._lastRawNumLockState = null;
+        root.capsLock = false;
+        root.numLock = false;
+        root.capsLockPaths = [];
+        root.numLockPaths = [];
+    }
 
     function refreshLedPaths() {
         if (!ledDiscoveryProc.running)
@@ -68,7 +114,7 @@ Singleton {
     }
 
     function _setPopup(kind, active, text) {
-        if (!root.ready)
+        if (!root._popupReady)
             return;
         if (kind === "layout" && !root.showLayoutPopup)
             return;
@@ -225,7 +271,7 @@ Singleton {
     // FileView watch above still gives instant feedback where it works.
     Timer {
         interval: 500
-        running: !root._destroying && (root.capsLockPaths.length + root.numLockPaths.length) > 0
+        running: root.active && !root._destroying && (root.capsLockPaths.length + root.numLockPaths.length) > 0
         repeat: true
         onTriggered: {
             for (let index = 0; index < capsViews.count; index += 1) {
@@ -244,7 +290,7 @@ Singleton {
     Instantiator {
         id: capsViews
 
-        model: root.capsLockPaths
+        model: root.active ? root.capsLockPaths : []
         delegate: FileView {
             required property string modelData
 
@@ -259,7 +305,7 @@ Singleton {
     Instantiator {
         id: numViews
 
-        model: root.numLockPaths
+        model: root.active ? root.numLockPaths : []
         delegate: FileView {
             required property string modelData
 
@@ -273,16 +319,17 @@ Singleton {
 
     Timer {
         interval: 8000
-        running: !root._destroying
+        running: root.active && !root._destroying
         repeat: true
         onTriggered: root.refreshLedPaths()
     }
 
     Timer {
         interval: 1200
-        running: true
+        running: !root._popupReady
         repeat: false
         onTriggered: {
+            root._popupReady = true;
             root.ready = true;
             root._knownLayoutName = root.currentLayoutName;
         }
@@ -315,13 +362,14 @@ Singleton {
 
     Component.onCompleted: {
         root._knownLayoutName = root.currentLayoutName;
-        root.refreshLedPaths();
+        if (root.active)
+            root.refreshLedPaths();
     }
 
     Component.onDestruction: {
         root._destroying = true;
-        ledDiscoveryProc.running = false;
-        root.capsLockPaths = [];
-        root.numLockPaths = [];
+        root._leaseOwners = ({});
+        root.leaseCount = 0;
+        root._stopMonitoring();
     }
 }

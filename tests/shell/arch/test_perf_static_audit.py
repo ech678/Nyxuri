@@ -33,6 +33,18 @@ class StaticPerfAuditTool(unittest.TestCase):
             self.assertNotIn("vendor", entry["path"].split(os.sep))
             self.assertNotIn("references", entry["path"].split(os.sep))
 
+    def test_gated_watchdogs_are_not_unconditional_running_true(self):
+        result = self.run_tool("--format", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        shell_root = os.path.join(REPO_ROOT, "shell")
+        unconditional = {
+            os.path.relpath(entry["path"], shell_root)
+            for entry in report["alwaysRunning"]
+        }
+        for gated in ("shell.qml", "services/KeyboardIndicators.qml", "services/ServiceHealth.qml", "services/UpdatesService.qml"):
+            self.assertNotIn(gated, unconditional)
+
     def test_markdown_contract(self):
         result = self.run_tool("--format", "md")
         self.assertEqual(result.returncode, 0, result.stderr)

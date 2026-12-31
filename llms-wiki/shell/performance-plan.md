@@ -44,6 +44,20 @@
 - qs-rs 引入结论以 [delayed-decisions](../delayed-decisions.md) 为准（2026-12-06 实机试用后定案引入）。
 - **A6/A8 仍未完成**：本文没有补充容器首帧/CPU/RSS/长稳态数据，完成判定不变。
 
+## 2026-12-31 熵减轮：参考树、静态复测与运行时空转收敛
+
+- **参考树就绪**：`references/`（dux-shell、QmlMaterial、noctalia-legacy-v4、iNiR）与 `shell/references/`（clavis、caelestia、end4-pC、omarchy）按 [references](references.md) 钉住并裁剪；调研见本地工件 `notes/entropy/references-performance.md`（不入库）。dux-shell 的 `DiskCache`/`RenderControl` 依赖定制运行时，不是上游 Quickshell 0.3.2 pragma，明确不照抄。
+- **已落地**：
+  - `KeyboardIndicators` 改消费者租约：无租约时停 8s `find /sys/class/leds`、500ms LED 回读与两个 LED `Instantiator`；`SpotlightCatalog` 不再绑定该单例。
+  - `ServiceHealth`：`inactive` 停 tick；健康态由 500ms 降为 5000ms 复检；仅 `waiting/restarting` 保持 500ms；loader 事件驱动重评，`slotRetry` 仅处理未就绪 loader。
+  - `healTimer` 改按需武装（初始不跑，仅失败 Loader 触发重试/熔断）；`UpdatesService` 6h Timer 按 `UpdatesCount` widget 租约启停，首次访问仍可触发一次初始刷新。
+  - `ApplicationService` 不再在启动时无条件探测 `systemd-run --scope`，改为首次 `launchCommand()` 按需探测；`SystemIdentityService` 的 `sysmon system` 进程改由 `ShellStartupService.scheduleBackground("system-identity", …)` 在首帧后启动并记入 `backgroundMetrics`。
+  - `StyledImage` 增加有界 `sourceSize`（布局尺寸 × DPR，上限 1024）；Bar 5 处 `RectangularShadow` 显式 `cached: true`。
+- **静态盘点**（`perf_static_audit.py --root shell`，含 `scripts/dev`；相对 rebase 后的 main `897f14d`）：711→711 文件、152671→152386 行、Timer 185→186（新增 `ServiceHealth.slotRetry`）、Process 99、FileView 49、effects 130→129、connections 194→193；`alwaysRunning` 启发式 17→14（剩余多为布尔属性匹配，不等于常驻 Timer）。`audit-lifecycle.py` clean（697 files）。
+- **未验证**：上述均为静态/契约证据；首帧、CPU、RSS/PSS、稳态与 GPU/纹理收益仍需在锁定容器镜像复测。启动期 Process 后置可能让 About/Lock/Media 在首帧后短暂显示 fallback；`systemd-run` 首次启动走回退路径。A6/A8 完成判定不变。
+- **实机冒烟（2026-12-31，`b5a9bc1` 基线 + Umbriel headless + wayvnc，单次；rebase 到当前 main 后未重测）**：`nyxuri-shell` 到达 `REAL_FIRST_FRAME`（QML 日志 elapsed 12.8s，未检出 QML 编译/绑定错误）；`qs ... ipc call shell diagnostics` 返回 schemaVersion 1、10 个 `hosts[]`、`errors: []`，依赖仅真实剪贴板工具；`nyxuri shell status --json` 透传 `hosts[]`。该轮发现首次调用 `shell diagnostics` 会实例化 `TemplateService` 并可能改写 `overrides.toml`（旧基线同样复现，已记 [known-issues](known-issues.md)）；测后已恢复 `overrides.toml` 与 Noctalia 栏/Dock。
+- **未验证**：受控 A/B（首帧、CPU、RSS/PSS、稳态、GPU/纹理）未完成；`b5a9bc1` 基线一次非受控同会话空闲采样波动大（分支两次 0.63%/1.63% CPU），不作为收益结论。启动期 Process 后置可能让 About/Lock/Media 在首帧后短暂显示 fallback；`systemd-run` 首次启动走回退路径。A6/A8 完成判定不变。
+
 
 ## 0. 硬约束
 

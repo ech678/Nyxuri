@@ -19,7 +19,7 @@ manifest.toml ──PluginRegistry──> units / toggles / settingsRoutes / anc
                         plugins/<domain>/entry*.qml
 
 跨域动作：plugins → ActionGateway.executeIntent / [[actions]] → IPC target
-跨域能力：ActionGateway.<role>Host（由插件根自注册并销毁时清理）
+跨域能力：ActionGateway.<role>Host（第一方宿主根自注册并销毁时清理；第三方用 registerIntentHandler / [[actions]] / IpcHandler 扩展）
 共享层：commons/（纯算法/Token/卡片）· ui/（纯控件）· services/（能力面/域服务）
 bar widget：BarWidgetRegistry（内建 catalog + 插件贡献，file:// 外部装载）
 compositor：CompositorSession.resolve（manifest 规则）→ CompositorDriver（label 用 CompositorSession.label）
@@ -62,8 +62,7 @@ settings 值：PluginSettings → manifest controls 默认值（单一默认来�
      （或 `["config"]` 走引擎部署，见 manifest-schema；`bar-widget` 需 `[barWidget]` 或 `[[barWidgets]]`，
      `sidebar` 需 `[sidebar]` 或 `[[sidebars]]`，`service` 可声明 `[service]` 健康契约）；
    - `label`、唯一 `order`；`[entryPoints]` 恰好覆盖全部非 `config` kinds，指向真实 QML 根。
-2. 入口根放置 `PanelWindow`/`Item`，按需 `IpcHandler` 与 `ActionGateway.<role>Host` 自注册：
-   `Component.onCompleted: ActionGateway.xxxHost = root`；`Component.onDestruction` 按身份清理。
+2. 入口根放置 `PanelWindow`/`Item`，按需 `IpcHandler`；跨域动作通过 manifest `[[actions]]`、`IpcHandler` 或 `ActionGateway.registerIntentHandler` 注册。`ActionGateway.<role>Host` 是第一方宿主能力面（owner 固定为 `shell.<domain>`），第三方插件不得注册；当前可用能力可由 `ActionGateway.hostRoles()` 查询。
 3. 若插件内有 `pragma Singleton`：在目录 `qmldir` 写 `singleton <Name> 1.0 <File>.qml`。
 4. 文案走 `I18n.tr` / `qsTr`；插件自有词典放 `i18n/<lang>.toml`，由 `PluginRegistry` 自动合并。
    受支持语言清单唯一维护在 `shell/commons/i18n/Languages.js`（源语言 `en_US`，当前非源语言 `zh_CN`），
@@ -274,22 +273,22 @@ Shell `services/PluginHostContract.js` 两份同策纯函数（`tests/shell/plug
 `WidgetState.isSidebarOpen(root.sidebarId)`。现有侧栏组件通过 `roleId` 注入复用通用 API，不再在
 `WidgetState` 调用里写死角色名。
 
-## 6. 宿主能力面（ActionGateway role）
+## 6. 宿主能力面（ActionGateway role，第一方保留）
 
 | role | 提供者 | 关键方法/属性 | 注册/清理 |
 |---|---|---|---|
 | `sessionLocker` / `lockEngaged` / `lockUnitId` / `unitProtected(unitId)` | `plugins/lock/Lock.qml` + `services/ActionGateway.qml` | `open()`、`secure`、`active`；锁屏安全谓词 `unitProtected` 同时供 `shell.qml` 槽位保留与 `UnitControlService.canToggle` 使用 | 根自注册 + 销毁清理 |
-| `settingsHost` | `plugins/settings/SettingsHost.qml` | `open`/`close`/`toggle`/`diagnosticsJson` | 根自注册 + 销毁清理 |
+| `settingsHost` | `plugins/settings/SettingsHost.qml` | `open`/`close`/`toggle`/`openSearch`/`diagnosticsJson` | 根自注册 + 销毁清理 |
 | `sidebarHost` | `plugins/sidebars/SidebarHostWindow.qml` | `toggleSidebar`/`openOnScreen`/`setSidebarOpen`/`sidebarOpen`；`rolePanels` 表供内部通用遍历 | 根自注册 + 销毁清理 |
 | `islandHost` | `plugins/bar/island/DynamicIsland.qml` | `invoke(method)` | 根自注册 + 销毁清理 |
 | `launcherHost` + `LauncherState` | `plugins/launcher/LauncherHost.qml` + `LauncherState.qml` | `toggleWindow()`；外部拖拽状态 `LauncherState.externalDragActive` 已从 ActionGateway 迁回 launcher | 根自注册 + 销毁清理 |
 | `clipboardHost` | `plugins/clipboard/ClipboardHost.qml` | `toggle()` | 根自注册 + 销毁清理 |
 | `wallpaperHost` / `sceneHost` | `plugins/wallpaper/WallpaperBackground.qml` | `runCatalogAction`、`openColorPicker`/`closeColorPicker`、`setWallpaper`、场景查询 | 根自注册 + 销毁清理 |
-| `powerHost` | `plugins/power/IdleHost.qml` | idle 行为查询/触发；`IdleBackend.settingsRouteId` 声明其设置路由，`ActionGateway.requestHostSettings(host)` 通用打开；`requestPowerSettings()` 保留为兼容包装（powerHost 不在时返回 false） | 根自注册 + 销毁清理 |
+| `powerHost` | `plugins/power/IdleHost.qml` | idle 行为查询/触发；`IdleBackend.settingsRouteId` 声明其设置路由，`ActionGateway.requestHostSettings(host)` 通用打开 | 根自注册 + 销毁清理 |
+| `sessionHost` | `plugins/power/SessionHost.qml` | `open(screen)`/`close()`/`toggle(screen)`；power-menu IPC 与 QuickSettings 电源按钮经 ActionGateway 直达 | 根自注册 + 销毁清理 |
 
 `ActionGateway.dockHost` 已删除；`externalDragActive` 已迁回 launcher（`LauncherState`），不再属于宿主
-网关。`ActionGateway.requestSettingsOpen(pageId)` 仍是通用页面打开入口；`requestPowerSettings()` 不再
-硬编码 `"power"`，只转发 `powerHost.settingsRouteId`。
+网关。`requestSettingsOpen/Close/Toggle/Search` 与 `requestSessionOpen/Close/Toggle` 直接调用对应 host；宿主未加载（插件关闭或熔断）时返回 `false`，不再以广播信号伪造成功。`ActionGateway.hostRoles()` 返回每个宿主角色的 `role`/`owner`/`available`/`registeredOwner`，并进入宿主 `ShellDiagnosticsService` 诊断的 `hosts[]`。
 宿主只允许的按名规则（安全白名单）：`unit.unitId` 经 `ActionGateway.unitProtected()` 判定（锁屏中保留
 `shell.lock` 并禁止停用）、`unit.category === "compositor"`（按会话互斥）、`popup:notification` 对
 `StateProjection.isEnabledUnit("shell.bar") && PersonalizationConfig.islandInLayout` 让位。

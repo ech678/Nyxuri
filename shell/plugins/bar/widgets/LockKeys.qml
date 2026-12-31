@@ -14,6 +14,7 @@ import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
 Item {
     id: root
 
+    property string keyboardLeaseId: ""
     property var widgetEntry: null
     property var widgetBar: null
     readonly property var barAxes: root.widgetBar ? root.widgetBar.axes : PersonalizationConfig.barAxes
@@ -31,6 +32,12 @@ Item {
     readonly property bool capsVisible: root.showCapsLock && (!root.hideWhenInactive || KeyboardIndicators.capsLock)
     readonly property bool numVisible: root.showNumLock && (!root.hideWhenInactive || KeyboardIndicators.numLock)
     readonly property bool barWidgetVisible: root.capsVisible || root.numVisible
+
+    Component.onCompleted: {
+        root.keyboardLeaseId = KeyboardIndicators.allocateLeaseId("bar.lockKeys");
+        KeyboardIndicators.acquire(root.keyboardLeaseId);
+    }
+    Component.onDestruction: KeyboardIndicators.release(root.keyboardLeaseId)
 
     visible: root.barWidgetVisible
     implicitWidth: !root.barWidgetVisible ? 0 : (root.vertical ? PersonalizationConfig.resolvedVerticalBarWidth(root.barAxes) : lockFlow.implicitWidth + 6)

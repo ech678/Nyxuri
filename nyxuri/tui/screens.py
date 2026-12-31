@@ -7,7 +7,6 @@ import time
 from typing import Any, Callable, List, Optional, Sequence
 
 from rich.text import Text
-from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingsMap
 from textual.containers import Horizontal, Vertical, VerticalScroll

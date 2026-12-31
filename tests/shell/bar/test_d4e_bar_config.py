@@ -220,7 +220,6 @@ class SettingsSurfaceE4Test(unittest.TestCase):
         prefs_dir = os.path.join(self.ui_dir, "preferences")
         for name in ("PreferenceGroup.qml", "PreferenceCollapsibleGroup.qml"):
             self.assertTrue(os.path.isfile(os.path.join(prefs_dir, name)), f"missing {name}")
-        self.assertTrue(os.path.isfile(os.path.join(self.bar_dir, "components", "PreferenceVisualPicker.qml")))
         with open(os.path.join(prefs_dir, "PreferenceHeader.qml"), encoding="utf-8") as f:
             hdr = f.read()
         self.assertIn("signal resetRequested", hdr)

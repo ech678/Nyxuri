@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 from typing import Dict, List, Optional
 
 from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm, get_compositor
@@ -33,7 +34,7 @@ from nyxuri.system.pkg import (
 from nyxuri.host.plugin_packages import plugin_package_installer
 from nyxuri.host.backup import backup_configs
 from nyxuri.state import store
-from nyxuri.deploy import catalog, engine
+from nyxuri.deploy import atomic, catalog, engine
 from nyxuri.system.i18n import msg
 from nyxuri.system import ask
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, prompt_confirm
@@ -41,8 +42,52 @@ from nyxuri.system.steps import format_steps
 from nyxuri.deploy.atomic import CarryPolicy
 
 
-def _auto_backup() -> None:
-    backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+def _auto_backup() -> Optional[Path]:
+    return backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+
+
+def _snapshot_notice(snapshot: Optional[Path]) -> List[str]:
+    return [msg("deploy_snapshot_saved", str(snapshot))] if snapshot else []
+
+
+def _swap_journal_targets() -> Dict[str, List[str]]:
+    import json
+
+    targets: Dict[str, List[str]] = {}
+    root = get_env().state_dir / "swap-journal"
+    try:
+        journals = sorted(root.glob("*.json"))
+    except OSError:
+        return targets
+    for journal in journals:
+        try:
+            record = json.loads(journal.read_text(encoding="utf-8"))
+            dest = Path(str(record["dest"]))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if dest.name:
+            targets.setdefault(dest.name, []).append(str(dest))
+    return targets
+
+
+def recover_startup_swaps() -> List[str]:
+    targets = _swap_journal_targets()
+    log_path = str(get_env().state_dir / "install.log")
+    try:
+        recovered = atomic.recover_interrupted_swaps()
+    except Exception as exc:
+        detail = str(exc) or type(exc).__name__
+        log_msg("ERROR", f"interrupted swap recovery failed: {detail}")
+        return [msg("startup_recovery_failed", detail, log_path)]
+    if not recovered:
+        return []
+    paths: List[str] = []
+    for name in recovered:
+        mapped = targets.get(name) or []
+        paths.extend(mapped or [name])
+    joined = ", ".join(dict.fromkeys(paths))
+    log_msg("WARN", f"recovered interrupted swap(s): {joined}")
+    return [msg("startup_recovery_recovered", joined, log_path)]
 
 
 def sync_gateway_scripts() -> None:
@@ -533,11 +578,13 @@ def install_configs_workflow(
             reporter.step_finish(
                 "snapshot",
                 "ok" if snap else "warn",
-                f"{msg('tui_step_snapshot_saved')}: {snap.name}" if snap else msg("tui_step_snapshot_skipped"),
+                f"{msg('tui_step_snapshot_saved')}: {snap}" if snap else msg("tui_step_snapshot_skipped"),
             )
         else:
             print(msg("install_step_configs", f"{cur_step}/{steps}"))
-            backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+            snap = backup_configs(note="auto_snapshot_before_deploy", interactive=False)
+            if snap:
+                print(msg("deploy_snapshot_saved", str(snap)))
     elif reporter is None:
         print(msg("install_step_configs", f"{cur_step}/{steps}"))
 
@@ -657,7 +704,8 @@ def offer_overwrite_upgrade(
         if reporter is not None:
             reporter.phase(msg("tui_phase_upgrade", len(items)))
             reporter.step_start("upgrade-deploy", msg("tui_phase_upgrade", len(items)))
-        _auto_backup()
+        snapshot = _auto_backup()
+        snapshot_notices = _snapshot_notice(snapshot)
         failed_items = deploy_selected_configs(
             items_to_deploy=items,
             carry_policy=force_policy,
@@ -667,9 +715,16 @@ def offer_overwrite_upgrade(
             reporter.step_finish("upgrade-deploy", "fail" if failed_items else "ok")
         if failed_items:
             if reporter is not None:
-                _emit_summary(reporter, mode="update", failed_items=failed_items)
+                _emit_summary(
+                    reporter,
+                    mode="update",
+                    failed_items=failed_items,
+                    notice_lines=snapshot_notices,
+                )
             else:
-                render_completion_screen("update", failed_items=failed_items)
+                render_completion_screen(
+                    "update", failed_items=failed_items, notice_lines=snapshot_notices
+                )
             return False
         wallpaper_ok = enable_wallpapers_plugin()
         enable_theme_plugin()
@@ -679,9 +734,17 @@ def offer_overwrite_upgrade(
         _resnapshot_after_deploy(items, force_policy)
         if reporter is not None:
             hook_diags = run_user_hooks()
-            _emit_summary(reporter, mode="update", wallpaper_ok=wallpaper_ok, hook_diagnostics=hook_diags)
+            _emit_summary(
+                reporter,
+                mode="update",
+                wallpaper_ok=wallpaper_ok,
+                hook_diagnostics=hook_diags,
+                notice_lines=snapshot_notices,
+            )
         else:
-            finish_successful_deploy("update", wallpaper_ok=wallpaper_ok)
+            finish_successful_deploy(
+                "update", wallpaper_ok=wallpaper_ok, notice_lines=snapshot_notices
+            )
         return True
     elif flag == "--no-deploy":
         return True
@@ -694,14 +757,17 @@ def offer_overwrite_upgrade(
         items = discover_config_items()
         carry_policy = _update_carry_policy(items)
         preserved: List[str] = []
-        _auto_backup()
+        snapshot = _auto_backup()
+        snapshot_notices = _snapshot_notice(snapshot)
         failed_items = deploy_selected_configs(
             preserved_log=preserved,
             carry_policy=carry_policy,
             post_install=phase_post_install_services,
         )
         if failed_items:
-            render_completion_screen("update", failed_items=failed_items)
+            render_completion_screen(
+                "update", failed_items=failed_items, notice_lines=snapshot_notices
+            )
             return False
         wallpaper_ok = enable_wallpapers_plugin()
         enable_theme_plugin()
@@ -711,7 +777,7 @@ def offer_overwrite_upgrade(
             "update",
             preserved_lines=preserved,
             wallpaper_ok=wallpaper_ok,
-            notice_lines=_ghost_notices(items, carry_policy),
+            notice_lines=[*_ghost_notices(items, carry_policy), *snapshot_notices],
             carried_groups=_carried_groups(items, carry_policy),
         )
         return True
@@ -767,6 +833,8 @@ def offer_overwrite_upgrade(
 
     carry_policy = _update_carry_policy(chosen["configs"])
     preserved = []
+    snapshot = None
+    snapshot_notices: List[str] = []
     if chosen["configs"]:
         if reporter is not None:
             reporter.phase(msg("tui_phase_upgrade", len(chosen["configs"])))
@@ -774,7 +842,8 @@ def offer_overwrite_upgrade(
         else:
             print(msg("upgrading_selected"))
         if chosen["backup"]:
-            _auto_backup()
+            snapshot = _auto_backup()
+            snapshot_notices = _snapshot_notice(snapshot)
         failed_items = deploy_selected_configs(
             items_to_deploy=chosen["configs"],
             preserved_log=preserved,
@@ -791,9 +860,16 @@ def offer_overwrite_upgrade(
                     chosen_items=chosen["configs"],
                     preserved_lines=preserved,
                     failed_items=failed_items,
+                    notice_lines=snapshot_notices,
                 )
             else:
-                render_completion_screen("update", chosen_items=chosen["configs"], preserved_lines=preserved, failed_items=failed_items)
+                render_completion_screen(
+                    "update",
+                    chosen_items=chosen["configs"],
+                    preserved_lines=preserved,
+                    failed_items=failed_items,
+                    notice_lines=snapshot_notices,
+                )
             return False
     wallpaper_ok = None
     if chosen["wallpapers"]:
@@ -809,7 +885,7 @@ def offer_overwrite_upgrade(
             preserved_lines=preserved,
             wallpaper_ok=wallpaper_ok,
             hook_diagnostics=hook_diags,
-            notice_lines=_ghost_notices(chosen["configs"], carry_policy),
+            notice_lines=[*_ghost_notices(chosen["configs"], carry_policy), *snapshot_notices],
             carried_groups=_carried_groups(chosen["configs"], carry_policy),
         )
     else:
@@ -818,7 +894,7 @@ def offer_overwrite_upgrade(
             chosen_items=chosen["configs"],
             preserved_lines=preserved,
             wallpaper_ok=wallpaper_ok,
-            notice_lines=_ghost_notices(chosen["configs"], carry_policy),
+            notice_lines=[*_ghost_notices(chosen["configs"], carry_policy), *snapshot_notices],
             carried_groups=_carried_groups(chosen["configs"], carry_policy),
         )
     return True

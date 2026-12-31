@@ -5,7 +5,7 @@
 ## 启动路径
 
 1. `nyxuri-shell` 配置导入路径，计算 QML/JS/qmldir/manifest.toml 内容及 qs 可执行文件身份，选择独立编译缓存。版本身份以可执行文件内容、路径和 stat 为准，不再为版本号额外启动 Qt 进程。
-2. `shell.qml` 注册展示池和服务池。import 只做类型注册，不等于实例化插件窗口；设置诊断经 ActionGateway.settingsHost 的窄接口读取，不额外导入整套设置 UI。
+2. `shell.qml` 注册展示池和服务池。import 只做类型注册，不等于实例化插件窗口；诊断由宿主 `ShellDiagnosticsService` 组装，`shell diagnostics` 不依赖 settings 插件；设置页仅在采样/导出时经 `ShellControlService` 提供采样快照。
 3. `PluginRegistry` 扫描插件 manifest；`StateProjection.primed` 之后，宿主 Repeater/Loader 按账本装配五类插槽。未启用插件保持 Loader inactive。
 4. `IPC_READY` 是 IPC 就绪标记；真实首帧由窗口 `frameSwapped` 报告。两者分别计时，不将 callLater 标记当作实际呈现。
 5. `ShellStartupService` 在真实首帧后逐个执行后台队列。FontService 的字体角色同步可用，设置用选项列表排在首帧后构建。
@@ -23,6 +23,7 @@
 | 媒体位置 Timer | MediaService | 有位置消费者、支持位置且播放中 | 暂停或最后位置消费者离开 |
 | 歌词 tick / 校准 | LyricsService | 页面 active、媒体播放；tick 另需歌词存在 | 页面退出、暂停或销毁 |
 | Cava | 域内媒体 backend | 可见消费者需要音频谱 | 无消费者或停播 |
+| 诊断组装、导出与采样快照 | ShellDiagnosticsService（宿主）/ ShellControlService（采样门控） | `shell diagnostics` 调用或设置页导出/采样 | `shell diagnostics` 不依赖 settings；采样随页面卸载/单元销毁停止并清空宿主快照；导出状态随宿主生命周期 |
 | 日志目录与轮转 | LogService | 首次 flush | 短进程退出，不在构造时单独 mkdir |
 | 应用使用历史目录 | SpotlightAppUsage | 首次保存 | mkdir 完成后写入；读取不要求预建目录 |
 | 配置分层加载与覆写写回 | ConfigService | 启动探测用户 `config.toml`、`conf.d/*.toml` 与 `overrides.toml`（必要时触发旧 JSON 吸收） | 仅写 `~/.local/state/nyxuri/overrides.toml`（diff-only）；解析出错保持只读降级 |

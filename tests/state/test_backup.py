@@ -1,4 +1,6 @@
 
+import contextlib
+import io
 import shutil
 import unittest
 from unittest.mock import patch
@@ -75,27 +77,28 @@ class TestBackupInteractiveFlag(unittest.TestCase):
     def tearDown(self):
         self._ctx.__exit__()
 
-    def test_interactive_false_suppresses_output(self):
-        """backup_configs with interactive=False should not print backing_up/done messages."""
+    def _backup(self, interactive):
         from nyxuri.host.backup import backup_configs
 
-        with patch("builtins.print") as mock_print:
-            with patch("nyxuri.deploy.deploy.discover_config_items", return_value=[]):
-                backup_configs(note="test", interactive=False)
+        out = io.StringIO()
+        with patch("nyxuri.deploy.deploy.discover_config_items", return_value=[]), \
+             contextlib.redirect_stdout(out):
+            path = backup_configs(note="test", interactive=interactive)
+        return path, out.getvalue()
 
-        printed = " ".join(str(c) for c in mock_print.call_args_list)
-        self.assertNotIn("backing_up", printed.lower(),
-                         "interactive=False should not print backing_up message")
+    def test_interactive_false_suppresses_output(self):
+        """backup_configs with interactive=False should stay silent."""
+        path, output = self._backup(False)
+        self.assertIsNotNone(path)
+        self.assertTrue(path.is_dir())
+        self.assertEqual(output, "")
 
     def test_interactive_true_prints_output(self):
         """backup_configs with interactive=True should print."""
-        from nyxuri.host.backup import backup_configs
-
-        with patch("builtins.print") as mock_print:
-            with patch("nyxuri.deploy.deploy.discover_config_items", return_value=[]):
-                backup_configs(note="test", interactive=True)
-
-        mock_print.assert_called()
+        path, output = self._backup(True)
+        self.assertIsNotNone(path)
+        self.assertTrue(path.is_dir())
+        self.assertIn(str(path), output)
 
 
 class TestSnapshotRotation(unittest.TestCase):

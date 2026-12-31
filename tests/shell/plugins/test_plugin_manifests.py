@@ -199,6 +199,11 @@ class TestHostClosure(unittest.TestCase):
                     'ActionGateway.registerHost("islandHost", root, "shell.bar")',
                     'ActionGateway.unregisterHost("islandHost", root, "shell.bar")',
                 ),
+            os.path.join("plugins", "power", "SessionHost.qml"):
+                (
+                    'ActionGateway.registerHost("sessionHost", root, "shell.power")',
+                    'ActionGateway.unregisterHost("sessionHost", root, "shell.power")',
+                ),
         }
         for rel, markers in expectations.items():
             content = read(*rel.split(os.sep))

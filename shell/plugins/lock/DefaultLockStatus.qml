@@ -11,12 +11,16 @@ Item {
 
     property bool active: true
     property string weatherLeaseId: ""
+    property string keyboardLeaseId: ""
     Component.onCompleted: {
         root.syncWeatherLease();
+        root.syncKeyboardLease();
     }
     Component.onDestruction: {
         if (weatherLeaseId !== "")
             WeatherService.release(weatherLeaseId);
+        if (keyboardLeaseId !== "")
+            KeyboardIndicators.release(keyboardLeaseId);
     }
     function syncWeatherLease() {
         if (root.active && weatherLeaseId === "") {
@@ -27,7 +31,19 @@ Item {
             weatherLeaseId = "";
         }
     }
-    onActiveChanged: root.syncWeatherLease()
+    function syncKeyboardLease() {
+        if (root.active && keyboardLeaseId === "") {
+            keyboardLeaseId = KeyboardIndicators.allocateLeaseId("lock-status");
+            KeyboardIndicators.acquire(keyboardLeaseId);
+        } else if (!root.active && keyboardLeaseId !== "") {
+            KeyboardIndicators.release(keyboardLeaseId);
+            keyboardLeaseId = "";
+        }
+    }
+    onActiveChanged: {
+        root.syncWeatherLease();
+        root.syncKeyboardLease();
+    }
 
     readonly property var player: MediaService.active
     readonly property string title: player && player.trackTitle ? player.trackTitle : I18n.tr("No media")

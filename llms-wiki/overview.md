@@ -45,9 +45,7 @@ Nyxuri/
 各目录分工：deploy 管文件置换与部署执行；state 管状态记录；host 管桌面宿主、快照/卸载与整装流程编排；
 system 管进程环境、包供给、双语、合成器与配置读取；tui 管终端交互（行式提示基座在 system/ask.py）；
 ops 是 CLI/TUI 共用的服务边界（CLI 只做路由、参数解析与渲染，TUI 只做交互与输出捕获）；
-data 存引擎静态数据；packaging 是开发者工具不进运行时。
-常用推荐软件供给面（18 个仅包声明插件 → `deps apps` 菜单）已随 R0-2 步 5 处决：
-插件装包统一走 `nyxuri on <plugin>`。
+packaging 是开发者工具不进运行时；插件装包统一走 `nyxuri on <plugin>`。
 
 ## 分层、DI 与缓存重置
 

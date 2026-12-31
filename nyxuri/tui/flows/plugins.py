@@ -311,11 +311,20 @@ def remove_plugin(s: Session, uid: Optional[str] = None) -> None:
     def _work(task: TaskScreen):
         task.post_step_start("remove", uid)
         res = s._run_in_task(task, lifecycle.remove, uid)
+        described = describe_steps(res.get("off_steps") or [])
         if res.get("off_failed"):
+            for kind, line in described:
+                task.post_step_line("remove", line, kind=kind)
+            if res.get("vault"):
+                task.post_step_kv("remove", msg("cli_detail_vault"), str(res["vault"]))
             task.post_step_finish("remove", "fail", msg("cli_remove_off_failed", uid))
             task.has_summary = True
             task.hold_open = True
             return False
+        for kind, line in described:
+            task.post_step_line("remove", line, kind=kind)
+        if res.get("vault"):
+            task.post_step_kv("remove", msg("cli_detail_vault"), str(res["vault"]))
         if res.get("backup"):
             task.post_step_kv("remove", msg("tui_kv_vault"), str(res["backup"]))
         task.post_step_finish("remove", "ok", msg("cli_remove_done", uid))
@@ -394,6 +403,15 @@ def update_plugin(s: Session, uid: Optional[str] = None) -> None:
             return False
         for line in diff.splitlines():
             task.post_step_line("upd", line)
+        if applied.get("redeploy_ok") is False:
+            described = describe_steps(applied.get("redeploy_steps") or [])
+            for kind, line in described:
+                task.post_step_line("upd", line, kind=kind)
+            fail_line = next((line for kind, line in described if kind == "fail"), msg("tui_failed"))
+            task.post_step_finish("upd", "fail", fail_line)
+            task.has_summary = True
+            task.hold_open = True
+            return False
         note = msg("cli_update_redeployed", uid) if applied.get("redeployed") else msg("tui_update_disabled_hint")
         task.post_step_kv("upd", msg("tui_kv_next"), note)
         task.post_step_finish("upd", "ok", msg("cli_update_done", uid))
@@ -432,8 +450,12 @@ def update_all_plugins(s: Session) -> None:
             key = f"upd:{pid}"
             task.post_step_start(key, pid, tag=row.get("ref", ""))
             if status == "updated":
-                note = msg("cli_update_redeployed", pid) if row.get("redeployed") else msg("tui_update_status_updated")
-                task.post_step_finish(key, "ok", note)
+                if row.get("redeploy_ok") is False:
+                    all_ok = False
+                    task.post_step_finish(key, "fail", str(row.get("redeploy_error") or msg("tui_failed")))
+                else:
+                    note = msg("cli_update_redeployed", pid) if row.get("redeployed") else msg("tui_update_status_updated")
+                    task.post_step_finish(key, "ok", note)
             elif status == "up-to-date":
                 task.post_step_finish(key, "skip", msg("tui_update_status_ok"))
             elif status == "skipped":

@@ -250,7 +250,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 import qs.plugins.settings
-import "plugins/settings/ShellDiagnostics.js" as ShellDiagnostics
+import "services/ShellDiagnostics.js" as ShellDiagnostics
 import "plugins/settings/ShellSamplerMath.js" as SamplerMath
 
 ShellRoot {
@@ -853,7 +853,7 @@ ShellRoot {
         payload = json.loads(raw.strip())
         self.assertEqual(set(payload.keys()), {
             "schemaVersion", "generatedAtMs", "shell", "compositor", "modules",
-            "dependencies", "services", "errors", "sampling", "paths"
+            "dependencies", "services", "hosts", "errors", "sampling", "paths"
         })
         self.assertNotIn(str(self.ctx.home), raw)
         self.assertNotIn("NIRI_SOCKET", raw)

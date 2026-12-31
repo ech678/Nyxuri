@@ -348,6 +348,10 @@ class TestAISpecs(unittest.TestCase):
             "  apps ",
             "  wallpapers ",
             "  report ",
+            "uninstall [--all|standard|restore|purge]",
+            "uninstall [--all\\|standard\\|restore\\|purge]",
+            "standard, restore, purge",
+            "standard、restore、purge",
         )
 
         for lang in ("zh", "en"):
@@ -358,6 +362,34 @@ class TestAISpecs(unittest.TestCase):
                     help_text,
                     f"cli_help[{lang}] contains retired command reference: '{cmd}'",
                 )
+
+    def test_cli_help_and_human_reference_cover_active_commands(self):
+        import tomllib
+        from nyxuri.cli import COMMANDS
+
+        data = tomllib.loads(
+            (self.root_dir / "nyxuri" / "translations.toml").read_text(encoding="utf-8")
+        )
+        for lang in ("zh", "en"):
+            help_text = data.get("cli_help", {}).get(lang, "")
+            for cmd in COMMANDS:
+                self.assertIn(cmd, help_text, f"cli_help[{lang}] missing command '{cmd}'")
+            for flag in ("--json", "--strict", "--no-color", "--keep-custom"):
+                self.assertIn(flag, help_text, f"cli_help[{lang}] missing flag '{flag}'")
+
+        for name in ("CLI-Reference.md", "CLI-Reference-zh.md"):
+            text = (self.root_dir / "humans-wiki" / name).read_text(encoding="utf-8")
+            for banned in (
+                "uninstall [--all|standard|restore|purge]",
+                "uninstall [--all\\|standard\\|restore\\|purge]",
+                "standard, restore, purge",
+                "standard、restore、purge",
+            ):
+                self.assertNotIn(banned, text, f"{name} advertises retired uninstall modes: {banned}")
+            for verb in ("repo", "tool", "doctor", "update", "shell", "theme", "rollback", "uninstall"):
+                self.assertIn(f"`nyxuri {verb}", text, f"{name} missing active command '{verb}'")
+            for flag in ("--json", "--strict", "--keep-custom"):
+                self.assertIn(flag, text, f"{name} missing flag '{flag}'")
 
     def test_documented_forms_contract(self):
         """Whole-axis forms and slot axes must adhere to the documented contract."""

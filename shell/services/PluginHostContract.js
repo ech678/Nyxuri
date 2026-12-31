@@ -352,10 +352,6 @@ function claimsFromRecords(records) {
     return claims;
 }
 
-function claimsFromRecord(record) {
-    return claimsFromRecords([record]);
-}
-
 function isThirdPartyRecord(record) {
     if (!record || typeof record !== "object")
         return false;

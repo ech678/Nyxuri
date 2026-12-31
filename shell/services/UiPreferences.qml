@@ -452,10 +452,6 @@ Singleton {
 
     onPreferencesReadyChanged: root._startSystemThemePollingIfReady()
 
-    function toggleDarkMode() {
-        root.setDarkMode(!root.darkMode);
-    }
-
     function writeSystemColorScheme() {
         if (systemThemeWriter.running) {
             root.systemThemeWriteQueued = true;
@@ -476,17 +472,6 @@ Singleton {
         root.systemCards = nextCards;
         root.drawerGridLayout = nextLayout;
         SessionState.setCardLayouts(nextCards, nextLayout);
-    }
-
-    function setSystemCards(cards) {
-        try {
-            const nextCards = JSON.parse(JSON.stringify(cards || {}));
-            root.systemCards = nextCards;
-            SessionState.setCardLayouts(nextCards, undefined);
-        } catch (error) {
-            console.warn("UiPreferences rejected system card state:", error);
-            return;
-        }
     }
 
     function normalizedLocalPath(value) {

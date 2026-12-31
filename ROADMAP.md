@@ -22,7 +22,7 @@
 - [ ] 全量 Shell 探针回归后切换默认运行时
 
 ### A6/A8 性能收尾（[performance-plan](llms-wiki/shell/performance-plan.md)）
-- [ ] 完成剩余资源治理收尾并补齐容器基线
+- [ ] 完成剩余资源治理收尾并补齐容器基线（2026-12-31：KeyboardIndicators 租约、ServiceHealth 停表/降频、healTimer 按需、UpdatesService 租约、启动 probe 后置、Bar 阴影缓存已落；容器首帧/CPU/RSS 基线待复测）
 
 ## 待验收（实机过目，勾完归档）
 
@@ -42,6 +42,7 @@
 | 硬件测试 | 全局 | 涉及硬件功能的实机测试 |
 | README | 文档 | 丰富说明与视觉素材（保留原意） |
 | P6 整体验收 | Shell | D 卷收官后验收离线、缺设备、锁屏、崩溃恢复与多合成器 |
+| 残余熵减 | 全局 | D5-4/D5-5 legacy 清零；内置 bar widget 单表；插件加载失败入诊断与诊断横幅收敛；配置来源/诊断查询面 |
 
 ## 归档与挂起
 

@@ -171,7 +171,7 @@ Singleton {
             uptimeFile.path = "";
         }
     }
-    Component.onCompleted: root.initialize()
+    Component.onCompleted: ShellStartupService.scheduleBackground("system-identity", () => root.initialize())
 
     ElapsedTimer {
         id: monotonicTimer

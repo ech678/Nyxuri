@@ -535,6 +535,27 @@ class TestRemove(SourceFixtureMixin, unittest.TestCase):
             self.assertIsNone(store.get_plugin("io.github.test.cool"))
             self.assertFalse(self._landed(ctx, "io.github.test.cool").exists())
 
+    def test_remove_reports_off_steps_and_keeps_vault(self):
+        with TempEnv() as ctx:
+            upstream = self._make_upstream(ctx, toml_body="packages = []\n")
+            self._add_git(ctx, upstream)
+            pid = "io.github.test.cool"
+            steps = engine.plugin_on(pid, install_packages=None)
+            self.assertTrue(steps and all(s.ok for s in steps))
+            from nyxuri.deploy.manifest import living_path
+
+            dest = living_path(catalog.load_plugin(pid), ctx.env.config_dir)
+            (dest / "__custom__.conf").write_text("mine\n", encoding="utf-8")
+            result = sources.remove(pid)
+            self.assertFalse(result["off_failed"])
+            self.assertTrue(result["off_steps"])
+            self.assertIn("archived: 1", result["off_steps"][0].detail)
+            vault = Path(result["vault"])
+            self.assertTrue(vault.is_dir(), "remove must report, not delete, the Vault")
+            self.assertTrue((vault / "__custom__.conf").is_file())
+            self.assertIsNone(store.get_plugin(pid))
+            self.assertIsNone(store.get_source(pid))
+
 
 class TestUpdate(SourceFixtureMixin, unittest.TestCase):
     """update: ff-only gate → diff preview → loader validation → rollback."""
@@ -566,10 +587,27 @@ class TestUpdate(SourceFixtureMixin, unittest.TestCase):
             preview = sources.update("io.github.test.cool")
             applied = sources.update_apply("io.github.test.cool", preview)
             self.assertTrue(applied["redeployed"])
+            self.assertIs(applied["redeploy_ok"], True)
+            self.assertTrue(applied["redeploy_steps"])
             self.assertTrue(
                 (living / "extra.txt").exists(),
                 "the single activation pipeline re-applied the new blueprint",
             )
+
+    def test_update_apply_reports_failed_redeploy(self):
+        with TempEnv() as ctx:
+            upstream = self._make_upstream(ctx, toml_body="packages = []\n")
+            self._add_git(ctx, upstream)
+            self.assertTrue(engine.plugin_on("io.github.test.cool", install_packages=None))
+            self._commit_upstream(upstream, "extra.txt", "v2\n")
+            preview = sources.update("io.github.test.cool")
+            failed = [engine.Step("io.github.test.cool", False, "missing-packages: foo")]
+            with mock.patch.object(sources.engine, "plugin_on", return_value=failed):
+                applied = sources.update_apply("io.github.test.cool", preview)
+            self.assertTrue(applied["applied"])
+            self.assertFalse(applied["redeployed"])
+            self.assertIs(applied["redeploy_ok"], False)
+            self.assertEqual(applied["redeploy_steps"], failed)
 
     def test_update_refuses_non_fast_forward(self):
         with TempEnv() as ctx:
@@ -942,6 +980,21 @@ class TestBatchAndInspection(SourceFixtureMixin, unittest.TestCase):
                 old_a,
             )
             self.assertTrue((self._landed(ctx, "plug-beta") / "extra.txt").is_file())
+
+    def test_update_all_reports_failed_redeploy(self):
+        with TempEnv() as ctx:
+            upstream = self._make_upstream(ctx, pid="plug-fail", toml_body="packages = []\n")
+            self._add_git(ctx, upstream)
+            self.assertTrue(engine.plugin_on("plug-fail", install_packages=None))
+            self._commit_upstream(upstream, "extra.txt", "v2\n")
+            failed = [engine.Step("plug-fail", False, "missing-packages: foo")]
+            with mock.patch.object(sources.engine, "plugin_on", return_value=failed):
+                results = {r["id"]: r for r in sources.update_all()}
+            row = results["plug-fail"]
+            self.assertEqual(row["status"], "updated")
+            self.assertFalse(row["redeployed"])
+            self.assertIs(row["redeploy_ok"], False)
+            self.assertIn("missing declared packages: foo", row["redeploy_error"])
 
 
 if __name__ == "__main__":

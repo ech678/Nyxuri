@@ -186,12 +186,16 @@ def shell_snapshot() -> Dict[str, object]:
             log_path = record_log
             log_tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=5) or []
     services: List[dict] = []
+    hosts: List[dict] = []
     failed_plugins: List[dict] = []
     diagnostics_errors: List[dict] = []
     if isinstance(diagnostics, dict):
         raw_services = diagnostics.get("services")
         if isinstance(raw_services, list):
             services = [entry for entry in raw_services if isinstance(entry, dict)]
+        raw_hosts = diagnostics.get("hosts")
+        if isinstance(raw_hosts, list):
+            hosts = [entry for entry in raw_hosts if isinstance(entry, dict)]
         raw_errors = diagnostics.get("errors")
         if isinstance(raw_errors, list):
             for entry in raw_errors:
@@ -228,6 +232,7 @@ def shell_snapshot() -> Dict[str, object]:
         "ipc_resolved": ipc_resolved,
         "diagnostics": diagnostics,
         "services": services,
+        "hosts": hosts,
         "failed_plugins": failed_plugins,
         "diagnostics_errors": diagnostics_errors,
         "startup": startup,
@@ -270,6 +275,7 @@ def shell_status_payload(snapshot: Dict[str, object]) -> Dict[str, object]:
             "ready": bool(runtime is not None) if snapshot.get("running_name") == "nyxuri-shell" else None,
         },
         "services": snapshot.get("services") if isinstance(snapshot.get("services"), list) else [],
+        "hosts": snapshot.get("hosts") if isinstance(snapshot.get("hosts"), list) else [],
         "failed_plugins": snapshot.get("failed_plugins") if isinstance(snapshot.get("failed_plugins"), list) else [],
         "diagnostics": {
             "available": diag_available,

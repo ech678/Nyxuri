@@ -34,7 +34,8 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
             "property bool hotReloading: false",
             "property bool serviceRestarting: false",
             "&& !hotReloading && !serviceRestarting",
-            "onItemChanged: ShellStartupService.updateQmlLoader(modelData.unitId, modelData.id, delegate)",
+            "onItemChanged: {",
+            "root.armHealFor(delegate, modelData);",
             "?v=\" + encodeURIComponent(modelData.sourceRevision)",
             "target: \"plugin\"",
             "function rescan(): string",
@@ -121,10 +122,10 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
             "function serviceReportList()",
         ):
             self.assertIn(token, startup)
-        diagnostics = _read(SHELL_DIR / "plugins" / "settings" / "ShellDiagnostics.js")
+        diagnostics = _read(SHELL_DIR / "services" / "ShellDiagnostics.js")
         self.assertIn('"services": []', diagnostics)
-        control = _read(SHELL_DIR / "plugins" / "settings" / "ShellControlService.qml")
-        self.assertIn('"services": ShellStartupService.serviceReportList()', control)
+        host_service = _read(SHELL_DIR / "services" / "ShellDiagnosticsService.qml")
+        self.assertIn('"services": ShellStartupService.serviceReportList()', host_service)
 
     def test_service_health_rearms_on_ledger_and_plugin_changes(self):
         health = _read(SERVICE_HEALTH)
@@ -341,7 +342,7 @@ class DiagnosticsServicesSanitizeTest(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("node required")
-        code = _read(SHELL_DIR / "plugins" / "settings" / "ShellDiagnostics.js").replace(
+        code = _read(SHELL_DIR / "services" / "ShellDiagnostics.js").replace(
             ".pragma library", "")
         script = code + """
 const payload = buildDiagnostics({
@@ -376,6 +377,179 @@ console.log(JSON.stringify(payload.services));
         ])
         self.assertNotIn("secret=1", json.dumps(rows[1]))
         self.assertNotIn("leak", json.dumps(rows))
+
+
+class KeyboardIndicatorsLeaseContractTest(unittest.TestCase):
+    def test_keyboard_indicators_requires_a_consumer_lease(self):
+        indicators = _read(SHELL_DIR / "services" / "KeyboardIndicators.qml")
+        for token in (
+            "property var _leaseOwners: ({})",
+            "property int leaseCount: 0",
+            "readonly property bool active: root.leaseCount > 0",
+            "property bool _popupReady: false",
+            "function allocateLeaseId(prefix)",
+            "function acquire(owner)",
+            "function release(owner)",
+            "if (root.leaseCount === 1)",
+            "root.refreshLedPaths();",
+            "if (root.leaseCount === 0)",
+            "root._stopMonitoring();",
+            "running: root.active && !root._destroying",
+            "running: root.active && !root._destroying && (root.capsLockPaths.length + root.numLockPaths.length) > 0",
+            "model: root.active ? root.capsLockPaths : []",
+            "model: root.active ? root.numLockPaths : []",
+            "if (!root._popupReady)",
+            "root._popupReady = true;",
+        ):
+            self.assertIn(token, indicators)
+        self.assertNotIn("running: !root._destroying\n", indicators)
+        self.assertIn("if (root.active)\n            root.refreshLedPaths();", indicators)
+        consumers = {
+            "plugins/bar/widgets/LockKeys.qml": ("KeyboardIndicators.allocateLeaseId(", "KeyboardIndicators.acquire(", "KeyboardIndicators.release("),
+            "plugins/bar/island/DynamicIsland.qml": ("KeyboardIndicators.allocateLeaseId(", "KeyboardIndicators.acquire(", "KeyboardIndicators.release("),
+            "plugins/lock/LockContent.qml": ("KeyboardIndicators.allocateLeaseId(", "KeyboardIndicators.acquire(", "KeyboardIndicators.release("),
+            "plugins/lock/DefaultLockStatus.qml": ("KeyboardIndicators.allocateLeaseId(", "KeyboardIndicators.acquire(", "KeyboardIndicators.release("),
+        }
+        for rel, tokens in consumers.items():
+            source = _read(SHELL_DIR / rel)
+            for token in tokens:
+                self.assertIn(token, source, f"{rel} missing {token}")
+
+    def test_spotlight_keyboard_lock_does_not_instantiate_indicators(self):
+        spotlight = _read(SHELL_DIR / "services" / "SpotlightCatalog.qml")
+        self.assertIn("readonly property bool keyboardLockAvailable: true", spotlight)
+        self.assertNotIn("KeyboardIndicators", spotlight)
+
+
+class ServiceHealthTickContractTest(unittest.TestCase):
+    def test_inactive_stops_and_ok_settles_while_waiting_keeps_fast_tick(self):
+        health = _read(SERVICE_HEALTH)
+        for token in (
+            "readonly property int activeTickInterval: 500",
+            "readonly property int settledTickInterval: 5000",
+            "function _tickAt(intervalMs)",
+            "function _bindSlot()",
+            "function _onLoaderChanged()",
+            "target: root.slotLoader",
+            "function onActiveChanged() {",
+            "function onItemChanged() {",
+            "function onStatusChanged() {",
+            "root._onLoaderChanged();",
+            "id: slotRetry",
+            "root._tickAt(root.settledTickInterval);",
+            "root._tickAt(root.activeTickInterval);",
+        ):
+            self.assertIn(token, health)
+        evaluate = health[health.index("function evaluate()"):health.index("Timer {")]
+        inactive = evaluate[evaluate.index("if (!loader.active) {"):]
+        inactive = inactive[:inactive.index("return;")]
+        self.assertIn("tick.stop();", inactive)
+        self.assertNotIn("tick.start();", inactive)
+        ok_block = evaluate[evaluate.index('if (verdict === "ok") {'):]
+        ok_block = ok_block[:ok_block.index("return;")]
+        self.assertIn("root._tickAt(root.settledTickInterval);", ok_block)
+        self.assertNotIn("tick.stop();", ok_block)
+        wait_block = evaluate[evaluate.index('if (verdict === "wait") {'):evaluate.index('if (verdict === "restart") {')]
+        self.assertIn("root._tickAt(root.activeTickInterval);", wait_block)
+        self.assertNotIn("tick.stop();", wait_block)
+        missing = evaluate[evaluate.index("if (!loader) {"):evaluate.index("if (!loader.active) {")]
+        self.assertIn("tick.stop();", missing)
+
+
+class HostTimerLifecycleContractTest(unittest.TestCase):
+    def test_heal_timer_is_armed_only_by_loader_failures(self):
+        shell = _read(SHELL_QML)
+        heal = shell[shell.index("Timer {\n            id: healTimer"):shell.index("Timer {\n            id: releaseSuppressed")]
+        self.assertIn("running: false", heal)
+        self.assertNotIn("running: true", heal)
+        for token in (
+            "function armHealFor(loader, unit)",
+            "if (loader.status === Loader.Loading)",
+            "if (loader.status === Loader.Error || loader.item === null)",
+            "healTimer.restart();",
+        ):
+            self.assertIn(token, shell)
+        self.assertGreaterEqual(shell.count("root.armHealFor(delegate, modelData);"), 4)
+
+    def test_updates_service_lease_controls_periodic_refresh(self):
+        updates = _read(SHELL_DIR / "services" / "UpdatesService.qml")
+        for token in (
+            "property var _leaseOwners: ({})",
+            "function allocateLeaseId(prefix)",
+            "function acquire(owner)",
+            "function release(owner)",
+            "if (root.leaseCount === 1) {",
+            "refreshTimer.start();",
+            "refreshTimer.stop();",
+            "id: refreshTimer",
+            "running: false",
+        ):
+            self.assertIn(token, updates)
+        self.assertIn("Component.onCompleted: {", updates)
+        completed = updates[updates.index("Component.onCompleted: {"):updates.index("Component.onDestruction: {")]
+        self.assertIn("if (root.state === \"idle\" && root.lastCheckedAt === 0)", completed)
+        self.assertIn("scheduleTimer.restart();", completed)
+        self.assertNotIn("Component.onCompleted: scheduleTimer.restart()", updates)
+        widget = _read(SHELL_DIR / "plugins" / "bar" / "widgets" / "UpdatesCount.qml")
+        for token in ("UpdatesService.allocateLeaseId(", "UpdatesService.acquire(", "UpdatesService.release("):
+            self.assertIn(token, widget)
+
+
+class ShellDiagnosticsHostContractTest(unittest.TestCase):
+    def test_host_service_owns_diagnostics_and_export(self):
+        host = _read(SHELL_DIR / "services" / "ShellDiagnosticsService.qml")
+        for token in (
+            "pragma Singleton",
+            "import \"ShellDiagnostics.js\" as ShellDiagnostics",
+            "function buildUnitRows()",
+            "function buildServiceModuleRows()",
+            "function buildModules()",
+            "function buildDiagnostics()",
+            "function diagnosticsJson()",
+            "function exportDiagnostics()",
+            "function clearSampling()",
+            "\"hosts\": ActionGateway.hostRoles()",
+            "atomicWrites: true",
+            "Component.onDestruction:",
+            '["mkdir", "-p", root.diagnosticsDir]',
+            "\"source\": \"config\"",
+            "\"source\": \"config-write\"",
+            "\"source\": \"theme-generation\"",
+            "\"source\": \"service:\" + entry.id",
+        ):
+            self.assertIn(token, host)
+        self.assertNotIn("hyprpicker", host)
+        self.assertIn("root.buildUnitRows().filter(row => covered[row.id] !== true).concat(serviceRows)", host)
+
+    def test_shell_ipc_does_not_depend_on_settings_host(self):
+        shell = _read(SHELL_QML)
+        self.assertIn("ShellDiagnosticsService.diagnosticsJson()", shell)
+        self.assertNotIn("const host = ActionGateway.settingsHost;", shell)
+        self.assertNotIn("host.diagnosticsJson()", shell)
+
+    def test_settings_entrypoints_remain_compatible_delegates(self):
+        host = _read(SHELL_DIR / "plugins" / "settings" / "SettingsHost.qml")
+        self.assertIn("function diagnosticsJson(): string", host)
+        self.assertIn("return ShellDiagnosticsService.diagnosticsJson();", host)
+        control = _read(SHELL_DIR / "plugins" / "settings" / "ShellControlService.qml")
+        for token in (
+            "function buildUnitRows()",
+            "function buildDiagnostics()",
+            "function diagnosticsJson()",
+            "function exportDiagnostics()",
+            "return ShellDiagnosticsService.diagnosticsJson();",
+            "return ShellDiagnosticsService.exportDiagnostics();",
+            "readonly property string diagnosticsDir: ShellDiagnosticsService.diagnosticsDir",
+            "readonly property string lastExportPath: ShellDiagnosticsService.lastExportPath",
+            "readonly property string lastExportError: ShellDiagnosticsService.lastExportError",
+            "property: \"samplingEnabled\"",
+            "property: \"samplingCpuPercent\"",
+            "property: \"samplingRssKb\"",
+            "property: \"samplingLastSampleMs\"",
+            "ShellDiagnosticsService.clearSampling();",
+        ):
+            self.assertIn(token, control)
+        self.assertNotIn("ShellDiagnostics.buildDiagnostics(", control)
 
 
 if __name__ == "__main__":

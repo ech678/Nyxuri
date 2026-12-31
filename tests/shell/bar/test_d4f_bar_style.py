@@ -131,7 +131,6 @@ class AppearanceUiStructureTest(unittest.TestCase):
         cls.style = read(bar_file("BarStyleSection.qml"))
         cls.appearance = cls.layout + "\n" + cls.style
         cls.behavior = read(bar_file("BarBehaviorSection.qml"))
-        cls.picker = read(os.path.join(BAR_DIR, "components", "PreferenceVisualPicker.qml"))
 
     def test_section_order_and_clean_separation(self):
         self.assertLess(

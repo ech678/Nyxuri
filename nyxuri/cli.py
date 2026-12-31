@@ -351,10 +351,19 @@ def _cmd_remove(sub_args: List[str]) -> int:
             print(msg("cli_aborted"), file=sys.stderr)
             return 1
     result = sources.remove(plugin)
+    steps = result.get("off_steps") or []
     if result.get("off_failed"):
         print(msg("cli_remove_off_failed", plugin), file=sys.stderr)
+        for line in format_steps(steps):
+            print(f"  {line}", file=sys.stderr)
+        if result.get("vault"):
+            print(f"  {msg('cli_detail_vault')}: {result['vault']}", file=sys.stderr)
         return 1
+    for line in format_steps(steps):
+        print(f"  {line}")
     print(msg("cli_remove_done", plugin))
+    if result.get("vault"):
+        print(f"  {msg('cli_detail_vault')}: {result['vault']}")
     if result.get("backup"):
         print(msg("cli_remove_backup", result["backup"]))
     return 0
@@ -510,7 +519,11 @@ def _cmd_snapshot(sub_args: List[str]) -> int:
         target = sub_args[1] if len(sub_args) > 1 else ""
         return 0 if delete_backup(target) else 1
     note = " ".join(sub_args)
-    return 0 if backup_configs(note=note, interactive=False) else 1
+    snapshot = backup_configs(note=note, interactive=False)
+    if snapshot is None:
+        return 1
+    print(msg("backup_done", str(snapshot)))
+    return 0
 
 
 def _cmd_rollback(sub_args: List[str]) -> int:
@@ -689,6 +702,10 @@ def _cmd_update_plugin(sub_args: List[str]) -> int:
         print(msg("cli_update_refused", plugin, str(exc)), file=sys.stderr)
         return 1
     print(msg("cli_update_done", plugin))
+    if applied.get("redeploy_ok") is False:
+        for line in format_steps(applied.get("redeploy_steps") or []):
+            print(f"  {line}")
+        return 1
     if applied.get("redeployed"):
         print(msg("cli_update_redeployed", plugin))
     else:
@@ -1000,7 +1017,9 @@ def _cmd_update_all(sub_args: List[str]) -> int:
             print(msg("cli_aborted"), file=sys.stderr)
             return 1
     results = sources.update_all()
-    has_err = any(r.get("status") == "error" for r in results)
+    has_err = any(
+        r.get("status") == "error" or r.get("redeploy_ok") is False for r in results
+    )
     if as_json:
         print(json.dumps({"results": results}, ensure_ascii=False, indent=2))
         return 1 if has_err else 0
@@ -1011,6 +1030,8 @@ def _cmd_update_all(sub_args: List[str]) -> int:
         st = r.get("status")
         if st == "updated":
             print(f"  [✓] {r['id']}: {msg('cli_update_done', r['id'])}")
+            if r.get("redeploy_ok") is False:
+                print(f"  [✗] {r['id']}: {r.get('redeploy_error') or msg('tui_failed')}", file=sys.stderr)
         elif st == "up-to-date":
             print(f"  [=] {r['id']}: {msg('cli_update_no_diff')}")
         elif st == "skipped":
@@ -1428,6 +1449,10 @@ def main() -> None:
         or (args[0] == "shell" and len(args) == 2 and args[1] == "restart")
     )
     if lock_free_command:
+        try:
+            init_logger(append_only=True)
+        except Exception:
+            pass
         sys.exit(COMMANDS[args[0]][0](args[1:]))
 
     acquire_lock()
@@ -1440,11 +1465,9 @@ def main() -> None:
     needs_runtime = bool(args) and args[0].lower() in runtime_commands
     if needs_runtime:
         _load_deploy_modules()
-    try:
-        if needs_runtime:
-            atomic.recover_interrupted_swaps()
-    except Exception:
-        pass
+    _load_workflows()
+    for line in workflows.recover_startup_swaps():
+        print(line, file=sys.stderr)
     # The event delivery is the outer layer's job (plugin-model.md §6): wire
     # the Shell bridge once so every verb (CLI, TUI, installer menus) that
     # lands a plugin update notifies the running shell over its own IPC.

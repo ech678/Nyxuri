@@ -336,10 +336,6 @@ Singleton {
         Networking.wifiEnabled = requested;
     }
 
-    function enableWifi(enabled = true) {
-        root.setWifiEnabled(enabled);
-    }
-
     function toggleWifi() {
         root.setWifiEnabled(!root.wifiEnabled);
     }
@@ -513,12 +509,6 @@ Singleton {
             return;
 
         nativeNetwork.forget();
-    }
-
-    function hasSavedSecret(ssid) {
-        return root.savedWifiConnections.some(connection => {
-            return connection.ssid === ssid;
-        });
     }
 
     function profileSnapshot(profile) {
@@ -764,27 +754,6 @@ Singleton {
             profile.nativeNetwork.connectWithSettings(profile.nativeSettings);
         }
         return true;
-    }
-
-    function savedConnectionForSsid(ssid) {
-        return root.savedWifiConnections.find(connection => {
-            return connection.ssid === ssid;
-        }) || null;
-    }
-
-    function connectHiddenNetwork(ssid, credentials) {
-        const values = credentials || {};
-        return root.addWifiNetwork(ssid, true, values.secure !== false, String(values.password || ""));
-    }
-
-    function recheckConnectivity() {
-        if (!root.canCheckConnectivity || !root.connectivityCheckEnabled) {
-            root.lastError = I18n.tr("NetworkManager connectivity checking is unavailable or disabled");
-            root.operationFailed("check-connectivity", root.lastError);
-            return;
-        }
-        root.lastError = "";
-        Networking.checkConnectivity();
     }
 
     function openPublicWifiPortal() {

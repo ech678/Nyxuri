@@ -827,9 +827,8 @@ console.log(JSON.stringify({
             "function option(widgetId, entry, key)",
         ):
             self.assertIn(token, bar_registry)
-        for rel in ("host/BarContent.qml", "host/BarCapsule.qml"):
-            content = _read("plugins", "bar", *rel.split("/"))
-            self.assertIn("BarWidgetRegistry.sourceUrl(", content)
+        content = _read("plugins", "bar", "host", "BarCapsule.qml")
+        self.assertIn("BarWidgetRegistry.sourceUrl(", content)
         self.assertNotIn("PanelWindow", _read("commons", "CompositorSession.js"))
 
     def test_capability_and_tool_rows_wiring(self):
@@ -952,6 +951,7 @@ class TestHostExtensibilityContracts(unittest.TestCase):
             "wallpaperHost": ("shell.wallpaper", ("plugins", "wallpaper", "WallpaperBackground.qml")),
             "sceneHost": ("shell.wallpaper", ("plugins", "wallpaper", "WallpaperBackground.qml")),
             "powerHost": ("shell.power", ("plugins", "power", "IdleHost.qml")),
+            "sessionHost": ("shell.power", ("plugins", "power", "SessionHost.qml")),
         }
         for role, (owner, parts) in providers.items():
             text = _read(*parts)
@@ -962,6 +962,7 @@ class TestHostExtensibilityContracts(unittest.TestCase):
         for token in (
             "function registerHost(role, host, owner)",
             "function unregisterHost(role, host, owner)",
+            "function hostRoles()",
             "function registerIntentHandler(target, handler, owner)",
             "function unregisterIntentHandler(target, owner)",
             "function unregisterHandlersFor(owner)",
@@ -972,6 +973,15 @@ class TestHostExtensibilityContracts(unittest.TestCase):
         ):
             self.assertIn(token, gateway)
         self.assertNotIn("dockHost", gateway)
+        self.assertIn("root.sessionHost ? root.sessionHost.open(screen) === true : false", gateway)
+        self.assertIn("root.sessionHost ? root.sessionHost.close() === true : false", gateway)
+        self.assertIn("root.sessionHost ? root.sessionHost.toggle(screen) === true : false", gateway)
+        self.assertNotIn("signal sessionOpenRequested", gateway)
+        self.assertNotIn("signal settingsOpenRequested", gateway)
+        self.assertNotIn("requestPowerSettings", gateway)
+        self.assertNotIn("function launchApp", gateway)
+        self.assertNotIn("target: ActionGateway", _read("plugins", "power", "SessionHost.qml"))
+        self.assertNotIn("target: ActionGateway", _read("plugins", "settings", "SettingsHost.qml"))
         shell = SHELL_QML.read_text(encoding="utf-8")
         self.assertNotIn("modelData.id ===", shell)
         self.assertNotIn("todoService", shell)
@@ -1008,7 +1018,7 @@ class TestHostExtensibilityContracts(unittest.TestCase):
             """
 const out = {
   owners: ["sessionLocker", "settingsHost", "sidebarHost", "islandHost", "launcherHost",
-           "clipboardHost", "wallpaperHost", "sceneHost", "powerHost", "dockHost"].map(role => [role, Policy.hostOwner(role)]),
+           "clipboardHost", "wallpaperHost", "sceneHost", "powerHost", "sessionHost", "dockHost"].map(role => [role, Policy.hostOwner(role)]),
   hostOk: Policy.checkHostRegistration("sessionLocker", "shell.lock"),
   hostWrongOwner: Policy.checkHostRegistration("sessionLocker", "io.github.evil"),
   hostMissingOwner: Policy.checkHostRegistration("sessionLocker", ""),
@@ -1053,6 +1063,7 @@ console.log(JSON.stringify(out));
             ["wallpaperHost", "shell.wallpaper"],
             ["sceneHost", "shell.wallpaper"],
             ["powerHost", "shell.power"],
+            ["sessionHost", "shell.power"],
             ["dockHost", ""],
         ])
         self.assertEqual(out["hostOk"], {"ok": True, "reason": ""})

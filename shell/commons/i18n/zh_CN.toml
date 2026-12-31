@@ -948,7 +948,6 @@
 "Network unavailable" = "网络不可用"
 "Network, download" = "网络，下载"
 "Network, download " = "网络，下载 "
-"NetworkManager connectivity checking is unavailable or disabled" = "NetworkManager 连接性检查不可用或未启用"
 "NetworkManager did not confirm profile deletion" = "NetworkManager 未确认配置删除"
 "NetworkManager did not confirm the profile update" = "NetworkManager 未确认配置写入"
 "NetworkManager is currently unavailable" = "NetworkManager 当前不可用"

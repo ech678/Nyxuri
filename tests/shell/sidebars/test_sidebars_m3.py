@@ -238,6 +238,7 @@ class TestSidebarsRefresh(unittest.TestCase):
             QUICKSETTINGS / "ControlBentoConstellation.qml",
             QUICKSETTINGS / "ControlFooterPills.qml",
             QUICKSETTINGS / "GammaControlPage.qml",
+            QUICKSETTINGS / "SettingsActionRow.qml",
         ):
             self.assertFalse(retired.exists(), f"retired file should stay deleted: {retired}")
 

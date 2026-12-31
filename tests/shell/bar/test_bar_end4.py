@@ -287,7 +287,8 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertIn('island: "island/DynamicIsland.qml"', content)
         self.assertIn('spacer: "widgets/Spacer.qml"', content)
         bar_content = read_bar_file("BarContent.qml")
-        self.assertIn("BarWidgetFiles.fileFor", bar_content)
+        bar_capsule = read_bar_file("BarCapsule.qml")
+        self.assertIn("BarWidgetFiles.fileFor", bar_capsule)
         self.assertNotIn("charAt(0).toUpperCase()", bar_content, "capitalized-name fallback must stay retired")
 
     def test_dynamic_island_is_material_binding(self):

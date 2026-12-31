@@ -20,6 +20,7 @@ Singleton {
     readonly property var wallpaperHost: root._hostValues.wallpaperHost || null
     readonly property var sceneHost: root._hostValues.sceneHost || null
     readonly property var powerHost: root._hostValues.powerHost || null
+    readonly property var sessionHost: root._hostValues.sessionHost || null
     property var _intentHandlers: ({})
 
     function registerHost(role, host, owner) {
@@ -97,6 +98,15 @@ Singleton {
         return true;
     }
 
+    function hostRoles() {
+        return Object.keys(Policy.HOST_ROLE_DOMAINS).map(role => ({
+            role: role,
+            owner: Policy.hostOwner(role),
+            available: root._hostValues[role] !== undefined && root._hostValues[role] !== null,
+            registeredOwner: String(root._hostOwners[role] || "")
+        }));
+    }
+
     // Safety fact owned by the lock unit: true while a session lock is held.
     // ActionGateway.unitProtected owns the teardown/disable guard for SlotHost
     // and UnitControlService; file watching freezes for the same duration.
@@ -122,14 +132,6 @@ Singleton {
         }
     }
 
-    signal sessionOpenRequested(var screen)
-    signal sessionCloseRequested
-    signal sessionToggleRequested(var screen)
-    signal settingsOpenRequested(string pageId)
-    signal settingsCloseRequested
-    signal settingsToggleRequested(string pageId)
-    signal settingsSearchRequested(string searchId)
-
     // A secure power action must be confirmed by the session lock within this
     // window. Otherwise it is dropped, so it can never fire on an unrelated
     // secured() much later (e.g. the next idle lock).
@@ -146,53 +148,36 @@ Singleton {
     }
 
     function requestSessionOpen(screen) {
-        root.sessionOpenRequested(screen);
-        return true;
+        return root.sessionHost ? root.sessionHost.open(screen) === true : false;
     }
 
     function requestSessionClose() {
-        root.sessionCloseRequested();
-        return true;
+        return root.sessionHost ? root.sessionHost.close() === true : false;
     }
 
     function requestSessionToggle(screen) {
-        root.sessionToggleRequested(screen);
-        return true;
+        return root.sessionHost ? root.sessionHost.toggle(screen) === true : false;
     }
 
     function requestSettingsOpen(pageId) {
-        if (root.settingsHost)
-            return root.settingsHost.open(pageId || "");
-        root.settingsOpenRequested(pageId || "");
-        return true;
+        return root.settingsHost ? root.settingsHost.open(pageId || "") === true : false;
     }
 
     function requestSettingsClose() {
-        if (root.settingsHost)
-            return root.settingsHost.close();
-        root.settingsCloseRequested();
-        return true;
+        return root.settingsHost ? root.settingsHost.close() === true : false;
     }
 
     function requestSettingsToggle(pageId) {
-        if (root.settingsHost)
-            return root.settingsHost.toggle(pageId || "");
-        root.settingsToggleRequested(pageId || "");
-        return true;
+        return root.settingsHost ? root.settingsHost.toggle(pageId || "") === true : false;
     }
 
     function requestSettingsSearch(searchId) {
-        root.settingsSearchRequested(searchId || "");
-        return true;
+        return root.settingsHost ? root.settingsHost.openSearch(searchId || "") === true : false;
     }
 
     function requestHostSettings(host) {
         const route = host && host.settingsRouteId ? String(host.settingsRouteId) : "";
         return route !== "" ? root.requestSettingsOpen(route) : false;
-    }
-
-    function requestPowerSettings() {
-        return root.requestHostSettings(root.powerHost);
     }
 
     function requestSidebarToggle(target) {
@@ -411,17 +396,4 @@ Singleton {
         }
     }
 
-    function launchApp(desktopFileOrCommand, args, owner) {
-        owner = owner || "launcher";
-        if (!desktopFileOrCommand || desktopFileOrCommand.trim() === "")
-            return false;
-
-        const target = desktopFileOrCommand.trim();
-        if (target.endsWith(".desktop")) {
-            return root.execute(["gio", "launch", target], owner);
-        }
-
-        const fullArgs = [target].concat(args || []);
-        return root.execute(fullArgs, owner);
-    }
 }

@@ -144,10 +144,13 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
         registry = (SERVICES / "PluginRegistry.qml").read_text(encoding="utf-8")
         self.assertIn("property var failedPlugins: []", registry)
 
+        diagnostics = (SERVICES / "ShellDiagnosticsService.qml").read_text(encoding="utf-8")
+        self.assertIn('state = "tripped"', diagnostics)
+        self.assertIn("ShellStartupService.trippedUnitList()", diagnostics)
+        self.assertIn("PluginRegistry.failedPlugins", diagnostics)
         control = (SETTINGS / "ShellControlService.qml").read_text(encoding="utf-8")
-        self.assertIn('state = "tripped"', control)
-        self.assertIn("ShellStartupService.trippedUnitList()", control)
-        self.assertIn("PluginRegistry.failedPlugins", control)
+        self.assertIn("return ShellDiagnosticsService.buildDiagnostics();", control)
+        self.assertIn("return ShellDiagnosticsService.exportDiagnostics();", control)
 
         for ui_file in ("ControlCenterWindow.qml", "ShellPage.qml", "PluginsPage.qml"):
             text = (SETTINGS / ui_file).read_text(encoding="utf-8")

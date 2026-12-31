@@ -30,6 +30,7 @@ _SHELL_FAST_TESTS = (
     "tests/shell/plugins/test_host_contract.py",
     "tests/shell/compositors/test_compositor_session_policy.py",
     "tests/shell/runtime/test_sidebar_policy.py",
+    "tests/shell/runtime/test_startup_perf.py",
     "tests/shell/arch/test_lifecycle_audit.py",
     "tests/shell/arch/test_qml_structure.py",
     "tests/shell/ui/test_m3e_design_gates.py",
@@ -168,6 +169,10 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
         if path.startswith("notes/"):
             continue
 
+        if path in ("install.sh", "nyxuri/launcher.sh", "nyxuri/__main__.py"):
+            add_unit("tests/deploy/test_entrypoint_guard.py", "tests/deploy/test_install_bootstrap.py")
+            continue
+
         if path.startswith("nyxuri/") and path.endswith(".py"):
             need_compileall = True
             add_unit("tests/test_architecture.py")
@@ -178,6 +183,14 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                 "tests/test_plugin_model.py",
                 "tests/deploy/test_transaction.py",
             )
+            if path.startswith("plugins/"):
+                add_discover("tests/plugins")
+                if path.startswith("plugins/fcitx5-rime/"):
+                    add_unit("tests/system/test_fcitx.py")
+                elif path.startswith("plugins/greeter/"):
+                    add_unit("tests/system/test_greeter.py")
+                elif path.startswith("plugins/niri/"):
+                    add_unit("tests/system/test_scratch_toggle_expansion.py")
             if path == "nyxuri/deploy/forms.py":
                 add_unit("tests/deploy/test_forms.py")
             if path in ("nyxuri/deploy/manifest.py", "nyxuri/deploy/roots.py"):
@@ -194,7 +207,12 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                     "tests/deploy/test_repos.py",
                 )
             if path == "nyxuri/deploy/sources.py":
-                add_unit("tests/deploy/test_sources.py", "tests/deploy/test_repos.py")
+                add_unit(
+                    "tests/deploy/test_sources.py",
+                    "tests/deploy/test_repos.py",
+                    "tests/test_cli.py",
+                    "tests/system/test_steps.py",
+                )
             if path == "nyxuri/deploy/repos.py":
                 add_unit("tests/deploy/test_repos.py", "tests/deploy/test_sources.py")
             if path == "nyxuri/deploy/source_utils.py":
@@ -211,7 +229,12 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                     "tests/deploy/test_hardware.py",
                 )
             if path == "nyxuri/deploy/engine.py":
-                add_unit("tests/deploy/test_shell_units.py", "tests/deploy/test_forms.py")
+                add_unit(
+                    "tests/deploy/test_shell_units.py",
+                    "tests/deploy/test_forms.py",
+                    "tests/test_cli.py",
+                    "tests/system/test_steps.py",
+                )
             if path == "nyxuri/deploy/atomic.py":
                 add_unit(
                     "tests/deploy/test_hardware.py",
@@ -231,6 +254,7 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                     "tests/shell/arch/test_shell_architecture.py",
                     "tests/tui/test_shell_menu.py",
                     "tests/shell/compositors/test_compositor_plugins.py",
+                    "tests/system/test_transparency_r7.py",
                 )
             elif path == "nyxuri/host/theme.py":
                 add_unit(
@@ -238,6 +262,7 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                     "tests/system/test_theme_sync.py",
                     "tests/system/test_shell_theme_handoff.py",
                     "tests/deploy/test_mango_adaptation.py",
+                    "tests/system/test_transparency_r7.py",
                 )
             elif path == "nyxuri/host/doctor.py":
                 add_unit(
@@ -247,6 +272,12 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                     "tests/deploy/test_timeout_degrade.py",
                     "tests/deploy/test_mango_adaptation.py",
                     "tests/deploy/test_shell_units.py",
+                    "tests/system/test_transparency_r7.py",
+                )
+            elif path == "nyxuri/host/tools.py":
+                add_unit(
+                    "tests/system/test_action_tools.py",
+                    "tests/system/test_transparency_r7.py",
                 )
             elif path == "nyxuri/host/backup.py":
                 add_unit(
@@ -254,6 +285,9 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                     "tests/state/test_uninstall.py",
                     "tests/system/test_auto_yes.py",
                     "tests/deploy/test_system_mode.py",
+                    "tests/test_cli.py",
+                    "tests/system/test_transparency_r7.py",
+                    "tests/system/test_startup_transparency.py",
                 )
             elif path == "nyxuri/host/uninstall.py":
                 add_unit(
@@ -271,6 +305,7 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                     "tests/deploy/test_transaction.py",
                     "tests/deploy/test_deploy.py",
                     "tests/deploy/test_mango_adaptation.py",
+                    "tests/system/test_startup_transparency.py",
                 )
             elif path == "nyxuri/host/plugin_packages.py":
                 add_unit(
@@ -313,13 +348,21 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
             if path == "nyxuri/system/width.py":
                 add_unit("tests/system/test_text_width.py")
             if path == "nyxuri/system/env.py":
-                add_unit("tests/test_lock.py", "tests/test_cli.py", "tests/system/test_env_reset.py")
+                add_unit(
+                    "tests/test_lock.py",
+                    "tests/test_cli.py",
+                    "tests/system/test_env_reset.py",
+                    "tests/system/test_startup_transparency.py",
+                )
+            if path == "nyxuri/system/steps.py":
+                add_unit("tests/system/test_steps.py", "tests/test_cli.py")
         elif path == "nyxuri/ops.py":
             add_unit(
                 "tests/test_cli.py",
                 *_SHELL_CLI_OPS_TESTS,
                 *_TUI_FAST_TESTS,
                 *_TUI_CLI_CONTRACT_TESTS,
+                "tests/system/test_transparency_r7.py",
             )
         elif path == "nyxuri/cli.py":
             add_unit(
@@ -328,12 +371,19 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
                 *_SHELL_CLI_OPS_TESTS,
                 *_TUI_FAST_TESTS,
                 *_TUI_CLI_CONTRACT_TESTS,
+                "tests/system/test_transparency_r7.py",
+                "tests/system/test_startup_transparency.py",
             )
         elif path.startswith("nyxuri/tui/"):
             if path == "nyxuri/tui/flows/upgrade.py":
                 add_unit("tests/tui/test_upgrade_probe.py")
             elif path == "nyxuri/tui/flows/ops.py":
                 add_unit("tests/tui/test_shell_menu.py")
+            elif path == "nyxuri/tui/__main__.py":
+                add_unit(
+                    "tests/system/test_startup_transparency.py",
+                    "tests/test_cli.py",
+                )
             else:
                 add_discover("tests/tui")
         elif path == "nyxuri/translations.toml":

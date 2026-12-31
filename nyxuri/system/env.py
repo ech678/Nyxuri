@@ -386,9 +386,16 @@ atexit.register(release_lock)
 _LOG_FILE: Optional[Path] = None
 
 
-def init_logger() -> None:
+def init_logger(*, append_only: bool = False) -> None:
     global _LOG_FILE
     env = get_env()
+    if append_only:
+        _LOG_FILE = env.state_dir / "install.log"
+        try:
+            env.state_dir.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        return
     env.state_dir.mkdir(parents=True, exist_ok=True)
     _LOG_FILE = env.state_dir / "install.log"
 

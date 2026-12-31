@@ -78,7 +78,10 @@ class PerformanceContractTest(unittest.TestCase):
             "property bool active: true",
             "function syncWeatherLease() {",
             "if (root.active && weatherLeaseId === \"\")",
-            "onActiveChanged: root.syncWeatherLease()",
+            "onActiveChanged: {",
+            "root.syncWeatherLease();",
+            "root.syncKeyboardLease();",
+            "KeyboardIndicators.acquire(keyboardLeaseId);",
         ):
             self.assertIn(token, lock_status)
         lock_content = LOCK.read_text(encoding="utf-8")

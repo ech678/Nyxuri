@@ -145,6 +145,9 @@ NexusPageBase {
                         || TemplateService.paletteError.length > 0
                         || TemplateService.mirrorError.length > 0
                         || Object.keys(TemplateService.renderErrors || {}).length > 0
+                        || ConfigService.degraded
+                        || ConfigService.diagnostics.length > 0
+                        || ConfigService.writeFailed
 
                     InlineStatusBanner {
                         Layout.fillWidth: true
@@ -221,6 +224,31 @@ NexusPageBase {
                         visible: Object.keys(TemplateService.renderErrors || {}).length > 0
                         tone: "warning"
                         message: I18n.tr("Template operation failed") + ": " + Object.keys(TemplateService.renderErrors || {}).map(id => id + ": " + String(TemplateService.renderErrors[id] || "")).join("; ")
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: ConfigService.degraded
+                        tone: "error"
+                        message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved") + (ConfigService.lastError.length > 0 ? ": " + ConfigService.lastError : "")
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: !ConfigService.degraded && ConfigService.diagnostics.length > 0
+                        tone: "warning"
+                        message: {
+                            const first = ConfigService.diagnostics[0] || ({});
+                            const suffix = ConfigService.diagnostics.length > 1 ? " (+" + (ConfigService.diagnostics.length - 1) + ")" : "";
+                            return I18n.tr("Configuration is invalid") + ": " + (first.source ? first.source + ": " : "") + (first.path ? first.path + " — " : "") + String(first.message || "") + suffix;
+                        }
+                    }
+
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: ConfigService.writeFailed
+                        tone: "error"
+                        message: I18n.tr("The configuration file could not be written; changes will be lost on restart") + (ConfigService.writeError.length > 0 ? ": " + ConfigService.writeError : "")
                     }
                 }
 

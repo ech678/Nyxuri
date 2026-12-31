@@ -1,4 +1,4 @@
-"""Nyxuri TUI: record + activity area, one short inline Textual run per decision.
+"""Nyxuri TUI: persistent Textual workspace with four task-oriented tabs.
 
 Textual lives only under nyxuri/tui/; the engine stays standard library.
 Contract: llms-wiki/tui-design-system.md.

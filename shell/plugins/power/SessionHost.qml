@@ -37,21 +37,8 @@ Scope {
         return root.active ? root.close() : root.open(screen);
     }
 
-    Connections {
-        target: ActionGateway
-
-        function onSessionOpenRequested(screen) {
-            root.open(screen);
-        }
-
-        function onSessionCloseRequested() {
-            root.close();
-        }
-
-        function onSessionToggleRequested(screen) {
-            root.toggle(screen);
-        }
-    }
+    Component.onCompleted: ActionGateway.registerHost("sessionHost", root, "shell.power")
+    Component.onDestruction: ActionGateway.unregisterHost("sessionHost", root, "shell.power")
 
     // Unit-owned IPC surface (unit-model.md §6): the session unit's
     // power-menu exists exactly while the unit is loaded.

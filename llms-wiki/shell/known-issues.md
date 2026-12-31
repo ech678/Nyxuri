@@ -20,6 +20,15 @@
   仓库已在 `7988f4fb` 收敛 `plugins/umbriel/rules.toml`（去掉强推 `tearing`/`hdr`，`vrr = "fullscreen"`）并在 `plugins/umbriel/monitor.toml` 补避坑注释；本机通过 `~/.config/umbriel/monitor.toml` 设 `direct_scanout = false` 规避。
   后续 Umbriel 发布新版本修复 `#1285` 后再复测放开 `direct_scanout = true`。
 
+- [ ] **首次调用 `shell diagnostics` 会触发模板初始化并可能改写 `overrides.toml`**（2026-12-31 实机验证于 `b5a9bc1` 基线，rebase 后未重测）：
+  在 `TemplateService` 尚未加载的会话调用 `qs ... ipc call shell diagnostics` 后，诊断读取
+  `TemplateService.paletteError`/`mirrorError`/`renderErrors` 会实例化该单例并触发 `refresh()` →
+  `PersonalizationConfig.discoverMatugenTemplates()` 对缺失模板 ID 调 `save()`；旧基线上把
+  `[theme.matugenTemplates]`（全 false）及默认的 `[theme.fonts]`/`[effects]` 写入状态目录的
+  `overrides.toml`（实测 275B → 886B），同时还会拉起模板列表进程。新 main 已补字体/效果 schema，
+  默认段是否仍写入待复测；诊断应为只读，后续需把模板错误状态与诊断解耦（或避免发现阶段写默认项），
+  并补回归测试。
+
 
 ## 基础设施缺口（快速上线时跳过，回来先做这些）
 
@@ -39,6 +48,15 @@
   但组内成员共用组的胶囊背景，颜色仍按内建 id 的 `groupTintBucket` 分桶，插件成员不参与 palette
   选择，也无法单独关闭 material 胶囊；需要声明调色/材质的插件 widget 应作为独立 lane 条目使用。
   见 [bar-config](bar-config.md) 与 [extending](extending.md) §5。
+
+- [ ] **内置 bar widget 注册面仍多源同步**：`ui/BarWidgetCatalog.qml`、`services/BarWidgetDefaults.js`、
+  `plugins/bar/components/BarWidgetFiles.js`、`plugins/bar/common/BarCapsulePaintPolicy.js` 及派生规则
+  各维护一份内建 widget 元数据，新增/改名需要多处同步；本轮未合表。见 [bar-config](bar-config.md)。
+
+- [ ] **插件/bar widget 运行期加载失败尚未进入诊断**：`PluginRegistry.pluginLoadFailed`/`localPluginChanged`
+  与 bar widget `Loader` 失败仍主要停留在 `console.warn`，未汇总进 `ShellDiagnosticsService` 的
+  `errors[]`/`failed_plugins`；`Settings`/`ShellPage`/`PluginsPage`/`ControlCenterWindow` 的诊断横幅
+  也仍各自维护。本轮已把诊断归宿主并暴露 `hosts[]`，剩余失败面留待下一轮收敛。
 
 ## 已修复
 

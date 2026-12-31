@@ -79,6 +79,7 @@ Item {
     property bool _osdReady: false
     property real _lastVolume: -1
     property real _lastBrightness: -1
+    property string keyboardLeaseId: ""
 
     readonly property string osdKind: GlobalStates.osdKind
 
@@ -91,8 +92,20 @@ Item {
         return !winScreen || winScreen === primary;
     }
 
+    function syncKeyboardLease() {
+        if (root.isPrimaryScreen && root.keyboardLeaseId === "") {
+            root.keyboardLeaseId = KeyboardIndicators.allocateLeaseId("island");
+            KeyboardIndicators.acquire(root.keyboardLeaseId);
+        } else if (!root.isPrimaryScreen && root.keyboardLeaseId !== "") {
+            KeyboardIndicators.release(root.keyboardLeaseId);
+            root.keyboardLeaseId = "";
+        }
+    }
+    onIsPrimaryScreenChanged: root.syncKeyboardLease()
+
     Component.onCompleted: {
         root._lyricsHoldActive = root.lyricsFaceWanted;
+        root.syncKeyboardLease();
         if (root.isPrimaryScreen) {
             ActionGateway.registerHost("islandHost", root, "shell.bar");
             Qt.callLater(function () {
@@ -109,6 +122,10 @@ Item {
     }
 
     Component.onDestruction: {
+        if (root.keyboardLeaseId !== "") {
+            KeyboardIndicators.release(root.keyboardLeaseId);
+            root.keyboardLeaseId = "";
+        }
         if (ActionGateway.unregisterHost("islandHost", root, "shell.bar")) {
             if (GlobalStates.osdKind !== "")
                 GlobalStates.osdKind = "";

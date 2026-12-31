@@ -90,6 +90,7 @@ class TestPlanCommands(unittest.TestCase):
                     "tests/shell/plugins/test_host_contract.py",
                     "tests/shell/compositors/test_compositor_session_policy.py",
                     "tests/shell/runtime/test_sidebar_policy.py",
+                    "tests/shell/runtime/test_startup_perf.py",
                     "tests/shell/arch/test_lifecycle_audit.py",
                     "tests/shell/arch/test_qml_structure.py",
                     "tests/shell/ui/test_m3e_design_gates.py",
@@ -213,6 +214,7 @@ class TestPlanCommands(unittest.TestCase):
             *check._SHELL_CLI_OPS_TESTS,
             *check._TUI_FAST_TESTS,
             *check._TUI_CLI_CONTRACT_TESTS,
+            "tests/system/test_transparency_r7.py",
         ):
             self.assertIn(target, ops_unit)
         self.assertNotIn(
@@ -236,6 +238,58 @@ class TestPlanCommands(unittest.TestCase):
         self.assertIn("tests/test_cli.py", utils_unit)
         self.assertIn("tests/deploy/test_deploy.py", utils_unit)
         self.assertIn("tests/system/test_env_reset.py", utils_unit)
+
+    def test_transparency_plugin_and_bootstrap_routes(self):
+        for path in (
+            "nyxuri/ops.py",
+            "nyxuri/cli.py",
+            "nyxuri/host/shell.py",
+            "nyxuri/host/theme.py",
+            "nyxuri/host/doctor.py",
+            "nyxuri/host/tools.py",
+        ):
+            commands = check.plan_commands([path])
+            unit = next(c for c in commands if c[:3] == ["python3", "-m", "unittest"])
+            self.assertIn("tests/system/test_transparency_r7.py", unit, path)
+        tool_unit = next(
+            c for c in check.plan_commands(["nyxuri/host/tools.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/system/test_action_tools.py", tool_unit)
+        plugin_commands = check.plan_commands(["plugins/fcitx5-rime/config.fish"])
+        plugin_unit = next(c for c in plugin_commands if c[:3] == ["python3", "-m", "unittest"])
+        self.assertIn("tests/system/test_fcitx.py", plugin_unit)
+        self.assertTrue(any("tests/plugins" in c for c in plugin_commands))
+        entry_unit = next(
+            c for c in check.plan_commands(["install.sh"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/deploy/test_entrypoint_guard.py", entry_unit)
+        self.assertIn("tests/deploy/test_install_bootstrap.py", entry_unit)
+        for path in ("nyxuri/system/env.py", "nyxuri/cli.py", "nyxuri/host/workflows.py", "nyxuri/host/backup.py"):
+            unit = next(
+                c for c in check.plan_commands([path])
+                if c[:3] == ["python3", "-m", "unittest"]
+            )
+            self.assertIn("tests/system/test_startup_transparency.py", unit, path)
+        main_commands = check.plan_commands(["nyxuri/tui/__main__.py"])
+        main_unit = next(c for c in main_commands if c[:3] == ["python3", "-m", "unittest"])
+        self.assertIn("tests/system/test_startup_transparency.py", main_unit)
+        self.assertFalse(any("discover" in c and "tests/tui" in c for c in main_commands))
+
+    def test_steps_and_sources_routes_include_transparency_tests(self):
+        for path in ("nyxuri/system/steps.py", "nyxuri/deploy/engine.py", "nyxuri/deploy/sources.py"):
+            unit = next(
+                c for c in check.plan_commands([path])
+                if c[:3] == ["python3", "-m", "unittest"]
+            )
+            self.assertIn("tests/system/test_steps.py", unit, path)
+            self.assertIn("tests/test_cli.py", unit, path)
+        backup_unit = next(
+            c for c in check.plan_commands(["nyxuri/host/backup.py"])
+            if c[:3] == ["python3", "-m", "unittest"]
+        )
+        self.assertIn("tests/test_cli.py", backup_unit)
 
     def test_other_tui_changes_keep_full_suite(self):
         for path in ("nyxuri/tui/screens.py", "nyxuri/tui/backend.py", "nyxuri/tui/workspace.py"):

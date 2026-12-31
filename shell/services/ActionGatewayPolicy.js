@@ -11,7 +11,8 @@ var HOST_ROLE_DOMAINS = {
     clipboardHost: "clipboard",
     wallpaperHost: "wallpaper",
     sceneHost: "wallpaper",
-    powerHost: "power"
+    powerHost: "power",
+    sessionHost: "power"
 };
 
 var RESERVED_INTENT_OWNERS = {

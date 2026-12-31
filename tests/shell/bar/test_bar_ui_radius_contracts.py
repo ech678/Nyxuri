@@ -30,13 +30,6 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertLess(clip_at, dots_at)
         self.assertIn("id: wheel", text)
 
-    def test_visual_picker_masks_preview_box_for_bar_style_only(self):
-        text = self._read("plugins/bar/components/PreferenceVisualPicker.qml")
-        self.assertIn('layer.enabled: root.previewMode === "barStyle"', text)
-        self.assertIn("radius: previewBox.radius", text)
-        self.assertIn('visible: root.previewMode === "edge"', text)
-        self.assertIn("radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)", text)
-
     def test_media_popup_single_surface_and_thumb_mask(self):
         popup = self._read("plugins/bar/widgets/BarMediaPopup.qml")
         self.assertIn('color: "transparent"', popup)
@@ -62,6 +55,11 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertIn("(root.separateCorners ? root.fullRadius : (root.vertical ? root.endRadius : root.startRadius))", capsule)
         for corner in ("topLeftRadius: root.computedTL", "topRightRadius: root.computedTR", "bottomLeftRadius: root.computedBL", "bottomRightRadius: root.computedBR"):
             self.assertIn(corner, capsule)
+
+    def test_bar_shadows_are_cached(self):
+        text = self._read("plugins/bar/host/BarContent.qml")
+        self.assertEqual(text.count("RectangularShadow {"), 5)
+        self.assertEqual(text.count("cached: true"), 5)
 
     def test_weather_popup_header_top_radius_is_concentric(self):
         text = self._read("plugins/bar/widgets/WeatherPopup.qml")

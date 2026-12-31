@@ -10,7 +10,7 @@ API surface staying alive (search leaf, parent modal, presentation,
 navigation, child windows), the SettingsSearchAnchor ids staying stable
 (S0-2: pages register a bare anchorId at runtime — the declarative data
 lives in manifest.toml), business truths keeping their owners, and the
-pre-M3 card chrome (MaterialCard / SettingsActionRow / inline private row
+pre-M3 card chrome (MaterialCard / inline private row
 components) staying out of the rebuilt pages.
 """
 
@@ -114,7 +114,6 @@ ANCHOR_IDS = {
 # inside a rebuilt Nexus page.
 LEGACY_VOCABULARY = (
     "MaterialCard",
-    "SettingsActionRow",
     "SearchSelectMenuField",
     "Typography.",
     "Metrics.",

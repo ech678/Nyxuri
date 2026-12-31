@@ -185,7 +185,7 @@ class TestShellStatusContract(unittest.TestCase):
     def test_normal_status_json_and_text(self):
         set_shell("nyxuri-shell", "/bin/sh")
         runtime = {"stage": "IPC_READY", "units": {"loaded": 3, "declared": 3}, "tripped_units": []}
-        diagnostics = {"services": [{"id": "shell.power", "state": "ready", "restarts": 0, "maxRestarts": 2}], "errors": []}
+        diagnostics = {"services": [{"id": "shell.power", "state": "ready", "restarts": 0, "maxRestarts": 2}], "errors": [], "hosts": [{"role": "settingsHost", "owner": "shell.settings", "available": True, "registeredOwner": "shell.settings"}]}
         with self._patch_shell(running=("nyxuri-shell", 4321), runtime=runtime, diagnostics=diagnostics):
             code, out, _ = self._run("status", "--json")
         self.assertEqual(code, 0, out)
@@ -203,6 +203,7 @@ class TestShellStatusContract(unittest.TestCase):
         self.assertEqual(payload["units"], {"loaded": 3, "declared": 3})
         self.assertEqual(payload["tripped"], [])
         self.assertEqual(payload["services"], diagnostics["services"])
+        self.assertEqual(payload["hosts"], diagnostics["hosts"])
         self.assertEqual(payload["failed_plugins"], [])
         self.assertTrue(payload["diagnostics"]["available"])
         self.assertTrue(payload["ipc"]["ready"])
@@ -395,6 +396,7 @@ class TestSwitchStartupRecords(unittest.TestCase):
     def test_restart_readiness_failure_records_and_success_marks_ready(self):
         from nyxuri.host import shell as shell_mod
         proc = MagicMock(pid=4321)
+        proc.poll.return_value = None
         with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}), \
              patch.object(shell_mod, "probe_running_shells", return_value=[("nyxuri-shell", 111)]), \
              patch.object(shell_mod, "preflight_shell", return_value=(True, "/bin/sh", "")), \
@@ -537,7 +539,7 @@ class TestDoctorContract(unittest.TestCase):
             def isatty(self):
                 return True
 
-        with self._sections([check_ok]):
+        with self._sections([check_ok]), patch.dict(os.environ, {"NO_COLOR": ""}):
             tty = TtyOut()
             with patch("nyxuri.ops.audit_report", return_value=({}, None)), contextlib.redirect_stdout(tty):
                 code = doctor.run_doctor()
@@ -891,11 +893,15 @@ class TestQmlTransparencyContracts(unittest.TestCase):
             "TemplateService.renderErrors",
             "I18n.tr(\"Retry\")",
             "I18n.tr(\"Unhealthy\")",
+            "ConfigService.degraded",
+            "ConfigService.diagnostics.length > 0",
+            "ConfigService.writeFailed",
+            "I18n.tr(\"Configuration is invalid\")",
         ):
             self.assertIn(token, source, token)
 
-    def test_control_service_diagnostics_include_theme_scan_service_and_template_errors(self):
-        source = (REPO_ROOT / "shell" / "plugins" / "settings" / "ShellControlService.qml").read_text(encoding="utf-8")
+    def test_host_diagnostics_include_theme_scan_service_and_template_errors(self):
+        source = (REPO_ROOT / "shell" / "services" / "ShellDiagnosticsService.qml").read_text(encoding="utf-8")
         for token in (
             '"source": "theme-generation"',
             '"source": "plugin-scan"',
@@ -903,8 +909,49 @@ class TestQmlTransparencyContracts(unittest.TestCase):
             '"source": "template-mirror"',
             '"source": "service:" + entry.id',
             '"source": "template:" + id',
+            '"source": "config"',
+            '"source": "config:" + String(entry.source || entry.path || "diagnostic")',
+            '"source": "config-write"',
+            '"hosts": ActionGateway.hostRoles()',
         ):
             self.assertIn(token, source, token)
+
+    def test_diagnostics_hosts_are_allowlisted_and_sanitized(self):
+        import shutil
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node required")
+        code = (REPO_ROOT / "shell" / "services" / "ShellDiagnostics.js").read_text(encoding="utf-8").replace(".pragma library", "")
+        script = code + """
+const payload = buildDiagnostics({
+  homePath: "/home/nyxuser",
+  hosts: [
+    { role: "settingsHost", owner: "shell.settings", available: true, registeredOwner: "shell.settings", extra: "leak" },
+    { role: "", owner: "shell.power" },
+    { role: "powerHost\\nsecret", owner: "shell.power\\n/home/nyxuser/x", available: false }
+  ]
+});
+console.log(JSON.stringify(payload.hosts));
+"""
+        result = subprocess.run([node, "-"], input=script, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = json.loads(result.stdout.strip().splitlines()[-1])
+        self.assertEqual(rows, [
+            {"role": "settingsHost", "owner": "shell.settings", "available": True, "registeredOwner": "shell.settings"},
+            {"role": "powerHost secret", "owner": "shell.power ~/x", "available": False, "registeredOwner": ""},
+        ])
+        self.assertNotIn("leak", json.dumps(rows))
+
+    def test_shell_diagnostics_survive_settings_plugin_disable(self):
+        shell = (REPO_ROOT / "shell" / "shell.qml").read_text(encoding="utf-8")
+        self.assertIn("ShellDiagnosticsService.diagnosticsJson()", shell)
+        self.assertNotIn("settingsHost", shell)
+        control = (REPO_ROOT / "shell" / "plugins" / "settings" / "ShellControlService.qml").read_text(encoding="utf-8")
+        self.assertIn("return ShellDiagnosticsService.diagnosticsJson();", control)
+        self.assertIn("return ShellDiagnosticsService.exportDiagnostics();", control)
+        self.assertIn("return ShellDiagnosticsService.buildDiagnostics();", control)
+        host = (REPO_ROOT / "shell" / "plugins" / "settings" / "SettingsHost.qml").read_text(encoding="utf-8")
+        self.assertIn("return ShellDiagnosticsService.diagnosticsJson();", host)
 
     def test_shell_host_records_plugin_scan_failure(self):
         source = (REPO_ROOT / "shell" / "shell.qml").read_text(encoding="utf-8")

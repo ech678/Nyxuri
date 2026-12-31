@@ -37,6 +37,9 @@ Singleton {
 
     readonly property var aurCandidates: ["yay", "paru"]
     readonly property int refreshIntervalMs: 6 * 60 * 60 * 1000
+    property var _leaseOwners: ({})
+    property int leaseCount: 0
+    property int _leaseSequence: 0
 
     signal refreshed
 
@@ -74,6 +77,40 @@ Singleton {
 
     function refresh() {
         return root.beginRefresh();
+    }
+
+    function allocateLeaseId(prefix) {
+        root._leaseSequence += 1;
+        return String(prefix || "updates") + ":" + root._leaseSequence;
+    }
+
+    function acquire(owner) {
+        const key = String(owner || "");
+        if (key === "" || root._leaseOwners[key] === true)
+            return;
+        const next = Object.assign({}, root._leaseOwners);
+        next[key] = true;
+        root._leaseOwners = next;
+        root.leaseCount = Object.keys(next).length;
+        if (root.leaseCount === 1) {
+            refreshTimer.start();
+            if (root.state === "idle" && root.lastCheckedAt === 0)
+                scheduleTimer.restart();
+        }
+    }
+
+    function release(owner) {
+        const key = String(owner || "");
+        if (root._leaseOwners[key] !== true)
+            return;
+        const next = Object.assign({}, root._leaseOwners);
+        delete next[key];
+        root._leaseOwners = next;
+        root.leaseCount = Object.keys(next).length;
+        if (root.leaseCount === 0) {
+            scheduleTimer.stop();
+            refreshTimer.stop();
+        }
     }
 
     function startOfficial() {
@@ -158,11 +195,17 @@ Singleton {
         root.refreshed();
     }
 
-    Component.onCompleted: scheduleTimer.restart()
+    Component.onCompleted: {
+        if (root.state === "idle" && root.lastCheckedAt === 0)
+            scheduleTimer.restart();
+    }
 
     Component.onDestruction: {
         scheduleTimer.stop();
+        refreshTimer.stop();
         refreshTimeout.stop();
+        root._leaseOwners = ({});
+        root.leaseCount = 0;
         root._generation += 1;
         officialProbe.running = false;
         aurProbe.running = false;
@@ -178,9 +221,10 @@ Singleton {
     }
 
     Timer {
+        id: refreshTimer
         interval: root.refreshIntervalMs
         repeat: true
-        running: true
+        running: false
         onTriggered: root.refresh()
     }
 

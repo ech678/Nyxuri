@@ -47,6 +47,17 @@
 | **Host Contract / 扫描协议 / 设置与 i18n 硬化** | 独立复审（P0/P1） | **已落地（2026-12-23）**：插件扫描改为十六进制帧 + 来源根校验 + i18n 只收已接收插件（`plugin-scan.sh`/`PluginScanProtocol.js`），无法用 manifest 文本伪造帧；运行期 baseline 纳入 config 根插件并拒收同名第三方；第三方 id/domain 不得撞保留 target；`IpcHandler`/`registerIntentHandler` 静态可达性与冲突校验、compositor action 门控、`confirmation`/`dock-previews` 收口；跨 route 控件 key 全局唯一、`PluginSettingsStore` 无歧义键与归属校验、`SettingsSearch` 声明/首占/owner 策略与待注册重试；运行期清单校验 entry/source/options 存在性、`.qml`、软链，与引擎对齐。 |
 | **轻量架构 CI** | 复审指出本地门禁无 CI | **已加（2026-12-23）**：`.github/workflows/tests.yml` 跑 `compileall`、扫描/探针脚本 `bash -n`、`tests.test_architecture` + `tests.test_check` + `tests.test_ai_specs`；**2026-12-24 扩展**便携 Python/Node 契约套件（deploy/manifest/repos/sources/timeout、shell plugins host contract/scan/settings、plugin model/i18n/lock、env reset/network），仍不依赖 Qt/Quickshell/Sway/Arch 工具链。 |
 
+## 2026-12-31 熵减轮定案
+
+| 事项 | 裁决 |
+|---|---|
+| ActionGateway 宿主能力面 | `ActionGateway.<role>Host` 仅限第一方宿主根自注册（owner 固定 `shell.<domain>`）；新增 `sessionHost` 由 `SessionHost` 注册；`hostRoles()` 只读暴露 role/owner/available/registeredOwner 并进入诊断 `hosts[]`。`requestSettings*`/`requestSession*` 直接调用 host，host 缺失返回 false，删除广播信号与 `requestPowerSettings`/`launchApp`；第三方只用 `[[actions]]`/`IpcHandler`/`registerIntentHandler`。见 [shell/extending](shell/extending.md)。 |
+| 诊断归宿主 | 诊断组装/导出迁至 `shell/services/ShellDiagnosticsService.qml`，纯函数 `ShellDiagnostics.js` 同迁 `services/`；`shell diagnostics` 不依赖 settings 插件，settings 关闭仍完整；`ShellControlService` 保留采样门控与兼容委托，`hosts[]`/`config` 错误/`degraded`/`config-write` 进诊断；移除恒假 `hyprpicker` 依赖并去重 `modules`。 |
+| 步骤与生命周期真实性 | `Step.hook_failed` + `steps_succeeded()` 让 hook 失败真实计败并保留旧 `ok/detail` 兼容；`describe_steps` 把 missing-packages/blocked 渲染为 fail；`update_apply` 返回 `redeploy_ok`/`redeploy_steps` 并在失败时让 CLI/TUI 报错；`remove` 返回 off 明细/Vault/backup 且绝不删除 Vault；`snapshot` 创建后打印路径。 |
+| 透明日志与自动快照 | `init_logger(append_only=True)` 供只读/无锁命令使用（不轮转、不写会话头、不拿全局锁）；中断 swap 由 `workflows.recover_startup_swaps()` 在非只读启动恢复并输出目标路径/日志；更新/安装前自动快照路径进入完成摘要 Notice，交互式不备份语义不变。 |
+| 性能门控与启动 | `KeyboardIndicators` 租约 + `ServiceHealth` 低频/停表 + `healTimer` 按需 + `UpdatesService` 租约 + Bar 阴影缓存 + 启动 probe 按需/identity 后台化 + `StyledImage` 有界解码；runtime 收益待锁定容器复测，见 [shell/performance-plan](shell/performance-plan.md)。 |
+| 参考树与静态基线 | 上游参考树钉住/裁剪记录进 [shell/references](shell/references.md) 与本地 `references/README.md`；静态盘点工具范围差异在 [shell/performance-plan](shell/performance-plan.md) 显式记录，不把静态计数等同于运行时收益。 |
+
 ## `manifest.toml` 字段契约
 
 全可选字段参考与边界契约见唯一权威页 [manifest-schema](manifest-schema.md)。

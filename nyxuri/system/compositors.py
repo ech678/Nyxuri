@@ -216,10 +216,6 @@ def get_main_wm() -> str:
     return FALLBACK_WM
 
 
-def main_wm() -> str:
-    return get_main_wm()
-
-
 def __getattr__(name: str) -> str:
     if name == "MAIN_WM":
         return get_main_wm()

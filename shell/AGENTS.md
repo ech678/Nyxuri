@@ -21,12 +21,12 @@
 
 - **`shell.qml`**：**微内核宿主**骨架。托管数据驱动 `SlotHost`（`Repeater` + `Loader`）、环境感知、核心 IPC 端点、全局快捷键意图与生命周期协调；业务执行归明确 backend。
 - **`services/`**：单例（`ActionGateway`、`Paths`、`WidgetState`）、域服务与配置存储（`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`HotCorners`、`FilePickerWindow`、`IdleInhibitorSurface`、`ShortcutMap`、`WallpaperImageViewport`、`ZenPaletteRenderer`）与跨插件渲染边。
-- **`plugins/`**：功能域自治，一插件一目录（`manifest.toml` + 视图/模型/专属 backend）；可读共享域服务与 `qs.commons`/`qs.ui`，禁止跨插件静态 import 或动态装载（`Qt.resolvedUrl`/`Loader.source` 指向他域），跨域动作走 `ActionGateway`（`[[actions]]` 或 `registerIntentHandler`），跨域能力经 `ActionGateway.<role>Host` 自注册。
+- **`plugins/`**：功能域自治，一插件一目录（`manifest.toml` + 视图/模型/专属 backend）；可读共享域服务与 `qs.commons`/`qs.ui`，禁止跨插件静态 import 或动态装载（`Qt.resolvedUrl`/`Loader.source` 指向他域），跨域动作走 `ActionGateway`（`[[actions]]` 或 `registerIntentHandler`）；`ActionGateway.<role>Host` 仅限第一方宿主根自注册，第三方不得注册宿主能力。
 - **`commons/` & `ui/`**：纯展示层。`ui/` 放平面原子控件与区域几何；`commons/` 放设计 Token、纯算法 JS、`assets/`、`i18n/`、`cards/`。**不得读配置/环境、写文件、发请求、起进程或持业务连接**。
 
 ## 微内核与插槽要点
 
-Shell 向**五大几何插槽**（`edge`、`overlay`、`drawer`、`surface:desktop`、`popup:notification`）声明挂载；`SlotHost` 以 `Loader` 按 `StateProjection` 数据驱动装配，禁用单元零实例化，跨域意图统一经 `ActionGateway` 路由。宿主仅保留三条按名规则：`shell.lock` 锁屏不可卸载、`category="compositor"` 按会话互斥、`popup:notification` 对 `shell.bar`+`islandInLayout` 让位；宿主与插件不得按插件文件路径装载组件，插件根自注册 `ActionGateway.<role>Host` 并在销毁时清理。扩展作者清单见 [extending](../llms-wiki/shell/extending.md)。
+Shell 向**五大几何插槽**（`edge`、`overlay`、`drawer`、`surface:desktop`、`popup:notification`）声明挂载；`SlotHost` 以 `Loader` 按 `StateProjection` 数据驱动装配，禁用单元零实例化，跨域意图统一经 `ActionGateway` 路由。宿主仅保留三条按名规则：`shell.lock` 锁屏不可卸载、`category="compositor"` 按会话互斥、`popup:notification` 对 `shell.bar`+`islandInLayout` 让位；宿主与插件不得按插件文件路径装载组件；第一方插件根自注册 `ActionGateway.<role>Host` 并在销毁时清理，第三方扩展只用 `[[actions]]` / `IpcHandler` / `registerIntentHandler`。扩展作者清单见 [extending](../llms-wiki/shell/extending.md)。
 完整的插槽仲裁、单一开关真相、单元自有 IPC、**Quickshell 0.3.2 运行时约束①–④**、降级语义与 `qmldir` 单例特例，详见 [runtime-contracts](../llms-wiki/shell/runtime-contracts.md)。
 
 ## 生命周期、隔离与文案
