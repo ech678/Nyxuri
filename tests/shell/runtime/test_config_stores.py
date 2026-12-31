@@ -336,6 +336,48 @@ class TestLayeredTomlEngine(unittest.TestCase):
         self.assertIn("theme.mode", paths)
         self.assertIn("notifications.width", paths)
 
+    def test_theme_font_rendering_options_survive_schema_normalization(self):
+        result = self._run_js("""
+            const ctx = {
+                defaultWallpaperFolder: "/w",
+                currentWallpaper: "/s/current",
+                systemLanguage: "en_US",
+                defaultRecordingVideoDirectory: "/v",
+                defaultRecordingGifDirectory: "/g",
+                defaultRecordingMicrophoneDirectory: "/m",
+                defaultRecordingSystemAudioDirectory: "/a"
+            };
+            const defaults = Schema.buildDefaults(Defs.SCHEMA, ctx);
+            const layered = Engine.buildLayeredConfig(defaults, [], {
+                theme: { fonts: { renderType: "qt", hinting: "none", uiWeight: "medium" } }
+            });
+            const diags = [];
+            const normalized = Schema.normalizeTree(layered.effective, Defs.SCHEMA, ctx, diags);
+            const invalidDiags = [];
+            const invalid = Schema.normalizeTree({
+                theme: { fonts: { renderType: "bogus", hinting: "bogus", uiWeight: "bogus" } }
+            }, Defs.SCHEMA, ctx, invalidDiags);
+            console.log(JSON.stringify({
+                defaults: defaults.theme.fonts,
+                normalized: normalized.theme.fonts,
+                invalid: invalid.theme.fonts,
+                diags: diags.map(d => d.path),
+                invalidDiags: invalidDiags.map(d => d.path)
+            }));
+        """)
+        self.assertEqual(result["defaults"]["renderType"], "native")
+        self.assertEqual(result["defaults"]["hinting"], "default")
+        self.assertEqual(result["defaults"]["uiWeight"], "regular")
+        self.assertEqual(result["normalized"]["renderType"], "qt")
+        self.assertEqual(result["normalized"]["hinting"], "none")
+        self.assertEqual(result["normalized"]["uiWeight"], "medium")
+        self.assertEqual(result["diags"], [])
+        self.assertEqual(result["invalid"]["renderType"], "native")
+        self.assertEqual(result["invalid"]["hinting"], "default")
+        self.assertEqual(result["invalid"]["uiWeight"], "regular")
+        for path in ("theme.fonts.renderType", "theme.fonts.hinting", "theme.fonts.uiWeight"):
+            self.assertIn(path, result["invalidDiags"])
+
 class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
     """Volatile runtime state lives in SessionState; PluginSettings delegates to ConfigService."""
 

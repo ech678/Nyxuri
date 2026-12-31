@@ -323,7 +323,10 @@ var SCHEMA = {
             ui: { type: "string", default: "Noto Sans", trim: true },
             mono: { type: "string", default: "JetBrainsMono Nerd Font", trim: true },
             numeric: { type: "string", default: "JetBrainsMono Nerd Font", trim: true },
-            expressive: { type: "string", default: "Google Sans Flex", trim: true }
+            expressive: { type: "string", default: "Google Sans Flex", trim: true },
+            renderType: { type: "enum", values: ["native", "curve", "qt"], default: "native" },
+            hinting: { type: "enum", values: ["default", "vertical", "none"], default: "default" },
+            uiWeight: { type: "enum", values: ["regular", "medium"], default: "regular" }
         }
     },
 
