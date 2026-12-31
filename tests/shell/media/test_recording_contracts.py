@@ -13,7 +13,7 @@ def read(relative):
 
 class RecordingServiceContracts(unittest.TestCase):
     def test_video_service_state_machine(self):
-        source = read("services/RecordingService.qml")
+        source = read("services/media/RecordingService.qml")
         for token in (
             "pragma Singleton",
             "wf-recorder",
@@ -36,7 +36,7 @@ class RecordingServiceContracts(unittest.TestCase):
             self.assertIn(token, source, "RecordingService missing " + token)
 
     def test_audio_service_state_machine(self):
-        source = read("services/AudioRecordingService.qml")
+        source = read("services/media/AudioRecordingService.qml")
         for token in (
             "pragma Singleton",
             "parecord",

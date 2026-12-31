@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.services.shell
 import qs.commons.i18n
 
 // SettingsBackend — the settings window lifecycle (S0-3a slimmed): open /

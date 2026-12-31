@@ -7,8 +7,8 @@ from pathlib import Path
 
 from tests.utils import REPO_ROOT, SHELL_DIR
 
-CONTRACT = SHELL_DIR / "services" / "PluginHostContract.js"
-PROTOCOL_SPEC = SHELL_DIR / "services" / "ProtocolSpec.js"
+CONTRACT = SHELL_DIR / "services" / "plugins" / "PluginHostContract.js"
+PROTOCOL_SPEC = SHELL_DIR / "services" / "plugins" / "ProtocolSpec.js"
 
 
 def _node_eval(script):

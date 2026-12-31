@@ -44,14 +44,14 @@ class TestBarMediaFilterContracts(unittest.TestCase):
             self.assertIn(token, pc)
 
     def test_media_service_keeps_active_unfiltered_and_filters_bar_active(self):
-        ms = _read("services/MediaService.qml")
+        ms = _read("services/media/MediaService.qml")
         self.assertIn('import "../commons/MediaPlayerFilter.js" as MediaPlayerFilter', ms)
         self.assertIn("readonly property MprisPlayer active:", ms)
         self.assertIn("readonly property var barList:", ms)
         self.assertIn("readonly property MprisPlayer barActive:", ms)
         self.assertIn("function isBarBlocked(player)", ms)
 
-        mc = _read("services/MprisController.qml")
+        mc = _read("services/media/MprisController.qml")
         self.assertIn("readonly property var barActivePlayer: MediaService.barActive ?? null", mc)
         self.assertIn("readonly property var barPlayers: MediaService.barList", mc)
 
@@ -73,10 +73,10 @@ class TestBarMediaFilterContracts(unittest.TestCase):
         visualizer = _read("plugins/bar/widgets/Visualizer.qml")
         self.assertIn("readonly property MprisPlayer activePlayer: MprisController.barActivePlayer", visualizer)
 
-        island_vis = _read("services/IslandVisualizerService.qml")
+        island_vis = _read("services/media/IslandVisualizerService.qml")
         self.assertIn("readonly property var activePlayer: MediaService.barActive", island_vis)
 
-        lyrics = _read("services/LyricsService.qml")
+        lyrics = _read("services/media/LyricsService.qml")
         self.assertIn("return MediaService.barActive;", lyrics)
         self.assertIn("function onBarActiveChanged()", lyrics)
 
@@ -109,7 +109,7 @@ class TestMediaClickSurfaceContracts(unittest.TestCase):
         self.assertIn("ActionGateway.requestSidebarToggleOnScreen(\"quicksettings\", screenName)", media)
         self.assertIn("ActionGateway.requestSidebarToggle(\"quicksettings\")", media)
         self.assertNotIn("GlobalStates.mediaControlsOpen = !GlobalStates.mediaControlsOpen", media)
-        defaults = _read("services/BarWidgetDefaults.js")
+        defaults = _read("services/bar/BarWidgetDefaults.js")
         self.assertIn('popupMode: "dock"', defaults)
         options = _read("plugins/bar/options/MediaOptions.qml")
         self.assertIn('label: I18n.tr("Sidebar media controls")', options)

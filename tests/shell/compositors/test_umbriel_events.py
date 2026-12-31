@@ -87,7 +87,7 @@ console.log(JSON.stringify({s1, s2, s3, s4, s5}));
         self.assertIn("CompositorDriver.screencastActive", island)
         self.assertIn("CompositorDriver.stopScreencast()", island)
 
-        kbd = read("services/KeyboardIndicators.qml")
+        kbd = read("services/input/KeyboardIndicators.qml")
         self.assertIn("CompositorDriver.keyboardSubmap", kbd)
         self.assertIn("function onKeyboardSubmapChanged()", kbd)
 

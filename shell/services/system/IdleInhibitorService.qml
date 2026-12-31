@@ -14,6 +14,7 @@ import Quickshell.Wayland
 import qs.commons.i18n
 import qs.services
 
+import qs.services.surfaces
 Singleton {
     id: root
 

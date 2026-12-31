@@ -30,7 +30,7 @@ const roots = payload.roots || {};
 const mode = payload.mode || 'run';
 const IMPORT_NAMES = {
   'commons/i18n/Languages.js': ['SOURCE_LANGUAGE', 'LANGUAGES', 'supportedLanguages', 'translationLanguages', 'isTranslationLanguage', 'normalizeLanguage', 'preferredLanguage', 'matchLanguage'],
-  'services/ProtocolSpec.js': ['SPEC']
+  'services/plugins/ProtocolSpec.js': ['SPEC']
 };
 function load(rel, names) {
   let code = fs.readFileSync(path.join(shellDir, rel), 'utf-8');
@@ -44,11 +44,11 @@ function load(rel, names) {
   return new Function('load', code + '\nreturn {' + names.join(',') + '};')(load);
 }
 const Toml = load('commons/Toml.js', ['parse']);
-const Manifest = load('services/PluginManifest.js', ['validate', 'baselineRecord', 'isReservedThirdPartyDomain', 'TOP_KEYS', 'AVAILABILITY', 'CONFIRMATIONS']);
-const Handlers = load('services/PluginActionHandlers.js', ['collect', 'canonical']);
-const HostContract = load('services/PluginHostContract.js', ['isThirdPartyRecord', 'validateCandidate', 'validateHandlers', 'claimsFromRecords']);
-const Scan = load('services/PluginScanProtocol.js', ['parseFrames', 'run', 'PLUGIN_I18N_LANGS']);
-const Policy = load('services/SpotlightCatalogPolicy.js', ['entryGate']);
+const Manifest = load('services/plugins/PluginManifest.js', ['validate', 'baselineRecord', 'isReservedThirdPartyDomain', 'TOP_KEYS', 'AVAILABILITY', 'CONFIRMATIONS']);
+const Handlers = load('services/plugins/PluginActionHandlers.js', ['collect', 'canonical']);
+const HostContract = load('services/plugins/PluginHostContract.js', ['isThirdPartyRecord', 'validateCandidate', 'validateHandlers', 'claimsFromRecords']);
+const Scan = load('services/plugins/PluginScanProtocol.js', ['parseFrames', 'run', 'PLUGIN_I18N_LANGS']);
+const Policy = load('services/shell/SpotlightCatalogPolicy.js', ['entryGate']);
 function isReverseDns(name) {
   const key = String(name || '');
   if (!key || key !== key.trim()) return false;
@@ -419,7 +419,7 @@ class ShellLanguagePolicyTest(unittest.TestCase):
         root = SHELL_DIR
         i18n_service = (root / "services" / "I18nService.qml").read_text(encoding="utf-8")
         i18n = (root / "commons" / "i18n" / "I18n.qml").read_text(encoding="utf-8")
-        scan = (root / "services" / "PluginScanProtocol.js").read_text(encoding="utf-8")
+        scan = (root / "services" / "plugins" / "PluginScanProtocol.js").read_text(encoding="utf-8")
         for content in (i18n_service, i18n, scan):
             self.assertIn("Languages.js", content)
         for token in (
@@ -1271,7 +1271,7 @@ class SpotlightActionGateTest(unittest.TestCase):
 
     def test_registry_and_spotlight_wire_the_gate(self):
         registry = (SHELL_DIR / "services" / "PluginRegistry.qml").read_text(encoding="utf-8")
-        spotlight = (SHELL_DIR / "services" / "SpotlightCatalog.qml").read_text(encoding="utf-8")
+        spotlight = (SHELL_DIR / "services" / "shell" / "SpotlightCatalog.qml").read_text(encoding="utf-8")
         self.assertIn('pluginCategory: record.category || ""', registry)
         self.assertIn("pluginDomain: record.domain", registry)
         self.assertIn("for (let s = 0; s < record.actions.length; s++)", registry)

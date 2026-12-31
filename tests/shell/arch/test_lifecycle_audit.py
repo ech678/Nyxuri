@@ -154,7 +154,7 @@ class TestLifecycleAudit(unittest.TestCase):
         self.assertTrue(audit.is_path_excluded("vendor/somelib/Module.qml"))
         self.assertTrue(audit.is_path_excluded("tests/fixtures/lifecycle/invalid/life001.qml"))
         self.assertTrue(audit.is_path_excluded("build/qml/Module.qml"))
-        self.assertFalse(audit.is_path_excluded("services/SystemMonitorService.qml"))
+        self.assertFalse(audit.is_path_excluded("services/system/SystemMonitorService.qml"))
         self.assertFalse(audit.is_path_excluded("plugins/bar/Bar.qml"))
         self.assertFalse(audit.is_path_excluded("ui/RippleButton.qml"))
         self.assertFalse(audit.is_path_excluded("services/I18nService.qml"))

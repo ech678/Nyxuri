@@ -8,7 +8,7 @@ from tests.utils import SHELL_DIR
 
 WATCHER = SHELL_DIR / "scripts" / "dev" / "hot-reload.sh"
 SCAN_SCRIPT = SHELL_DIR / "scripts" / "system" / "plugin-scan.sh"
-SCAN_PROTOCOL = SHELL_DIR / "services" / "PluginScanProtocol.js"
+SCAN_PROTOCOL = SHELL_DIR / "services" / "plugins" / "PluginScanProtocol.js"
 SHELL_QML = SHELL_DIR / "shell.qml"
 
 

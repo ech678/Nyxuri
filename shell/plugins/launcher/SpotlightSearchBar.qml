@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.services.shell
 import qs.commons
 import qs.ui
 import qs.commons.i18n

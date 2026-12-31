@@ -234,7 +234,7 @@ class TestP4ThemeEngineContract(unittest.TestCase):
                          "kitty.conf and transparent preset must ship identical shortcut blocks")
 
     def test_template_service_avoids_double_reload_and_fixes_watchdog(self):
-        svc_path = os.path.join(self.shell_dir, "services", "TemplateService.qml")
+        svc_path = os.path.join(self.shell_dir, "services", "theme", "TemplateService.qml")
         with open(svc_path, "r", encoding="utf-8") as f:
             content = f.read()
         self.assertNotIn("hookWatchdog", content)

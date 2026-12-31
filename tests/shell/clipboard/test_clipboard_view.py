@@ -6,7 +6,7 @@ from tests.utils import REPO_ROOT
 
 REPO = REPO_ROOT
 PLUGIN = REPO / "shell" / "plugins" / "clipboard"
-PARSER = REPO / "shell" / "services" / "ClipboardParser.js"
+PARSER = REPO / "shell" / "services" / "input" / "ClipboardParser.js"
 VIEW = PLUGIN / "ClipboardView.js"
 WINDOW = PLUGIN / "ClipboardWindow.qml"
 

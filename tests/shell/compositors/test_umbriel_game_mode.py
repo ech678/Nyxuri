@@ -93,9 +93,9 @@ console.log(JSON.stringify({configName: outs["DP-1"].config_name, contentType: w
         # Idle suppression must target games only (fullscreen video uses Wayland idle-inhibit).
         self.assertNotIn("CompositorDriver.fullscreenActive", idle)
 
-        self.assertIn("CompositorDriver.fullscreenOutputs", read("services/HotCorners.qml"))
+        self.assertIn("CompositorDriver.fullscreenOutputs", read("services/surfaces/HotCorners.qml"))
         self.assertIn("CompositorDriver.fullscreenActive", read("services/NotificationService.qml"))
-        self.assertIn("!CompositorDriver.fullscreenActive", read("services/IdleInhibitorService.qml"))
+        self.assertIn("!CompositorDriver.fullscreenActive", read("services/system/IdleInhibitorService.qml"))
         self.assertIn("CompositorDriver.gameOutputs", read("plugins/bar/Bar.qml"))
         self.assertIn("pendingFullscreenCycle", read("plugins/wallpaper/WallpaperService.qml"))
 

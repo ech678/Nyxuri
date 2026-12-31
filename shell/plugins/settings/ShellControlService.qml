@@ -3,6 +3,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.services
+import qs.services.input
+import qs.services.net
+import qs.services.system
+import qs.services.theme
 import qs.commons.i18n
 import "ShellDiagnostics.js" as ShellDiagnostics
 import "ShellSamplerMath.js" as SamplerMath

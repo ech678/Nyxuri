@@ -30,7 +30,7 @@ class TestResourceIntegrity(unittest.TestCase):
 
     def test_zen_palette_renderer_has_no_dangling_qrc(self):
         """Assert ZenPaletteRenderer.qml loads the unit-owned precompiled qsb as a real file URL."""
-        renderer = SHELL_DIR / "services" / "ZenPaletteRenderer.qml"
+        renderer = SHELL_DIR / "services" / "surfaces" / "ZenPaletteRenderer.qml"
         content = renderer.read_text(encoding="utf-8")
         self.assertNotIn("qrc:/", content)
         self.assertIn('Qt.resolvedUrl("shaders/qsb/zen-palette.frag.qsb")', content)

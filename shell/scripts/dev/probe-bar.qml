@@ -11,13 +11,22 @@ import qs.commons
 import qs.commons.cards
 import qs.commons.i18n
 import qs.services
+import qs.services.bar
+import qs.services.input
+import qs.services.media
+import qs.services.net
+import qs.services.shell
+import qs.services.surfaces
+import qs.services.system
+import qs.services.theme
+import qs.services.cards
 import qs.ui
 import qs.ui.m3
 import qs.ui.preferences
 import qs.ui.legacy
 import "commons/BarGeometry.js" as BarGeometry
-import "services/BarWidgetDefaults.js" as BarWidgetDefaults
-import "services/BarDefaults.js" as BarDefaults
+import "services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import "services/bar/BarDefaults.js" as BarDefaults
 import "plugins/bar/common" as BarCommon
 import "plugins/bar/common/SegmentRoles.js" as SegmentRoles
 import "plugins/bar/common/OverflowLayout.js" as OverflowLayout

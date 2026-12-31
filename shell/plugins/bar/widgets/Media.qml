@@ -2,6 +2,9 @@ pragma ComponentBehavior: Bound
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.media
+import qs.services.shell
+import qs.services.system
 import qs.ui
 import QtQuick
 import QtQuick.Layouts
@@ -12,7 +15,7 @@ import Quickshell.Wayland
 import "../common"
 import "../host"
 import "../host/BarPalette.js" as BarPalette
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import qs.ui.legacy
 import "../components"
 

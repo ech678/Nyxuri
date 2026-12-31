@@ -68,7 +68,7 @@ class ScriptHardeningRegressionTest(unittest.TestCase):
 
 
     def test_lyrics_stale_generation_and_refresh_cache(self):
-        service = self.read("services/LyricsService.qml")
+        service = self.read("services/media/LyricsService.qml")
         self.assertIn("requestGeneration", service)
         self.assertIn("requestKey", service)
         self.assertIn("function startFetch(request)", service)

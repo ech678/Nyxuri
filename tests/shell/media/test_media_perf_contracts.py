@@ -9,7 +9,7 @@ def read_media(relative):
 
 class IslandMediaPerfContracts(unittest.TestCase):
     def test_cava_line_parse_builds_one_numeric_array(self):
-        source = read_media("services/IslandVisualizerService.qml")
+        source = read_media("services/media/IslandVisualizerService.qml")
         self.assertIn("stdout: SplitParser", source)
         self.assertIn("const parts = String(data).split(\";\");", source)
         self.assertIn("const value = parseFloat(parts[i]);", source)
@@ -56,7 +56,7 @@ class IslandMediaPerfContracts(unittest.TestCase):
         self.assertIn("mediaVisible: root.showMediaArt", vertical)
 
     def test_lyrics_position_lease_follows_active_consumer(self):
-        source = read_media("services/LyricsService.qml")
+        source = read_media("services/media/LyricsService.qml")
         self.assertEqual(source.count("MediaService.acquirePositionTracking()"), 1)
         self.assertEqual(source.count("MediaService.releasePositionTracking()"), 2)
         self.assertIn("property bool _positionLease: false", source)

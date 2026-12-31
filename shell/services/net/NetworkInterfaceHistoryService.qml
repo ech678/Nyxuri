@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
+import qs.services.system
 Singleton {
     id: root
 

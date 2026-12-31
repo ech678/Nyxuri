@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.services.net
 import qs.ui
 import qs.commons
 import qs.commons.i18n

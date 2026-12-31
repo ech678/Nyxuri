@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.services
+import qs.services.theme
 import "../../commons/cards/cookieclock"
 import qs.commons.i18n
 

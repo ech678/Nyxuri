@@ -5,9 +5,9 @@ from pathlib import Path
 from tests.utils import REPO_ROOT
 
 REPO = REPO_ROOT
-STATE = REPO / "shell" / "services" / "ClipboardState.js"
-PARSER = REPO / "shell" / "services" / "ClipboardParser.js"
-SERVICE = REPO / "shell" / "services" / "ClipboardService.qml"
+STATE = REPO / "shell" / "services" / "input" / "ClipboardState.js"
+PARSER = REPO / "shell" / "services" / "input" / "ClipboardParser.js"
+SERVICE = REPO / "shell" / "services" / "input" / "ClipboardService.qml"
 
 
 def load_lib(path):

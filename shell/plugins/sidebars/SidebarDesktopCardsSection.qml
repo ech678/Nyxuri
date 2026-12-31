@@ -4,6 +4,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.services
+import qs.services.shell
+import qs.services.surfaces
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3

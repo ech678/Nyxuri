@@ -2,6 +2,7 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
+import qs.services.theme
 import "clock"
 import qs.ui
 

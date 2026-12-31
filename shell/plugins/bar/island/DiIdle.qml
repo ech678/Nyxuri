@@ -20,6 +20,9 @@ import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import qs.services
+import qs.services.media
+import qs.services.net
+import qs.services.shell
 import qs.commons
 import qs.ui
 import "../common"

@@ -7,6 +7,7 @@ import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
 import qs.services
+import qs.services.media
 import qs.commons.i18n
 
 Item {

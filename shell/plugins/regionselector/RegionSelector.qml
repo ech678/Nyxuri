@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
+import qs.services.shell
 Scope {
     Variants {
         model: RegionSelectionService.active ? Quickshell.screens : []

@@ -150,7 +150,7 @@ class WorkspacesTest(unittest.TestCase):
         self.assertIn("root.barAxes.superReveal !== true", self.workspaces)
         self.assertIn("interval: BarDefaults.SUPER_REVEAL_DELAY_MS", self.workspaces)
         self.assertNotIn("showWhenPressingSuper", self.workspaces)
-        self.assertIn('import "../../../services/BarDefaults.js" as BarDefaults', self.workspaces)
+        self.assertIn('import "../../../services/bar/BarDefaults.js" as BarDefaults', self.workspaces)
 
 
 class BridgeTest(unittest.TestCase):

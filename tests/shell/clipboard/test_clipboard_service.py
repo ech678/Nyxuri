@@ -33,10 +33,10 @@ class ClipboardContractTests(unittest.TestCase):
 
     def test_qml_error_codes_and_i18n(self):
         """Verify that ClipboardService.qml has all cliphist error codes mapped and localized in zh_CN.toml."""
-        qml_path = SHELL_DIR / "services" / "ClipboardService.qml"
+        qml_path = SHELL_DIR / "services" / "input" / "ClipboardService.qml"
         self.assertTrue(qml_path.exists(), "ClipboardService.qml must exist")
         qml_content = read_clipboard_service(str(qml_path))
-        qml_content += (SHELL_DIR / "services" / "ClipboardState.js").read_text(encoding="utf-8")
+        qml_content += (SHELL_DIR / "services" / "input" / "ClipboardState.js").read_text(encoding="utf-8")
 
         expected_codes = [
             "cliphist_list_failed",
@@ -76,14 +76,14 @@ class ClipboardContractTests(unittest.TestCase):
 
     def test_qml_empty_db_fallback_logic(self):
         """Verify that ClipboardService.qml contains fallback handling for empty database."""
-        qml_path = SHELL_DIR / "services" / "ClipboardService.qml"
+        qml_path = SHELL_DIR / "services" / "input" / "ClipboardService.qml"
         qml_content = read_clipboard_service(str(qml_path))
         self.assertIn("isEmptyDbFallback", qml_content)
         self.assertIn("cliphist_list_failed", qml_content)
 
     def test_qml_process_environment(self):
         """Verify that ClipboardService.qml passes clean XDG_CACHE_HOME map to child processes."""
-        qml_path = SHELL_DIR / "services" / "ClipboardService.qml"
+        qml_path = SHELL_DIR / "services" / "input" / "ClipboardService.qml"
         content = read_clipboard_service(str(qml_path))
         self.assertIn('"XDG_CACHE_HOME": Paths.xdgCacheHome', content)
         self.assertGreaterEqual(content.count('"XDG_CACHE_HOME": Paths.xdgCacheHome'), 4)
@@ -103,7 +103,7 @@ class ClipboardContractTests(unittest.TestCase):
         self.assertIn("signal pasteRequested(int idx)", masonry_src)
         self.assertIn("root.pasteRequested(index)", masonry_src)
 
-        svc_src = read_clipboard_service(str(SHELL_DIR / "services" / "ClipboardService.qml"))
+        svc_src = read_clipboard_service(str(SHELL_DIR / "services" / "input" / "ClipboardService.qml"))
         self.assertIn('const cmd = [copyScript, "--skip-history"]', svc_src)
         self.assertIn('UiPreferences.clipboardOrderOnUse !== "promote"', svc_src)
 

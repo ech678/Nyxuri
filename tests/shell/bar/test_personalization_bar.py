@@ -25,8 +25,8 @@ function loadLib(rel, re, globals) {
   const gKeys = globals ? Object.keys(globals) : [];
   return new Function(...gKeys, src + "\nreturn {" + names.map(n => JSON.stringify(n) + ":" + n).join(",") + "};")(...gKeys.map(k => globals[k]));
 }
-const BarDefaults = loadLib("shell/services/BarDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
-const BarWidgetDefaults = loadLib("shell/services/BarWidgetDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
+const BarDefaults = loadLib("shell/services/bar/BarDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
+const BarWidgetDefaults = loadLib("shell/services/bar/BarWidgetDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
 const Normalize = loadLib("shell/services/PersonalizationNormalize.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
 const ImplPaths = {
   BarNormalize: "shell/services/personalization/PersonalizationBarNormalize.js",

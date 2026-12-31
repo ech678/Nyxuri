@@ -4,6 +4,7 @@ import Quickshell.Io
 import qs.commons
 import qs.services
 
+import qs.services.bar
 Item {
     id: root
 

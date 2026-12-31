@@ -6,6 +6,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 
+import qs.services.bar
+import qs.services.shell
 PanelWindow {
     id: root
 

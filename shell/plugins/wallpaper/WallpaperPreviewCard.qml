@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import qs.commons
 import qs.services
+import qs.services.surfaces
 import qs.ui
 
 // Shared symmetric wallpaper preview frame used on both Desktop & Overview tabs.

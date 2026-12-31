@@ -10,7 +10,7 @@ from tests.shell._clipboard import read_clipboard_service
 
 ROOT = REPO_ROOT
 SHELL = ROOT / "shell"
-CLIPBOARD_PARSER = SHELL / "services" / "ClipboardParser.js"
+CLIPBOARD_PARSER = SHELL / "services" / "input" / "ClipboardParser.js"
 
 
 def _run_clipboard_parser(expr):
@@ -219,7 +219,7 @@ class ClipboardRegressionTest(unittest.TestCase):
 
 
     def test_clipboard_service_uses_argv_helper_not_shell_strings(self):
-        source = read_clipboard_service(str(SHELL / "services" / "ClipboardService.qml"))
+        source = read_clipboard_service(str(SHELL / "services" / "input" / "ClipboardService.qml"))
         self.assertNotIn('"sh"', source)
         self.assertNotIn("sh -c", source)
         self.assertGreaterEqual(source.count("clipboard-ops.py"), 5)
@@ -228,17 +228,17 @@ class ClipboardRegressionTest(unittest.TestCase):
     def test_clipboard_pin_dedup_validation_and_watchdogs(self):
         window = self.read("plugins/clipboard/ClipboardWindow.qml")
         self.assertIn("if (entry.pinned === true)", window)
-        service = read_clipboard_service(str(SHELL / "services" / "ClipboardService.qml"))
+        service = read_clipboard_service(str(SHELL / "services" / "input" / "ClipboardService.qml"))
         self.assertIn("function _validEntryId(value)", service)
         self.assertIn('import "ClipboardParser.js" as ClipboardParser', service)
-        parser = self.read("services/ClipboardParser.js")
+        parser = self.read("services/input/ClipboardParser.js")
         for fn in ("function validEntryId", "function classifyText", "function parseCliphistLine", "function buildPinEntry"):
             self.assertIn(fn, parser)
         self.assertIn("function entryCategory", parser)
         self.assertNotIn("function _normalizeColorHex", service)
         self.assertIn("return ClipboardParser.parseCliphistLine(rawLine, limitPinnedKeys, root.detailsById);", service)
         window = self.read("plugins/clipboard/ClipboardWindow.qml")
-        self.assertIn('import "../../services/ClipboardParser.js" as ClipboardParser', window)
+        self.assertIn('import "../../services/input/ClipboardParser.js" as ClipboardParser', window)
         self.assertIn("return ClipboardParser.entryCategory(entry);", window)
         self.assertIn("clipboard_backup_failed", service)
         self.assertIn("clipboard_undo_failed", service)

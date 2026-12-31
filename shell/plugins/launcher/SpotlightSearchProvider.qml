@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.services
+import qs.services.shell
 import "./SpotlightLocalSearch.js" as LocalSearch
 import qs.commons.i18n
 

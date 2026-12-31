@@ -16,9 +16,9 @@ from nyxuri.deploy import manifest as mf
 from nyxuri.deploy import protocol_spec as ps
 from tests.utils import SHELL_DIR
 
-JS_SPEC = SHELL_DIR / "services" / "ProtocolSpec.js"
-JS_MANIFEST = SHELL_DIR / "services" / "PluginManifest.js"
-JS_CONTRACT = SHELL_DIR / "services" / "PluginHostContract.js"
+JS_SPEC = SHELL_DIR / "services" / "plugins" / "ProtocolSpec.js"
+JS_MANIFEST = SHELL_DIR / "services" / "plugins" / "PluginManifest.js"
+JS_CONTRACT = SHELL_DIR / "services" / "plugins" / "PluginHostContract.js"
 
 
 def _strip_directives(path: Path) -> str:

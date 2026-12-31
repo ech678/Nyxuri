@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
+import qs.services.input
 Scope {
     id: root
 

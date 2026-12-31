@@ -6,9 +6,10 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import qs.services.input
 import qs.ui
 import qs.commons.i18n
-import "../../services/ClipboardParser.js" as ClipboardParser
+import "../../services/input/ClipboardParser.js" as ClipboardParser
 import "ClipboardView.js" as ClipboardView
 import "ClipboardKeys.js" as ClipboardKeys
 import qs.ui.m3 as M3

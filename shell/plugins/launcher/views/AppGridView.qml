@@ -6,6 +6,7 @@ import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.shell
 import ".."
 import qs.ui.m3 as M3
 

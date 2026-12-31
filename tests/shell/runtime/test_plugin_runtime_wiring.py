@@ -13,10 +13,10 @@ WIDGET_STATE = SHELL_DIR / "services" / "WidgetState.qml"
 SHELL_QML = SHELL_DIR / "shell.qml"
 REGISTRY = SHELL_DIR / "services" / "PluginRegistry.qml"
 PERSONALIZATION = SHELL_DIR / "services" / "PersonalizationConfig.qml"
-BAR_DEFAULTS = SHELL_DIR / "services" / "BarWidgetDefaults.js"
+BAR_DEFAULTS = SHELL_DIR / "services" / "bar" / "BarWidgetDefaults.js"
 SERVICE_HEALTH = SHELL_DIR / "services" / "ServiceHealth.qml"
 SERVICE_POLICY = SHELL_DIR / "services" / "ServiceHealthPolicy.js"
-SCAN_PROTOCOL = SHELL_DIR / "services" / "PluginScanProtocol.js"
+SCAN_PROTOCOL = SHELL_DIR / "services" / "plugins" / "PluginScanProtocol.js"
 
 
 def _read(path):
@@ -62,9 +62,9 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
             "if (!StateProjection.isEnabledUnit(dep))",
         ):
             self.assertIn(token, registry)
-        bar_registry = _read(SHELL_DIR / "services" / "BarWidgetRegistry.qml")
+        bar_registry = _read(SHELL_DIR / "services" / "bar" / "BarWidgetRegistry.qml")
         self.assertIn("PluginRegistry.dependenciesReady(row.unitId)", bar_registry)
-        spotlight = _read(SHELL_DIR / "services" / "SpotlightCatalog.qml")
+        spotlight = _read(SHELL_DIR / "services" / "shell" / "SpotlightCatalog.qml")
         self.assertIn("PluginRegistry.dependenciesReady(entry.pluginId)", spotlight)
         settings_window = _read(
             SHELL_DIR / "plugins" / "settings" / "ControlCenterWindow.qml")
@@ -202,7 +202,7 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
         defaults = _read(BAR_DEFAULTS)
         self.assertIn("function setPluginSingletonIds(ids)", defaults)
         self.assertIn("_BUILTIN_SINGLETON_IDS", defaults)
-        bar_registry = _read(SHELL_DIR / "services" / "BarWidgetRegistry.qml")
+        bar_registry = _read(SHELL_DIR / "services" / "bar" / "BarWidgetRegistry.qml")
         self.assertIn("?v=\" + encodeURIComponent(rev)", bar_registry)
 
     def test_plugin_singleton_ids_join_builtin_list(self):

@@ -4,6 +4,7 @@ import ".."
 import qs.commons
 import qs.services
 
+import qs.services.system
 Rectangle {
     id: root
 

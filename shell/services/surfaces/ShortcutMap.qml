@@ -9,7 +9,7 @@ import qs.commons
 import qs.services
 import qs.ui
 import qs.commons.i18n
-import "ShortcutMapLayout.js" as ShortcutMapLayout
+import "../input/ShortcutMapLayout.js" as ShortcutMapLayout
 import qs.ui.m3 as M3
 
 PanelWindow {

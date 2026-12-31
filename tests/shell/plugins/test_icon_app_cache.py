@@ -8,8 +8,8 @@ from pathlib import Path
 from tests.utils import SHELL_DIR
 
 QML_RUNNER = Path("/usr/lib/qt6/bin/qml")
-APPLICATION_SERVICE = SHELL_DIR / "services" / "ApplicationService.qml"
-ICON_THEME_SERVICE = SHELL_DIR / "services" / "IconThemeService.qml"
+APPLICATION_SERVICE = SHELL_DIR / "services" / "shell" / "ApplicationService.qml"
+ICON_THEME_SERVICE = SHELL_DIR / "services" / "theme" / "IconThemeService.qml"
 
 
 class ApplicationServiceCacheContracts(unittest.TestCase):

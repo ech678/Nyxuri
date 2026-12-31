@@ -4,6 +4,8 @@ import QtQuick.Controls.Material
 import qs.ui
 import qs.commons
 import qs.services
+import qs.services.shell
+import qs.services.theme
 import qs.services.cards
 import qs.commons.cards
 import "./DesktopCardLayout.js" as DesktopCardLayout

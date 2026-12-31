@@ -237,8 +237,8 @@ class WidgetConsumptionTest(unittest.TestCase):
             "plugins/bar/widgets/BatteryIndicator.qml",
             "plugins/bar/widgets/DocktoPanel.qml",
             "plugins/bar/widgets/Media.qml",
-            "services/KeyboardIndicators.qml",
-            "services/ScreenBarLayout.qml",
+            "services/input/KeyboardIndicators.qml",
+            "services/bar/ScreenBarLayout.qml",
         ):
             self.assertNotIn("Config.options", read(os.path.join(SHELL, relative)), relative)
 
@@ -408,7 +408,7 @@ class ProbeSurfaceTest(unittest.TestCase):
                    "function d4bClickVocabulary(): string"):
             self.assertIn(fn, probe)
         self.assertNotIn("d4bMigration", probe)
-        self.assertIn('import "services/BarWidgetDefaults.js" as BarWidgetDefaults', probe)
+        self.assertIn('import "services/bar/BarWidgetDefaults.js" as BarWidgetDefaults', probe)
 
     def test_probe_reports_d4b_and_gates_on_it(self):
         probe = read(os.path.join(SHELL, "scripts", "dev", "probe-bar.sh"))

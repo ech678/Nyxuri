@@ -7,6 +7,7 @@ import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
 import qs.services
+import qs.services.shell
 import qs.commons.i18n
 
 // Single-row M3 Expressive segmented checklist (16dp outer / 4dp inner, 2dp gap).

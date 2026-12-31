@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons.i18n
 import qs.services
+import qs.services.input
 import qs.ui
 
 // Right-click progressive-disclosure context menu with shortcut labels

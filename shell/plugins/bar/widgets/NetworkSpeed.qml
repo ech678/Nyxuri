@@ -2,9 +2,10 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.services
+import qs.services.system
 import qs.ui
 import "../common"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 
 MouseArea {
     id: root

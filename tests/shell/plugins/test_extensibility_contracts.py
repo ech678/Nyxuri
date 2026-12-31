@@ -11,8 +11,8 @@ from nyxuri.deploy import manifest as engine_manifest
 from tests.utils import SHELL_DIR, shell_language_codes, shell_source_language, shell_translation_languages
 
 PLUGINS_DIR = SHELL_DIR / "plugins"
-PLUGIN_MANIFEST_JS = SHELL_DIR / "services" / "PluginManifest.js"
-PROTOCOL_SPEC_JS = SHELL_DIR / "services" / "ProtocolSpec.js"
+PLUGIN_MANIFEST_JS = SHELL_DIR / "services" / "plugins" / "PluginManifest.js"
+PROTOCOL_SPEC_JS = SHELL_DIR / "services" / "plugins" / "ProtocolSpec.js"
 ACTION_GATEWAY = SHELL_DIR / "services" / "ActionGateway.qml"
 PLUGIN_REGISTRY = SHELL_DIR / "services" / "PluginRegistry.qml"
 SHELL_QML = SHELL_DIR / "shell.qml"
@@ -486,7 +486,7 @@ console.log(JSON.stringify({
 class TestBarHostClickAndPillContracts(unittest.TestCase):
 
     def test_host_click_service_is_canonical_and_facade_delegates(self):
-        service = _read("services", "BarClickActions.qml")
+        service = _read("services", "bar", "BarClickActions.qml")
         for token in (
             "pragma Singleton",
             "readonly property var ids:",
@@ -513,7 +513,7 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
         self.assertIn("singleton BarWidgetActions 1.0 BarWidgetActions.qml", qmldir)
 
     def test_host_click_consumers_resolve_plugin_and_builtin_options(self):
-        service = _read("services", "BarClickActions.qml")
+        service = _read("services", "bar", "BarClickActions.qml")
         for token in (
             "if (BarWidgetRegistry.isPluginWidget(widgetId))",
             "return BarWidgetRegistry.option(widgetId, entry, key);",
@@ -583,7 +583,7 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
             "function resolve(entryOrName, context)",
         ):
             self.assertIn(token, policy)
-        registry = _read("services", "BarWidgetRegistry.qml")
+        registry = _read("services", "bar", "BarWidgetRegistry.qml")
         for token in (
             "function materialPill(widgetId)",
             "function palette(widgetId)",
@@ -799,10 +799,10 @@ console.log(JSON.stringify({
     def test_extension_control_plane_wiring(self):
         registry = _read("services", "PluginRegistry.qml")
         for token in (
-            'import "PluginHostContract.js" as HostContract',
+            'import "plugins/PluginHostContract.js" as HostContract',
             "validateCandidate: HostContract.validateCandidate",
             "validateHandlers: HostContract.validateHandlers",
-            'import "PluginScanProtocol.js" as ScanProtocol',
+            'import "plugins/PluginScanProtocol.js" as ScanProtocol',
             "ScanProtocol.run(text",
             "registry.barWidgets = barWidgetRows",
             "registry.compositorPlugins = compositorRows",
@@ -823,7 +823,7 @@ console.log(JSON.stringify({
         self.assertNotIn("UMBRIEL_SOCKET", driver)
         self.assertNotIn('_desktopIncludes("niri")', driver)
         self.assertIn("PluginRegistry.compositorPlugins", driver)
-        bar_registry = _read("services", "BarWidgetRegistry.qml")
+        bar_registry = _read("services", "bar", "BarWidgetRegistry.qml")
         for token in (
             "PluginRegistry.barWidgets",
             "StateProjection.isEnabledUnit(row.unitId)",
@@ -858,7 +858,7 @@ console.log(JSON.stringify({
             "root.capabilities.indexOf(String(name || \"\")) !== -1",
         ):
             self.assertIn(token, driver)
-        service = _read("services", "SuperKeyService.qml")
+        service = _read("services", "input", "SuperKeyService.qml")
         self.assertIn('CompositorDriver.hasCapability("super-key-a11y")', service)
         self.assertNotIn('"niri"', service)
         session = _read("commons", "CompositorSession.js")
@@ -1006,7 +1006,7 @@ class TestHostExtensibilityContracts(unittest.TestCase):
             ),
             module(
                 "HostContract",
-                SHELL_DIR / "services" / "PluginHostContract.js",
+                SHELL_DIR / "services" / "plugins" / "PluginHostContract.js",
                 "isReservedTarget, RESERVED_ACTION_TARGETS",
             ),
             module(
@@ -1090,15 +1090,15 @@ console.log(JSON.stringify(out));
         self.assertEqual(sorted(out["cleanup"]["handlers"].keys()), ["probe.other", "wallpaper"])
 
     def test_shortcut_map_and_wallpaper_components_stay_in_host_or_domain(self):
-        self.assertTrue((SHELL_DIR / "services" / "ShortcutMap.qml").is_file())
+        self.assertTrue((SHELL_DIR / "services" / "surfaces" / "ShortcutMap.qml").is_file())
         self.assertFalse((PLUGINS_DIR / "settings" / "ShortcutMap.qml").exists())
-        self.assertIn('Qt.resolvedUrl("services/ShortcutMap.qml")', _read("shell.qml"))
-        self.assertTrue((SHELL_DIR / "services" / "WallpaperImageViewport.qml").is_file())
-        self.assertTrue((SHELL_DIR / "services" / "ZenPaletteRenderer.qml").is_file())
+        self.assertIn('Qt.resolvedUrl("services/surfaces/ShortcutMap.qml")', _read("shell.qml"))
+        self.assertTrue((SHELL_DIR / "services" / "surfaces" / "WallpaperImageViewport.qml").is_file())
+        self.assertTrue((SHELL_DIR / "services" / "surfaces" / "ZenPaletteRenderer.qml").is_file())
         self.assertTrue((SHELL_DIR / "services" / "shaders" / "qsb" / "zen-palette.frag.qsb").is_file())
         self.assertTrue((PLUGINS_DIR / "wallpaper" / "WallpaperColorPicker.qml").is_file())
         self.assertIn("ActionGateway.wallpaperHost.openColorPicker", _read("plugins", "settings", "ProfileBannerEditor.qml"))
-        self.assertIn('Qt.resolvedUrl("../../services/WallpaperImageViewport.qml")', _read("plugins", "lock", "DefaultLock.qml"))
+        self.assertIn('Qt.resolvedUrl("../../services/surfaces/WallpaperImageViewport.qml")', _read("plugins", "lock", "DefaultLock.qml"))
 
     def test_no_dynamic_cross_plugin_loads(self):
         pattern = re.compile(r'Qt\.resolvedUrl\(\s*"([^"]+\.(?:qml|js))"\s*\)|Qt\.createComponent\(\s*"([^"]+\.(?:qml|js))"\s*\)')

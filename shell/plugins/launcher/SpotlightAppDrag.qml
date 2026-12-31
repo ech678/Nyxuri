@@ -1,6 +1,7 @@
 import QtQuick
 import qs.services
 
+import qs.services.shell
 Item {
     id: root
 

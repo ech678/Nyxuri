@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.services
 
+import qs.services.surfaces
 Item {
     id: root
 

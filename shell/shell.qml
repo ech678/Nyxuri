@@ -17,6 +17,14 @@ import qs.commons.cards
 import qs.commons.cards.cookieclock
 import qs.commons.i18n
 import qs.services
+import qs.services.bar
+import qs.services.input
+import qs.services.media
+import qs.services.net
+import qs.services.shell
+import qs.services.surfaces
+import qs.services.system
+import qs.services.theme
 import qs.services.cards
 import qs.ui
 import qs.ui.m3
@@ -329,7 +337,7 @@ ShellRoot {
 
         Loader {
             active: ShortcutMapService.visible
-            source: Qt.resolvedUrl("services/ShortcutMap.qml")
+            source: Qt.resolvedUrl("services/surfaces/ShortcutMap.qml")
             onLoaded: {
                 if (item) {
                     item.targetScreen = ShortcutMapService.targetScreen;

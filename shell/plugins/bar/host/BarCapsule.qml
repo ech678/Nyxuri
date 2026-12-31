@@ -2,9 +2,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.services.bar
 import qs.commons
 import qs.ui
-import "../../../services/BarDefaults.js" as BarDefaults
+import "../../../services/bar/BarDefaults.js" as BarDefaults
 import "../common/BarWidgetFiles.js" as BarWidgetFiles
 import "../common/BarStyle.js" as BarStyle
 import "./BarPalette.js" as BarPalette

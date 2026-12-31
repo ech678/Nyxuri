@@ -385,7 +385,7 @@ class TestAboutPage(unittest.TestCase):
         # SystemIdentityService with a fixed argv.
         self.assertNotIn("Process {", _read("AboutPage.qml"),
                          "views route I/O through services, not their own processes")
-        service = (SHELL / "services" / "SystemIdentityService.qml").read_text(encoding="utf-8")
+        service = (SHELL / "services" / "system" / "SystemIdentityService.qml").read_text(encoding="utf-8")
         self.assertIn('command: ["quickshell", "--version"]', service)
 
 

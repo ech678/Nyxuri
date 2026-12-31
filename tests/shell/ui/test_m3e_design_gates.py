@@ -78,7 +78,7 @@ ZERO_LEGACY_DIRS = (
 )
 
 ZERO_LEGACY_FILES = (
-    "services/NotificationContent.qml",
+    "services/surfaces/NotificationContent.qml",
 )
 
 

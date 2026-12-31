@@ -43,17 +43,17 @@ class TestCompositorPluginArchitecture(unittest.TestCase):
 
     def test_core_services_and_pages_free_of_niri_config_or_script_bypasses(self):
         files = [
-            SHELL_DIR / "services" / "BlurService.qml",
-            SHELL_DIR / "services" / "DisplayColor.qml",
+            SHELL_DIR / "services" / "theme" / "BlurService.qml",
+            SHELL_DIR / "services" / "theme" / "DisplayColor.qml",
             SHELL_DIR / "services" / "ThemeService.qml",
-            SHELL_DIR / "services" / "ColorExtractionService.qml",
-            SHELL_DIR / "services" / "IconThemeService.qml",
-            SHELL_DIR / "services" / "HotCorners.qml",
+            SHELL_DIR / "services" / "theme" / "ColorExtractionService.qml",
+            SHELL_DIR / "services" / "theme" / "IconThemeService.qml",
+            SHELL_DIR / "services" / "surfaces" / "HotCorners.qml",
             SHELL_DIR / "plugins" / "sidebars" / "SidebarHostWindow.qml",
             SHELL_DIR / "plugins" / "wallpaper" / "WallpaperService.qml",
             SHELL_DIR / "plugins" / "wallpaper" / "WallpaperPage.qml",
             SHELL_DIR / "plugins" / "settings" / "ThemePage.qml",
-            SHELL_DIR / "services" / "ShortcutMap.qml",
+            SHELL_DIR / "services" / "surfaces" / "ShortcutMap.qml",
             SHELL_DIR / "plugins" / "settings" / "ShellPage.qml",
         ]
         for path in files:

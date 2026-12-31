@@ -9,6 +9,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.commons
 import qs.services
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import "TemplateGridSectionMath.js" as TemplateGridSectionMath

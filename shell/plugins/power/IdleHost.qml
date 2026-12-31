@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
+import qs.services.system
 // Service entry point for shell.power (kinds = ["overlay", "service"]).
 // Instantiates IdleBackend + IdleFadeOverlay and self-registers on
 // ActionGateway.powerHost; unloading shell.power tears down all monitors.

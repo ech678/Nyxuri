@@ -6,7 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../common"
 import "../host"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 
 // Pure weather widget content. Outer capsule chrome belongs to BarCapsule;
 // no isMaterial dual layout.

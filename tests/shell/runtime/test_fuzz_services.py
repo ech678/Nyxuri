@@ -20,7 +20,7 @@ class RuntimeServicesRegressionTest(unittest.TestCase):
         self.assertIn("root.list = live;", loaded)
 
     def test_services_timeout_and_generation_guards(self):
-        updates = self.read("services/UpdatesService.qml")
+        updates = self.read("services/system/UpdatesService.qml")
         self.assertIn("_generation", updates)
         self.assertIn("root._generation += 1", updates)
         plugin = self.read("services/PluginRegistry.qml")
@@ -31,13 +31,13 @@ class RuntimeServicesRegressionTest(unittest.TestCase):
         self.assertIn("forecastLocationKey", weather)
 
     def test_runtime_plugin_and_command_guards(self):
-        custom = self.read("services/BarCustomCommandService.qml")
+        custom = self.read("services/bar/BarCustomCommandService.qml")
         self.assertIn("CommandRunner.run(", custom)
         self.assertIn("timeoutMs: 10000", custom)
         runner = self.read("services/CommandRunner.qml")
         self.assertIn("watchdog", runner)
         self.assertIn("onExited", runner)
-        bluetooth = self.read("services/BluetoothPairingAgent.qml")
+        bluetooth = self.read("services/net/BluetoothPairingAgent.qml")
         self.assertIn("_probeInFlight", bluetooth)
         self.assertIn("_startAfterProbe", bluetooth)
         self.assertIn("/[\\r\\n]/.test(pin)", bluetooth)
@@ -47,7 +47,7 @@ class RuntimeServicesRegressionTest(unittest.TestCase):
         self.assertIn("effectsCheckProc.linkTarget.indexOf(\"effects_eyecare.kdl\") >= 0", niri)
 
     def test_theme_and_ui_preferences_guards(self):
-        icon_theme = self.read("services/IconThemeService.qml")
+        icon_theme = self.read("services/theme/IconThemeService.qml")
         self.assertIn("if (themeName === name)", icon_theme)
         prefs = self.read("services/UiPreferences.qml")
         self.assertIn("root.systemThemeLastError = \"\"", prefs)

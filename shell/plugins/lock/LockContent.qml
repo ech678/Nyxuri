@@ -4,6 +4,8 @@ import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.input
+import qs.services.shell
 import "cards"
 import qs.commons.i18n
 import qs.ui.m3 as M3

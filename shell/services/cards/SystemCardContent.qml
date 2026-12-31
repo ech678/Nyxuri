@@ -7,6 +7,10 @@ import qs.commons
 import qs.ui
 import qs.commons.cards
 import qs.services
+import qs.services.net
+import qs.services.shell
+import qs.services.system
+import qs.services.theme
 import qs.commons.i18n
 
 Item {

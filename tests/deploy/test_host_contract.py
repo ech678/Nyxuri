@@ -6,8 +6,8 @@ import unittest
 from nyxuri.deploy import host_contract as hc
 from tests.utils import SHELL_DIR, TempEnv
 
-CONTRACT_FILE = SHELL_DIR / "services" / "PluginHostContract.js"
-PROTOCOL_SPEC_FILE = SHELL_DIR / "services" / "ProtocolSpec.js"
+CONTRACT_FILE = SHELL_DIR / "services" / "plugins" / "PluginHostContract.js"
+PROTOCOL_SPEC_FILE = SHELL_DIR / "services" / "plugins" / "ProtocolSpec.js"
 
 OFFICIAL_BAR = {
     "id": "shell.bar",

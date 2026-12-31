@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.services
+import qs.services.shell
 import "../../commons/SpotlightSearch.js" as SpotlightSearch
 
 Singleton {

@@ -60,7 +60,7 @@ qml=false
 catalog=false
 for file in "${files[@]}"; do
     case ${file} in
-        plugins/*/manifest.toml|plugins/settings/*.qml|scripts/system/niri-actions.json|services/PluginManifest.js|services/PluginRegistry.qml|../tests/shell/plugins/test_search_catalog.py) catalog=true ;;
+        plugins/*/manifest.toml|plugins/settings/*.qml|scripts/system/niri-actions.json|services/plugins/PluginManifest.js|services/PluginRegistry.qml|../tests/shell/plugins/test_search_catalog.py) catalog=true ;;
     esac
     [[ -f ${file} ]] || continue
     case ${file} in

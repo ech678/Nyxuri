@@ -5,10 +5,13 @@ import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.shell
+import qs.services.surfaces
+import qs.services.theme
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import "../../../services/BarDefaults.js" as BarDefaults
+import "../../../services/bar/BarDefaults.js" as BarDefaults
 import "../common/BarColorHelper.js" as BarColorHelper
 
 // Style tab for Bar settings (pure M3 Expressive):

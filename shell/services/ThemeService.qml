@@ -5,6 +5,7 @@ import Quickshell
 import qs.commons
 import qs.services
 
+import qs.services.theme
 // Slim theme-mode & Appearance-bridge singleton.
 // Palette extraction lives in ColorExtractionService; icon/cursor themes live
 // in IconThemeService; template rendering lives in TemplateService.

@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.theme
 import qs.ui.m3 as M3
 
 Item {

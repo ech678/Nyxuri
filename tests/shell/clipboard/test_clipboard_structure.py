@@ -7,8 +7,8 @@ from tests.utils import SHELL_DIR
 PLUGIN = SHELL_DIR / "plugins" / "clipboard"
 SERVICES = SHELL_DIR / "services"
 WINDOW = PLUGIN / "ClipboardWindow.qml"
-SERVICE = SERVICES / "ClipboardService.qml"
-RUNTIME = SERVICES / "ClipboardProcesses.qml"
+SERVICE = SERVICES / "input" / "ClipboardService.qml"
+RUNTIME = SERVICES / "input" / "ClipboardProcesses.qml"
 
 
 class ClipboardSplitStructureTest(unittest.TestCase):
@@ -44,7 +44,7 @@ class ClipboardSplitStructureTest(unittest.TestCase):
             "ClipboardKeys.resolveKeyAction(",
             "ClipboardService.triggerPasteKeystroke(pendingPasteId, pendingPasteShortcut)",
             "Keys.onPressed: event => root.handleOverlayKey(event)",
-            'import "../../services/ClipboardParser.js" as ClipboardParser',
+            'import "../../services/input/ClipboardParser.js" as ClipboardParser',
             "focusInput()",
             "headerBar.focusSearch()",
         ):

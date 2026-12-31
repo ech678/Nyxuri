@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import Quickshell
 import qs.commons
 import qs.services
+import qs.services.surfaces
+import qs.services.theme
 import qs.ui
 import "../../commons/ZenPalette.js" as Zen
 import qs.commons.i18n

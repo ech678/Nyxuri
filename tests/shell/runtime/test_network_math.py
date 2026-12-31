@@ -5,8 +5,8 @@ from pathlib import Path
 from tests.utils import REPO_ROOT
 
 REPO = REPO_ROOT
-MATH = REPO / "shell" / "services" / "NetworkMath.js"
-SERVICE = REPO / "shell" / "services" / "NetworkService.qml"
+MATH = REPO / "shell" / "services" / "net" / "NetworkMath.js"
+SERVICE = REPO / "shell" / "services" / "net" / "NetworkService.qml"
 
 
 def run_math(expr):

@@ -21,6 +21,7 @@
 pragma ComponentBehavior: Bound
 import qs.commons
 import qs.services
+import qs.services.shell
 import qs.ui
 import QtQuick
 import QtQuick.Effects
@@ -28,8 +29,8 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import "../common"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
-import "../../../services/BarDefaults.js" as BarDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarDefaults.js" as BarDefaults
 import "../common/BarStyle.js" as BarStyle
 import qs.ui.m3 as M3
 import qs.ui.legacy

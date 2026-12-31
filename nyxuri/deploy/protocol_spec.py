@@ -11,7 +11,7 @@ from typing import Any
 from nyxuri.system.fs import atomic_write_text
 
 SPEC_PATH = Path(__file__).with_name("protocol_spec.json")
-JS_SPEC_PATH = Path(__file__).resolve().parents[2] / "shell" / "services" / "ProtocolSpec.js"
+JS_SPEC_PATH = Path(__file__).resolve().parents[2] / "shell" / "services" / "plugins" / "ProtocolSpec.js"
 
 
 @functools.lru_cache(maxsize=1)
@@ -25,7 +25,7 @@ def load_protocol_spec() -> dict[str, Any]:
 
 
 def render_js_spec(spec: dict[str, Any] | None = None) -> str:
-    """Render shell/services/ProtocolSpec.js from the canonical JSON spec."""
+    """Render shell/services/plugins/ProtocolSpec.js from the canonical JSON spec."""
     payload = load_protocol_spec() if spec is None else spec
     body = json.dumps(payload, indent=2, ensure_ascii=False)
     return (
@@ -39,8 +39,8 @@ def render_js_spec(spec: dict[str, Any] | None = None) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Sync or check generated ProtocolSpec.js")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--sync", action="store_true", help="Write shell/services/ProtocolSpec.js")
-    group.add_argument("--check", action="store_true", help="Verify shell/services/ProtocolSpec.js matches spec")
+    group.add_argument("--sync", action="store_true", help="Write shell/services/plugins/ProtocolSpec.js")
+    group.add_argument("--check", action="store_true", help="Verify shell/services/plugins/ProtocolSpec.js matches spec")
     args = parser.parse_args(argv)
 
     rendered = render_js_spec()

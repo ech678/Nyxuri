@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.commons
 import qs.services
+import qs.services.theme
 import "../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons.i18n
 

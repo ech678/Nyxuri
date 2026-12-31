@@ -6,7 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../common"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../host/BarPalette.js" as BarPalette
 import qs.ui.m3 as M3
 

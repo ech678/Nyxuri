@@ -12,7 +12,7 @@ from pathlib import Path
 
 from tests.utils import SHELL_DIR
 
-TEMPLATE_SERVICE = SHELL_DIR / "services/TemplateService.qml"
+TEMPLATE_SERVICE = SHELL_DIR / "services/theme/TemplateService.qml"
 
 TOKENS = [
     "background", "error", "error_container", "inverse_on_surface", "inverse_primary",
@@ -100,7 +100,10 @@ class TemplateServiceHarness:
         (self.target / "palette-modes.json").write_text(json.dumps(self.palette), encoding="utf-8")
         self.services.mkdir(parents=True, exist_ok=True)
         self.commons.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(TEMPLATE_SERVICE, self.services / "TemplateService.qml")
+        (self.services / "theme").mkdir(parents=True, exist_ok=True)
+        (self.services / "shell").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(TEMPLATE_SERVICE, self.services / "theme" / "TemplateService.qml")
+        shutil.copy2(SHELL_DIR / "services" / "CommandRunner.qml", self.services / "CommandRunner.qml")
         for name in ("ThemeColor.js", "ThemePalette.js", "TemplateExpr.js"):
             shutil.copy2(SHELL_DIR / "commons" / name, self.commons / name)
         _write(self.commons / "HarnessAnchor.qml", "pragma Singleton\nimport QtQuick\nimport Quickshell\nSingleton {}\n")
@@ -140,13 +143,13 @@ class TemplateServiceHarness:
             "import Quickshell",
             'Singleton { readonly property string sessionCompositor: "" }',
         ))
-        _write(self.services / "FileActionService.qml", _lines(
+        _write(self.services / "shell" / "FileActionService.qml", _lines(
             "pragma Singleton",
             "import QtQuick",
             "import Quickshell",
             "Singleton { function run(name, path) { return false; } }",
         ))
-        _write(self.services / "ColorExtractionService.qml", _lines(
+        _write(self.services / "theme" / "ColorExtractionService.qml", _lines(
             "pragma Singleton",
             "import QtQuick",
             "import Quickshell",
@@ -217,6 +220,8 @@ class TemplateServiceHarness:
             "import Quickshell",
             "import Quickshell.Io",
             "import qs.services",
+            "import qs.services.shell",
+            "import qs.services.theme",
             "",
             "ShellRoot {",
             f"    readonly property string initialPaletteJson: {palette_json}",
@@ -581,7 +586,7 @@ class TemplateHookSkipContract(unittest.TestCase):
 
     def test_palette_modes_unchanged_skips_render_all_and_redundant_mirror_write(self):
         apply_modes = self._block("function applyPaletteModes(data)", "// Managed artifact:")
-        self.assertIn("const signature = JSON.stringify(dark) + \"\\n\" + JSON.stringify(light);", apply_modes)
+        self.assertIn("const signature = JSON.stringify(dark) + \"\\n\" + JSON.stringify(light) + \"\\n\" + optsKey;", apply_modes)
         self.assertIn("const unchanged = Object.keys(root.tokenColors).length > 0 && signature === root._paletteSignature;", apply_modes)
         self.assertIn("root._paletteSignature = signature;", apply_modes)
         changed_at = apply_modes.index("if (!unchanged) {")

@@ -32,7 +32,7 @@ class RecordingRegressionTest(unittest.TestCase):
         return (SHELL / relative).read_text(encoding="utf-8")
 
     def test_recording_state_machine_guards(self):
-        video = self.read("services/RecordingService.qml")
+        video = self.read("services/media/RecordingService.qml")
         self.assertIn("function handleRecorderExit(exitCode)", video)
         self.assertIn("function beginOutputCheck(kind, path)", video)
         self.assertIn("outputCheck", video)
@@ -40,7 +40,7 @@ class RecordingRegressionTest(unittest.TestCase):
         self.assertIn("_discard", video)
         self.assertNotIn("settleAfterExit()", video)
         self.assertNotIn("gifProbe", video)
-        audio = self.read("services/AudioRecordingService.qml")
+        audio = self.read("services/media/AudioRecordingService.qml")
         self.assertIn("function handleRecorderExit(exitCode)", audio)
         self.assertIn("process-match.py", audio)
         self.assertNotIn("settleAfterExit()", audio)

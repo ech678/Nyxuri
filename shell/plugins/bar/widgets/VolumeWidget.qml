@@ -3,6 +3,7 @@ import Quickshell
 import qs.commons.i18n
 import qs.services
 
+import qs.services.media
 AtomicBarPillWidget {
     id: root
     widgetId: "volume"

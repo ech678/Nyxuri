@@ -15,6 +15,7 @@ import QtQuick
 import Quickshell
 import qs.commons.i18n
 import qs.services
+import qs.services.system
 import "../../services/config/SchemaDefs.js" as SchemaDefs
 
 Scope {

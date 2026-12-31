@@ -14,8 +14,8 @@ from pathlib import Path
 from tests.utils import SHELL_DIR
 
 GENERATOR = SHELL_DIR / "scripts/theme/generate-matugen-colors.sh"
-SERVICE = SHELL_DIR / "services/ColorExtractionService.qml"
-TEMPLATE_SERVICE = SHELL_DIR / "services/TemplateService.qml"
+SERVICE = SHELL_DIR / "services/theme/ColorExtractionService.qml"
+TEMPLATE_SERVICE = SHELL_DIR / "services/theme/TemplateService.qml"
 
 TOKENS = [
     "background", "error", "error_container", "inverse_on_surface", "inverse_primary",
@@ -385,7 +385,7 @@ class PaletteModeReuseServiceContract(unittest.TestCase):
             self.assertIn(token, script)
         template = TEMPLATE_SERVICE.read_text(encoding="utf-8")
         self.assertIn("const unchanged = Object.keys(root.tokenColors).length > 0 && signature === root._paletteSignature;", template)
-        self.assertIn("const signature = JSON.stringify(dark) + \"\\n\" + JSON.stringify(light);", template)
+        self.assertIn("const signature = JSON.stringify(dark) + \"\\n\" + JSON.stringify(light) + \"\\n\" + optsKey;", template)
         self.assertIn("root._paletteSignature = signature;", template)
         self.assertIn("if (!root._mirrorReady || root._mirrorText === \"\")", template)
         self.assertIn("if (root._mirrorReady && text === root._mirrorText)", template)
@@ -458,7 +458,8 @@ class PaletteReuseHarness:
         self.runtime.mkdir(mode=0o700)
         self.services.mkdir(parents=True, exist_ok=True)
         self.commons.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(SERVICE, self.services / "ColorExtractionService.qml")
+        (self.services / "theme").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(SERVICE, self.services / "theme" / "ColorExtractionService.qml")
         for name in ("WallpaperSource.js", "ZenPalette.js", "Appearance.qml", "Fonts.qml"):
             shutil.copy2(SHELL_DIR / "commons" / name, self.commons / name)
         i18n = self.commons / "i18n"
@@ -570,6 +571,7 @@ class PaletteReuseHarness:
             "import Quickshell.Io",
             "import qs.commons",
             "import qs.services",
+            "import qs.services.theme",
             "",
             "ShellRoot {",
             "    IpcHandler {",

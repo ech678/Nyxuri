@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import qs.services.shell
 import qs.ui
 import "../../commons/SpotlightCommands.js" as Commands
 import qs.commons.i18n

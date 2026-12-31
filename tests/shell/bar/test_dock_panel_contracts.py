@@ -13,7 +13,7 @@ def read(relative):
 
 class DockPanelContracts(unittest.TestCase):
     def test_pinned_service_backed_by_config_store(self):
-        source = read("services/DockPinned.qml")
+        source = read("services/shell/DockPinned.qml")
         for token in (
             "pragma Singleton",
             "ConfigService.getSection(root.sectionPath, null)",
@@ -50,7 +50,7 @@ class DockPanelContracts(unittest.TestCase):
             self.assertNotIn(legacy, widget, "DocktoPanel legacy reference " + legacy)
 
     def test_registry_and_ipc(self):
-        self.assertIn('"dockToPanel"', read("services/BarWidgetDefaults.js"))
+        self.assertIn('"dockToPanel"', read("services/bar/BarWidgetDefaults.js"))
         self.assertIn("dockToPanel", read("plugins/bar/common/BarWidgetFiles.js"))
         self.assertIn('id: "dockToPanel"', read("ui/BarWidgetCatalog.qml"))
         bar = read("plugins/bar/host/BarIpc.qml")

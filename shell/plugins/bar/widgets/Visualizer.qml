@@ -3,9 +3,10 @@ import QtQuick.Layouts
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import qs.services
+import qs.services.media
 import qs.commons
 import qs.ui
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarStyle.js" as BarStyle
 import qs.ui.m3 as M3
 

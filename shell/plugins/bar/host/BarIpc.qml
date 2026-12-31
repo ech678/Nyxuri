@@ -3,6 +3,10 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
+import qs.services.media
+import qs.services.net
+import qs.services.shell
+import qs.services.system
 Scope {
     id: root
     property var bar: null

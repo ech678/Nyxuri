@@ -4,6 +4,7 @@ import Qt5Compat.GraphicalEffects
 import ".."
 import qs.commons
 import qs.services
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3

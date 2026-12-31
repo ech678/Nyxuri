@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Services.Notifications
 import qs.commons
 import qs.services
+import qs.services.shell
 import qs.ui
 import qs.ui.m3 as M3
 

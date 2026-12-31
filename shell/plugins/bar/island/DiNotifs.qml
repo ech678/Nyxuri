@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import qs.services
+import qs.services.theme
 import qs.commons
 import qs.ui
 import "../common"

@@ -7,6 +7,8 @@ import "../../commons/SidebarPolicy.js" as SidebarPolicy
 import "dashboard"
 import "quicksettings"
 import qs.services
+import qs.services.shell
+import qs.services.system
 import qs.ui
 import "common"
 

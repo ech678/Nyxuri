@@ -9,9 +9,9 @@ from nyxuri.deploy import manifest as engine_manifest
 from tests.utils import SHELL_DIR
 
 PLUGIN_SETTINGS = SHELL_DIR / "services" / "PluginSettings.qml"
-SETTINGS_SEARCH = SHELL_DIR / "services" / "SettingsSearch.qml"
-SETTINGS_SEARCH_POLICY = SHELL_DIR / "services" / "SettingsSearchPolicy.js"
-SETTINGS_SEARCH_ANCHOR = SHELL_DIR / "services" / "SettingsSearchAnchor.qml"
+SETTINGS_SEARCH = SHELL_DIR / "services" / "shell" / "SettingsSearch.qml"
+SETTINGS_SEARCH_POLICY = SHELL_DIR / "services" / "shell" / "SettingsSearchPolicy.js"
+SETTINGS_SEARCH_ANCHOR = SHELL_DIR / "services" / "surfaces" / "SettingsSearchAnchor.qml"
 SETTINGS_PAGE_HOST = SHELL_DIR / "plugins" / "settings" / "SettingsPageHost.qml"
 CONTROL_CENTER_WINDOW = SHELL_DIR / "plugins" / "settings" / "ControlCenterWindow.qml"
 SHELL_PLUGINS = SHELL_DIR / "plugins"
@@ -233,7 +233,7 @@ class SettingsSearchAnchorPolicyTest(unittest.TestCase):
         sample = anchors[0]
         policy_names = ["declaredAnchor", "declaredOwner", "canRegister"]
         data = _eval(
-            "const Policy = load('services/SettingsSearchPolicy.js', "
+            "const Policy = load('services/shell/SettingsSearchPolicy.js', "
             + json.dumps(policy_names) + ");\n"
             "const anchors = " + json.dumps(anchors) + ";\n"
             "const anchorId = " + json.dumps(sample["id"]) + ";\n"

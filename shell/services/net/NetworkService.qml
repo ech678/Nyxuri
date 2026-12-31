@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Networking
 import qs.services
+import qs.services.shell
 import qs.commons.i18n
 import "NetworkMath.js" as NetworkMath
 

@@ -4,7 +4,7 @@ import qs.services
 import qs.ui
 import "../common"
 import "../host"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 
 // Pure power button widget. Standard "icon" style sets circularWhenCompact
 // so BarCapsule paints a strict 1:1 circular pill; "cookie" style preserves

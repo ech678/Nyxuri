@@ -25,6 +25,9 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
 import qs.services
+import qs.services.bar
+import qs.services.media
+import qs.services.system
 import qs.commons
 import qs.commons.i18n
 import qs.ui

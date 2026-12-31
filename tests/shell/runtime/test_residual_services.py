@@ -28,7 +28,7 @@ class ResidualServicesContracts(unittest.TestCase):
         self.assertIn("else if (!writing && code === 0 && !response.error)", source)
 
     def test_bluetooth_resolution_stops_agent_and_queues_restart(self):
-        source = read("services/BluetoothPairingAgent.qml")
+        source = read("services/net/BluetoothPairingAgent.qml")
         self.assertIn("function _resolvePairing(result, accepted)", source)
         self.assertIn("root._processExited", source)
         self.assertIn("root._startAfterExit", source)

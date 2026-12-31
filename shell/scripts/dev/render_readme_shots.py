@@ -905,7 +905,7 @@ def clipboard_case(case: Path) -> None:
                  "ClipboardActionToast.qml", "ClipboardUndoSnackbar.qml",
                  "ClipboardView.js", "ClipboardKeys.js"):
         symlink(PLUGINS / "clipboard" / name, case / name)
-    symlink(SERVICES / "ClipboardParser.js", case.parent.parent / "services" / "ClipboardParser.js")
+    symlink(SERVICES / "ClipboardParser.js", case.parent.parent / "services" / "input" / "ClipboardParser.js")
 
 
 def launcher_case(case: Path) -> None:

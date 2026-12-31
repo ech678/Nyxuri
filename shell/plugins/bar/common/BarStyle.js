@@ -1,6 +1,6 @@
 .pragma library
 
-.import "../../../services/BarDefaults.js" as BarDefaults
+.import "../../../services/bar/BarDefaults.js" as BarDefaults
 
 // Pure bar style resolver (D4f): derives all window, host, capsule,
 // island and popup styling from the atomic axes via BarDefaults.deriveStyle.

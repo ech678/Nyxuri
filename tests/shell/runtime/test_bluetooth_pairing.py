@@ -13,7 +13,7 @@ def read(relative):
 
 class BluetoothPairingContracts(unittest.TestCase):
     def test_agent_service(self):
-        source = read("services/BluetoothPairingAgent.qml")
+        source = read("services/net/BluetoothPairingAgent.qml")
         for token in (
             "pragma Singleton",
             "NYXURI_BLUETOOTH_AGENT_CMD",
@@ -34,7 +34,7 @@ class BluetoothPairingContracts(unittest.TestCase):
             self.assertIn(token, source, "BluetoothPairingAgent missing " + token)
 
     def test_agent_starts_on_pair_operation(self):
-        source = read("services/BluetoothPairingAgent.qml")
+        source = read("services/net/BluetoothPairingAgent.qml")
         self.assertIn("target: BluetoothService", source)
         self.assertIn('if (operation === "pair")', source)
 

@@ -4,6 +4,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.surfaces
 import qs.ui.m3 as M3
 
 Item {
@@ -122,7 +123,7 @@ Item {
             id: wallpaper
             anchors.fill: parent
             active: Boolean(ActionGateway.wallpaperHost)
-            source: Qt.resolvedUrl("../../services/WallpaperImageViewport.qml")
+            source: Qt.resolvedUrl("../../services/surfaces/WallpaperImageViewport.qml")
             readonly property bool ready: item ? item.ready : true
             readonly property int imageStatus: item ? item.imageStatus : Image.Ready
             onLoaded: {

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.commons
 import qs.services
+import qs.services.theme
 import qs.commons.i18n
 import "./NiriActionNames.js" as ActionNames
 

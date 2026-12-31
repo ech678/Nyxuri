@@ -15,7 +15,7 @@ from unittest.mock import patch
 from tests.utils import REPO_ROOT, TempEnv
 
 ROOT = REPO_ROOT
-FONT = (ROOT / "shell/services/FontService.qml").read_text(encoding="utf-8")
+FONT = (ROOT / "shell/services/theme/FontService.qml").read_text(encoding="utf-8")
 STARTUP = (ROOT / "shell/services/ShellStartupService.qml").read_text(encoding="utf-8")
 
 

@@ -145,7 +145,7 @@ class MediaFillContractTest(unittest.TestCase):
         self.assertIn("Math.min(root.mediaMaxWidth, root.allottedPrimarySize > 0 ? Math.min(root.allottedPrimarySize, Math.max(root.minimumPrimarySize, horizRow.implicitWidth)) : Math.max(root.mediaMinWidth, horizRow.implicitWidth))", content)
         self.assertIn('BarWidgetDefaults.option("media", root.widgetEntry, "minWidth")', content)
         self.assertIn('BarWidgetDefaults.option("media", root.widgetEntry, "maxWidth")', content)
-        defaults = read(os.path.join(SHELL, "services", "BarWidgetDefaults.js"))
+        defaults = read(os.path.join(SHELL, "services", "bar", "BarWidgetDefaults.js"))
         self.assertIn("minWidth: 160", defaults)
         self.assertIn("maxWidth: 300", defaults)
 
@@ -169,7 +169,7 @@ class D1WeatherWiringTest(unittest.TestCase):
         self.assertNotIn("Icons.getWeatherIcon(", popup)
 
     def test_weather_and_visualizer_whitelisted(self):
-        defaults = read(os.path.join(SHELL, "services", "BarWidgetDefaults.js"))
+        defaults = read(os.path.join(SHELL, "services", "bar", "BarWidgetDefaults.js"))
         self.assertIn('"weather"', defaults)
         self.assertIn('"visualizer"', defaults)
         files = read(bar_file("BarWidgetFiles.js"))

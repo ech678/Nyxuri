@@ -151,7 +151,7 @@ class TestHostClosure(unittest.TestCase):
                           f"shell.qml must import {module} (loader-form rule 3)")
 
     def test_registry_resolves_entry_points_as_file_urls(self):
-        helper = read("services", "PluginManifest.js")
+        helper = read("services", "plugins", "PluginManifest.js")
         self.assertIn('"file://"', helper)
         registry = read("services", "PluginRegistry.qml")
         self.assertIn("Manifest.validate", registry)
@@ -174,7 +174,7 @@ class TestHostClosure(unittest.TestCase):
             self.assertIn(atom, page, f"the schema renderer must use {atom}")
         self.assertIn("PluginSettings.setValue", page,
                       "schema values persist through the host store")
-        helper = read("services", "PluginManifest.js")
+        helper = read("services", "plugins", "PluginManifest.js")
         self.assertIn('entry.controls !== undefined', helper,
                       "the registry must route controls entries as routes, not anchors")
 
@@ -382,7 +382,7 @@ class TestThirdPartyHeart(unittest.TestCase):
                 self.assertIsNone(kernel_registry.plugin_dir(pid))
             # Zero host knowledge: no host file knows the drop-in id.
             for rel in (("shell.qml",), ("services", "PluginRegistry.qml"),
-                        ("services", "PluginManifest.js")):
+                        ("services", "plugins", "PluginManifest.js")):
                 self.assertNotIn(pid, read(*rel),
                                  f"host file knows the temp plugin: {'/'.join(rel)}")
 
@@ -501,7 +501,7 @@ icon = "network_ping"
         self.assertFalse(os.path.exists(plugin))
         # Zero host knowledge: no host file mentions the temp domain.
         for rel in (("shell.qml",),
-                    ("services", "PluginRegistry.qml"), ("services", "PluginManifest.js")):
+                    ("services", "PluginRegistry.qml"), ("services", "plugins", "PluginManifest.js")):
             self.assertNotIn(self.TEMP_DOMAIN, read(*rel),
                              f"host file knows the temp plugin: {'/'.join(rel)}")
 
@@ -554,11 +554,11 @@ class TestBarWidgetHostExtension(unittest.TestCase):
         if not node:
             raise unittest.SkipTest("node is required for JS contract checks")
         spec_src = "\n".join(
-            line for line in read("services", "ProtocolSpec.js").splitlines()
+            line for line in read("services", "plugins", "ProtocolSpec.js").splitlines()
             if not line.strip().startswith(".pragma")
         )
         manifest_src = "\n".join(
-            line for line in read("services", "PluginManifest.js").splitlines()
+            line for line in read("services", "plugins", "PluginManifest.js").splitlines()
             if not line.strip().startswith((".pragma", ".import"))
         )
         tail = """
@@ -588,7 +588,7 @@ console.log(JSON.stringify({
         for token in ("materialPill: widget.materialPill !== false",
                       'palette: widget.palette || "default"'):
             self.assertIn(token, plugin_registry)
-        bar_registry = read("services", "BarWidgetRegistry.qml")
+        bar_registry = read("services", "bar", "BarWidgetRegistry.qml")
         for token in ("function materialPill(widgetId)",
                       "function palette(widgetId)",
                       "materialPill: row.materialPill !== false",
@@ -624,7 +624,7 @@ console.log(JSON.stringify({
         self.assertIn("BarClickActions.axisForButton(Qt.LeftButton)", widget_qml)
         self.assertIn("readonly property var ids: BarClickActions.ids",
                       read("plugins", "bar", "common", "BarWidgetActions.qml"))
-        self.assertTrue(os.path.isfile(os.path.join(SHELL_DIR, "services", "BarClickActions.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(SHELL_DIR, "services", "bar", "BarClickActions.qml")))
 
 
 class TestNiriActionNamesParity(unittest.TestCase):

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.shell
 import qs.ui.m3 as M3
 
 // The runtime half of a manifest-declared search anchor: the section it is

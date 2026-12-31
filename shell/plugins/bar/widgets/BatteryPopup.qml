@@ -1,4 +1,5 @@
 import qs.services
+import qs.services.system
 import QtQuick
 import QtQuick.Layouts
 import qs.commons

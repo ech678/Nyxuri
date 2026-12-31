@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.services
+import qs.services.theme
 import "../../commons/WallpaperSource.js" as Source
 import "../../commons/ZenPalette.js" as Zen
 import "../../commons/WallpaperPaletteScope.js" as Scope

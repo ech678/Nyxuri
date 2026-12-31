@@ -5,11 +5,12 @@ import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.surfaces
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import "../../../services/BarDefaults.js" as BarDefaults
-import "../../../services/DensityPresets.js" as DensityPresets
+import "../../../services/bar/BarDefaults.js" as BarDefaults
+import "../../../services/bar/DensityPresets.js" as DensityPresets
 
 // Layout tab for Bar settings (pure M3 Expressive, matching DockPage):
 // - Compact single-row Screen edge selector (Top | Bottom | Left | Right)

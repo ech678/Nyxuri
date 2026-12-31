@@ -668,7 +668,7 @@ console.log(JSON.stringify({
             "function closeAllPopups()",
         ):
             self.assertIn(token, widget_state)
-        actions = (SHELL_DIR / "services" / "BarClickActions.qml").read_text(encoding="utf-8")
+        actions = (SHELL_DIR / "services" / "bar" / "BarClickActions.qml").read_text(encoding="utf-8")
         self.assertIn('case "dashboard":', actions)
         self.assertIn('case "quicksettings":', actions)
         facade = (SHELL_DIR / "plugins" / "bar" / "common" / "BarWidgetActions.qml").read_text(encoding="utf-8")

@@ -2,9 +2,11 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.services
+import qs.services.shell
+import qs.services.surfaces
 import qs.ui
 import qs.commons.i18n
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import qs.ui.preferences
 
 // Shared Island configuration surface consumed by both IslandOptions (widget

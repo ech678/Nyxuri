@@ -4,8 +4,8 @@ import unittest
 
 from tests.utils import SHELL_DIR
 
-MODULE = SHELL_DIR / "services" / "ShortcutMapLayout.js"
-MAP = SHELL_DIR / "services" / "ShortcutMap.qml"
+MODULE = SHELL_DIR / "services" / "input" / "ShortcutMapLayout.js"
+MAP = SHELL_DIR / "services" / "surfaces" / "ShortcutMap.qml"
 
 
 def run_module(expr):
@@ -188,7 +188,7 @@ console.log(JSON.stringify({contentWidth, viewport, x, end: x + viewport}));
 class ShortcutMapStaticContractTest(unittest.TestCase):
     def test_map_uses_layout_module_and_integer_columns(self):
         source = MAP.read_text(encoding="utf-8")
-        self.assertIn('import "ShortcutMapLayout.js" as ShortcutMapLayout', source)
+        self.assertIn('import "../input/ShortcutMapLayout.js" as ShortcutMapLayout', source)
         self.assertIn("ShortcutMapLayout.layoutForViewportWidth(pages.width)", source)
         self.assertIn("readonly property var columnMetrics: ShortcutMapLayout.layoutForViewportWidth(pages.width)", source)
         self.assertIn("readonly property int columnWidth: Math.max(1, columnMetrics.columnWidth)", source)

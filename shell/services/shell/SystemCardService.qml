@@ -2,11 +2,12 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import qs.services
+import qs.services.system
 import qs.commons.i18n
-import "../commons/cards/SystemCardCatalog.js" as Catalog
-import "../commons/cards/SystemCardGeometry.js" as Geometry
-import "../commons/cards/SystemCardState.js" as CardState
-import "../commons/cards/SystemCardGridLayout.js" as DrawerLayout
+import "../../commons/cards/SystemCardCatalog.js" as Catalog
+import "../../commons/cards/SystemCardGeometry.js" as Geometry
+import "../../commons/cards/SystemCardState.js" as CardState
+import "../../commons/cards/SystemCardGridLayout.js" as DrawerLayout
 
 Singleton {
     id: root

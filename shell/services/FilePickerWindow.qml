@@ -12,6 +12,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.theme
 import qs.commons.i18n
 import "FilePickerMath.js" as FilePickerMath
 import qs.ui.m3 as M3

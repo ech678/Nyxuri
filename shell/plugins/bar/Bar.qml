@@ -4,12 +4,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.services
+import qs.services.bar
 import qs.commons
 import qs.ui
 import "common"
 import "host"
 import "../../commons/BarGeometry.js" as BarGeometry
-import "../../services/BarDefaults.js" as BarDefaults
+import "../../services/bar/BarDefaults.js" as BarDefaults
 import "common/BarStyle.js" as BarStyle
 import "common/BarModel.js" as BarModel
 import qs.ui.m3 as M3

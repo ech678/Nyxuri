@@ -138,7 +138,7 @@ class TestConfigStoreFailureHandling(unittest.TestCase):
         "services/PersonalizationConfig.qml",
         "services/UiPreferences.qml",
         "plugins/power/IdleBackend.qml",
-        "services/DisplayColor.qml",
+        "services/theme/DisplayColor.qml",
         "plugins/dock/DockService.qml",
         "plugins/sidebars/quicksettings/QuickToggleConfig.qml",
     )
@@ -152,7 +152,7 @@ class TestConfigStoreFailureHandling(unittest.TestCase):
 
     STATEFUL_STORES = (
         "plugins/sidebars/dashboard/infotools/InfoDrawerState.qml",
-        "services/TodoService.qml",
+        "services/shell/TodoService.qml",
     )
 
     def test_stateful_stores_only_seed_a_missing_file(self):
@@ -509,7 +509,7 @@ class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
         self.assertIn('"plugins"', src)
 
     def test_volatile_state_excluded_from_config_serialization(self):
-        inhibitor = self._service("IdleInhibitorService.qml")
+        inhibitor = self._service("system/IdleInhibitorService.qml")
         self.assertIn("SessionState.setIdleInhibited", inhibitor)
         idle_backend = (SHELL_DIR / "plugins" / "power" / "IdleBackend.qml").read_text(encoding="utf-8")
         save_block = idle_backend[idle_backend.index("function _saveToConfigStore()"):idle_backend.index("function setEnabled(")]

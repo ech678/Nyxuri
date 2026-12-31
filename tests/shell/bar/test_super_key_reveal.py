@@ -26,7 +26,7 @@ class SuperKeyRevealWiringTest(unittest.TestCase):
         self.assertIn("SuperKeyService.ensureStarted();", host)
 
     def test_shell_service_gates_on_capability_and_mirrors_lines(self):
-        service = read(SHELL / "services" / "SuperKeyService.qml")
+        service = read(SHELL / "services" / "input" / "SuperKeyService.qml")
         self.assertIn('CompositorDriver.hasCapability("super-key-a11y")', service)
         self.assertNotIn('"niri"', service)
         self.assertIn("PersonalizationConfig.barConfigs", service)

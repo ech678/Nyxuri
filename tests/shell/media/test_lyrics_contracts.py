@@ -32,7 +32,7 @@ def load_kugou_module():
 
 class LyricsServiceContracts(unittest.TestCase):
     def test_service_backend_and_parsing(self):
-        source = read("services/LyricsService.qml")
+        source = read("services/media/LyricsService.qml")
         for token in (
             "pragma Singleton",
             "NYXURI_LYRICS_SCRIPT",
@@ -62,7 +62,7 @@ class LyricsServiceContracts(unittest.TestCase):
             self.assertIn(token, source, "LyricsService missing " + token)
 
     def test_lyrics_service_skips_metadata_before_advancing_translation_index(self):
-        source = read("services/LyricsService.qml")
+        source = read("services/media/LyricsService.qml")
         self.assertNotIn('if (line.startsWith("["))\n                    translationIndex += 1;', source)
         self.assertIn("timestamps.length === 0", source)
 
@@ -181,7 +181,7 @@ class LyricsServiceContracts(unittest.TestCase):
         self.assertIn('root.option("lyricsMaxWidth")', island)
         self.assertIn('root.option("lyricsWidthMode")', island)
         self.assertIn("lyricsLoadingHold", island)
-        defaults = read("services/BarWidgetDefaults.js")
+        defaults = read("services/bar/BarWidgetDefaults.js")
         for key in ("lyricsMaxWidth", "lyricsWidthMode", "lyricsLayout", "lyricsKaraoke", "lyricsVisualizer"):
             self.assertIn(key, defaults, "BarWidgetDefaults island missing " + key)
         self.assertIn("capsuleVerticalInset", island)
@@ -191,11 +191,11 @@ class LyricsServiceContracts(unittest.TestCase):
         self.assertIn("visible: root.hasSignal", spec_src)
 
     def test_lyrics_service_active_consumer_follows_island_lyrics(self):
-        lyrics = read("services/LyricsService.qml")
+        lyrics = read("services/media/LyricsService.qml")
         self.assertIn("PersonalizationConfig.islandInLayout && PersonalizationConfig.islandShowLyrics", lyrics)
 
     def test_lyrics_service_adopts_metadata_before_ready_and_bounds_cache(self):
-        source = read("services/LyricsService.qml")
+        source = read("services/media/LyricsService.qml")
         adopt = source[source.index("function adopt("):source.index("function reportError(")]
         fields = (
             "root.lines = parsed.lines;",

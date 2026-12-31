@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons.i18n
 import qs.services
 
+import qs.services.system
 AtomicBarPillWidget {
     id: root
     widgetId: "keepAwake"

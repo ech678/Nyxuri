@@ -131,6 +131,9 @@ class TestPluginDecouplingContracts(unittest.TestCase):
                         for idx, line in enumerate(f, 1):
                             s = line.strip()
                             if s.startswith("import") and ("plugins" in s):
+                                # Allow services/ importing its own services/plugins/ JS subpackage.
+                                if rel_path.startswith("services/") and ('"plugins/' in s or '"../plugins/' in s) and "shell/plugins" not in s and "qs.plugins" not in s:
+                                    continue
                                 self.fail(f"{rel_path}:{idx} illegally imports plugin: {line.strip()}")
 
     def test_hot_unplug_fault_isolation(self):

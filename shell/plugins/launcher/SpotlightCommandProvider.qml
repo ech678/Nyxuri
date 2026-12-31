@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.services.shell
 import "../../commons/SpotlightCommands.js" as Commands
 import qs.commons.i18n
 

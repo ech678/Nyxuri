@@ -5,6 +5,8 @@ import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.services
+import qs.services.shell
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import ".."

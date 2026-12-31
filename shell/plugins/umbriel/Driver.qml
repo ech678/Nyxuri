@@ -12,6 +12,7 @@ import Quickshell.Io
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.shell
 import "../../commons/CompositorModel.js" as CompositorModel
 import "../../commons/DesktopEnv.js" as DesktopEnv
 import "./UmbrielModel.js" as UmbrielModel

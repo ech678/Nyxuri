@@ -5,8 +5,8 @@ from pathlib import Path
 from tests.utils import REPO_ROOT
 
 REPO = REPO_ROOT
-MATH_JS = REPO / "shell" / "services" / "SystemMonitorMath.js"
-SERVICE = REPO / "shell" / "services" / "SystemMonitorService.qml"
+MATH_JS = REPO / "shell" / "services" / "system" / "SystemMonitorMath.js"
+SERVICE = REPO / "shell" / "services" / "system" / "SystemMonitorService.qml"
 
 
 def run_math(expr):

@@ -6,15 +6,16 @@ import Quickshell.Io
 import qs.commons
 import "../commons/SidebarPolicy.js" as SidebarPolicy
 import "../commons/WallpaperSource.js" as WallpaperSource
-import "BarWidgetDefaults.js" as BarWidgetDefaults
-import "BarDefaults.js" as BarDefaults
+import "bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import "bar/BarDefaults.js" as BarDefaults
 import "PersonalizationNormalize.js" as Normalize
 import "personalization/PersonalizationOptions.js" as PersonalizationOptions
 import "personalization/PersonalizationBar.js" as PersonalizationBar
 import "personalization/PersonalizationBarStyle.js" as PersonalizationBarStyle
 import "personalization/PersonalizationLifecycle.js" as PersonalizationLifecycle
-import "DensityPresets.js" as DensityPresets
+import "bar/DensityPresets.js" as DensityPresets
 import qs.services
+import qs.services.theme
 import qs.commons.i18n
 
 Singleton {

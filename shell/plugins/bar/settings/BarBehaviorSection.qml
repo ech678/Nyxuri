@@ -6,11 +6,13 @@ import Quickshell
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.shell
+import qs.services.surfaces
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import "../common"
-import "../../../services/BarDefaults.js" as BarDefaults
+import "../../../services/bar/BarDefaults.js" as BarDefaults
 
 // Behavior tab for Bar settings (pure M3 Expressive):
 // - Autohide mode uses an inline connected M3.ButtonGroup (Off | Autohide | Smart)

@@ -44,11 +44,11 @@ class ResidualConfigThemeContracts(unittest.TestCase):
         self.assertIn('label: "conf.d/" + fileName', source)
 
     def test_theme_generation_is_independent_of_template_listing(self):
-        color_source = read("services/ColorExtractionService.qml")
+        color_source = read("services/theme/ColorExtractionService.qml")
         start = color_source[color_source.index("function startGeneration"):color_source.index("function resumeGeneration")]
         self.assertIn("if (generateColorsProcess.running || !PersonalizationConfig.ready)", start)
         self.assertNotIn("!TemplateService.ready", start.split("{", 1)[1].split("}", 1)[0])
-        icon_source = read("services/IconThemeService.qml")
+        icon_source = read("services/theme/IconThemeService.qml")
         self.assertIn("root.themesDetected = false;", icon_source)
         self.assertIn("root.themeDetectionError = ", icon_source)
         self.assertIn('"Unable to detect icon themes"', icon_source)

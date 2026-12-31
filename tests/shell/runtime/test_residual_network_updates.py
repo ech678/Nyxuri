@@ -21,7 +21,7 @@ class ResidualNetworkUpdatesContracts(unittest.TestCase):
         self._env.__exit__(None, None, None)
 
     def test_ipv4_pack_unpack_roundtrip(self):
-        source = read("services/NetworkService.qml")
+        source = read("services/net/NetworkService.qml")
         pack = re.search(r"    function _ipv4ToUint\(address\) \{.*?\n    \}", source, re.S).group(0)
         unpack = re.search(r"    function _uintToIpv4\(value\) \{.*?\n    \}", source, re.S).group(0)
         script = (
@@ -40,22 +40,22 @@ class ResidualNetworkUpdatesContracts(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), "ok")
 
     def test_add_wifi_validation_failure_clears_pending(self):
-        source = read("services/NetworkService.qml")
+        source = read("services/net/NetworkService.qml")
         block = source[source.index("function addWifiNetwork"):]
         self.assertIn('root._finishAddWifi(false, null, I18n.tr("This network requires a valid Wi-Fi password"))', block)
         self.assertNotIn('root.addWifiFinished(false, null, I18n.tr("This network requires a valid Wi-Fi password"))', block)
 
     def test_network_manager_extras_preserves_ssid(self):
-        source = read("services/NetworkManagerExtras.qml")
+        source = read("services/net/NetworkManagerExtras.qml")
         self.assertIn('root._ssid = String(ssid || "");', source)
         self.assertNotIn('root._ssid = String(ssid || "").trim();', source)
 
     def test_application_action_command_is_guarded(self):
-        source = read("services/ApplicationService.qml")
+        source = read("services/shell/ApplicationService.qml")
         self.assertIn("Array.isArray(action.command)", source)
 
     def test_updates_helper_failure_surfaces_error(self):
-        source = read("services/UpdatesService.qml")
+        source = read("services/system/UpdatesService.qml")
         finish = source[source.index("function finishAur"):source.index("Component.onDestruction:")]
         self.assertIn("if (exitCode !== -1 && exitCode !== 0 && exitCode !== 1 && exitCode !== 2)", finish)
         self.assertIn('root.errorMessage = I18n.tr("Update check failed");', finish)

@@ -6,10 +6,10 @@ import Quickshell.Io
 import qs.commons.i18n
 import qs.services
 import "../commons/Toml.js" as Toml
-import "PluginManifest.js" as Manifest
-import "PluginHostContract.js" as HostContract
-import "PluginActionHandlers.js" as ActionHandlers
-import "PluginScanProtocol.js" as ScanProtocol
+import "plugins/PluginManifest.js" as Manifest
+import "plugins/PluginHostContract.js" as HostContract
+import "plugins/PluginActionHandlers.js" as ActionHandlers
+import "plugins/PluginScanProtocol.js" as ScanProtocol
 
 // PluginRegistry — the shell's plugin heart (S1-3). Physically copied from
 // Omarchy 4's shell/services/PluginRegistry.qml (806 lines, commit c91fc6a

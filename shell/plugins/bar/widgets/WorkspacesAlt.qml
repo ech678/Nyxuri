@@ -5,8 +5,9 @@ import Quickshell.Widgets
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.shell
 import "../common"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import qs.ui.m3 as M3
 
 // Alternate indicator renderers for Workspaces:

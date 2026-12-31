@@ -40,7 +40,7 @@ class IntentRoutingRegressionTest(unittest.TestCase):
         self.assertIn('root.requestSidebarOpen(arg, "")', gateway)
 
     def test_application_scope_fallback(self):
-        app = self.read("services/ApplicationService.qml")
+        app = self.read("services/shell/ApplicationService.qml")
         self.assertIn("_scopeSupport", app)
         self.assertIn('["env", "-C", String(workingDirectory), "--"]', app)
 

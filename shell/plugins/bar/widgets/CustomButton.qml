@@ -10,8 +10,9 @@
 import QtQuick
 import qs.commons
 import qs.services
+import qs.services.bar
 import "../common"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 
 Item {
     id: root

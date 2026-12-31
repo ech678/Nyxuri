@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import QtQuick
 import qs.services
+import qs.services.shell
 import qs.commons.i18n
 
 Singleton {

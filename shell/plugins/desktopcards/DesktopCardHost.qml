@@ -3,6 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import qs.services.shell
+import qs.services.theme
 import qs.services.cards
 import qs.ui
 import qs.commons.cards

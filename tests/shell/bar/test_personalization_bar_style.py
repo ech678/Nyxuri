@@ -7,7 +7,7 @@ from tests.utils import REPO_ROOT
 
 REPO = REPO_ROOT
 STYLE = REPO / "shell" / "services" / "personalization" / "PersonalizationBarStyle.js"
-DEFAULTS = REPO / "shell" / "services" / "BarDefaults.js"
+DEFAULTS = REPO / "shell" / "services" / "bar" / "BarDefaults.js"
 PC = REPO / "shell" / "services" / "PersonalizationConfig.qml"
 
 

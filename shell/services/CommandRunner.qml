@@ -94,7 +94,7 @@ Singleton {
                 if (job._settled)
                     return;
                 job._settled = true;
-                watchdog.stop();
+                job._watchdog.stop();
                 const cb = job._onFinished;
                 job._onFinished = null;
                 root._unregister(job._jobId);
@@ -122,7 +122,7 @@ Singleton {
                 if (job._settled)
                     return;
                 job._settled = true;
-                watchdog.stop();
+                job._watchdog.stop();
                 job._onFinished = null;
                 root._unregister(job._jobId);
                 if (job.running)
@@ -130,8 +130,7 @@ Singleton {
                 job.destroy();
             }
 
-            Timer {
-                id: watchdog
+            property Timer _watchdog: Timer {
                 interval: Math.max(100, job._timeoutMs)
                 repeat: false
                 running: job._timeoutMs > 0 && !job._settled

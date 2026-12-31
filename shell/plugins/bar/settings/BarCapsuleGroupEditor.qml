@@ -5,11 +5,12 @@ import QtQuick.Layouts
 import qs.commons
 import qs.commons.i18n
 import qs.services
+import qs.services.shell
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import "../../../services/BarDefaults.js" as BarDefaults
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarDefaults.js" as BarDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarColorHelper.js" as BarColorHelper
 
 // Shared editor for capsuleGroup containers, hosted both in the settings

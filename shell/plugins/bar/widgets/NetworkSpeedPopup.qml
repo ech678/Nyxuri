@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.services
+import qs.services.net
 import qs.commons
 import qs.commons.i18n
 import qs.ui

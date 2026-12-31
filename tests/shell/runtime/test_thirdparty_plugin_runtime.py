@@ -123,7 +123,7 @@ class ThirdPartyPluginRuntimeProbeTest(unittest.TestCase):
         widget_qml = (fixture / "ProbeBarWidgetState.qml").read_text(encoding="utf-8")
         self.assertIn("import qs.services", widget_qml)
         self.assertIn("BarClickActions.axisForButton(Qt.LeftButton)", widget_qml)
-        self.assertTrue((SHELL_DIR / "services" / "BarClickActions.qml").is_file())
+        self.assertTrue((SHELL_DIR / "services" / "bar" / "BarClickActions.qml").is_file())
         self.assertTrue((SHELL_DIR / "plugins" / "bar" / "common" / "BarWidgetActions.qml").is_file())
 
     def test_probe_third_party_plugin_runtime_end_to_end(self):

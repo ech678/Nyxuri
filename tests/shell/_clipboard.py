@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 CLIPBOARD_SERVICE_MODULES = (
-    "ClipboardProbe.js",
-    "ClipboardHistory.js",
-    "ClipboardActions.js",
-    "ClipboardProcesses.qml",
+    "input/ClipboardProbe.js",
+    "input/ClipboardHistory.js",
+    "input/ClipboardActions.js",
+    "input/ClipboardProcesses.qml",
 )
 
 CLIPBOARD_WINDOW_MODULES = (

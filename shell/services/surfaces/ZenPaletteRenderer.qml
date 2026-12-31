@@ -15,7 +15,7 @@
 */
 import QtQuick
 import qs.services
-import "../commons/ZenPalette.js" as Zen
+import "../../commons/ZenPalette.js" as Zen
 
 ShaderEffect {
     id: root
@@ -31,5 +31,5 @@ ShaderEffect {
     property real colorCount: safePalette.count
     property real paletteOpacity: safePalette.opacity
     property real grain: safePalette.grain
-    fragmentShader: Qt.resolvedUrl("shaders/qsb/zen-palette.frag.qsb")
+    fragmentShader: Qt.resolvedUrl("../shaders/qsb/zen-palette.frag.qsb")
 }

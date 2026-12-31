@@ -42,7 +42,7 @@ class UptimeSingleSource(unittest.TestCase):
         self.assertNotIn("property string uptime:", content)
 
     def test_system_identity_owns_uptime(self):
-        content = read("services/SystemIdentityService.qml")
+        content = read("services/system/SystemIdentityService.qml")
         self.assertIn("readonly property string uptimeText:", content)
         self.assertIn("readonly property string uptimeCompactText:", content)
         self.assertIn("function formatUptimeCompact(", content)
@@ -65,13 +65,13 @@ class UptimeSingleSource(unittest.TestCase):
                 with open(path, "r", encoding="utf-8", errors="replace") as handle:
                     if "/proc/uptime" in handle.read():
                         readers.append(os.path.relpath(path, SHELL))
-        self.assertEqual(readers, [os.path.join("services", "SystemIdentityService.qml")])
+        self.assertEqual(readers, [os.path.join("services", "system", "SystemIdentityService.qml")])
 
 
 class LegacyCompatRemoved(unittest.TestCase):
 
     def test_timer_state_has_no_drawer_migration(self):
-        content = read("services/TimerState.qml")
+        content = read("services/shell/TimerState.qml")
         for token in ("legacyFilePath", "legacyText", "legacyReader", "loadLegacy", "maybeAdoptLegacy", "nyxuri-info-drawer.json"):
             self.assertNotIn(token, content)
         self.assertIn('nyxuri-timer.json', content)
@@ -93,7 +93,7 @@ class LegacyCompatRemoved(unittest.TestCase):
         self.assertNotIn("Legacy background props", content)
 
     def test_clipboard_has_no_compat_constant(self):
-        content = read("services/ClipboardService.qml")
+        content = read("services/input/ClipboardService.qml")
         self.assertNotIn("Retained compatibility constants", content)
         self.assertNotIn("property string commandName", content)
 
@@ -101,7 +101,7 @@ class LegacyCompatRemoved(unittest.TestCase):
         for relative in ("scripts/system/manage-niri-effects.sh",
                          "scripts/theme/write-niri-cursor-config.sh",
                          "services/weather/WeatherMath.js",
-                         "services/ClipboardParser.js",
+                         "services/input/ClipboardParser.js",
                          "services/PersonalizationNormalize.js"):
             exists = os.path.exists(os.path.join(SHELL, relative))
             if relative.endswith(("WeatherMath.js", "ClipboardParser.js", "PersonalizationNormalize.js")):
@@ -114,7 +114,7 @@ class LegacyCompatRemoved(unittest.TestCase):
 
     def test_extracted_libraries_are_the_single_sources(self):
         self.assertIn('import "WeatherMath.js" as WeatherMath', read("services/weather/WeatherBackend.qml"))
-        self.assertIn('import "../../services/ClipboardParser.js" as ClipboardParser', read("plugins/clipboard/ClipboardWindow.qml"))
+        self.assertIn('import "../../services/input/ClipboardParser.js" as ClipboardParser', read("plugins/clipboard/ClipboardWindow.qml"))
         self.assertIn('import "PersonalizationNormalize.js" as Normalize', read("services/PersonalizationConfig.qml"))
 
 

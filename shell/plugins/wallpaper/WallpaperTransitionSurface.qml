@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import qs.services
+import qs.services.surfaces
 import "../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons.i18n
 import qs.ui.m3 as M3

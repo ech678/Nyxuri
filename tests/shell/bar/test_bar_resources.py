@@ -15,7 +15,7 @@ from tests.utils import REPO_ROOT, TempEnv
 
 ROOT = REPO_ROOT
 MONITOR = (ROOT / "shell/plugins/bar/widgets/ResourceUsageMonitor.qml").read_text(encoding="utf-8")
-SERVICE = (ROOT / "shell/services/SystemMonitorService.qml").read_text(encoding="utf-8")
+SERVICE = (ROOT / "shell/services/system/SystemMonitorService.qml").read_text(encoding="utf-8")
 
 
 def extract_function(source: str, name: str) -> str:

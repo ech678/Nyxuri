@@ -390,7 +390,7 @@ class CornerJunctionTest(unittest.TestCase):
       bar meeting at a corner owns it, the later bar insets the shared
       along-axis end by the owner's band reservation + seam gap, each
       corner adjudicated independently;
-    - `services/ScreenBarLayout.qml` is the single per-screen projection
+    - `services/bar/ScreenBarLayout.qml` is the single per-screen projection
       (barConfigs x screens -> bands + tuck margins), derived from
       BarGeometry.exclusiveZone — the exact number the window binds;
       autoHide entries reserve nothing;

@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.commons
 import qs.services
-import "../commons/WallpaperSource.js" as WallpaperSource
+import "../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons.i18n
 
 Singleton {

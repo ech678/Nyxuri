@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.services
+import qs.services.input
 import qs.ui
 
 // 4. Space-triggered Quick Preview Modal Sheet (for Masonry Notes mode)

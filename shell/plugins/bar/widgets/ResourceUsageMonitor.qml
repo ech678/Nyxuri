@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import qs.services
 
+import qs.services.system
 QtObject {
     id: root
     property Item target: null

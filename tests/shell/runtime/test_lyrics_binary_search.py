@@ -1,4 +1,4 @@
-"""Unit tests for O(log N) binary search in shell/services/LyricsMath.js."""
+"""Unit tests for O(log N) binary search in shell/services/media/LyricsMath.js."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import unittest
 
 from tests.utils import REPO_ROOT
 
-LYRICS_MATH = REPO_ROOT / "shell" / "services" / "LyricsMath.js"
+LYRICS_MATH = REPO_ROOT / "shell" / "services" / "media" / "LyricsMath.js"
 
 
 def _eval(lines: list[dict], positions: list[float]) -> list[int]:

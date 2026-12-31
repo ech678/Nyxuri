@@ -1,6 +1,6 @@
 .pragma library
 
-.import "PluginHostContract.js" as HostContract
+.import "plugins/PluginHostContract.js" as HostContract
 
 var HOST_ROLE_DOMAINS = {
     sessionLocker: "lock",

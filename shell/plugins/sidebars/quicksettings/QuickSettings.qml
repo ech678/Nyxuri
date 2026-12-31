@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.services
+import qs.services.system
+import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import "../../../commons/SidebarPolicy.js" as SidebarPolicy

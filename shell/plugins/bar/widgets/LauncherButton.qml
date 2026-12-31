@@ -4,7 +4,7 @@ import qs.services
 import qs.ui
 import "../common"
 import "../host"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 
 // Pure launcher trigger button. BarCapsule owns circular 1:1 chrome & hover.
 Item {

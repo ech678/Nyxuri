@@ -294,7 +294,7 @@ def check_file_violations(
         # Registry template hooks are shell command strings by contract (user
         # managed, run verbatim with a parameter array and injected env); the
         # shell-string ban targets concatenating runtime values into commands.
-        shell_hook_allowlist = {"services/TemplateService.qml", PLUGIN_HEART_FILE}
+        shell_hook_allowlist = {"services/theme/TemplateService.qml", PLUGIN_HEART_FILE}
         for idx, line in enumerate(lines, 1):
             stripped = line.strip()
             if stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):

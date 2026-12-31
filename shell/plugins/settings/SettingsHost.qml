@@ -4,6 +4,8 @@ import Quickshell
 import Quickshell.Io
 import qs.services
 
+import qs.services.net
+import qs.services.shell
 Scope {
     id: root
 

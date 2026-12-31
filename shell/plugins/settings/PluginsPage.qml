@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.services
+import qs.services.shell
 import qs.ui
 import qs.commons.i18n
 import "PluginsPageMath.js" as PluginsPageMath

@@ -8,13 +8,17 @@ import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import QtQuick.Controls
 import qs.services
+import qs.services.input
+import qs.services.media
+import qs.services.shell
+import qs.services.system
 import qs.commons
 import qs.commons.i18n
 import qs.ui
 import M3Shapes
 
 import "../common"
-import "../../../services/BarWidgetDefaults.js" as BarWidgetDefaults
+import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/BarStyle.js" as BarStyle
 import "IslandModel.js" as IslandModel
 import qs.ui.m3 as M3

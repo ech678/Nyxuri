@@ -1,6 +1,6 @@
 .pragma library
 
-.import "../commons/i18n/Languages.js" as Languages
+.import "../../commons/i18n/Languages.js" as Languages
 
 var MAGIC = "@@NYXURI-SCAN@@";
 var VERSION = "1";

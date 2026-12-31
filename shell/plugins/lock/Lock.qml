@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import qs.commons
 import qs.services
 
+import qs.services.system
 Scope {
     id: root
 

@@ -305,11 +305,11 @@ class TestShellManagement(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "desktopcards", "DesktopCardHost.qml")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "dock", "DockHost.qml")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "regionselector", "RegionSelector.qml")))
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "HotCorners.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "surfaces", "HotCorners.qml")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "sidebars", "SidebarHostWindow.qml")))
 
         # 2. NotificationContent and DynamicIsland exist for native notification chain
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "NotificationContent.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "surfaces", "NotificationContent.qml")))
         self.assertTrue(os.path.isfile(bar_file("DynamicIsland.qml")))
 
         # 3. Bar components exist
@@ -525,7 +525,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("NotificationService.invokeDefaultAction", surface_content)
 
         # 2. NotificationContent provides ListView, sanitizedBody, normalActions, dismiss
-        notif_content = os.path.join(shell_dir, "services", "NotificationContent.qml")
+        notif_content = os.path.join(shell_dir, "services", "surfaces", "NotificationContent.qml")
         with open(notif_content, "r", encoding="utf-8") as f:
             nc_content = f.read()
         self.assertIn("StyledListView {", nc_content)
@@ -766,12 +766,12 @@ class TestShellManagement(unittest.TestCase):
         # BarContent left this list with B8.1: the bar background spectrum (and
         # its cava Process) was retired, so the component only lays out lanes.
         high_risk_files = [
-            "services/SystemMonitorService.qml",
-            "services/KeyboardIndicators.qml",
+            "services/system/SystemMonitorService.qml",
+            "services/input/KeyboardIndicators.qml",
             "plugins/bar/island/DynamicIsland.qml",
-            "services/NetworkService.qml",
-            "services/NetworkManagerExtras.qml",
-            "services/BluetoothService.qml",
+            "services/net/NetworkService.qml",
+            "services/net/NetworkManagerExtras.qml",
+            "services/net/BluetoothService.qml",
             "plugins/launcher/FileSearchService.qml",
             "plugins/launcher/SpotlightSearchService.qml",
             "plugins/wallpaper/WallpaperService.qml",
@@ -989,7 +989,7 @@ class TestShellManagement(unittest.TestCase):
         """Font and locale singletons own their one cold-start initialization."""
         repo_root = str(REPO_ROOT)
         app_content = Path(repo_root, "shell", "shell.qml").read_text(encoding="utf-8")
-        font_content = Path(repo_root, "shell", "services", "FontService.qml").read_text(encoding="utf-8")
+        font_content = Path(repo_root, "shell", "services", "theme", "FontService.qml").read_text(encoding="utf-8")
         i18n_content = Path(repo_root, "shell", "services", "I18nService.qml").read_text(encoding="utf-8")
 
         # The microkernel host must not queue these services a second time;
@@ -1215,7 +1215,7 @@ class TestShellManagement(unittest.TestCase):
             self.assertNotIn("import qs.services", btn_content, "ui/SplitMenuButton must be pure")
 
         # 5. NotificationContent is in services/
-        notif_content = os.path.join(shell_dir, "services", "NotificationContent.qml")
+        notif_content = os.path.join(shell_dir, "services", "surfaces", "NotificationContent.qml")
         self.assertTrue(os.path.isfile(notif_content), "NotificationContent must exist in services/")
         for name in ("SystemCardContent.qml", "SystemWeatherCard.qml",
                      "SystemBatteryTank.qml", "SystemClockCard.qml",
@@ -1252,9 +1252,9 @@ class TestShellManagement(unittest.TestCase):
             "plugins/launcher/FileSearchService.qml",
             "plugins/launcher/SpotlightSearchService.qml",
             # SpotlightToolService.qml was retired when heavy external launcher tools were removed.
-            "services/MediaPalette.qml",
+            "services/media/MediaPalette.qml",
             "plugins/sidebars/quicksettings/QuickToggleConfig.qml",
-            "services/TodoService.qml",
+            "services/shell/TodoService.qml",
         ]
         for rel in migrated_services:
             target_file = os.path.join(shell_dir, rel)
@@ -1262,7 +1262,7 @@ class TestShellManagement(unittest.TestCase):
 
         # KM4.5: systemcards demolished — its stateful network history singleton is a
         # genuine app-layer service and lives in app/services (not a duplicate).
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "NetworkInterfaceHistoryService.qml")),
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "net", "NetworkInterfaceHistoryService.qml")),
                         "NetworkInterfaceHistoryService must live in app/services after KM4.5")
 
         # 3. Assert old app/services/ locations no longer exist (excluding shared services)
@@ -1281,8 +1281,8 @@ class TestShellManagement(unittest.TestCase):
         # RecordingService/AudioRecordingService are live QML services again
         # (island recording face); they have no app-layer counterpart and are
         # owned by the shell services domain, not this retired-duplicate list.
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "RecordingService.qml")))
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "AudioRecordingService.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "media", "RecordingService.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "media", "AudioRecordingService.qml")))
 
         # 4. Redundant forwarders and duplicate wrappers physically deleted
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "bar", "island", "tools", "ToolsBackend.qml")),
@@ -1333,12 +1333,12 @@ class TestShellManagement(unittest.TestCase):
         # 5. Service singletons renamed to *Service.qml and bare nouns eliminated
         services_dir = os.path.join(shell_dir, "services")
         renamed_services = {
-            "VolumeService.qml": "Volume.qml",
-            "BrightnessService.qml": "Brightness.qml",
+            "media/VolumeService.qml": "Volume.qml",
+            "system/BrightnessService.qml": "Brightness.qml",
             "DateTime.qml": "TimeService.qml",
             "WeatherService.qml": "WeatherPlugin.qml",
             "NotificationService.qml": "NotificationManager.qml",
-            "MediaService.qml": "MediaManager.qml",
+            "media/MediaService.qml": "MediaManager.qml",
         }
         for new_name, old_name in renamed_services.items():
             self.assertTrue(os.path.isfile(os.path.join(services_dir, new_name)), f"{new_name} must exist")
@@ -1390,7 +1390,7 @@ class TestShellManagement(unittest.TestCase):
             "plugins/wallpaper/WallpaperSceneService.qml",
             "plugins/wallpaper/WallpaperPaletteSession.qml",
             "plugins/desktopcards/DesktopPresentationService.qml",
-            "services/SystemCardDragSession.qml",
+            "services/shell/SystemCardDragSession.qml",
             "commons/cards/SystemCardDragState.js",
             "plugins/sidebars/dashboard/infotools/TimerService.qml",
             "plugins/sidebars/dashboard/infotools/InfoDrawerState.qml",
@@ -1548,7 +1548,7 @@ class TestShellManagement(unittest.TestCase):
             ("plugins/bar/widgets/Workspaces.qml", "CompositorDriver"),
             ("plugins/bar/widgets/ActiveWindow.qml", "CompositorDriver"),
             ("plugins/dock/DockSurface.qml", "CompositorDriver"),
-            ("services/HotCorners.qml", "CompositorDriver"),
+            ("services/surfaces/HotCorners.qml", "CompositorDriver"),
             ("plugins/wallpaper/WallpaperSceneService.qml", "CompositorDriver"),
         ]
         for rel_path, pattern in consumer_samples:
@@ -1663,7 +1663,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertTrue(os.path.isfile(zen_qsb), "zen-palette.frag.qsb must be precompiled")
         self.assertGreater(os.path.getsize(zen_qsb), 0)
 
-        zen_renderer = os.path.join(shell_dir, "services", "ZenPaletteRenderer.qml")
+        zen_renderer = os.path.join(shell_dir, "services", "surfaces", "ZenPaletteRenderer.qml")
         with open(zen_renderer, "r", encoding="utf-8") as f:
             zr_code = f.read()
         self.assertNotIn("qrc:/", zr_code, "ZenPaletteRenderer must not use deleted qrc: paths")
@@ -1717,7 +1717,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn("meteoconsDir", paths_code)
 
         # 2. MPRIS DBus Mitigation (R6-02): reference-counted position polling and rogue signal removal
-        media_service_path = os.path.join(shell_dir, "services", "MediaService.qml")
+        media_service_path = os.path.join(shell_dir, "services", "media", "MediaService.qml")
         with open(media_service_path, "r", encoding="utf-8") as f:
             ms_code = f.read()
         self.assertIn("property int positionSubscribers: 0", ms_code)
@@ -1744,7 +1744,7 @@ class TestShellManagement(unittest.TestCase):
                     )
 
         # TimerState stopwatch timer interval is 100ms (not 10ms)
-        timer_service_path = os.path.join(shell_dir, "services", "TimerState.qml")
+        timer_service_path = os.path.join(shell_dir, "services", "shell", "TimerState.qml")
         with open(timer_service_path, "r", encoding="utf-8") as f:
             ts_code = f.read()
         self.assertIn("interval: 100", ts_code)
@@ -1813,7 +1813,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("model: Quickshell.screens", dw_code)
         self.assertNotIn("AwwwWallpaperService", dw_code)
 
-        hc_path = os.path.join(shell_dir, "services", "HotCorners.qml")
+        hc_path = os.path.join(shell_dir, "services", "surfaces", "HotCorners.qml")
         with open(hc_path, "r", encoding="utf-8") as f:
             hc_code = f.read()
         # Whitespace-stripped: qmlformat may re-wrap long expressions.
@@ -1917,7 +1917,7 @@ class TestShellManagement(unittest.TestCase):
         # 4. Theme truth closure: system scheme changes reach themeMode; the
         # generated palette lives in nyxuri/ with no legacy fallback.
         theme_svc = read("services/ThemeService.qml")
-        color_svc = read("services/ColorExtractionService.qml")
+        color_svc = read("services/theme/ColorExtractionService.qml")
         self.assertIn("function toggleThemeMode", theme_svc)
         self.assertIn("onSystemThemeModeObserved", theme_svc)
         self.assertNotIn("clavis", theme_svc)
@@ -1930,7 +1930,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("applyCachedMode", color_svc)
         self.assertNotIn("--templates", color_svc)
         self.assertIn("systemThemeModeObserved", read("services/UiPreferences.qml"))
-        template_svc = read("services/TemplateService.qml")
+        template_svc = read("services/theme/TemplateService.qml")
         self.assertNotIn("scheme-previews.json", template_svc)
         self.assertNotIn("clavis", template_svc)
         self.assertIn('"/nyxuri/palette-modes.json"', template_svc)

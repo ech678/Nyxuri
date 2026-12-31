@@ -13,7 +13,7 @@ def read(relative):
 
 class BarWidgetWiring567Contracts(unittest.TestCase):
     def test_ids_files_catalog_are_in_sync(self):
-        ids = read("services/BarWidgetDefaults.js")
+        ids = read("services/bar/BarWidgetDefaults.js")
         files = read("plugins/bar/common/BarWidgetFiles.js")
         catalog = read("ui/BarWidgetCatalog.qml")
         for widget_id in ("networkSpeed", "leftSidebarButton", "rightSidebarButton", "updatesCount"):
@@ -50,7 +50,7 @@ class BarWidgetWiring567Contracts(unittest.TestCase):
         self.assertNotIn("Booru", button)
 
     def test_updates_service_and_widget(self):
-        service = read("services/UpdatesService.qml")
+        service = read("services/system/UpdatesService.qml")
         for token in (
             "pragma Singleton",
             "checkupdates",

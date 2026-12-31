@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.services.media
 import qs.commons
 
 // On-demand 4-bar micro audio spectrum for the Dynamic Island lyrics face.
