@@ -74,7 +74,7 @@ def discover_compositors(root: Path | None = None) -> dict[str, Compositor]:
     else:
         try:
             plugins_dir = get_env().plugins_src
-        except Exception:
+        except (RuntimeError, ValueError, OSError):
             plugins_dir = Path(__file__).resolve().parents[2] / "plugins"
         if not plugins_dir.is_dir():
             repo_plugins = Path(__file__).resolve().parents[2] / "plugins"
@@ -90,7 +90,7 @@ def discover_compositors(root: Path | None = None) -> dict[str, Compositor]:
         try:
             with manifest_file.open("rb") as f:
                 data = tomllib.load(f)
-        except Exception:
+        except (OSError, ValueError, TypeError):
             continue
         if data.get("category", "") == "compositor":
             comp = _load_compositor_entry(entry, data)

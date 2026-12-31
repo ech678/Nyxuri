@@ -27,6 +27,7 @@ from typing import Any, Optional
 from urllib.parse import urlparse
 
 from nyxuri.deploy import catalog
+from nyxuri.system.fs import atomic_write_bytes, remove_tree, unlink_path
 from nyxuri.deploy.claim_utils import str_list
 from nyxuri.deploy.roots import RESERVED_PREFIXES
 from nyxuri.deploy.source_utils import (
@@ -82,7 +83,7 @@ def _safe_rmtree(path: Path | None) -> None:
         log_msg("ERROR", f"refusing to rmtree path outside repos root: {target}")
         return
     if target.exists():
-        shutil.rmtree(target, ignore_errors=True)
+        remove_tree(target, ignore_errors=True)
 
 
 @contextmanager
@@ -184,7 +185,7 @@ def _touch_stamp(slug: str) -> None:
     stamp = _stamp_path(slug)
     try:
         stamp.parent.mkdir(parents=True, exist_ok=True)
-        stamp.write_bytes(b"")
+        atomic_write_bytes(stamp, b"")
         now = time.time()
         os.utime(stamp, (now, now))
     except OSError:
@@ -195,7 +196,7 @@ def _purge_cache(slug: str) -> None:
     if not is_valid_slug(slug):
         return
     _safe_rmtree(repo_cache_dir(slug))
-    _stamp_path(slug).unlink(missing_ok=True)
+    unlink_path(_stamp_path(slug), missing_ok=True)
 
 
 def _last_pulled_iso(slug: str) -> str:
@@ -256,7 +257,7 @@ def _enrich_repo(repo: dict[str, Any]) -> dict[str, Any]:
             plugin_count = len(entries)
             installed_ids = set(catalog.plugin_ids())
             installed_count = sum(1 for e in entries if e["id"] in installed_ids)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             pass
     return {
         "slug": slug,

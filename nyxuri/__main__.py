@@ -16,7 +16,7 @@ def _run() -> int:
         try:
             from nyxuri.system.i18n import msg
             text = msg("err_engine_incomplete")
-        except Exception:
+        except (ImportError, OSError, ValueError, KeyError):
             text = ("[✗] 引擎文件不完整或更新中途被打断。重新运行 install.sh 即可恢复。\n"
                     "[✗] Engine files are incomplete or an update was interrupted. Rerun install.sh.")
         print(text, file=sys.stderr)

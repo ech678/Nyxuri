@@ -1048,6 +1048,8 @@ def _validate_preserve_and_hooks(
     manifest_preserve = _as_str_list(data.get("preserve"))
     for slot_cfg in manifest_forms.values():
         target = slot_cfg.get("target")
+        if target is not None and not isinstance(target, str):
+            raise ValueError(f"unsafe preserve path in manifest: '{target}'")
         if target and target not in manifest_preserve:
             manifest_preserve.append(target)
     for p in manifest_preserve:

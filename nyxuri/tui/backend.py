@@ -13,6 +13,7 @@ import time
 from typing import Any, List, Optional, Sequence
 
 from nyxuri.system.i18n import msg
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.width import ANSI_ESCAPE_RE
 from nyxuri.tui.screens import (
     CANCEL,
@@ -182,7 +183,7 @@ class TuiBackend:
     def probe_sudo(self) -> bool:
         try:
             return (
-                subprocess.run(
+                run_cmd(
                     ["sudo", "-n", "/bin/sh", "-c", ":"],
                     check=False,
                     capture_output=True,
@@ -194,7 +195,7 @@ class TuiBackend:
 
     def _verify_sudo_password(self, password: str) -> bool:
         try:
-            res = subprocess.run(
+            res = run_cmd(
                 ["sudo", "-S", "-p", "", "-v"],
                 input=password + "\n",
                 text=True,
@@ -228,7 +229,7 @@ class TuiBackend:
         """Stream unattended package installs in the task box; suspend for interactive tools."""
         if not any(flag in argv for flag in UNATTENDED) or argv[0] not in (*NEEDS_SUDO, "flatpak"):
             with self.suspend():
-                return subprocess.run(argv, check=False, text=True, timeout=timeout)
+                return run_cmd(argv, check=False, text=True, timeout=timeout)
         if argv[0] in NEEDS_SUDO and not self.ensure_sudo():
             return subprocess.CompletedProcess(argv, 1)
         shown = argv[1:] if argv[0] == "sudo" else argv

@@ -243,7 +243,7 @@ class NavStrip(Horizontal):
         for item_key, label in self._items:
             try:
                 w = self.query_one(f"#nav-{item_key}", Static)
-            except Exception:
+            except (LookupError, RuntimeError, ValueError, AttributeError):
                 continue
             is_act = item_key == key
             w.set_class(is_act, "is-active")
@@ -300,7 +300,7 @@ class FilterStrip(Horizontal):
         for key, label, count in self._items:
             try:
                 w = self.query_one(f"#flt-{key}", Static)
-            except Exception:
+            except (LookupError, RuntimeError, ValueError, AttributeError):
                 continue
             is_act = key == self._active
             w.set_class(is_act, "is-active")

@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from nyxuri.system.env import get_env
+from nyxuri.system.fs import atomic_write_bytes
 from nyxuri.system.i18n import get_lang, set_lang
 
 PLUGIN_STATES = ("enabled", "disabled")
@@ -53,7 +54,7 @@ def _read_raw() -> dict[str, Any]:
                 if preserved is None:
                     stamp = int(datetime.now(timezone.utc).timestamp())
                     preserved = path.with_name(f"{path.name}.corrupt-{stamp}")
-                    preserved.write_bytes(raw)
+                    atomic_write_bytes(preserved, raw)
                 sys.stderr.write(
                     f"[!] state.json unreadable ({exc}); preserved at {preserved}\n"
                 )
@@ -81,26 +82,8 @@ def _store_lock(path: Path) -> object:
 
 
 def _write_locked(path: Path, data: dict[str, Any]) -> None:
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    try:
-        with tmp.open("w", encoding="utf-8") as handle:
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, path)
-        dir_fd = os.open(path.parent, os.O_DIRECTORY)
-        try:
-            os.fsync(dir_fd)
-        finally:
-            os.close(dir_fd)
-    except BaseException:
-        try:
-            tmp.unlink(missing_ok=True)
-        except OSError:
-            pass
-        raise
+    atomic_write_bytes(path, payload.encode("utf-8"), mode=0o600, fsync=True)
 
 
 def read_state() -> dict[str, Any]:

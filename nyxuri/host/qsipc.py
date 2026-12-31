@@ -241,7 +241,7 @@ def exchange(shell_dir: str | Path, target: str, function: str, arguments: Seque
         socket_path = _discover_socket(shell_dir, target_display)
     except (Fallback, Failed):
         raise
-    except Exception as exc:
+    except (OSError, ValueError, RuntimeError, LookupError) as exc:
         raise Fallback(str(exc)) from exc
     try:
         sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -254,7 +254,7 @@ def exchange(shell_dir: str | Path, target: str, function: str, arguments: Seque
         try:
             sock.settimeout(remaining)
             sock.connect(socket_path)
-        except Exception as exc:
+        except (OSError, TimeoutError) as exc:
             raise Unavailable(str(exc)) from exc
         try:
             sock.sendall(request)

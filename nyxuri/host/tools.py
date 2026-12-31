@@ -71,7 +71,7 @@ def _manifest_declares_tools(plugin_dir: Path) -> bool:
         return False
     try:
         parsed = manifest_engine.load_manifest(plugin_dir, origin="third-party")
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         return True
     return bool(parsed.tools)
 
@@ -109,7 +109,7 @@ def _iter_manifests(env: Any) -> Iterator[tuple[str, Path, Any, str]]:
                 continue
             try:
                 parsed = manifest_engine.load_manifest(src, namespace=namespace, origin=origin)
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 continue
             yield rank, kind, src, parsed
 
@@ -122,7 +122,7 @@ def _entry_candidates(kind: str, src: Path, parsed: Any, entry: str, env: Any) -
         try:
             if not manifest_engine.is_single_file_target(parsed, src):
                 living = manifest_engine.living_path(parsed, env.config_dir)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             living = None
     candidates = []
     if living is not None:

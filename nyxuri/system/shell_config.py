@@ -31,7 +31,7 @@ def _read_toml(path: Path) -> Dict[str, Any] | None:
         with path.open("rb") as f:
             data = tomllib.load(f)
         return data if isinstance(data, dict) else None
-    except Exception:
+    except (OSError, ValueError):
         return None
 
 

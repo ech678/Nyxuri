@@ -270,7 +270,7 @@ class TestShellManagement(unittest.TestCase):
         proc.poll.return_value = None
 
         real_sleep = time.sleep
-        with patch("nyxuri.host.shell.subprocess.run", return_value=MagicMock(returncode=7)) as run_mock, \
+        with patch("nyxuri.system.proc.subprocess.run", return_value=MagicMock(returncode=7)) as run_mock, \
              patch("nyxuri.host.shell.time.sleep", side_effect=lambda *_: None):
             start = time.time()
             self.assertFalse(wait_shell_ready("noctalia", proc, "/usr/bin/noctalia", timeout=0.4))
@@ -278,7 +278,7 @@ class TestShellManagement(unittest.TestCase):
         probed = run_mock.call_args_list[0].args[0]
         self.assertEqual(probed, ["noctalia", "msg", "theme-mode-get"])
 
-        with patch("nyxuri.host.shell.subprocess.run", return_value=MagicMock(returncode=0)):
+        with patch("nyxuri.system.proc.subprocess.run", return_value=MagicMock(returncode=0)):
             self.assertTrue(wait_shell_ready("noctalia", proc, "/usr/bin/noctalia", timeout=2.0))
         real_sleep(0)
 

@@ -39,7 +39,7 @@ class TestShellThemeHandoff(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 1, "", "")
 
         with patch("nyxuri.host.shell.shutil.which", return_value="/usr/bin/noctalia"), \
-             patch("nyxuri.host.shell.subprocess.run", side_effect=fake_run):
+             patch("nyxuri.system.proc.subprocess.run", side_effect=fake_run):
             mode, wallpaper = capture_active_theme_state("noctalia")
 
         self.assertEqual(mode, "light")
@@ -127,7 +127,7 @@ class TestShellThemeHandoff(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0, "", "")
 
         with patch("nyxuri.host.shell.shutil.which", return_value="/usr/bin/noctalia"), \
-             patch("nyxuri.host.shell.subprocess.run", side_effect=fake_run), \
+             patch("nyxuri.system.proc.subprocess.run", side_effect=fake_run), \
              patch("nyxuri.host.theme.sync") as mock_sync:
             handoff_theme_state("noctalia", "dark", wp_path)
 

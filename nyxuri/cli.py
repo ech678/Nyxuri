@@ -27,6 +27,7 @@ from nyxuri.system.pkg import run_dep_menu_loop
 from nyxuri.state import store
 from nyxuri.system import ask
 from nyxuri.system.net import safe_git_checkout_ref, safe_git_pull
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.ask import prompt_confirm
 from nyxuri.system.steps import format_steps, steps_succeeded
 from nyxuri.system.width import pad_display
@@ -1063,7 +1064,7 @@ def _cmd_update(sub_args: List[str]) -> int:
     else:
         update_result = safe_git_pull(env.repo_dir)
     if update_result is True:
-        head = subprocess.run(
+        head = run_cmd(
             ["git", "rev-parse", "HEAD"], cwd=env.repo_dir,
             capture_output=True, text=True, check=False,
         )
@@ -1102,7 +1103,7 @@ def _use_color(no_color: bool = False, stream: Any = None) -> bool:
     target = stream if stream is not None else sys.stdout
     try:
         return bool(target.isatty())
-    except Exception:
+    except (OSError, ValueError, AttributeError):
         return False
 
 
@@ -1411,7 +1412,7 @@ def main() -> None:
         _load_deploy_modules()
         try:
             atomic.recover_interrupted_swaps()
-        except Exception:
+        except (OSError, ValueError):
             pass
         _load_host_shell()
         shell.wire()

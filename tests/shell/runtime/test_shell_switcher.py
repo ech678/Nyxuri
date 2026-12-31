@@ -485,7 +485,7 @@ class TestShellRestart(unittest.TestCase):
             exited_calls["n"] += 1
             return exited_calls["n"] >= 2
 
-        with patch("nyxuri.host.shell.subprocess.run") as run_mock, \
+        with patch("nyxuri.system.proc.subprocess.run") as run_mock, \
              patch("nyxuri.host.shell._pid_exited", side_effect=fake_exited), \
              patch("nyxuri.host.shell.os.kill") as kill_mock:
             stopped = shell_switcher.stop_shell_process("nyxuri-shell", 54321, str(fake_bin), timeout=1.0)

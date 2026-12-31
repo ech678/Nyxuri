@@ -26,7 +26,9 @@ from nyxuri.system.env import (
 from nyxuri.system import ask
 from nyxuri.system.compositors import COMPOSITORS, get_compositor, get_main_wm, portal_conf_name, session_wm
 from nyxuri.system.env import get_env, get_pics_dir, log_msg, timed_run
+from nyxuri.system.fs import atomic_write_text
 from nyxuri.system.i18n import msg, text
+from nyxuri.system.proc import run_cmd as _proc_run_cmd
 from nyxuri.state import store
 from nyxuri.deploy.deploy import discover_config_items
 from nyxuri.deploy.forms import _find_form_src, read_active_form
@@ -95,7 +97,7 @@ def _report_running_shell_runtime(running_pid: int) -> None:
     if runtime is None:
         try:
             resolved = shell_ipc_dir(running_pid) is not None
-        except Exception:
+        except (OSError, ValueError, RuntimeError):
             resolved = False
         if resolved:
             print(msg("doctor_err", text(
@@ -187,7 +189,7 @@ def _check_noctalia(env: object) -> None:
                 print(msg("doctor_ok", text(f"{THEME_ENGINE}: 守护进程响应正常", f"{THEME_ENGINE}: daemon is responding")))
             else:
                 print(msg("doctor_err", text(f"{THEME_ENGINE}: 守护进程未运行", f"{THEME_ENGINE}: daemon is not running")))
-        except Exception:
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             print(msg("doctor_err", text(f"{THEME_ENGINE}: 守护进程未运行", f"{THEME_ENGINE}: daemon is not running")))
 
 def _check_wallpapers(env: object) -> None:
@@ -335,7 +337,7 @@ def _check_orbit(env: object) -> None:
                     if "gtk-layer-shell" in (m.packages_repo + m.packages_aur):
                         has_orbit_plugin = True
                         break
-                except Exception:
+                except (OSError, ValueError, KeyError, TypeError):
                     pass
 
     if not has_launcher and not has_orbit_plugin:
@@ -352,7 +354,7 @@ def _check_orbit(env: object) -> None:
                 "Orbit: 缺少 GtkLayerShell Python 绑定，请安装 python-gobject 与 gtk-layer-shell",
                 "Orbit: GtkLayerShell Python bindings are missing; install python-gobject and gtk-layer-shell",
             )))
-    except Exception:
+    except (ImportError, ValueError, OSError):
         print(msg("doctor_warn", text("Orbit: 缺少 GtkLayerShell Python 绑定", "Orbit: GtkLayerShell Python bindings are missing")))
 
 def _check_shell(env: object) -> None:
@@ -388,15 +390,15 @@ def _check_portal_active(env: object) -> None:
     portal_active = False
     if shutil.which("systemctl"):
         try:
-            res = subprocess.run(["systemctl", "--user", "is-active", "xdg-desktop-portal"], capture_output=True, check=False, timeout=10)
+            res = _proc_run_cmd(["systemctl", "--user", "is-active", "xdg-desktop-portal"], capture_output=True, check=False, timeout=10)
             portal_active = res.returncode == 0
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
     if not portal_active:
         try:
-            res = subprocess.run(["pgrep", "-f", "xdg-desktop-portal"], capture_output=True, check=False, timeout=10)
+            res = _proc_run_cmd(["pgrep", "-f", "xdg-desktop-portal"], capture_output=True, check=False, timeout=10)
             portal_active = res.returncode == 0
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
     if portal_active:
         print(msg("doctor_ok", text("桌面门户: xdg-desktop-portal 正在运行", "Desktop Portal: xdg-desktop-portal is active")))
@@ -406,12 +408,12 @@ def _check_portal_active(env: object) -> None:
 def _check_portal_gtk(env: object) -> None:
     if shutil.which("pacman"):
         try:
-            res = subprocess.run(["pacman", "-Qq", "xdg-desktop-portal-gtk"], capture_output=True, check=False, timeout=10)
+            res = _proc_run_cmd(["pacman", "-Qq", "xdg-desktop-portal-gtk"], capture_output=True, check=False, timeout=10)
             if res.returncode == 0:
                 print(msg("doctor_ok", text("桌面门户: xdg-desktop-portal-gtk 后端已安装", "Desktop Portal: xdg-desktop-portal-gtk backend is installed")))
             else:
                 print(msg("doctor_warn", text("桌面门户: 缺少 xdg-desktop-portal-gtk", "Desktop Portal: xdg-desktop-portal-gtk is missing")))
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
 
 def _check_portal_config(env: object) -> None:
@@ -433,7 +435,7 @@ _MIB_KIB = 1024
 
 def _check_disk_space(env: object) -> None:
     try:
-        res = subprocess.run(["df", "-k", "--output=avail", str(env.home)], capture_output=True, text=True, check=False, timeout=10)
+        res = _proc_run_cmd(["df", "-k", "--output=avail", str(env.home)], capture_output=True, text=True, check=False, timeout=10)
         lines = res.stdout.strip().splitlines()
         if len(lines) >= 2:
             free_kb = int(lines[1].strip())
@@ -447,7 +449,7 @@ def _check_disk_space(env: object) -> None:
                 print(msg("doctor_warn", text(f"磁盘空间: $HOME 仅剩 {free_human}", f"Disk Space: only {free_human} free on $HOME")))
             else:
                 print(msg("doctor_ok", text("磁盘空间: $HOME 空间充足", "Disk Space: sufficient free space on $HOME")))
-    except Exception:
+    except (OSError, ValueError, subprocess.SubprocessError):
         pass
 
 def _plugin_state(uid: str) -> str:
@@ -476,14 +478,14 @@ def _check_gtk_theme(env: object) -> None:
                 if "@define-color accent_bg_color" in css.read_text(encoding="utf-8", errors="ignore"):
                     rendered = True
                     continue
-            except Exception:
+            except OSError:
                 pass
     noctalia_conf = env.config_dir / "noctalia" / "noctalia-config.toml"
     if noctalia_conf.is_file():
         try:
             content = noctalia_conf.read_text(encoding="utf-8", errors="ignore")
             registered = "theme.templates.user.nyxuri_gtk3" in content or "theme.templates.user.nyxmellow" in content
-        except Exception:
+        except OSError:
             pass
     if rendered:
         print(msg("doctor_ok", text("GTK 主题: 已渲染并跟随壁纸", "GTK theme: rendered, following wallpaper")))
@@ -501,7 +503,7 @@ def _check_gtk_theme(env: object) -> None:
     if gtk3_ini.is_file():
         try:
             targets_adw = "adw-gtk3" in gtk3_ini.read_text(encoding="utf-8", errors="ignore")
-        except Exception:
+        except OSError:
             pass
     if (targets_adw or rendered or registered) and not adw_installed:
         print(msg("doctor_warn", text(
@@ -512,10 +514,10 @@ def _check_gtk_theme(env: object) -> None:
 def _check_vm(env: object) -> None:
     if shutil.which("lspci"):
         try:
-            res = subprocess.run(["lspci"], capture_output=True, text=True, check=False, env={**os.environ, "LC_ALL": "C"}, timeout=10)
+            res = _proc_run_cmd(["lspci"], capture_output=True, text=True, check=False, env={**os.environ, "LC_ALL": "C"}, timeout=10)
             if re.search(r"VMware|VirtualBox|QEMU|Virtio", res.stdout, re.IGNORECASE):
                 print(msg("doctor_warn", text("检测到虚拟机。请确保 VM 设置中已启用 3D 图形加速", "Virtual Machine detected. Ensure 3D Graphics Acceleration is enabled in VM settings")))
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
 
 def _check_greeter(env: object) -> None:
@@ -528,7 +530,7 @@ def _check_greeter(env: object) -> None:
     if GREETER_ETC_CFG.is_file():
         try:
             cfg_uses = GREETER_SESSION_BIN in GREETER_ETC_CFG.read_text(encoding="utf-8", errors="ignore")
-        except Exception:
+        except OSError:
             pass
     if cfg_uses:
         print(msg("doctor_ok", text(f"greetd 配置: 已使用 {GREETER_PKG}", f"greetd config: using {GREETER_PKG}")))
@@ -538,7 +540,7 @@ def _check_greeter(env: object) -> None:
             f"greetd config does not use {GREETER_PKG} ({_enable_hint('greeter')})",
         )))
     if shutil.which("systemctl"):
-        enabled = subprocess.run(
+        enabled = _proc_run_cmd(
             ["systemctl", "is-enabled", "greetd"], capture_output=True, check=False
         ).returncode == 0
         if enabled:
@@ -737,7 +739,7 @@ def run_doctor(*, json_output: bool = False, color: Optional[bool] = None, stric
     if color is None:
         try:
             is_tty = bool(stream.isatty())
-        except Exception:
+        except (OSError, ValueError, AttributeError):
             is_tty = False
         color = is_tty and not os.environ.get("NO_COLOR")
     collector = _DoctorCollector(None if json_output else stream, color=bool(color), json_output=json_output)
@@ -759,7 +761,7 @@ def run_doctor(*, json_output: bool = False, color: Optional[bool] = None, stric
                 except subprocess.TimeoutExpired:
                     # One stalled probe must not kill the whole diagnosis.
                     collector.write(msg("doctor_warn", msg("check_probe_timeout")) + "\n")
-                except Exception as exc:
+                except Exception as exc:  # boundary: isolate individual doctor check failures
                     collector.write(msg("doctor_warn", text(f"检查项异常: {check.__name__} ({exc})",
                                                               f"Check raised: {check.__name__} ({exc})")) + "\n")
                 finally:
@@ -798,8 +800,8 @@ def run_cmd(cmd: List[str], timeout: int = 15) -> Optional[subprocess.CompletedP
     if not shutil.which(cmd[0]):
         return None
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, check=False, env={**os.environ, "LC_ALL": "C"}, timeout=timeout)
-    except Exception:
+        return _proc_run_cmd(cmd, capture_output=True, text=True, check=False, env={**os.environ, "LC_ALL": "C"}, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
@@ -808,7 +810,7 @@ def _read_log_tail(path: Path, max_lines: int, missing_text: str, error_text: st
         return missing_text
     try:
         return "\n".join(path.read_text(encoding="utf-8", errors="ignore").splitlines()[-max_lines:])
-    except Exception:
+    except OSError:
         return error_text or missing_text
 
 
@@ -938,17 +940,17 @@ def _collect_shell_bug_section(env: object) -> str:
     diagnostics_reason = ""
     try:
         running_name, running_pid = shell_bridge.probe_running_shell()
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         running_name, running_pid = "unknown", None
     if running_name == "nyxuri-shell" and running_pid:
         try:
             runtime = shell_bridge.probe_nyxuri_shell_runtime(running_pid)
-        except Exception:
+        except (OSError, ValueError, RuntimeError):
             runtime = None
         if runtime is not None:
             try:
                 diagnostics = shell_bridge.probe_nyxuri_shell_diagnostics(running_pid)
-            except Exception:
+            except (OSError, ValueError, RuntimeError):
                 diagnostics = None
         elif not shutil.which("qs"):
             diagnostics_reason = "IPC did not respond (qs not found in PATH)"
@@ -1040,11 +1042,7 @@ def generate_bug_report() -> Optional[Path]:
         f"## 9. {PROJECT_NAME} Installer Log (Last 30 Lines)\n\n```text\n{_read_log_tail(env.state_dir / 'install.log', 30, missing_text='No log found.')}\n```\n\n"
         f"{_collect_shell_bug_section(env)}\n"
     )
-    report_file.write_text(_redact_sensitive(report, env.home), encoding="utf-8")
-    try:
-        os.chmod(report_file, 0o600)
-    except OSError:
-        pass
+    atomic_write_text(report_file, _redact_sensitive(report, env.home), mode=0o600)
     print(msg("report_done", str(report_file)))
     log_msg("INFO", f"Exported diagnostic bug report to {report_file}")
     return report_file

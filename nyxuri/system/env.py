@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, Optional, Set, Tuple
 
 from nyxuri.system.constants import CLI_CMD, PROJECT_NAME, STORAGE_NAME, Colors
+from nyxuri.system.fs import atomic_write_text, remove_path as _fs_remove_path, unlink_path
+from nyxuri.system.proc import run_cmd, timed_run as _proc_timed_run
 
 THEME_ENGINE = "noctalia"
 GREETER_PKG = "noctalia-greeter"
@@ -68,22 +70,14 @@ def register_temp_path(path: Path | str) -> None:
 
 def remove_path(path: Path) -> None:
     """Remove a path without following a top-level symlink."""
-    try:
-        if path.is_symlink():
-            path.unlink(missing_ok=True)
-        elif path.is_dir():
-            shutil.rmtree(path, ignore_errors=True)
-        else:
-            path.unlink(missing_ok=True)
-    except OSError:
-        pass
+    _fs_remove_path(path, ignore_errors=True)
 
 
 def copy_path(src: Path, dest: Path) -> None:
     """Copy one path while preserving a top-level symlink as a symlink."""
     if src.is_symlink():
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.unlink(missing_ok=True)
+        unlink_path(dest, missing_ok=True)
         dest.symlink_to(os.readlink(src))
     elif src.is_dir():
         shutil.copytree(src, dest, symlinks=True)
@@ -184,7 +178,7 @@ def get_xdg_user_dir(kind: str) -> Path:
         return _STATE.xdg_dir_cache[kind]
     home = get_env().home
     try:
-        res = subprocess.run(
+        res = run_cmd(
             ["xdg-user-dir", kind],
             capture_output=True, text=True, check=False,
             timeout=5,
@@ -195,7 +189,7 @@ def get_xdg_user_dir(kind: str) -> Path:
             p = Path(d)
             _STATE.xdg_dir_cache[kind] = p
             return p
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         pass
     fallback = home / XDG_USER_DIR_DEFAULTS[kind]
     _STATE.xdg_dir_cache[kind] = fallback
@@ -302,7 +296,7 @@ def get_version(target_dir: Path) -> str:
                 v = ver_m.group(1).strip()
                 r = rel_m.group(1).strip() if rel_m else "1"
                 return f"v{v}-{r}" if r != "1" else f"v{v}"
-        except Exception:
+        except OSError:
             pass
 
     changelog_path = target_dir / "CHANGELOG.md"
@@ -312,7 +306,7 @@ def get_version(target_dir: Path) -> str:
             m = re.search(r"##\s*\[v?([0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-[a-zA-Z0-9.]+)?)\]", content)
             if m:
                 return f"v{m.group(1).lstrip('v')}"
-        except Exception:
+        except OSError:
             pass
 
     return "v4.0.0-alpha.2"
@@ -346,7 +340,7 @@ def acquire_lock() -> None:
             content = _STATE.lock_file.read_text().strip()
             if content.isdigit():
                 pid = content
-        except Exception:
+        except OSError:
             pass
         from nyxuri.system.i18n import msg
         print(msg("err_already_running", pid), file=sys.stderr)
@@ -357,7 +351,7 @@ def acquire_lock() -> None:
     try:
         os.ftruncate(_STATE.lock_fd, 0)
         os.write(_STATE.lock_fd, str(os.getpid()).encode())
-    except Exception:
+    except OSError:
         pass
 
 
@@ -366,12 +360,12 @@ def release_lock() -> None:
     if _STATE.lock_acquired and _STATE.lock_fd is not None:
         try:
             fcntl.flock(_STATE.lock_fd, fcntl.LOCK_UN)
-        except Exception:
+        except OSError:
             pass
         finally:
             try:
                 os.close(_STATE.lock_fd)
-            except Exception:
+            except OSError:
                 pass
             _STATE.lock_fd = None
             _STATE.lock_acquired = False
@@ -392,8 +386,8 @@ def init_logger() -> None:
         try:
             lines = _STATE.log_file.read_text(encoding="utf-8", errors="replace").splitlines()
             if len(lines) > 800:
-                _STATE.log_file.write_text("\n".join(lines[-800:]) + "\n", encoding="utf-8")
-        except Exception:
+                atomic_write_text(_STATE.log_file, "\n".join(lines[-800:]) + "\n")
+        except OSError:
             pass
 
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -401,7 +395,7 @@ def init_logger() -> None:
     try:
         with open(_STATE.log_file, "a", encoding="utf-8") as f:
             f.write(header)
-    except Exception:
+    except OSError:
         pass
 
 
@@ -414,26 +408,17 @@ def log_msg(level: str, message: str) -> None:
     try:
         with open(_STATE.log_file, "a", encoding="utf-8") as f:
             f.write(line)
-    except Exception:
+    except OSError:
         pass
 
 
 def timed_run(cmd: list, timeout: float, **kw: Any) -> Optional[subprocess.CompletedProcess]:
-    env = kw.get("env")
-    if env is None:
-        kw["env"] = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
-    else:
-        kw["env"] = {**env, "PYTHONDONTWRITEBYTECODE": "1"}
-    try:
-        return subprocess.run(cmd, timeout=timeout, **kw)
-    except subprocess.TimeoutExpired:
-        name = cmd[0] if cmd else "<empty>"
-        log_msg("WARN", f"Command timed out after {timeout}s: {name}")
-        return None
-    except (FileNotFoundError, OSError):
-        name = cmd[0] if cmd else "<empty>"
-        log_msg("WARN", f"Command not available: {name}")
-        return None
+    return _proc_timed_run(
+        cmd,
+        timeout,
+        on_warn=lambda text: log_msg("WARN", text),
+        **kw,
+    )
 
 
 # --- CLI Binary Symlink ---
@@ -461,9 +446,7 @@ def _record_nyxuri_cli_symlink(path: Path, env: Optional["Environment"] = None) 
     if record is None or marker.is_symlink() or (marker.exists() and not marker.is_file()):
         return False
     try:
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text(record, encoding="utf-8")
-        marker.chmod(0o600)
+        atomic_write_text(marker, record, mode=0o600)
         return True
     except OSError:
         return False
@@ -502,7 +485,7 @@ def clear_nyxuri_cli_symlink_marker() -> None:
     marker = _cli_link_marker()
     try:
         if not marker.is_symlink() and marker.is_file():
-            marker.unlink()
+            unlink_path(marker, missing_ok=True)
     except OSError:
         pass
 
@@ -551,7 +534,7 @@ def ensure_nyxuri_symlink() -> None:
                 return
             if not is_nyxuri_cli_symlink(symlink_path, env):
                 return
-            symlink_path.unlink()
+            unlink_path(symlink_path, missing_ok=False)
         except OSError:
             return
     elif symlink_path.exists():
@@ -581,7 +564,7 @@ def ensure_nyxuri_shell_symlink() -> None:
         if shell_link.is_symlink():
             if shell_link.resolve(strict=False) == target.resolve(strict=False):
                 return
-            shell_link.unlink()
+            unlink_path(shell_link, missing_ok=False)
         elif shell_link.exists():
             return
         shell_link.symlink_to(target)

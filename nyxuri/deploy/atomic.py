@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
 
 from nyxuri.system.env import get_env, log_msg, register_temp_path, remove_path
+from nyxuri.system.fs import atomic_write_text, remove_tree, unlink_path
 from nyxuri.system.i18n import msg
 
 
@@ -107,7 +108,7 @@ def _apply_toml_scalars(path: Path, values: Dict[Tuple[str, str], str]) -> int:
         lines[index] = "".join([assign.group(1), assign.group(2), assign.group(3), raw, "\n"])
         applied += 1
     if applied:
-        path.write_text("".join(lines), encoding="utf-8")
+        atomic_write_text(path, "".join(lines))
     return applied
 
 
@@ -293,15 +294,14 @@ def _swap_journal_begin(dest: Path, old_dest: Path, tmp_new: Path) -> None:
     record = {"dest": str(dest), "old": str(old_dest), "new": str(tmp_new)}
     try:
         journal = _swap_journal_file(dest)
-        journal.parent.mkdir(parents=True, exist_ok=True)
-        journal.write_text(json.dumps(record), encoding="utf-8")
+        atomic_write_text(journal, json.dumps(record))
     except OSError as exc:
         log_msg("WARN", f"could not journal swap for {dest}: {exc}")
 
 
 def _swap_journal_end(dest: Path) -> None:
     try:
-        _swap_journal_file(dest).unlink(missing_ok=True)
+        unlink_path(_swap_journal_file(dest), missing_ok=True)
     except OSError:
         pass
 
@@ -343,7 +343,7 @@ def recover_interrupted_swaps() -> List[str]:
             tmp_new = Path(record["new"])
         except (OSError, ValueError, KeyError, TypeError):
             try:
-                journal.unlink(missing_ok=True)
+                unlink_path(journal, missing_ok=True)
             except OSError:
                 pass
             continue
@@ -363,7 +363,7 @@ def recover_interrupted_swaps() -> List[str]:
         if tmp_new.exists() or tmp_new.is_symlink():
             remove_path(tmp_new)
         try:
-            journal.unlink(missing_ok=True)
+            unlink_path(journal, missing_ok=True)
         except OSError:
             pass
     return recovered
@@ -391,7 +391,7 @@ def _copy_entry_into(src_p: Path, target: Path) -> None:
         remove_path(target)
         target.symlink_to(os.readlink(src_p))
     elif src_p.is_dir():
-        shutil.rmtree(target, ignore_errors=True)
+        remove_tree(target, ignore_errors=True)
         shutil.copytree(src_p, target, symlinks=True)
     else:
         shutil.copy2(src_p, target)
@@ -449,7 +449,7 @@ def _replace_single_file(
         finally:
             _swap_journal_end(dest)
         return True
-    except BaseException as e:
+    except BaseException as e:  # boundary: transactional swap rollback
         remove_path(tmp_file)
         if old_dest is not None and old_dest.exists():
             try:
@@ -517,7 +517,7 @@ def _inject_dunder_custom(
         target_item = tmp_new / rel_path
         if entry_type == "dir":
             target_item.parent.mkdir(parents=True, exist_ok=True)
-            shutil.rmtree(target_item, ignore_errors=True)
+            remove_tree(target_item, ignore_errors=True)
             shutil.copytree(src_item, target_item, symlinks=True)
         else:
             _copy_entry_into(src_item, target_item)
@@ -677,7 +677,7 @@ def atomic_replace_item(
             try:
                 tmp_new.rename(dest)
                 remove_path(old_dest)
-            except Exception:
+            except Exception:  # boundary: restore old_dest on any swap failure
                 old_dest.rename(dest)
                 raise
             finally:
@@ -685,7 +685,7 @@ def atomic_replace_item(
             return True
         tmp_new.rename(dest)
         return True
-    except BaseException as e:
+    except BaseException as e:  # boundary: transactional swap rollback
         remove_path(tmp_new)
         if old_dest is not None and old_dest.exists() and not dest.exists():
             try:

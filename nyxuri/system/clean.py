@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Any, Callable, Optional, Set
 
 from nyxuri.system.env import CLI_CMD, Colors, PROJECT_NAME
+from nyxuri.system.fs import remove_path
 from nyxuri.system.i18n import text
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, ensure_sudo, interactive, owns_tty, pause
 from nyxuri.system.width import display_width, pad_display, truncate_display
 
@@ -116,7 +118,7 @@ def tilde(path: Path | str) -> str:
 def probe(cmd: list[str], timeout: int = 600) -> Any:
     """只读探测：即使干跑也照常执行（du / pacman -Qdtq / pacdiff -o）。"""
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return run_cmd(cmd, capture_output=True, text=True, timeout=timeout)
     except (subprocess.TimeoutExpired, OSError):
         return None
 
@@ -130,7 +132,7 @@ def act(cmd: list[str], sudo: bool = False, input_text: Optional[str] = None, qu
     stream_to_stdout = not quiet and (not owns_tty() or sys.stdout is not sys.__stdout__)
     try:
         if stream_to_stdout:
-            r = subprocess.run(
+            r = run_cmd(
                 full,
                 input=input_text,
                 text=True,
@@ -142,8 +144,7 @@ def act(cmd: list[str], sudo: bool = False, input_text: Optional[str] = None, qu
                 sys.stdout.write(r.stdout)
                 sys.stdout.flush()
         else:
-            r = subprocess.run(full, input=input_text, text=True, timeout=1800,
-                               capture_output=quiet)
+            r = run_cmd(full, input=input_text, text=True, timeout=1800, capture_output=quiet)
     except (subprocess.TimeoutExpired, OSError) as exc:
         _STATE.act_warned = True
         warn(" ".join(full) + f": {exc}")
@@ -209,10 +210,7 @@ def fence_clear(root: Path, exclude: Optional[Set[Any]] = None) -> None:
             warn(t(f"拒绝越界项: {p}", f"refuse out-of-fence item: {p}"))
             continue
         try:
-            if p.is_dir():
-                shutil.rmtree(p)
-            else:
-                p.unlink()
+            remove_path(p, ignore_errors=False)
         except OSError as exc:
             warn(f"{p}: {exc}")
     if not _STATE.dry and root == _home() / ".cache":
@@ -451,7 +449,7 @@ def _elevate(sudo_tasks: list[dict[str, Any]]) -> bool:
         warn(t("提权失败，系统级任务跳过", "elevation failed; system tasks skipped"))
         return False
     try:
-        rc = subprocess.run(["sudo", "-v"]).returncode
+        rc = run_cmd(["sudo", "-v"]).returncode
     except OSError as exc:
         warn(str(exc))
         return False
@@ -465,7 +463,7 @@ def _run_task(x: dict[str, Any]) -> None:
     _STATE.act_warned = False
     try:
         x["run"]()
-    except Exception as exc:
+    except Exception as exc:  # boundary: isolate individual cleanup task failures
         warn(f"{x['label']}: {exc}")
         _STATE.act_warned = True
     if _STATE.dry:

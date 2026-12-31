@@ -98,7 +98,7 @@ def _probe_nyxuri_mode() -> dict:
 def _safe_probe(probe: object) -> dict:
     try:
         return probe()
-    except Exception as exc:
+    except Exception as exc:  # boundary: isolate individual theme probe callbacks
         return {"state": "error", "value": None, "detail": str(exc)}
 
 
@@ -116,7 +116,7 @@ def _config_mode() -> "str | None":
     try:
         data = load_shell_config()
         mode = data.get("theme", {}).get("mode")
-    except Exception:
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
         return None
     return mode if mode in ("dark", "light") else None
 
@@ -124,7 +124,7 @@ def _config_mode() -> "str | None":
 def mode_from_system() -> str:
     try:
         current_shell = active_shell()
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         current_shell = "noctalia"
     probes = _collect_probes()
     nyxuri_mode = probes["nyxuri"].get("value")
@@ -204,17 +204,17 @@ def nyxuri_shell_dir() -> Path | None:
     """Resolve the running Nyxuri Shell tree from a live process or its binary."""
     try:
         from nyxuri.host.shell_paths import _shell_dir_from_bin, resolve_custom_bin, running_shell_dir
-    except Exception:
+    except ImportError:
         return None
     try:
         live = running_shell_dir()
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         live = None
     if live is not None:
         return Path(live)
     try:
         resolved = resolve_custom_bin()
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         return None
     if not resolved:
         return None
@@ -241,7 +241,7 @@ def nyxuri_shell_ipc(args: "list[str]", timeout: float = 1.5) -> "str | None":
             return None
     except qsipc.Fallback:
         pass
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         return None
     qs_bin = shutil.which("qs")
     if not qs_bin:
@@ -285,7 +285,7 @@ def propagate(mode: str, toggle: bool) -> "tuple[str, str | None]":
 
     try:
         current_shell = active_shell()
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         current_shell = "noctalia"
 
     if current_shell == "nyxuri-shell":
@@ -327,7 +327,7 @@ def _reload_compositor(comp: object, timeout: int = 3) -> bool:
 def status(json_output: bool = False) -> int:
     try:
         current_shell = active_shell()
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         current_shell = "noctalia"
     probes = _collect_probes()
     gsettings_probe = probes["gsettings"]

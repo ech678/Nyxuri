@@ -10,6 +10,7 @@ from typing import Optional
 
 from nyxuri.system.compositors import COMPOSITORS
 from nyxuri.system.env import THEME_ENGINE, get_env, get_pics_dir
+from nyxuri.system.fs import atomic_write_text
 
 
 def render_templates(only_app: Optional[str] = None) -> None:
@@ -30,7 +31,7 @@ def render_templates(only_app: Optional[str] = None) -> None:
             content = re.sub(r'^directory = ".*"', lambda _m: f'directory = "{wp_dest}"', content, flags=re.MULTILINE)
             content = re.sub(r'^video_directory = ".*"', lambda _m: f'video_directory = "{wp_dest / "video"}"', content, flags=re.MULTILINE)
             content = content.replace("/home/user", str(home))
-            noctalia_conf.write_text(content, encoding="utf-8")
+            atomic_write_text(noctalia_conf, content)
 
     pics_dir = get_pics_dir()
     try:
@@ -51,11 +52,11 @@ def render_templates(only_app: Optional[str] = None) -> None:
                     content,
                     flags=re.MULTILINE,
                 )
-                conf_file.write_text(content, encoding="utf-8")
+                atomic_write_text(conf_file, content)
 
     if only_app in (None, "fish"):
         fish_vars = config_dir / "fish" / "fish_variables"
         if fish_vars.is_file():
             content = fish_vars.read_text(encoding="utf-8", errors="replace")
             content = content.replace("/home/user", str(home))
-            fish_vars.write_text(content, encoding="utf-8")
+            atomic_write_text(fish_vars, content)

@@ -153,13 +153,13 @@ def shell_snapshot() -> Dict[str, object]:
     if running_name == "nyxuri-shell" and running_pid and runtime is None:
         try:
             ipc_resolved = shell_bridge.shell_ipc_dir(running_pid) is not None
-        except Exception:
+        except (OSError, ValueError, RuntimeError):
             ipc_resolved = False
     diagnostics = None
     if running_name == "nyxuri-shell" and running_pid and runtime is not None:
         try:
             diagnostics = shell_bridge.probe_nyxuri_shell_diagnostics(running_pid)
-        except Exception:
+        except (OSError, ValueError, RuntimeError):
             diagnostics = None
     startup = shell_bridge.read_startup_record()
     log_path: Optional[str] = None

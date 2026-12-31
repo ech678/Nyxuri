@@ -23,6 +23,8 @@ from typing import Optional, Tuple
 from nyxuri.state.store import custom_shell_bin, set_shell
 from nyxuri.system import pkg
 from nyxuri.system.env import ANSI_ESCAPE_RE, ensure_nyxuri_shell_symlink, get_env, log_msg
+from nyxuri.system.fs import atomic_write_bytes, atomic_write_text
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.shell_config import load_shell_config
 from nyxuri.deploy import engine
 from nyxuri.host import shell_paths
@@ -217,8 +219,8 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
         effective_bin = bin_path or resolve_custom_bin()
         if effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK):
             try:
-                subprocess.run([effective_bin, "--stop"], timeout=1.0, capture_output=True, check=False)
-            except Exception:
+                run_cmd([effective_bin, "--stop"], timeout=1.0, capture_output=True, check=False)
+            except (OSError, subprocess.SubprocessError):
                 pass
             if pid:
                 grace_deadline = min(deadline, time.time() + min(0.6, timeout))
@@ -234,7 +236,7 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
         os.kill(pid, signal.SIGTERM)
     except ProcessLookupError:
         return True
-    except Exception:
+    except OSError:
         pass
 
     while time.time() < deadline:
@@ -247,7 +249,7 @@ def stop_shell_process(shell_name: str, pid: Optional[int], bin_path: str = "", 
         os.kill(pid, signal.SIGKILL)
     except ProcessLookupError:
         return True
-    except Exception:
+    except OSError:
         pass
 
     # Bounded wait so SIGKILL delivery is observable, not assumed.
@@ -339,20 +341,9 @@ def write_startup_record(
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-        with tmp.open("w", encoding="utf-8") as handle:
-            json.dump(record, handle, ensure_ascii=False, indent=2)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, path)
+        atomic_write_text(path, json.dumps(record, ensure_ascii=False, indent=2) + "\n", mode=0o600, fsync=True)
         return path
-    except Exception:
-        if tmp is not None:
-            try:
-                tmp.unlink(missing_ok=True)
-            except OSError:
-                pass
+    except (OSError, ValueError, TypeError):
         return None
 
 
@@ -448,17 +439,17 @@ def _ipc_call_direct(shell_dir: Path, args: "list[str]", timeout: float) -> Opti
             return None
     except qsipc.Fallback:
         pass
-    except Exception:
+    except (OSError, RuntimeError, ValueError):
         return None
     qs_bin = shutil.which("qs")
     if not qs_bin:
         return None
     try:
-        res = subprocess.run(
+        res = run_cmd(
             [qs_bin, "-p", str(shell_dir), "ipc", "call", *args],
             timeout=max(0.2, timeout), capture_output=True, text=True, check=False,
         )
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return None
     return res.stdout.strip() if res.returncode == 0 else None
 
@@ -611,10 +602,10 @@ def wait_shell_ready(shell_name: str, proc: subprocess.Popen, bin_path: str, tim
 
         if norm == "nyxuri-shell":
             try:
-                res = subprocess.run([bin_path, "--check-ready"], timeout=5.0, capture_output=True, check=False)
+                res = run_cmd([bin_path, "--check-ready"], timeout=5.0, capture_output=True, check=False)
                 if res.returncode == 0:
                     return True
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
         elif norm == "noctalia":
             # Probe the daemon over its real IPC surface. `noctalia msg` has
@@ -624,10 +615,10 @@ def wait_shell_ready(shell_name: str, proc: subprocess.Popen, bin_path: str, tim
             # can keep it dying slowly, and reporting ready then would leave
             # both shells running.
             try:
-                res = subprocess.run(["noctalia", "msg", "theme-mode-get"], timeout=1.0, capture_output=True, check=False)
+                res = run_cmd(["noctalia", "msg", "theme-mode-get"], timeout=1.0, capture_output=True, check=False)
                 if res.returncode == 0:
                     return True
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
 
         time.sleep(0.15)
@@ -642,28 +633,28 @@ def is_shell_locked(shell_name: str, bin_path: str = "") -> bool:
         if shell_dir and (shell_dir / "shell.qml").is_file():
             try:
                 _is_void, value = qsipc.exchange(str(shell_dir), "lock", "isLocked", timeout=1.0)
-            except Exception:
+            except (qsipc.Fallback, qsipc.Failed, OSError, ValueError, RuntimeError):
                 pass
             else:
                 return value.strip().lower() in ("true", "1", "locked")
             try:
-                res = subprocess.run(
+                res = run_cmd(
                     ["qs", "-p", str(shell_dir), "ipc", "call", "lock", "isLocked"],
                     timeout=1.0, capture_output=True, text=True, check=False,
                 )
                 if res.returncode == 0 and res.stdout.strip().lower() in ("true", "1", "locked"):
                     return True
-            except Exception:
+            except (OSError, subprocess.SubprocessError):
                 pass
     elif norm == "noctalia":
         try:
-            res = subprocess.run(
+            res = run_cmd(
                 ["loginctl", "show-session", "self", "-p", "LockedHint"],
                 timeout=0.5, capture_output=True, text=True, check=False,
             )
             if "LockedHint=yes" in res.stdout:
                 return True
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
 
     return False
@@ -684,11 +675,7 @@ def _atomic_sync_script(src: Path, dest: Path) -> None:
             need_copy = True
 
     if need_copy:
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        temp_dest = dest.with_name(f".{dest.name}.tmp.{os.getpid()}")
-        temp_dest.write_bytes(src.read_bytes())
-        temp_dest.chmod(0o755)
-        temp_dest.replace(dest)
+        atomic_write_bytes(dest, src.read_bytes(), mode=0o755)
     elif not os.access(dest, os.X_OK):
         dest.chmod(0o755)
 
@@ -710,7 +697,7 @@ def ensure_compositor_gateway_scripts() -> None:
 
     try:
         ensure_nyxuri_shell_symlink()
-    except Exception:
+    except OSError:
         pass
 
 
@@ -723,10 +710,10 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
     # 1. Capture theme mode
     if norm == "noctalia" and shutil.which("noctalia"):
         try:
-            res = subprocess.run(["noctalia", "msg", "theme-mode-get"], timeout=1.0, capture_output=True, text=True, check=False)
+            res = run_cmd(["noctalia", "msg", "theme-mode-get"], timeout=1.0, capture_output=True, text=True, check=False)
             if res.returncode == 0 and res.stdout.strip() in ("dark", "light"):
                 mode = res.stdout.strip()
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
     elif norm == "nyxuri-shell":
         try:
@@ -734,7 +721,7 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
             val = nyxuri_shell_ipc(["theme", "status"], timeout=1.0)
             if val in ("dark", "light"):
                 mode = val
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             pass
 
     if mode is None:
@@ -743,25 +730,25 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
             val = data.get("theme", {}).get("mode")
             if val in ("dark", "light"):
                 mode = val
-        except Exception:
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
             pass
 
     if mode is None:
         try:
             from nyxuri.host.theme import mode_from_system
             mode = mode_from_system()
-        except Exception:
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
             mode = "dark"
 
     # 2. Capture wallpaper
     if norm == "noctalia" and shutil.which("noctalia"):
         try:
-            res = subprocess.run(["noctalia", "msg", "wallpaper-get"], timeout=1.0, capture_output=True, text=True, check=False)
+            res = run_cmd(["noctalia", "msg", "wallpaper-get"], timeout=1.0, capture_output=True, text=True, check=False)
             if res.returncode == 0 and res.stdout.strip():
                 wp = res.stdout.strip()
                 if os.path.exists(wp):
                     wallpaper = wp
-        except Exception:
+        except (OSError, subprocess.SubprocessError):
             pass
     elif norm == "nyxuri-shell":
         try:
@@ -777,7 +764,7 @@ def capture_active_theme_state(current_name: str) -> Tuple[Optional[str], Option
                     wp = wp_data.get("path")
                 if wp and os.path.exists(wp):
                     wallpaper = wp
-        except Exception:
+        except (OSError, ValueError, KeyError, AttributeError, TypeError):
             pass
 
     return mode, wallpaper
@@ -793,21 +780,21 @@ def handoff_theme_state(target: str, mode: Optional[str], wallpaper: Optional[st
                 nyxuri_shell_ipc(["theme", "set", mode], timeout=2.0)
             if wallpaper and os.path.exists(wallpaper):
                 nyxuri_shell_ipc(["wallpaper", "set", wallpaper], timeout=2.0)
-        except Exception:
+        except (OSError, RuntimeError, ValueError):
             pass
     elif norm == "noctalia" and shutil.which("noctalia"):
         try:
             if mode in ("dark", "light"):
-                subprocess.run(["noctalia", "msg", "theme-mode-set", mode], timeout=2.0, capture_output=True, check=False)
+                run_cmd(["noctalia", "msg", "theme-mode-set", mode], timeout=2.0, capture_output=True, check=False)
             if wallpaper and os.path.exists(wallpaper):
-                subprocess.run(["noctalia", "msg", "wallpaper-set", wallpaper], timeout=2.0, capture_output=True, check=False)
-        except Exception:
+                run_cmd(["noctalia", "msg", "wallpaper-set", wallpaper], timeout=2.0, capture_output=True, check=False)
+        except (OSError, subprocess.SubprocessError):
             pass
 
     try:
         from nyxuri.host.theme import sync
         sync(mode or "sync")
-    except Exception:
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         pass
 
 
@@ -818,7 +805,7 @@ def _terminate_spawned_proc(proc: subprocess.Popen) -> None:
         if proc.poll() is None:
             proc.kill()
             proc.wait(timeout=1.0)
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         pass
 
 
@@ -846,7 +833,7 @@ def _rollback_failed_switch(
         try:
             restore_proc = spawn_shell(current_name, old_bin)
             restored = wait_shell_ready(current_name, restore_proc, old_bin, timeout=READY_TIMEOUT_WARM)
-        except Exception:
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
             pass
     fail_msg = f"Target shell {target} failed readiness probe within {READY_TIMEOUT_COLD:.1f}s."
     log_path = shell_log_path(target)
@@ -914,14 +901,14 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
     stop_all_shell_instances("noctalia", timeout=1.5)
     try:
         new_proc = spawn_shell(target, target_bin)
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as e:
         write_startup_record(intended=target, actual=current_name, result="failed", stage="SPAWN", reason=str(e), log_path=str(shell_log_path(target)), source="hot-switch", elapsed_ms=int((time.monotonic() - started) * 1000))
         stop_all_shell_instances("nyxuri-shell", "", timeout=1.5)
         stop_all_shell_instances("noctalia", timeout=1.5)
         if current_name != "none" and old_bin:
             try:
                 spawn_shell(current_name, old_bin)
-            except Exception as restore_error:
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as restore_error:
                 return False, f"Failed to spawn target shell: {e}; restore of {current_name} also failed: {restore_error}"
         return False, f"Failed to spawn target shell: {e}"
     if not wait_shell_ready(target, new_proc, target_bin, timeout=READY_TIMEOUT_COLD):
@@ -1024,7 +1011,7 @@ def _restart_shell_unlocked(started: float, *, timeout: float = READY_TIMEOUT_CO
         return False, f"Failed to stop every running {target} instance; restart aborted"
     try:
         new_proc = spawn_shell(target, target_bin)
-    except Exception as exc:
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
         write_startup_record(intended=target, actual="none", result="failed", stage="SPAWN", reason=str(exc), log_path=str(shell_log_path(target)), source="restart", elapsed_ms=int((time.monotonic() - started) * 1000))
         return False, f"Failed to spawn {target}: {exc}"
     if not wait_shell_ready(target, new_proc, target_bin, timeout=timeout):

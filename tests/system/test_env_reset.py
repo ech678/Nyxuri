@@ -36,7 +36,7 @@ class EnvironmentResetApiTest(unittest.TestCase):
             (first / "Pictures").mkdir(parents=True)
             self._set_home(first)
             no_output = subprocess.CompletedProcess([], 0, "", "")
-            with patch("nyxuri.system.env.subprocess.run", return_value=no_output):
+            with patch("nyxuri.system.proc.subprocess.run", return_value=no_output):
                 self.assertEqual(core.get_pics_dir(), first / "Pictures")
             self.assertEqual(core.get_env().home, first)
 
@@ -44,7 +44,7 @@ class EnvironmentResetApiTest(unittest.TestCase):
             (second / "Pictures").mkdir(parents=True)
             self._set_home(second)
             core.reset_environment()
-            with patch("nyxuri.system.env.subprocess.run", return_value=no_output):
+            with patch("nyxuri.system.proc.subprocess.run", return_value=no_output):
                 self.assertEqual(core.get_pics_dir(), second / "Pictures")
             self.assertEqual(core.get_env().home, second)
 

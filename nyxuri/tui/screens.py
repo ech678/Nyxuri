@@ -771,7 +771,7 @@ class PasswordPromptScreen(ModalScreen):
     def _check(self, password: str) -> None:
         try:
             ok = bool(self.verify_fn(password))
-        except Exception:
+        except Exception:  # boundary: isolate sudo verification callback
             ok = False
         finally:
             password = ""
@@ -839,7 +839,7 @@ class LoadingScreen(ModalScreen):
         try:
             res = self.work_fn()
             payload = ("ok", res)
-        except Exception as exc:
+        except Exception as exc:  # boundary: isolate background worker callback
             payload = ("err", exc)
         if not self._aborted:
             try:
@@ -925,7 +925,7 @@ class TaskScreen(Screen):
     def _run_worker(self) -> None:
         try:
             self.result_value = self.runner_fn(self)
-        except Exception as exc:
+        except Exception as exc:  # boundary: isolate task runner callback
             self.post_result("fail", str(exc))
             self.result_value = False
             ok = False
@@ -1265,7 +1265,7 @@ class TaskScreen(Screen):
             def _reap() -> None:
                 try:
                     proc.wait(timeout=0.15)
-                except Exception:
+                except (OSError, subprocess.SubprocessError):
                     try:
                         proc.kill()
                     except OSError:

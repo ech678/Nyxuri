@@ -272,7 +272,7 @@ class TestAurHelperCacheInvalidation(unittest.TestCase):
             return result
 
         with patch("shutil.which", side_effect=fake_which), \
-             patch("nyxuri.system.pkg.subprocess.run", side_effect=fake_run), \
+             patch("nyxuri.system.proc.subprocess.run", side_effect=fake_run), \
              patch("nyxuri.system.pkg.prompt_confirm", return_value=True), \
              patch("builtins.print"):
             self.assertEqual(ensure_aur_helper(), "paru")

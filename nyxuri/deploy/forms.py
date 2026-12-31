@@ -33,6 +33,8 @@ from typing import List, Optional, Tuple
 
 from nyxuri.system import ask
 from nyxuri.system.env import STORAGE_NAME, Colors, Environment, get_env, is_safe_leaf_name, log_msg, safe_child, timed_run
+from nyxuri.system.fs import unlink_at
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.i18n import msg
 from nyxuri.state.store import get_form_slots, get_plugin, set_form_slot, set_plugin
 
@@ -73,7 +75,7 @@ def _is_deployable_app(app: str) -> bool:
     # official-only, plugin-model.md §6).
     try:
         m = catalog.load_plugin(app)
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         return False
     return catalog.plugin_origin(app) == "third-party" and KIND_CONFIG in m.kinds
 
@@ -134,7 +136,7 @@ def _remove_tree_at(parent_fd: int, name: str) -> None:
             if stat.S_ISDIR(entry_info.st_mode):
                 _remove_tree_at(child_fd, entry)
             else:
-                os.unlink(entry, dir_fd=child_fd)
+                unlink_at(entry, dir_fd=child_fd)
         current = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
         if (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino):
             raise OSError("form target changed while deleting")
@@ -213,7 +215,7 @@ def resolve_form_inheritance(
     try:
         from nyxuri.deploy.manifest import load_manifest_for
         manifest = load_manifest_for(app)
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         return None, [], []
 
     # 1. Blacklist has absolute veto power
@@ -274,7 +276,7 @@ def resolve_form_src(app: str, active: str, dest: Path) -> FormSrcResult:
     try:
         from nyxuri.deploy.manifest import load_manifest_for, living_path
         expected_dest = living_path(load_manifest_for(app), env.config_dir)
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         expected_dest = _safe_child(env.config_dir, app)
     if (
         not _is_deployable_app(app)
@@ -309,7 +311,7 @@ def list_slots(app: str) -> dict:
     from nyxuri.deploy.manifest import load_manifest_for
     try:
         manifest = load_manifest_for(app)
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         return {}
     if not manifest.forms:
         return {}
@@ -342,7 +344,7 @@ def get_active_slot(app: str, slot: str) -> str:
         m = load_manifest_for(app)
         if slot in m.forms:
             return m.forms[slot].get("default", "default")
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         pass
     return "default"
 
@@ -354,7 +356,7 @@ def _apply_slot(app: str, slot: str, variant: str) -> bool:
 
     try:
         manifest = load_manifest_for(app)
-    except Exception as e:
+    except (OSError, ValueError, KeyError, TypeError) as e:
         log_msg("ERROR", f"Failed to load manifest for {app}: {e}")
         return False
     if slot not in manifest.forms:
@@ -409,7 +411,7 @@ def _apply_whole_form(app: str, value: str, preserved_log: Optional[List[str]]) 
         return False
     try:
         whole_manifest = load_manifest_for(app)
-    except Exception as e:
+    except (OSError, ValueError, KeyError, TypeError) as e:
         log_msg("WARN", f"Failed to load manifest for {app}: {e}")
         return False
     if is_single_file_target(whole_manifest, _plugin_root(app)) or whole_manifest.merge:
@@ -440,7 +442,7 @@ def _apply_whole_form(app: str, value: str, preserved_log: Optional[List[str]]) 
     try:
         for failure in replay_active_forms(app, load_manifest_for(app)):
             log_msg("WARN", f"Failed to replay active slot {failure}")
-    except Exception as e:
+    except (OSError, ValueError, KeyError, TypeError) as e:
         log_msg("WARN", f"Failed to replay active slots for {app}: {e}")
     try:
         write_active_form(app, value)
@@ -451,7 +453,7 @@ def _apply_whole_form(app: str, value: str, preserved_log: Optional[List[str]]) 
         m = load_manifest_for(app)
         if m.form_reload:
             timed_run(m.form_reload, 2, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-    except Exception as e:
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
         log_msg("WARN", f"Failed to reload form for {app}: {e}")
     return True
 
@@ -478,7 +480,7 @@ def _find_form_src(app: str, name: str) -> Optional[Path]:
         manifest = load_manifest_for(app)
         if manifest.forms and name in {cfg.get("source_dir", slot) for slot, cfg in manifest.forms.items()}:
             return None
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         pass
     env = get_env()
     app_root = _plugin_root(app)
@@ -587,7 +589,7 @@ def get_form_info(app: str, name: str) -> FormInfo:
         try:
             manifest = load_manifest_for(app)
             preserve = manifest.preserve or []
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             pass
 
     return FormInfo(
@@ -619,7 +621,7 @@ def collect_forms(app: str) -> List[Tuple[str, str, bool]]:
         manifest = load_manifest_for(app)
         if manifest.forms:
             slot_source_dirs = {cfg.get("source_dir", slot) for slot, cfg in manifest.forms.items()}
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         pass
 
     entries: List[Tuple[str, str, bool]] = [("default", "official", active == "default")]
@@ -682,7 +684,7 @@ def apply_form(app: str, name: str) -> bool:
         return False
     try:
         whole_manifest = load_manifest_for(app)
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         whole_manifest = None
     if whole_manifest is not None and (is_single_file_target(whole_manifest, _plugin_root(app)) or whole_manifest.merge):
         print(msg("preset_axis_unsupported", app))
@@ -845,7 +847,7 @@ def edit_form(app: str, name: str) -> bool:
                 return False
             editor = os.environ.get("EDITOR") or os.environ.get("VISUAL") or "nano"
             with ask.suspend():
-                subprocess.run(
+                run_cmd(
                     [editor, f"/proc/self/fd/{target_fd}"],
                     check=False,
                     pass_fds=(target_fd,),

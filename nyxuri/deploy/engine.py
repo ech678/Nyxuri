@@ -27,6 +27,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from nyxuri.state import store
+from nyxuri.system.fs import remove_tree, unlink_path
+from nyxuri.system.proc import run_cmd
 from nyxuri.deploy import catalog
 from nyxuri.deploy.catalog import resolve_order
 from nyxuri.system.env import (
@@ -98,7 +100,7 @@ def _emit(plugin_id: str, state: str) -> None:
         return
     try:
         _STATE.event_sink(plugin_id, state)
-    except Exception as exc:
+    except Exception as exc:  # boundary: isolate external event sink callback
         log_msg("WARN", f"plugin-changed sink failed for {plugin_id}: {exc}")
 
 
@@ -278,7 +280,7 @@ def missing_packages(manifest: ModuleManifest) -> List[str]:
 def _active_form_name(plugin_id: str) -> str:
     try:
         return read_active_form(plugin_id)
-    except Exception:
+    except (OSError, ValueError):
         return "default"
 
 
@@ -517,7 +519,7 @@ def _wipe_untracked_dir(dest: Path, manifest: ModuleManifest) -> List[str]:
             continue
         rel = p.relative_to(dest).as_posix()
         if rel in blueprint:
-            p.unlink(missing_ok=True)
+            unlink_path(p, missing_ok=True)
             withdrawn.add(rel)
     _prune_empty_dirs(dest)
     remaining: set[str] = set()
@@ -546,9 +548,9 @@ def _wipe_managed_dir(
                 if drifted_out is not None:
                     drifted_out.append(rel)
                 continue
-            p.unlink(missing_ok=True)
+            unlink_path(p, missing_ok=True)
         elif p.is_dir():
-            shutil.rmtree(p, ignore_errors=True)
+            remove_tree(p, ignore_errors=True)
     _prune_empty_dirs(dest)
     if dest.is_dir() and not any(dest.iterdir()):
         remove_path(dest)
@@ -640,11 +642,11 @@ def run_plugin_hook(plugin_id: str, manifest: ModuleManifest, spec: str) -> bool
                     sys.stdout.write(line)
                 proc.stdout.close()
             return proc.wait() == 0
-        result = subprocess.run(
+        result = run_cmd(
             [str(script)], env=hook_env, cwd=str(script.parent.parent), check=False
         )
         return result.returncode == 0
-    except Exception as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         log_msg("WARN", f"hook '{spec}' failed for '{plugin_id}': {exc}")
         return False
 
@@ -662,7 +664,7 @@ def _ensure_packages(
     if install_packages is not None:
         try:
             installed = bool(install_packages(plugin_id, list(missing)))
-        except Exception as exc:
+        except Exception as exc:  # boundary: isolate injected package installer callback
             log_msg("WARN", f"package installer failed for {plugin_id}: {exc}")
     return installed and not missing_packages(manifest)
 

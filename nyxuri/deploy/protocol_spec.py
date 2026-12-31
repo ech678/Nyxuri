@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from nyxuri.system.fs import atomic_write_text
+
 SPEC_PATH = Path(__file__).with_name("protocol_spec.json")
 JS_SPEC_PATH = Path(__file__).resolve().parents[2] / "shell" / "services" / "ProtocolSpec.js"
 
@@ -43,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
 
     rendered = render_js_spec()
     if args.sync:
-        JS_SPEC_PATH.write_text(rendered, encoding="utf-8")
+        atomic_write_text(JS_SPEC_PATH, rendered)
         return 0
     if not JS_SPEC_PATH.is_file() or JS_SPEC_PATH.read_text(encoding="utf-8") != rendered:
         raise SystemExit("ProtocolSpec.js is out of sync with nyxuri/deploy/protocol_spec.json")

@@ -2,6 +2,7 @@
 
 from typing import Any, List, Optional
 
+from nyxuri.system.fs import remove_tree
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import describe_steps, steps_succeeded
 from nyxuri.tui.screens import TaskScreen
@@ -337,7 +338,7 @@ def _cleanup_staged_preview(preview: Optional[dict]) -> None:
         return
     staged = preview.get("staged_repo")
     if isinstance(staged, Path) and staged.exists():
-        shutil.rmtree(staged, ignore_errors=True)
+        remove_tree(staged, ignore_errors=True)
 
 
 def update_plugin(s: Session, uid: Optional[str] = None) -> None:

@@ -100,7 +100,7 @@ def msg(key: str, *args: Any) -> str:
     if args:
         try:
             return template.format(*args)
-        except Exception:
+        except (IndexError, KeyError, ValueError, TypeError):
             return template
     _STATE.msg_cache[key] = template
     return template

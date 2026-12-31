@@ -33,7 +33,7 @@ class TestTimedRun(unittest.TestCase):
     def test_timeout_degrades_to_none(self):
         from nyxuri.system.env import timed_run
 
-        with patch("nyxuri.system.env.subprocess.run", side_effect=subprocess.TimeoutExpired(cmd=["x"], timeout=5)):
+        with patch("nyxuri.system.proc.subprocess.run", side_effect=subprocess.TimeoutExpired(cmd=["x"], timeout=5)):
             self.assertIsNone(timed_run(["x"], 5, check=False))
 
     def test_passes_through_args_and_result(self):
@@ -41,7 +41,7 @@ class TestTimedRun(unittest.TestCase):
 
         from nyxuri.system.env import timed_run
 
-        with patch("nyxuri.system.env.subprocess.run", return_value=_cp(0)) as m:
+        with patch("nyxuri.system.proc.subprocess.run", return_value=_cp(0)) as m:
             r = timed_run(["x"], 7, check=False, capture_output=True)
         m.assert_called_once_with(["x"], timeout=7, check=False, capture_output=True,
                                   env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
@@ -54,7 +54,7 @@ class TestTimedRun(unittest.TestCase):
         from nyxuri.system.env import timed_run
 
         clean_env = {"PATH": "/usr/bin", "HOME": "/tmp"}
-        with patch("nyxuri.system.env.subprocess.run", return_value=_cp(0)) as m:
+        with patch("nyxuri.system.proc.subprocess.run", return_value=_cp(0)) as m:
             timed_run(["x"], 5, check=False, env=clean_env)
         (env,) = (call.kwargs["env"] for call in m.call_args_list)
         self.assertEqual(env["PYTHONDONTWRITEBYTECODE"], "1")
@@ -63,21 +63,21 @@ class TestTimedRun(unittest.TestCase):
     def test_missing_binary_degrades_to_none(self):
         from nyxuri.system.env import timed_run
 
-        with patch("nyxuri.system.env.subprocess.run", side_effect=FileNotFoundError("missing")):
+        with patch("nyxuri.system.proc.subprocess.run", side_effect=FileNotFoundError("missing")):
             self.assertIsNone(timed_run(["nonexistent-bin"], 5, check=False))
 
     def test_oserror_degrades_to_none(self):
         from nyxuri.system.env import timed_run
 
-        with patch("nyxuri.system.env.subprocess.run", side_effect=OSError("permission denied")):
+        with patch("nyxuri.system.proc.subprocess.run", side_effect=OSError("permission denied")):
             self.assertIsNone(timed_run(["inaccessible-bin"], 5, check=False))
 
     def test_empty_cmd_does_not_raise(self):
         from nyxuri.system.env import timed_run
 
-        with patch("nyxuri.system.env.subprocess.run", side_effect=FileNotFoundError()):
+        with patch("nyxuri.system.proc.subprocess.run", side_effect=FileNotFoundError()):
             self.assertIsNone(timed_run([], 5, check=False))
-        with patch("nyxuri.system.env.subprocess.run", side_effect=subprocess.TimeoutExpired(cmd=[], timeout=5)):
+        with patch("nyxuri.system.proc.subprocess.run", side_effect=subprocess.TimeoutExpired(cmd=[], timeout=5)):
             self.assertIsNone(timed_run([], 5, check=False))
 
 
@@ -231,7 +231,7 @@ class TestGitTimeout(unittest.TestCase):
         fake_env = type("E", (), {"run_mode": "cache"})()
         with patch("nyxuri.system.net.get_env", return_value=fake_env), \
              patch("nyxuri.system.net.shutil.which", return_value=True), \
-             patch("nyxuri.system.net.subprocess.run", return_value=_cp(0, "")), \
+             patch("nyxuri.system.proc.subprocess.run", return_value=_cp(0, "")), \
              patch("nyxuri.system.net.run_git_transfer", side_effect=[_cp(1), _cp(0)]), \
              patch("nyxuri.system.net.timed_run", return_value=None):
             self.assertIs(safe_git_pull(self._ctx.env.repo_dir), False)
@@ -252,7 +252,7 @@ class TestGitOutputSeam(unittest.TestCase):
         from nyxuri.deploy.source_utils import git_output
 
         done = CompletedProcess(["git", "status", "--porcelain"], 0, " M file\n", "")
-        with patch("nyxuri.deploy.source_utils.subprocess.run", return_value=done) as run:
+        with patch("nyxuri.system.proc.subprocess.run", return_value=done) as run:
             res = git_output(["status", "--porcelain"], cwd="/repo", timeout=7, env={"LC_ALL": "C"})
         self.assertEqual((res.returncode, res.stdout, res.stderr, res.error), (0, " M file\n", "", ""))
         self.assertFalse(res.timed_out)
@@ -270,7 +270,7 @@ class TestGitOutputSeam(unittest.TestCase):
         from nyxuri.deploy.source_utils import GIT_SPAWN_ERROR_RC, GIT_TIMEOUT_RC, git_output
 
         with patch(
-            "nyxuri.deploy.source_utils.subprocess.run",
+            "nyxuri.system.proc.subprocess.run",
             side_effect=subprocess.TimeoutExpired(["git", "fetch"], 15),
         ):
             timed = git_output(["fetch"], timeout=15)
@@ -279,7 +279,7 @@ class TestGitOutputSeam(unittest.TestCase):
         self.assertIn("timed out", timed.error)
 
         with patch(
-            "nyxuri.deploy.source_utils.subprocess.run",
+            "nyxuri.system.proc.subprocess.run",
             side_effect=FileNotFoundError("git"),
         ):
             missing = git_output(["status"])
@@ -291,7 +291,7 @@ class TestGitOutputSeam(unittest.TestCase):
         from nyxuri.deploy.source_utils import git_output
 
         done = CompletedProcess(["git", "status"], 1, "out", "fatal: bad\n")
-        with patch("nyxuri.deploy.source_utils.subprocess.run", return_value=done):
+        with patch("nyxuri.system.proc.subprocess.run", return_value=done):
             res = git_output(["status"])
         self.assertEqual((res.returncode, res.stdout, res.stderr, res.error), (1, "out", "fatal: bad\n", ""))
 

@@ -22,7 +22,7 @@ def _discover_form_apps() -> List[str]:
         try:
             m = catalog.load_plugin(uid)
             return not m.target and not m.merge and not m.is_runtime and not m.is_hook_only
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             return True
 
     official = [uid for uid in discover_config_items() if _form_capable(uid)]
@@ -124,7 +124,7 @@ class FormsPane(Vertical):
 
             try:
                 self._forms_cache[app] = collect_forms(app)
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 self._forms_cache[app] = [("default", "official", True)]
         return self._forms_cache[app]
 
@@ -134,7 +134,7 @@ class FormsPane(Vertical):
 
             try:
                 self._slots_cache[app] = list_slots(app)
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 self._slots_cache[app] = {}
         return self._slots_cache[app]
 
@@ -145,7 +145,7 @@ class FormsPane(Vertical):
 
             try:
                 self._slot_active_cache[key] = get_active_slot(app, slot)
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 self._slot_active_cache[key] = info.get("default", "default")
         return self._slot_active_cache[key]
 
@@ -156,7 +156,7 @@ class FormsPane(Vertical):
 
             try:
                 self._meta_cache[key] = get_form_info(app, name)
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 self._meta_cache[key] = None
         return self._meta_cache[key]
 

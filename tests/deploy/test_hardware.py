@@ -143,7 +143,7 @@ class TestGpuContracts(unittest.TestCase):
                         raise error
                     return subprocess.CompletedProcess(argv, code, stdout=stdout, stderr="")
                 with patch("nyxuri.host.doctor.shutil.which", side_effect=lambda name: "/usr/bin/lspci" if name == "lspci" else None), \
-                     patch("nyxuri.host.doctor.subprocess.run", side_effect=fake_run) as run:
+                     patch("nyxuri.system.proc.subprocess.run", side_effect=fake_run) as run:
                     report = generate_bug_report().read_text()
                 run.assert_called_once()
                 self.assertEqual(run.call_args.args, (["lspci"],))
@@ -163,7 +163,7 @@ class TestGpuContracts(unittest.TestCase):
 
     def test_report_missing_lspci_is_unknown(self):
         with patch("nyxuri.host.doctor.shutil.which", return_value=None), \
-             patch("nyxuri.host.doctor.subprocess.run") as run:
+             patch("nyxuri.system.proc.subprocess.run") as run:
             report = generate_bug_report().read_text()
         run.assert_not_called()
         self.assertIn("PCI device classification: Unknown", report)

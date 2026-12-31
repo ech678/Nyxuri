@@ -100,7 +100,7 @@ def load_installed_sources() -> Dict[str, Dict[str, Any]]:
 
     try:
         return sources.describe_sources()
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return {}
 
 
@@ -109,7 +109,7 @@ def load_repos_snapshot() -> Tuple[List[Dict[str, Any]], bool]:
 
     try:
         return repos.list_repos(include_disabled=True), repos.official_repo_available()
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return [], False
 
 
@@ -119,7 +119,7 @@ def load_browse_snapshot(query: str = "") -> Dict[str, Any]:
 
     try:
         return repos.browse_catalog(refresh=False, include_disabled=False, query=query)
-    except Exception as exc:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         return {
             "entries": [],
             "repos": [],

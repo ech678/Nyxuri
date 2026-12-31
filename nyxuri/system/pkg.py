@@ -13,6 +13,7 @@ from typing import Any, Callable, Dict, List, Optional, Protocol, Sequence
 
 from nyxuri.system.env import AUR_DEPS, CORE_DEPS, timed_run
 from nyxuri.system.i18n import msg
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, prompt_confirm, run_command
 from nyxuri.system.width import pad_display
 
@@ -25,8 +26,8 @@ def run(argv: list[str], *, capture: bool = False, timeout: int = INSTALL_TIMEOU
     """Keep external failures and timeouts visible as ordinary exit codes."""
     try:
         if capture:
-            result = subprocess.run(argv, check=False, capture_output=True, text=True, timeout=timeout,
-                                    env={**os.environ, "LC_ALL": "C"})
+            result = run_cmd(argv, check=False, capture_output=True, text=True, timeout=timeout,
+                             env={**os.environ, "LC_ALL": "C"})
         else:
             result = run_command(argv, timeout)
         if result.returncode >= 0:
@@ -449,7 +450,7 @@ def plugin_package_installer(
             repo = [p for p in missing if p in manifest.packages_repo]
             aur = [p for p in missing if p in manifest.packages_aur]
             flat = [p for p in missing if p in manifest.packages_flatpak]
-        except Exception:
+        except Exception:  # boundary: optional manifest loader callback
             pass
     if flat:
         repo = repo + ["flatpak"]

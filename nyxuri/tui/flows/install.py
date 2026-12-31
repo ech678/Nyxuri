@@ -68,7 +68,7 @@ def _build_preflight_context(
                     plugin_missing.extend(miss)
                     if any(p in m.packages_aur for p in miss):
                         needs_aur = True
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 continue
 
     need_aur_bootstrap = bool(needs_aur and not aur_helper_usable())
@@ -255,20 +255,20 @@ def probe_overview_state() -> dict:
 
     try:
         theme_mode = t.mode_from_system()
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         theme_mode = ""
     shell_name = store.active_shell()
     try:
         running_name, running_pid = sh.probe_running_shell()
         shell_running = bool(running_name and running_pid)
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         shell_running = False
     try:
         audit = engine.audit_plugins()
         issues = sorted(
             (uid, st) for uid, st in audit.items() if st in ("Drifted", "Ghost")
         )
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         issues = []
     return {
         "theme": theme_mode,
@@ -286,7 +286,7 @@ def toggle_theme_inline() -> tuple[bool, str]:
         curr = t.mode_from_system()
         target = "light" if curr == "dark" else "dark"
         return quiet_call(t.sync, target) == 0, target
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         return False, ""
 
 
@@ -306,7 +306,7 @@ def try_quick_plugin_on(s: Session, uid: str) -> tuple[bool, bool, str]:
         missing = [p for u in incoming for p in engine.missing_packages(catalog.load_plugin(u))]
         if missing:
             return False, False, ""
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return False, False, ""
 
     try:
@@ -316,7 +316,7 @@ def try_quick_plugin_on(s: Session, uid: str) -> tuple[bool, bool, str]:
         if ok:
             return True, True, msg("tui_toast_on", uid)
         return True, False, msg("tui_failed")
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return False, False, ""
 
 
@@ -326,7 +326,7 @@ def quick_form_apply(app: str, name: str) -> bool:
 
     try:
         return is_ok(quiet_call(f.apply_form, app, name))
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return False
 
 
@@ -336,7 +336,7 @@ def quick_slot_apply(app: str, slot: str, variant: str) -> bool:
 
     try:
         return is_ok(quiet_call(f.use_form, app, slot, variant))
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         return False
 
 

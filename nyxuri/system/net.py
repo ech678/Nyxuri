@@ -15,7 +15,9 @@ from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
 from nyxuri.system.env import Colors, get_env, log_msg, register_temp_path, timed_run
+from nyxuri.system.fs import unlink_path
 from nyxuri.system.i18n import msg
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.ask import owns_tty, prompt_confirm
 
 RAW_GITHUB_URL_TEMPLATE = "https://raw.githubusercontent.com/{USER_REPO}/{BRANCH}/{FILE_PATH}"
@@ -120,7 +122,7 @@ def run_git_transfer(command: List[str], **kwargs: Any) -> subprocess.CompletedP
     progress_command, show_progress = _with_git_progress(command)
     kwargs.setdefault("timeout", 120)
     try:
-        return subprocess.run(
+        return run_cmd(
             progress_command,
             capture_output=not show_progress,
             text=True,
@@ -188,10 +190,10 @@ def fetch_raw(user_repo: str, branch: str, file_path: str, output_file: Path, ex
             if not digest_ok:
                 log_msg("WARN", f"Raw file digest mismatch ({url})")
         sys.stdout.write(msg("net_download_fail", http_code) + "\n")
-    except Exception as e:
+    except (OSError, subprocess.SubprocessError, shutil.Error, ValueError) as e:
         sys.stdout.write(f"{Colors.BOLD_RED}[✗] {e}{Colors.RESET}\n")
     finally:
-        tmp_path.unlink(missing_ok=True)
+        unlink_path(tmp_path, missing_ok=True)
 
     log_msg("ERROR", f"Raw fetch failed for {user_repo}/{file_path}")
     return False
@@ -231,7 +233,7 @@ def safe_git_pull(target_dir: Path) -> Optional[bool]:
     if not env:
         return False
     run_mode = get_env().run_mode
-    res_status = subprocess.run(["git", "status", "--porcelain"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
+    res_status = run_cmd(["git", "status", "--porcelain"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
     if res_status.stdout.strip():
         print(msg("dirty_tree_warn", str(target_dir)))
         if run_mode == "repo":
@@ -248,7 +250,7 @@ def safe_git_pull(target_dir: Path) -> Optional[bool]:
         timed_run(["git", "reset", "--hard", "HEAD"], 15, cwd=target_dir, check=False, capture_output=True, text=True, env=env)
         timed_run(["git", "clean", "-fd"], 15, cwd=target_dir, check=False, capture_output=True, text=True, env=env)
     if (target_dir / ".git" / "HEAD").is_file():
-        head_probe = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
+        head_probe = run_cmd(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
         if head_probe.returncode != 0:
             if run_mode == "repo":
                 print(msg("update_skipped_dev_repo", str(target_dir)))
@@ -275,14 +277,14 @@ def safe_git_checkout_ref(target_dir: Path, ref: str) -> Optional[bool]:
         return None
     if not env:
         return False
-    res_status = subprocess.run(["git", "status", "--porcelain"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
+    res_status = run_cmd(["git", "status", "--porcelain"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
     if res_status.stdout.strip():
         print(msg("dirty_tree_warn", str(target_dir)))
         print(msg("update_cancelled_dirty"))
         log_msg("WARN", f"Refused pinned checkout on dirty tree: {target_dir}")
         return False
     sys.stdout.write(msg("update_pin_target", ref) + "\n")
-    res_verify = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
+    res_verify = run_cmd(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
     resolved = res_verify.stdout.strip() if res_verify.returncode == 0 else ""
     attempts = [["git", *_GIT_NET, "-c", "uploadpack.allowAnySHA1InWant=1", "fetch", "--depth", "1", "origin", ref]]
     if resolved and resolved.lower() != ref.lower():
@@ -290,7 +292,7 @@ def safe_git_checkout_ref(target_dir: Path, ref: str) -> Optional[bool]:
     if not any(run_git_transfer(cmd, cwd=target_dir, env=env).returncode == 0 for cmd in attempts):
         log_msg("ERROR", f"Failed to fetch pinned ref {ref}: {target_dir}")
         return False
-    if subprocess.run(["git", "reset", "--hard", "FETCH_HEAD"], cwd=target_dir, capture_output=True, text=True, check=False, env=env).returncode != 0:
+    if run_cmd(["git", "reset", "--hard", "FETCH_HEAD"], cwd=target_dir, capture_output=True, text=True, check=False, env=env).returncode != 0:
         log_msg("ERROR", f"Failed to reset to pinned ref {ref}: {target_dir}")
         return False
     print(msg("update_pin_done", ref))

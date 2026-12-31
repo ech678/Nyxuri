@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
 
 from nyxuri.system.env import is_safe_leaf_name, log_msg
+from nyxuri.system.proc import run_cmd
 
 GIT_TIMEOUT_RC = 124
 GIT_SPAWN_ERROR_RC = 127
@@ -46,7 +47,7 @@ def git_output(
     if env:
         run_env.update(env)
     try:
-        res = subprocess.run(
+        res = run_cmd(
             ["git", *args],
             cwd=cwd,
             capture_output=True,

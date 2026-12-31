@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from nyxuri.system.env import Colors, copy_path, get_env, log_msg, register_temp_path
+from nyxuri.system.fs import atomic_write_text, remove_tree
 from nyxuri.system.i18n import msg
 from nyxuri.system.ask import CheckboxEntry, CheckboxList, Menu, MenuItem, prompt_confirm
 from nyxuri.system.width import truncate_display
@@ -42,7 +43,7 @@ def _prune_old_snapshots(base_dir: Path, protected_snapshot: Optional[Path] = No
     for old in snapshots:
         if old == protected_snapshot:
             continue
-        shutil.rmtree(old, ignore_errors=True)
+        remove_tree(old, ignore_errors=True)
         log_msg("INFO", f"Pruned old snapshot {old.name}")
         excess -= 1
         if not excess:
@@ -78,7 +79,7 @@ def backup_configs(
                 print(msg("log_backup_item", item))
 
     if note.strip():
-        (tmp_dir / "note.txt").write_text(note.strip(), encoding="utf-8")
+        atomic_write_text(tmp_dir / "note.txt", note.strip())
 
     tmp_dir.rename(backup_dir)
     _prune_old_snapshots(base_dir, protected_snapshot)
@@ -269,7 +270,7 @@ def delete_backup(target_arg: str = "") -> bool:
     deleted: List[Path] = []
     for backup in selected:
         try:
-            shutil.rmtree(backup)
+            remove_tree(backup)
             deleted.append(backup)
         except OSError as exc:
             print(msg("delete_failed", backup.name), file=sys.stderr)

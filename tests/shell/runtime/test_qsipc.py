@@ -655,12 +655,12 @@ class TestShellHostIntegration(IsolatedCase):
         shell_dir = self.make_shell_dir()
         binary = str(shell_dir / "nyxuri-shell")
         with patch("nyxuri.host.shell.qsipc.exchange", return_value=(False, "true")) as exchange, \
-             patch("nyxuri.host.shell.subprocess.run") as run:
+             patch("nyxuri.system.proc.subprocess.run") as run:
             self.assertTrue(is_shell_locked("nyxuri-shell", binary))
         exchange.assert_called_once_with(str(shell_dir), "lock", "isLocked", timeout=1.0)
         run.assert_not_called()
         with patch("nyxuri.host.shell.qsipc.exchange", return_value=(False, "false")), \
-             patch("nyxuri.host.shell.subprocess.run") as run:
+             patch("nyxuri.system.proc.subprocess.run") as run:
             self.assertFalse(is_shell_locked("nyxuri-shell", binary))
         run.assert_not_called()
 
@@ -672,7 +672,7 @@ class TestShellHostIntegration(IsolatedCase):
         for error in (qsipc.Unavailable("absent"), qsipc.Fallback("ambiguous"), qsipc.Failed("lag")):
             with self.subTest(error=type(error).__name__):
                 with patch("nyxuri.host.shell.qsipc.exchange", side_effect=error), \
-                     patch("nyxuri.host.shell.subprocess.run") as run:
+                     patch("nyxuri.system.proc.subprocess.run") as run:
                     run.return_value = MagicMock(returncode=0, stdout="true\n")
                     self.assertTrue(is_shell_locked("nyxuri-shell", binary))
                 run.assert_called_once_with(
@@ -686,7 +686,7 @@ class TestShellHostIntegration(IsolatedCase):
         shell_dir = self.make_shell_dir()
         binary = str(shell_dir / "nyxuri-shell")
         with patch("nyxuri.host.shell.qsipc.exchange", side_effect=qsipc.Unavailable("absent")), \
-             patch("nyxuri.host.shell.subprocess.run", return_value=MagicMock(returncode=1, stdout="")):
+             patch("nyxuri.system.proc.subprocess.run", return_value=MagicMock(returncode=1, stdout="")):
             self.assertFalse(is_shell_locked("nyxuri-shell", binary))
 
 

@@ -143,7 +143,7 @@ def probe_running_shells(
             kind = _classify_shell_pid(pid, args, known_dirs)
             if kind:
                 instances.append((kind, pid))
-        except Exception:
+        except (OSError, ValueError):
             continue
     return instances
 

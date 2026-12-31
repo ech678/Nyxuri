@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, List, Optional, Sequence
 
 from nyxuri.system.env import get_env_var
+from nyxuri.system.proc import run_cmd
 
 
 @dataclass
@@ -136,7 +137,7 @@ class LineBackend:
         render_body()
 
     def run(self, argv: List[str], timeout: int) -> subprocess.CompletedProcess:
-        return subprocess.run(argv, check=False, capture_output=False, text=True, timeout=timeout)
+        return run_cmd(argv, check=False, capture_output=False, text=True, timeout=timeout)
 
     def owns_tty(self) -> bool:
         return True

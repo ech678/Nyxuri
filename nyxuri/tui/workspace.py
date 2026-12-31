@@ -366,21 +366,21 @@ class WorkspaceScreen(Screen):
             if self.is_attached:
                 try:
                     return self.query_one("#tab-plugins", PluginsPane).footer_hint()
-                except Exception:
+                except (LookupError, RuntimeError, ValueError, AttributeError):
                     pass
             return msg("tui_foot_plugins")
         if tab == "forms":
             if self.is_attached:
                 try:
                     return self.query_one("#tab-forms", FormsPane).footer_hint()
-                except Exception:
+                except (LookupError, RuntimeError, ValueError, AttributeError):
                     pass
             return msg("tui_foot_forms")
         if tab == "system":
             if self.is_attached:
                 try:
                     return self.query_one("#tab-system", SystemPane).footer_hint()
-                except Exception:
+                except (LookupError, RuntimeError, ValueError, AttributeError):
                     pass
             return msg("tui_foot_system")
         return "?"

@@ -202,7 +202,7 @@ def _unit_meta(uid: str) -> tuple:
 
     try:
         m = catalog.load_plugin(uid)
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         return None, msg("tui_type_config"), f"~/.config/{uid}", ""
     if m.is_runtime:
         return m, msg("tui_type_runtime"), "", "runtime"

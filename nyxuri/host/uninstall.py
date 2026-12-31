@@ -15,6 +15,7 @@ from nyxuri.system.env import (
     is_nyxuri_cli_symlink,
     clear_nyxuri_cli_symlink_marker,
 )
+from nyxuri.system.fs import unlink_path
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import steps_succeeded
 from nyxuri.system import ask
@@ -120,7 +121,7 @@ def _uninstall_wallpapers() -> None:
                         if target.parent == wp_dir and (target.exists() or target.is_symlink()):
                             remove_path(target)
                             removed = True
-            marker.unlink(missing_ok=True)
+            unlink_path(marker, missing_ok=True)
         except (OSError, ValueError, TypeError):
             pass
     print(msg("uninstall_removed" if removed else "uninstall_skipped", str(wp_dir)))
@@ -129,7 +130,7 @@ def _uninstall_wallpapers() -> None:
 def _uninstall_cli_bins(env: object) -> None:
     target_bin = env.home / ".local/bin" / CLI_CMD  # type: ignore[attr-defined]
     if is_nyxuri_cli_symlink(target_bin):
-        target_bin.unlink(missing_ok=True)
+        unlink_path(target_bin, missing_ok=True)
         clear_nyxuri_cli_symlink_marker()
         print(msg("uninstall_removed", str(target_bin)))
     else:
@@ -141,7 +142,7 @@ def _uninstall_cli_bins(env: object) -> None:
         except (OSError, ValueError):
             resolved = ""
         if resolved.endswith("/shell/nyxuri-shell"):
-            shell_bin.unlink(missing_ok=True)
+            unlink_path(shell_bin, missing_ok=True)
             print(msg("uninstall_removed", str(shell_bin)))
 
 
@@ -153,7 +154,7 @@ def _disable_hook_plugins(enabled_hooked: list[str], selected: set[str]) -> bool
                 m = catalog.load_plugin(uid)
                 if m.requires_root or m.system_paths:
                     need_sudo = True
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 pass
     if need_sudo and not ask.ensure_sudo():
         print(msg("err_sudo_aborted"))
@@ -168,7 +169,7 @@ def _disable_hook_plugins(enabled_hooked: list[str], selected: set[str]) -> bool
                 print(msg("uninstall_failed", uid))
                 return False
             print(msg("uninstall_module_done", uid))
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError) as e:
             log_msg("WARN", f"plugin off failed for {uid}: {e}")
             print(msg("uninstall_failed", uid))
             return False
@@ -189,7 +190,7 @@ def uninstall_nyxuri(mode: str = "") -> bool:
             continue
         try:
             m = catalog.load_plugin(uid)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             continue
         if m.post_install or m.post_remove:
             enabled_hooked.append(uid)

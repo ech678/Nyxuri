@@ -6,12 +6,13 @@ from typing import Any, List, Optional
 
 from nyxuri.deploy.source_utils import git_output
 from nyxuri.system.i18n import msg
+from nyxuri.system.proc import run_cmd
 from nyxuri.tui.screens import TaskScreen
 from nyxuri.tui.flows.core import Cancelled, Session, _TaskReporter
 
 
 def _head_rev(repo_dir: Any) -> str:
-    head = subprocess.run(
+    head = run_cmd(
         ["git", "rev-parse", "HEAD"],
         cwd=repo_dir,
         capture_output=True,
@@ -37,7 +38,7 @@ def _probe_self_update(env: Any) -> dict:
         cur = env.version
         latest = ""
         if shutil.which("pacman"):
-            res = subprocess.run(
+            res = run_cmd(
                 ["pacman", "-Qu", "nyxuri-git"],
                 capture_output=True,
                 text=True,
@@ -214,9 +215,9 @@ def _filtered_plugin_diff(uid: str) -> List[str]:
         m = catalog.load_plugin(uid)
         for p in m.preserve:
             excludes.extend(["-x", os.path.basename(p.rstrip("/"))])
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         pass
-    res = subprocess.run(
+    res = run_cmd(
         ["diff", "-urN", *excludes, str(dest), str(src)],
         capture_output=True,
         text=True,
@@ -236,7 +237,7 @@ def _collect_upgrade_state() -> dict:
     candidates = [u for u in all_items if u in enabled] if enabled else list(all_items)
     try:
         audit = engine.audit_plugins()
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         audit = {}
 
     diffs = []

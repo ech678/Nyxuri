@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from nyxuri.system.env import assert_contained, get_env, log_msg, timed_run
+from nyxuri.system.fs import remove_tree
 from nyxuri.system.pkg import plugin_package_installer
 from nyxuri.system.steps import steps_succeeded
 from nyxuri.state import store
@@ -126,7 +127,7 @@ def _installed_records(exclude_id: str) -> list[dict]:
             continue
         try:
             installed = catalog.load_plugin(existing_id)
-        except Exception as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             log_msg(
                 "WARN",
                 f"host contract: skipped unloadable plugin '{existing_id}': {exc}",
@@ -140,7 +141,7 @@ def _installed_records(exclude_id: str) -> list[dict]:
                     handlers = host_contract.canonical_handlers(
                         host_contract.collect_plugin_handlers(src)
                     )
-                except Exception as exc:
+                except (OSError, ValueError, KeyError, TypeError) as exc:
                     log_msg(
                         "WARN",
                         f"host contract: skipped handler scan for '{existing_id}': {exc}",
@@ -205,7 +206,7 @@ def _prepare_add_origin(
     res = timed_run(clone_cmd, 120, capture_output=True, text=True, check=False, env=_git_env())
     if res is None or res.returncode != 0:
         detail = (res.stderr or "").strip().splitlines()[-1:] if res else ["timed out"]
-        shutil.rmtree(staged, ignore_errors=True)
+        remove_tree(staged, ignore_errors=True)
         raise ValueError(f"git clone failed: {detail[0] if detail else 'unknown error'}")
     probed_ref, commit = _origin_probe(staged)
     origin_src = _resolve_safe_subpath(staged, norm_subpath) if norm_subpath else staged
@@ -237,13 +238,13 @@ def add(source: str, *, subpath: str = "", ref: str = "") -> dict[str, str]:
         _invalidate()
         try:
             candidate_manifest = catalog.load_plugin(pid)
-        except Exception as exc:
-            shutil.rmtree(target, ignore_errors=True)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            remove_tree(target, ignore_errors=True)
             _invalidate()
             raise ValueError(f"validation failed (the loader refused): {exc}") from exc
         conflicts = _host_contract_conflicts(pid, candidate_manifest)
         if conflicts:
-            shutil.rmtree(target, ignore_errors=True)
+            remove_tree(target, ignore_errors=True)
             _invalidate()
             raise ValueError("host contract conflict: " + "; ".join(conflicts))
         if staged is None and not norm_subpath and not commit:
@@ -254,7 +255,7 @@ def add(source: str, *, subpath: str = "", ref: str = "") -> dict[str, str]:
         return {"id": pid, "dir": str(target)}
     finally:
         if staged is not None and staged.exists():
-            shutil.rmtree(staged, ignore_errors=True)
+            remove_tree(staged, ignore_errors=True)
 
 
 # --- remove -------------------------------------------------------------------
@@ -282,7 +283,7 @@ def remove(plugin_id: str) -> dict[str, Any]:
     is_git = (src / ".git").exists()
     dirty = is_git and bool(_git_out(src, "status", "--porcelain"))
     if is_subpath_git or (is_git and not dirty):
-        shutil.rmtree(src)
+        remove_tree(src)
     else:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
         backup = get_env().data_dir / _TRASH_NAME / f"{plugin_id}-{stamp}"
@@ -335,8 +336,8 @@ def _preview_subpath_update(plugin_id: str, src: Path, origin: dict[str, Any], s
             "diff": _git_out(staged_repo, "--no-pager", "diff", "--name-status", old_commit, "HEAD", "--", subpath),
             "remote": f"origin/{ref}" if ref else "HEAD",
         }
-    except Exception:
-        shutil.rmtree(staged_repo, ignore_errors=True)
+    except Exception:  # boundary: clean up staged repo before re-raising
+        remove_tree(staged_repo, ignore_errors=True)
         raise
 
 
@@ -393,8 +394,8 @@ def _apply_subpath_update(plugin_id: str, src: Path, old_commit: str, subpath: s
             conflicts = _host_contract_conflicts(plugin_id, catalog.load_plugin(plugin_id))
             if conflicts:
                 raise ValueError("host contract conflict: " + "; ".join(conflicts))
-        except Exception as exc:
-            shutil.rmtree(src, ignore_errors=True)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            remove_tree(src, ignore_errors=True)
             shutil.move(str(backup), str(src))
             _invalidate()
             raise ValueError(f"validation failed — rolled back to {old_commit[:8]}: {exc}") from exc
@@ -409,9 +410,9 @@ def _apply_subpath_update(plugin_id: str, src: Path, old_commit: str, subpath: s
         _invalidate()
     finally:
         if backup.exists():
-            shutil.rmtree(backup, ignore_errors=True)
+            remove_tree(backup, ignore_errors=True)
         if staged_repo.exists():
-            shutil.rmtree(staged_repo, ignore_errors=True)
+            remove_tree(staged_repo, ignore_errors=True)
 
 
 def _apply_git_update(plugin_id: str, src: Path, old_commit: str, preview: dict[str, Any]) -> None:
@@ -422,7 +423,7 @@ def _apply_git_update(plugin_id: str, src: Path, old_commit: str, preview: dict[
         conflicts = _host_contract_conflicts(plugin_id, catalog.load_plugin(plugin_id))
         if conflicts:
             raise ValueError("host contract conflict: " + "; ".join(conflicts))
-    except Exception as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         if not _git_ok(src, "reset", "--hard", old_commit):
             log_msg("ERROR", f"rollback also failed for '{plugin_id}'; manual fix needed")
             raise ValueError(f"validation failed AND rollback failed: {exc}") from exc
@@ -478,7 +479,7 @@ def describe_sources() -> dict[str, dict[str, Any]]:
             u = str(r.get("url") or "").strip().rstrip("/")
             if u and u not in repo_by_url:
                 repo_by_url[u] = r["slug"]
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         pass
 
     out: dict[str, dict[str, Any]] = {}
@@ -579,7 +580,7 @@ def check_updates(plugin_id: str = "") -> list[dict[str, Any]]:
             if preview is not None:
                 staged_repo = preview.get("staged_repo")
                 if isinstance(staged_repo, Path) and staged_repo.exists():
-                    shutil.rmtree(staged_repo, ignore_errors=True)
+                    remove_tree(staged_repo, ignore_errors=True)
     return results
 
 
@@ -603,7 +604,7 @@ def update_all(*, only_ids: list[str] | None = None) -> list[dict[str, Any]]:
             if not diff_text:
                 staged_repo = preview.get("staged_repo")
                 if isinstance(staged_repo, Path) and staged_repo.exists():
-                    shutil.rmtree(staged_repo, ignore_errors=True)
+                    remove_tree(staged_repo, ignore_errors=True)
                 results.append({"id": pid, "status": "up-to-date", "ref": preview.get("ref", "")})
                 continue
             preview_ref = str(preview.get("ref") or "")
@@ -621,6 +622,6 @@ def update_all(*, only_ids: list[str] | None = None) -> list[dict[str, Any]]:
             if preview is not None:
                 staged_repo = preview.get("staged_repo")
                 if isinstance(staged_repo, Path) and staged_repo.exists():
-                    shutil.rmtree(staged_repo, ignore_errors=True)
+                    remove_tree(staged_repo, ignore_errors=True)
             results.append({"id": pid, "status": "error", "error": str(exc)})
     return results

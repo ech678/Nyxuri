@@ -21,7 +21,7 @@ def _main() -> int:
         from nyxuri.deploy.atomic import recover_interrupted_swaps
 
         recover_interrupted_swaps()
-    except Exception:
+    except (OSError, ValueError):
         pass
     from nyxuri.host import shell as bridge
     bridge.wire()

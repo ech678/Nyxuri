@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 
 from nyxuri.system.compositors import COMPOSITORS, detect_preferred_wm, get_compositor
 from nyxuri.system.env import get_env, log_msg
+from nyxuri.system.proc import run_cmd
 from nyxuri.system.steps import describe_steps, steps_succeeded
 from nyxuri.deploy import (
     config_item_dest,
@@ -54,7 +55,7 @@ def sync_gateway_scripts() -> None:
     try:
         from nyxuri.host.shell import ensure_compositor_gateway_scripts
         ensure_compositor_gateway_scripts()
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError) as e:
         log_msg("WARN", f"Gateway scripts sync failed during deploy: {e}")
 
 
@@ -71,7 +72,7 @@ def phase_post_install_services() -> None:
         from nyxuri.host.theme import sync
         sync()
         print(msg("log_gtk_theme_init"))
-    except Exception as e:
+    except (OSError, RuntimeError, ValueError) as e:
         log_msg("WARN", f"Theme sync failed during deploy: {e}")
 
 
@@ -195,7 +196,7 @@ def _configs_need_root(chosen_configs: List[str]) -> bool:
             continue
         try:
             m = catalog.load_plugin(uid)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             continue
         if m.requires_root or m.system_paths:
             return True
@@ -229,12 +230,12 @@ def _phase_preflight_check(
                 sys.exit(1)
         else:
             try:
-                res = subprocess.run(["sudo", "-n", "/bin/sh", "-c", ":"], check=False)
+                res = run_cmd(["sudo", "-n", "/bin/sh", "-c", ":"], check=False)
                 if res.returncode != 0:
                     if sys.stdin.isatty():
-                        res = subprocess.run(["sudo", "-v"], check=False)
+                        res = run_cmd(["sudo", "-v"], check=False)
                     else:
-                        res = subprocess.run(["sudo", "-n", "-v"], check=False)
+                        res = run_cmd(["sudo", "-n", "-v"], check=False)
             except FileNotFoundError:
                 print(msg("err_sudo_missing"), file=sys.stderr)
                 sys.exit(1)
@@ -277,7 +278,7 @@ def _ghost_notices(items: List[str], policy: Optional[CarryPolicy]) -> List[str]
             continue
         try:
             dest = config_item_dest(item)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             continue
         if dest.exists() or dest.is_symlink():
             notices.append(msg("update_ghost_hint", item))
@@ -393,7 +394,7 @@ def _plugin_tag(uid: str) -> str:
             return "hook-only"
         if m.merge:
             return "merge"
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError):
         pass
     rec = store.get_plugin(uid) or {}
     return str(rec.get("form") or "default")
@@ -591,7 +592,7 @@ def _show_upgrade_diff() -> None:
             for cmd in diff_cmds:
                 if pager.poll() is not None:
                     break
-                subprocess.run(cmd, stdout=pager.stdin, stderr=subprocess.STDOUT, check=False)
+                run_cmd(cmd, stdout=pager.stdin, stderr=subprocess.STDOUT, check=False)
             if pager.stdin:
                 try:
                     pager.stdin.close()
@@ -600,7 +601,7 @@ def _show_upgrade_diff() -> None:
             pager.wait()
         else:
             for cmd in diff_cmds:
-                subprocess.run(cmd, check=False)
+                run_cmd(cmd, check=False)
 
 
 def _apply_upgrade_batch(

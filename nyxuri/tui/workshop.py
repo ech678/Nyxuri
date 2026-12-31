@@ -52,7 +52,7 @@ def snapshot(with_audit: bool = True) -> Tuple[List[str], Dict[str, dict], Dict[
         return ids, recs, {}
     try:
         audit = engine.audit_plugins()
-    except Exception:
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
         audit = {}
     return ids, recs, audit
 
@@ -89,7 +89,7 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
     if uid in ids:
         try:
             m = catalog.load_plugin(uid)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             m = None
         if m is not None:
             if m.label and m.label != uid:
@@ -99,7 +99,7 @@ def detail_info(uid: str, known_ids: Optional[set] = None, audit: str = "") -> D
             try:
                 form_names = tuple(name for name, _, _ in forms.collect_forms(uid))
                 form_count = len(form_names)
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError):
                 form_names = ()
                 form_count = 0
             summary = m.summary() or ""
@@ -795,7 +795,7 @@ class PluginsPane(Vertical):
         else:
             try:
                 audit = engine.audit_plugins()
-            except Exception:
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError):
                 audit = {}
         try:
             self.app.call_from_thread(self._apply_loaded, audit, revision)
@@ -934,7 +934,7 @@ class PluginsPane(Vertical):
                 rows = lifecycle.check_updates("")
                 mapped = {r["id"]: r for r in rows if r.get("id")}
                 err = ""
-            except Exception as exc:
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
                 mapped = {}
                 err = str(exc)
             try:
@@ -1075,7 +1075,7 @@ class PluginsPane(Vertical):
 
         try:
             m = catalog.load_plugin(uid)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError):
             return False
         return m.is_deployable and not m.is_runtime and not m.is_hook_only and not m.merge and not m.target
 

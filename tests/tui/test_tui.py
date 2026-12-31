@@ -724,7 +724,7 @@ class TestBackend(unittest.TestCase):
         self.assertIn("error: target not found", self.out.getvalue())
 
     def test_interactive_commands_suspend_tui(self):
-        with patch("nyxuri.tui.backend.subprocess.run") as run:
+        with patch("nyxuri.system.proc.subprocess.run") as run:
             run.return_value = subprocess.CompletedProcess([], 0)
             self.backend.run(["sudo", "pacman", "-Syu"], 60)
         run.assert_called_once_with(["sudo", "pacman", "-Syu"], check=False, text=True, timeout=60)
@@ -744,7 +744,7 @@ class TestBackend(unittest.TestCase):
             self.assertTrue(self.backend.ensure_sudo())
         ask_pw.assert_called_once()
 
-        with patch("nyxuri.tui.backend.subprocess.run") as run:
+        with patch("nyxuri.system.proc.subprocess.run") as run:
             run.return_value = subprocess.CompletedProcess([], 0)
             self.assertTrue(self.backend._verify_sudo_password("s3cr3t"))
         args, kwargs = run.call_args

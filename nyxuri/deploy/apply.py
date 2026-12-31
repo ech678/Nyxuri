@@ -69,7 +69,7 @@ def _resolve_deploy_item(
     if result.reset_form is not None:
         try:
             write_active_form(item, result.reset_form)
-        except Exception as e:
+        except (OSError, ValueError) as e:
             log_msg("ERROR", f"Failed to record form for {item}: {e}")
     if not result.src.exists():
         print(msg("log_deploy_config_failed", item), file=sys.stderr)

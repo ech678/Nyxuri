@@ -89,14 +89,14 @@ class NyxuriApp(App):
         except Cancelled:
             self.call_from_thread(self.exit, CANCEL)
             return
-        except Exception as exc:
+        except Exception as exc:  # boundary: isolate welcome action callback
             log_msg("ERROR", f"TUI welcome action failed: {exc}")
             if not self._unmounting:
                 try:
                     self.push_and_wait(
                         lambda: ConfirmScreen([str(exc)], [msg("tui_choice_confirm")], 0)
                     )
-                except Exception:
+                except (RuntimeError, ValueError, LookupError):
                     pass
         finally:
             try:
@@ -185,7 +185,7 @@ class NyxuriApp(App):
                 with self.suspend():
                     entered.set()
                     done.wait()
-            except Exception:
+            except (RuntimeError, OSError):
                 pass
             finally:
                 entered.set()

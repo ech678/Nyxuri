@@ -273,7 +273,7 @@ def enable_wallpapers_plugin() -> Optional[bool]:
         from nyxuri.deploy import engine
         steps = engine.plugin_on("wallpapers")
         return steps_succeeded(steps)
-    except Exception as exc:
+    except (OSError, ValueError, RuntimeError) as exc:
         log_msg("WARN", f"wallpapers plugin enable failed: {exc}")
         return False
 
@@ -286,7 +286,7 @@ def enable_theme_plugin() -> Optional[bool]:
         from nyxuri.deploy import engine
         steps = engine.plugin_on("theme")
         return steps_succeeded(steps)
-    except Exception as exc:
+    except (OSError, ValueError, RuntimeError) as exc:
         log_msg("WARN", f"theme plugin enable failed: {exc}")
         return False
 
@@ -296,7 +296,7 @@ def _carry_baselines(items: List[str]) -> Dict[str, Optional[Dict[str, str]]]:
     try:
         from nyxuri.deploy import engine
         return engine.carry_baselines(items)
-    except Exception:
+    except (OSError, ValueError, RuntimeError):
         return {}
 
 

@@ -347,7 +347,7 @@ class SystemPane(Vertical):
 
         try:
             self._snaps = list(reversed(get_all_backups()))
-        except Exception:
+        except (OSError, ValueError, RuntimeError):
             self._snaps = []
         self._render_snaps()
 
@@ -478,7 +478,7 @@ class SystemPane(Vertical):
 
         try:
             status_map = check_all_deps()
-        except Exception:
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             status_map = {}
         entries = [(d, bool(status_map.get(d)), not bool(status_map.get(d))) for d in CORE_DEPS]
         entries.sort(key=lambda e: e[1])
@@ -801,7 +801,7 @@ class SystemPane(Vertical):
             measured = c.measured_roots(flat_roots)
             sizes = {p: c.du(p) for p in measured}
             tasks = c.build_tasks(sizes, flat_roots)
-        except Exception:
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
             tasks = []
         try:
             self.app.call_from_thread(self._apply_clean, tasks)
@@ -903,7 +903,7 @@ class SystemPane(Vertical):
         rows: List[Tuple[str, str, str]] = []
         try:
             audit = engine.audit_plugins()
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError):
             audit = {}
         synced = sum(1 for v in audit.values() if v == "Synced")
         drifted = [k for k, v in sorted(audit.items()) if v == "Drifted"]
