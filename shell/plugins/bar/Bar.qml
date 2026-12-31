@@ -9,11 +9,12 @@ import qs.commons
 import qs.ui
 import "common"
 import "host"
-import "../../commons/BarGeometry.js" as BarGeometry
+import "../../commons/lib/BarGeometry.js" as BarGeometry
 import "../../services/bar/BarDefaults.js" as BarDefaults
 import "common/lib/BarStyle.js" as BarStyle
 import "common/lib/BarModel.js" as BarModel
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 Scope {
     id: bar

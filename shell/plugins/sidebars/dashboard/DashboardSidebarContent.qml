@@ -5,7 +5,6 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
-import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 
 // Seamless M3 Expressive Primary Tabs for Dashboard sidebar
 // (Inbox | Tools | Weather), driven by SidebarPolicy.views.

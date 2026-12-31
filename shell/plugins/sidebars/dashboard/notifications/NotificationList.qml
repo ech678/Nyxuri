@@ -6,6 +6,8 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.services
 import qs.commons.i18n
+import qs.ui.containers
+import qs.ui.effects
 
 // Clean, borderless Android 16 × M3 Expressive Notifications view.
 // Removes the duplicate big title header in favor of a quiet 32dp utility strip

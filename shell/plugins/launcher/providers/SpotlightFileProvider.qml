@@ -1,7 +1,6 @@
 import QtQuick
 import qs.commons
 import qs.services
-import "../../../commons/FileUtils.js" as FileUtils
 import qs.commons.i18n
 import ".."
 

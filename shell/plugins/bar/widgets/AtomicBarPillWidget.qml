@@ -5,8 +5,9 @@ import qs.ui
 import qs.services
 import "../common"
 import "../host"
-import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../common/lib/BarStyle.js" as BarStyle
+import qs.services.bar
+import qs.ui.containers
 
 // Pure atomic hover-pill widget host (volume, brightness, microphone, network,
 // bluetooth, keyboardLayout, notificationHistory, powerProfile, toggles, metrics).

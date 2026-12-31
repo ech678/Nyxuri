@@ -5,7 +5,7 @@ import qs.services
 import Quickshell
 import Quickshell.Io
 import qs.commons
-import "../../commons/SpotlightAppOrder.js" as AppOrder
+import "../../commons/lib/SpotlightAppOrder.js" as AppOrder
 
 Singleton {
     id: root

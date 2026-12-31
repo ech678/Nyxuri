@@ -1,8 +1,8 @@
 import QtQuick
 import qs.services
 import qs.services.shell
-import "../../../commons/SpotlightCommands.js" as Commands
 import qs.commons.i18n
+import qs.commons
 
 QtObject {
     id: root
@@ -22,7 +22,7 @@ QtObject {
                     id: entry.id,
                     title: SpotlightCatalog.commandTitle(entry),
                     icon: entry.icon,
-                    subtitle: Commands.available(entry, sessionState) ? "/" + entry.slashName : I18n.tr("Available in %1 only").arg(entry.scope === "apps" ? I18n.tr("Apps") : I18n.tr("Clipboard")),
+                    subtitle: SpotlightCommands.available(entry, sessionState) ? "/" + entry.slashName : I18n.tr("Available in %1 only").arg(entry.scope === "apps" ? I18n.tr("Apps") : I18n.tr("Clipboard")),
                     entry: entry
                 }));
     }

@@ -51,7 +51,7 @@ class BarDefaultsTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        cls.defaults = read(os.path.join(SERVICES_DIR, "bar", "BarDefaults.js"))
 
     def test_sentinel_geometry_axes(self):
         body = js_var_body(self.defaults, "DEFAULTS")
@@ -117,7 +117,7 @@ class StoreShapeTest(unittest.TestCase):
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_normalize_bar_axes_covers_the_whole_table(self):
-        defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        defaults = read(os.path.join(SERVICES_DIR, "bar", "BarDefaults.js"))
         table = js_object_keys(js_var_body(defaults, "DEFAULTS"))
         match = re.search(r"function normalizeBarAxes\(raw\) \{(.*?)\n    \}", self.pc, re.S)
         self.assertIsNotNone(match, "normalizeBarAxes not found")
@@ -213,7 +213,7 @@ class ConsumptionTest(unittest.TestCase):
         self.assertIn("PersonalizationConfig.resolvedBarSpacing(true, root.axes)", self.content)
         for host in self.hosts:
             self.assertIn("property var barConfig: PersonalizationConfig.activeBarConfig()", host)
-            self.assertIn("readonly property var axes: root.barConfig ? root.barConfig.axes : BarDefaults.DEFAULTS", host)
+            self.assertIn("readonly property var axes: root.barConfig ? root.barConfig.axes : BarDefaults.defaults", host)
             self.assertIn("filterLayout(root.barConfig ? root.barConfig.lanes.left : [])", host)
         self.assertNotIn('borderless === "transparent" ? -7', self.content)
         self.assertNotIn("? -4 :", self.content)

@@ -1,6 +1,6 @@
 import QtQuick
 import qs.services
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.services.bar
 
 // First-class spacer (D4a): an empty lane slot with a configurable size.
 // The first consumer of the widgetEntry injection protocol — the lane host

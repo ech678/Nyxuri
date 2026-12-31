@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.effects
 
 // Material symbol on a Material 3 shape. Ported 1:1 from end4-pC's
 // MaterialShapeWrappedMaterialSymbol.

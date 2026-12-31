@@ -5,7 +5,7 @@ import qs.services
 import qs.services.system
 import qs.ui
 import "../../common"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.services.bar
 
 MouseArea {
     id: root

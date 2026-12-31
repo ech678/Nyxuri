@@ -4,6 +4,7 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Connected category filter chips (M3.ButtonGroup; hidden in staggered notes mode)
 HorizontalFadeFlickable {

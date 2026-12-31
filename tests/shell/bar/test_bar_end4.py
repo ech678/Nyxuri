@@ -12,19 +12,30 @@ COMMONS_DIR = os.path.join(REPO_ROOT, "shell", "commons")
 
 
 def read_bar_file(filename):
-    with open(bar_file(filename), "r", encoding="utf-8") as f:
+    target = filename if filename.startswith("../") else filename.split("/")[-1]
+    with open(bar_file(target), "r", encoding="utf-8") as f:
         return f.read()
 
 
 def read_services_file(filename):
     if filename == "PersonalizationConfig.qml":
         return read_personalization(os.path.join(SERVICES_DIR, filename))
-    with open(os.path.join(SERVICES_DIR, filename), "r", encoding="utf-8") as f:
-        return f.read()
+    direct = os.path.join(SERVICES_DIR, filename)
+    if os.path.isfile(direct):
+        with open(direct, "r", encoding="utf-8") as f:
+            return f.read()
+    for root, _, files in os.walk(SERVICES_DIR):
+        if filename in files:
+            with open(os.path.join(root, filename), "r", encoding="utf-8") as f:
+                return f.read()
+    raise FileNotFoundError(direct)
 
 
 def read_commons_file(filename):
-    with open(os.path.join(COMMONS_DIR, filename), "r", encoding="utf-8") as f:
+    direct = os.path.join(COMMONS_DIR, filename)
+    if not os.path.isfile(direct):
+        direct = os.path.join(COMMONS_DIR, "lib", filename)
+    with open(direct, "r", encoding="utf-8") as f:
         return f.read()
 
 
@@ -200,7 +211,7 @@ class BarEnd4ContractTest(unittest.TestCase):
         self.assertIn('shown: 10', defaults)
         self.assertIn('style: "end4"', defaults)
         self.assertIn('root.host.style', read_bar_file("WorkspacesAlt.qml"))
-        options = read_bar_file("options/WorkspacesOptions.qml")
+        options = read_bar_file("WorkspacesOptions.qml")
         self.assertIn('root.page.set("shown"', options)
         self.assertIn('root.page.set("style"', options)
         self.assertIn('readonly property bool supportsLabels: root.isEnd4Style || root.isPillsStyle', options)
@@ -250,7 +261,7 @@ class BarEnd4ContractTest(unittest.TestCase):
             self.assertNotIn("inirEverywhere", menu, name)
         self.assertIn("Appearance.rounding.windowRounding", read_bar_file("SysTrayMenu.qml"))
         # Tooltips keep end4's outer margins (D5 unified into PopupToolTip).
-        with open(os.path.join(REPO_ROOT, "shell", "ui", "PopupToolTip.qml"), "r", encoding="utf-8") as f:
+        with open(os.path.join(REPO_ROOT, "shell", "ui", "containers", "PopupToolTip.qml"), "r", encoding="utf-8") as f:
             tooltip = f.read()
         self.assertNotIn("horizontalMargin: 0", tooltip)
         self.assertNotIn("verticalMargin: 0", tooltip)
@@ -283,9 +294,9 @@ class BarEnd4ContractTest(unittest.TestCase):
         # maps in the lane host retired); unknown ids fail
         # loud instead of falling back to a capitalized file name.
         content = read_bar_file("BarWidgetFiles.js")
-        self.assertIn('separator: "widgets/Separator.qml"', content)
+        self.assertIn('separator: "widgets/controls/Separator.qml"', content)
         self.assertIn('island: "island/DynamicIsland.qml"', content)
-        self.assertIn('spacer: "widgets/Spacer.qml"', content)
+        self.assertIn('spacer: "widgets/controls/Spacer.qml"', content)
         bar_content = read_bar_file("BarContent.qml")
         self.assertIn("BarWidgetFiles.fileFor", bar_content)
         self.assertNotIn("charAt(0).toUpperCase()", bar_content, "capitalized-name fallback must stay retired")
@@ -509,7 +520,7 @@ class TrayContractTest(unittest.TestCase):
 
     def test_settings_page_exposes_the_tray_controls(self):
         # D4b: the tray rows moved to the per-instance options page.
-        page = read_bar_file("options/TrayOptions.qml")
+        page = read_bar_file("TrayOptions.qml")
         for token in (
             'root.page.value("tintIcons")',
             'root.page.value("hidePassive")',

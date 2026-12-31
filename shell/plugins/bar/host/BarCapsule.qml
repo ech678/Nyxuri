@@ -5,7 +5,6 @@ import qs.services
 import qs.services.bar
 import qs.commons
 import qs.ui
-import "../../../services/bar/BarDefaults.js" as BarDefaults
 import "../common/lib/BarWidgetFiles.js" as BarWidgetFiles
 import "../common/lib/BarStyle.js" as BarStyle
 import "BarPalette.js" as BarPalette

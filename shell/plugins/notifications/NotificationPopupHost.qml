@@ -7,6 +7,7 @@ import qs.services
 import qs.services.bar
 import qs.services.surfaces
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 Scope {
     id: root

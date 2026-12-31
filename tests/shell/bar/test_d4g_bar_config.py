@@ -384,7 +384,7 @@ class RailDefaultLayoutTest(unittest.TestCase):
 class CornerJunctionTest(unittest.TestCase):
     """D4g 批四b: the avoidance projection and the corner junction.
 
-    - `commons/BarScreenLayout.js` is the Fork & Trim of dux's
+    - `commons/lib/BarScreenLayout.js` is the Fork & Trim of dux's
       LayoutResolver (islands/frames/goth wings/row stacking dropped) and
       the only place the corner verdict lives: the earliest configured
       bar meeting at a corner owns it, the later bar insets the shared
@@ -403,7 +403,7 @@ class CornerJunctionTest(unittest.TestCase):
     """
 
     def setUp(self):
-        self.resolver = read(os.path.join(SHELL, "commons", "BarScreenLayout.js"))
+        self.resolver = read(os.path.join(SHELL, "commons", "lib", "BarScreenLayout.js"))
         self.projection = read(os.path.join(SERVICES_DIR, "ScreenBarLayout.qml"))
         self.bar = read(bar_file("Bar.qml"))
         self.notif = read(os.path.join(SHELL, "plugins", "notifications", "NotificationPopupHost.qml"))

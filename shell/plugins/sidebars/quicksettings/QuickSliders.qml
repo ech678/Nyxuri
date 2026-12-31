@@ -8,6 +8,7 @@ import qs.services.theme
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 ColumnLayout {
     id: quickSliders

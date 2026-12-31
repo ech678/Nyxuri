@@ -11,7 +11,7 @@ import Quickshell.Io
 import qs.commons
 import qs.services
 import qs.services.shell
-import "../../commons/CompositorModel.js" as CompositorModel
+import "../../commons/lib/CompositorModel.js" as CompositorModel
 
 Scope {
     id: root

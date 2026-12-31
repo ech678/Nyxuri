@@ -15,6 +15,7 @@ REPO_ROOT = str(REPO_ROOT_PATH)
 SHELL = os.path.join(REPO_ROOT, "shell")
 BAR_DIR = os.path.join(SHELL, "plugins", "bar")
 SERVICES_DIR = os.path.join(SHELL, "services")
+BAR_SERVICES_DIR = os.path.join(SERVICES_DIR, "bar")
 UI_DIR = os.path.join(SHELL, "ui")
 
 
@@ -65,7 +66,7 @@ class RegistryAlignmentTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        cls.defaults = read(os.path.join(BAR_SERVICES_DIR, "BarWidgetDefaults.js"))
         cls.catalog = read(os.path.join(UI_DIR, "BarWidgetCatalog.qml"))
         cls.files = read(bar_file("BarWidgetFiles.js"))
         cls.ids = js_ids(cls.defaults, "IDS")
@@ -96,7 +97,7 @@ class RegistryAlignmentTest(unittest.TestCase):
                       "expandLegacyBundledMembers"):
             self.assertNotIn(stale, self.defaults)
         self.assertIn("spacer", self.ids)
-        self.assertIn('spacer: "widgets/Spacer.qml"', self.files)
+        self.assertIn('spacer: "widgets/controls/Spacer.qml"', self.files)
         self.assertTrue(os.path.exists(bar_file("Spacer.qml")))
 
     def test_singleton_list_covers_island(self):
@@ -108,7 +109,7 @@ class FallbackChainTest(unittest.TestCase):
     """The single option() entry point and the injection protocol."""
 
     def test_option_implements_three_layers(self):
-        defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        defaults = read(os.path.join(BAR_SERVICES_DIR, "BarWidgetDefaults.js"))
         self.assertIn("function option(widgetId, entry, key)", defaults)
         # Layer order: entry overrides -> widget defaults -> global fallback.
         self.assertLess(defaults.index("entry.overrides[key] !== undefined"),
@@ -148,7 +149,7 @@ class BarConfigsSchemaTest(unittest.TestCase):
 
     def test_single_truth_with_derived_views(self):
         self.assertIn("property var barConfigs: root.defaultBarConfigs()", self.pc)
-        self.assertIn('readonly property var barLayoutLeft: root.laneIds("left")', self.pc)
+        self.assertIn('readonly property var barLayoutLeft: PersonalizationBar.laneIds("left")', self.pc)
         self.assertIn('readonly property var barLayoutEntriesLeft: root.laneEntries("left")', self.pc)
         # D4e: the island scan spans every bar entry (the island lives on
         # exactly one bar, whichever it is).
@@ -247,7 +248,7 @@ class SchemaFreezeTest(unittest.TestCase):
     def test_retired_ids_are_not_recognized_or_aliased(self):
         if not shutil.which("node"):
             self.skipTest("node required for JS engine regression")
-        defaults = os.path.join(SERVICES_DIR, "BarWidgetDefaults.js")
+        defaults = os.path.join(BAR_SERVICES_DIR, "BarWidgetDefaults.js")
         script = (
             "const fs = require('fs');"
             "const src = fs.readFileSync(process.argv[1], 'utf8').replace(/^\\.pragma[^\\n]*\\n/, '');"

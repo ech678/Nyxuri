@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import "../commons/SidebarPolicy.js" as SidebarPolicy
+import qs.commons
 
 QtObject {
     id: root

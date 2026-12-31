@@ -1,6 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
+import qs.ui.effects
 
 // Material 3 Expressive canonical LoadingIndicator (7-shape morph loop + dual
 // rotation, 48dp container / 38dp active indicator, contained or uncontained).

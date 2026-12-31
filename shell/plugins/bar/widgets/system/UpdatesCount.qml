@@ -6,7 +6,8 @@ import qs.ui
 import QtQuick
 import QtQuick.Layouts
 import "../../common"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.services.bar
+import qs.ui.containers
 
 // Pure updates counter widget wired into full entry/scale/color/action protocol.
 MouseArea {

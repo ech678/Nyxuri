@@ -7,6 +7,7 @@ import qs.commons.i18n
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import qs.ui.containers
 
 // Shared M3 Expressive row hosting an inline connected M3.ButtonGroup for
 // closed-set enums (2–5 options). Reflows vertically on narrow viewports so

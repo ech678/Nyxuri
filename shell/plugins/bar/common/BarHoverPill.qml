@@ -6,6 +6,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Pure expandable content host (icon slot + smoothly clipped text region).
 // Outer capsule fill, border, 1:1 circular geometry, and StateLayer hover live

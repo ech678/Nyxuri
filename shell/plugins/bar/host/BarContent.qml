@@ -50,7 +50,7 @@ Item {
     // settings-facing entry. Every bar-level read below resolves through
     // this, never the global views.
     property var barConfig: PersonalizationConfig.activeBarConfig()
-    readonly property var axes: root.barConfig ? root.barConfig.axes : BarDefaults.DEFAULTS
+    readonly property var axes: root.barConfig ? root.barConfig.axes : BarDefaults.defaults
     // Orientation truth is the bar's own position (D-9: the rail is the
     // same axes, not a second config); `vertical` is the marker the probe
     // and Bar.qml read instead of guessing from the screen edge.

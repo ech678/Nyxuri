@@ -6,10 +6,10 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../../common"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../../host/BarPalette.js" as BarPalette
 import qs.ui.m3 as M3
 import ".."
+import qs.services.bar
 
 // Pure system tray widget: supports auto / drawer (single circular toggle button) / inline.
 Item {

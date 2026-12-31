@@ -182,7 +182,7 @@ class TestUmbrielModelBehavior(unittest.TestCase):
 
     def test_compositor_model_fullscreen_and_sorting(self):
         data = _run_node_eval(
-            [SHELL_DIR / "commons" / "CompositorModel.js"],
+            [SHELL_DIR / "commons" / "lib" / "CompositorModel.js"],
             """
             const outs = { "DP-1": { logical: { x: 0, y: 0, width: 1920, height: 1080, scale: 1 } } };
             const wsMap = { 1: { id: 1, idx: 1, output: "DP-1", isActive: true } };

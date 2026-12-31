@@ -6,7 +6,7 @@ import unittest
 
 from tests.utils import SHELL_DIR
 
-SESSION_JS = SHELL_DIR / "commons" / "CompositorSession.js"
+SESSION_JS = SHELL_DIR / "commons" / "lib" / "CompositorSession.js"
 
 NIRI_RULES = [
     {"desktop": "niri", "env": ["NIRI_SOCKET"], "priority": 30},

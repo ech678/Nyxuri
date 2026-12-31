@@ -11,7 +11,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import "../../commons/SidebarPolicy.js" as SidebarPolicy
+import "../../commons/lib/SidebarPolicy.js" as SidebarPolicy
 
 // Sidebars tab: Positions & lifecycle | Size & material | Panel content |
 // Hot corners (relocated from retired AccountPage).

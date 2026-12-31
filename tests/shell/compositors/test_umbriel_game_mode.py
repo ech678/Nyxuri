@@ -36,7 +36,7 @@ class UmbrielGameModeContracts(unittest.TestCase):
 
     def test_compositor_model_detects_fullscreen_games(self):
         result = run_node(
-            "commons/CompositorModel.js",
+            "commons/lib/CompositorModel.js",
             """
 const game = enrichWindow({id: "w1", app_id: "steam_app_12345", content_type: "game", workspace_id: 1, is_fullscreen: true});
 const native = enrichWindow({id: "w2", app_id: "factorio", content_type: "game", workspace_id: 1, is_fullscreen: true});

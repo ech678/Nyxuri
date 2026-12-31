@@ -6,11 +6,12 @@ import qs.commons
 import qs.services
 import qs.services.shell
 import qs.ui
-import "../../commons/SpotlightCommands.js" as Commands
+import "../../commons/lib/SpotlightCommands.js" as Commands
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import "components"
 import "providers"
+import qs.ui.effects
 
 PanelWindow {
     id: root

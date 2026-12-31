@@ -2,8 +2,8 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import qs.commons
 import qs.services
-import "../commons/SidebarPolicy.js" as SidebarPolicy
 import "ActionGatewayPolicy.js" as Policy
 
 Singleton {

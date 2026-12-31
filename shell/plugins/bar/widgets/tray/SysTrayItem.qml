@@ -10,6 +10,7 @@ import qs.ui
 import "../../common"
 import "../../host/BarPalette.js" as BarPalette
 import ".."
+import qs.ui.containers
 
 MouseArea {
     id: root

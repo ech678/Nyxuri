@@ -8,6 +8,7 @@ import qs.services
 import qs.ui
 import ".."
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Fork & Trim from references/caelestia/modules/launcher/AppList.qml
 // Authentic Caelestia fluid tracking highlight (8% m3onSurface) + spring transitions + keyboard/mouse harmony.

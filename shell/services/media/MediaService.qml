@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Services.Mpris
 import qs.commons.i18n
 import qs.services
-import "../../commons/MediaPlayerFilter.js" as MediaPlayerFilter
+import "../../commons/lib/MediaPlayerFilter.js" as MediaPlayerFilter
 
 Item {
     id: root

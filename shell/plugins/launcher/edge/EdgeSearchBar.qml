@@ -5,6 +5,7 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Fork & Trim from references/caelestia/components/controls/SearchBar.qml
 // Adapted to Nyxuri L1/L2 tokens (M3Tokens + M3.Surface + M3.StateLayer + M3.IconButton).

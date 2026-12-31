@@ -12,8 +12,8 @@ import unittest
 
 from tests.utils import REPO_ROOT, SHELL_DIR
 
-THEME_COLOR_JS = SHELL_DIR / "commons" / "ThemeColor.js"
-THEME_PALETTE_JS = SHELL_DIR / "commons" / "ThemePalette.js"
+THEME_COLOR_JS = SHELL_DIR / "commons" / "lib" / "ThemeColor.js"
+THEME_PALETTE_JS = SHELL_DIR / "commons" / "lib" / "ThemePalette.js"
 REGISTRY_JQ = SHELL_DIR / "scripts" / "theme" / "matugen-registry.jq"
 GOLDEN_PALETTE = REPO_ROOT / "tests" / "shell" / "fixtures" / "theme" / "golden" / "solid-tonal-spot.json"
 

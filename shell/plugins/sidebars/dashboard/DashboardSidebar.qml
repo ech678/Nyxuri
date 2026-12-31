@@ -1,6 +1,5 @@
 import QtQuick
 import Qt5Compat.GraphicalEffects
-import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import qs.commons
 import qs.services
 import qs.services.bar

@@ -15,6 +15,7 @@ import qs.commons
 import qs.ui
 import "../common"
 import "../components"
+import qs.ui.effects
 
 Item {
     id: diOsdRoot

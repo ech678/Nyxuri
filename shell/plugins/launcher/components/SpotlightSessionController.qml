@@ -1,8 +1,8 @@
 import QtQuick
 import qs.services
 import "SpotlightSession.js" as Session
-import "../../../commons/SpotlightCommands.js" as Commands
 import qs.commons.i18n
+import qs.commons
 
 QtObject {
     id: root
@@ -22,7 +22,7 @@ QtObject {
     readonly property bool slashDraft: route.kind === "slash"
     readonly property string appsLayout: Session.effective(state, "appsLayout", UiPreferences.spotlightAppStyle)
     readonly property string appsOrder: Session.effective(state, "appsOrder", UiPreferences.spotlightAppOrder)
-    readonly property var visiblePills: tool ? [Commands.byId("tool." + tool)] : state.overrides.map(override => Commands.entries.find(entry => entry.key === override.key && entry.value === override.value))
+    readonly property var visiblePills: tool ? [SpotlightCommands.byId("tool." + tool)] : state.overrides.map(override => SpotlightCommands.entries.find(entry => entry.key === override.key && entry.value === override.value))
     signal actionRequested(string id)
     signal baseNavigationRequested(string mode)
     signal commandRejected
@@ -67,10 +67,10 @@ QtObject {
         return Session.canBackspace(state, event);
     }
     function activate(id, args, consumeCommand) {
-        const entry = Commands.byId(id);
+        const entry = SpotlightCommands.byId(id);
         if (!entry)
             return false;
-        const resolved = Commands.resolve(entry.slashName, args || "", state);
+        const resolved = SpotlightCommands.resolve(entry.slashName, args || "", state);
         if (resolved.error) {
             error = resolved.error === "scope" ? I18n.tr("Available in Apps only") : I18n.tr("This command does not accept arguments");
             commandRejected();
@@ -94,7 +94,7 @@ QtObject {
     function executeSlash() {
         if (!slashDraft)
             return false;
-        const entry = Commands.exact(route.name);
+        const entry = SpotlightCommands.exact(route.name);
         if (!entry) {
             error = I18n.tr("Unknown command. Open Commands to browse available commands.");
             commandRejected();

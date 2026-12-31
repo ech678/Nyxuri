@@ -12,8 +12,8 @@ import QtQuick
 import Quickshell
 import qs.commons.i18n
 import qs.services
-import "../commons/CompositorModel.js" as CompositorModel
-import "../commons/CompositorSession.js" as CompositorSession
+import "../commons/lib/CompositorModel.js" as CompositorModel
+import "../commons/lib/CompositorSession.js" as CompositorSession
 
 Singleton {
     id: root

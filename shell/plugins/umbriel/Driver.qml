@@ -13,8 +13,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.services.shell
-import "../../commons/CompositorModel.js" as CompositorModel
-import "../../commons/DesktopEnv.js" as DesktopEnv
+import "../../commons/lib/CompositorModel.js" as CompositorModel
+import "../../commons/lib/DesktopEnv.js" as DesktopEnv
 import "UmbrielModel.js" as UmbrielModel
 import "UmbrielPermissionsModel.js" as UmbrielPermissionsModel
 import "../../commons/Toml.js" as Toml

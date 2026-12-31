@@ -7,9 +7,9 @@ import qs.commons
 import qs.services
 import qs.ui
 import ".."
-import "../../../commons/SpotlightCommands.js" as Commands
 import qs.ui.m3 as M3
 import "../providers"
+import qs.ui.effects
 
 // Fork & Trim from references/caelestia/modules/launcher/Wrapper.qml
 // Faithful 1:1 Caelestia bottom-edge drawer with concave skirt wings fusing seamlessly into screen bottom.
@@ -175,7 +175,7 @@ PanelWindow {
     }
 
     function runCommand(name) {
-        const entry = Commands.exact(name);
+        const entry = SpotlightCommands.exact(name);
         if (!entry)
             return "INVALID_COMMAND";
         if (entry.kind === "mode") {
@@ -215,7 +215,7 @@ PanelWindow {
             fileProvider.execute(index, false);
         } else if (root.effectiveMode === "commands") {
             const cmdId = String(item.id || "");
-            const entry = Commands.byId(cmdId);
+            const entry = SpotlightCommands.byId(cmdId);
             if (!entry)
                 return;
             if (entry.kind === "mode") {

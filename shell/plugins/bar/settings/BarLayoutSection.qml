@@ -9,8 +9,7 @@ import qs.services.surfaces
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
-import "../../../services/bar/BarDefaults.js" as BarDefaults
-import "../../../services/bar/DensityPresets.js" as DensityPresets
+import qs.services.bar
 
 // Layout tab for Bar settings (pure M3 Expressive, matching DockPage):
 // - Compact single-row Screen edge selector (Top | Bottom | Left | Right)
@@ -106,17 +105,17 @@ ColumnLayout {
         return BarDefaults.isAuto(value) ? I18n.tr("Auto") : Math.round(Number(value)) + " px";
     }
 
-    readonly property bool modPosition: root.axes.position !== BarDefaults.DEFAULTS.position
-    readonly property bool modShellMode: root.axes.shellMode !== BarDefaults.DEFAULTS.shellMode
-    readonly property bool modEdgeMargin: root.axes.edgeMargin !== BarDefaults.DEFAULTS.edgeMargin
-    readonly property bool modSideMargin: root.axes.sideMargin !== BarDefaults.DEFAULTS.sideMargin
-    readonly property bool modRadius: root.axes.radius !== BarDefaults.DEFAULTS.radius
-    readonly property bool modOuterCorners: root.axes.outerCorners !== BarDefaults.DEFAULTS.outerCorners
-    readonly property bool modFrameThickness: root.axes.frameThickness !== BarDefaults.DEFAULTS.frameThickness
-    readonly property bool modFrameRadius: root.axes.frameRadius !== BarDefaults.DEFAULTS.frameRadius
-    readonly property bool modLengthMode: root.axes.lengthMode !== BarDefaults.DEFAULTS.lengthMode
-    readonly property bool modSideMarginPercent: root.axes.sideMarginPercent !== BarDefaults.DEFAULTS.sideMarginPercent
-    readonly property bool modInnerMargin: root.axes.innerMargin !== BarDefaults.DEFAULTS.innerMargin
+    readonly property bool modPosition: root.axes.position !== BarDefaults.defaults.position
+    readonly property bool modShellMode: root.axes.shellMode !== BarDefaults.defaults.shellMode
+    readonly property bool modEdgeMargin: root.axes.edgeMargin !== BarDefaults.defaults.edgeMargin
+    readonly property bool modSideMargin: root.axes.sideMargin !== BarDefaults.defaults.sideMargin
+    readonly property bool modRadius: root.axes.radius !== BarDefaults.defaults.radius
+    readonly property bool modOuterCorners: root.axes.outerCorners !== BarDefaults.defaults.outerCorners
+    readonly property bool modFrameThickness: root.axes.frameThickness !== BarDefaults.defaults.frameThickness
+    readonly property bool modFrameRadius: root.axes.frameRadius !== BarDefaults.defaults.frameRadius
+    readonly property bool modLengthMode: root.axes.lengthMode !== BarDefaults.defaults.lengthMode
+    readonly property bool modSideMarginPercent: root.axes.sideMarginPercent !== BarDefaults.defaults.sideMarginPercent
+    readonly property bool modInnerMargin: root.axes.innerMargin !== BarDefaults.defaults.innerMargin
 
     readonly property bool formModified: root.modPosition
         || root.modShellMode
@@ -126,14 +125,14 @@ ColumnLayout {
         || root.modLengthMode
 
     readonly property bool modThickness: root.isHorizontal
-        ? root.axes.barThickness !== BarDefaults.DEFAULTS.barThickness
-        : root.axes.verticalThickness !== BarDefaults.DEFAULTS.verticalThickness
-    readonly property bool modFontScale: Math.abs(root.axes.fontScale - BarDefaults.DEFAULTS.fontScale) > 0.01
-    readonly property bool modIconScale: Math.abs(root.axes.iconScale - BarDefaults.DEFAULTS.iconScale) > 0.01
-    readonly property bool modSpacing: root.axes.spacing !== BarDefaults.DEFAULTS.spacing
-    readonly property bool modInnerPadding: root.axes.innerPadding !== BarDefaults.DEFAULTS.innerPadding
-    readonly property bool modCapsuleVerticalInset: root.axes.capsuleVerticalInset !== BarDefaults.DEFAULTS.capsuleVerticalInset
-    readonly property bool modWidgetPadding: root.axes.widgetPadding !== BarDefaults.DEFAULTS.widgetPadding
+        ? root.axes.barThickness !== BarDefaults.defaults.barThickness
+        : root.axes.verticalThickness !== BarDefaults.defaults.verticalThickness
+    readonly property bool modFontScale: Math.abs(root.axes.fontScale - BarDefaults.defaults.fontScale) > 0.01
+    readonly property bool modIconScale: Math.abs(root.axes.iconScale - BarDefaults.defaults.iconScale) > 0.01
+    readonly property bool modSpacing: root.axes.spacing !== BarDefaults.defaults.spacing
+    readonly property bool modInnerPadding: root.axes.innerPadding !== BarDefaults.defaults.innerPadding
+    readonly property bool modCapsuleVerticalInset: root.axes.capsuleVerticalInset !== BarDefaults.defaults.capsuleVerticalInset
+    readonly property bool modWidgetPadding: root.axes.widgetPadding !== BarDefaults.defaults.widgetPadding
 
     readonly property bool sizingModified: root.modThickness || root.modFontScale || root.modIconScale
 
@@ -154,14 +153,14 @@ ColumnLayout {
         showReset: root.formModified
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setBarPosition(BarDefaults.DEFAULTS.position);
-            PersonalizationConfig.setBarShellMode(BarDefaults.DEFAULTS.shellMode);
-            PersonalizationConfig.setBarEdgeMargin(BarDefaults.DEFAULTS.edgeMargin);
-            PersonalizationConfig.setBarRadius(BarDefaults.DEFAULTS.radius);
-            PersonalizationConfig.setBarOuterCorners(BarDefaults.DEFAULTS.outerCorners);
-            PersonalizationConfig.setBarFrameThickness(BarDefaults.DEFAULTS.frameThickness);
-            PersonalizationConfig.setBarFrameRadius(BarDefaults.DEFAULTS.frameRadius);
-            PersonalizationConfig.setBarLengthMode(BarDefaults.DEFAULTS.lengthMode);
+            PersonalizationConfig.setBarPosition(BarDefaults.defaults.position);
+            PersonalizationConfig.setBarShellMode(BarDefaults.defaults.shellMode);
+            PersonalizationConfig.setBarEdgeMargin(BarDefaults.defaults.edgeMargin);
+            PersonalizationConfig.setBarRadius(BarDefaults.defaults.radius);
+            PersonalizationConfig.setBarOuterCorners(BarDefaults.defaults.outerCorners);
+            PersonalizationConfig.setBarFrameThickness(BarDefaults.defaults.frameThickness);
+            PersonalizationConfig.setBarFrameRadius(BarDefaults.defaults.frameRadius);
+            PersonalizationConfig.setBarLengthMode(BarDefaults.defaults.lengthMode);
         }
     }
 
@@ -174,7 +173,7 @@ ColumnLayout {
             selectedIndex: root.indexIn(root.edgeOptions, root.axes.position)
             modified: root.modPosition
             onItemClicked: idx => PersonalizationConfig.setBarPosition(String(root.edgeOptions[idx].value))
-            onResetRequested: PersonalizationConfig.setBarPosition(BarDefaults.DEFAULTS.position)
+            onResetRequested: PersonalizationConfig.setBarPosition(BarDefaults.defaults.position)
 
             SettingsSearchAnchor {
                 target: edgePicker
@@ -190,7 +189,7 @@ ColumnLayout {
             selectedIndex: root.indexIn(root.shellModeOptions, root.axes.shellMode)
             modified: root.modShellMode
             onItemClicked: idx => PersonalizationConfig.setBarShellMode(String(root.shellModeOptions[idx].value))
-            onResetRequested: PersonalizationConfig.setBarShellMode(BarDefaults.DEFAULTS.shellMode)
+            onResetRequested: PersonalizationConfig.setBarShellMode(BarDefaults.defaults.shellMode)
         }
 
         PreferenceSlider {
@@ -204,7 +203,7 @@ ColumnLayout {
             valueLabel: root.axes.edgeMargin + " px"
             modified: root.modEdgeMargin
             onMoved: value => PersonalizationConfig.setBarEdgeMargin(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarEdgeMargin(BarDefaults.DEFAULTS.edgeMargin)
+            onResetRequested: PersonalizationConfig.setBarEdgeMargin(BarDefaults.defaults.edgeMargin)
         }
 
         PreferenceSlider {
@@ -218,7 +217,7 @@ ColumnLayout {
             valueLabel: root.sentinelLabel(root.axes.radius)
             modified: root.modRadius
             onMoved: value => PersonalizationConfig.setBarRadius(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarRadius(BarDefaults.DEFAULTS.radius)
+            onResetRequested: PersonalizationConfig.setBarRadius(BarDefaults.defaults.radius)
         }
 
         PreferenceToggle {
@@ -229,7 +228,7 @@ ColumnLayout {
             checked: root.axes.outerCorners
             modified: root.modOuterCorners
             onToggled: checked => PersonalizationConfig.setBarOuterCorners(checked)
-            onResetRequested: PersonalizationConfig.setBarOuterCorners(BarDefaults.DEFAULTS.outerCorners)
+            onResetRequested: PersonalizationConfig.setBarOuterCorners(BarDefaults.defaults.outerCorners)
         }
 
         PreferenceSlider {
@@ -243,7 +242,7 @@ ColumnLayout {
             valueLabel: root.axes.frameThickness + " px"
             modified: root.modFrameThickness
             onMoved: value => PersonalizationConfig.setBarFrameThickness(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarFrameThickness(BarDefaults.DEFAULTS.frameThickness)
+            onResetRequested: PersonalizationConfig.setBarFrameThickness(BarDefaults.defaults.frameThickness)
         }
 
         PreferenceSlider {
@@ -257,7 +256,7 @@ ColumnLayout {
             valueLabel: root.axes.frameRadius + " px"
             modified: root.modFrameRadius
             onMoved: value => PersonalizationConfig.setBarFrameRadius(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarFrameRadius(BarDefaults.DEFAULTS.frameRadius)
+            onResetRequested: PersonalizationConfig.setBarFrameRadius(BarDefaults.defaults.frameRadius)
         }
 
         BarSegmentedRow {
@@ -267,7 +266,7 @@ ColumnLayout {
             selectedIndex: root.indexIn(root.lengthModeOptions, root.axes.lengthMode)
             modified: root.modLengthMode
             onItemClicked: idx => PersonalizationConfig.setBarLengthMode(String(root.lengthModeOptions[idx].value))
-            onResetRequested: PersonalizationConfig.setBarLengthMode(BarDefaults.DEFAULTS.lengthMode)
+            onResetRequested: PersonalizationConfig.setBarLengthMode(BarDefaults.defaults.lengthMode)
         }
     }
 
@@ -277,10 +276,10 @@ ColumnLayout {
         showReset: root.sizingModified
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setBarThickness(BarDefaults.DEFAULTS.barThickness);
-            PersonalizationConfig.setBarVerticalThickness(BarDefaults.DEFAULTS.verticalThickness);
-            PersonalizationConfig.setBarFontScale(BarDefaults.DEFAULTS.fontScale);
-            PersonalizationConfig.setBarIconScale(BarDefaults.DEFAULTS.iconScale);
+            PersonalizationConfig.setBarThickness(BarDefaults.defaults.barThickness);
+            PersonalizationConfig.setBarVerticalThickness(BarDefaults.defaults.verticalThickness);
+            PersonalizationConfig.setBarFontScale(BarDefaults.defaults.fontScale);
+            PersonalizationConfig.setBarIconScale(BarDefaults.defaults.iconScale);
         }
     }
 
@@ -312,9 +311,9 @@ ColumnLayout {
             }
             onResetRequested: {
                 if (root.isHorizontal)
-                    PersonalizationConfig.setBarThickness(BarDefaults.DEFAULTS.barThickness);
+                    PersonalizationConfig.setBarThickness(BarDefaults.defaults.barThickness);
                 else
-                    PersonalizationConfig.setBarVerticalThickness(BarDefaults.DEFAULTS.verticalThickness);
+                    PersonalizationConfig.setBarVerticalThickness(BarDefaults.defaults.verticalThickness);
             }
         }
 
@@ -328,7 +327,7 @@ ColumnLayout {
             valueLabel: Math.round(root.axes.fontScale * 100) + "%"
             modified: root.modFontScale
             onMoved: value => PersonalizationConfig.setBarFontScale(value)
-            onResetRequested: PersonalizationConfig.setBarFontScale(BarDefaults.DEFAULTS.fontScale)
+            onResetRequested: PersonalizationConfig.setBarFontScale(BarDefaults.defaults.fontScale)
         }
 
         PreferenceSlider {
@@ -341,7 +340,7 @@ ColumnLayout {
             valueLabel: Math.round(root.axes.iconScale * 100) + "%"
             modified: root.modIconScale
             onMoved: value => PersonalizationConfig.setBarIconScale(value)
-            onResetRequested: PersonalizationConfig.setBarIconScale(BarDefaults.DEFAULTS.iconScale)
+            onResetRequested: PersonalizationConfig.setBarIconScale(BarDefaults.defaults.iconScale)
         }
     }
 
@@ -363,7 +362,7 @@ ColumnLayout {
             valueLabel: root.sentinelLabel(root.axes.sideMargin)
             modified: root.modSideMargin
             onMoved: value => PersonalizationConfig.setBarSideMargin(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarSideMargin(BarDefaults.DEFAULTS.sideMargin)
+            onResetRequested: PersonalizationConfig.setBarSideMargin(BarDefaults.defaults.sideMargin)
         }
 
         PreferenceSlider {
@@ -377,7 +376,7 @@ ColumnLayout {
             valueLabel: root.axes.sideMarginPercent === 0 ? I18n.tr("Full") : root.axes.sideMarginPercent + "%"
             modified: root.modSideMarginPercent
             onMoved: value => PersonalizationConfig.setBarSideMarginPercent(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarSideMarginPercent(BarDefaults.DEFAULTS.sideMarginPercent)
+            onResetRequested: PersonalizationConfig.setBarSideMarginPercent(BarDefaults.defaults.sideMarginPercent)
         }
 
         PreferenceSlider {
@@ -390,7 +389,7 @@ ColumnLayout {
             valueLabel: root.axes.innerMargin + " px"
             modified: root.modInnerMargin
             onMoved: value => PersonalizationConfig.setBarInnerMargin(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarInnerMargin(BarDefaults.DEFAULTS.innerMargin)
+            onResetRequested: PersonalizationConfig.setBarInnerMargin(BarDefaults.defaults.innerMargin)
         }
 
         PreferenceSlider {
@@ -403,7 +402,7 @@ ColumnLayout {
             valueLabel: root.sentinelLabel(root.axes.spacing)
             modified: root.modSpacing
             onMoved: value => PersonalizationConfig.setBarSpacing(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarSpacing(BarDefaults.DEFAULTS.spacing)
+            onResetRequested: PersonalizationConfig.setBarSpacing(BarDefaults.defaults.spacing)
         }
 
         PreferenceSlider {
@@ -416,7 +415,7 @@ ColumnLayout {
             valueLabel: root.sentinelLabel(root.axes.innerPadding)
             modified: root.modInnerPadding
             onMoved: value => PersonalizationConfig.setBarInnerPadding(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarInnerPadding(BarDefaults.DEFAULTS.innerPadding)
+            onResetRequested: PersonalizationConfig.setBarInnerPadding(BarDefaults.defaults.innerPadding)
         }
 
         PreferenceSlider {
@@ -429,7 +428,7 @@ ColumnLayout {
             valueLabel: root.axes.capsuleVerticalInset + " px"
             modified: root.modCapsuleVerticalInset
             onMoved: value => PersonalizationConfig.setBarCapsuleVerticalInset(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarCapsuleVerticalInset(BarDefaults.DEFAULTS.capsuleVerticalInset)
+            onResetRequested: PersonalizationConfig.setBarCapsuleVerticalInset(BarDefaults.defaults.capsuleVerticalInset)
         }
 
         PreferenceSlider {
@@ -442,7 +441,7 @@ ColumnLayout {
             valueLabel: root.sentinelLabel(root.axes.widgetPadding)
             modified: root.modWidgetPadding
             onMoved: value => PersonalizationConfig.setBarWidgetPadding(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarWidgetPadding(BarDefaults.DEFAULTS.widgetPadding)
+            onResetRequested: PersonalizationConfig.setBarWidgetPadding(BarDefaults.defaults.widgetPadding)
         }
     }
 }

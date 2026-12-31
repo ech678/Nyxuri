@@ -15,6 +15,7 @@ import qs.services.shell
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import qs.ui.containers
 
 MaterialDialog {
     id: root

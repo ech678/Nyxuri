@@ -6,7 +6,6 @@ import qs.ui.m3 as M3
 import qs.services
 import qs.services.media
 import qs.commons.i18n
-import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 WidgetPanel {

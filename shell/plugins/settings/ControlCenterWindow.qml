@@ -13,6 +13,8 @@ import qs.ui
 import qs.ui.m3 as M3
 import "nav"
 import "pages"
+import qs.ui.containers
+import qs.ui.effects
 
 // Translucent M3 Expressive adaptive List-Detail shell (Caelestia Nexus aesthetic
 // + official M3 layout.md breakpoints):

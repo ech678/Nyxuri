@@ -7,6 +7,7 @@ import qs.ui
 import qs.services
 import "lib/BarStyle.js" as BarStyle
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 LazyLoader {
     id: root

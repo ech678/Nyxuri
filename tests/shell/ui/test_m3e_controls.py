@@ -28,7 +28,7 @@ COMMONS_FILES = (
 
 UI_FILES = (
     "MaterialSymbol.qml",
-    "MaterialShapeCanvas.qml",
+    "effects/MaterialShapeCanvas.qml",
 )
 
 M3_FILES = (
@@ -423,11 +423,16 @@ def _build_import_tree(root: Path) -> None:
 
     ui_links = []
     for name in UI_FILES:
-        dst = ui_dir / name
+        dst = ui_dir / Path(name).name
         dst.symlink_to(SHELL / "ui" / name)
         ui_links.append(dst)
     (ui_dir / "shapes").symlink_to(SHELL / "ui" / "shapes")
     _write_qmldir(ui_dir, "qs.ui", ui_links)
+    effects_dir = ui_dir / "effects"
+    effects_dir.mkdir(parents=True, exist_ok=True)
+    eff_link = effects_dir / "MaterialShapeCanvas.qml"
+    eff_link.symlink_to(SHELL / "ui" / "effects" / "MaterialShapeCanvas.qml")
+    _write_qmldir(effects_dir, "qs.ui.effects", [eff_link])
 
     m3_links = []
     for name in M3_FILES:

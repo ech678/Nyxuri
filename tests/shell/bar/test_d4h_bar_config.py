@@ -42,7 +42,7 @@ class BarDefaultsTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        cls.defaults = read(os.path.join(SERVICES_DIR, "bar", "BarDefaults.js"))
 
     def test_behavior_axes_defaults(self):
         for key, value in D4H_AXES.items():
@@ -148,9 +148,9 @@ class WorkspacesTest(unittest.TestCase):
 
     def test_super_gating_per_entry(self):
         self.assertIn("root.barAxes.superReveal !== true", self.workspaces)
-        self.assertIn("interval: BarDefaults.SUPER_REVEAL_DELAY_MS", self.workspaces)
+        self.assertIn("interval: BarDefaults.superRevealDelayMs", self.workspaces)
         self.assertNotIn("showWhenPressingSuper", self.workspaces)
-        self.assertIn('import "../../../services/bar/BarDefaults.js" as BarDefaults', self.workspaces)
+        self.assertIn("import qs.services.bar", self.workspaces)
 
 
 class BridgeTest(unittest.TestCase):
@@ -243,7 +243,7 @@ class SettingsPageTest(unittest.TestCase):
             row = self.behavior[row_idx:row_idx + 500]
             self.assertIn("checked: root.axes.", row, text)
             self.assertIn(f"PersonalizationConfig.{setter}(checked)", row, text)
-            self.assertIn(f"PersonalizationConfig.{setter}(BarDefaults.DEFAULTS.", row, text)
+            self.assertIn(f"PersonalizationConfig.{setter}(BarDefaults.defaults.", row, text)
 
     def test_search_anchor_registered_in_manifest(self):
         self.assertIn('anchorId: "bar.behavior.autohide"', self.behavior)

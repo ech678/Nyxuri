@@ -46,7 +46,7 @@ class TestDisabledOutputDetection(unittest.TestCase):
 
     def _service(self):
         return (SHELL_DIR / "commons"
-                / "CompositorModel.js")
+                / "lib" / "CompositorModel.js")
 
     def test_enabled_state_is_derived_from_the_logical_output(self):
         source = self._service().read_text(encoding="utf-8")

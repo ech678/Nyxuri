@@ -11,6 +11,7 @@ import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import ".."
+import qs.ui.containers
 
 // Motion & Parallax tab: symmetric 3x3 transition-type grid (eliminates the
 // fragile resting-width coupling), scaled Bézier easing controls, and parallax

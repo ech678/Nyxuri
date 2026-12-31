@@ -16,6 +16,7 @@ import "TemplateGridSectionMath.js" as TemplateGridSectionMath
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import "../components"
+import qs.ui.containers
 
 ColumnLayout {
     id: root

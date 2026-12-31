@@ -1,5 +1,5 @@
-import "shapes"
-import "shapes/MaterialShapes.js" as MaterialShapes
+import "../shapes"
+import "../shapes/MaterialShapes.js" as MaterialShapes
 
 // Canvas-backed Material 3 shape. Ported 1:1 from end4-pC's MaterialShape
 // (modules/common/widgets/MaterialShape.qml).

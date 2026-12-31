@@ -3,8 +3,8 @@ import QtQuick
 import Quickshell
 import qs.services
 import "BarDefaults.js" as BarDefaults
-import "../../commons/BarScreenLayout.js" as BarScreenLayout
-import "../../commons/BarGeometry.js" as BarGeometry
+import "../../commons/lib/BarScreenLayout.js" as BarScreenLayout
+import "../../commons/lib/BarGeometry.js" as BarGeometry
 
 // D4g 批四b: the per-screen bar topology projection — the single source
 // for every cross-surface avoidance inset and the bar windows' tuck

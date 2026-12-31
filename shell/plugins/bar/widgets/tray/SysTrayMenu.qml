@@ -13,6 +13,7 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.legacy
 import ".."
+import qs.ui.effects
 
 PopupWindow {
     id: root

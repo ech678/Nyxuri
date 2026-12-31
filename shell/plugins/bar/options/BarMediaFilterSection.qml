@@ -5,7 +5,6 @@ import qs.services
 import qs.services.media
 import qs.ui
 import qs.commons.i18n
-import "../../../commons/MediaPlayerFilter.js" as MediaPlayerFilter
 import qs.ui.preferences
 
 // Shared bar-domain MPRIS player filter editor ([bar.media]): consumed by

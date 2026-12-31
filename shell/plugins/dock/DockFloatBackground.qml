@@ -2,6 +2,7 @@ import QtQuick
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 // Floating translucent frosted-glass shelf background.
 Rectangle {

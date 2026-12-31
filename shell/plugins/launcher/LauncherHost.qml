@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.commons
 import qs.services
-import "../../commons/SpotlightCommands.js" as Commands
 import "./edge"
 
 Scope {
@@ -59,7 +59,7 @@ Scope {
     }
 
     function runCommand(name: string): string {
-        const commandEntry = typeof Commands !== "undefined" ? Commands.exact(String(name || "")) : null;
+        const commandEntry = typeof Commands !== "undefined" ? SpotlightCommands.exact(String(name || "")) : null;
         if (typeof Commands !== "undefined" && (!commandEntry || commandEntry.kind === "override"))
             return "INVALID_COMMAND";
         if (!root.active) {

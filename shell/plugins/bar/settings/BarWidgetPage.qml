@@ -7,7 +7,6 @@ import qs.services.shell
 import qs.ui
 import qs.commons.i18n
 import "../common"
-import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import qs.ui.preferences
 
 // Per-instance widget editor (D4b, dux BarWidgetTab pattern): resolves one

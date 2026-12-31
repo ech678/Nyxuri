@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.ui
@@ -124,7 +125,7 @@ Item {
             id: wallpaper
             anchors.fill: parent
             active: Boolean(ActionGateway.wallpaperHost)
-            source: Qt.resolvedUrl("../../../services/surfaces/WallpaperImageViewport.qml")
+            source: Paths.fileUrl(Quickshell.shellDir + "/services/surfaces/WallpaperImageViewport.qml")
             readonly property bool ready: item ? item.ready : true
             readonly property int imageStatus: item ? item.imageStatus : Image.Ready
             onLoaded: {

@@ -12,6 +12,7 @@ REPO_ROOT = str(REPO_ROOT_PATH)
 SHELL = os.path.join(REPO_ROOT, "shell")
 BAR_DIR = os.path.join(SHELL, "plugins", "bar")
 SERVICES_DIR = os.path.join(SHELL, "services")
+BAR_SERVICES_DIR = os.path.join(SERVICES_DIR, "bar")
 COMMONS_DIR = os.path.join(SHELL, "commons")
 UI_DIR = os.path.join(SHELL, "ui")
 
@@ -28,7 +29,7 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        cls.defaults = read(os.path.join(BAR_SERVICES_DIR, "BarDefaults.js"))
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_retired_enums_removed_from_bar_defaults(self):
@@ -60,7 +61,7 @@ class AtomicAxesAndPresetsTest(unittest.TestCase):
         self.assertNotIn("stylePreset:", self.defaults)
 
     def test_d8_retired_dark_bonuses(self):
-        geom = read(os.path.join(COMMONS_DIR, "BarGeometry.js"))
+        geom = read(os.path.join(COMMONS_DIR, "lib", "BarGeometry.js"))
         self.assertNotRegex(geom, r"\?\s*-6")
         self.assertNotIn("cornerStyle === 2", geom)
         self.assertNotIn("cornerStyle === 5", geom)
@@ -163,7 +164,7 @@ class BarOpacityAndBlurTest(unittest.TestCase):
         self.assertRegex(appearance, r"property color colLayer0:\s*root\.transparentize\(colLayer0Base,\s*1 - root\.backgroundOpacity")
 
     def test_bar_opacity_and_blur_axes_and_unclamped_range(self):
-        defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        defaults = read(os.path.join(BAR_SERVICES_DIR, "BarDefaults.js"))
         pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
         for axis in ("barOpacity: 0.97,", "blurEnabled: false,", "capsuleVerticalInset: 4,",
                      'widgetTextColor: "default",', 'lengthMode: "full",',

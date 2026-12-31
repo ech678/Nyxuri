@@ -4,6 +4,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // M3 Expressive text input row: bodyLarge label + bodySmall supporting text
 // on the left, canonical pure-QML M3TextField on the right. Unflushed valid

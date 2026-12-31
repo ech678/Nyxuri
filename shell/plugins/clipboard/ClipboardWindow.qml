@@ -14,6 +14,7 @@ import "ClipboardView.js" as ClipboardView
 import "ClipboardKeys.js" as ClipboardKeys
 import qs.ui.m3 as M3
 import "components"
+import qs.ui.effects
 
 // M3 Expressive independent clipboard overlay with staggered masonry notes,
 // master-detail split, and compact list layouts.

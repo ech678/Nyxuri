@@ -248,7 +248,7 @@ class TestLayeredTomlEngine(unittest.TestCase):
             + "\nreturn { isPlainObject, deepEqual, deepMerge, diffAgainstBase, buildLayeredConfig, getAtPath, setAtPath, deleteAtPath, changedTopSections };\n})();\n"
             + "const Schema = (() => {\n" + load_pragma_lib("ConfigSchema.js")
             + "\nreturn { buildDefaults, normalizeTree };\n})();\n"
-            + "const SidebarPolicy = (() => {\n" + load_pragma_lib("../../commons/SidebarPolicy.js")
+            + "const SidebarPolicy = (() => {\n" + load_pragma_lib("../../commons/lib/SidebarPolicy.js")
             + "\nreturn { configTargets, normalizeSide, roles };\n})();\n"
             + "const Languages = (() => {\n" + load_pragma_lib("../../commons/i18n/Languages.js")
             + "\nreturn { SOURCE_LANGUAGE, normalizeLanguage, preferredLanguage, translationLanguages };\n})();\n"
@@ -381,7 +381,7 @@ class TestLayeredTomlEngine(unittest.TestCase):
     def test_persisted_keys_are_declared_in_schema(self):
         codec_src = (SHELL_DIR / "services" / "personalization" / "PersonalizationBarCodec.js").read_text(encoding="utf-8")
         uip_src = (SHELL_DIR / "services" / "UiPreferences.qml").read_text(encoding="utf-8")
-        disp_src = (SHELL_DIR / "commons" / "DisplaySchedule.js").read_text(encoding="utf-8")
+        disp_src = (SHELL_DIR / "commons" / "lib" / "DisplaySchedule.js").read_text(encoding="utf-8")
         to_json_match = re.search(r"function toJson\(\) \{([\s\S]*?)^\s*return json;", codec_src, re.M)
         self.assertIsNotNone(to_json_match)
         uip_match = re.search(r"function exportPreferences\(\) \{[\s\S]*?return \{([\s\S]*?)\};", uip_src)

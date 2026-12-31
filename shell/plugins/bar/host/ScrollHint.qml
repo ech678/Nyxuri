@@ -3,6 +3,7 @@ import qs.commons
 import qs.ui
 import qs.services
 import "../components"
+import qs.ui.containers
 
 Revealer { // Scroll hint
     id: root

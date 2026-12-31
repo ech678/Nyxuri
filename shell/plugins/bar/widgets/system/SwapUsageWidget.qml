@@ -4,8 +4,8 @@ import qs.commons
 import qs.commons.i18n
 import qs.services
 import qs.services.system
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import ".."
+import qs.services.bar
 
 AtomicBarPillWidget {
     id: root

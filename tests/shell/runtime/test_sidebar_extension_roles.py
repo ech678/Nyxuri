@@ -6,7 +6,7 @@ from pathlib import Path
 
 from tests.utils import SHELL_DIR
 
-POLICY_PATH = SHELL_DIR / "commons" / "SidebarPolicy.js"
+POLICY_PATH = SHELL_DIR / "commons" / "lib" / "SidebarPolicy.js"
 WIDGET_STATE = SHELL_DIR / "services" / "WidgetState.qml"
 HOST_WINDOW = SHELL_DIR / "plugins" / "sidebars" / "SidebarHostWindow.qml"
 

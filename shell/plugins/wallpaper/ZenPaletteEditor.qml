@@ -21,9 +21,10 @@ import QtQuick.Layouts
 import qs.commons
 import qs.services
 import qs.ui
-import "../../commons/ZenPalette.js" as Zen
+import "../../commons/lib/ZenPalette.js" as Zen
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 ColumnLayout {
     id: root

@@ -6,7 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../common"
 import "../../host"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.services.bar
 
 // Pure clock widget content. Capsule background, padding, and StateLayer
 // hover live on BarCapsule.

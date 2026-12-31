@@ -1,4 +1,4 @@
-import "../../commons/DateFormat.js" as DateFormat
+import "../../commons/lib/DateFormat.js" as DateFormat
 import QtQuick
 import QtQuick.Effects
 import qs.commons

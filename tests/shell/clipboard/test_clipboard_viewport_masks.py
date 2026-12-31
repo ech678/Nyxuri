@@ -3,7 +3,7 @@ import unittest
 
 from tests.utils import SHELL_DIR
 
-CLIPBOARD = SHELL_DIR / "plugins" / "clipboard"
+CLIPBOARD = SHELL_DIR / "plugins" / "clipboard" / "components"
 
 
 def read(name):

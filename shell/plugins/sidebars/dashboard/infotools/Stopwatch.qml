@@ -9,6 +9,7 @@ import qs.services.theme
 import qs.ui
 import qs.ui.m3 as M3
 import qs.commons.i18n
+import qs.ui.containers
 
 Item {
     id: root

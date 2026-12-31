@@ -5,6 +5,7 @@ import qs.commons
 import qs.commons.i18n
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Detail page scaffold (Caelestia Nexus PageBase on M3Tokens): single canonical
 // header aligned 100% with the centered content column (capped at 800dp),

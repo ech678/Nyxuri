@@ -45,7 +45,7 @@ class TestBarMediaFilterContracts(unittest.TestCase):
 
     def test_media_service_keeps_active_unfiltered_and_filters_bar_active(self):
         ms = _read("services/media/MediaService.qml")
-        self.assertIn('import "../../commons/MediaPlayerFilter.js" as MediaPlayerFilter', ms)
+        self.assertIn('import "../../commons/lib/MediaPlayerFilter.js" as MediaPlayerFilter', ms)
         self.assertIn("readonly property MprisPlayer active:", ms)
         self.assertIn("readonly property var barList:", ms)
         self.assertIn("readonly property MprisPlayer barActive:", ms)
@@ -131,7 +131,7 @@ class TestMediaPlayerFilterRuntime(unittest.TestCase):
         if not QML_RUNNER.exists():
             self.skipTest("qml runtime not available")
 
-        filter_js = SHELL / "commons" / "MediaPlayerFilter.js"
+        filter_js = SHELL / "commons" / "lib" / "MediaPlayerFilter.js"
         # Exit codes double as the assertion channel: console.log output is
         # not portable across hosts (the Qt 6.12 qml tool swallows it), so
         # check i failing exits with 10 + i.

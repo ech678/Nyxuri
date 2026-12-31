@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import qs.commons
 import qs.services
-import "../../commons/DisplaySchedule.js" as Schedule
+import "../../commons/lib/DisplaySchedule.js" as Schedule
 import qs.commons.i18n
 
 Singleton {

@@ -4,8 +4,8 @@ import qs.services
 import qs.services.shell
 import qs.ui
 import qs.commons.i18n
-import "../../../services/bar/BarDefaults.js" as BarDefaults
 import qs.ui.preferences
+import qs.services.bar
 
 // Per-widget capsule style overrides (shared with BarLiveEditorWindow).
 PreferenceCollapsibleGroup {

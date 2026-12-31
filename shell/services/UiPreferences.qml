@@ -1,11 +1,11 @@
 pragma Singleton
 import QtCore
 import QtQuick
-import "../commons/SpotlightAppOrder.js" as AppOrder
+import "../commons/lib/SpotlightAppOrder.js" as AppOrder
 import Quickshell
 import Quickshell.Io
 import qs.commons
-import "../commons/SpotlightSearch.js" as SpotlightSearch
+import "../commons/lib/SpotlightSearch.js" as SpotlightSearch
 import "../commons/i18n/Languages.js" as Languages
 import qs.commons.i18n
 

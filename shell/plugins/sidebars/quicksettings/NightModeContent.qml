@@ -8,7 +8,6 @@ import qs.services.theme
 import qs.ui
 import qs.ui.m3 as M3
 import qs.commons.i18n
-import "../../../commons/SidebarPolicy.js" as SidebarPolicy
 import "../common"
 
 // Focused M3 Expressive Night Mode & Display Tuning submenu.

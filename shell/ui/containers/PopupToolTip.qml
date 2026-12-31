@@ -4,6 +4,7 @@ import Quickshell
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.effects
 
 Item {
     id: root

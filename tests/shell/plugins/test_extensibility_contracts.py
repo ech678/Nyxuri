@@ -835,7 +835,7 @@ console.log(JSON.stringify({
         for rel in ("host/BarContent.qml", "host/BarCapsule.qml"):
             content = _read("plugins", "bar", *rel.split("/"))
             self.assertIn("BarWidgetRegistry.sourceUrl(", content)
-        self.assertNotIn("PanelWindow", _read("commons", "CompositorSession.js"))
+        self.assertNotIn("PanelWindow", _read("commons", "lib", "CompositorSession.js"))
 
     def test_capability_and_tool_rows_wiring(self):
         registry = _read("services", "PluginRegistry.qml")
@@ -861,7 +861,7 @@ console.log(JSON.stringify({
         service = _read("services", "input", "SuperKeyService.qml")
         self.assertIn('CompositorDriver.hasCapability("super-key-a11y")', service)
         self.assertNotIn('"niri"', service)
-        session = _read("commons", "CompositorSession.js")
+        session = _read("commons", "lib", "CompositorSession.js")
         for token in ("function capabilities(entries, resolution)", "function hasCapability(entries, resolution, name)"):
             self.assertIn(token, session)
 
@@ -1098,7 +1098,7 @@ console.log(JSON.stringify(out));
         self.assertTrue((SHELL_DIR / "services" / "shaders" / "qsb" / "zen-palette.frag.qsb").is_file())
         self.assertTrue((PLUGINS_DIR / "wallpaper" / "components" / "WallpaperColorPicker.qml").is_file())
         self.assertIn("ActionGateway.wallpaperHost.openColorPicker", _read("plugins", "settings", "sections", "ProfileBannerEditor.qml"))
-        self.assertIn('Qt.resolvedUrl("../../../services/surfaces/WallpaperImageViewport.qml")', _read("plugins", "lock", "components", "DefaultLock.qml"))
+        self.assertIn('Paths.fileUrl(Quickshell.shellDir + "/services/surfaces/WallpaperImageViewport.qml")', _read("plugins", "lock", "components", "DefaultLock.qml"))
 
     def test_no_dynamic_cross_plugin_loads(self):
         pattern = re.compile(r'Qt\.resolvedUrl\(\s*"([^"]+\.(?:qml|js))"\s*\)|Qt\.createComponent\(\s*"([^"]+\.(?:qml|js))"\s*\)')

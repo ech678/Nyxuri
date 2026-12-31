@@ -6,6 +6,7 @@ import qs.services.input
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Header: Expressive search pill + layout cycler + clear confirm + close
 RowLayout {

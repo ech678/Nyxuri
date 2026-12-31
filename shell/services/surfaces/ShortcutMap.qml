@@ -11,6 +11,7 @@ import qs.ui
 import qs.commons.i18n
 import "../input/ShortcutMapLayout.js" as ShortcutMapLayout
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 PanelWindow {
     id: root

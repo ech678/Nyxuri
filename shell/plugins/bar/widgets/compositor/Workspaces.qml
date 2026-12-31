@@ -29,12 +29,11 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import "../../common"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
-import "../../../../services/bar/BarDefaults.js" as BarDefaults
 import "../../common/lib/BarStyle.js" as BarStyle
 import qs.ui.m3 as M3
 import qs.ui.legacy
 import ".."
+import qs.services.bar
 
 ButtonMouseArea {
     id: root
@@ -486,7 +485,7 @@ ButtonMouseArea {
         id: superPressAndHeldTimer
         // D4h: the toggle moved to the owning bar entry's superReveal axis
         // (per-bar truth); the delay is the shared internal constant.
-        interval: BarDefaults.SUPER_REVEAL_DELAY_MS
+        interval: BarDefaults.superRevealDelayMs
         repeat: false
         onTriggered: {
             root.superPressAndHeld = true;

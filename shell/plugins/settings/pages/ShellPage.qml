@@ -17,6 +17,7 @@ import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import ".."
+import qs.ui.containers
 
 // Shell control plane (2 orthogonal sub-tabs: Status & Logs | Config & Diagnostics):
 // - Removes misplaced Overview wallpaper toggle & dead Color picker stub

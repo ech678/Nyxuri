@@ -13,6 +13,8 @@ import ".."
 import "SearchHighlight.js" as Highlight
 import qs.ui.m3 as M3
 import "../components"
+import qs.ui.containers
+import qs.ui.effects
 
 // Fork & Trim from references/caelestia/modules/launcher/items/AppItem.qml
 // Faithful Caelestia row geometry (56dp M3 list row, clean spacing, no trailing "Open" clutter)

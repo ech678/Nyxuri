@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import qs.services
 import qs.ui
+import qs.ui.containers
 
 StyledListView {
     id: root

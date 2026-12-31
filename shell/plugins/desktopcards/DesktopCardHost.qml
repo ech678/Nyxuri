@@ -8,9 +8,10 @@ import qs.services.theme
 import qs.services.cards
 import qs.ui
 import qs.commons.cards
-import "../../commons/WallpaperSource.js" as WallpaperSource
+import "../../commons/lib/WallpaperSource.js" as WallpaperSource
 import "DesktopCardLayout.js" as DesktopCardLayout
 import "../../commons/cards/SystemCardPlacement.js" as Placement
+import qs.ui.effects
 
 Variants {
     id: variants

@@ -11,6 +11,7 @@ import qs.services
 import qs.services.bar
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Unified live right-click editor window for any Bar widget or capsuleGroup.
 // Embeds the exact same BarWidgetPage / BarCapsuleGroupEditor used in Settings.

@@ -11,6 +11,8 @@ import qs.services.theme
 import qs.commons.i18n
 import "BezierCurveMath.js" as BezierCurveMath
 import qs.ui.m3 as M3
+import qs.ui.containers
+import qs.ui.effects
 
 FloatingWindow {
     id: root

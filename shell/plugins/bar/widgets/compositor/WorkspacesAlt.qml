@@ -7,9 +7,9 @@ import qs.ui
 import qs.services
 import qs.services.shell
 import "../../common"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import qs.ui.m3 as M3
 import ".."
+import qs.services.bar
 
 // Alternate indicator renderers for Workspaces:
 // - pills (Noctalia v5 expandable active pill + circular inactive badges)

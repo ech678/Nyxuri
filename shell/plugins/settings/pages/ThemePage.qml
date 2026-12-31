@@ -15,6 +15,7 @@ import qs.ui.m3 as M3
 import qs.ui.preferences
 import "../nav"
 import "../sections"
+import qs.ui.containers
 
 // Theme page (M3 Expressive × Noctalia density): 4 orthogonal sub-tabs:
 // Colors | Surfaces & Motion | Desktop & Fonts | Templates.

@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.commons
-import "../../commons/SidebarPolicy.js" as SidebarPolicy
+import "../../commons/lib/SidebarPolicy.js" as SidebarPolicy
 import "dashboard"
 import "quicksettings"
 import qs.services
@@ -11,6 +11,7 @@ import qs.services.shell
 import qs.services.system
 import qs.ui
 import "common"
+import qs.ui.effects
 
 PanelWindow {
     id: root

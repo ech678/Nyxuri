@@ -7,6 +7,7 @@ import qs.commons
 import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Deterministic shortest-column staggered masonry view with 2D spatial keyboard navigation.
 Item {

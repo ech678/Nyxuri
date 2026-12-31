@@ -9,6 +9,7 @@ import qs.services.bar
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import qs.ui.containers
 
 // Live-search widget picker dialog (Noctalia WidgetAddPopup pattern on pure M3E):
 // auto-focuses the outlined search field, filters as you type, guards the

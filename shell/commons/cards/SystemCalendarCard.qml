@@ -22,14 +22,6 @@ Rectangle {
     clip: true
     Accessible.name: currentDate.getFullYear() + I18n.tr(" ") + (currentDate.getMonth() + 1) + I18n.tr("/") + currentDate.getDate() + I18n.tr(", ") + accessibleWeekdayNames[currentDate.getDay()]
 
-    Timer {
-        interval: 30000
-        repeat: true
-        running: root.active
-        triggeredOnStart: true
-        onTriggered: root.currentDate = new Date()
-    }
-
     Rectangle {
         id: headingBand
 

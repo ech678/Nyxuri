@@ -27,6 +27,8 @@ import qs.services.system
 import qs.services.theme
 import qs.services.cards
 import qs.ui
+import qs.ui.containers
+import qs.ui.effects
 import qs.ui.m3
 import qs.ui.preferences
 import qs.ui.legacy

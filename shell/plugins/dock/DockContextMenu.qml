@@ -10,6 +10,7 @@ import qs.commons.i18n
 import "."
 import qs.ui.m3 as M3
 import qs.ui.legacy
+import qs.ui.effects
 
 Loader {
     id: root

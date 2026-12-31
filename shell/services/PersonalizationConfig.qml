@@ -4,8 +4,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.commons
-import "../commons/SidebarPolicy.js" as SidebarPolicy
-import "../commons/WallpaperSource.js" as WallpaperSource
+import "../commons/lib/SidebarPolicy.js" as SidebarPolicy
+import "../commons/lib/WallpaperSource.js" as WallpaperSource
 import "bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "bar/BarDefaults.js" as BarDefaults
 import "PersonalizationNormalize.js" as Normalize

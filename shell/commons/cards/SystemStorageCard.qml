@@ -1,4 +1,4 @@
-import "../SystemFormat.js" as Format
+import "../lib/SystemFormat.js" as Format
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import qs.commons

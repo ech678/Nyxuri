@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tests.utils import SHELL_DIR
 
-POLICY_PATH = SHELL_DIR / "commons" / "SidebarPolicy.js"
+POLICY_PATH = SHELL_DIR / "commons" / "lib" / "SidebarPolicy.js"
 LANGUAGES_JS = SHELL_DIR / "commons" / "i18n" / "Languages.js"
 SCHEMA_DEFS = SHELL_DIR / "services" / "config" / "SchemaDefs.js"
 CONFIG_SCHEMA = SHELL_DIR / "services" / "config" / "ConfigSchema.js"
@@ -710,7 +710,7 @@ console.log(JSON.stringify({
             self.skipTest("qml runtime not available")
         probe = """import QtQuick
 import "services"
-import "commons/SidebarPolicy.js" as SidebarPolicy
+import "commons/lib/SidebarPolicy.js" as SidebarPolicy
 
 Item {
     id: root
@@ -784,9 +784,16 @@ Item {
 """
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
-            (tmp / "commons").mkdir()
+            (tmp / "commons" / "lib").mkdir(parents=True)
+            shutil.copy2(POLICY_PATH, tmp / "commons" / "lib" / "SidebarPolicy.js")
+            (tmp / "qs" / "commons" / "lib").mkdir(parents=True)
             (tmp / "services").mkdir()
-            shutil.copy2(POLICY_PATH, tmp / "commons" / "SidebarPolicy.js")
+            shutil.copy2(POLICY_PATH, tmp / "qs" / "commons" / "lib" / "SidebarPolicy.js")
+            shutil.copy2(SHELL_DIR / "commons" / "SidebarPolicy.qml", tmp / "qs" / "commons" / "SidebarPolicy.qml")
+            (tmp / "qs" / "commons" / "qmldir").write_text(
+                "module qs.commons\nsingleton SidebarPolicy 1.0 SidebarPolicy.qml\n",
+                encoding="utf-8",
+            )
             shutil.copy2(WIDGET_STATE, tmp / "services" / "WidgetState.qml")
             (tmp / "services" / "qmldir").write_text(
                 "module probe.services\nsingleton WidgetState 1.0 WidgetState.qml\n",
@@ -795,7 +802,7 @@ Item {
             script = tmp / "probe.qml"
             script.write_text(probe, encoding="utf-8")
             result = subprocess.run(
-                [str(QML_RUNNER), str(script)],
+                [str(QML_RUNNER), "-I", str(tmp), str(script)],
                 capture_output=True,
                 text=True,
                 timeout=30,

@@ -5,6 +5,7 @@ import QtQuick.Effects
 import qs.commons
 import qs.ui
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // Vertical flickable whose content fades out at the top and bottom edges
 // (Caelestia VerticalFadeFlickable): a gradient mask layered over the whole

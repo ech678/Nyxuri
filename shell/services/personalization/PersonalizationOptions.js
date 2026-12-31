@@ -1,6 +1,6 @@
 .pragma library
 
-.import "../../commons/SidebarPolicy.js" as SidebarPolicy
+.import "../../commons/lib/SidebarPolicy.js" as SidebarPolicy
 
 var fillModes = [
     { value: "Stretch", label: "Stretch" },

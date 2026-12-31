@@ -4,9 +4,9 @@ import QtQuick
 import Quickshell
 import qs.services
 import qs.services.theme
-import "../../commons/WallpaperSource.js" as Source
-import "../../commons/ZenPalette.js" as Zen
-import "../../commons/WallpaperPaletteScope.js" as Scope
+import "../../commons/lib/WallpaperSource.js" as Source
+import "../../commons/lib/ZenPalette.js" as Zen
+import "../../commons/lib/WallpaperPaletteScope.js" as Scope
 import qs.commons.i18n
 
 Singleton {

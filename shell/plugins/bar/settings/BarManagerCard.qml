@@ -8,6 +8,7 @@ import qs.services
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import qs.ui.containers
 
 // Compact multi-bar switcher & active-bar management strip (Noctalia
 // settings_bar_management pattern on pure M3 Expressive tokens):

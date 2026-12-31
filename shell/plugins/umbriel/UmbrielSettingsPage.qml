@@ -12,6 +12,7 @@ import qs.commons.i18n
 import "UmbrielPermissionsModel.js" as UmbrielPermissionsModel
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import qs.ui.containers
 
 // Umbriel compositor page (3 orthogonal sub-tabs):
 // Displays | Integration & Shortcuts | Permissions & Config.

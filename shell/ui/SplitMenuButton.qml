@@ -6,6 +6,7 @@ import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import qs.ui.containers
 
 // M3 Expressive tonal split menu button for settings rows:
 // rests in secondaryContainer / onSecondaryContainer (avoiding multiple

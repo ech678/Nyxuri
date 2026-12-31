@@ -6,6 +6,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import ".."
+import qs.ui.containers
 
 Item {
     id: root

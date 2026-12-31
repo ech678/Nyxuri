@@ -9,10 +9,11 @@ import qs.services
 import qs.services.surfaces
 import qs.services.theme
 import qs.ui
-import "../../../commons/ZenPalette.js" as Zen
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import ".."
+import qs.ui.containers
+import qs.ui.effects
 
 Item {
     id: root
@@ -121,7 +122,7 @@ Item {
                             width: 434
                             height: 520
                             scale: Math.min(1.5, editorFrame.width / width, editorFrame.height / height)
-                            paletteState: WallpaperPaletteSession.draft || Zen.initial()
+                            paletteState: WallpaperPaletteSession.draft || ZenPalette.initial()
                             onEdited: value => WallpaperPaletteSession.update(root.sessionToken, value)
                         }
                     }

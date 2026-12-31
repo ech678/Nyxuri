@@ -12,6 +12,7 @@ import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import "../components"
+import qs.ui.containers
 
 // Connection profile editor subpage (in-window NexusPageBase with confirmed
 // Forget dialog and padded IPv4 form fields).

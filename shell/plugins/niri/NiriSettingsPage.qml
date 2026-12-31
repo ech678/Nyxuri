@@ -11,6 +11,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import qs.ui.containers
 
 // Niri compositor page: replaces 4 stacked identical "First-time setup" cards
 // and the raw dot-joined status string with individual clear integration rows.

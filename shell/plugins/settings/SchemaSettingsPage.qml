@@ -8,6 +8,7 @@ import qs.services
 import qs.services.shell
 import qs.commons.i18n
 import qs.ui.preferences
+import qs.ui.containers
 
 // SchemaSettingsPage — the generic renderer for manifest-declared settings
 // controls (S0-3b). A route with `controls` instead of `source` has no page

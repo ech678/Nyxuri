@@ -15,9 +15,9 @@ import Quickshell.Wayland
 import "../../common"
 import "../../host"
 import "../../host/BarPalette.js" as BarPalette
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import qs.ui.legacy
 import "../../components"
+import qs.services.bar
 
 // Pure media widget content. Outer capsule background, padding, and StateLayer
 // hover belong exclusively to BarCapsule; all visual options (album art,

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.commons
+import qs.ui
 
 Dialog {
     id: root

@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import qs.commons
 import qs.services
-import "../../../commons/WallpaperSource.js" as WallpaperSource
 import qs.commons.i18n
 
 Item {

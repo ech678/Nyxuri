@@ -10,7 +10,7 @@ import qs.services
 import qs.services.input
 import qs.ui
 import "../../common"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.services.bar
 
 Item {
     id: root

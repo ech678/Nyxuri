@@ -4,9 +4,9 @@ import QtQuick
 import Quickshell
 import qs.commons
 import qs.ui
-import "../../commons/SidebarPolicy.js" as SidebarPolicy
+import "../../commons/lib/SidebarPolicy.js" as SidebarPolicy
 import qs.services
-import "../../commons/WallpaperMath.js" as WallpaperMath
+import "../../commons/lib/WallpaperMath.js" as WallpaperMath
 import qs.ui.m3 as M3
 
 Singleton {

@@ -12,7 +12,7 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import "../common"
-import "../../../services/bar/BarDefaults.js" as BarDefaults
+import qs.services.bar
 
 // Behavior tab for Bar settings (pure M3 Expressive):
 // - Autohide mode uses an inline connected M3.ButtonGroup (Off | Autohide | Smart)
@@ -89,36 +89,36 @@ ColumnLayout {
         PersonalizationConfig.setBarScreenList(allCovered ? [] : resolved);
     }
 
-    readonly property bool modAutoHideMode: root.axes.autoHide !== BarDefaults.DEFAULTS.autoHide || root.axes.autoHideSmart !== BarDefaults.DEFAULTS.autoHideSmart
-    readonly property bool modAutoHideDelay: root.axes.autoHideDelay !== BarDefaults.DEFAULTS.autoHideDelay
-    readonly property bool modAutoShowDelay: root.axes.autoShowDelay !== BarDefaults.DEFAULTS.autoShowDelay
-    readonly property bool modAutoHideStrict: root.axes.autoHideStrict !== BarDefaults.DEFAULTS.autoHideStrict
-    readonly property bool modPushWindows: root.axes.pushWindows !== BarDefaults.DEFAULTS.pushWindows
-    readonly property bool modSuperReveal: root.axes.superReveal !== BarDefaults.DEFAULTS.superReveal
-    readonly property bool modPeekWorkspace: root.axes.peekOnWorkspaceSwitch !== BarDefaults.DEFAULTS.peekOnWorkspaceSwitch
+    readonly property bool modAutoHideMode: root.axes.autoHide !== BarDefaults.defaults.autoHide || root.axes.autoHideSmart !== BarDefaults.defaults.autoHideSmart
+    readonly property bool modAutoHideDelay: root.axes.autoHideDelay !== BarDefaults.defaults.autoHideDelay
+    readonly property bool modAutoShowDelay: root.axes.autoShowDelay !== BarDefaults.defaults.autoShowDelay
+    readonly property bool modAutoHideStrict: root.axes.autoHideStrict !== BarDefaults.defaults.autoHideStrict
+    readonly property bool modPushWindows: root.axes.pushWindows !== BarDefaults.defaults.pushWindows
+    readonly property bool modSuperReveal: root.axes.superReveal !== BarDefaults.defaults.superReveal
+    readonly property bool modPeekWorkspace: root.axes.peekOnWorkspaceSwitch !== BarDefaults.defaults.peekOnWorkspaceSwitch
     readonly property bool autohideModified: root.modAutoHideMode
         || (root.axes.autoHide && (root.modAutoHideDelay || root.modAutoShowDelay || root.modAutoHideStrict || root.modPushWindows || root.modSuperReveal || root.modPeekWorkspace))
 
-    readonly property bool modNonExclusive: root.axes.nonExclusive !== BarDefaults.DEFAULTS.nonExclusive
-    readonly property bool modHideOverview: root.axes.hideOnOverview !== BarDefaults.DEFAULTS.hideOnOverview
-    readonly property bool modHideFullscreen: root.axes.hideOnFullscreen !== BarDefaults.DEFAULTS.hideOnFullscreen
-    readonly property bool modClickThrough: root.axes.clickThrough !== BarDefaults.DEFAULTS.clickThrough
-    readonly property bool modBleedInset: root.axes.bleedInset !== BarDefaults.DEFAULTS.bleedInset
+    readonly property bool modNonExclusive: root.axes.nonExclusive !== BarDefaults.defaults.nonExclusive
+    readonly property bool modHideOverview: root.axes.hideOnOverview !== BarDefaults.defaults.hideOnOverview
+    readonly property bool modHideFullscreen: root.axes.hideOnFullscreen !== BarDefaults.defaults.hideOnFullscreen
+    readonly property bool modClickThrough: root.axes.clickThrough !== BarDefaults.defaults.clickThrough
+    readonly property bool modBleedInset: root.axes.bleedInset !== BarDefaults.defaults.bleedInset
     readonly property bool visibilityModified: (!root.axes.autoHide && root.modNonExclusive)
         || root.modHideOverview
         || root.modHideFullscreen
         || root.modClickThrough
 
-    readonly property bool modHoverPopouts: root.axes.hoverPopouts !== BarDefaults.DEFAULTS.hoverPopouts
-    readonly property bool modHoverPopoutDelay: root.axes.hoverPopoutDelay !== BarDefaults.DEFAULTS.hoverPopoutDelay
-    readonly property bool modLeftScroll: root.axes.leftScrollAction !== BarDefaults.DEFAULTS.leftScrollAction
-    readonly property bool modRightScroll: root.axes.rightScrollAction !== BarDefaults.DEFAULTS.rightScrollAction
-    readonly property bool modShowScrollHints: root.axes.showScrollHints !== BarDefaults.DEFAULTS.showScrollHints
-    readonly property bool modReverseScroll: root.axes.reverseScroll !== BarDefaults.DEFAULTS.reverseScroll
-    readonly property bool modScrollWrap: root.axes.scrollWrap !== BarDefaults.DEFAULTS.scrollWrap
-    readonly property bool modMiddleClick: root.axes.middleClickAction !== BarDefaults.DEFAULTS.middleClickAction
+    readonly property bool modHoverPopouts: root.axes.hoverPopouts !== BarDefaults.defaults.hoverPopouts
+    readonly property bool modHoverPopoutDelay: root.axes.hoverPopoutDelay !== BarDefaults.defaults.hoverPopoutDelay
+    readonly property bool modLeftScroll: root.axes.leftScrollAction !== BarDefaults.defaults.leftScrollAction
+    readonly property bool modRightScroll: root.axes.rightScrollAction !== BarDefaults.defaults.rightScrollAction
+    readonly property bool modShowScrollHints: root.axes.showScrollHints !== BarDefaults.defaults.showScrollHints
+    readonly property bool modReverseScroll: root.axes.reverseScroll !== BarDefaults.defaults.reverseScroll
+    readonly property bool modScrollWrap: root.axes.scrollWrap !== BarDefaults.defaults.scrollWrap
+    readonly property bool modMiddleClick: root.axes.middleClickAction !== BarDefaults.defaults.middleClickAction
     readonly property bool modMiddleCmd: (root.axes.middleClickCommand || []).length > 0
-    readonly property bool modRightClick: root.axes.rightClickAction !== BarDefaults.DEFAULTS.rightClickAction
+    readonly property bool modRightClick: root.axes.rightClickAction !== BarDefaults.defaults.rightClickAction
     readonly property bool modRightCmd: (root.axes.rightClickCommand || []).length > 0
     readonly property bool interactionsModified: root.modHoverPopouts
         || (root.axes.hoverPopouts && root.modHoverPopoutDelay)
@@ -144,12 +144,12 @@ ColumnLayout {
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
             PersonalizationConfig.setBarAutoHideMode("off");
-            PersonalizationConfig.setBarAutoHideDelay(BarDefaults.DEFAULTS.autoHideDelay);
-            PersonalizationConfig.setBarAutoShowDelay(BarDefaults.DEFAULTS.autoShowDelay);
-            PersonalizationConfig.setBarAutoHideStrict(BarDefaults.DEFAULTS.autoHideStrict);
-            PersonalizationConfig.setBarPushWindows(BarDefaults.DEFAULTS.pushWindows);
-            PersonalizationConfig.setBarSuperReveal(BarDefaults.DEFAULTS.superReveal);
-            PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.DEFAULTS.peekOnWorkspaceSwitch);
+            PersonalizationConfig.setBarAutoHideDelay(BarDefaults.defaults.autoHideDelay);
+            PersonalizationConfig.setBarAutoShowDelay(BarDefaults.defaults.autoShowDelay);
+            PersonalizationConfig.setBarAutoHideStrict(BarDefaults.defaults.autoHideStrict);
+            PersonalizationConfig.setBarPushWindows(BarDefaults.defaults.pushWindows);
+            PersonalizationConfig.setBarSuperReveal(BarDefaults.defaults.superReveal);
+            PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.defaults.peekOnWorkspaceSwitch);
         }
     }
 
@@ -182,7 +182,7 @@ ColumnLayout {
             valueLabel: root.axes.autoHideDelay + " ms"
             modified: root.modAutoHideDelay
             onMoved: value => PersonalizationConfig.setBarAutoHideDelay(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarAutoHideDelay(BarDefaults.DEFAULTS.autoHideDelay)
+            onResetRequested: PersonalizationConfig.setBarAutoHideDelay(BarDefaults.defaults.autoHideDelay)
         }
 
         PreferenceSlider {
@@ -196,7 +196,7 @@ ColumnLayout {
             valueLabel: root.axes.autoShowDelay + " ms"
             modified: root.modAutoShowDelay
             onMoved: value => PersonalizationConfig.setBarAutoShowDelay(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarAutoShowDelay(BarDefaults.DEFAULTS.autoShowDelay)
+            onResetRequested: PersonalizationConfig.setBarAutoShowDelay(BarDefaults.defaults.autoShowDelay)
         }
 
         PreferenceToggle {
@@ -207,7 +207,7 @@ ColumnLayout {
             checked: root.axes.autoHideStrict
             modified: root.modAutoHideStrict
             onToggled: checked => PersonalizationConfig.setBarAutoHideStrict(checked)
-            onResetRequested: PersonalizationConfig.setBarAutoHideStrict(BarDefaults.DEFAULTS.autoHideStrict)
+            onResetRequested: PersonalizationConfig.setBarAutoHideStrict(BarDefaults.defaults.autoHideStrict)
         }
 
         PreferenceToggle {
@@ -218,7 +218,7 @@ ColumnLayout {
             checked: root.axes.pushWindows
             modified: root.modPushWindows
             onToggled: checked => PersonalizationConfig.setBarPushWindows(checked)
-            onResetRequested: PersonalizationConfig.setBarPushWindows(BarDefaults.DEFAULTS.pushWindows)
+            onResetRequested: PersonalizationConfig.setBarPushWindows(BarDefaults.defaults.pushWindows)
         }
 
         PreferenceToggle {
@@ -228,7 +228,7 @@ ColumnLayout {
             checked: root.axes.superReveal
             modified: root.modSuperReveal
             onToggled: checked => PersonalizationConfig.setBarSuperReveal(checked)
-            onResetRequested: PersonalizationConfig.setBarSuperReveal(BarDefaults.DEFAULTS.superReveal)
+            onResetRequested: PersonalizationConfig.setBarSuperReveal(BarDefaults.defaults.superReveal)
         }
 
         PreferenceToggle {
@@ -238,7 +238,7 @@ ColumnLayout {
             checked: root.axes.peekOnWorkspaceSwitch
             modified: root.modPeekWorkspace
             onToggled: checked => PersonalizationConfig.setBarPeekOnWorkspaceSwitch(checked)
-            onResetRequested: PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.DEFAULTS.peekOnWorkspaceSwitch)
+            onResetRequested: PersonalizationConfig.setBarPeekOnWorkspaceSwitch(BarDefaults.defaults.peekOnWorkspaceSwitch)
         }
     }
 
@@ -248,10 +248,10 @@ ColumnLayout {
         showReset: root.visibilityModified
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setBarNonExclusive(BarDefaults.DEFAULTS.nonExclusive);
-            PersonalizationConfig.setBarHideOnOverview(BarDefaults.DEFAULTS.hideOnOverview);
-            PersonalizationConfig.setBarHideOnFullscreen(BarDefaults.DEFAULTS.hideOnFullscreen);
-            PersonalizationConfig.setBarClickThrough(BarDefaults.DEFAULTS.clickThrough);
+            PersonalizationConfig.setBarNonExclusive(BarDefaults.defaults.nonExclusive);
+            PersonalizationConfig.setBarHideOnOverview(BarDefaults.defaults.hideOnOverview);
+            PersonalizationConfig.setBarHideOnFullscreen(BarDefaults.defaults.hideOnFullscreen);
+            PersonalizationConfig.setBarClickThrough(BarDefaults.defaults.clickThrough);
         }
     }
 
@@ -264,7 +264,7 @@ ColumnLayout {
             checked: root.axes.nonExclusive
             modified: root.modNonExclusive
             onToggled: checked => PersonalizationConfig.setBarNonExclusive(checked)
-            onResetRequested: PersonalizationConfig.setBarNonExclusive(BarDefaults.DEFAULTS.nonExclusive)
+            onResetRequested: PersonalizationConfig.setBarNonExclusive(BarDefaults.defaults.nonExclusive)
         }
 
         PreferenceToggle {
@@ -273,7 +273,7 @@ ColumnLayout {
             checked: root.axes.hideOnOverview
             modified: root.modHideOverview
             onToggled: checked => PersonalizationConfig.setBarHideOnOverview(checked)
-            onResetRequested: PersonalizationConfig.setBarHideOnOverview(BarDefaults.DEFAULTS.hideOnOverview)
+            onResetRequested: PersonalizationConfig.setBarHideOnOverview(BarDefaults.defaults.hideOnOverview)
         }
 
         PreferenceToggle {
@@ -282,7 +282,7 @@ ColumnLayout {
             checked: root.axes.hideOnFullscreen
             modified: root.modHideFullscreen
             onToggled: checked => PersonalizationConfig.setBarHideOnFullscreen(checked)
-            onResetRequested: PersonalizationConfig.setBarHideOnFullscreen(BarDefaults.DEFAULTS.hideOnFullscreen)
+            onResetRequested: PersonalizationConfig.setBarHideOnFullscreen(BarDefaults.defaults.hideOnFullscreen)
         }
 
         PreferenceToggle {
@@ -292,7 +292,7 @@ ColumnLayout {
             checked: root.axes.clickThrough
             modified: root.modClickThrough
             onToggled: checked => PersonalizationConfig.setBarClickThrough(checked)
-            onResetRequested: PersonalizationConfig.setBarClickThrough(BarDefaults.DEFAULTS.clickThrough)
+            onResetRequested: PersonalizationConfig.setBarClickThrough(BarDefaults.defaults.clickThrough)
         }
     }
 
@@ -302,11 +302,11 @@ ColumnLayout {
         showReset: root.interactionsModified
         resetText: I18n.tr("Reset to default")
         onResetRequested: {
-            PersonalizationConfig.setBarHoverPopouts(BarDefaults.DEFAULTS.hoverPopouts);
-            PersonalizationConfig.setBarHoverPopoutDelay(BarDefaults.DEFAULTS.hoverPopoutDelay);
-            PersonalizationConfig.setBarLeftScrollAction(BarDefaults.DEFAULTS.leftScrollAction);
-            PersonalizationConfig.setBarRightScrollAction(BarDefaults.DEFAULTS.rightScrollAction);
-            PersonalizationConfig.setBarShowScrollHints(BarDefaults.DEFAULTS.showScrollHints);
+            PersonalizationConfig.setBarHoverPopouts(BarDefaults.defaults.hoverPopouts);
+            PersonalizationConfig.setBarHoverPopoutDelay(BarDefaults.defaults.hoverPopoutDelay);
+            PersonalizationConfig.setBarLeftScrollAction(BarDefaults.defaults.leftScrollAction);
+            PersonalizationConfig.setBarRightScrollAction(BarDefaults.defaults.rightScrollAction);
+            PersonalizationConfig.setBarShowScrollHints(BarDefaults.defaults.showScrollHints);
         }
     }
 
@@ -318,7 +318,7 @@ ColumnLayout {
             checked: root.axes.hoverPopouts
             modified: root.modHoverPopouts
             onToggled: checked => PersonalizationConfig.setBarHoverPopouts(checked)
-            onResetRequested: PersonalizationConfig.setBarHoverPopouts(BarDefaults.DEFAULTS.hoverPopouts)
+            onResetRequested: PersonalizationConfig.setBarHoverPopouts(BarDefaults.defaults.hoverPopouts)
         }
 
         PreferenceSlider {
@@ -332,7 +332,7 @@ ColumnLayout {
             valueLabel: root.axes.hoverPopoutDelay + " ms"
             modified: root.modHoverPopoutDelay
             onMoved: value => PersonalizationConfig.setBarHoverPopoutDelay(Math.round(value))
-            onResetRequested: PersonalizationConfig.setBarHoverPopoutDelay(BarDefaults.DEFAULTS.hoverPopoutDelay)
+            onResetRequested: PersonalizationConfig.setBarHoverPopoutDelay(BarDefaults.defaults.hoverPopoutDelay)
         }
 
         PreferenceSelect {
@@ -343,7 +343,7 @@ ColumnLayout {
             inputRegionService: PopupInputRegionService
             modified: root.modLeftScroll
             onSelected: value => PersonalizationConfig.setBarLeftScrollAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarLeftScrollAction(BarDefaults.DEFAULTS.leftScrollAction)
+            onResetRequested: PersonalizationConfig.setBarLeftScrollAction(BarDefaults.defaults.leftScrollAction)
         }
 
         PreferenceSelect {
@@ -354,7 +354,7 @@ ColumnLayout {
             inputRegionService: PopupInputRegionService
             modified: root.modRightScroll
             onSelected: value => PersonalizationConfig.setBarRightScrollAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarRightScrollAction(BarDefaults.DEFAULTS.rightScrollAction)
+            onResetRequested: PersonalizationConfig.setBarRightScrollAction(BarDefaults.defaults.rightScrollAction)
         }
 
         PreferenceToggle {
@@ -363,7 +363,7 @@ ColumnLayout {
             checked: root.axes.showScrollHints
             modified: root.modShowScrollHints
             onToggled: checked => PersonalizationConfig.setBarShowScrollHints(checked)
-            onResetRequested: PersonalizationConfig.setBarShowScrollHints(BarDefaults.DEFAULTS.showScrollHints)
+            onResetRequested: PersonalizationConfig.setBarShowScrollHints(BarDefaults.defaults.showScrollHints)
         }
     }
 
@@ -379,7 +379,7 @@ ColumnLayout {
             checked: root.axes.reverseScroll
             modified: root.modReverseScroll
             onToggled: checked => PersonalizationConfig.setBarReverseScroll(checked)
-            onResetRequested: PersonalizationConfig.setBarReverseScroll(BarDefaults.DEFAULTS.reverseScroll)
+            onResetRequested: PersonalizationConfig.setBarReverseScroll(BarDefaults.defaults.reverseScroll)
         }
 
         PreferenceToggle {
@@ -389,7 +389,7 @@ ColumnLayout {
             checked: root.axes.scrollWrap
             modified: root.modScrollWrap
             onToggled: checked => PersonalizationConfig.setBarScrollWrap(checked)
-            onResetRequested: PersonalizationConfig.setBarScrollWrap(BarDefaults.DEFAULTS.scrollWrap)
+            onResetRequested: PersonalizationConfig.setBarScrollWrap(BarDefaults.defaults.scrollWrap)
         }
 
         PreferenceSelect {
@@ -400,7 +400,7 @@ ColumnLayout {
             inputRegionService: PopupInputRegionService
             modified: root.modMiddleClick
             onSelected: value => PersonalizationConfig.setBarMiddleClickAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarMiddleClickAction(BarDefaults.DEFAULTS.middleClickAction)
+            onResetRequested: PersonalizationConfig.setBarMiddleClickAction(BarDefaults.defaults.middleClickAction)
         }
 
         PreferenceInput {
@@ -422,7 +422,7 @@ ColumnLayout {
             inputRegionService: PopupInputRegionService
             modified: root.modRightClick
             onSelected: value => PersonalizationConfig.setBarRightClickAction(String(value))
-            onResetRequested: PersonalizationConfig.setBarRightClickAction(BarDefaults.DEFAULTS.rightClickAction)
+            onResetRequested: PersonalizationConfig.setBarRightClickAction(BarDefaults.defaults.rightClickAction)
         }
 
         PreferenceInput {
@@ -443,7 +443,7 @@ ColumnLayout {
             checked: root.axes.bleedInset
             modified: root.modBleedInset
             onToggled: checked => PersonalizationConfig.setBarBleedInset(checked)
-            onResetRequested: PersonalizationConfig.setBarBleedInset(BarDefaults.DEFAULTS.bleedInset)
+            onResetRequested: PersonalizationConfig.setBarBleedInset(BarDefaults.defaults.bleedInset)
         }
     }
 

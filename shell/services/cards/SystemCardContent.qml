@@ -1,4 +1,4 @@
-import "../../commons/SystemFormat.js" as Format
+import "../../commons/lib/SystemFormat.js" as Format
 import "../../commons/cards/SystemCardCatalog.js" as CardCatalog
 import M3Shapes
 import QtQuick
@@ -357,6 +357,7 @@ Item {
 
         SystemCalendarCard {
             active: root.active
+            currentDate: DateTime.currentDate
             surfaceColor: root.surfaceColor(Appearance.m3colors.m3surfaceContainerHigh, Appearance.colors.colSurfaceContainerHigh)
         }
     }

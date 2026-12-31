@@ -4,7 +4,7 @@ import Quickshell
 import qs.services
 import qs.services.input
 import qs.commons
-import "../../commons/SpotlightCommands.js" as Commands
+import "../../commons/lib/SpotlightCommands.js" as Commands
 import qs.commons.i18n
 import "SpotlightCatalogPolicy.js" as SpotlightPolicy
 

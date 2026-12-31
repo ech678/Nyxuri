@@ -198,7 +198,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertTrue(os.path.isdir(os.path.join(shell_dir, "commons", "assets", "templates")))
         self.assertTrue(os.path.isdir(os.path.join(shell_dir, "services")))
         self.assertTrue(os.path.isdir(os.path.join(shell_dir, "ui")))
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "ui", "CompositorBlurRegion.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "ui", "effects", "CompositorBlurRegion.qml")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "shared", "compositor")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "shared")),
                          "old shared/ layer must stay gone (S0-1)")
@@ -340,11 +340,11 @@ class TestShellManagement(unittest.TestCase):
         commons_dir = os.path.join(shell_dir, "commons")
         commons_subdirs = sorted(e for e in os.listdir(commons_dir)
                                  if os.path.isdir(os.path.join(commons_dir, e)))
-        self.assertEqual(commons_subdirs, ["assets", "cards", "i18n"])
+        self.assertEqual(commons_subdirs, ["assets", "cards", "i18n", "lib"])
         ui_dir = os.path.join(shell_dir, "ui")
         ui_subdirs = sorted(e for e in os.listdir(ui_dir)
                             if os.path.isdir(os.path.join(ui_dir, e)))
-        self.assertEqual(ui_subdirs, ["legacy", "m3", "preferences", "shapes"])
+        self.assertEqual(ui_subdirs, ["containers", "effects", "legacy", "m3", "preferences", "shapes"])
 
         # 4. KM4.6: fallback/ executed. The M3Shapes named-module shim (pure-QML
         # stand-in for the retired external plugin) lives beside the vendored

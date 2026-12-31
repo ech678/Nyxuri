@@ -21,7 +21,8 @@ import qs.commons.i18n
 import qs.services
 import qs.ui
 import "../../common"
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
+import qs.services.bar
+import qs.ui.containers
 
 Item {
     id: root

@@ -11,6 +11,7 @@ import qs.services.system
 import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import qs.ui.containers
 
 // Power & Idle settings page: merges redundant Idle dim header into Idle
 // group, aligns behavior rows on the largeIncreased ruler, enables full-row

@@ -1,6 +1,6 @@
 .pragma library
 
-.import "../../commons/SidebarPolicy.js" as SidebarPolicy
+.import "../../commons/lib/SidebarPolicy.js" as SidebarPolicy
 .import "../../commons/i18n/Languages.js" as Languages
 
 // Canonical declarative schema for all Nyxuri Shell configuration domains.

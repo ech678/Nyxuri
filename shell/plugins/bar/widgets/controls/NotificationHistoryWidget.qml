@@ -3,9 +3,9 @@ import Quickshell
 import qs.commons
 import qs.commons.i18n
 import qs.services
-import "../../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "../../host/BarPalette.js" as BarPalette
 import ".."
+import qs.services.bar
 
 AtomicBarPillWidget {
     id: root

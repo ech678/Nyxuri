@@ -8,6 +8,7 @@ import qs.ui.m3 as M3
 import qs.services
 import qs.services.shell
 import qs.commons.i18n
+import qs.ui.containers
 
 // Clean M3 Expressive To-do widget inside Planner card.
 // Replaces the stacked ButtonGroup + floating FAB with a crisp 36dp header:

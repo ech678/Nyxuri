@@ -78,7 +78,7 @@ class SpotlightViewportMaskTest(unittest.TestCase):
         self.assertRegex(source, r"bottomSpacer:\s*root\.bottomSpacer")
 
     def test_panel_height_includes_footer_space_and_passes_mask_radii(self):
-        source = read(LAUNCHER / "SpotlightResultsPanel.qml")
+        source = read(LAUNCHER / "components" / "SpotlightResultsPanel.qml")
         self.assertRegex(source, r"resultMaskRadius:\s*M3Tokens\.innerRadius\(style\.resultRadius,\s*style\.resultPadding\)")
         self.assertRegex(
             source,
@@ -142,10 +142,10 @@ class LockNotificationMaskTest(unittest.TestCase):
 
 class SharedControlRoundingTest(unittest.TestCase):
     def test_menu_rows_are_concentric_with_menu_surface(self):
-        menu = read(UI / "StyledMenu.qml")
+        menu = read(UI / "containers" / "StyledMenu.qml")
         self.assertRegex(menu, r"padding:\s*8\b")
         self.assertRegex(menu, r"radius:\s*Appearance\.rounding\.small")
-        item = read(UI / "StyledMenuItem.qml")
+        item = read(UI / "containers" / "StyledMenuItem.qml")
         self.assertRegex(
             item,
             r"radius:\s*M3Tokens\.innerRadius\(Appearance\.rounding\.small,\s*8\)",
@@ -243,14 +243,14 @@ class AuthPillClippingTest(unittest.TestCase):
         self.assertIn("Qt.Key_Return", source)
 
     def test_password_capture_accessibility_and_error_feedback_survive(self):
-        capture = read(LOCK / "PasswordCapture.qml")
+        capture = read(LOCK / "components" / "PasswordCapture.qml")
         self.assertIn("Accessible.role: Accessible.EditableText", capture)
         self.assertIn("Accessible.name: I18n.tr(\"Password\")", capture)
         self.assertIn("signal keyPressed(var event)", capture)
         self.assertIn("Keys.onPressed: event => {", capture)
         self.assertIn("Qt.Key_Backspace", capture)
         self.assertIn("function forceAuthFocus()", capture)
-        content = read(LOCK / "LockContent.qml")
+        content = read(LOCK / "components" / "LockContent.qml")
         self.assertIn("id: errorMessage", content)
         self.assertIn("root.context && root.context.showFailure", content)
         self.assertIn("I18n.tr(\"Incorrect password. Try again.\")", content)

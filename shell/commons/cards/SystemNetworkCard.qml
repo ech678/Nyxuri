@@ -2,7 +2,7 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import qs.commons
 import qs.ui
-import "../SystemFormat.js" as Format
+import "../lib/SystemFormat.js" as Format
 import qs.commons.i18n
 
 Item {

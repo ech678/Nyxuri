@@ -6,8 +6,8 @@ import qs.services.shell
 import qs.services.surfaces
 import qs.ui
 import qs.commons.i18n
-import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import qs.ui.preferences
+import qs.services.bar
 
 // Shared Island configuration surface consumed by both IslandOptions (widget
 // chip / live right-click editor) and IslandPage (bar.island routed subpage).
@@ -33,7 +33,7 @@ ColumnLayout {
     }
 
     function optModified(key): bool {
-        return root.optValue(key) !== BarWidgetDefaults.DEFAULTS.island[key];
+        return root.optValue(key) !== BarWidgetDefaults.defaults.island[key];
     }
 
     function optReset(key): void {
