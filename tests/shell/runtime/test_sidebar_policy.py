@@ -483,7 +483,7 @@ console.log(JSON.stringify({
         self.assertEqual(out["treeSidebar"]["quickSettingsHeightMode"], "auto")
         self.assertEqual(out["options"], out["policyDefaults"])
         self.assertEqual(out["options"], {"dashboard": "left", "quickSettings": "right"})
-        self.assertEqual(out["hotCorners"], ["disabled", "overview"] + out["policyTargets"])
+        self.assertEqual(out["hotCorners"], ["disabled", "overview", "spread"] + out["policyTargets"])
         schema_src = SCHEMA_DEFS.read_text(encoding="utf-8")
         options_src = OPTIONS_PATH.read_text(encoding="utf-8")
         config_src = (SHELL_DIR / "services" / "PersonalizationConfig.qml").read_text(encoding="utf-8")

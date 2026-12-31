@@ -16,7 +16,7 @@ var MATUGEN_SCHEMES = [
     "scheme-tonal-spot", "scheme-vibrant", "scheme-content", "scheme-expressive",
     "scheme-fidelity", "scheme-fruit-salad", "scheme-monochrome", "scheme-neutral", "scheme-rainbow"
 ];
-var HOT_CORNER_ACTIONS = ["disabled", "overview"].concat(SidebarPolicy.configTargets());
+var HOT_CORNER_ACTIONS = ["disabled", "overview", "spread"].concat(SidebarPolicy.configTargets());
 
 var HORIZONTAL_CLOCK_AXIS_BOUNDS = {
     wght: [1, 1000, 900],
@@ -336,6 +336,9 @@ var SCHEMA = {
         shellBackgroundOpacity: { type: "real", min: 0, max: 1, default: 1.0 },
         shellContentTransparency: { type: "real", min: 0, max: 0.95, default: 0.9 },
         shellCornerRadiusScale: { type: "real", min: 0.0, max: 2.0, default: 1.0 },
+        shellDensityScale: { type: "real", min: 0.75, max: 1.25, default: 1.0 },
+        shellMotionScheme: { type: "enum", values: ["expressive", "standard"], default: "expressive" },
+        shellReducedMotion: { type: "bool", default: false },
         shellGlobalBorderEnabled: { type: "bool", default: false },
         shellGlobalBorderOpacity: { type: "real", min: 0, max: 1, default: 0.35 },
         shellBlurEnabled: { type: "bool", default: true },
@@ -394,6 +397,10 @@ var SCHEMA = {
             normalize: function (r, fb) { return normalizeLanguage(r, fb); }
         },
         weatherTemperatureUnit: { type: "enum", values: ["celsius", "fahrenheit"], default: "celsius" },
+        weatherLocationMode: { type: "enum", values: ["auto", "manual"], default: "auto" },
+        weatherManualLatitude: { type: "real", min: -90, max: 90, default: 0.0 },
+        weatherManualLongitude: { type: "real", min: -180, max: 180, default: 0.0 },
+        weatherManualLocationName: { type: "string", default: "", trim: true },
         systemTemperatureUnit: { type: "enum", values: ["celsius", "fahrenheit"], default: "celsius" },
         launcherStyle: { type: "enum", values: ["spotlight", "edge"], default: "spotlight" },
         spotlightSearchEngine: { type: "string", default: "google", trim: true, nonEmpty: true },
@@ -453,15 +460,29 @@ var SCHEMA = {
     display: {
         gamma: { type: "real", min: 0.5, max: 2.0, default: 1.0 },
         contrast: { type: "real", min: 0.5, max: 2.0, default: 1.0 },
-        dimming: { type: "real", min: 0.2, max: 1.0, default: 1.0 },
+        dimming: { type: "real", min: 0.25, max: 1.0, default: 1.0 },
         nightEnabled: { type: "bool", default: false },
-        nightTemperature: { type: "int", min: 1500, max: 6500, default: 5500 },
-        dayTemperature: { type: "int", min: 3000, max: 8000, default: 6500 },
+        nightTemperature: { type: "int", min: 1000, max: 6500, default: 5500 },
+        dayTemperature: { type: "int", min: 1000, max: 10000, default: 6500 },
         useIP: { type: "bool", default: false },
-        mode: { type: "enum", values: ["fixed", "sun", "schedule"], default: "fixed" },
+        mode: { type: "enum", values: ["fixed", "time", "location"], default: "fixed" },
         start: { type: "int", min: 0, max: 1439, default: 1200 },
         end: { type: "int", min: 0, max: 1439, default: 420 },
-        transition: { type: "int", min: 0, max: 120, default: 30 }
+        transition: { type: "int", min: 0, max: 180, default: 30 },
+        latitude: {
+            type: "custom",
+            default: null,
+            normalize: function (raw) {
+                return typeof raw === "number" && isFinite(raw) && Math.abs(raw) <= 90 ? raw : null;
+            }
+        },
+        longitude: {
+            type: "custom",
+            default: null,
+            normalize: function (raw) {
+                return typeof raw === "number" && isFinite(raw) && Math.abs(raw) <= 180 ? raw : null;
+            }
+        }
     },
 
     dock: {

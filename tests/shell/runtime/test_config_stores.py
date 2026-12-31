@@ -378,6 +378,123 @@ class TestLayeredTomlEngine(unittest.TestCase):
         for path in ("theme.fonts.renderType", "theme.fonts.hinting", "theme.fonts.uiWeight"):
             self.assertIn(path, result["invalidDiags"])
 
+    def test_persisted_keys_are_declared_in_schema(self):
+        codec_src = (SHELL_DIR / "services" / "personalization" / "PersonalizationBarCodec.js").read_text(encoding="utf-8")
+        uip_src = (SHELL_DIR / "services" / "UiPreferences.qml").read_text(encoding="utf-8")
+        disp_src = (SHELL_DIR / "commons" / "DisplaySchedule.js").read_text(encoding="utf-8")
+        to_json_match = re.search(r"function toJson\(\) \{([\s\S]*?)^\s*return json;", codec_src, re.M)
+        self.assertIsNotNone(to_json_match)
+        uip_match = re.search(r"function exportPreferences\(\) \{[\s\S]*?return \{([\s\S]*?)\};", uip_src)
+        self.assertIsNotNone(uip_match)
+        disp_match = re.search(r"function normalize\(raw\) \{[\s\S]*?return \{([\s\S]*?)\};", disp_src)
+        self.assertIsNotNone(disp_match)
+
+        pref_keys = re.findall(r"^\s*([A-Za-z0-9_]+)\s*:", uip_match.group(1), re.M)
+        disp_keys = sorted(set(re.findall(r"([A-Za-z0-9_]+)\s*:", disp_match.group(1))))
+        result = self._run_js("""
+            const ctx = {};
+            const defaults = Schema.buildDefaults(Defs.SCHEMA, ctx);
+            const root = new Proxy({}, {
+                get: (_, k) => {
+                    if (k === "barSectionJson") return () => ({});
+                    if (k === "normalizedMatugenTemplates" || k === "normalizedHotCornerActions" || k === "cloneMap") return () => ({});
+                    return "x";
+                }
+            });
+            const ConfigService = { schemaVersion: 8 };
+            const json = (() => { """ + to_json_match.group(1) + """ return json; })();
+            function flatten(obj, prefix = "") {
+                const out = [];
+                for (const k of Object.keys(obj)) {
+                    const p = prefix ? prefix + "." + k : k;
+                    const v = obj[k];
+                    if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0)
+                        out.push(...flatten(v, p));
+                    else
+                        out.push(p);
+                }
+                return out;
+            }
+            const ignorePrefixes = [
+                "bar", "dock", "hotCorners", "configVersion",
+                "island.horizontalClock.axes", "island.horizontalClock.digits",
+                "wallpaper.monitorWallpapers", "wallpaper.monitorFillModes",
+                "wallpaper.overview.monitorWallpapers", "wallpaper.overview.monitorFillModes",
+                "theme.matugenTemplates"
+            ];
+            const keep = k => !ignorePrefixes.some(p => k === p || k.startsWith(p + "."));
+            const schemaKeys = new Set(Object.keys(Defs.SCHEMA.display).map(k => "display." + k)
+                .concat(flatten(defaults)));
+            const missingFromCodec = flatten(json).filter(k => keep(k) && !schemaKeys.has(k)).sort();
+            const prefKeys = """ + json.dumps(pref_keys) + """;
+            const dispKeys = """ + json.dumps(disp_keys) + """;
+            const missingPrefs = prefKeys.filter(k => !Object.prototype.hasOwnProperty.call(Defs.SCHEMA.preferences, k));
+            const missingDisp = dispKeys.filter(k => !Object.prototype.hasOwnProperty.call(Defs.SCHEMA.display, k));
+            console.log(JSON.stringify({ missingFromCodec, missingPrefs, missingDisp }));
+        """)
+        self.assertEqual(result["missingFromCodec"], [])
+        self.assertEqual(result["missingPrefs"], [])
+        self.assertEqual(result["missingDisp"], [])
+
+    def test_effects_hotcorners_weather_and_display_survive_schema_normalization(self):
+        result = self._run_js("""
+            const ctx = {};
+            const diags = [];
+            const normalized = Schema.normalizeTree({
+                effects: {
+                    shellDensityScale: 1.15,
+                    shellMotionScheme: "standard",
+                    shellReducedMotion: true
+                },
+                hotCorners: { "top-left": "spread" },
+                preferences: {
+                    weatherLocationMode: "manual",
+                    weatherManualLatitude: 31.2304,
+                    weatherManualLongitude: 121.4737,
+                    weatherManualLocationName: "Shanghai"
+                },
+                display: {
+                    mode: "location",
+                    dimming: 0.25,
+                    nightTemperature: 1200,
+                    dayTemperature: 9000,
+                    transition: 150,
+                    latitude: 39.9042,
+                    longitude: 116.4074
+                }
+            }, Defs.SCHEMA, ctx, diags);
+            const invalidDisplay = Schema.normalizeTree({
+                display: { latitude: 120, longitude: -200, mode: "bogus" }
+            }, Defs.SCHEMA, ctx, []);
+            console.log(JSON.stringify({
+                effects: normalized.effects,
+                topLeft: normalized.hotCorners["top-left"],
+                preferences: normalized.preferences,
+                display: normalized.display,
+                invalidDisplay: invalidDisplay.display,
+                diags: diags.map(d => d.path)
+            }));
+        """)
+        self.assertEqual(result["diags"], [])
+        self.assertEqual(result["effects"]["shellDensityScale"], 1.15)
+        self.assertEqual(result["effects"]["shellMotionScheme"], "standard")
+        self.assertTrue(result["effects"]["shellReducedMotion"])
+        self.assertEqual(result["topLeft"], "spread")
+        self.assertEqual(result["preferences"]["weatherLocationMode"], "manual")
+        self.assertAlmostEqual(result["preferences"]["weatherManualLatitude"], 31.2304)
+        self.assertAlmostEqual(result["preferences"]["weatherManualLongitude"], 121.4737)
+        self.assertEqual(result["preferences"]["weatherManualLocationName"], "Shanghai")
+        self.assertEqual(result["display"]["mode"], "location")
+        self.assertEqual(result["display"]["dimming"], 0.25)
+        self.assertEqual(result["display"]["nightTemperature"], 1200)
+        self.assertEqual(result["display"]["dayTemperature"], 9000)
+        self.assertEqual(result["display"]["transition"], 150)
+        self.assertAlmostEqual(result["display"]["latitude"], 39.9042)
+        self.assertAlmostEqual(result["display"]["longitude"], 116.4074)
+        self.assertIsNone(result["invalidDisplay"]["latitude"])
+        self.assertIsNone(result["invalidDisplay"]["longitude"])
+        self.assertEqual(result["invalidDisplay"]["mode"], "fixed")
+
 class TestSessionStateAndPluginSettingsSplit(unittest.TestCase):
     """Volatile runtime state lives in SessionState; PluginSettings delegates to ConfigService."""
 
