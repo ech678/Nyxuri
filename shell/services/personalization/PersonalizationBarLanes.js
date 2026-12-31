@@ -1,5 +1,8 @@
 .pragma library
 
+.import "PersonalizationBarNormalize.js" as BarNormalize
+.import "PersonalizationBarStore.js" as BarStore
+
 var root = null;
 var BarDefaults = null;
 var BarWidgetDefaults = null;
@@ -16,13 +19,13 @@ function bind(host, barDefaults, barWidgetDefaults) {
             middle: middle,
             right: right
         };
-        return root.withBarConfigs((config, all) => {
-            const usedSingletons = root.singletonIdsInUse(all, config, undefined);
+        return BarStore.withBarConfigs((config, all) => {
+            const usedSingletons = BarStore.singletonIdsInUse(all, config, undefined);
             let changed = false;
             ["left", "middle", "right"].forEach(zone => {
-                const next = root.normalizeLaneEntries(Array.isArray(zones[zone]) ? zones[zone] : [], zone, usedSingletons, config.id);
+                const next = BarNormalize.normalizeLaneEntries(Array.isArray(zones[zone]) ? zones[zone] : [], zone, usedSingletons, config.id);
                 const mine = config.lanes[zone];
-                const same = next.length === mine.length && JSON.stringify(next.map(root.serializeBarEntry)) === JSON.stringify(mine.map(root.serializeBarEntry));
+                const same = next.length === mine.length && JSON.stringify(next.map(BarNormalize.serializeBarEntry)) === JSON.stringify(mine.map(BarNormalize.serializeBarEntry));
                 if (!same) {
                     config.lanes[zone] = next;
                     changed = true;
@@ -37,13 +40,13 @@ function bind(host, barDefaults, barWidgetDefaults) {
     // and duplicate singletons drop (singleton scope: every lane of every
     // bar except the one being replaced).
     function setBarLaneEntries(zone, entries) {
-        const target = root.canonicalZone(zone);
-        return root.withBarConfigs((config, all) => {
-            const usedSingletons = root.singletonIdsInUse(all, config, target);
+        const target = BarStore.canonicalZone(zone);
+        return BarStore.withBarConfigs((config, all) => {
+            const usedSingletons = BarStore.singletonIdsInUse(all, config, target);
             const source = Array.isArray(entries) ? entries : [];
             const next = [];
             for (let index = 0; index < source.length; index += 1) {
-                const normalized = root.normalizeSingleEntry(source[index], index + "+", usedSingletons, config.id, target, false);
+                const normalized = BarNormalize.normalizeSingleEntry(source[index], index + "+", usedSingletons, config.id, target, false);
                 if (normalized)
                     next.push(normalized);
             }
@@ -66,9 +69,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function setBarEntryEnabled(uid, enabled) {
-        return root.withBarConfigForUid(uid, config => {
+        return BarStore.withBarConfigForUid(uid, config => {
             let changed = false;
-            root.forEachEntryRecursive(config, entry => {
+            forEachEntryRecursive(config, entry => {
                 if (entry.uid === uid && entry.enabled !== (enabled === true)) {
                     entry.enabled = enabled === true;
                     changed = true;
@@ -84,9 +87,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
     function setBarEntryOverride(uid, key, value) {
         if (key === "members")
             return false;
-        return root.withBarConfigForUid(uid, config => {
+        return BarStore.withBarConfigForUid(uid, config => {
             let changed = false;
-            root.forEachEntryRecursive(config, entry => {
+            forEachEntryRecursive(config, entry => {
                 if (entry.uid !== uid)
                     return;
                 const dflt = BarWidgetDefaults.option(entry.widgetId, null, key);
@@ -107,9 +110,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
     function resetBarWidgetOverrides(uid) {
         if (!uid)
             return false;
-        return root.withBarConfigForUid(uid, config => {
+        return BarStore.withBarConfigForUid(uid, config => {
             let changed = false;
-            root.forEachEntryRecursive(config, entry => {
+            forEachEntryRecursive(config, entry => {
                 if (entry.uid !== uid)
                     return;
                 if (entry.overrides && Object.keys(entry.overrides).length > 0) {
@@ -122,9 +125,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function resetBarLanes() {
-        return root.withBarConfigs((config, all) => {
-            const usedSingletons = root.singletonIdsInUse(all, config, undefined);
-            const next = root.normalizeConfigLanes({}, usedSingletons, config.id, config.axes.position);
+        return BarStore.withBarConfigs((config, all) => {
+            const usedSingletons = BarStore.singletonIdsInUse(all, config, undefined);
+            const next = BarNormalize.normalizeConfigLanes({}, usedSingletons, config.id, config.axes.position);
             if (JSON.stringify(next) === JSON.stringify(config.lanes))
                 return false;
             config.lanes = next;
@@ -140,9 +143,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
     function setBarEntryStyle(uid, key, value) {
         if (!uid || !key)
             return;
-        root.withBarConfigForUid(uid, config => {
+        BarStore.withBarConfigForUid(uid, config => {
             let result = false;
-            root.forEachEntryRecursive(config, entry => {
+            forEachEntryRecursive(config, entry => {
                 if (result || entry.uid !== uid)
                     return;
                 if (value === undefined || value === "") {
@@ -174,7 +177,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
                         continue;
                     const uid = lane[i].uid;
                     const barId = configs[c].id;
-                    return root.withBarConfig(barId, config => {
+                    return BarStore.withBarConfig(barId, config => {
                         let changed = false;
                         ["left", "middle", "right"].forEach(z => {
                             config.lanes[z].forEach(entry => {
@@ -207,8 +210,8 @@ function bind(host, barDefaults, barWidgetDefaults) {
         const canonical = String(componentId || "");
         if (!BarWidgetDefaults.isKnownId(canonical))
             return false;
-        const zone = root.canonicalZone(targetZone);
-        return root.withBarConfigs((config, all) => {
+        const zone = BarStore.canonicalZone(targetZone);
+        return BarStore.withBarConfigs((config, all) => {
             const moving = [];
             Object.keys(config.lanes).forEach(source => {
                 config.lanes[source] = config.lanes[source].filter(entry => {
@@ -222,7 +225,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
             // Singleton owned by another bar: refuse. The island re-entry
             // path (setIslandInLayout) already no-ops on any-bar presence,
             // so this only stops a second island via a foreign editor.
-            if (moving.length === 0 && BarWidgetDefaults.SINGLETON_IDS.indexOf(canonical) !== -1 && root.singletonIdsInUse(all, config, undefined).indexOf(canonical) !== -1)
+            if (moving.length === 0 && BarWidgetDefaults.SINGLETON_IDS.indexOf(canonical) !== -1 && BarStore.singletonIdsInUse(all, config, undefined).indexOf(canonical) !== -1)
                 return false;
             const numericIndex = Number(targetIndex);
             const insertionIndex = isFinite(numericIndex) ? Math.max(0, Math.min(config.lanes[zone].length, Math.round(numericIndex))) : config.lanes[zone].length;
@@ -247,7 +250,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
         const canonical = String(componentId || "");
         if (!BarWidgetDefaults.isKnownId(canonical))
             return false;
-        return root.withBarConfigs(config => {
+        return BarStore.withBarConfigs(config => {
             let removed = false;
             Object.keys(config.lanes).forEach(zone => {
                 const next = config.lanes[zone].filter(entry => entry.widgetId !== canonical);
@@ -264,9 +267,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
         const canonical = String(widgetId || "");
         if (!BarWidgetDefaults.isKnownId(canonical))
             return false;
-        const target = root.canonicalZone(zone);
+        const target = BarStore.canonicalZone(zone);
         const mutator = (config, all) => {
-            if (BarWidgetDefaults.SINGLETON_IDS.indexOf(canonical) !== -1 && (targetGroupUid || root.singletonIdsInUse(all).indexOf(canonical) !== -1))
+            if (BarWidgetDefaults.SINGLETON_IDS.indexOf(canonical) !== -1 && (targetGroupUid || BarStore.singletonIdsInUse(all).indexOf(canonical) !== -1))
                 return false;
             if (targetGroupUid) {
                 if (canonical === "capsuleGroup")
@@ -304,7 +307,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
             config.lanes[target].splice(insertionIndex, 0, created);
             return true;
         };
-        return targetGroupUid ? root.withBarConfigForUid(targetGroupUid, mutator) : root.withBarConfigs(mutator);
+        return targetGroupUid ? BarStore.withBarConfigForUid(targetGroupUid, mutator) : BarStore.withBarConfigs(mutator);
     }
 
     function addBarEntryToGroup(groupUid, widgetId, index) {
@@ -312,8 +315,8 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function moveBarEntry(uid, zone, index, targetGroupUid) {
-        const target = root.canonicalZone(zone);
-        return root.withBarConfigForUid(uid, config => {
+        const target = BarStore.canonicalZone(zone);
+        return BarStore.withBarConfigForUid(uid, config => {
             let moving = null;
             let sourceGroup = null;
             ["left", "middle", "right"].forEach(source => {
@@ -374,7 +377,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function removeBarEntry(uid) {
-        return root.withBarConfigForUid(uid, config => {
+        return BarStore.withBarConfigForUid(uid, config => {
             let removed = false;
             Object.keys(config.lanes).forEach(zone => {
                 const next = [];
@@ -401,9 +404,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function toggleBarEntryEnabled(uid) {
-        return root.withBarConfigForUid(uid, config => {
+        return BarStore.withBarConfigForUid(uid, config => {
             let changed = false;
-            root.forEachEntryRecursive(config, entry => {
+            forEachEntryRecursive(config, entry => {
                 if (entry.uid === uid) {
                     entry.enabled = entry.enabled === false;
                     changed = true;
@@ -415,9 +418,9 @@ function bind(host, barDefaults, barWidgetDefaults) {
 
     // ---- Noctalia v5 reversible capsuleGroup lifecycle ------------------
     function createBarCapsuleGroup(zone, index, memberIdsOrUids) {
-        const target = root.canonicalZone(zone);
+        const target = BarStore.canonicalZone(zone);
         let createdUid = "";
-        const ok = root.withBarConfigs(config => {
+        const ok = BarStore.withBarConfigs(config => {
             const lane = config.lanes[target] || [];
             const members = [];
             let insertAt = Number.isFinite(Number(index)) ? Math.max(0, Math.min(lane.length, Math.round(Number(index)))) : lane.length;
@@ -485,7 +488,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function groupBarEntriesInZone(zone, uids) {
-        const target = root.canonicalZone(zone);
+        const target = BarStore.canonicalZone(zone);
         const uidList = Array.isArray(uids) ? uids : [];
         if (uidList.length === 0)
             return "";
@@ -501,7 +504,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
 
     function groupEntryWithAdjacent(uid) {
         let result = false;
-        root.withBarConfigForUid(uid, config => {
+        BarStore.withBarConfigForUid(uid, config => {
             ["left", "middle", "right"].forEach(zone => {
                 if (result)
                     return;
@@ -544,7 +547,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function ungroupBarCapsuleGroup(groupUid) {
-        return root.withBarConfigForUid(groupUid, config => {
+        return BarStore.withBarConfigForUid(groupUid, config => {
             let changed = false;
             ["left", "middle", "right"].forEach(zone => {
                 const lane = config.lanes[zone] || [];
@@ -561,7 +564,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function ejectFromBarCapsuleGroup(uid) {
-        return root.withBarConfigForUid(uid, config => {
+        return BarStore.withBarConfigForUid(uid, config => {
             let changed = false;
             ["left", "middle", "right"].forEach(zone => {
                 const lane = config.lanes[zone] || [];
@@ -590,7 +593,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function resetBarCapsuleGroupStyle(groupUid) {
-        return root.withBarConfigForUid(groupUid, config => {
+        return BarStore.withBarConfigForUid(groupUid, config => {
             let changed = false;
             ["left", "middle", "right"].forEach(zone => {
                 (config.lanes[zone] || []).forEach(entry => {

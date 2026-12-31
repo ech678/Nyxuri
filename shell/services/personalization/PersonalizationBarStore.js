@@ -1,5 +1,7 @@
 .pragma library
 
+.import "PersonalizationBarNormalize.js" as BarNormalize
+
 var root = null;
 var BarDefaults = null;
 var BarWidgetDefaults = null;
@@ -34,7 +36,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
 
     function laneEntries(zone) {
         const config = root.activeBarConfig();
-        return config.lanes[root.canonicalZone(zone)] || [];
+        return config.lanes[canonicalZone(zone)] || [];
     }
 
     function laneIds(zone) {
@@ -112,7 +114,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function barConfigIdForUid(uid) {
-        const configs = root.barConfigsForLookup();
+        const configs = barConfigsForLookup();
         for (let c = 0; c < configs.length; c += 1) {
             const config = configs[c];
             if (!config || !config.lanes)
@@ -133,14 +135,14 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function withBarConfigForUid(uid, mutator) {
-        const barId = root.barConfigIdForUid(String(uid || ""));
+        const barId = barConfigIdForUid(String(uid || ""));
         if (barId === "")
             return false;
-        return root.withBarConfig(barId, mutator);
+        return withBarConfig(barId, mutator);
     }
 
     function barEntryZone(uid) {
-        const configs = root.barConfigsForLookup();
+        const configs = barConfigsForLookup();
         for (let c = 0; c < configs.length; c += 1) {
             const config = configs[c];
             if (!config || !config.lanes)
@@ -162,7 +164,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
 
     // D4b: entry lookup by uid across top-level entries and capsuleGroup members.
     function barEntryByUid(uid, barId) {
-        const configs = barId ? [root.barConfigById(String(barId))] : root.barConfigsForLookup();
+        const configs = barId ? [root.barConfigById(String(barId))] : barConfigsForLookup();
         for (let c = 0; c < configs.length; c += 1) {
             const config = configs[c];
             if (!config || !config.lanes)
@@ -188,7 +190,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function barEntryParentGroupUid(uid, barId) {
-        const configs = barId ? [root.barConfigById(String(barId))] : root.barConfigsForLookup();
+        const configs = barId ? [root.barConfigById(String(barId))] : barConfigsForLookup();
         for (let c = 0; c < configs.length; c += 1) {
             const config = configs[c];
             if (!config || !config.lanes)
@@ -222,7 +224,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     // is the per-id core (mutator receives the entry AND the whole array —
     // cross-bar singleton guards need to see the siblings).
     function withBarConfigs(mutator) {
-        return root.withBarConfig(root.activeBarConfig().id, mutator);
+        return withBarConfig(root.activeBarConfig().id, mutator);
     }
 
     function withBarConfig(barId, mutator) {
@@ -292,8 +294,8 @@ function bind(host, barDefaults, barWidgetDefaults) {
             id: id,
             name: typeof name === "string" && name !== "" ? name : "Bar " + serial,
             enabled: true,
-            axes: root.normalizeBarAxes({}),
-            lanes: root.normalizeConfigLanes({}, usedSingletons, id)
+            axes: BarNormalize.normalizeBarAxes({}),
+            lanes: BarNormalize.normalizeConfigLanes({}, usedSingletons, id)
         });
         root.barConfigs = source;
         root.save();
@@ -314,7 +316,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function setBarEnabled(barId, enabled) {
-        return root.withBarConfig(barId, config => {
+        return withBarConfig(barId, config => {
             const next = enabled === true;
             if (config.enabled === next)
                 return false;
@@ -324,7 +326,7 @@ function bind(host, barDefaults, barWidgetDefaults) {
     }
 
     function renameBarConfig(barId, name) {
-        return root.withBarConfig(barId, config => {
+        return withBarConfig(barId, config => {
             const next = typeof name === "string" && name !== "" ? name : "Bar";
             if (config.name === next)
                 return false;

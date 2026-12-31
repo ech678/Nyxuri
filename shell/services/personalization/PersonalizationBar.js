@@ -15,19 +15,6 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
     BarCodec.bind(host, barDefaults, barWidgetDefaults, configService, fontService, paths, sidebarPolicy);
 }
 
-function normalizedBezier(value) { return root.normalizedBezier(value); }
-function normalizedBoundedInt(value, fallback, minimum, maximum) { return root.normalizedBoundedInt(value, fallback, minimum, maximum); }
-function normalizedBoundedReal(value, fallback, minimum, maximum) { return root.normalizedBoundedReal(value, fallback, minimum, maximum); }
-function normalizedDurationMs(value, fallback) { return root.normalizedDurationMs(value, fallback); }
-function normalizedEasingMode(value) { return root.normalizedEasingMode(value); }
-function normalizedEdgePosition(value) { return root.normalizedEdgePosition(value); }
-function normalizedFillModeMap(value, options) { return root.normalizedFillModeMap(value, options); }
-function normalizedIncluded(value) { return root.normalizedIncluded(value); }
-function normalizedMatugenTemplates(value) { return root.normalizedMatugenTemplates(value); }
-function normalizedOption(options, value, fallback) { return root.normalizedOption(options, value, fallback); }
-function normalizedStringMap(value, defaults, normalize) { return root.normalizedStringMap(value, defaults, normalize); }
-function normalizedTransition(value) { return root.normalizedTransition(value); }
-
 function defaultBarLayoutsFor(position) { return BarNormalize.defaultBarLayoutsFor(position); }
 function defaultBarConfigs() { return BarNormalize.defaultBarConfigs(); }
 function normalizeBarConfigs(rawConfigs) { return BarNormalize.normalizeBarConfigs(rawConfigs); }
@@ -38,7 +25,6 @@ function normalizeLaneEntries(rawLane, zone, usedSingletons, barScope) { return 
 function serializeBarEntry(entry) { return BarNormalize.serializeBarEntry(entry); }
 function sparseBarConfigs() { return BarNormalize.sparseBarConfigs(); }
 function barConfigsEqual(left, right) { return BarNormalize.barConfigsEqual(left, right); }
-function barEntriesEqual(left, right) { return BarNormalize.barEntriesEqual(left, right); }
 function sparseBarConfigEntry(truth, fallback) { return BarNormalize.sparseBarConfigEntry(truth, fallback); }
 function barConfigById(id) { return BarStore.barConfigById(id); }
 function activeBarConfig() { return BarStore.activeBarConfig(); }
@@ -49,7 +35,6 @@ function anyBarUsesWidget(widgetId) { return BarStore.anyBarUsesWidget(widgetId)
 function islandEntry() { return BarStore.islandEntry(); }
 function setIslandEntryOverride(key, value) { return BarLanes.setIslandEntryOverride(key, value); }
 function capsuleMembers(entry) { return BarStore.capsuleMembers(entry); }
-function barConfigsForLookup() { return BarStore.barConfigsForLookup(); }
 function barConfigIdForUid(uid) { return BarStore.barConfigIdForUid(uid); }
 function withBarConfigForUid(uid, mutator) { return BarStore.withBarConfigForUid(uid, mutator); }
 function barEntryZone(uid) { return BarStore.barEntryZone(uid); }

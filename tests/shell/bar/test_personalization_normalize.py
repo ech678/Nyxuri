@@ -106,7 +106,7 @@ console.log(JSON.stringify({
         self.assertIn('import "PersonalizationNormalize.js" as Normalize', source)
         self.assertIn("return Normalize.normalizedBezier(raw);", source)
         self.assertIn("return Normalize.normalizedBarCommandList(raw);", source)
-        self.assertIn("root.settingsPanelStyle = normalizedOption(", source)
+        self.assertIn("root.settingsPanelStyle = Normalize.normalizedOption(", source)
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ import "../../commons/CompositorModel.js" as CompositorModel
 import "../../commons/DesktopEnv.js" as DesktopEnv
 import "./UmbrielModel.js" as UmbrielModel
 import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
-import "./UmbrielToml.js" as UmbrielToml
+import "../../commons/Toml.js" as Toml
 
 Scope {
     id: root
@@ -310,7 +310,7 @@ Scope {
         onLoaded: {
             root.shortcutError = "";
             try {
-                const parsed = UmbrielToml.parse(mainConfigFile.text());
+                const parsed = Toml.parse(mainConfigFile.text());
                 const modKey = parsed?.general?.mod_key;
                 root.shortcutModKey = typeof modKey === "string" && modKey.length > 0 ? modKey : "Super";
                 root._includeTexts = {};
@@ -341,7 +341,7 @@ Scope {
                 next[modelData] = content;
                 root._includeTexts = next;
                 try {
-                    const parsed = UmbrielToml.parse(content);
+                    const parsed = Toml.parse(content);
                     root._appendIncludes(root._extractIncludePaths(parsed, root._dirOf(modelData)));
                 } catch (e) {}
                 root._rebuildShortcuts();

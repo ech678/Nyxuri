@@ -295,9 +295,9 @@ Singleton {
     // the probe, the dashboard lane editor and other id-level consumers;
     // replacing a lane through setBarLayouts() resets disabled/override
     // state on the replaced entries by design.
-    readonly property var barLayoutLeft: root.laneIds("left")
-    readonly property var barLayoutMiddle: root.laneIds("middle")
-    readonly property var barLayoutRight: root.laneIds("right")
+    readonly property var barLayoutLeft: PersonalizationBar.laneIds("left")
+    readonly property var barLayoutMiddle: PersonalizationBar.laneIds("middle")
+    readonly property var barLayoutRight: PersonalizationBar.laneIds("right")
 
     // B9.3 single truth: the island exists exactly when it is a member of any
     // bar lane. Notification-slot arbitration and the bar widget filter both
@@ -730,7 +730,7 @@ Singleton {
     function setIslandInLayout(value) {
         if (value === true)
             return root.islandInLayout || root.moveBarComponent("island", "middle", root.barLayoutMiddle.length);
-        return root.removeBarComponent("island");
+        return PersonalizationBar.removeBarComponent("island");
     }
 
     function setIslandShowAvatar(value) {
@@ -942,7 +942,7 @@ Singleton {
     // the same ones normalizeBarAxes applies on load, so a write can never
     // smuggle an out-of-range value into storage.
     function setBarAxis(key, value) {
-        return root.withBarConfigs(config => {
+        return PersonalizationBar.withBarConfigs(config => {
             if (config.axes[key] === value)
                 return false;
             config.axes[key] = value;
@@ -961,8 +961,8 @@ Singleton {
         const defaults = root.defaultBarLayoutsFor(config.axes.position);
         const usedSingletons = [];
         return ["left", "middle", "right"].every(zone => {
-            const mine = config.lanes[zone].map(root.serializeBarEntry);
-            const stock = root.normalizeLaneEntries(defaults[zone], zone, usedSingletons, config.id).map(root.serializeBarEntry);
+            const mine = config.lanes[zone].map(PersonalizationBar.serializeBarEntry);
+            const stock = PersonalizationBar.normalizeLaneEntries(defaults[zone], zone, usedSingletons, config.id).map(PersonalizationBar.serializeBarEntry);
             return JSON.stringify(mine) === JSON.stringify(stock);
         });
     }
@@ -1007,7 +1007,7 @@ Singleton {
     function setBarShellMode(value) {
         const raw = String(value || "");
         const mode = BarDefaults.SHELL_MODES.indexOf(raw) !== -1 ? raw : BarDefaults.DEFAULTS.shellMode;
-        return root.withBarConfigs(config => {
+        return PersonalizationBar.withBarConfigs(config => {
             let changed = false;
             if (config.axes.shellMode !== mode) {
                 config.axes.shellMode = mode;
@@ -1138,7 +1138,7 @@ Singleton {
 
     function setBarEdgeMargin(value) {
         const margin = root.normalizedBoundedInt(value, BarDefaults.DEFAULTS.edgeMargin, 0, 48);
-        return root.withBarConfigs(config => {
+        return PersonalizationBar.withBarConfigs(config => {
             let changed = false;
             if (config.axes.edgeMargin !== margin) {
                 config.axes.edgeMargin = margin;
@@ -1216,7 +1216,7 @@ Singleton {
         const keys = Object.keys(preset);
         if (keys.length === 0)
             return false;
-        return root.withBarConfigs(config => {
+        return PersonalizationBar.withBarConfigs(config => {
             let changed = false;
             keys.forEach(key => {
                 if (config.axes[key] !== preset[key]) {
@@ -1361,9 +1361,9 @@ Singleton {
         if (!uid)
             return;
         const keys = ["color", "iconColor", "textColor", "borderColor", "opacity", "radius", "borderWidth", "padding", "verticalInset", "fontScale", "iconScale"];
-        root.withBarConfigForUid(uid, config => {
+        PersonalizationBar.withBarConfigForUid(uid, config => {
             let changed = false;
-            root.forEachEntryRecursive(config, entry => {
+            PersonalizationBar.forEachEntryRecursive(config, entry => {
                 if (entry.uid !== uid)
                     return;
                 keys.forEach(key => {
@@ -1387,34 +1387,18 @@ Singleton {
 
     function defaultBarConfigs() { return PersonalizationBar.defaultBarConfigs(); }
     function normalizeBarConfigs(rawConfigs) { return PersonalizationBar.normalizeBarConfigs(rawConfigs); }
-    function normalizeBarAxes(raw) { return PersonalizationBar.normalizeBarAxes(raw); }
-    function normalizeConfigLanes(rawLanes, sharedSingletons, barId, position) { return PersonalizationBar.normalizeConfigLanes(rawLanes, sharedSingletons, barId, position); }
-    function normalizeSingleEntry(raw, uidString, usedSingletons, scope, zone, isNested) { return PersonalizationBar.normalizeSingleEntry(raw, uidString, usedSingletons, scope, zone, isNested); }
-    function normalizeLaneEntries(rawLane, zone, usedSingletons, barScope) { return PersonalizationBar.normalizeLaneEntries(rawLane, zone, usedSingletons, barScope); }
-    function serializeBarEntry(entry) { return PersonalizationBar.serializeBarEntry(entry); }
     function sparseBarConfigs() { return PersonalizationBar.sparseBarConfigs(); }
-    function barConfigsEqual(left, right) { return PersonalizationBar.barConfigsEqual(left, right); }
-    function barEntriesEqual(left, right) { return PersonalizationBar.barEntriesEqual(left, right); }
-    function sparseBarConfigEntry(truth, fallback) { return PersonalizationBar.sparseBarConfigEntry(truth, fallback); }
     function barConfigById(id) { return PersonalizationBar.barConfigById(id); }
     function activeBarConfig() { return PersonalizationBar.activeBarConfig(); }
     function laneEntries(zone) { return PersonalizationBar.laneEntries(zone); }
-    function laneIds(zone) { return PersonalizationBar.laneIds(zone); }
     function barLayoutEnabledIds(zone) { return PersonalizationBar.barLayoutEnabledIds(zone); }
     function anyBarUsesWidget(widgetId) { return PersonalizationBar.anyBarUsesWidget(widgetId); }
     function islandEntry() { return PersonalizationBar.islandEntry(); }
     function setIslandEntryOverride(key, value) { return PersonalizationBar.setIslandEntryOverride(key, value); }
     function capsuleMembers(entry) { return PersonalizationBar.capsuleMembers(entry); }
-    function barConfigsForLookup() { return PersonalizationBar.barConfigsForLookup(); }
-    function barConfigIdForUid(uid) { return PersonalizationBar.barConfigIdForUid(uid); }
-    function withBarConfigForUid(uid, mutator) { return PersonalizationBar.withBarConfigForUid(uid, mutator); }
     function barEntryZone(uid) { return PersonalizationBar.barEntryZone(uid); }
     function barEntryByUid(uid, barId) { return PersonalizationBar.barEntryByUid(uid, barId); }
     function barEntryParentGroupUid(uid, barId) { return PersonalizationBar.barEntryParentGroupUid(uid, barId); }
-    function canonicalZone(zone) { return PersonalizationBar.canonicalZone(zone); }
-    function withBarConfigs(mutator) { return PersonalizationBar.withBarConfigs(mutator); }
-    function withBarConfig(barId, mutator) { return PersonalizationBar.withBarConfig(barId, mutator); }
-    function singletonIdsInUse(configs, exceptConfig, exceptZone) { return PersonalizationBar.singletonIdsInUse(configs, exceptConfig, exceptZone); }
 
     function syncPluginSingletonIds() {
         const rows = PluginRegistry.barWidgets || [];
@@ -1435,11 +1419,9 @@ Singleton {
     }
     function setBarLayouts(left, middle, right) { return PersonalizationBar.setBarLayouts(left, middle, right); }
     function setBarLaneEntries(zone, entries) { return PersonalizationBar.setBarLaneEntries(zone, entries); }
-    function forEachEntryRecursive(config, callback) { return PersonalizationBar.forEachEntryRecursive(config, callback); }
     function setBarEntryEnabled(uid, enabled) { return PersonalizationBar.setBarEntryEnabled(uid, enabled); }
     function setBarEntryOverride(uid, key, value) { return PersonalizationBar.setBarEntryOverride(uid, key, value); }
     function moveBarComponent(componentId, targetZone, targetIndex) { return PersonalizationBar.moveBarComponent(componentId, targetZone, targetIndex); }
-    function removeBarComponent(componentId) { return PersonalizationBar.removeBarComponent(componentId); }
     function addBarEntry(zone, widgetId, index, targetGroupUid) { return PersonalizationBar.addBarEntry(zone, widgetId, index, targetGroupUid); }
     function addBarEntryToGroup(groupUid, widgetId, index) { return PersonalizationBar.addBarEntryToGroup(groupUid, widgetId, index); }
     function moveBarEntry(uid, zone, index, targetGroupUid) { return PersonalizationBar.moveBarEntry(uid, zone, index, targetGroupUid); }
@@ -1627,11 +1609,6 @@ Singleton {
     }
 
     function toJson() { return PersonalizationBar.toJson(); }
-    function barSectionJson() { return PersonalizationBar.barSectionJson(); }
-    function barSectionRaw() { return PersonalizationBar.barSectionRaw(); }
-    function barSectionDefaults() { return PersonalizationBar.barSectionDefaults(); }
-    function diffSparseSection(value, defaults) { return PersonalizationBar.diffSparseSection(value, defaults); }
-    function configSection(value) { return PersonalizationBar.configSection(value); }
     function loadFromObject(parsed) { return PersonalizationBar.loadFromObject(parsed); }
     signal paletteCommitFailed(string message)
 

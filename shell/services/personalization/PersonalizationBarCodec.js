@@ -1,5 +1,7 @@
 .pragma library
 
+.import "../PersonalizationNormalize.js" as Normalize
+
 var root = null;
 var BarDefaults = null;
 var BarWidgetDefaults = null;
@@ -17,28 +19,6 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
     Paths = paths;
     SidebarPolicy = sidebarPolicy;
 }
-
-function normalizedBezier(value) { return root.normalizedBezier(value); }
-
-function normalizedBoundedInt(value, fallback, minimum, maximum) { return root.normalizedBoundedInt(value, fallback, minimum, maximum); }
-
-function normalizedBoundedReal(value, fallback, minimum, maximum) { return root.normalizedBoundedReal(value, fallback, minimum, maximum); }
-
-function normalizedDurationMs(value, fallback) { return root.normalizedDurationMs(value, fallback); }
-
-function normalizedEasingMode(value) { return root.normalizedEasingMode(value); }
-
-function normalizedFillModeMap(value, options) { return root.normalizedFillModeMap(value, options); }
-
-function normalizedIncluded(value) { return root.normalizedIncluded(value); }
-
-function normalizedMatugenTemplates(value) { return root.normalizedMatugenTemplates(value); }
-
-function normalizedOption(options, value, fallback) { return root.normalizedOption(options, value, fallback); }
-
-function normalizedStringMap(value, defaults, normalize) { return root.normalizedStringMap(value, defaults, normalize); }
-
-function normalizedTransition(value) { return root.normalizedTransition(value); }
 
     function toJson() {
         const json = {
@@ -146,7 +126,7 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
                     "digits": root.horizontalClockDigits
                 }
             },
-            "bar": root.barSectionJson(),
+            "bar": barSectionJson(),
             "sidebar": {
                 "keepLoaded": root.keepSidebarsLoaded,
                 "dashboardSide": root.dashboardSidebarSide,
@@ -196,7 +176,7 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
     // property defaults — the fresh-boot empty-diff probe pins that the two
     // never disagree.
     function barSectionJson() {
-        return root.diffSparseSection(root.barSectionRaw(), root.barSectionDefaults());
+        return diffSparseSection(barSectionRaw(), barSectionDefaults());
     }
 
     function barSectionRaw() {
@@ -277,7 +257,7 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
             return JSON.stringify(value) === JSON.stringify(defaults) ? {} : value;
         const out = {};
         Object.keys(value).forEach(key => {
-            const diffed = root.diffSparseSection(value[key], defaults && typeof defaults === "object" ? defaults[key] : undefined);
+            const diffed = diffSparseSection(value[key], defaults && typeof defaults === "object" ? defaults[key] : undefined);
             if (diffed === null || diffed === undefined)
                 return;
             if (typeof diffed === "object" && !Array.isArray(diffed) && Object.keys(diffed).length === 0)
@@ -318,9 +298,9 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
         root.wallpaperPathDark = typeof wallpaper.pathDark === "string" ? wallpaper.pathDark : "";
         root.perModeWallpaper = !!wallpaper.perMode;
         root.perMonitorWallpaper = !!wallpaper.perMonitor;
-        root.monitorWallpapers = normalizedStringMap(wallpaper.monitorWallpapers);
-        root.monitorWallpaperFillModes = normalizedFillModeMap(wallpaper.monitorFillModes);
-        root.wallpaperFillMode = normalizedOption(root.desktopFillModes, wallpaper.fillMode, "Fill");
+        root.monitorWallpapers = Normalize.normalizedStringMap(wallpaper.monitorWallpapers);
+        root.monitorWallpaperFillModes = Normalize.normalizedFillModeMap(wallpaper.monitorFillModes, root.desktopFillModes);
+        root.wallpaperFillMode = Normalize.normalizedOption(root.desktopFillModes, wallpaper.fillMode, "Fill");
         root.desktopWallpaperBackend = "quickshell";
         root.autoCycleEnabled = !!autoCycle.enabled;
         root.autoCycleMode = autoCycle.mode === "time" ? "time" : "interval";
@@ -328,41 +308,41 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
         const validTime = /^([0-1][0-9]|2[0-3]):[0-5][0-9]$/.test(autoCycle.time || "");
         root.autoCycleTime = validTime ? autoCycle.time : "06:00";
 
-        root.wallpaperTransitionType = normalizedTransition(transition.type || "fade");
-        root.includedTransitions = normalizedIncluded(transition.included);
-        root.transitionDurationMs = normalizedDurationMs(transition.durationMs, 1000);
-        root.transitionEasingMode = normalizedEasingMode(transition.easingMode || "sine");
-        root.transitionBezierCurve = normalizedBezier(transition.bezierCurve);
+        root.wallpaperTransitionType = Normalize.normalizedTransition(root.transitionTypes, transition.type || "fade");
+        root.includedTransitions = Normalize.normalizedIncluded(root.baseTransitions, transition.included);
+        root.transitionDurationMs = Normalize.normalizedDurationMs(transition.durationMs, 1000);
+        root.transitionEasingMode = Normalize.normalizedEasingMode(root.transitionEasingModes, transition.easingMode || "sine");
+        root.transitionBezierCurve = Normalize.normalizedBezier(transition.bezierCurve);
         root.overviewEnabled = overview.enabled === undefined ? false : !!overview.enabled;
         root.overviewUseDesktopWallpaper = overview.useDesktopWallpaper === undefined ? true : !!overview.useDesktopWallpaper;
         root.overviewWallpaperPath = typeof overview.path === "string" ? overview.path : "";
-        root.overviewWallpaperFillMode = normalizedOption(root.fillModes, overview.fillMode, "Fill");
+        root.overviewWallpaperFillMode = Normalize.normalizedOption(root.fillModes, overview.fillMode, "Fill");
         root.overviewPerMonitorWallpaper = !!overview.perMonitor;
-        root.overviewMonitorWallpapers = normalizedStringMap(overview.monitorWallpapers);
-        root.overviewMonitorFillModes = normalizedFillModeMap(overview.monitorFillModes, root.fillModes);
-        root.overviewTransitionType = normalizedTransition(overview.transitionType || "fade");
-        root.overviewBlurRadius = normalizedBoundedReal(overview.blurRadius, 0, 0, 100);
-        root.overviewDim = normalizedBoundedReal(overview.dim, 0, 0, 1);
-        root.overviewSaturation = normalizedBoundedReal(overview.saturation, 1, 0, 2);
-        root.overviewContrast = normalizedBoundedReal(overview.contrast, 1, 0.5, 2);
+        root.overviewMonitorWallpapers = Normalize.normalizedStringMap(overview.monitorWallpapers);
+        root.overviewMonitorFillModes = Normalize.normalizedFillModeMap(overview.monitorFillModes, root.fillModes);
+        root.overviewTransitionType = Normalize.normalizedTransition(root.transitionTypes, overview.transitionType || "fade");
+        root.overviewBlurRadius = Normalize.normalizedBoundedReal(overview.blurRadius, 0, 0, 100);
+        root.overviewDim = Normalize.normalizedBoundedReal(overview.dim, 0, 0, 1);
+        root.overviewSaturation = Normalize.normalizedBoundedReal(overview.saturation, 1, 0, 2);
+        root.overviewContrast = Normalize.normalizedBoundedReal(overview.contrast, 1, 0.5, 2);
         root.parallaxVerticalEnabled = !!parallax.verticalEnabled;
         root.parallaxFollowWorkspaces = parallax.followWorkspaces === undefined ? true : !!parallax.followWorkspaces;
         root.parallaxFollowSidebars = !!parallax.followSidebars;
         root.parallaxFollowTiledColumns = !!parallax.followTiledColumns;
-        root.parallaxPreferredScale = normalizedBoundedReal(parallax.preferredScale, 1.1, 1, 1.35);
-        root.parallaxTiledColumnSpan = normalizedBoundedInt(parallax.tiledColumnSpan, 6, 2, 12);
-        root.matugenScheme = normalizedOption(root.matugenSchemes, theme.matugenScheme, "scheme-content");
-        root.matugenTemplates = normalizedMatugenTemplates(theme.matugenTemplates);
-        root.lockScreenStyle = normalizedOption(root.lockScreenStyles, theme.lockScreenStyle, "default");
-        root.settingsPanelStyle = normalizedOption(root.settingsPanelStyles, theme.settingsPanelStyle, "default");
-        root.lyricSource = normalizedOption(root.lyricSources, theme.lyricSource, "kugou");
-        root.lyricOffsetMs = normalizedBoundedInt(theme.lyricOffsetMs, 0, root.lyricOffsetMinMs, root.lyricOffsetMaxMs);
-        root.lyricFontSize = normalizedBoundedInt(theme.lyricFontSize, 26, root.lyricFontSizeMin, root.lyricFontSizeMax);
+        root.parallaxPreferredScale = Normalize.normalizedBoundedReal(parallax.preferredScale, 1.1, 1, 1.35);
+        root.parallaxTiledColumnSpan = Normalize.normalizedBoundedInt(parallax.tiledColumnSpan, 6, 2, 12);
+        root.matugenScheme = Normalize.normalizedOption(root.matugenSchemes, theme.matugenScheme, "scheme-content");
+        root.matugenTemplates = Normalize.normalizedMatugenTemplates(theme.matugenTemplates);
+        root.lockScreenStyle = Normalize.normalizedOption(root.lockScreenStyles, theme.lockScreenStyle, "default");
+        root.settingsPanelStyle = Normalize.normalizedOption(root.settingsPanelStyles, theme.settingsPanelStyle, "default");
+        root.lyricSource = Normalize.normalizedOption(root.lyricSources, theme.lyricSource, "kugou");
+        root.lyricOffsetMs = Normalize.normalizedBoundedInt(theme.lyricOffsetMs, 0, root.lyricOffsetMinMs, root.lyricOffsetMaxMs);
+        root.lyricFontSize = Normalize.normalizedBoundedInt(theme.lyricFontSize, 26, root.lyricFontSizeMin, root.lyricFontSizeMax);
         root.lyricAlbumArtTint = theme.lyricAlbumArtTint === true;
         // Absent in older configs; default to on rather than mirroring the
         // `=== true` pattern used above, which would read a missing key as off.
         root.lyricShowTranslation = theme.lyricShowTranslation !== false;
-        root.lyricSecondaryMode = normalizedOption(root.lyricSecondaryModes, theme.lyricSecondaryMode, "auto");
+        root.lyricSecondaryMode = Normalize.normalizedOption(root.lyricSecondaryModes, theme.lyricSecondaryMode, "auto");
         root.islandShowLyrics = theme.islandShowLyrics !== false;
         root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true;
         root.themeMode = theme.mode === "light" ? "light" : "dark";
@@ -373,14 +353,14 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
         root.iconTheme = typeof theme.iconTheme === "string" ? theme.iconTheme : "";
         FontService.setConfiguredFamilies(fonts.ui, fonts.mono, fonts.numeric, fonts.expressive);
         FontService.setConfiguredRenderOptions(fonts.renderType, fonts.hinting, fonts.uiWeight);
-        root.shellBackgroundOpacity = normalizedBoundedReal(effects.shellBackgroundOpacity, 1, 0, 1);
-        root.shellContentTransparency = normalizedBoundedReal(effects.shellContentTransparency, 0.9, 0, 0.95);
-        root.shellCornerRadiusScale = normalizedBoundedReal(effects.shellCornerRadiusScale, 1.0, 0.0, 2.0);
-        root.shellDensityScale = normalizedBoundedReal(effects.shellDensityScale, 1.0, 0.75, 1.25);
+        root.shellBackgroundOpacity = Normalize.normalizedBoundedReal(effects.shellBackgroundOpacity, 1, 0, 1);
+        root.shellContentTransparency = Normalize.normalizedBoundedReal(effects.shellContentTransparency, 0.9, 0, 0.95);
+        root.shellCornerRadiusScale = Normalize.normalizedBoundedReal(effects.shellCornerRadiusScale, 1.0, 0.0, 2.0);
+        root.shellDensityScale = Normalize.normalizedBoundedReal(effects.shellDensityScale, 1.0, 0.75, 1.25);
         root.shellMotionScheme = effects.shellMotionScheme === "standard" ? "standard" : "expressive";
         root.shellReducedMotion = effects.shellReducedMotion === true;
         root.shellGlobalBorderEnabled = effects.shellGlobalBorderEnabled === true;
-        root.shellGlobalBorderOpacity = normalizedBoundedReal(effects.shellGlobalBorderOpacity, 0.35, 0, 1);
+        root.shellGlobalBorderOpacity = Normalize.normalizedBoundedReal(effects.shellGlobalBorderOpacity, 0.35, 0, 1);
         root.shellBlurEnabled = typeof effects.shellBlurEnabled === "boolean" ? effects.shellBlurEnabled : true;
         root.shellBlurXray = typeof effects.shellBlurXray === "boolean" ? effects.shellBlurXray : true;
         root.sidebarWidth = root.normalizedBoundedInt(sidebar.width, 420, 320, 640);
@@ -393,7 +373,7 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
             ? root.normalizedBoundedInt(sidebar.quickSettingsWidth, 440, 340, 560)
             : 440;
         root.quickSettingsHeightMode = sidebar.quickSettingsHeightMode === "full" ? "full" : "auto";
-        root.sidebarOpacity = (sidebar.opacity === undefined || Number(sidebar.opacity) < 0) ? -1 : normalizedBoundedReal(sidebar.opacity, 1, 0, 1);
+        root.sidebarOpacity = (sidebar.opacity === undefined || Number(sidebar.opacity) < 0) ? -1 : Normalize.normalizedBoundedReal(sidebar.opacity, 1, 0, 1);
         root.sidebarBlurEnabled = sidebar.blurEnabled !== false;
         root.sidebarMediaCardCompact = sidebar.mediaCardCompact === true;
         root.collapseEmptyNotifications = sidebar.collapseEmptyNotifications === true;
@@ -402,10 +382,10 @@ function normalizedTransition(value) { return root.normalizedTransition(value); 
         const notifPosition = typeof notif.position === "string" ? notif.position : "";
         root.notificationPosition = validNotifPos.indexOf(notifPosition) !== -1 ? notifPosition : "top-right";
         root.notificationWidth = root.normalizedBoundedInt(notif.width, 380, 280, 560);
-        root.notificationOpacity = (notif.opacity === undefined || Number(notif.opacity) < 0) ? -1 : normalizedBoundedReal(notif.opacity, 1, 0, 1);
+        root.notificationOpacity = (notif.opacity === undefined || Number(notif.opacity) < 0) ? -1 : Normalize.normalizedBoundedReal(notif.opacity, 1, 0, 1);
         root.notificationTimeoutMs = root.normalizedBoundedInt(notif.timeoutMs, 5000, 1000, 30000);
         const spot = configSection(source.spotlight);
-        root.spotlightOpacity = (spot.opacity === undefined || Number(spot.opacity) < 0) ? -1 : normalizedBoundedReal(spot.opacity, 1, 0, 1);
+        root.spotlightOpacity = (spot.opacity === undefined || Number(spot.opacity) < 0) ? -1 : Normalize.normalizedBoundedReal(spot.opacity, 1, 0, 1);
         root.spotlightBlurEnabled = spot.blurEnabled !== false;
         root.spotlightGridColumns = root.normalizedBoundedInt(spot.gridColumns, 5, 3, 8);
         root.spotlightIconSize = root.normalizedBoundedInt(spot.iconSize, 56, 36, 96);

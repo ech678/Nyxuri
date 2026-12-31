@@ -19,10 +19,11 @@ function libSource(rel) {
     .filter(line => line.trim() !== ".pragma library" && !line.trim().startsWith(".import "))
     .join("\n");
 }
-function loadLib(rel, re) {
+function loadLib(rel, re, globals) {
   const src = libSource(rel);
   const names = [...new Set(Array.from(src.matchAll(re), m => m[1]))];
-  return new Function(src + "\nreturn {" + names.map(n => JSON.stringify(n) + ":" + n).join(",") + "};")();
+  const gKeys = globals ? Object.keys(globals) : [];
+  return new Function(...gKeys, src + "\nreturn {" + names.map(n => JSON.stringify(n) + ":" + n).join(",") + "};")(...gKeys.map(k => globals[k]));
 }
 const BarDefaults = loadLib("shell/services/BarDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
 const BarWidgetDefaults = loadLib("shell/services/BarWidgetDefaults.js", /^(?:var|function) ([A-Za-z_]\w*)/gm);
@@ -38,7 +39,10 @@ const implFns = {};
 const movedNames = [];
 for (const [name, rel] of Object.entries(ImplPaths)) {
   const src = libSource(rel);
-  implModules[name] = loadLib(rel, /^\s*function ([A-Za-z_]\w*)\(/gm);
+  const deps = { Normalize };
+  if (name === "BarStore" || name === "BarLanes") deps.BarNormalize = implModules.BarNormalize;
+  if (name === "BarLanes") deps.BarStore = implModules.BarStore;
+  implModules[name] = loadLib(rel, /^\s*function ([A-Za-z_]\w*)\(/gm, deps);
   for (const m of src.matchAll(/^    function ([A-Za-z_]\w*)\(/gm)) movedNames.push(m[1]);
   Object.assign(implFns, implModules[name]);
 }

@@ -1,5 +1,7 @@
 .pragma library
 
+.import "../PersonalizationNormalize.js" as Normalize
+
 var root = null;
 var BarDefaults = null;
 var BarWidgetDefaults = null;
@@ -11,10 +13,6 @@ function bind(host, barDefaults, barWidgetDefaults, configService) {
     BarWidgetDefaults = barWidgetDefaults;
     ConfigService = configService;
 }
-
-function normalizedEdgePosition(value) { return root.normalizedEdgePosition(value); }
-
-function normalizedOption(options, value, fallback) { return root.normalizedOption(options, value, fallback); }
 
     function defaultBarLayoutsFor(position) {
         if (position === "left" || position === "right")
@@ -35,8 +33,8 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
             {
                 id: "default",
                 name: "Bar",
-                axes: root.normalizeBarAxes({}),
-                lanes: root.normalizeConfigLanes({}, undefined, undefined, BarDefaults.DEFAULTS.position)
+                axes: normalizeBarAxes({}),
+                lanes: normalizeConfigLanes({}, undefined, undefined, BarDefaults.DEFAULTS.position)
             }
         ];
     }
@@ -76,8 +74,8 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
                 id: id,
                 name: typeof bar.name === "string" && bar.name !== "" ? bar.name : "Bar",
                 enabled: bar.enabled !== false,
-                axes: root.normalizeBarAxes(bar),
-                lanes: root.normalizeConfigLanes(rawLanes, usedSingletons, id, root.normalizedEdgePosition(bar.position))
+                axes: normalizeBarAxes(bar),
+                lanes: normalizeConfigLanes(rawLanes, usedSingletons, id, root.normalizedEdgePosition(bar.position))
             });
         }
         return out.length > 0 ? out : root.defaultBarConfigs();
@@ -97,7 +95,7 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
         const resolvedShellMode = BarDefaults.SHELL_MODES.indexOf(raw.shellMode) !== -1 ? raw.shellMode : d.shellMode;
         const rawWidgetStyle = raw.widgetStyle;
         return {
-            position: normalizedEdgePosition(raw.position),
+            position: Normalize.normalizedEdgePosition(root.edgePositions, raw.position),
             autoHide: raw.autoHide === true,
             nonExclusive: raw.nonExclusive === true,
             screenList: root.normalizedScreenList(raw.screenList),
@@ -113,7 +111,7 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
             widgetStyle: BarDefaults.WIDGET_STYLES.indexOf(rawWidgetStyle) !== -1 ? rawWidgetStyle : d.widgetStyle,
             capsuleRadius: BarDefaults.CAPSULE_RADII.indexOf(raw.capsuleRadius) !== -1 ? raw.capsuleRadius : d.capsuleRadius,
             widgetRadius: root.clampedBarSentinelInt(raw.widgetRadius, d.widgetRadius, 0, 32),
-            groupColor: BarDefaults.isCustomColor(String(raw.groupColor || "")) ? String(raw.groupColor) : normalizedOption(root.barGroupColorOptions, raw.groupColor, d.groupColor),
+            groupColor: BarDefaults.isCustomColor(String(raw.groupColor || "")) ? String(raw.groupColor) : Normalize.normalizedOption(root.barGroupColorOptions, raw.groupColor, d.groupColor),
             barThickness: root.clampedBarInt(raw.barThickness, 20, 64, d.barThickness),
             verticalThickness: root.clampedBarInt(raw.verticalThickness, 20, 64, d.verticalThickness),
             edgeMargin: edgeVal,
@@ -172,9 +170,9 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
             clickThrough: raw.clickThrough === true,
             hoverPopouts: raw.hoverPopouts !== false,
             hoverPopoutDelay: root.clampedBarInt(raw.hoverPopoutDelay, 0, 1000, 150),
-            leftOverflowMode: normalizedOption(BarDefaults.LANE_OVERFLOW_MODES, raw.leftOverflowMode, "auto"),
-            middleOverflowMode: normalizedOption(BarDefaults.LANE_OVERFLOW_MODES, raw.middleOverflowMode, "auto"),
-            rightOverflowMode: normalizedOption(BarDefaults.LANE_OVERFLOW_MODES, raw.rightOverflowMode, "auto")
+            leftOverflowMode: Normalize.normalizedOption(BarDefaults.LANE_OVERFLOW_MODES, raw.leftOverflowMode, "auto"),
+            middleOverflowMode: Normalize.normalizedOption(BarDefaults.LANE_OVERFLOW_MODES, raw.middleOverflowMode, "auto"),
+            rightOverflowMode: Normalize.normalizedOption(BarDefaults.LANE_OVERFLOW_MODES, raw.rightOverflowMode, "auto")
         };
     }
 
@@ -191,7 +189,7 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
             // Missing lane -> the orientation's default lane (D4g 批四); an
             // explicitly empty lane stays empty.
             const raw = rawLanes && Array.isArray(rawLanes[zone]) ? rawLanes[zone] : defaults[zone];
-            lanes[zone] = root.normalizeLaneEntries(raw, zone, usedSingletons, scope);
+            lanes[zone] = normalizeLaneEntries(raw, zone, usedSingletons, scope);
         });
         return lanes;
     }
@@ -225,7 +223,7 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
             const members = [];
             for (let m = 0; m < srcMembers.length; m += 1) {
                 const rawMem = srcMembers[m];
-                const mem = root.normalizeSingleEntry(rawMem, uidString + ".m" + m, usedSingletons, scope, zone, true);
+                const mem = normalizeSingleEntry(rawMem, uidString + ".m" + m, usedSingletons, scope, zone, true);
                 if (mem)
                     members.push(mem);
             }
@@ -261,7 +259,7 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
         const scope = barScope !== undefined && barScope !== "" ? barScope : "default";
         const entries = [];
         for (let index = 0; index < source.length; index += 1) {
-            const entry = root.normalizeSingleEntry(source[index], String(index), usedSingletons, scope, zone, false);
+            const entry = normalizeSingleEntry(source[index], String(index), usedSingletons, scope, zone, false);
             if (entry)
                 entries.push(entry);
         }
@@ -286,7 +284,7 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
             out[key] = overrides[key];
         });
         if (isGroup)
-            out.members = (Array.isArray(entry.members) ? entry.members : []).map(root.serializeBarEntry);
+            out.members = (Array.isArray(entry.members) ? entry.members : []).map(serializeBarEntry);
         return out;
     }
 
@@ -309,10 +307,10 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
         if (configs.length === 0)
             return null;
         const rederived = root.normalizeBarConfigs(ConfigService.declarativeSection("bar.configs", []));
-        if (root.barConfigsEqual(rederived, configs))
+        if (barConfigsEqual(rederived, configs))
             return null;
         const fallback = root.defaultBarConfigs()[0];
-        return configs.map(truth => root.sparseBarConfigEntry(truth, fallback));
+        return configs.map(truth => sparseBarConfigEntry(truth, fallback));
     }
 
     function barConfigsEqual(left, right) {
@@ -321,7 +319,7 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
         if (a.length !== b.length)
             return false;
         for (let index = 0; index < a.length; ++index) {
-            if (!root.barEntriesEqual(a[index], b[index]))
+            if (!barEntriesEqual(a[index], b[index]))
                 return false;
         }
         return true;
@@ -342,8 +340,8 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
         const zones = ["left", "middle", "right"];
         for (let zoneIndex = 0; zoneIndex < zones.length; ++zoneIndex) {
             const zone = zones[zoneIndex];
-            const mine = (left.lanes[zone] || []).map(root.serializeBarEntry);
-            const theirs = (right.lanes[zone] || []).map(root.serializeBarEntry);
+            const mine = (left.lanes[zone] || []).map(serializeBarEntry);
+            const theirs = (right.lanes[zone] || []).map(serializeBarEntry);
             if (JSON.stringify(mine) !== JSON.stringify(theirs))
                 return false;
         }
@@ -370,8 +368,8 @@ function normalizedOption(options, value, fallback) { return root.normalizedOpti
         const laneDefaults = root.defaultBarLayoutsFor(truth.axes.position);
         const lanes = {};
         ["left", "middle", "right"].forEach(zone => {
-            const mine = truth.lanes[zone].map(root.serializeBarEntry);
-            const dflt = root.normalizeLaneEntries(laneDefaults[zone], zone, [], truth.id).map(root.serializeBarEntry);
+            const mine = truth.lanes[zone].map(serializeBarEntry);
+            const dflt = normalizeLaneEntries(laneDefaults[zone], zone, [], truth.id).map(serializeBarEntry);
             if (JSON.stringify(mine) !== JSON.stringify(dflt))
                 lanes[zone] = mine;
         });

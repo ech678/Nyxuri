@@ -482,7 +482,7 @@ class TestShellManagement(unittest.TestCase):
         # it must not be re-seeded into the lane layout.
         self.assertNotIn('"information"', pc_content)
         self.assertIn("property var barConfigs: root.defaultBarConfigs()", pc_content)
-        self.assertIn("readonly property var barLayoutLeft: root.laneIds(\"left\")", pc_content)
+        self.assertIn("readonly property var barLayoutLeft: PersonalizationBar.laneIds(\"left\")", pc_content)
         self.assertIn("readonly property var barLayoutEntriesLeft: root.laneEntries(\"left\")", pc_content)
         # The retired 2-zone mirrors must not come back.
         self.assertNotIn("barLeadingComponents = ", pc_content)

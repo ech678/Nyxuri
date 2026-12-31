@@ -86,7 +86,7 @@ class TestCompositorPluginArchitecture(unittest.TestCase):
 
 
 class TestUmbrielModelBehavior(unittest.TestCase):
-    """Behavior checks for UmbrielModel.js, UmbrielToml.js, and CompositorModel.js."""
+    """Behavior checks for UmbrielModel.js, Toml.js, and CompositorModel.js."""
 
     def test_umbriel_snapshot_translation_and_action_requests(self):
         data = _run_node_eval(
@@ -138,7 +138,7 @@ class TestUmbrielModelBehavior(unittest.TestCase):
     def test_umbriel_toml_and_shortcut_entries(self):
         data = _run_node_eval(
             [
-                SHELL_DIR / "plugins" / "umbriel" / "UmbrielToml.js",
+                SHELL_DIR / "commons" / "Toml.js",
                 SHELL_DIR / "plugins" / "umbriel" / "UmbrielModel.js",
             ],
             """
