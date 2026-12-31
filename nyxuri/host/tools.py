@@ -1,3 +1,4 @@
+from typing import Any, Iterator, List, Optional, Sequence, Tuple
 import json
 import os
 import shutil
@@ -33,7 +34,7 @@ class ToolResolution:
     args: tuple[str, ...] = ()
 
 
-def _state_plugins(env) -> dict:
+def _state_plugins(env: Any) -> dict:
     if env is get_env():
         data = store.read_state()
     else:
@@ -48,7 +49,7 @@ def _state_plugins(env) -> dict:
     return plugins if isinstance(plugins, dict) else {}
 
 
-def _enabled_record(record, fallback: bool) -> bool:
+def _enabled_record(record: Any, fallback: bool) -> bool:
     if record is None:
         return fallback
     if isinstance(record, str):
@@ -75,7 +76,7 @@ def _manifest_declares_tools(plugin_dir: Path) -> bool:
     return bool(parsed.tools)
 
 
-def _plugin_roots(env):
+def _plugin_roots(env: Any) -> list[tuple[str, Path, str]]:
     return (
         ("thirdparty", env.data_dir / "plugins", "", "third-party"),
         ("configroot", env.config_dir / "nyxuri" / "plugins", "", "third-party"),
@@ -84,7 +85,7 @@ def _plugin_roots(env):
     )
 
 
-def _iter_manifests(env):
+def _iter_manifests(env: Any) -> Iterator[tuple[str, Path, Any, str]]:
     seen_roots = set()
     for rank, (kind, root, namespace, origin) in enumerate(_plugin_roots(env)):
         root_path = Path(root)
@@ -113,7 +114,7 @@ def _iter_manifests(env):
             yield rank, kind, src, parsed
 
 
-def _entry_candidates(kind: str, src: Path, parsed, entry: str, env):
+def _entry_candidates(kind: str, src: Path, parsed: Any, entry: str, env: Any) -> list[Path]:
     if kind == "shell":
         return [(src, entry)]
     living = None
@@ -159,7 +160,7 @@ def _legacy_acceptable(path: Path) -> bool:
     return os.access(path, os.X_OK) or name.endswith((".py", ".sh"))
 
 
-def _legacy_lookup(action: str, env, plugins: dict) -> Optional[Path]:
+def _legacy_lookup(action: str, env: Any, plugins: dict) -> Optional[Path]:
     roots = (env.config_dir / "nyxuri" / "plugins", env.data_dir / "plugins")
     for root in roots:
         if not root.is_dir():
@@ -193,7 +194,7 @@ def _legacy_lookup(action: str, env, plugins: dict) -> Optional[Path]:
     return None
 
 
-def resolve_tool(action: str, *, env=None, plugins: Optional[dict] = None) -> Optional[ToolResolution]:
+def resolve_tool(action: str, *, env: Any = None, plugins: Optional[dict] = None) -> Optional[ToolResolution]:
     if action not in TOOL_ACTIONS:
         raise ValueError(f"unknown tool action: {action}")
     env = env or get_env()
@@ -268,7 +269,7 @@ def exec_tool(action: str, extra_args: Optional[Iterable[str]] = None) -> int:
     return 0
 
 
-def _module_main(argv) -> int:
+def _module_main(argv: Sequence[str]) -> int:
     args = list(argv)
     exec_mode = False
     if args and args[0] == "--exec":

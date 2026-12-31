@@ -1,5 +1,6 @@
 """Command routing and process entry point."""
 
+from typing import Any, List
 import json
 import os
 import subprocess
@@ -30,19 +31,26 @@ from nyxuri.system.ask import prompt_confirm
 from nyxuri.system.steps import format_steps, steps_succeeded
 from nyxuri.system.width import pad_display
 
-_DEPLOY_MODULES_LOADED = False
-_OPS_LOADED = False
-_HOST_SHELL_LOADED = False
-_HOST_DOCTOR_LOADED = False
-_BACKUP_MODULES_LOADED = False
-_WORKFLOWS_LOADED = False
-_TOOLS_LOADED = False
-_PLUGIN_PACKAGES_LOADED = False
+from dataclasses import dataclass
+
+
+@dataclass
+class _CliLoadState:
+    deploy: bool = False
+    ops: bool = False
+    host_shell: bool = False
+    host_doctor: bool = False
+    backup: bool = False
+    workflows: bool = False
+    tools: bool = False
+    plugin_packages: bool = False
+
+
+_LOAD_STATE = _CliLoadState()
 
 
 def _load_deploy_modules() -> None:
-    global _DEPLOY_MODULES_LOADED
-    if _DEPLOY_MODULES_LOADED:
+    if _LOAD_STATE.deploy:
         return
     from nyxuri.deploy import atomic, catalog, engine, forms, manifest, repos, sources
     globals().update(
@@ -54,117 +62,110 @@ def _load_deploy_modules() -> None:
         repos=repos,
         sources=sources,
     )
-    _DEPLOY_MODULES_LOADED = True
+    _LOAD_STATE.deploy = True
 
 
 def _load_ops() -> None:
-    global _OPS_LOADED
-    if _OPS_LOADED:
+    if _LOAD_STATE.ops:
         return
     from nyxuri import ops
     globals()["ops"] = ops
-    _OPS_LOADED = True
+    _LOAD_STATE.ops = True
 
 
 def _load_host_shell() -> None:
-    global _HOST_SHELL_LOADED
-    if _HOST_SHELL_LOADED:
+    if _LOAD_STATE.host_shell:
         return
     from nyxuri.host import shell
     globals()["shell"] = shell
-    _HOST_SHELL_LOADED = True
+    _LOAD_STATE.host_shell = True
 
 
 def _load_doctor() -> None:
-    global _HOST_DOCTOR_LOADED
-    if _HOST_DOCTOR_LOADED:
+    if _LOAD_STATE.host_doctor:
         return
     from nyxuri.host import doctor
     globals()["doctor"] = doctor
-    _HOST_DOCTOR_LOADED = True
+    _LOAD_STATE.host_doctor = True
 
 
 def _load_backup_modules() -> None:
-    global _BACKUP_MODULES_LOADED
-    if _BACKUP_MODULES_LOADED:
+    if _LOAD_STATE.backup:
         return
     from nyxuri.host import backup, uninstall
     globals().update(backup=backup, uninstall=uninstall)
-    _BACKUP_MODULES_LOADED = True
+    _LOAD_STATE.backup = True
 
 
 def _load_workflows() -> None:
-    global _WORKFLOWS_LOADED
-    if _WORKFLOWS_LOADED:
+    if _LOAD_STATE.workflows:
         return
     from nyxuri.host import workflows
     globals()["workflows"] = workflows
-    _WORKFLOWS_LOADED = True
+    _LOAD_STATE.workflows = True
 
 
 def _load_tools() -> None:
-    global _TOOLS_LOADED
-    if _TOOLS_LOADED:
+    if _LOAD_STATE.tools:
         return
     from nyxuri.host import tools
     globals()["tools"] = tools
-    _TOOLS_LOADED = True
+    _LOAD_STATE.tools = True
 
 
 def _load_plugin_packages() -> None:
-    global _PLUGIN_PACKAGES_LOADED
-    if _PLUGIN_PACKAGES_LOADED:
+    if _LOAD_STATE.plugin_packages:
         return
     from nyxuri.host import plugin_packages
     globals()["plugin_packages"] = plugin_packages
-    _PLUGIN_PACKAGES_LOADED = True
+    _LOAD_STATE.plugin_packages = True
 
 
-def run_doctor(*args, **kwargs):
+def run_doctor(*args: Any, **kwargs: Any) -> Any:
     _load_doctor()
     return doctor.run_doctor(*args, **kwargs)
 
 
-def backup_configs(*args, **kwargs):
+def backup_configs(*args: Any, **kwargs: Any) -> Any:
     _load_backup_modules()
     return backup.backup_configs(*args, **kwargs)
 
 
-def list_backups(*args, **kwargs):
+def list_backups(*args: Any, **kwargs: Any) -> Any:
     _load_backup_modules()
     return backup.list_backups(*args, **kwargs)
 
 
-def delete_backup(*args, **kwargs):
+def delete_backup(*args: Any, **kwargs: Any) -> Any:
     _load_backup_modules()
     return backup.delete_backup(*args, **kwargs)
 
 
-def rollback_configs(*args, **kwargs):
+def rollback_configs(*args: Any, **kwargs: Any) -> Any:
     _load_backup_modules()
     return backup.rollback_configs(*args, **kwargs)
 
 
-def uninstall_nyxuri(*args, **kwargs):
+def uninstall_nyxuri(*args: Any, **kwargs: Any) -> Any:
     _load_backup_modules()
     return uninstall.uninstall_nyxuri(*args, **kwargs)
 
 
-def offer_overwrite_upgrade(*args, **kwargs):
+def offer_overwrite_upgrade(*args: Any, **kwargs: Any) -> Any:
     _load_workflows()
     return workflows.offer_overwrite_upgrade(*args, **kwargs)
 
 
-def install_configs_workflow(*args, **kwargs):
+def install_configs_workflow(*args: Any, **kwargs: Any) -> Any:
     _load_workflows()
     return workflows.install_configs_workflow(*args, **kwargs)
 
 
-def check_new_deps_post_update(*args, **kwargs):
+def check_new_deps_post_update(*args: Any, **kwargs: Any) -> Any:
     _load_workflows()
     return workflows.check_new_deps_post_update(*args, **kwargs)
 
-def print_help(file=None) -> None:
+def print_help(file: Any = None) -> None:
     """Print standard CLI help and commands overview."""
     if file is None:
         file = sys.stdout
@@ -188,7 +189,7 @@ def _package_installer(plugin_id: str, missing: List[str]) -> bool:
     return plugin_packages.plugin_package_installer(plugin_id, missing)
 
 
-def _report_steps(steps) -> int:
+def _report_steps(steps: Any) -> int:
     """Turn execution Steps into bilingual prose; 0 only if every plugin won."""
     lines = format_steps(steps)
     for line in lines:
@@ -1095,7 +1096,7 @@ def _cmd_help(sub_args: List[str]) -> int:
     return 0
 
 
-def _use_color(no_color: bool = False, stream=None) -> bool:
+def _use_color(no_color: bool = False, stream: Any = None) -> bool:
     if no_color or os.environ.get("NO_COLOR"):
         return False
     target = stream if stream is not None else sys.stdout
@@ -1105,7 +1106,7 @@ def _use_color(no_color: bool = False, stream=None) -> bool:
         return False
 
 
-def _plain_for_stream(text: str, stream) -> str:
+def _plain_for_stream(text: str, stream: Any) -> str:
     if _use_color(False, stream=stream):
         return text
     return ANSI_ESCAPE_RE.sub("", text)
@@ -1117,15 +1118,44 @@ def _print_audit(report: dict, *, color: bool = True) -> None:
         print(line)
 
 
+def _doctor_json_payload(
+    generated_at: str,
+    report: dict[str, str],
+    result: object,
+    audit_ghosts: int,
+    audit_drifted: int,
+    audit_code: int,
+    strict: bool,
+) -> tuple[dict[str, object], int]:
+    audit_summary = {
+        "synced": sum(1 for state in report.values() if state == engine.STATE_SYNCED),
+        "drifted": audit_drifted,
+        "ghost": audit_ghosts,
+    }
+    if isinstance(result, dict):
+        payload: dict[str, object] = dict(result)
+        code = max(int(payload.get("exit_code", 0)), audit_code)  # type: ignore[arg-type]
+    else:
+        code = max(0 if result is not False else 1, audit_code)
+        payload = {
+            "schemaVersion": 1,
+            "generatedAt": generated_at,
+            "strict": strict,
+            "summary": {"ok": 0, "warn": 0, "error": 0, "info": 0, "total": 0},
+            "sections": [],
+            "checks": [],
+        }
+    payload.update({"audit": report, "audit_summary": audit_summary, "exit_code": code, "ok": code == 0})
+    return payload, code
+
+
 def _cmd_doctor(sub_args: List[str]) -> int:
     _load_ops()
     _load_deploy_modules()
     _load_doctor()
     usage = f"{CLI_CMD} doctor [plugin] [--json] [--no-color] [--strict]"
-    plugin = None
-    json_mode = False
-    no_color = False
-    strict = False
+    plugin: str | None = None
+    json_mode = no_color = strict = False
     for arg in sub_args:
         if arg == "--json":
             json_mode = True
@@ -1133,12 +1163,10 @@ def _cmd_doctor(sub_args: List[str]) -> int:
             no_color = True
         elif arg == "--strict":
             strict = True
-        elif arg.startswith("-"):
+        elif arg.startswith("-") or plugin is not None:
             exit_usage(usage)
-        elif plugin is None:
-            plugin = arg
         else:
-            exit_usage(usage)
+            plugin = arg
     generated_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     color = _use_color(no_color)
     report, error = ops.audit_report(plugin)
@@ -1152,59 +1180,17 @@ def _cmd_doctor(sub_args: List[str]) -> int:
         state = report.get(plugin)
         plugin_code = 1 if state == engine.STATE_GHOST else (1 if strict and state == engine.STATE_DRIFTED else 0)
         if json_mode:
-            payload = {
-                "schemaVersion": 1,
-                "generatedAt": generated_at,
-                "plugin": plugin,
-                "state": state,
-                "ok": plugin_code == 0,
-                "exit_code": plugin_code,
-                "audit": report,
-            }
-            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            print(json.dumps({"schemaVersion": 1, "generatedAt": generated_at, "plugin": plugin, "state": state, "ok": plugin_code == 0, "exit_code": plugin_code, "audit": report}, ensure_ascii=False, indent=2))
             return plugin_code
         _print_audit(report, color=color)
         return plugin_code
     if json_mode:
-        result = run_doctor(json_output=True, color=False, strict=strict)
-        if isinstance(result, dict):
-            payload = dict(result)
-            payload["audit"] = report
-            payload["audit_summary"] = {
-                "synced": sum(1 for state in report.values() if state == engine.STATE_SYNCED),
-                "drifted": audit_drifted,
-                "ghost": audit_ghosts,
-            }
-            code = max(int(payload.get("exit_code", 0)), audit_code)
-            payload["exit_code"] = code
-            payload["ok"] = code == 0
-        else:
-            code = max(0 if result is not False else 1, audit_code)
-            payload = {
-                "schemaVersion": 1,
-                "generatedAt": generated_at,
-                "ok": code == 0,
-                "strict": strict,
-                "exit_code": code,
-                "summary": {"ok": 0, "warn": 0, "error": 0, "info": 0, "total": 0},
-                "sections": [],
-                "checks": [],
-                "audit": report,
-                "audit_summary": {
-                    "synced": sum(1 for state in report.values() if state == engine.STATE_SYNCED),
-                    "drifted": audit_drifted,
-                    "ghost": audit_ghosts,
-                },
-            }
+        payload, code = _doctor_json_payload(generated_at, report, run_doctor(json_output=True, color=False, strict=strict), audit_ghosts, audit_drifted, audit_code, strict)
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return code
     _print_audit(report, color=color)
     result = run_doctor(json_output=False, color=color, strict=strict)
-    system_code = 0
-    if isinstance(result, dict):
-        system_code = int(result.get("exit_code", 0))
-    elif result is False:
-        system_code = 1
+    system_code = int(result.get("exit_code", 0)) if isinstance(result, dict) else (1 if result is False else 0)
     return max(system_code, audit_code)
 
 
@@ -1272,11 +1258,38 @@ def _print_shell_status(snapshot: dict, tui_mode: bool) -> None:
         print(line)
 
 
+def _cmd_shell_set_or_switch(sub: str, sub_args: List[str], usage: str, exp_note: str, tui_mode: bool, yes: bool) -> int:
+    if sub == "switch" and len(sub_args) == 1:
+        target = "noctalia" if ops.shell_active() == "nyxuri-shell" else "nyxuri-shell"
+        bin_path: str | None = None
+    else:
+        if len(sub_args) < 2 or len(sub_args) > 3:
+            exit_usage(usage)
+        target = shell.normalize_shell_name(sub_args[1].lower())
+        if target not in ("noctalia", "nyxuri-shell"):
+            exit_usage(usage)
+        bin_path = sub_args[2] if len(sub_args) > 2 else None
+    if target == "nyxuri-shell":
+        print(exp_note)
+        if not tui_mode and not _ensure_nyxuri_shell_deps_cli(yes):
+            return 1
+    success, message = ops.shell_switch(target, bin_path)
+    if success:
+        suffix = f" ({bin_path})" if bin_path else ""
+        if tui_mode:
+            print(text(f"已切换外壳到: {target}", f"Shell set to: {target}") + suffix)
+        else:
+            print(f"Shell {'switched' if sub == 'switch' else 'set'} to: {target}{suffix}")
+        print(f"[✓] {message}")
+        return 0
+    print(f"[✗] {message}", file=sys.stderr)
+    return 1
+
+
 def _cmd_shell(sub_args: List[str]) -> int:
     _load_ops()
     _load_host_shell()
-    yes = False
-    json_mode = False
+    yes = json_mode = False
     cleaned_args: List[str] = []
     for arg in sub_args:
         if arg in ("-y", "--yes"):
@@ -1285,20 +1298,19 @@ def _cmd_shell(sub_args: List[str]) -> int:
             json_mode = True
         else:
             cleaned_args.append(arg)
-    sub_args = cleaned_args
-    sub = sub_args[0] if sub_args else "status"
+    sub = cleaned_args[0] if cleaned_args else "status"
     usage = f"{CLI_CMD} shell [get|set <noctalia|nyxuri-shell> [bin_path]|switch [<noctalia|nyxuri-shell> [bin_path]]|restart|deps|status [--json]] [-y] [EXPERIMENTAL]"
     if json_mode and sub != "status":
         exit_usage(usage)
     tui_mode = not ask.owns_tty()
     exp_note = text(ops.SHELL_EXPERIMENTAL_NOTE_ZH, ops.SHELL_EXPERIMENTAL_NOTE) if tui_mode else ops.SHELL_EXPERIMENTAL_NOTE
     if sub == "get":
-        if len(sub_args) > 1:
+        if len(cleaned_args) > 1:
             exit_usage(usage)
         print(ops.shell_active())
         return 0
-    elif sub == "status":
-        if len(sub_args) > 1:
+    if sub == "status":
+        if len(cleaned_args) > 1:
             exit_usage(usage)
         snapshot = ops.shell_snapshot()
         if json_mode:
@@ -1309,61 +1321,28 @@ def _cmd_shell(sub_args: List[str]) -> int:
             print(exp_note)
         _print_shell_status(snapshot, tui_mode)
         return int(snapshot.get("exit_code", 0))
-    elif sub == "deps":
-        if len(sub_args) > 1:
+    if sub == "deps":
+        if len(cleaned_args) > 1:
             exit_usage(usage)
         if not ops.missing_shell_packages(include_optional=True):
             print(f"[✓] {text('Nyxuri Shell 运行依赖已全部安装', 'Nyxuri Shell runtime dependencies are already installed')}")
             return 0
         return 0 if _ensure_nyxuri_shell_deps_cli(yes, include_optional=True) else 1
-    elif sub == "restart":
-        if len(sub_args) > 1:
+    if sub == "restart":
+        if len(cleaned_args) > 1:
             exit_usage(usage)
         running_name, _ = ops.shell_running()
         if running_name == "nyxuri-shell":
             print(exp_note)
-        if not tui_mode and (running_name == "nyxuri-shell" or ops.shell_active() == "nyxuri-shell"):
-            if not _ensure_nyxuri_shell_deps_cli(yes):
-                return 1
-        success, message = ops.shell_restart()
-        if success:
-            print(f"[✓] {message}")
-            return 0
-        print(f"[✗] {message}", file=sys.stderr)
-        return 1
-    elif sub in ("set", "switch"):
-        if sub == "switch" and len(sub_args) == 1:
-            current = ops.shell_active()
-            target = "noctalia" if current == "nyxuri-shell" else "nyxuri-shell"
-            bin_path = None
-        else:
-            if len(sub_args) < 2 or len(sub_args) > 3:
-                exit_usage(usage)
-            raw_target = sub_args[1].lower()
-            target = shell.normalize_shell_name(raw_target)
-            if target not in ("noctalia", "nyxuri-shell"):
-                exit_usage(usage)
-            bin_path = sub_args[2] if len(sub_args) > 2 else None
-
-        if target == "nyxuri-shell":
-            print(exp_note)
-            if not tui_mode and not _ensure_nyxuri_shell_deps_cli(yes):
-                return 1
-
-        success, message = ops.shell_switch(target, bin_path)
-        if success:
-            if tui_mode:
-                print(text(f"已切换外壳到: {target}", f"Shell set to: {target}") + (f" ({bin_path})" if bin_path else ""))
-            else:
-                action_verb = "switched" if sub == "switch" else "set"
-                print(f"Shell {action_verb} to: {target}" + (f" ({bin_path})" if bin_path else ""))
-            print(f"[✓] {message}")
-            return 0
-        else:
-            print(f"[✗] {message}", file=sys.stderr)
+        if not tui_mode and (running_name == "nyxuri-shell" or ops.shell_active() == "nyxuri-shell") and not _ensure_nyxuri_shell_deps_cli(yes):
             return 1
-    else:
-        exit_usage(usage)
+        success, message = ops.shell_restart()
+        print(f"[{'✓' if success else '✗'}] {message}", file=sys.stdout if success else sys.stderr)
+        return 0 if success else 1
+    if sub in ("set", "switch"):
+        return _cmd_shell_set_or_switch(sub, cleaned_args, usage, exp_note, tui_mode, yes)
+    exit_usage(usage)
+    return 2
 
 
 COMMANDS = {
@@ -1394,42 +1373,32 @@ COMMANDS = {
 }
 
 
+def _is_lock_free_command(args: List[str]) -> bool:
+    if not args:
+        return False
+    readonly = (
+        args[0] in ("pkg", "clean", "help", "tool")
+        or (args[0] == "theme" and len(args) >= 2 and args[1] == "status")
+        or (args[0] == "shell" and len(args) >= 2 and args[1] in ("status", "get"))
+        or (args[0] == "list" and "--json" in args[1:])
+        or (args[0] == "update" and "--check" in args[1:])
+        or (args[0] == "repo" and len(args) >= 2 and args[1] in ("list", "browse") and "--refresh" not in args[2:])
+    )
+    return readonly or (args[0] == "shell" and len(args) == 2 and args[1] == "restart")
+
+
 def main() -> None:
     """Main CLI entrypoint."""
     if os.geteuid() == 0 or os.getuid() == 0:
         print(_plain_for_stream(msg("err_root_denied"), sys.stderr), file=sys.stderr)
         sys.exit(1)
-
     args = sys.argv[1:]
     if args and args[0].lower() not in COMMANDS:
         print(_plain_for_stream(msg("err_unknown_command", args[0]), sys.stderr), file=sys.stderr)
         print_help(file=sys.stderr)
         sys.exit(2)
-
-    # These tools own no deployment state; fzf probes, clean previews, and
-    # read-only JSON queries stay lock-free so Shell UI queries never collide
-    # with concurrent mutations.
-    readonly_query = bool(args) and (
-        args[0] in ("pkg", "clean", "help")
-        or args[0] == "tool"
-        or (args[0] == "theme" and len(args) >= 2 and args[1] == "status")
-        or (args[0] == "shell" and len(args) >= 2 and args[1] in ("status", "get"))
-        or (args[0] == "list" and "--json" in args[1:])
-        or (args[0] == "update" and "--check" in args[1:])
-        or (
-            args[0] == "repo"
-            and len(args) >= 2
-            and args[1] in ("list", "browse")
-            and "--refresh" not in args[2:]
-        )
-    )
-    lock_free_command = bool(args) and (
-        readonly_query
-        or (args[0] == "shell" and len(args) == 2 and args[1] == "restart")
-    )
-    if lock_free_command:
+    if _is_lock_free_command(args):
         sys.exit(COMMANDS[args[0]][0](args[1:]))
-
     acquire_lock()
     init_logger()
     get_env()
@@ -1440,40 +1409,23 @@ def main() -> None:
     needs_runtime = bool(args) and args[0].lower() in runtime_commands
     if needs_runtime:
         _load_deploy_modules()
-    try:
-        if needs_runtime:
+        try:
             atomic.recover_interrupted_swaps()
-    except Exception:
-        pass
-    # The event delivery is the outer layer's job (plugin-model.md §6): wire
-    # the Shell bridge once so every verb (CLI, TUI, installer menus) that
-    # lands a plugin update notifies the running shell over its own IPC.
-    if needs_runtime:
+        except Exception:
+            pass
         _load_host_shell()
         shell.wire()
     ensure_nyxuri_symlink()
-
-    # Post-update handoff: a previous run pulled new code and re-execed into
-    # us, so the deploy offer runs on the updated engine instead of the stale
-    # modules the old process had loaded before the pull.
     pending_flag = os.environ.pop(PENDING_UPGRADE_ENV, None)
     pending_from_menu = os.environ.pop(PENDING_UPGRADE_MENU_ENV, None)
-
     if args:
-        cmd = args[0].lower()
-        sub_args = args[1:]
-        sys.exit(COMMANDS[cmd][0](sub_args))
-
+        sys.exit(COMMANDS[args[0].lower()][0](args[1:]))
     if pending_flag is not None:
         deploy_ok = offer_overwrite_upgrade(pending_flag)
         check_new_deps_post_update()
         print(msg("updating_done"))
-        if not sys.stdin.isatty():
+        if not sys.stdin.isatty() or not pending_from_menu:
             sys.exit(0 if deploy_ok else 1)
-        if not pending_from_menu:
-            sys.exit(0 if deploy_ok else 1)
-
-    # Interactive flow
     if not sys.stdin.isatty():
         sys.exit(0 if install_configs_workflow("full") else 1)
     sys.exit(launch_tui())
@@ -1498,7 +1450,7 @@ def launch_tui() -> int:
     return tui_main()
 
 
-def _bootstrap_textual(ensure_textual) -> bool:
+def _bootstrap_textual(ensure_textual: Any) -> bool:
     """One-shot offer to install python-textual; True only once it imports."""
     from nyxuri.system.ask import prompt_confirm
 

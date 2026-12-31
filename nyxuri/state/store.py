@@ -63,7 +63,7 @@ def _read_raw() -> dict[str, Any]:
 
 
 @contextmanager
-def _store_lock(path: Path):
+def _store_lock(path: Path) -> object:
     """Hold the advisory flock; degrades to no-op when unopenable."""
     lock_handle = None
     try:
@@ -108,7 +108,7 @@ def read_state() -> dict[str, Any]:
     return _read_raw()
 
 
-def _mutate_state(mutator) -> tuple[bool, dict[str, Any]]:
+def _mutate_state(mutator: object) -> tuple[bool, dict[str, Any]]:
     path = store_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     with _store_lock(path):

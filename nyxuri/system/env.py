@@ -11,7 +11,7 @@ import subprocess
 import sys
 import unicodedata
 from pathlib import Path
-from typing import Dict, Optional, Set
+from typing import Any, Dict, Iterator, Optional, Set, Tuple
 
 from nyxuri.system.constants import CLI_CMD, PROJECT_NAME, STORAGE_NAME, Colors
 
@@ -158,8 +158,21 @@ XDG_USER_DIR_DEFAULTS: Dict[str, str] = {
     "VIDEOS": "Videos",
 }
 
-_XDG_DIR_CACHE: Dict[str, Path] = {}
-_PICS_DIR_CACHE: Optional[Path] = None
+from dataclasses import dataclass, field
+
+
+@dataclass
+class _EnvState:
+    env: Optional["Environment"] = None
+    xdg_dir_cache: Dict[str, Path] = field(default_factory=dict)
+    pics_dir_cache: Optional[Path] = None
+    lock_file: Optional[Path] = None
+    lock_fd: Optional[int] = None
+    lock_acquired: bool = False
+    log_file: Optional[Path] = None
+
+
+_STATE = _EnvState()
 
 
 def get_xdg_user_dir(kind: str) -> Path:
@@ -167,8 +180,8 @@ def get_xdg_user_dir(kind: str) -> Path:
     kind = kind.upper()
     if kind not in XDG_USER_DIR_DEFAULTS:
         raise ValueError(f"unsupported xdg category: '{kind}'")
-    if kind in _XDG_DIR_CACHE:
-        return _XDG_DIR_CACHE[kind]
+    if kind in _STATE.xdg_dir_cache:
+        return _STATE.xdg_dir_cache[kind]
     home = get_env().home
     try:
         res = subprocess.run(
@@ -180,25 +193,24 @@ def get_xdg_user_dir(kind: str) -> Path:
         d = res.stdout.strip()
         if d and d != str(home):
             p = Path(d)
-            _XDG_DIR_CACHE[kind] = p
+            _STATE.xdg_dir_cache[kind] = p
             return p
     except Exception:
         pass
     fallback = home / XDG_USER_DIR_DEFAULTS[kind]
-    _XDG_DIR_CACHE[kind] = fallback
+    _STATE.xdg_dir_cache[kind] = fallback
     return fallback
 
 
 def get_pics_dir() -> Path:
-    global _PICS_DIR_CACHE
-    if _PICS_DIR_CACHE is not None:
-        return _PICS_DIR_CACHE
-    _PICS_DIR_CACHE = get_xdg_user_dir("PICTURES")
-    return _PICS_DIR_CACHE
+    if _STATE.pics_dir_cache is not None:
+        return _STATE.pics_dir_cache
+    _STATE.pics_dir_cache = get_xdg_user_dir("PICTURES")
+    return _STATE.pics_dir_cache
 
 
 # --- Path Resolution & Environment Context ---
-def _detect_run_mode(root_dir: Path, cache_dir: Path):
+def _detect_run_mode(root_dir: Path, cache_dir: Path) -> Tuple[str, str, Path]:
     """Decide (run_mode, mode_label, repo_dir) from the package's root_dir.
 
     §5.2 — "where you run it is the mode it is". The .system-install marker wins
@@ -215,7 +227,7 @@ def _detect_run_mode(root_dir: Path, cache_dir: Path):
 
 
 class Environment:
-    def __init__(self, root_dir: Optional[Path] = None):
+    def __init__(self, root_dir: Optional[Path] = None) -> None:
         self.home = Path(os.environ.get("HOME", str(Path.home())))
         self.state_dir = self._xdg_dir("XDG_STATE_HOME", ".local/state")
         self.data_dir = self._xdg_dir("XDG_DATA_HOME", ".local/share")
@@ -250,31 +262,25 @@ class Environment:
         return self.home / fallback / STORAGE_NAME
 
 
-_ENV: Optional[Environment] = None
-
-
 def get_env() -> Environment:
-    global _ENV
-    if _ENV is None:
-        _ENV = Environment()
-    return _ENV
+    if _STATE.env is None:
+        _STATE.env = Environment()
+    return _STATE.env
 
 
 def reset_environment() -> None:
-    global _ENV, _PICS_DIR_CACHE
-    _ENV = None
-    _PICS_DIR_CACHE = None
-    _XDG_DIR_CACHE.clear()
+    _STATE.env = None
+    _STATE.pics_dir_cache = None
+    _STATE.xdg_dir_cache.clear()
 
 
 def set_environment(env: Optional["Environment"]) -> None:
-    global _ENV
-    _ENV = env
+    _STATE.env = env
 
 
 @contextlib.contextmanager
-def environment_context(env: Optional["Environment"] = None):
-    previous = _ENV
+def environment_context(env: Optional["Environment"] = None) -> Iterator[Environment]:
+    previous = _STATE.env
     reset_environment()
     set_environment(env)
     try:
@@ -312,12 +318,6 @@ def get_version(target_dir: Path) -> str:
     return "v4.0.0-alpha.2"
 
 
-# --- Single-Instance Lock ---
-_LOCK_FILE: Optional[Path] = None
-_LOCK_FD: Optional[int] = None
-_LOCK_ACQUIRED = False
-
-
 def acquire_lock() -> None:
     """Acquire single-instance lock via fcntl.flock.
 
@@ -325,13 +325,12 @@ def acquire_lock() -> None:
     SIGKILL), so there is no stale-lock healing to do and no check-then-write
     race. A PID is still written to the file for diagnostics only.
     """
-    global _LOCK_FILE, _LOCK_FD, _LOCK_ACQUIRED
     env = get_env()
     env.state_dir.mkdir(parents=True, exist_ok=True)
-    _LOCK_FILE = env.state_dir / f"{CLI_CMD}.lock"
+    _STATE.lock_file = env.state_dir / f"{CLI_CMD}.lock"
     lock_fd: Optional[int] = None
     try:
-        lock_fd = os.open(_LOCK_FILE, os.O_CREAT | os.O_RDWR, 0o644)
+        lock_fd = os.open(_STATE.lock_file, os.O_CREAT | os.O_RDWR, 0o644)
         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except (BlockingIOError, OSError):
         if lock_fd is not None:
@@ -339,12 +338,12 @@ def acquire_lock() -> None:
                 os.close(lock_fd)
             except OSError:
                 pass
-        _LOCK_FD = None
-        _LOCK_ACQUIRED = False
+        _STATE.lock_fd = None
+        _STATE.lock_acquired = False
         # Another instance holds the lock — surface its PID if we can read it
         pid = "unknown"
         try:
-            content = _LOCK_FILE.read_text().strip()
+            content = _STATE.lock_file.read_text().strip()
             if content.isdigit():
                 pid = content
         except Exception:
@@ -352,77 +351,74 @@ def acquire_lock() -> None:
         from nyxuri.system.i18n import msg
         print(msg("err_already_running", pid), file=sys.stderr)
         sys.exit(1)
-    _LOCK_FD = lock_fd
-    _LOCK_ACQUIRED = True
+    _STATE.lock_fd = lock_fd
+    _STATE.lock_acquired = True
     # Best-effort PID write for diagnostics (the lock itself is the source of truth)
     try:
-        os.ftruncate(_LOCK_FD, 0)
-        os.write(_LOCK_FD, str(os.getpid()).encode())
+        os.ftruncate(_STATE.lock_fd, 0)
+        os.write(_STATE.lock_fd, str(os.getpid()).encode())
     except Exception:
         pass
 
 
 def release_lock() -> None:
     """Release the lock held by this process; keep the stable lock path."""
-    global _LOCK_FD, _LOCK_ACQUIRED
-    if _LOCK_ACQUIRED and _LOCK_FD is not None:
+    if _STATE.lock_acquired and _STATE.lock_fd is not None:
         try:
-            fcntl.flock(_LOCK_FD, fcntl.LOCK_UN)
+            fcntl.flock(_STATE.lock_fd, fcntl.LOCK_UN)
         except Exception:
             pass
         finally:
             try:
-                os.close(_LOCK_FD)
+                os.close(_STATE.lock_fd)
             except Exception:
                 pass
-            _LOCK_FD = None
-            _LOCK_ACQUIRED = False
+            _STATE.lock_fd = None
+            _STATE.lock_acquired = False
 
 
 atexit.register(release_lock)
 
 
 # --- Rolling Log Engine ---
-_LOG_FILE: Optional[Path] = None
 
 
 def init_logger() -> None:
-    global _LOG_FILE
     env = get_env()
     env.state_dir.mkdir(parents=True, exist_ok=True)
-    _LOG_FILE = env.state_dir / "install.log"
+    _STATE.log_file = env.state_dir / "install.log"
 
-    if _LOG_FILE.is_file():
+    if _STATE.log_file.is_file():
         try:
-            lines = _LOG_FILE.read_text(encoding="utf-8", errors="replace").splitlines()
+            lines = _STATE.log_file.read_text(encoding="utf-8", errors="replace").splitlines()
             if len(lines) > 800:
-                _LOG_FILE.write_text("\n".join(lines[-800:]) + "\n", encoding="utf-8")
+                _STATE.log_file.write_text("\n".join(lines[-800:]) + "\n", encoding="utf-8")
         except Exception:
             pass
 
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     header = f"{now} [INFO] {PROJECT_NAME} Session Started ({env.version}) [mode: {env.mode_label}]\n"
     try:
-        with open(_LOG_FILE, "a", encoding="utf-8") as f:
+        with open(_STATE.log_file, "a", encoding="utf-8") as f:
             f.write(header)
     except Exception:
         pass
 
 
 def log_msg(level: str, message: str) -> None:
-    if _LOG_FILE is None:
+    if _STATE.log_file is None:
         return
     clean_text = ANSI_ESCAPE_RE.sub("", message)
     now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     line = f"{now} [{level}] {clean_text}\n"
     try:
-        with open(_LOG_FILE, "a", encoding="utf-8") as f:
+        with open(_STATE.log_file, "a", encoding="utf-8") as f:
             f.write(line)
     except Exception:
         pass
 
 
-def timed_run(cmd: list, timeout: float, **kw) -> Optional[subprocess.CompletedProcess]:
+def timed_run(cmd: list, timeout: float, **kw: Any) -> Optional[subprocess.CompletedProcess]:
     env = kw.get("env")
     if env is None:
         kw["env"] = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
@@ -444,9 +440,8 @@ def timed_run(cmd: list, timeout: float, **kw) -> Optional[subprocess.CompletedP
 def _cli_link_marker(env: Optional["Environment"] = None) -> Path:
     if env is not None:
         return env.state_dir / f"{CLI_CMD}.link"
-    global _ENV
-    if _ENV is not None:
-        return _ENV.state_dir / f"{CLI_CMD}.link"
+    if _STATE.env is not None:
+        return _STATE.env.state_dir / f"{CLI_CMD}.link"
     return get_env().state_dir / f"{CLI_CMD}.link"
 
 

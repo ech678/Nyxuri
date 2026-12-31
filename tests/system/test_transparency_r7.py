@@ -395,6 +395,7 @@ class TestSwitchStartupRecords(unittest.TestCase):
     def test_restart_readiness_failure_records_and_success_marks_ready(self):
         from nyxuri.host import shell as shell_mod
         proc = MagicMock(pid=4321)
+        proc.poll.return_value = None
         with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-test"}), \
              patch.object(shell_mod, "probe_running_shells", return_value=[("nyxuri-shell", 111)]), \
              patch.object(shell_mod, "preflight_shell", return_value=(True, "/bin/sh", "")), \

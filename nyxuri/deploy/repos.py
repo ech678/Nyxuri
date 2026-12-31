@@ -23,7 +23,7 @@ import tomllib
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 from urllib.parse import urlparse
 
 from nyxuri.deploy import catalog
@@ -86,7 +86,7 @@ def _safe_rmtree(path: Path | None) -> None:
 
 
 @contextmanager
-def _repos_lock():
+def _repos_lock() -> object:
     root = repos_root()
     root.mkdir(parents=True, exist_ok=True)
     handle = None
@@ -137,7 +137,7 @@ def _infer_kind(url: str, explicit: str = "") -> str:
     return "git"
 
 
-def _git_err(res) -> str:
+def _git_err(res: object) -> str:
     if res is None:
         return "timed out"
     lines = (res.stderr or res.stdout or "").strip().splitlines()
@@ -649,6 +649,58 @@ def _read_local_manifest_meta(root: Path, resolved_root: Path, subpath: str) -> 
         return {}
 
 
+def _parse_index_row(
+    row: dict[str, Any],
+    repo: dict[str, Any],
+    top_schema: Any,
+    root: Path,
+    resolved_root: Path,
+) -> Optional[dict[str, Any]]:
+    pid = str(row.get("id") or "").strip()
+    if not pid:
+        return None
+    compatible, error = _check_compat(
+        {
+            "schemaVersion": row.get("schemaVersion", top_schema),
+            "post_install": row.get("post_install"),
+            "post_remove": row.get("post_remove"),
+        },
+        pid,
+    )
+    raw_source = str(row.get("source") or row.get("url") or repo.get("url") or "").strip()
+    raw_sub = str(row.get("subpath") or row.get("path") or "").strip()
+    url, subpath, src_err = _split_source(raw_source, raw_sub)
+    if src_err and compatible:
+        compatible, error = False, src_err
+    external = bool(row.get("external", False))
+    local_meta = _read_local_manifest_meta(root, resolved_root, subpath) if (not external and subpath) else {}
+    raw_desc = row.get("description") or local_meta.get("description", "")
+    description = raw_desc if isinstance(raw_desc, (str, dict)) else ""
+    return _build_entry(
+        repo,
+        pid=pid,
+        name=row.get("label") or row.get("name") or local_meta.get("label") or pid,
+        description=description,
+        category=str(row.get("category") or local_meta.get("category") or "").strip(),
+        tags=str_list(row.get("tags"), allow_tuple=False, strip=True) or str_list(local_meta.get("tags"), allow_tuple=False, strip=True),
+        kinds=str_list(row.get("kinds"), allow_tuple=False, strip=True) or str_list(local_meta.get("kinds"), allow_tuple=False, strip=True),
+        version=row.get("version") or local_meta.get("version"),
+        author=row.get("author") or local_meta.get("author"),
+        url=url,
+        subpath=subpath,
+        ref=row.get("ref") or repo.get("ref"),
+        support=str(row.get("support") or local_meta.get("support") or "community"),
+        deprecated=bool(row.get("deprecated", False)),
+        compatible=compatible,
+        error=error,
+        extra={
+            "external": external,
+            "origin": str(row.get("origin") or ""),
+            "target": str(row.get("target") or local_meta.get("target") or ""),
+        },
+    )
+
+
 def _parse_index_toml(
     ipath: Path,
     repo: dict[str, Any],
@@ -667,74 +719,10 @@ def _parse_index_toml(
         return []
     entries: list[dict[str, Any]] = []
     for row in rows:
-        if not isinstance(row, dict):
-            continue
-        pid = str(row.get("id") or "").strip()
-        if not pid:
-            continue
-        schema_ver = row.get("schemaVersion", top_schema)
-        compatible, error = _check_compat(
-            {
-                "schemaVersion": schema_ver,
-                "post_install": row.get("post_install"),
-                "post_remove": row.get("post_remove"),
-            },
-            pid,
-        )
-        raw_source = str(row.get("source") or row.get("url") or repo.get("url") or "").strip()
-        raw_sub = str(row.get("subpath") or row.get("path") or "").strip()
-        url, subpath, src_err = _split_source(raw_source, raw_sub)
-        if src_err and compatible:
-            compatible, error = False, src_err
-
-        external = bool(row.get("external", False))
-        local_meta: dict[str, Any] = {}
-        if not external and subpath:
-            local_meta = _read_local_manifest_meta(root, resolved_root, subpath)
-
-        raw_desc = row.get("description")
-        if not raw_desc:
-            raw_desc = local_meta.get("description", "")
-        description = raw_desc if isinstance(raw_desc, (str, dict)) else ""
-        category = str(row.get("category") or local_meta.get("category") or "").strip()
-        tags = (
-            str_list(row.get("tags"), allow_tuple=False, strip=True)
-            or str_list(local_meta.get("tags"), allow_tuple=False, strip=True)
-        )
-        kinds = (
-            str_list(row.get("kinds"), allow_tuple=False, strip=True)
-            or str_list(local_meta.get("kinds"), allow_tuple=False, strip=True)
-        )
-        support = str(
-            row.get("support")
-            or local_meta.get("support")
-            or "community"
-        )
-        entries.append(
-            _build_entry(
-                repo,
-                pid=pid,
-                name=row.get("label") or row.get("name") or local_meta.get("label") or pid,
-                description=description,
-                category=category,
-                tags=tags,
-                kinds=kinds,
-                version=row.get("version") or local_meta.get("version"),
-                author=row.get("author") or local_meta.get("author"),
-                url=url,
-                subpath=subpath,
-                ref=row.get("ref") or repo.get("ref"),
-                support=support,
-                deprecated=bool(row.get("deprecated", False)),
-                compatible=compatible,
-                error=error,
-                extra={
-                    "external": external,
-                    "origin": str(row.get("origin") or ""),
-                    "target": str(row.get("target") or local_meta.get("target") or ""),
-                },
-            )
-        )
+        if isinstance(row, dict):
+            parsed = _parse_index_row(row, repo, top_schema, root, resolved_root)
+            if parsed is not None:
+                entries.append(parsed)
     return entries
 
 

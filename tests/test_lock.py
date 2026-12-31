@@ -123,13 +123,13 @@ class TestCliLock(unittest.TestCase):
         import nyxuri.system.env as core
 
         core.acquire_lock()
-        held_fd = core._LOCK_FD
+        held_fd = core._STATE.lock_fd
         with patch("nyxuri.system.env.fcntl.flock", side_effect=OSError), \
              patch("nyxuri.system.env.os.close", wraps=os.close) as close:
             core.release_lock()
         close.assert_called_once_with(held_fd)
-        self.assertIsNone(core._LOCK_FD)
-        self.assertFalse(core._LOCK_ACQUIRED)
+        self.assertIsNone(core._STATE.lock_fd)
+        self.assertFalse(core._STATE.lock_acquired)
         self.assertTrue(self._ctx.env.state_dir.joinpath("nyxuri.lock").is_file())
         self.assertIsNotNone(held_fd)
 
@@ -143,8 +143,8 @@ class TestCliLock(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 core.acquire_lock()
         close.assert_called_once_with(17)
-        self.assertIsNone(core._LOCK_FD)
-        self.assertFalse(core._LOCK_ACQUIRED)
+        self.assertIsNone(core._STATE.lock_fd)
+        self.assertFalse(core._STATE.lock_acquired)
 
 
 if __name__ == "__main__":

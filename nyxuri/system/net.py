@@ -197,41 +197,42 @@ def fetch_raw(user_repo: str, branch: str, file_path: str, output_file: Path, ex
     return False
 
 
-def safe_git_pull(target_dir: Path) -> Optional[bool]:
-    """Pull upstream changes: True=updated, None=skipped, False=failed.
-
-    System package mode short-circuits FIRST — a pacman-owned tree ships no
-    .git at all (code without history), so the repo-shape guards below must
-    never run before it (§5.6: honest "pacman manages updates" over a bogus
-    network/git failure).
-    """
+def _preflight_git_repo(target_dir: Path, refuse_msg: str) -> Optional[dict[str, str]]:
     if get_env().run_mode == "system":
         print(msg("update_use_pacman"))
-        log_msg("INFO", "System package mode: refusing git pull (pacman manages updates)")
+        log_msg("INFO", f"System package mode: {refuse_msg}")
         return None
-
     if not shutil.which("git"):
         print(msg("git_required"))
-        return False
-
+        return {}
     if not (target_dir / ".git").is_dir():
         log_msg("ERROR", f"Update target is not a Git repository: {target_dir}")
+        return {}
+    return {**os.environ, "LC_ALL": "C"}
+
+
+def _fetch_reset_main(target_dir: Path, env: dict[str, str]) -> bool:
+    try:
+        res_fetch = run_git_transfer(["git", *_GIT_NET, "fetch", "--depth", "1", "origin", "main"], cwd=target_dir, env=env)
+        if res_fetch.returncode != 0:
+            return False
+    except (subprocess.TimeoutExpired, OSError) as e:
+        log_msg("WARN", f"Fetch failed: {e}")
         return False
+    res_reset = timed_run(["git", "reset", "--hard", "origin/main"], 15, cwd=target_dir, capture_output=True, text=True, check=False, env=env)
+    return res_reset is not None and res_reset.returncode == 0
 
+
+def safe_git_pull(target_dir: Path) -> Optional[bool]:
+    """Pull upstream changes: True=updated, None=skipped, False=failed."""
+    env = _preflight_git_repo(target_dir, "refusing git pull (pacman manages updates)")
+    if env is None:
+        return None
+    if not env:
+        return False
     run_mode = get_env().run_mode
-    env = {**os.environ, "LC_ALL": "C"}
-
-    # Check for uncommitted changes
-    res_status = subprocess.run(
-        ["git", "status", "--porcelain"],
-        cwd=target_dir,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
+    res_status = subprocess.run(["git", "status", "--porcelain"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
     if res_status.stdout.strip():
-        # Dirty tree
         print(msg("dirty_tree_warn", str(target_dir)))
         if run_mode == "repo":
             print(msg("update_skipped_dev_repo", str(target_dir)))
@@ -244,160 +245,53 @@ def safe_git_pull(target_dir: Path) -> Optional[bool]:
         if not prompt_confirm("dirty_tree_confirm", "n", destructive=True, context=[msg("dirty_tree_warn", str(target_dir))]):
             print(msg("update_cancelled_dirty"))
             return None
-        # Best-effort cleanup: a stalled reset must not crash the update flow.
         timed_run(["git", "reset", "--hard", "HEAD"], 15, cwd=target_dir, check=False, capture_output=True, text=True, env=env)
         timed_run(["git", "clean", "-fd"], 15, cwd=target_dir, check=False, capture_output=True, text=True, env=env)
-
-    # A prior pinned checkout may leave HEAD detached. Never pass that state
-    # to `git pull`: local development repos are left untouched, while the
-    # disposable cache is moved back to the tracked main branch explicitly.
-    head_probe = None
-    head_file = target_dir / ".git" / "HEAD"
-    if head_file.is_file():
-        head_probe = subprocess.run(
-            ["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
-            cwd=target_dir, capture_output=True, text=True, check=False, env=env,
-        )
-    if head_probe is not None and head_probe.returncode != 0:
-        if run_mode == "repo":
-            print(msg("update_skipped_dev_repo", str(target_dir)))
-            log_msg("WARN", f"Skipped pull for detached local repo: {target_dir}")
-            return None
-        try:
-            res_fetch = run_git_transfer(
-                ["git", *_GIT_NET, "fetch", "--depth", "1", "origin", "main"],
-                cwd=target_dir, env=env,
-            )
-            if res_fetch.returncode != 0:
-                return False
-        except (subprocess.TimeoutExpired, OSError) as e:
-            log_msg("WARN", f"Fetch failed for detached checkout: {e}")
-            return False
-        res_reset = timed_run(
-            ["git", "reset", "--hard", "origin/main"], 15,
-            cwd=target_dir, capture_output=True, text=True, check=False, env=env,
-        )
-        return res_reset is not None and res_reset.returncode == 0
-
-    # Fetch & pull
+    if (target_dir / ".git" / "HEAD").is_file():
+        head_probe = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
+        if head_probe.returncode != 0:
+            if run_mode == "repo":
+                print(msg("update_skipped_dev_repo", str(target_dir)))
+                log_msg("WARN", f"Skipped pull for detached local repo: {target_dir}")
+                return None
+            return _fetch_reset_main(target_dir, env)
     sys.stdout.write(msg("checking_updates") + "\n")
-    res_pull = run_git_transfer(
-        ["git", *_GIT_NET, "pull", "--ff-only"],
-        cwd=target_dir,
-        env=env,
-    )
-    if res_pull.returncode == 0:
+    if run_git_transfer(["git", *_GIT_NET, "pull", "--ff-only"], cwd=target_dir, env=env).returncode == 0:
         return True
-
     if run_mode == "repo":
         print(msg("update_skipped_dev_repo", str(target_dir)))
         log_msg("WARN", f"Skipped non-fast-forward update for local repo: {target_dir}")
         return None
-
-    # Fallback to fetch & reset only for the disposable remote cache.
-    res_fetch = run_git_transfer(
-        ["git", *_GIT_NET, "fetch", "--depth", "1", "origin", "main"],
-        cwd=target_dir,
-        env=env,
-    )
-    if res_fetch.returncode == 0:
-        res_reset = timed_run(
-            ["git", "reset", "--hard", "origin/main"], 15,
-            cwd=target_dir,
-            capture_output=True,
-            text=True,
-            check=False,
-            env=env,
-        )
-        return res_reset is not None and res_reset.returncode == 0
-    log_msg("ERROR", f"Failed to update repository: {target_dir}")
-    return False
+    ok = _fetch_reset_main(target_dir, env)
+    if not ok:
+        log_msg("ERROR", f"Failed to update repository: {target_dir}")
+    return ok
 
 
 def safe_git_checkout_ref(target_dir: Path, ref: str) -> Optional[bool]:
-    """Pin the repository to an explicit ref: fetch it, then hard reset to FETCH_HEAD.
-
-    Same contract as safe_git_pull (True=updated, None=skipped, False=failed),
-    but the target is a user-specified tag/commit instead of the branch tip.
-    Dirty trees are refused outright: a pinned reset is destructive, and
-    silently skipping would defeat the point of asking for an exact version.
-
-    Like safe_git_pull, the system-package short-circuit precedes the repo
-    guards: a pacman-owned tree has no .git to probe.
-    """
-    if get_env().run_mode == "system":
-        print(msg("update_use_pacman"))
-        log_msg("INFO", "System package mode: refusing pinned checkout (pacman manages updates)")
+    """Pin the repository to an explicit ref: fetch it, then hard reset to FETCH_HEAD."""
+    env = _preflight_git_repo(target_dir, "refusing pinned checkout (pacman manages updates)")
+    if env is None:
         return None
-
-    if not shutil.which("git"):
-        print(msg("git_required"))
+    if not env:
         return False
-
-    if not (target_dir / ".git").is_dir():
-        log_msg("ERROR", f"Update target is not a Git repository: {target_dir}")
-        return False
-
-    env = {**os.environ, "LC_ALL": "C"}
-
-    res_status = subprocess.run(
-        ["git", "status", "--porcelain"],
-        cwd=target_dir,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
+    res_status = subprocess.run(["git", "status", "--porcelain"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
     if res_status.stdout.strip():
         print(msg("dirty_tree_warn", str(target_dir)))
         print(msg("update_cancelled_dirty"))
         log_msg("WARN", f"Refused pinned checkout on dirty tree: {target_dir}")
         return False
-
     sys.stdout.write(msg("update_pin_target", ref) + "\n")
-
-    # Resolve local names (tags/branches/short SHAs) to a full commit first:
-    # abbreviated SHAs are not valid fetch refspecs on strict servers.
-    resolved = ""
-    res_verify = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"],
-        cwd=target_dir,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
-    if res_verify.returncode == 0:
-        resolved = res_verify.stdout.strip()
-
-    fetch_attempts = [
-        ["git", *_GIT_NET, "-c", "uploadpack.allowAnySHA1InWant=1", "fetch", "--depth", "1", "origin", ref],
-    ]
+    res_verify = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], cwd=target_dir, capture_output=True, text=True, check=False, env=env)
+    resolved = res_verify.stdout.strip() if res_verify.returncode == 0 else ""
+    attempts = [["git", *_GIT_NET, "-c", "uploadpack.allowAnySHA1InWant=1", "fetch", "--depth", "1", "origin", ref]]
     if resolved and resolved.lower() != ref.lower():
-        fetch_attempts.append(
-            ["git", *_GIT_NET, "-c", "uploadpack.allowAnySHA1InWant=1", "fetch", "--depth", "1", "origin", resolved]
-        )
-
-    fetch_ok = False
-    for fetch_cmd in fetch_attempts:
-        if run_git_transfer(fetch_cmd, cwd=target_dir, env=env).returncode == 0:
-            fetch_ok = True
-            break
-    if not fetch_ok:
+        attempts.append(["git", *_GIT_NET, "-c", "uploadpack.allowAnySHA1InWant=1", "fetch", "--depth", "1", "origin", resolved])
+    if not any(run_git_transfer(cmd, cwd=target_dir, env=env).returncode == 0 for cmd in attempts):
         log_msg("ERROR", f"Failed to fetch pinned ref {ref}: {target_dir}")
         return False
-
-    res_reset = subprocess.run(
-        ["git", "reset", "--hard", "FETCH_HEAD"],
-        cwd=target_dir,
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-    )
-    if res_reset.returncode != 0:
+    if subprocess.run(["git", "reset", "--hard", "FETCH_HEAD"], cwd=target_dir, capture_output=True, text=True, check=False, env=env).returncode != 0:
         log_msg("ERROR", f"Failed to reset to pinned ref {ref}: {target_dir}")
         return False
-
     print(msg("update_pin_done", ref))
     return True

@@ -48,92 +48,61 @@ def audit_lines(
     return lines
 
 
-def shell_status_lines(
-    snapshot: Dict[str, object],
-    *,
-    tui_mode: bool = False,
-) -> List[str]:
+def _append_issue_lines(lines: List[str], snapshot: Dict[str, object], lbl: object) -> None:
+    startup = snapshot.get("startup")
+    if isinstance(startup, dict):
+        issue = shell_bridge.startup_record_issue(startup, active=str(snapshot.get("active") or ""), running_name=str(snapshot.get("running_name") or "none"))
+        if issue:
+            detail = f"{issue.get('result') or 'failed'} · intended={issue.get('intended')} actual={issue.get('actual')}"
+            for k in ("exit_code", "stage"):
+                if issue.get(k) is not None and issue.get(k) != "":
+                    detail += f" · {k}={issue[k]}"
+            if issue.get("timestamp"):
+                detail += f" · {issue['timestamp']}"
+            lines.append(f"{'[✗]' if issue.get('severity') == 'error' else '[!]'} {lbl('上次启动', 'Last Startup')}: {detail}")  # type: ignore[operator]
+            for k, zh, en in (("reason", "上次启动原因", "Last Startup Reason"), ("log_path", "上次启动日志", "Last Startup Log"), ("hint", "下一步", "Next")):
+                if issue.get(k):
+                    lines.append(f"{lbl(zh, en)}: {issue[k]}")  # type: ignore[operator]
+    for issue in (snapshot.get("issues") if isinstance(snapshot.get("issues"), list) else []):
+        if not isinstance(issue, dict) or str(issue.get("code") or "").startswith("startup_"):
+            continue
+        severity = str(issue.get("severity") or "warning")
+        lines.append(f"{'[✗]' if severity == 'error' else '[!]'} {issue.get('message', '')}")
+        hint = str(issue.get("hint") or "").strip()
+        if severity == "error" and hint:
+            lines.append(f"{lbl('下一步', 'Next')}: {hint}")  # type: ignore[operator]
+        log_path = str(issue.get("log_path") or "").strip()
+        if log_path:
+            lines.append(f"{lbl('日志', 'Log')}: {log_path}")  # type: ignore[operator]
+
+
+def shell_status_lines(snapshot: Dict[str, object], *, tui_mode: bool = False) -> List[str]:
     def _lbl(zh: str, en: str) -> str:
         return text(zh, en) if tui_mode else en
 
-    lines: List[str] = []
-    current = snapshot["active"]
-    cbin = snapshot["custom_bin"]
-    effective_bin = snapshot["effective_bin"]
-    running_name = snapshot["running_name"]
-    running_pid = snapshot["running_pid"]
-    runtime = snapshot["runtime"]
-    lines.append(f"{_lbl('当前外壳', 'Active Shell')}: {current}")
+    current, cbin, effective_bin = snapshot["active"], snapshot["custom_bin"], snapshot["effective_bin"]
+    running_name, running_pid, runtime = snapshot["running_name"], snapshot["running_pid"], snapshot["runtime"]
+    lines: List[str] = [f"{_lbl('当前外壳', 'Active Shell')}: {current}"]
     if tui_mode:
-        run_desc = f"PID {running_pid}" if running_pid else text("未运行", "not running")
-        lines.append(f"{text('运行实例', 'Running Instance')}: {running_name} ({run_desc})")
+        lines.append(f"{text('运行实例', 'Running Instance')}: {running_name} ({f'PID {running_pid}' if running_pid else text('未运行', 'not running')})")
     else:
-        run_desc = f" (PID: {running_pid})" if running_pid else " (not running)"
-        lines.append(f"Running Instance: {running_name}{run_desc}")
+        lines.append(f"Running Instance: {running_name}{f' (PID: {running_pid})' if running_pid else ' (not running)'}")
     if current == "nyxuri-shell" or cbin:
-        unset = _lbl("<未设置>", "<unset>")
-        lines.append(f"{_lbl('Nyxuri Shell 程序', 'Nyxuri Shell Binary')}: {cbin or effective_bin or unset}")
-        if snapshot["bin_ready"]:
-            status_val = _lbl("就绪", "Ready")
-        else:
-            status_val = _lbl("不可执行（将回退到 Noctalia）", "Not executable (will fallback to Noctalia)")
-        lines.append(f"{_lbl('Nyxuri Shell 状态', 'Nyxuri Shell Status')}: {status_val}")
-    if runtime:
+        lines.append(f"{_lbl('Nyxuri Shell 程序', 'Nyxuri Shell Binary')}: {cbin or effective_bin or _lbl('<未设置>', '<unset>')}")
+        lines.append(f"{_lbl('Nyxuri Shell 状态', 'Nyxuri Shell Status')}: {_lbl('就绪', 'Ready') if snapshot['bin_ready'] else _lbl('不可执行（将回退到 Noctalia）', 'Not executable (will fallback to Noctalia)')}")
+    if isinstance(runtime, dict):
         lines.append(f"{_lbl('启动阶段', 'Startup Stage')}: {runtime.get('stage', 'unknown')}")
-        failure_reason = str(runtime.get("failure_reason") or "").strip()
-        if failure_reason:
-            lines.append(f"{_lbl('启动失败原因', 'Failure Reason')}: {failure_reason}")
+        if str(runtime.get("failure_reason") or "").strip():
+            lines.append(f"{_lbl('启动失败原因', 'Failure Reason')}: {str(runtime.get('failure_reason')).strip()}")
         units = runtime.get("units") or {}
         if "loaded" in units and "declared" in units:
             lines.append(f"{_lbl('已装载单元', 'Loaded Units')}: {units['loaded']}/{units['declared']}")
         tripped = runtime.get("tripped_units") or []
         if tripped:
-            summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
-            lines.append(f"{_lbl('熔断单元', 'Tripped Units')}: {summary}")
-    elif current == "nyxuri-shell" and running_name == "none":
-        tail = snapshot["log_tail"]
-        if tail:
-            lines.append(f"{_lbl('最近会话日志', 'Last Session Log')} ({snapshot['log_path']}): {tail[-1]}")
-    startup = snapshot.get("startup")
-    if isinstance(startup, dict):
-        issue = shell_bridge.startup_record_issue(
-            startup,
-            active=str(snapshot.get("active") or ""),
-            running_name=str(snapshot.get("running_name") or "none"),
-        )
-        if issue:
-            detail = f"{issue.get('result') or 'failed'} · intended={issue.get('intended')} actual={issue.get('actual')}"
-            if issue.get("exit_code") is not None:
-                detail += f" · exit_code={issue['exit_code']}"
-            if issue.get("stage"):
-                detail += f" · stage={issue['stage']}"
-            if issue.get("timestamp"):
-                detail += f" · {issue['timestamp']}"
-            prefix = "[✗]" if issue.get("severity") == "error" else "[!]"
-            lines.append(f"{prefix} {_lbl('上次启动', 'Last Startup')}: {detail}")
-            if issue.get("reason"):
-                lines.append(f"{_lbl('上次启动原因', 'Last Startup Reason')}: {issue['reason']}")
-            if issue.get("log_path"):
-                lines.append(f"{_lbl('上次启动日志', 'Last Startup Log')}: {issue['log_path']}")
-            if issue.get("hint"):
-                lines.append(f"{_lbl('下一步', 'Next')}: {issue['hint']}")
-    issues = snapshot.get("issues")
-    if isinstance(issues, list):
-        for issue in issues:
-            if not isinstance(issue, dict):
-                continue
-            code = str(issue.get("code") or "")
-            if code.startswith("startup_"):
-                continue
-            severity = str(issue.get("severity") or "warning")
-            marker = "[✗]" if severity == "error" else "[!]"
-            lines.append(f"{marker} {issue.get('message', '')}")
-            hint = str(issue.get("hint") or "").strip()
-            if severity == "error" and hint:
-                lines.append(f"{_lbl('下一步', 'Next')}: {hint}")
-            log_path = str(issue.get("log_path") or "").strip()
-            if log_path:
-                lines.append(f"{_lbl('日志', 'Log')}: {log_path}")
+            lines.append(f"{_lbl('熔断单元', 'Tripped Units')}: " + ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped))
+    elif current == "nyxuri-shell" and running_name == "none" and snapshot["log_tail"]:
+        lines.append(f"{_lbl('最近会话日志', 'Last Session Log')} ({snapshot['log_path']}): {snapshot['log_tail'][-1]}")  # type: ignore[index]
+    _append_issue_lines(lines, snapshot, _lbl)
     return lines
 
 
@@ -152,16 +121,34 @@ def shell_running() -> Tuple[str, Optional[int]]:
     return shell_bridge.probe_running_shell()
 
 
+def _parse_diagnostics_snapshot(diagnostics: object) -> Tuple[List[dict], List[dict], List[dict]]:
+    services: List[dict] = []
+    failed_plugins: List[dict] = []
+    diagnostics_errors: List[dict] = []
+    if not isinstance(diagnostics, dict):
+        return services, failed_plugins, diagnostics_errors
+    if isinstance(diagnostics.get("services"), list):
+        services = [e for e in diagnostics["services"] if isinstance(e, dict)]
+    if isinstance(diagnostics.get("errors"), list):
+        for entry in diagnostics["errors"]:
+            if not isinstance(entry, dict):
+                continue
+            source = str(entry.get("source") or "").strip()
+            message = str(entry.get("message") or "").strip()
+            if not message:
+                continue
+            diagnostics_errors.append({"source": source, "message": message})
+            if source.startswith("plugin:"):
+                failed_plugins.append({"id": source.split(":", 1)[1], "error": message})
+    return services, failed_plugins, diagnostics_errors
+
+
 def shell_snapshot() -> Dict[str, object]:
     current = active_shell()
     cbin = custom_shell_bin()
     effective_bin = shell_bridge.resolve_custom_bin(cbin)
     running_name, running_pid = shell_bridge.probe_running_shell()
-    runtime = (
-        shell_bridge.probe_nyxuri_shell_runtime(running_pid)
-        if running_name == "nyxuri-shell" and running_pid
-        else None
-    )
+    runtime = shell_bridge.probe_nyxuri_shell_runtime(running_pid) if running_name == "nyxuri-shell" and running_pid else None
     ipc_resolved: Optional[bool] = None
     if running_name == "nyxuri-shell" and running_pid and runtime is None:
         try:
@@ -180,62 +167,19 @@ def shell_snapshot() -> Dict[str, object]:
     if not runtime and current == "nyxuri-shell" and running_name == "none":
         log_path = str(shell_bridge.shell_log_path("nyxuri-shell"))
         log_tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=3) or []
-    if log_path is None and isinstance(startup, dict):
-        record_log = str(startup.get("log_path") or "").strip()
-        if record_log:
-            log_path = record_log
-            log_tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=5) or []
-    services: List[dict] = []
-    failed_plugins: List[dict] = []
-    diagnostics_errors: List[dict] = []
-    if isinstance(diagnostics, dict):
-        raw_services = diagnostics.get("services")
-        if isinstance(raw_services, list):
-            services = [entry for entry in raw_services if isinstance(entry, dict)]
-        raw_errors = diagnostics.get("errors")
-        if isinstance(raw_errors, list):
-            for entry in raw_errors:
-                if not isinstance(entry, dict):
-                    continue
-                source = str(entry.get("source") or "").strip()
-                message = str(entry.get("message") or "").strip()
-                if not message:
-                    continue
-                diagnostics_errors.append({"source": source, "message": message})
-                if source.startswith("plugin:"):
-                    failed_plugins.append({"id": source.split(":", 1)[1], "error": message})
-    assessment = shell_bridge.assess_shell_state(
-        current,
-        running_name,
-        running_pid,
-        runtime,
-        ipc_resolved=ipc_resolved,
-        startup_record=startup,
-        diagnostics=diagnostics,
-    )
+    elif isinstance(startup, dict) and str(startup.get("log_path") or "").strip():
+        log_path = str(startup["log_path"]).strip()
+        log_tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=5) or []
+    services, failed_plugins, diagnostics_errors = _parse_diagnostics_snapshot(diagnostics)
+    assessment = shell_bridge.assess_shell_state(current, running_name, running_pid, runtime, ipc_resolved=ipc_resolved, startup_record=startup, diagnostics=diagnostics)
     return {
-        "active": current,
-        "custom_bin": cbin,
-        "effective_bin": effective_bin,
-        "bin_ready": bool(
-            effective_bin
-            and os.path.isfile(effective_bin)
-            and os.access(effective_bin, os.X_OK)
-        ),
-        "running_name": running_name,
-        "running_pid": running_pid,
-        "runtime": runtime,
-        "ipc_resolved": ipc_resolved,
-        "diagnostics": diagnostics,
-        "services": services,
-        "failed_plugins": failed_plugins,
-        "diagnostics_errors": diagnostics_errors,
-        "startup": startup,
-        "issues": assessment["issues"],
-        "status": assessment["status"],
-        "exit_code": assessment["exit_code"],
-        "log_path": log_path,
-        "log_tail": log_tail,
+        "active": current, "custom_bin": cbin, "effective_bin": effective_bin,
+        "bin_ready": bool(effective_bin and os.path.isfile(effective_bin) and os.access(effective_bin, os.X_OK)),
+        "running_name": running_name, "running_pid": running_pid, "runtime": runtime,
+        "ipc_resolved": ipc_resolved, "diagnostics": diagnostics, "services": services,
+        "failed_plugins": failed_plugins, "diagnostics_errors": diagnostics_errors,
+        "startup": startup, "issues": assessment["issues"], "status": assessment["status"],
+        "exit_code": assessment["exit_code"], "log_path": log_path, "log_tail": log_tail,
     }
 
 

@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import threading
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from textual.app import App
 from textual.binding import Binding
@@ -33,7 +33,7 @@ class NyxuriApp(App):
         Binding("ctrl+c", "cancel", show=False, priority=True),
     ]
 
-    def __init__(self, initial_screen_factory: Optional[Callable[[], Screen]] = None):
+    def __init__(self, initial_screen_factory: Optional[Callable[[], Screen]] = None) -> None:
         super().__init__(ansi_color=True)
         self.register_theme(THEME)
         self.theme = THEME.name
@@ -134,7 +134,7 @@ class NyxuriApp(App):
             self._workspace_screen.busy = False
             self._workspace_screen.refresh_all()
 
-    def push_and_wait(self, screen_factory: Callable[[], Screen]):
+    def push_and_wait(self, screen_factory: Callable[[], Screen]) -> Any:
         """Push a screen/modal from a worker thread and block until it dismisses."""
         if self._unmounting:
             return CANCEL
@@ -166,7 +166,7 @@ class NyxuriApp(App):
             ev.set()
 
     @contextmanager
-    def suspend_from_worker(self):
+    def suspend_from_worker(self) -> Any:
         """Suspend the TUI cleanly from a worker thread for interactive children."""
         if self._unmounting or self._driver is None or not getattr(self._driver, "can_suspend", False):
             yield
@@ -212,5 +212,5 @@ class NyxuriApp(App):
     def action_cancel(self) -> None:
         self.exit(CANCEL)
 
-    def run_persistent(self):
+    def run_persistent(self) -> Any:
         return self.run(inline=False, mouse=True)

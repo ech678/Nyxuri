@@ -57,7 +57,7 @@ def _enable_hint(plugin: str) -> str:
     return text(f"在插件工坊启用 {plugin}", f"enable {plugin} in Plugin workshop")
 
 
-def _check_compositor(env) -> None:
+def _check_compositor(env: object) -> None:
     xdg_curr = os.environ.get("XDG_CURRENT_DESKTOP", "")
     matched_comp = None
     for comp in COMPOSITORS.values():
@@ -74,7 +74,7 @@ def _check_compositor(env) -> None:
             f"Compositor: current desktop is {current}; no supported compositor is running",
         )))
 
-def _check_wayland_session(env) -> None:
+def _check_wayland_session(env: object) -> None:
     xdg_curr = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
     target_wm = session_wm(xdg_curr)
     sess_file = Path(f"/usr/share/wayland-sessions/{target_wm}.desktop")
@@ -83,141 +83,99 @@ def _check_wayland_session(env) -> None:
     else:
         print(msg("doctor_warn", text(f"会话: 缺少 {sess_file}", f"Session: {sess_file} is missing")))
 
-def _check_shell_provider(env) -> None:
-    from nyxuri.host.shell import resolve_custom_bin
+def _report_running_shell_runtime(running_pid: int) -> None:
+    from nyxuri.host.shell import (
+        probe_nyxuri_shell_diagnostics,
+        probe_nyxuri_shell_runtime,
+        shell_ipc_dir,
+        shell_log_path,
+    )
+
+    runtime = probe_nyxuri_shell_runtime(running_pid)
+    if runtime is None:
+        try:
+            resolved = shell_ipc_dir(running_pid) is not None
+        except Exception:
+            resolved = False
+        if resolved:
+            print(msg("doctor_err", text(
+                f"桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应（可运行 nyxuri shell restart；日志: {shell_log_path('nyxuri-shell')}）",
+                f"Desktop Shell: Nyxuri Shell process is running but IPC status did not respond (run: nyxuri shell restart; log: {shell_log_path('nyxuri-shell')})",
+            )))
+        else:
+            print(msg("doctor_warn", text(
+                "桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应",
+                "Desktop Shell: Nyxuri Shell process is running but IPC status did not respond",
+            )))
+        return
+    stage = str(runtime.get("stage") or "unknown")
+    failure_reason = str(runtime.get("failure_reason") or "").strip()
+    units = runtime.get("units") or {}
+    if stage == "FAILED" or failure_reason:
+        print(msg("doctor_err", text(
+            f"桌面外壳: Nyxuri Shell 启动失败 ({failure_reason or stage})；可运行 nyxuri shell restart；日志: {shell_log_path('nyxuri-shell')}",
+            f"Desktop Shell: Nyxuri Shell startup failed ({failure_reason or stage}); run: nyxuri shell restart; log: {shell_log_path('nyxuri-shell')}",
+        )))
+    elif "loaded" in units and "declared" in units:
+        print(msg("doctor_ok", text(
+            f"桌面外壳运行态: {stage} · 已装载单元 {units['loaded']}/{units['declared']}",
+            f"Desktop Shell runtime: {stage} · {units['loaded']}/{units['declared']} units loaded",
+        )))
+    tripped = runtime.get("tripped_units") or []
+    if tripped:
+        summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
+        print(msg("doctor_warn", text(f"桌面外壳熔断单元: {summary}", f"Desktop Shell tripped units: {summary}")))
+    diagnostics = probe_nyxuri_shell_diagnostics(running_pid)
+    if not isinstance(diagnostics, dict) or diagnostics.get("status") == "unavailable":
+        return
+    unhealthy = [e for e in (diagnostics.get("services") or []) if isinstance(e, dict) and e.get("state") in ("restarting", "tripped")]
+    if unhealthy:
+        summary = ", ".join(f"{e.get('id', '?')} ({e.get('state')}, restarts {e.get('restarts')}/{e.get('maxRestarts')})" for e in unhealthy)
+        level = "doctor_err" if any(e.get("state") == "tripped" for e in unhealthy) else "doctor_warn"
+        print(msg(level, text(f"桌面外壳服务健康: {summary}", f"Desktop Shell service health: {summary}")))
+    rejected = [e for e in (diagnostics.get("errors") or []) if isinstance(e, dict) and str(e.get("source") or "").startswith("plugin:")]
+    if rejected:
+        summary = "; ".join(f"{str(e.get('source') or '').split(':', 1)[-1]}: {e.get('message', '')}" for e in rejected)
+        print(msg("doctor_warn", text(f"桌面外壳插件被拒绝: {summary}", f"Desktop Shell rejected plugins: {summary}")))
+
+
+def _check_shell_provider(env: object) -> None:
+    from nyxuri.host.shell import probe_running_shell, read_startup_record, resolve_custom_bin, shell_log_path, startup_record_issue
 
     current = store.active_shell()
     custom_bin = resolve_custom_bin() or store.custom_shell_bin() or get_env_var("CUSTOM_SHELL_BIN", "")
     binary_ready = bool(custom_bin and os.path.isfile(custom_bin) and os.access(custom_bin, os.X_OK))
     if current == "noctalia":
-        if shutil.which(THEME_ENGINE):
-            print(msg("doctor_ok", text("桌面外壳: 当前选用 Noctalia", "Desktop Shell: Noctalia active")))
-        else:
-            print(msg("doctor_warn", text("桌面外壳: 当前选用 Noctalia 但未在 PATH 中找到", "Desktop Shell: Noctalia selected but missing from PATH")))
+        ok = bool(shutil.which(THEME_ENGINE))
+        print(msg("doctor_ok" if ok else "doctor_warn", text("桌面外壳: 当前选用 Noctalia" if ok else "桌面外壳: 当前选用 Noctalia 但未在 PATH 中找到", "Desktop Shell: Noctalia active" if ok else "Desktop Shell: Noctalia selected but missing from PATH")))
+    elif binary_ready:
+        print(msg("doctor_ok", text(f"桌面外壳: Nyxuri Shell ({custom_bin}) 可用", f"Desktop Shell: Nyxuri Shell ({custom_bin}) available")))
     else:
-        if binary_ready:
-            print(msg("doctor_ok", text(f"桌面外壳: Nyxuri Shell ({custom_bin}) 可用", f"Desktop Shell: Nyxuri Shell ({custom_bin}) available")))
-        else:
-            print(msg("doctor_warn", text(
-                f"桌面外壳: Nyxuri Shell ({custom_bin or '未配置'}) 不可执行，将回退 Noctalia",
-                f"Desktop Shell: Nyxuri Shell ({custom_bin or 'not configured'}) not executable; will fallback to Noctalia",
-            )))
+        print(msg("doctor_warn", text(f"桌面外壳: Nyxuri Shell ({custom_bin or '未配置'}) 不可执行，将回退 Noctalia", f"Desktop Shell: Nyxuri Shell ({custom_bin or 'not configured'}) not executable; will fallback to Noctalia")))
     running_name = ""
-    running_pid = None
+    running_pid: Optional[int] = None
     if os.environ.get("WAYLAND_DISPLAY"):
-        from nyxuri.host.shell import (
-            probe_nyxuri_shell_diagnostics,
-            probe_nyxuri_shell_runtime,
-            probe_running_shell,
-            shell_ipc_dir,
-            shell_log_path,
-        )
         running_name, running_pid = probe_running_shell()
         if running_name == "nyxuri-shell" and running_pid:
-            runtime = probe_nyxuri_shell_runtime(running_pid)
-            if runtime is None:
-                resolved = False
-                try:
-                    resolved = shell_ipc_dir(running_pid) is not None
-                except Exception:
-                    resolved = False
-                if resolved:
-                    print(msg("doctor_err", text(
-                        f"桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应（可运行 nyxuri shell restart；日志: {shell_log_path('nyxuri-shell')}）",
-                        f"Desktop Shell: Nyxuri Shell process is running but IPC status did not respond (run: nyxuri shell restart; log: {shell_log_path('nyxuri-shell')})",
-                    )))
-                else:
-                    print(msg("doctor_warn", text(
-                        "桌面外壳: Nyxuri Shell 进程在运行但 IPC 状态未响应",
-                        "Desktop Shell: Nyxuri Shell process is running but IPC status did not respond",
-                    )))
-            else:
-                stage = str(runtime.get("stage") or "unknown")
-                failure_reason = str(runtime.get("failure_reason") or "").strip()
-                tripped = runtime.get("tripped_units") or []
-                units = runtime.get("units") or {}
-                if stage == "FAILED" or failure_reason:
-                    print(msg("doctor_err", text(
-                        f"桌面外壳: Nyxuri Shell 启动失败 ({failure_reason or stage})；可运行 nyxuri shell restart；日志: {shell_log_path('nyxuri-shell')}",
-                        f"Desktop Shell: Nyxuri Shell startup failed ({failure_reason or stage}); run: nyxuri shell restart; log: {shell_log_path('nyxuri-shell')}",
-                    )))
-                elif "loaded" in units and "declared" in units:
-                    print(msg("doctor_ok", text(
-                        f"桌面外壳运行态: {stage} · 已装载单元 {units['loaded']}/{units['declared']}",
-                        f"Desktop Shell runtime: {stage} · {units['loaded']}/{units['declared']} units loaded",
-                    )))
-                if tripped:
-                    summary = ", ".join(f"{u.get('unit', '?')} ({u.get('reason', '?')})" for u in tripped)
-                    print(msg("doctor_warn", text(
-                        f"桌面外壳熔断单元: {summary}",
-                        f"Desktop Shell tripped units: {summary}",
-                    )))
-                diagnostics = probe_nyxuri_shell_diagnostics(running_pid)
-                if isinstance(diagnostics, dict) and diagnostics.get("status") != "unavailable":
-                    services = diagnostics.get("services") or []
-                    unhealthy = [
-                        entry for entry in services
-                        if isinstance(entry, dict) and entry.get("state") in ("restarting", "tripped")
-                    ]
-                    if unhealthy:
-                        summary = ", ".join(
-                            f"{entry.get('id', '?')} ({entry.get('state')}, restarts {entry.get('restarts')}/{entry.get('maxRestarts')})"
-                            for entry in unhealthy
-                        )
-                        level = "doctor_err" if any(entry.get("state") == "tripped" for entry in unhealthy) else "doctor_warn"
-                        print(msg(level, text(
-                            f"桌面外壳服务健康: {summary}",
-                            f"Desktop Shell service health: {summary}",
-                        )))
-                    rejected = [
-                        entry for entry in diagnostics.get("errors") or []
-                        if isinstance(entry, dict) and str(entry.get("source") or "").startswith("plugin:")
-                    ]
-                    if rejected:
-                        summary = "; ".join(
-                            f"{str(entry.get('source') or '').split(':', 1)[-1]}: {entry.get('message', '')}"
-                            for entry in rejected
-                        )
-                        print(msg("doctor_warn", text(
-                            f"桌面外壳插件被拒绝: {summary}",
-                            f"Desktop Shell rejected plugins: {summary}",
-                        )))
+            _report_running_shell_runtime(running_pid)
         if current == "nyxuri-shell" and running_name != "nyxuri-shell":
-            print(msg("doctor_err", text(
-                f"桌面外壳: 当前设置为 Nyxuri Shell，但运行的是 {running_name or 'none'}（下一步: nyxuri shell status / nyxuri shell switch nyxuri-shell；日志: {shell_log_path('nyxuri-shell')}）",
-                f"Desktop Shell: Nyxuri Shell is selected but the running shell is {running_name or 'none'} (next: nyxuri shell status / nyxuri shell switch nyxuri-shell; log: {shell_log_path('nyxuri-shell')})",
-            )))
+            print(msg("doctor_err", text(f"桌面外壳: 当前设置为 Nyxuri Shell，但运行的是 {running_name or 'none'}（下一步: nyxuri shell status / nyxuri shell switch nyxuri-shell；日志: {shell_log_path('nyxuri-shell')}）", f"Desktop Shell: Nyxuri Shell is selected but the running shell is {running_name or 'none'} (next: nyxuri shell status / nyxuri shell switch nyxuri-shell; log: {shell_log_path('nyxuri-shell')})")))
         elif current == "noctalia" and running_name == "nyxuri-shell":
-            print(msg("doctor_err", text(
-                "桌面外壳: 当前设置为 Noctalia，但 Nyxuri Shell 正在运行（下一步: nyxuri shell switch noctalia）",
-                "Desktop Shell: Noctalia is selected but Nyxuri Shell is running (next: nyxuri shell switch noctalia)",
-            )))
+            print(msg("doctor_err", text("桌面外壳: 当前设置为 Noctalia，但 Nyxuri Shell 正在运行（下一步: nyxuri shell switch noctalia）", "Desktop Shell: Noctalia is selected but Nyxuri Shell is running (next: nyxuri shell switch noctalia)")))
         elif current == "noctalia" and running_name == "none":
-            print(msg("doctor_warn", text(
-                "桌面外壳: 当前选用 Noctalia，但未检测到运行中的外壳",
-                "Desktop Shell: Noctalia is selected but no running shell was detected",
-            )))
+            print(msg("doctor_warn", text("桌面外壳: 当前选用 Noctalia，但未检测到运行中的外壳", "Desktop Shell: Noctalia is selected but no running shell was detected")))
         elif current == "noctalia" and running_name == "noctalia" and running_pid:
-            print(msg("doctor_ok", text(
-                f"桌面外壳运行态: noctalia (PID {running_pid})",
-                f"Desktop Shell runtime: noctalia (PID {running_pid})",
-            )))
-    from nyxuri.host.shell import read_startup_record, startup_record_issue
-    startup = read_startup_record()
-    issue = startup_record_issue(startup, active=current, running_name=running_name)
+            print(msg("doctor_ok", text(f"桌面外壳运行态: noctalia (PID {running_pid})", f"Desktop Shell runtime: noctalia (PID {running_pid})")))
+    issue = startup_record_issue(read_startup_record(), active=current, running_name=running_name)
     if issue:
         message = str(issue.get("message") or "")
         if issue.get("log_path"):
             message += f" (log: {issue['log_path']})"
         if issue.get("hint"):
             message += f"; next: {issue['hint']}"
-        level = "doctor_err" if issue.get("severity") == "error" else "doctor_warn"
-        print(msg(level, text(
-            f"桌面外壳上次启动: {message}",
-            f"Desktop Shell last startup: {message}",
-        )))
+        print(msg("doctor_err" if issue.get("severity") == "error" else "doctor_warn", text(f"桌面外壳上次启动: {message}", f"Desktop Shell last startup: {message}")))
 
-def _check_noctalia(env) -> None:
+def _check_noctalia(env: object) -> None:
     if store.active_shell() != "noctalia":
         return
     if not shutil.which(THEME_ENGINE):
@@ -232,14 +190,14 @@ def _check_noctalia(env) -> None:
         except Exception:
             print(msg("doctor_err", text(f"{THEME_ENGINE}: 守护进程未运行", f"{THEME_ENGINE}: daemon is not running")))
 
-def _check_wallpapers(env) -> None:
+def _check_wallpapers(env: object) -> None:
     wp_dir = get_pics_dir() / "Wallpapers"
     if wp_dir.is_dir():
         print(msg("doctor_ok", text(f"壁纸目录: {wp_dir}", f"Wallpapers: {wp_dir}")))
     else:
         print(msg("doctor_err", text(f"壁纸目录不存在: {wp_dir}", f"Wallpapers directory is missing: {wp_dir}")))
 
-def _check_core_deps(env) -> None:
+def _check_core_deps(env: object) -> None:
     base_tools = (THEME_ENGINE, "fish", "starship")
     missing = 0
     for cmd in base_tools:
@@ -263,7 +221,7 @@ def _check_core_deps(env) -> None:
             else:
                 print(msg("doctor_err", text(f"依赖: PATH 中缺少合成器 {comp.display_name} ({bin_name})", f"Dependency: compositor {comp.display_name} ({bin_name}) is missing from PATH")))
 
-def _check_matugen(env) -> None:
+def _check_matugen(env: object) -> None:
     """Palette extraction engine — optional by contract, loud when absent."""
     if shutil.which("matugen"):
         res = timed_run(["matugen", "--version"], 5, capture_output=True, text=True, check=False)
@@ -280,7 +238,7 @@ def _check_matugen(env) -> None:
         "Color engine: matugen is missing — the shell falls back to builtin colors; wallpaper extraction is unavailable (optional dependency)")))
 
 
-def _check_nyxuri_shell_deps(env) -> None:
+def _check_nyxuri_shell_deps(env: object) -> None:
     """Check core runtime packages required when nyxuri-shell is the active shell."""
     from nyxuri.host.shell import NYXURI_SHELL_REQUIRED_PACKAGES, missing_nyxuri_shell_packages
 
@@ -300,7 +258,7 @@ def _check_nyxuri_shell_deps(env) -> None:
     )))
 
 
-def _check_scripts(env) -> None:
+def _check_scripts(env: object) -> None:
     config_dir = env.config_dir
     active_comp = get_compositor()
     scripts_info = [
@@ -347,19 +305,19 @@ def _check_scripts(env) -> None:
                             print(msg("doctor_warn", text(f"无法修复执行权限: {item.name} ({exc})",
                                                          f"Could not fix execute permission: {item.name} ({exc})")))
 
-def _check_eyecare(env) -> None:
+def _check_eyecare(env: object) -> None:
     if shutil.which("wlsunset"):
         print(msg("doctor_ok", text("护眼模式: wlsunset 已安装", "Eye Care: wlsunset is installed")))
     else:
         print(msg("doctor_warn", text("护眼模式: 缺少 wlsunset", "Eye Care: wlsunset is missing")))
 
-def _check_scratchpad(env) -> None:
+def _check_scratchpad(env: object) -> None:
     if shutil.which("tmux"):
         print(msg("doctor_ok", text("Scratchpad: tmux 已安装", "Scratchpad: tmux is installed")))
     else:
         print(msg("doctor_warn", text("Scratchpad: 缺少 tmux", "Scratchpad: tmux is missing")))
 
-def _check_orbit(env) -> None:
+def _check_orbit(env: object) -> None:
     # Check if Orbit tools are present (either first-party in noctalia or installed plugins)
     launcher = env.config_dir / THEME_ENGINE / "tools" / "orbit-launcher.py"
     src_launcher = env.plugins_src / THEME_ENGINE / "tools" / "orbit-launcher.py"
@@ -397,7 +355,7 @@ def _check_orbit(env) -> None:
     except Exception:
         print(msg("doctor_warn", text("Orbit: 缺少 GtkLayerShell Python 绑定", "Orbit: GtkLayerShell Python bindings are missing")))
 
-def _check_shell(env) -> None:
+def _check_shell(env: object) -> None:
     curr_shell = os.environ.get("SHELL", "")
     if "fish" in curr_shell:
         print(msg("doctor_ok", text(f"默认 Shell: fish ({curr_shell})", f"Default shell: fish ({curr_shell})")))
@@ -408,25 +366,25 @@ def _check_shell(env) -> None:
             f"Default shell: {current}; use chsh -s /usr/bin/fish to switch",
         )))
 
-def _check_fisher(env) -> None:
+def _check_fisher(env: object) -> None:
     if (env.config_dir / "fish" / "fish_plugins").is_file():
         print(msg("doctor_ok", text("Fisher: fish_plugins 已部署", "Fisher: fish_plugins is deployed")))
     else:
         print(msg("doctor_warn", text("Fisher: 缺少 ~/.config/fish/fish_plugins", "Fisher: ~/.config/fish/fish_plugins is missing")))
 
-def _check_audio(env) -> None:
+def _check_audio(env: object) -> None:
     if shutil.which("wpctl"):
         print(msg("doctor_ok", text("音频控制: wpctl (WirePlumber) 可用", "Audio Control: wpctl (WirePlumber) is available")))
     else:
         print(msg("doctor_warn", text("音频控制: 缺少 wpctl", "Audio Control: wpctl is missing")))
 
-def _check_brightness(env) -> None:
+def _check_brightness(env: object) -> None:
     if shutil.which("ddcutil") or shutil.which("brightnessctl"):
         print(msg("doctor_ok", text("亮度控制: ddcutil / brightnessctl 可用", "Brightness Control: ddcutil / brightnessctl is available")))
     else:
         print(msg("doctor_warn", text("亮度控制: 缺少 ddcutil 和 brightnessctl", "Brightness Control: ddcutil and brightnessctl are missing")))
 
-def _check_portal_active(env) -> None:
+def _check_portal_active(env: object) -> None:
     portal_active = False
     if shutil.which("systemctl"):
         try:
@@ -445,7 +403,7 @@ def _check_portal_active(env) -> None:
     else:
         print(msg("doctor_warn", text("桌面门户: xdg-desktop-portal 未运行", "Desktop Portal: xdg-desktop-portal is not active")))
 
-def _check_portal_gtk(env) -> None:
+def _check_portal_gtk(env: object) -> None:
     if shutil.which("pacman"):
         try:
             res = subprocess.run(["pacman", "-Qq", "xdg-desktop-portal-gtk"], capture_output=True, check=False, timeout=10)
@@ -456,7 +414,7 @@ def _check_portal_gtk(env) -> None:
         except Exception:
             pass
 
-def _check_portal_config(env) -> None:
+def _check_portal_config(env: object) -> None:
     xdg_curr = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
     target = portal_conf_name(xdg_curr)
     portal_conf = env.config_dir / "xdg-desktop-portal" / target
@@ -473,7 +431,7 @@ _MIN_HOME_FREE_KIB = 10 * 1024 * 1024  # 10 GiB expressed in KiB
 _GIB_KIB = 1024 * 1024
 _MIB_KIB = 1024
 
-def _check_disk_space(env) -> None:
+def _check_disk_space(env: object) -> None:
     try:
         res = subprocess.run(["df", "-k", "--output=avail", str(env.home)], capture_output=True, text=True, check=False, timeout=10)
         lines = res.stdout.strip().splitlines()
@@ -498,7 +456,7 @@ def _plugin_state(uid: str) -> str:
     return (rec or {}).get("state", "")
 
 
-def _check_fcitx_skin(env) -> None:
+def _check_fcitx_skin(env: object) -> None:
     if shutil.which("fcitx5") or (env.config_dir / "fcitx5" / "conf" / "classicui.conf").is_file():
         if _plugin_state("fcitx5-rime") == "enabled":
             print(msg("doctor_ok", text("Fcitx5: NyxMellow 皮肤已启用", "Fcitx5: NyxMellow skin is enabled")))
@@ -508,7 +466,7 @@ def _check_fcitx_skin(env) -> None:
                 f"Fcitx5: {FCITX_THEME} skin not enabled ({_enable_hint('fcitx5-rime')})",
             )))
 
-def _check_gtk_theme(env) -> None:
+def _check_gtk_theme(env: object) -> None:
     rendered = False
     registered = False
     for gtk_dir in ("gtk-3.0", "gtk-4.0"):
@@ -551,7 +509,7 @@ def _check_gtk_theme(env) -> None:
             f"GTK theme: adw-gtk-theme is missing (GTK3 apps fallback to default Adwaita; {_enable_hint('theme')})",
         )))
 
-def _check_vm(env) -> None:
+def _check_vm(env: object) -> None:
     if shutil.which("lspci"):
         try:
             res = subprocess.run(["lspci"], capture_output=True, text=True, check=False, env={**os.environ, "LC_ALL": "C"}, timeout=10)
@@ -560,7 +518,7 @@ def _check_vm(env) -> None:
         except Exception:
             pass
 
-def _check_greeter(env) -> None:
+def _check_greeter(env: object) -> None:
     """Greeter state: session binary + /etc/greetd usage + service enabled."""
     if shutil.which(GREETER_SESSION_BIN):
         print(msg("doctor_ok", text(f"{GREETER_PKG}: 已安装", f"{GREETER_PKG}: installed")))
@@ -589,13 +547,13 @@ def _check_greeter(env) -> None:
             print(msg("doctor_warn", text("greetd 服务: 未启用", "greetd service: disabled")))
 
 
-def _check_path_occlusion(env) -> None:
+def _check_path_occlusion(env: object) -> None:
     """System mode only: warn if a user-territory link shadows the package."""
     if env.run_mode == "system":
         check_path_occlusion()
 
 
-def _check_form_drift(env) -> None:
+def _check_form_drift(env: object) -> None:
     """Warn if a plugin's active whole-axis form is no longer in repo or user forms.
 
     Lets users catch 'your kitty transparent form was removed upstream' even
@@ -655,7 +613,7 @@ DOCTOR_SECTIONS = [
 
 
 class _DoctorCollector:
-    def __init__(self, target, *, color: bool = True, json_output: bool = False):
+    def __init__(self, target: object, *, color: bool = True, json_output: bool = False) -> None:
         self.target = target
         self.color = color
         self.json_output = json_output
@@ -678,7 +636,7 @@ class _DoctorCollector:
             text = ANSI_ESCAPE_RE.sub("", text)
         self.target.write(text)
 
-    def write(self, s: str):
+    def write(self, s: str) -> int:
         if not isinstance(s, str):
             s = str(s)
         self._buffer += s
@@ -687,7 +645,7 @@ class _DoctorCollector:
             self._consume_line(line + "\n")
         return len(s)
 
-    def flush(self):
+    def flush(self) -> None:
         if self._buffer:
             line = self._buffer
             self._buffer = ""
@@ -835,7 +793,7 @@ def run_doctor(*, json_output: bool = False, color: Optional[bool] = None, stric
     return payload
 
 
-def run_cmd(cmd: List[str], timeout: int = 15):
+def run_cmd(cmd: List[str], timeout: int = 15) -> Optional[subprocess.CompletedProcess]:
     """Run a command with timeout; return None if binary missing or command fails."""
     if not shutil.which(cmd[0]):
         return None
@@ -897,7 +855,7 @@ def _format_daemon_status(results: dict) -> str:
     return "\n".join(daemon_lines)
 
 
-def _format_health_checks(env, results: dict) -> str:
+def _format_health_checks(env: object, results: dict) -> str:
     health_lines = []
     portal_gtk_res = results.get("portal_gtk")
     if portal_gtk_res:
@@ -944,14 +902,39 @@ def _bounded_text(text: str, home: Path, *, max_lines: int = 40, max_chars: int 
     return joined
 
 
-def _collect_shell_bug_section(env) -> str:
+def _format_shell_bug_logs(
+    env: object,
+    shell_bridge: object,
+    running_name: str,
+    startup: Optional[dict],
+    diagnostics: Optional[dict],
+    diagnostics_reason: str,
+    session_log_path: Path,
+    tail: list[str],
+) -> list[str]:
+    home: Path = env.home  # type: ignore[attr-defined]
+    record_text = json.dumps(startup, ensure_ascii=False, indent=2) if startup else f"No startup record found at {shell_bridge.startup_record_path()}"  # type: ignore[attr-defined]
+    if isinstance(diagnostics, dict) and diagnostics.get("status") != "unavailable":
+        diag_text = json.dumps(diagnostics, ensure_ascii=False, indent=2)
+    else:
+        reason = diagnostics_reason or (str(diagnostics.get("reason")) if isinstance(diagnostics, dict) and diagnostics.get("reason") else ("diagnostics IPC did not respond" if running_name == "nyxuri-shell" else "Nyxuri Shell is not running or IPC did not respond"))
+        diag_text = json.dumps({"available": False, "reason": reason}, ensure_ascii=False, indent=2)
+    log_text = "\n".join(tail) if tail else ("(empty)" if session_log_path.is_file() else f"No session log found at {session_log_path}")
+    return [
+        "", "### Last Startup Record", "", "```json",
+        _bounded_text(record_text, home, max_lines=60, max_chars=3000, line_chars=300, keep_tail=False),
+        "```", "", "### Shell Diagnostics (Sanitized)", "", "```json",
+        _bounded_text(diag_text, home, max_lines=120, max_chars=6000, line_chars=300, keep_tail=False),
+        "```", "", "### Shell Session Log (Last 20 Lines)", "", "```text",
+        _bounded_text(log_text, home, max_lines=20, max_chars=3000), "```", "",
+    ]
+
+
+def _collect_shell_bug_section(env: object) -> str:
     from nyxuri.host import shell as shell_bridge
 
     active = store.active_shell()
-    running_name = ""
-    running_pid = None
-    runtime = None
-    diagnostics = None
+    runtime = diagnostics = None
     diagnostics_reason = ""
     try:
         running_name, running_pid = shell_bridge.probe_running_shell()
@@ -971,27 +954,17 @@ def _collect_shell_bug_section(env) -> str:
             diagnostics_reason = "IPC did not respond (qs not found in PATH)"
     startup = shell_bridge.read_startup_record()
     issue = shell_bridge.startup_record_issue(startup, active=active, running_name=running_name or None)
-    session_log_path = shell_bridge.shell_log_path("nyxuri-shell")
-    tail = shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=20)
-    lines = ["## 10. Nyxuri Shell", ""]
-    lines.append(f"- **Active Shell**: {active}")
-    running_desc = running_name or "none"
-    if running_pid:
-        running_desc += f" (PID {running_pid})"
-    lines.append(f"- **Running Instance**: {running_desc}")
+    lines = ["## 10. Nyxuri Shell", "", f"- **Active Shell**: {active}", f"- **Running Instance**: {(running_name or 'none') + (f' (PID {running_pid})' if running_pid else '')}"]
     if isinstance(runtime, dict):
         lines.append(f"- **Startup Stage**: {runtime.get('stage', 'unknown')}")
-        failure_reason = str(runtime.get("failure_reason") or "").strip()
-        if failure_reason:
-            lines.append(f"- **Failure Reason**: {failure_reason}")
+        if str(runtime.get("failure_reason") or "").strip():
+            lines.append(f"- **Failure Reason**: {str(runtime.get('failure_reason')).strip()}")
         units = runtime.get("units") or {}
         if isinstance(units, dict) and "loaded" in units and "declared" in units:
             lines.append(f"- **Units Loaded**: {units['loaded']}/{units['declared']}")
-        tripped = runtime.get("tripped_units") or []
-        if isinstance(tripped, list) and tripped:
-            lines.append("- **Tripped Units**: " + ", ".join(
-                f"{entry.get('unit', '?')} ({entry.get('reason', '?')})" for entry in tripped if isinstance(entry, dict)
-            ))
+        tripped = [f"{e.get('unit', '?')} ({e.get('reason', '?')})" for e in (runtime.get("tripped_units") or []) if isinstance(e, dict)] if isinstance(runtime.get("tripped_units"), list) else []
+        if tripped:
+            lines.append("- **Tripped Units**: " + ", ".join(tripped))
     else:
         lines.append("- **Startup Stage**: unavailable (not running or IPC did not respond)")
     if issue:
@@ -1000,35 +973,29 @@ def _collect_shell_bug_section(env) -> str:
             lines.append(f"- **Startup Log**: {issue['log_path']}")
         if issue.get("next_steps"):
             lines.append("- **Next Steps**: " + "; ".join(issue["next_steps"]))
-    lines.extend(["", "### Last Startup Record", ""])
-    if startup:
-        record_text = json.dumps(startup, ensure_ascii=False, indent=2)
-    else:
-        record_text = f"No startup record found at {shell_bridge.startup_record_path()}"
-    lines.extend(["```json", _bounded_text(record_text, env.home, max_lines=60, max_chars=3000, line_chars=300, keep_tail=False), "```", ""])
-    lines.extend(["### Shell Diagnostics (Sanitized)", ""])
-    if isinstance(diagnostics, dict) and diagnostics.get("status") != "unavailable":
-        diagnostics_text = json.dumps(diagnostics, ensure_ascii=False, indent=2)
-    else:
-        reason = diagnostics_reason
-        if not reason:
-            if isinstance(diagnostics, dict) and diagnostics.get("reason"):
-                reason = str(diagnostics.get("reason"))
-            elif running_name == "nyxuri-shell":
-                reason = "diagnostics IPC did not respond"
-            else:
-                reason = "Nyxuri Shell is not running or IPC did not respond"
-        diagnostics_text = json.dumps({"available": False, "reason": reason}, ensure_ascii=False, indent=2)
-    lines.extend(["```json", _bounded_text(diagnostics_text, env.home, max_lines=120, max_chars=6000, line_chars=300, keep_tail=False), "```", ""])
-    lines.extend(["### Shell Session Log (Last 20 Lines)", ""])
-    if tail:
-        log_text = "\n".join(tail)
-    elif session_log_path.is_file():
-        log_text = "(empty)"
-    else:
-        log_text = f"No session log found at {session_log_path}"
-    lines.extend(["```text", _bounded_text(log_text, env.home, max_lines=20, max_chars=3000), "```", ""])
+    lines.extend(_format_shell_bug_logs(env, shell_bridge, running_name, startup, diagnostics, diagnostics_reason, shell_bridge.shell_log_path("nyxuri-shell"), shell_bridge.read_shell_log_tail("nyxuri-shell", max_lines=20)))
     return "\n".join(lines)
+
+
+def _probe_bug_report_commands(env: object, active_comp: object, outputs_cmd: Optional[list[str]]) -> tuple[set[str], dict[str, object], dict[str, object]]:
+    tools_to_check = {get_main_wm(), THEME_ENGINE, "fish", "starship", "kitty", "mpvpaper", "wpctl", "ddcutil", "brightnessctl", active_comp.id}  # type: ignore[attr-defined]
+    version_cmds: dict[str, list[str]] = {}
+    for cmd in tools_to_check:
+        if shutil.which(cmd):
+            version_cmds[cmd] = ["wireplumber", "--version"] if cmd == "wpctl" else (["pacman", "-Q", "mpvpaper", "mpvpaper-git"] if cmd == "mpvpaper" else [cmd, "--version"])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {
+            "lspci": pool.submit(run_cmd, ["lspci"]),
+            "journalctl": pool.submit(run_cmd, ["journalctl", "--user", "-n", "30", "--no-pager"]),
+            "noctalia_status": pool.submit(run_cmd, [THEME_ENGINE, "msg", "status"]),
+            "portal_status": pool.submit(run_cmd, ["systemctl", "--user", "status", "xdg-desktop-portal"]),
+            "df_home": pool.submit(run_cmd, ["df", "-h", str(env.home)]),  # type: ignore[attr-defined]
+            "portal_gtk": pool.submit(run_cmd, ["pacman", "-Qq", "xdg-desktop-portal-gtk"]),
+        }
+        if outputs_cmd:
+            futures["compositor_outputs"] = pool.submit(run_cmd, outputs_cmd)
+        vfuts = {cmd: pool.submit(run_cmd, vc) for cmd, vc in version_cmds.items()}
+        return tools_to_check, {k: f.result() for k, f in futures.items()}, {k: f.result() for k, f in vfuts.items()}
 
 
 def generate_bug_report() -> Optional[Path]:
@@ -1036,111 +1003,44 @@ def generate_bug_report() -> Optional[Path]:
     print(msg("generating_report"))
     env = get_env()
     env.state_dir.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    report_file = env.state_dir / f"nyxuri-bug-report-{timestamp}.md"
-
+    report_file = env.state_dir / f"nyxuri-bug-report-{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.md"
     active_comp = get_compositor()
     outputs_cmd = list(active_comp.outputs_cmd) if active_comp.outputs_cmd else None
-
-    version_cmds = {}
-    tools_to_check = set((get_main_wm(), THEME_ENGINE, "fish", "starship", "kitty", "mpvpaper", "wpctl", "ddcutil", "brightnessctl", active_comp.id))
-    for cmd in tools_to_check:
-        if not shutil.which(cmd):
-            continue
-        if cmd == "wpctl":
-            version_cmds[cmd] = ["wireplumber", "--version"]
-        elif cmd == "mpvpaper":
-            version_cmds[cmd] = ["pacman", "-Q", "mpvpaper", "mpvpaper-git"]
-        else:
-            version_cmds[cmd] = [cmd, "--version"]
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        futures = {
-            "lspci": pool.submit(run_cmd, ["lspci"]),
-            "journalctl": pool.submit(run_cmd, ["journalctl", "--user", "-n", "30", "--no-pager"]),
-            "noctalia_status": pool.submit(run_cmd, [THEME_ENGINE, "msg", "status"]),
-            "portal_status": pool.submit(run_cmd, ["systemctl", "--user", "status", "xdg-desktop-portal"]),
-            "df_home": pool.submit(run_cmd, ["df", "-h", str(env.home)]),
-            "portal_gtk": pool.submit(run_cmd, ["pacman", "-Qq", "xdg-desktop-portal-gtk"]),
-        }
-        if outputs_cmd:
-            futures["compositor_outputs"] = pool.submit(run_cmd, outputs_cmd)
-        version_futures = {cmd: pool.submit(run_cmd, vc) for cmd, vc in version_cmds.items()}
-        results = {key: fut.result() for key, fut in futures.items()}
-        version_results = {cmd: fut.result() for cmd, fut in version_futures.items()}
-
-    os_name = _read_os_pretty_name()
-    compositor = os.environ.get("XDG_CURRENT_DESKTOP", "Unknown")
-    session_type = os.environ.get("XDG_SESSION_TYPE", "Unknown")
-    shell = os.environ.get("SHELL", "Unknown")
-
-    gpu_info = "Unknown"
-    gpu_devices = "Unknown"
+    tools_to_check, results, version_results = _probe_bug_report_commands(env, active_comp, outputs_cmd)
+    gpu_info, gpu_devices = "Unknown", "Unknown"
     lspci_res = results.get("lspci")
-    if lspci_res is not None and lspci_res.returncode == 0:
-        gpu_devices = classify_gpu_devices(lspci_res.stdout)
-        gpu_lines = [line for line in lspci_res.stdout.splitlines() if "VGA" in line or "3D" in line or "Display" in line]
+    if lspci_res is not None and lspci_res.returncode == 0:  # type: ignore[attr-defined]
+        gpu_devices = classify_gpu_devices(lspci_res.stdout)  # type: ignore[attr-defined]
+        gpu_lines = [ln for ln in lspci_res.stdout.splitlines() if any(t in ln for t in ("VGA", "3D", "Display"))]  # type: ignore[attr-defined]
         if gpu_lines:
             gpu_info = "\n".join(gpu_lines)
-
-    displays = "Unknown"
     if outputs_cmd and "compositor_outputs" in results:
-        comp_res = results.get("compositor_outputs")
-        if comp_res:
-            displays = comp_res.stdout.strip() if comp_res.returncode == 0 and comp_res.stdout.strip() else f"{' '.join(outputs_cmd)} failed"
-    elif not outputs_cmd:
+        comp_res = results["compositor_outputs"]
+        displays = comp_res.stdout.strip() if comp_res and comp_res.returncode == 0 and comp_res.stdout.strip() else f"{' '.join(outputs_cmd)} failed"  # type: ignore[attr-defined]
+    else:
         displays = f"{active_comp.display_name} (outputs probe not defined)"
-
-    tool_versions = _format_tool_versions(tools_to_check, version_results)
-    daemon_status = _format_daemon_status(results)
-    health_checks = _format_health_checks(env, results)
-
     hook_log_path = Path(os.environ.get("XDG_STATE_HOME", str(env.home / ".local" / "state"))) / THEME_ENGINE / "hook.log"
-    hook_log = _read_log_tail(
-        hook_log_path, 20,
-        missing_text=f"No hook.log found at {hook_log_path}",
-        error_text=f"Failed to read {hook_log_path}",
-    )
-    journal_res = results.get("journalctl")
-    journal = "journalctl not available"
-    if journal_res:
-        journal = journal_res.stdout.strip() if journal_res.stdout.strip() else "journalctl log access unavailable"
-    recent_log = _read_log_tail(env.state_dir / "install.log", 30, missing_text="No log found.")
-    shell_section = _collect_shell_bug_section(env)
-
+    hook_log = _read_log_tail(hook_log_path, 20, missing_text=f"No hook.log found at {hook_log_path}", error_text=f"Failed to read {hook_log_path}")
+    jres = results.get("journalctl")
+    journal = (jres.stdout.strip() or "journalctl log access unavailable") if jres else "journalctl not available"  # type: ignore[attr-defined]
     report = (
         f"# {PROJECT_NAME} Diagnostic Bug Report\n\n"
         f"- **Generated At**: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-        f"- **{PROJECT_NAME} Version**: {env.version}\n"
-        f"- **Running Mode**: {env.mode_label} ({env.repo_dir})\n\n"
-        f"## 1. System Information\n\n"
-        f"- **OS**: {os_name}\n"
-        f"- **Kernel**: {platform.release()}\n"
-        f"- **Architecture**: {platform.machine()}\n"
-        f"- **Desktop**: {compositor} ({session_type})\n"
-        f"- **Shell**: {shell}\n\n"
-        f"## 2. Hardware & GPU\n\n"
-        f"PCI device classification: {gpu_devices} (not the active rendering GPU)\n\n"
-        f"```text\n{gpu_info}\n```\n\n"
-        f"## 3. Connected Displays\n\n"
-        f"```text\n{displays}\n```\n\n"
-        f"## 4. Installed Tool Versions\n\n"
-        f"```text\n{tool_versions}\n```\n\n"
-        f"## 5. Daemon & Service Status\n\n"
-        f"```text\n{daemon_status}\n```\n\n"
-        f"## 6. {PROJECT_NAME} Health Checks\n\n"
-        f"```text\n{health_checks}\n```\n\n"
-        f"## 7. Noctalia Hook Log (Last 20 Lines)\n\n"
-        f"```text\n{hook_log}\n```\n\n"
-        f"## 8. Systemd User Journal (Last 30 Lines)\n\n"
-        f"```text\n{journal}\n```\n\n"
-        f"## 9. {PROJECT_NAME} Installer Log (Last 30 Lines)\n\n"
-        f"```text\n{recent_log}\n```\n\n"
-        f"{shell_section}\n"
+        f"- **{PROJECT_NAME} Version**: {env.version}\n- **Running Mode**: {env.mode_label} ({env.repo_dir})\n\n"
+        f"## 1. System Information\n\n- **OS**: {_read_os_pretty_name()}\n- **Kernel**: {platform.release()}\n"
+        f"- **Architecture**: {platform.machine()}\n- **Desktop**: {os.environ.get('XDG_CURRENT_DESKTOP', 'Unknown')} ({os.environ.get('XDG_SESSION_TYPE', 'Unknown')})\n"
+        f"- **Shell**: {os.environ.get('SHELL', 'Unknown')}\n\n"
+        f"## 2. Hardware & GPU\n\nPCI device classification: {gpu_devices} (not the active rendering GPU)\n\n```text\n{gpu_info}\n```\n\n"
+        f"## 3. Connected Displays\n\n```text\n{displays}\n```\n\n"
+        f"## 4. Installed Tool Versions\n\n```text\n{_format_tool_versions(tools_to_check, version_results)}\n```\n\n"
+        f"## 5. Daemon & Service Status\n\n```text\n{_format_daemon_status(results)}\n```\n\n"
+        f"## 6. {PROJECT_NAME} Health Checks\n\n```text\n{_format_health_checks(env, results)}\n```\n\n"
+        f"## 7. Noctalia Hook Log (Last 20 Lines)\n\n```text\n{hook_log}\n```\n\n"
+        f"## 8. Systemd User Journal (Last 30 Lines)\n\n```text\n{journal}\n```\n\n"
+        f"## 9. {PROJECT_NAME} Installer Log (Last 30 Lines)\n\n```text\n{_read_log_tail(env.state_dir / 'install.log', 30, missing_text='No log found.')}\n```\n\n"
+        f"{_collect_shell_bug_section(env)}\n"
     )
-
-    report = _redact_sensitive(report, env.home)
-    report_file.write_text(report, encoding="utf-8")
+    report_file.write_text(_redact_sensitive(report, env.home), encoding="utf-8")
     try:
         os.chmod(report_file, 0o600)
     except OSError:

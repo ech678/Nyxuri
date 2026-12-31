@@ -3,7 +3,7 @@
 import re
 import shutil
 import sys
-from typing import Optional
+from typing import Any, Optional
 
 from nyxuri.system.width import truncate_display
 
@@ -58,10 +58,10 @@ def column(width: int) -> tuple:
 
 
 class Record:
-    def __init__(self, stream=None):
+    def __init__(self, stream: Any = None) -> None:
         self.stream = stream or sys.stdout
 
-    def _size(self):
+    def _size(self) -> int:
         return shutil.get_terminal_size((80, 24))
 
     def line(self, text: str = "") -> None:

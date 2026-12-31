@@ -98,7 +98,7 @@ class KeymapScreen(ModalScreen):
         Binding("ctrl+c,escape,q,enter,question_mark", "back", show=False, priority=True),
     ]
 
-    def __init__(self, title: str, rows: Sequence[tuple[str, str]]):
+    def __init__(self, title: str, rows: Sequence[tuple[str, str]]) -> None:
         super().__init__()
         self.title_text = title
         self.rows = list(rows)
@@ -133,7 +133,7 @@ class Wordmark(Vertical):
 class _ChecklistList(SpineList):
     """SpineList for checklists: clicking a row toggles it instead of submitting."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, click_toggles=True, on_click_toggle=self._toggle_row, **kwargs)
 
     def _toggle_row(self, row: int) -> None:
@@ -154,7 +154,7 @@ class _ListModal(ModalScreen):
     def action_cursor(self, direction: str) -> None:
         getattr(self.query_one(SpineList), f"action_cursor_{direction}")()
 
-    def on_key(self, event) -> None:
+    def on_key(self, event: Any) -> None:
         if isinstance(self.focused, Input):
             return
         if event.character and event.character in "123456789":
@@ -176,7 +176,7 @@ class ConfirmScreen(ModalScreen):
         choices: List[str],
         default: int = 0,
         context: Sequence[str] = (),
-    ):
+    ) -> None:
         super().__init__()
         self.body = body
         self.choices = choices
@@ -271,7 +271,7 @@ class ConfirmScreen(ModalScreen):
         else:
             ctx_log.scroll_page_down(animate=False)
 
-    def on_click(self, event) -> None:
+    def on_click(self, event: Any) -> None:
         wid = getattr(event.widget, "id", "") or ""
         if wid.startswith("confirm-choice-"):
             try:
@@ -294,7 +294,7 @@ class ChooseScreen(_ListModal):
         focus: int = 0,
         body: Sequence[str] = (),
         filterable: bool = True,
-    ):
+    ) -> None:
         super().__init__()
         self.title_text = title
         self.body = list(body)
@@ -459,7 +459,7 @@ _LIVE_TAGS = {"running", "运行中"}
 class ChecklistScreen(_ListModal):
     """Centered multi-select rounded modal; title & count embedded in border."""
 
-    def __init__(self, title: str, entries: Sequence):
+    def __init__(self, title: str, entries: Sequence[Any]) -> None:
         super().__init__()
         self.title_text = title
         self.entries = list(entries)
@@ -522,7 +522,7 @@ class ChecklistScreen(_ListModal):
         rows.append(("esc / q", msg("tui_km_back")))
         self.app.push_screen(KeymapScreen(msg("tui_keymap_title"), rows))
 
-    def _row(self, entry) -> Content:
+    def _row(self, entry: Any) -> Content:
         from nyxuri.system.width import display_width
 
         if entry.is_separator:
@@ -679,7 +679,7 @@ class ChecklistScreen(_ListModal):
 class TextPromptScreen(ModalScreen):
     """Centered single-line rounded input modal; returns string, None (esc) or CANCEL."""
 
-    def __init__(self, prompt: str, value: str = "", allow_empty: bool = True):
+    def __init__(self, prompt: str, value: str = "", allow_empty: bool = True) -> None:
         super().__init__()
         self.prompt = prompt
         self.value = value
@@ -725,7 +725,7 @@ class PasswordPromptScreen(ModalScreen):
 
     MAX_ATTEMPTS = 3
 
-    def __init__(self, verify_fn: Callable[[str], bool]):
+    def __init__(self, verify_fn: Callable[[str], bool]) -> None:
         super().__init__()
         self.verify_fn = verify_fn
         self.title_text = msg("tui_sudo_title")
@@ -814,7 +814,7 @@ class PasswordPromptScreen(ModalScreen):
 class LoadingScreen(ModalScreen):
     """Centered compact loading modal while running a probe in a worker thread."""
 
-    def __init__(self, title: str, work_fn: Callable[[], object]):
+    def __init__(self, title: str, work_fn: Callable[[], object]) -> None:
         super().__init__()
         self.title_text = title
         self.work_fn = work_fn
@@ -859,7 +859,7 @@ class LoadingScreen(ModalScreen):
 class TaskScreen(Screen):
     """Borderless vertical-spine execution screen: live phase/step tree without box chrome."""
 
-    def __init__(self, title: str, runner_fn: Callable[["TaskScreen"], object], hold_on_output: bool = True):
+    def __init__(self, title: str, runner_fn: Callable[["TaskScreen"], object], hold_on_output: bool = True) -> None:
         super().__init__()
         self.title_text = title
         self.runner_fn = runner_fn
@@ -986,7 +986,7 @@ class TaskScreen(Screen):
         if self._auto_scroll or log.scroll_y >= max(0, log.max_scroll_y - 2):
             self.call_after_refresh(log.scroll_end, animate=False)
 
-    def _flow_log_write(self, renderable) -> None:
+    def _flow_log_write(self, renderable: Any) -> None:
         if self._flow_log is None:
             self._flow_log = RichLog(
                 classes="flow-log", wrap=True, markup=False, highlight=False, min_width=1
@@ -1262,7 +1262,7 @@ class TaskScreen(Screen):
         proc = self.active_proc
         if proc is not None and proc.poll() is None:
             proc.terminate()
-            def _reap():
+            def _reap() -> None:
                 try:
                     proc.wait(timeout=0.15)
                 except Exception:
@@ -1321,7 +1321,7 @@ class WelcomeScreen(Screen):
             ("q / esc", msg("tui_km_quit")),
         )))
 
-    def __init__(self, on_pick: Callable[[str], None]):
+    def __init__(self, on_pick: Callable[[str], None]) -> None:
         super().__init__()
         self.on_pick = on_pick
         self.busy = False

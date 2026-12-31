@@ -1,6 +1,6 @@
 """Dual vertical-spine Form Studio: whole-axis & expandable slot-axis switching."""
 
-from typing import Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
@@ -55,8 +55,8 @@ class FormsPane(Vertical):
         on_action: Optional[Callable[[str, str, Optional[str], Optional[str]], object]] = None,
         on_status: Optional[Callable[[str, str], None]] = None,
         on_hint: Optional[Callable[[str], None]] = None,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self.on_action = on_action
         self.on_status = on_status
@@ -149,7 +149,7 @@ class FormsPane(Vertical):
                 self._slot_active_cache[key] = info.get("default", "default")
         return self._slot_active_cache[key]
 
-    def _get_form_info(self, app: str, name: str):
+    def _get_form_info(self, app: str, name: str) -> Any:
         key = (app, name)
         if key not in self._meta_cache:
             from nyxuri.deploy.forms import get_form_info
@@ -409,7 +409,7 @@ class FormsPane(Vertical):
         target = "#forms-apps" if self._active_pane == "apps" else "#forms-items"
         self.query_one(target, SpineList).focus()
 
-    def on_descendant_focus(self, event) -> None:
+    def on_descendant_focus(self, event: Any) -> None:
         if event.widget.id == "forms-apps" and self._active_pane != "apps":
             self._active_pane = "apps"
             self._sync_focus_styles()

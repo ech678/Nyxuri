@@ -141,27 +141,30 @@ class LineBackend:
     def owns_tty(self) -> bool:
         return True
 
-    def suspend(self):
+    def suspend(self) -> Any:
         return contextlib.nullcontext()
 
     def ensure_sudo(self) -> bool:
         return True
 
 
-_BACKEND: Any = None
+class _AskState:
+    def __init__(self) -> None:
+        self.backend: Any = None
 
 
-def get_backend():
-    global _BACKEND
-    if _BACKEND is None:
-        _BACKEND = LineBackend()
-    return _BACKEND
+_STATE = _AskState()
 
 
-def set_backend(backend) -> None:
+def get_backend() -> Any:
+    if _STATE.backend is None:
+        _STATE.backend = LineBackend()
+    return _STATE.backend
+
+
+def set_backend(backend: Any) -> None:
     """Install a surface's backend; None restores the line-mode default."""
-    global _BACKEND
-    _BACKEND = backend
+    _STATE.backend = backend
 
 
 def interactive() -> bool:
@@ -191,7 +194,7 @@ def prompt_confirm(
 class Menu:
     """Single choice. run() returns the chosen index; cancel = the last item."""
 
-    def __init__(self, title_key: str, items: List[MenuItem]):
+    def __init__(self, title_key: str, items: List[MenuItem]) -> None:
         self.title_key = title_key
         self.items = items
 
@@ -202,7 +205,7 @@ class Menu:
 class CheckboxList:
     """Multiple choice. run() returns the checked keys, or None on cancel."""
 
-    def __init__(self, title_key: str, entries: List[CheckboxEntry]):
+    def __init__(self, title_key: str, entries: List[CheckboxEntry]) -> None:
         self.title_key = title_key
         self.entries = entries
 
@@ -239,7 +242,7 @@ def owns_tty() -> bool:
     return get_backend().owns_tty()
 
 
-def suspend():
+def suspend() -> Any:
     """Temporarily yield terminal control to an interactive child ($EDITOR, sudo -v, pager)."""
     return get_backend().suspend()
 

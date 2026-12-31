@@ -29,25 +29,31 @@ from nyxuri.deploy.manifest import (
 )
 from nyxuri.deploy.templates import render_templates
 
-_CONFIG_ITEMS_CACHE: List[str] = []
+from dataclasses import dataclass, field
+
+
+@dataclass
+class _DeployCache:
+    config_items: List[str] = field(default_factory=list)
+
+
+_CACHE = _DeployCache()
 USER_HOOK_TIMEOUT = 30
 
 
 def clear_config_items_cache() -> None:
-    global _CONFIG_ITEMS_CACHE
-    _CONFIG_ITEMS_CACHE = []
+    _CACHE.config_items = []
 
 
 def discover_config_items() -> List[str]:
     """Deployable config app names (manifest-only dirs like nautilus/ are excluded)."""
-    global _CONFIG_ITEMS_CACHE
-    if _CONFIG_ITEMS_CACHE:
-        return _CONFIG_ITEMS_CACHE
+    if _CACHE.config_items:
+        return _CACHE.config_items
     # Honest empty when nothing is discoverable (broken/unreadable plugins/);
     # install.sh's engine_is_complete guards plugins/ exists before we run,
     # so a real empty here is an edge case — downstream degrades to "0 configs".
-    _CONFIG_ITEMS_CACHE = discover_deployable_apps()
-    return _CONFIG_ITEMS_CACHE
+    _CACHE.config_items = discover_deployable_apps()
+    return _CACHE.config_items
 
 
 def config_item_dest(item: str) -> Path:
@@ -123,6 +129,70 @@ def run_user_hooks() -> List[str]:
     return diagnostics
 
 
+def _write_completion_sections(
+    mode: str,
+    title_key: str,
+    chosen_items: List[str],
+    skipped: List[str],
+    all_skipped: bool,
+    wallpaper_ok: Optional[bool],
+    failed_items: List[str],
+    missing_deps: List[str],
+    hook_diagnostics: List[str],
+    preserved_lines: List[str],
+    carried_groups: Dict[str, List[str]],
+    notice_lines: List[str],
+) -> None:
+    title_color = Colors.BOLD_RED if failed_items else (Colors.BOLD_YELLOW if all_skipped else Colors.BOLD_GREEN)
+    sys.stdout.write(f"  {title_color}{msg(title_key)}{Colors.RESET}\n\n")
+    sys.stdout.write(f"  {Colors.BOLD_WHITE}{msg('summary_section_details')}{Colors.RESET}\n")
+    if failed_items:
+        sys.stdout.write(f"    {Colors.BOLD_RED}[✗]{Colors.RESET} {msg('summary_item_configs_failed', ', '.join(failed_items))}\n")
+    elif all_skipped:
+        sys.stdout.write(f"    {Colors.BOLD_YELLOW}[!]{Colors.RESET} {msg('summary_item_configs_already_enabled', len(skipped))}\n")
+    elif chosen_items and skipped:
+        installed_count = max(len(chosen_items) - len(skipped), 0)
+        sys.stdout.write(f"    {Colors.BOLD_GREEN}[✓]{Colors.RESET} {msg('summary_item_configs_mixed', installed_count, len(skipped))}\n")
+    elif chosen_items or mode == "test":
+        sys.stdout.write(f"    {Colors.BOLD_GREEN}[✓]{Colors.RESET} {msg('summary_item_configs_ok', len(chosen_items))}\n")
+    else:
+        sys.stdout.write(f"    {Colors.BOLD_YELLOW}[!]{Colors.RESET} {msg('summary_item_configs_skip')}\n")
+    if mode in ("full", "update", "test"):
+        if wallpaper_ok or (wallpaper_ok is not False and wallpapers_pack_present()):
+            wk, wc, wi = "summary_item_wallpapers_existing", Colors.BOLD_GREEN, "[✓]"
+        elif wallpaper_ok is False:
+            wk, wc, wi = "summary_item_wallpapers_failed", Colors.BOLD_RED, "[✗]"
+        else:
+            wk, wc, wi = "summary_item_wallpapers_skip", Colors.BOLD_YELLOW, "[!]"
+        sys.stdout.write(f"    {wc}{wi}{Colors.RESET} {msg(wk)}\n")
+    if mode == "full":
+        dk, dc, di = ("summary_item_deps_ok", Colors.BOLD_GREEN, "[✓]") if not missing_deps else ("summary_item_deps_skip", Colors.BOLD_YELLOW, "[!]")
+        sys.stdout.write(f"    {dc}{di}{Colors.RESET} {msg(dk)}\n")
+    for section_key, entries in (
+        ("summary_section_hooks", hook_diagnostics),
+        ("summary_section_preserved", sorted(set(preserved_lines))),
+    ):
+        if entries:
+            sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg(section_key)}{Colors.RESET}\n")
+            for line in entries:
+                sys.stdout.write(f"    {line}\n")
+    for kind, key in (("modified", "summary_section_modified"), ("user", "summary_section_user_files"), ("unknown", "summary_section_unknown")):
+        lines = carried_groups.get(kind) or []
+        if lines:
+            sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg(key)}{Colors.RESET}\n")
+            for cline in sorted(set(lines)):
+                sys.stdout.write(f"    {cline}\n")
+    effective_notices = list(notice_lines)
+    if skipped and not failed_items:
+        hint = msg("summary_already_enabled_hint")
+        if hint not in effective_notices:
+            effective_notices.append(hint)
+    if effective_notices:
+        sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg('summary_section_notice')}{Colors.RESET}\n")
+        for nline in effective_notices:
+            sys.stdout.write(f"    {nline}\n")
+
+
 def render_completion_screen(
     mode: str = "install",
     chosen_items: Optional[List[str]] = None,
@@ -134,30 +204,13 @@ def render_completion_screen(
     carried_groups: Optional[Dict[str, List[str]]] = None,
     skipped_items: Optional[List[str]] = None,
 ) -> None:
-    """Render completion state, including non-blocking hook diagnostics.
-
-    ``carried_groups`` (#139): carried files keyed by verdict — "modified"
-    (user edits, template has newer), "user" (user-placed), "unknown"
-    (unregistered plugin). Different verdicts, different sections: one bucket
-    would read as "all of this is yours" and erode trust in the report.
-    """
-    if chosen_items is None:
-        chosen_items = discover_config_items()
-    if preserved_lines is None:
-        preserved_lines = []
-    if failed_items is None:
-        failed_items = []
-    if hook_diagnostics is None:
-        hook_diagnostics = []
-    if notice_lines is None:
-        notice_lines = []
-    if carried_groups is None:
-        carried_groups = {}
+    """Render completion state, including non-blocking hook diagnostics."""
+    items = discover_config_items() if chosen_items is None else chosen_items
     skipped = list(skipped_items or [])
-    all_skipped = bool(chosen_items) and not failed_items and len(skipped) >= len(chosen_items)
-
+    failed = failed_items or []
+    all_skipped = bool(items) and not failed and len(skipped) >= len(items)
     title_key = (
-        "summary_title_failed" if failed_items
+        "summary_title_failed" if failed
         else "summary_title_update" if mode == "update"
         else "summary_title_test" if mode == "test"
         else "tui_summary_noop" if all_skipped
@@ -165,73 +218,12 @@ def render_completion_screen(
     )
     missing_deps = get_missing_deps() if mode == "full" else []
 
-    def _render_body():
-        title_color = Colors.BOLD_RED if failed_items else (Colors.BOLD_YELLOW if all_skipped else Colors.BOLD_GREEN)
-        sys.stdout.write(f"  {title_color}{msg(title_key)}{Colors.RESET}\n\n")
-        sys.stdout.write(f"  {Colors.BOLD_WHITE}{msg('summary_section_details')}{Colors.RESET}\n")
-
-        if failed_items:
-            sys.stdout.write(f"    {Colors.BOLD_RED}[✗]{Colors.RESET} {msg('summary_item_configs_failed', ', '.join(failed_items))}\n")
-        elif all_skipped:
-            sys.stdout.write(f"    {Colors.BOLD_YELLOW}[!]{Colors.RESET} {msg('summary_item_configs_already_enabled', len(skipped))}\n")
-        elif chosen_items and skipped:
-            installed_count = max(len(chosen_items) - len(skipped), 0)
-            sys.stdout.write(f"    {Colors.BOLD_GREEN}[✓]{Colors.RESET} {msg('summary_item_configs_mixed', installed_count, len(skipped))}\n")
-        elif chosen_items or mode == "test":
-            sys.stdout.write(f"    {Colors.BOLD_GREEN}[✓]{Colors.RESET} {msg('summary_item_configs_ok', len(chosen_items))}\n")
-        else:
-            sys.stdout.write(f"    {Colors.BOLD_YELLOW}[!]{Colors.RESET} {msg('summary_item_configs_skip')}\n")
-
-        if mode in ("full", "update", "test"):
-            if wallpaper_ok:
-                wallpaper_key, wallpaper_color, wallpaper_icon = "summary_item_wallpapers_existing", Colors.BOLD_GREEN, "[✓]"
-            elif wallpaper_ok is False:
-                wallpaper_key, wallpaper_color, wallpaper_icon = "summary_item_wallpapers_failed", Colors.BOLD_RED, "[✗]"
-            elif wallpapers_pack_present():
-                wallpaper_key, wallpaper_color, wallpaper_icon = "summary_item_wallpapers_existing", Colors.BOLD_GREEN, "[✓]"
-            else:
-                wallpaper_key, wallpaper_color, wallpaper_icon = "summary_item_wallpapers_skip", Colors.BOLD_YELLOW, "[!]"
-            sys.stdout.write(f"    {wallpaper_color}{wallpaper_icon}{Colors.RESET} {msg(wallpaper_key)}\n")
-
-        if mode == "full":
-            if not missing_deps:
-                sys.stdout.write(f"    {Colors.BOLD_GREEN}[✓]{Colors.RESET} {msg('summary_item_deps_ok')}\n")
-            else:
-                sys.stdout.write(f"    {Colors.BOLD_YELLOW}[!]{Colors.RESET} {msg('summary_item_deps_skip')}\n")
-
-        if hook_diagnostics:
-            sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg('summary_section_hooks')}{Colors.RESET}\n")
-            for diagnostic in hook_diagnostics:
-                sys.stdout.write(f"    {diagnostic}\n")
-
-        if preserved_lines:
-            sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg('summary_section_preserved')}{Colors.RESET}\n")
-            for pline in sorted(set(preserved_lines)):
-                sys.stdout.write(f"    {pline}\n")
-
-        if carried_groups:
-            section_keys = (
-                ("modified", "summary_section_modified"),
-                ("user", "summary_section_user_files"),
-                ("unknown", "summary_section_unknown"),
-            )
-            for kind, key in section_keys:
-                lines = carried_groups.get(kind) or []
-                if not lines:
-                    continue
-                sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg(key)}{Colors.RESET}\n")
-                for cline in sorted(set(lines)):
-                    sys.stdout.write(f"    {cline}\n")
-
-        effective_notices = list(notice_lines)
-        if skipped and not failed_items:
-            hint = msg("summary_already_enabled_hint")
-            if hint not in effective_notices:
-                effective_notices.append(hint)
-        if effective_notices:
-            sys.stdout.write(f"\n  {Colors.BOLD_WHITE}{msg('summary_section_notice')}{Colors.RESET}\n")
-            for nline in effective_notices:
-                sys.stdout.write(f"    {nline}\n")
+    def _render_body() -> None:
+        _write_completion_sections(
+            mode, title_key, items, skipped, all_skipped, wallpaper_ok, failed,
+            missing_deps, hook_diagnostics or [], preserved_lines or [],
+            carried_groups or {}, notice_lines or [],
+        )
 
     if not sys.stdin.isatty() or mode == "test":
         sys.stdout.write(Colors.CLEAR_SCREEN)
@@ -241,14 +233,13 @@ def render_completion_screen(
         sys.stdout.write(f"    {msg('summary_next_start')}\n")
         sys.stdout.write(f"    {msg('summary_next_panel')}\n\n")
         return
-
     ask.next_steps(_render_body)
 
 def deploy_selected_configs(
     items_to_deploy: Optional[List[str]] = None,
     preserved_log: Optional[List[str]] = None,
     carry_policy: Optional[CarryPolicy] = None,
-    post_install=None,
+    post_install: object = None,
 ) -> List[str]:
     """Deploy selected dotfile items with template rendering.
 
@@ -309,7 +300,7 @@ def _carry_baselines(items: List[str]) -> Dict[str, Optional[Dict[str, str]]]:
         return {}
 
 
-def test_deploy(post_install=None) -> bool:
+def test_deploy(post_install: object = None) -> bool:
     """Developer test command: fast idempotent re-deploy in current environment."""
     print(msg("test_start"))
 

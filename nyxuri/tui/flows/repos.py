@@ -104,7 +104,7 @@ def refresh_repos(s: Session, slug: str = "", *, force: bool = False) -> None:
 
     title = msg("tui_repo_sync_title", slug) if slug else msg("tui_repo_sync_all_title")
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         if slug:
             key = f"repo:{slug}"
             task.post_step_start(key, slug)

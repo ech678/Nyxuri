@@ -82,15 +82,15 @@ class TestCleanHelpers(unittest.TestCase):
         import nyxuri.system.clean as clean
 
         self.addCleanup(clean.reset_state)
-        clean.DRY = True
-        clean.ONLY_KEYS = {"cache"}
-        clean.WARN_COUNT = 3
-        clean.ACT_WARNED = True
+        clean._STATE.dry = True
+        clean._STATE.only_keys = {"cache"}
+        clean._STATE.warn_count = 3
+        clean._STATE.act_warned = True
         clean.reset_state()
-        self.assertFalse(clean.DRY)
-        self.assertIsNone(clean.ONLY_KEYS)
-        self.assertEqual(clean.WARN_COUNT, 0)
-        self.assertFalse(clean.ACT_WARNED)
+        self.assertFalse(clean._STATE.dry)
+        self.assertIsNone(clean._STATE.only_keys)
+        self.assertEqual(clean._STATE.warn_count, 0)
+        self.assertFalse(clean._STATE.act_warned)
 
         with patch.object(clean, "HOME", None), patch.object(Path, "home", return_value=Path("/lazy/home")):
             self.assertEqual(clean.tilde("/lazy/home/.cache"), "~/.cache")

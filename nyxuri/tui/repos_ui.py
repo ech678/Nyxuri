@@ -200,11 +200,11 @@ def repo_row_content(repo: Dict[str, Any], total_w: int) -> Content:
 class _ToggleField(Static, can_focus=True):
     """Focusable inline toggle field supporting Space/Enter."""
 
-    def __init__(self, content: Content, on_toggle, **kwargs):
+    def __init__(self, content: Content, on_toggle: Any, **kwargs: Any) -> None:
         super().__init__(content, **kwargs)
         self._on_toggle = on_toggle
 
-    def on_key(self, event) -> None:
+    def on_key(self, event: Any) -> None:
         if event.key in ("space", "enter"):
             self._on_toggle()
             event.stop()
@@ -218,7 +218,7 @@ class RepoFormScreen(ModalScreen):
         *,
         mode: str = "add",
         repo: Optional[Dict[str, Any]] = None,
-    ):
+    ) -> None:
         super().__init__()
         self.mode = mode
         self.repo = dict(repo or {})
@@ -297,7 +297,7 @@ class RepoFormScreen(ModalScreen):
         target = "#repo-url" if self.mode == "edit" else "#repo-slug"
         self.query_one(target, Input).focus()
 
-    def on_click(self, event) -> None:
+    def on_click(self, event: Any) -> None:
         wid = getattr(event.widget, "id", "") or ""
         parent_id = getattr(getattr(event.widget, "parent", None), "id", "") or ""
         if self.mode == "add" and (wid in ("repo-enabled-toggle", "repo-toggle-row") or parent_id == "repo-toggle-row"):
@@ -310,7 +310,7 @@ class RepoFormScreen(ModalScreen):
     def on_input_submitted(self, event: Input.Submitted) -> None:
         self.action_submit_form()
 
-    def on_key(self, event) -> None:
+    def on_key(self, event: Any) -> None:
         if event.key == "down":
             self.focus_next()
             event.stop()

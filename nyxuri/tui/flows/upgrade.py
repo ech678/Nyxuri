@@ -2,7 +2,7 @@
 
 import os
 import subprocess
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from nyxuri.deploy.source_utils import git_output
 from nyxuri.system.i18n import msg
@@ -10,7 +10,7 @@ from nyxuri.tui.screens import TaskScreen
 from nyxuri.tui.flows.core import Cancelled, Session, _TaskReporter
 
 
-def _head_rev(repo_dir) -> str:
+def _head_rev(repo_dir: Any) -> str:
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         cwd=repo_dir,
@@ -21,14 +21,14 @@ def _head_rev(repo_dir) -> str:
     return head.stdout.strip() if head.returncode == 0 else ""
 
 
-def _git_out(repo_dir, args: List[str], timeout: int = 15) -> tuple[int, str]:
+def _git_out(repo_dir: Any, args: List[str], timeout: int = 15) -> tuple[int, str]:
     res = git_output(args, cwd=repo_dir, timeout=timeout, env={"LC_ALL": "C"})
     if res.timed_out or res.error:
         return 1, res.error
     return res.returncode, res.stdout.strip()
 
 
-def _probe_self_update(env) -> dict:
+def _probe_self_update(env: Any) -> dict:
     """Inspect upstream update state before pulling anything."""
     import shutil
     from nyxuri.state import store
@@ -99,71 +99,38 @@ def _probe_self_update(env) -> dict:
     }
 
 
-def self_update(s: Session) -> None:
-    from nyxuri.system.env import get_env
-    from nyxuri.system.net import safe_git_pull
-
-    env = get_env()
-    did_reexec = [False]
-
-    info = s.loading(msg("tui_loading_update"), lambda: _probe_self_update(env))
-    if info.get("mode") == "system":
-        def _sys_info(task: TaskScreen):
-            task.post_step_start("upd-sys", msg("tui_update_system_title"))
-            if info.get("latest"):
-                task.post_step_finish("upd-sys", "warn", msg("tui_update_system_avail", info["current"], info["latest"]))
-            else:
-                task.post_step_finish("upd-sys", "skip", msg("tui_update_system_none", info["current"]))
-            task.has_summary = True
-            task.hold_open = True
-            return True
-
-        s.run_task(msg("tui_step_self_update"), _sys_info, hold_on_output=True)
-        return
-
-    if not info.get("ok"):
-        s.failure_task(
-            msg("tui_step_self_update"),
-            "upd-err",
-            msg("tui_step_self_update"),
-            info.get("error") or msg("updating_failed"),
+def _handle_uptodate_self_update(s: Session, info: dict) -> None:
+    data = s.loading(msg("tui_loading_update"), _collect_upgrade_state)
+    if data["diffs"]:
+        names = ", ".join(uid for uid, _lines, _drifted in data["diffs"][:5])
+        if len(data["diffs"]) > 5:
+            names += "…"
+        choice = s.confirm(
+            [msg("tui_self_update_uptodate_diffs", len(data["diffs"]))],
+            [msg("tui_choice_sync_configs"), msg("tui_choice_cancel")],
+            default=0,
+            context=[msg("tui_self_update_uptodate"), names],
         )
+        if choice == 0:
+            pending_upgrade(s, "")
         return
 
-    if info.get("up_to_date"):
-        data = s.loading(msg("tui_loading_update"), _collect_upgrade_state)
-        if data["diffs"]:
-            names = ", ".join(uid for uid, _lines, _drifted in data["diffs"][:5])
-            if len(data["diffs"]) > 5:
-                names += "…"
-            choice = s.confirm(
-                [msg("tui_self_update_uptodate_diffs", len(data["diffs"]))],
-                [msg("tui_choice_sync_configs"), msg("tui_choice_cancel")],
-                default=0,
-                context=[msg("tui_self_update_uptodate"), names],
-            )
-            if choice == 0:
-                pending_upgrade(s, "")
-            return
+    def _uptodate(task: TaskScreen) -> bool:
+        task.post_step_start("upd-ok", msg("tui_step_self_update"), tag=info.get("cur_sha", ""))
+        task.post_step_finish("upd-ok", "skip", msg("tui_self_update_uptodate"))
+        task.has_summary = True
+        task.hold_open = True
+        return True
 
-        def _uptodate(task: TaskScreen):
-            task.post_step_start("upd-ok", msg("tui_step_self_update"), tag=info.get("cur_sha", ""))
-            task.post_step_finish("upd-ok", "skip", msg("tui_self_update_uptodate"))
-            task.has_summary = True
-            task.hold_open = True
-            return True
+    s.run_task(msg("tui_step_self_update"), _uptodate, hold_on_output=True)
 
-        s.run_task(msg("tui_step_self_update"), _uptodate, hold_on_output=True)
-        return
 
+def _confirm_self_update(s: Session, info: dict) -> bool:
     ctx = [msg("tui_update_preview_head", info["cur_sha"], info["new_sha"], info["total"])]
-    if info["affected"]:
-        ctx.append(msg("tui_update_affected", ", ".join(info["affected"])))
-    else:
-        ctx.append(msg("tui_update_unaffected"))
+    ctx.append(msg("tui_update_affected", ", ".join(info["affected"])) if info["affected"] else msg("tui_update_unaffected"))
     if info["dirty"]:
         if info["mode"] == "repo":
-            def _dirty_repo(task: TaskScreen):
+            def _dirty_repo(task: TaskScreen) -> bool:
                 task.post_step_start("upd-dirty", msg("tui_step_self_update"))
                 task.post_step_finish("upd-dirty", "warn", msg("tui_update_dirty_repo"))
                 task.has_summary = True
@@ -171,32 +138,48 @@ def self_update(s: Session) -> None:
                 return True
 
             s.run_task(msg("tui_step_self_update"), _dirty_repo, hold_on_output=True)
-            return
+            return False
         ctx.append(msg("tui_update_dirty_cache"))
-    for c in info["commits"]:
-        ctx.append(f"  {c}")
+    ctx.extend(f"  {c}" for c in info["commits"])
+    return s.confirm([msg("tui_update_confirm_body")], [msg("tui_choice_apply"), msg("tui_choice_cancel")], default=0, context=ctx) == 0
 
-    if s.confirm(
-        [msg("tui_update_confirm_body")],
-        [msg("tui_choice_apply"), msg("tui_choice_cancel")],
-        default=0,
-        context=ctx,
-    ) != 0:
+
+def self_update(s: Session) -> None:
+    from nyxuri.system.env import check_path_occlusion, get_env
+    from nyxuri.system.net import safe_git_pull
+
+    env = get_env()
+    info = s.loading(msg("tui_loading_update"), lambda: _probe_self_update(env))
+    if info.get("mode") == "system":
+        def _sys_info(task: TaskScreen) -> bool:
+            task.post_step_start("upd-sys", msg("tui_update_system_title"))
+            detail = msg("tui_update_system_avail", info["current"], info["latest"]) if info.get("latest") else msg("tui_update_system_none", info["current"])
+            task.post_step_finish("upd-sys", "warn" if info.get("latest") else "skip", detail)
+            task.has_summary = True
+            task.hold_open = True
+            return True
+
+        s.run_task(msg("tui_step_self_update"), _sys_info, hold_on_output=True)
         return
+    if not info.get("ok"):
+        s.failure_task(msg("tui_step_self_update"), "upd-err", msg("tui_step_self_update"), info.get("error") or msg("updating_failed"))
+        return
+    if info.get("up_to_date"):
+        _handle_uptodate_self_update(s, info)
+        return
+    if not _confirm_self_update(s, info):
+        return
+    did_reexec = [False]
 
-    def _work(task: TaskScreen):
-        from nyxuri.system.env import check_path_occlusion
-
+    def _work(task: TaskScreen) -> object:
         s._run_in_task(task, check_path_occlusion)
         old_head = _head_rev(env.repo_dir)
         pulled = s._run_in_task(task, safe_git_pull, env.repo_dir)
         if pulled is not True:
-            good = pulled is None
-            task.post_result("ok" if good else "fail", msg("tui_done") if good else msg("tui_failed"))
+            task.post_result("ok" if pulled is None else "fail", msg("tui_done") if pulled is None else msg("tui_failed"))
             task.hold_open = True
             return pulled
-        new_head = _head_rev(env.repo_dir)
-        if old_head and new_head and old_head == new_head:
+        if old_head and _head_rev(env.repo_dir) == old_head:
             task.post_result("ok", msg("tui_self_update_uptodate"))
             task.hold_open = True
             return True
@@ -210,7 +193,7 @@ def self_update(s: Session) -> None:
         s.app.call_from_thread(s.app.exit, ("reexec", str(env.repo_dir)))
 
 
-def _resnap_head(env) -> None:
+def _resnap_head(env: Any) -> None:
     rev = _head_rev(env.repo_dir)
     if rev:
         from nyxuri.state.store import update_state
@@ -275,7 +258,7 @@ def _show_upgrade_diffs(s: Session, precomputed: Optional[dict] = None) -> None:
     data = precomputed if precomputed is not None else s.loading(msg("tui_loading_update"), _collect_upgrade_state)
     diffs = data["diffs"]
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         if not diffs:
             task.post_step_start("diff", msg("tui_step_diff"))
             task.post_step_finish("diff", "skip", msg("tui_upgrade_no_diff"))
@@ -358,7 +341,7 @@ def pending_upgrade(s: Session, flag: str) -> None:
     from nyxuri.host.workflows import check_new_deps_post_update, offer_overwrite_upgrade
 
     if flag in ("--force", "--no-deploy"):
-        def _work_flag(task: TaskScreen):
+        def _work_flag(task: TaskScreen) -> Any:
             ok = s._run_in_task(task, offer_overwrite_upgrade, flag, reporter=_TaskReporter(task))
             s._run_in_task(task, check_new_deps_post_update)
             task.has_summary = True
@@ -392,7 +375,7 @@ def pending_upgrade(s: Session, flag: str) -> None:
             continue
         missing_deps = data["missing_deps"]
 
-        def _work(task: TaskScreen):
+        def _work(task: TaskScreen) -> Any:
             ok = s._run_in_task(
                 task,
                 offer_overwrite_upgrade,

@@ -242,13 +242,31 @@ def _find_official_forms_dir(app_root: Optional[Path]) -> Optional[Path]:
     return _safe_child(app_root, _OFFICIAL_FORMS_DIRNAME)
 
 
-def resolve_form_src(app: str, active: str, dest: Path) -> FormSrcResult:
-    """Resolve which source dir to deploy for ``app`` given its ``active`` form.
+def _lookup_form_variant(
+    app: str,
+    active: str,
+    repo_forms: Path,
+    user_forms: Path,
+) -> Optional[FormSrcResult]:
+    def is_safe_dir(path: Path) -> bool:
+        return path.is_dir() and not path.is_symlink()
 
-    Four branches: dest-missing reset; default; official form;
-    user form. If none matches, src is None (freeze + warn) — we never
-    silently fall back to default, which would wipe the user's frozen state.
-    """
+    for base in (repo_forms, user_forms):
+        candidate = _safe_child(base, active)
+        if candidate is not None and is_safe_dir(candidate):
+            base_src, base_inc, base_exc = resolve_form_inheritance(app, active)
+            return FormSrcResult(
+                src=candidate,
+                reset_form=None,
+                base_src=base_src,
+                base_include=base_inc,
+                base_exclude=base_exc,
+            )
+    return None
+
+
+def resolve_form_src(app: str, active: str, dest: Path) -> FormSrcResult:
+    """Resolve which source dir to deploy for ``app`` given its ``active`` form."""
     env = get_env()
     app_root = _plugin_root(app)
     repo_forms = _find_official_forms_dir(app_root)
@@ -267,63 +285,20 @@ def resolve_form_src(app: str, active: str, dest: Path) -> FormSrcResult:
         or expected_dest is None
         or dest != expected_dest
     ):
-        return FormSrcResult(
-            src=None,
-            reset_form=None,
-            warnings=[msg("form_warn_frozen", app, active)],
-        )
-
-    def is_safe_dir(path: Path) -> bool:
-        return path.is_dir() and not path.is_symlink()
-
-    # Boundary: user rm -rf'd ~/.config/<app> but the active form still points
-    # at a (possibly upstream-removed) variant. Nothing to freeze — reset to
-    # default so the next deploy reinstalls defaults. If the original variant
-    # is also gone from repo+user, surface an extra warning (upstream
-    # rename/remove info must not be swallowed by the dest-missing rule).
+        return FormSrcResult(src=None, reset_form=None, warnings=[msg("form_warn_frozen", app, active)])
     if not dest.exists() and active != "default":
         official = _safe_child(repo_forms, active)
         user = _safe_child(user_forms, active)
-        upstream_removed = not (
-            official is not None and is_safe_dir(official)
-        ) and not (user is not None and is_safe_dir(user))
-        warnings: List[str] = []
-        if upstream_removed:
-            warnings.append(msg("form_warn_upstream_removed", app, active))
+        has_official = official is not None and official.is_dir() and not official.is_symlink()
+        has_user = user is not None and user.is_dir() and not user.is_symlink()
+        warnings = [msg("form_warn_upstream_removed", app, active)] if not (has_official or has_user) else []
         return FormSrcResult(src=app_root, reset_form="default", warnings=warnings)
-
     if active == "default":
         return FormSrcResult(src=app_root, reset_form=None)
-
-    official = _safe_child(repo_forms, active)
-    if official is not None and is_safe_dir(official):
-        base_src, base_inc, base_exc = resolve_form_inheritance(app, active)
-        return FormSrcResult(
-            src=official,
-            reset_form=None,
-            base_src=base_src,
-            base_include=base_inc,
-            base_exclude=base_exc,
-        )
-
-    user = _safe_child(user_forms, active)
-    if user is not None and is_safe_dir(user):
-        base_src, base_inc, base_exc = resolve_form_inheritance(app, active)
-        return FormSrcResult(
-            src=user,
-            reset_form=None,
-            base_src=base_src,
-            base_include=base_inc,
-            base_exclude=base_exc,
-        )
-
-    # Active points at a variant that no longer exists anywhere — freeze dest,
-    # do NOT fall back to default (would silently wipe the user's config).
-    return FormSrcResult(
-        src=None,
-        reset_form=None,
-        warnings=[msg("form_warn_frozen", app, active)],
-    )
+    found = _lookup_form_variant(app, active, repo_forms, user_forms)
+    if found is not None:
+        return found
+    return FormSrcResult(src=None, reset_form=None, warnings=[msg("form_warn_frozen", app, active)])
 
 
 # --- slot axes ----------------------------------------------------------------
@@ -425,87 +400,67 @@ def _apply_slot(app: str, slot: str, variant: str) -> bool:
     return True
 
 
+def _apply_whole_form(app: str, value: str, preserved_log: Optional[List[str]]) -> bool:
+    from nyxuri.deploy.atomic import apply_manifest_chmod, atomic_replace_item
+    from nyxuri.deploy.manifest import is_single_file_target, load_manifest_for, living_path
+    from nyxuri.deploy.templates import render_templates
+
+    if not _is_deployable_app(app) or not _is_safe_component(value):
+        return False
+    try:
+        whole_manifest = load_manifest_for(app)
+    except Exception as e:
+        log_msg("WARN", f"Failed to load manifest for {app}: {e}")
+        return False
+    if is_single_file_target(whole_manifest, _plugin_root(app)) or whole_manifest.merge:
+        log_msg("WARN", f"{app}: form axes do not apply to a single-file or merge plugin")
+        return False
+    try:
+        dest = living_path(whole_manifest, get_env().config_dir)
+    except ValueError as e:
+        log_msg("ERROR", f"{app}: refused form switch — {e}")
+        return False
+    src = _find_form_src(app, value)
+    if src is None:
+        return False
+    base_src, base_inc, base_exc = resolve_form_inheritance(app, value)
+    if not atomic_replace_item(
+        src,
+        dest,
+        preserved_log=preserved_log,
+        preserve=whole_manifest.preserve or None,
+        preserve_values=whole_manifest.preserve_values or None,
+        base_src=base_src,
+        base_include=base_inc,
+        base_exclude=base_exc,
+    ):
+        return False
+    render_templates(only_app=app)
+    apply_manifest_chmod(dest, whole_manifest)
+    try:
+        for failure in replay_active_forms(app, load_manifest_for(app)):
+            log_msg("WARN", f"Failed to replay active slot {failure}")
+    except Exception as e:
+        log_msg("WARN", f"Failed to replay active slots for {app}: {e}")
+    try:
+        write_active_form(app, value)
+    except OSError as e:
+        log_msg("ERROR", f"Deployed form '{value}' to {app} but recording it failed: {e}")
+        return False
+    try:
+        m = load_manifest_for(app)
+        if m.form_reload:
+            timed_run(m.form_reload, 2, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    except Exception as e:
+        log_msg("WARN", f"Failed to reload form for {app}: {e}")
+    return True
+
+
 def use_form(app: str, axis: Optional[str], value: str,
              preserved_log: Optional[List[str]] = None) -> bool:
-    """The single form-switch path (R0-2): whole axis when ``axis`` is None.
-
-    Whole axis: narrow deploy (atomic swap + template render for this app,
-    no post-install services) then the state record — switching kitty must
-    not rerun fisher, and the manifest ``preserve`` list is honoured exactly
-    like the full deploy. Slot axis: single-file swap + slot state entry.
-    Both land the state choice only after their deploy succeeded (iron law).
-    ``preserved_log`` collects the swap's preserved-file lines for callers
-    that render a report.
-    """
+    """The single form-switch path (R0-2): whole axis when ``axis`` is None."""
     if not axis:
-        from nyxuri.deploy.templates import render_templates
-        from nyxuri.deploy.atomic import atomic_replace_item
-        from nyxuri.deploy.manifest import is_single_file_target, load_manifest_for, living_path
-
-        env = get_env()
-        if not _is_deployable_app(app) or not _is_safe_component(value):
-            return False
-        try:
-            whole_manifest = load_manifest_for(app)
-        except Exception as e:
-            log_msg("WARN", f"Failed to load manifest for {app}: {e}")
-            return False
-        if is_single_file_target(whole_manifest, _plugin_root(app)) or whole_manifest.merge:
-            log_msg("WARN", f"{app}: form axes do not apply to a single-file or merge plugin")
-            return False
-        try:
-            dest = living_path(whole_manifest, env.config_dir)
-        except ValueError as e:
-            log_msg("ERROR", f"{app}: refused form switch — {e}")
-            return False
-        src = _find_form_src(app, value)
-        if src is None:
-            return False
-
-        # Preserve the same manifest-declared files the full deploy would; a
-        # form switch is otherwise indistinguishable to runtime state.
-        preserve = whole_manifest.preserve or None
-        preserve_values = whole_manifest.preserve_values or None
-
-        base_src, base_inc, base_exc = resolve_form_inheritance(app, value)
-        if not atomic_replace_item(
-            src,
-            dest,
-            preserved_log=preserved_log,
-            preserve=preserve,
-            preserve_values=preserve_values,
-            base_src=base_src,
-            base_include=base_inc,
-            base_exclude=base_exc,
-        ):
-            return False
-
-        render_templates(only_app=app)
-        from nyxuri.deploy.atomic import apply_manifest_chmod
-
-        apply_manifest_chmod(dest, whole_manifest)
-        # The swap just reset every slot target to the new variant's template:
-        # replay state-recorded slot choices on top through the same path.
-        try:
-            m = load_manifest_for(app)
-            for failure in replay_active_forms(app, m):
-                log_msg("WARN", f"Failed to replay active slot {failure}")
-        except Exception as e:
-            log_msg("WARN", f"Failed to replay active slots for {app}: {e}")
-        # deploy-then-write: a crash mid-flow must not leave the choice
-        # pointing at a deploy that didn't complete (§ iron law).
-        try:
-            write_active_form(app, value)
-        except OSError as e:
-            log_msg("ERROR", f"Deployed form '{value}' to {app} but recording it failed: {e}")
-            return False
-        try:
-            m = load_manifest_for(app)
-            if m.form_reload:
-                timed_run(m.form_reload, 2, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-        except Exception as e:
-            log_msg("WARN", f"Failed to reload form for {app}: {e}")
-        return True
+        return _apply_whole_form(app, value, preserved_log)
     return _apply_slot(app, axis, value)
 
 
@@ -542,7 +497,7 @@ def _find_form_src(app: str, name: str) -> Optional[Path]:
     return None
 
 
-def replay_active_forms(app: str, manifest) -> List[str]:
+def replay_active_forms(app: str, manifest: object) -> List[str]:
     """Ensure state-recorded slot choices are realized in dest.
 
     The deploy pipeline's replay of active slot axes — the retired
@@ -743,7 +698,7 @@ def apply_form(app: str, name: str) -> bool:
     return True
 
 
-def _ignore_custom_and_manifest(_src_dir, names):
+def _ignore_custom_and_manifest(_src_dir: str, names: List[str]) -> set[str]:
     """copytree ignore: drop __custom__ entries (any depth) and manifest.toml."""
     return {n for n in names if "__custom__" in n or n == "manifest.toml"}
 

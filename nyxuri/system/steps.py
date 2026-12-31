@@ -1,16 +1,16 @@
 """Execution Steps → prose: the one wording source for every surface."""
 
-from typing import List, Tuple
+from typing import Any, List, Sequence, Tuple
 
 from nyxuri.system.env import Colors
 from nyxuri.system.i18n import msg
 
 
-def steps_succeeded(steps) -> bool:
+def steps_succeeded(steps: Sequence[Any]) -> bool:
     return bool(steps) and all(step.ok for step in steps)
 
 
-def describe_steps(steps) -> List[Tuple[str, str]]:
+def describe_steps(steps: Sequence[Any]) -> List[Tuple[str, str]]:
     """Execution Steps → (kind, prose) pairs; kind is ok / skip / fail.
 
     The one wording source for every surface: format_steps colors it for the
@@ -70,7 +70,7 @@ _STEP_MARKS = {
 }
 
 
-def format_steps(steps) -> List[str]:
+def format_steps(steps: Sequence[Any]) -> List[str]:
     """Execution Steps → colored prose lines for the line-mode CLI."""
     out: List[str] = []
     for kind, line in describe_steps(steps):

@@ -48,14 +48,14 @@ class OverviewPane(Vertical):
 
     def __init__(
         self,
-        session,
+        session: Any,
         *,
         on_navigate: Callable[..., None],
         on_status: Callable[[str, str], None],
         on_busy: Callable[[str], None],
         on_lang: Callable[[], None],
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self.session = session
         self.on_navigate = on_navigate
@@ -346,7 +346,7 @@ class WorkspaceScreen(Screen):
         Binding("b", "pane_key('b')", show=False),
     ]
 
-    def __init__(self, session):
+    def __init__(self, session: Any) -> None:
         super().__init__()
         self.session = session
         self.active_tab = "overview"

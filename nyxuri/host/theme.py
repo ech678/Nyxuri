@@ -95,7 +95,7 @@ def _probe_nyxuri_mode() -> dict:
     return {"state": "unknown", "value": None, "detail": "Nyxuri Shell IPC did not respond"}
 
 
-def _safe_probe(probe) -> dict:
+def _safe_probe(probe: object) -> dict:
     try:
         return probe()
     except Exception as exc:
@@ -317,7 +317,7 @@ def propagate(mode: str, toggle: bool) -> "tuple[str, str | None]":
     return "none", mode
 
 
-def _reload_compositor(comp, timeout: int = 3) -> bool:
+def _reload_compositor(comp: object, timeout: int = 3) -> bool:
     if comp and comp.reload_argv and shutil.which(comp.reload_argv[0]):
         res = timed_run(list(comp.reload_argv), timeout, capture_output=True, text=True, check=False)
         return res is not None and res.returncode == 0

@@ -1,3 +1,5 @@
+from pathlib import Path
+from typing import Any, Optional, Sequence, Tuple
 import fcntl
 import hashlib
 import math
@@ -38,7 +40,7 @@ class HelpRequested(Exception):
     pass
 
 
-def _config_path(shell_dir):
+def _config_path(shell_dir: str | Path) -> Path:
     if not shell_dir:
         return None
     path = os.path.abspath(shell_dir)
@@ -49,14 +51,14 @@ def _config_path(shell_dir):
     return path
 
 
-def _runtime_root():
+def _runtime_root() -> str:
     runtime = os.environ.get("XDG_RUNTIME_DIR", "")
     if not runtime:
         runtime = "/run/user/%d" % os.getuid()
     return os.path.join(runtime, "quickshell")
 
 
-def _display_connection():
+def _display_connection() -> str:
     wayland = os.environ.get("WAYLAND_DISPLAY", "")
     if wayland:
         return "wayland/" + wayland
@@ -66,12 +68,12 @@ def _display_connection():
     return "unk"
 
 
-def _pack_qstring(value):
+def _pack_qstring(value: str) -> bytes:
     encoded = value.encode("utf-16-be")
     return struct.pack(">I", len(encoded)) + encoded
 
 
-def _pack_call(target, function, arguments):
+def _pack_call(target: str, function: str, arguments: Sequence[str]) -> bytes:
     parts = [
         bytes([STRING_CALL_COMMAND]),
         _pack_qstring(target),
@@ -82,7 +84,7 @@ def _pack_call(target, function, arguments):
     return b"".join(parts)
 
 
-def _read_qstring(data, offset):
+def _read_qstring(data: bytes, offset: int) -> Tuple[str, int]:
     if offset + 4 > len(data):
         raise ValueError("truncated string length")
     length = struct.unpack_from(">I", data, offset)[0]
@@ -99,7 +101,7 @@ def _read_qstring(data, offset):
         raise ValueError("invalid utf-16 string") from exc
 
 
-def _parse_instance_info(data):
+def _parse_instance_info(data: bytes) -> dict[str, Any]:
     instance_id, offset = _read_qstring(data, 0)
     for _ in range(3):
         _, offset = _read_qstring(data, offset)
@@ -123,14 +125,14 @@ def _parse_instance_info(data):
     return instance_id, display
 
 
-def _lock_held(fd):
+def _lock_held(fd: int) -> bool:
     reply = fcntl.fcntl(fd, fcntl.F_GETLK, _FLOCK_QUERY)
     if not isinstance(reply, (bytes, bytearray)) or len(reply) < 2:
         raise OSError("invalid flock reply")
     return struct.unpack_from("@h", reply, 0)[0] != fcntl.F_UNLCK
 
 
-def _candidate_info(lock_path):
+def _candidate_info(lock_path: Path) -> Optional[dict[str, Any]]:
     try:
         fd = os.open(lock_path, os.O_RDONLY)
     except OSError:
@@ -159,7 +161,7 @@ def _candidate_info(lock_path):
         os.close(fd)
 
 
-def _discover_socket(shell_dir, display):
+def _discover_socket(shell_dir: str | Path, display: Optional[str]) -> Optional[Path]:
     config_path = _config_path(shell_dir)
     if config_path is None:
         raise Unavailable("shell config not found")
@@ -191,7 +193,7 @@ def _discover_socket(shell_dir, display):
     return os.path.join(base, "by-id", live[0], "ipc.sock")
 
 
-def _recv_exact(sock, count, deadline):
+def _recv_exact(sock: Any, count: int, deadline: float) -> bytes:
     chunks = []
     remaining = count
     while remaining > 0:
@@ -212,7 +214,7 @@ def _recv_exact(sock, count, deadline):
     return b"".join(chunks)
 
 
-def _read_response(sock, deadline):
+def _read_response(sock: Any, deadline: float) -> dict[str, Any]:
     tag = _recv_exact(sock, 1, deadline)[0]
     if 0 <= tag <= 4:
         raise Fallback("server returned status %d" % tag)
@@ -231,7 +233,7 @@ def _read_response(sock, deadline):
         raise Failed("malformed response") from exc
 
 
-def exchange(shell_dir, target, function, arguments=(), *, timeout=DEFAULT_TIMEOUT, display=None):
+def exchange(shell_dir: str | Path, target: str, function: str, arguments: Sequence[str] = (), *, timeout: float = DEFAULT_TIMEOUT, display: Optional[str] = None) -> dict[str, Any]:
     deadline = time.monotonic() + timeout
     try:
         request = _pack_call(target, function, arguments)
@@ -263,11 +265,11 @@ def exchange(shell_dir, target, function, arguments=(), *, timeout=DEFAULT_TIMEO
         sock.close()
 
 
-def _usage():
+def _usage() -> str:
     return "Usage: qsipc.py --shell-dir DIR [--timeout SECONDS] target function [args...]\n"
 
 
-def _resolve_timeout(value):
+def _resolve_timeout(value: Optional[str]) -> float:
     if value is None:
         value = os.environ.get("NYXURI_IPC_TIMEOUT", "").strip()
         if not value:
@@ -288,7 +290,7 @@ def _resolve_timeout(value):
     return parsed
 
 
-def _parse_args(argv):
+def _parse_args(argv: Sequence[str]) -> dict[str, Any]:
     args = list(argv)
     shell_dir = None
     timeout_raw = None
@@ -333,7 +335,7 @@ def _parse_args(argv):
     return shell_dir, positionals[0], positionals[1], positionals[2:], timeout
 
 
-def _emit(value):
+def _emit(value: dict[str, Any]) -> None:
     stream = getattr(sys.stdout, "buffer", None)
     if stream is not None:
         stream.write(value.encode("utf-8", "surrogatepass") + b"\n")
@@ -343,7 +345,7 @@ def _emit(value):
     sys.stdout.flush()
 
 
-def main(argv=None):
+def main(argv: Optional[Sequence[str]] = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     try:
         shell_dir, target, function, arguments, timeout = _parse_args(args)

@@ -14,7 +14,9 @@ import shutil
 import signal
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Callable, Optional, Set
 
 from nyxuri.system.env import CLI_CMD, Colors, PROJECT_NAME
 from nyxuri.system.i18n import text
@@ -26,19 +28,23 @@ TASK_KEYS = ("cache", "nv", "flatpak-cache", "steam", "thumbnails", "npm", "carg
              "flatpak", "drop-caches", "trim")
 DEFAULT_OFF = ("trim", "nv")  # TRIM 慢且日常非必需，nv 重编译耗性能，默认不勾
 
-HOME = None
-DRY = False
-ONLY_KEYS = None
-WARN_COUNT = 0
-ACT_WARNED = False
+@dataclass
+class _CleanState:
+    dry: bool = False
+    only_keys: Optional[Set[str]] = None
+    warn_count: int = 0
+    act_warned: bool = False
+
+
+HOME: Optional[Path] = None
+_STATE = _CleanState()
 
 
 def reset_state() -> None:
-    global DRY, ONLY_KEYS, WARN_COUNT, ACT_WARNED
-    DRY = False
-    ONLY_KEYS = None
-    WARN_COUNT = 0
-    ACT_WARNED = False
+    _STATE.dry = False
+    _STATE.only_keys = None
+    _STATE.warn_count = 0
+    _STATE.act_warned = False
 
 
 def _home() -> Path:
@@ -47,12 +53,12 @@ def _home() -> Path:
     return Path.home()
 
 
-def t(zh, en):
+def t(zh: str, en: str) -> str:
     """Bilingual pick — the shared i18n text(); kept as a readability shim."""
     return text(zh, en)
 
 
-def _c(code, s):
+def _c(code: str, s: str) -> str:
     """ANSI wrap honoring tty; code maps to the shared Colors palette."""
     palette = {
         "1;32": Colors.BOLD_GREEN, "1;33": Colors.BOLD_YELLOW,
@@ -65,13 +71,12 @@ def _c(code, s):
     return f"{color}{s}{Colors.RESET}"
 
 
-def warn(message):
-    global WARN_COUNT
-    WARN_COUNT += 1
+def warn(message: str) -> None:
+    _STATE.warn_count += 1
     print(_c("33", "  ! ") + message, file=sys.stderr)
 
 
-def _help_text():
+def _help_text() -> str:
     return f"""{PROJECT_NAME} — {t("缓存清理", "Cache sweeper")}
 
 {t("用法", "Usage")}: {CLI_CMD} clean [-n] [--only <任务,...>] [-h]
@@ -92,7 +97,7 @@ def _help_text():
 
 # ---------- 基础工具 ----------
 
-def human(n):
+def human(n: float | int) -> str:
     x = float(n)
     for plugin in ("B", "KiB", "MiB", "GiB", "TiB"):
         if x < 1024 or plugin == "TiB":
@@ -100,7 +105,7 @@ def human(n):
         x /= 1024
 
 
-def tilde(path):
+def tilde(path: Path | str) -> str:
     try:
         rel = Path(path).relative_to(_home())
     except ValueError:
@@ -108,7 +113,7 @@ def tilde(path):
     return "~" if not rel.parts else "~/" + str(rel)
 
 
-def probe(cmd, timeout=600):
+def probe(cmd: list[str], timeout: int = 600) -> Any:
     """只读探测：即使干跑也照常执行（du / pacman -Qdtq / pacdiff -o）。"""
     try:
         return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -116,11 +121,10 @@ def probe(cmd, timeout=600):
         return None
 
 
-def act(cmd, sudo=False, input_text=None, quiet=False):
+def act(cmd: list[str], sudo: bool = False, input_text: Optional[str] = None, quiet: bool = False) -> Any:
     """变更型动作的唯一出口：干跑只打印，绝不执行。"""
-    global ACT_WARNED
     full = (["sudo"] if sudo else []) + cmd
-    if DRY:
+    if _STATE.dry:
         print(t("  [干跑] 将执行: ", "  [dry-run] would run: ") + " ".join(full))
         return None
     stream_to_stdout = not quiet and (not owns_tty() or sys.stdout is not sys.__stdout__)
@@ -141,11 +145,11 @@ def act(cmd, sudo=False, input_text=None, quiet=False):
             r = subprocess.run(full, input=input_text, text=True, timeout=1800,
                                capture_output=quiet)
     except (subprocess.TimeoutExpired, OSError) as exc:
-        ACT_WARNED = True
+        _STATE.act_warned = True
         warn(" ".join(full) + f": {exc}")
         return None
     if r.returncode != 0:
-        ACT_WARNED = True
+        _STATE.act_warned = True
         if r.returncode < 0:
             desc = signal.Signals(-r.returncode).name
         else:
@@ -156,14 +160,14 @@ def act(cmd, sudo=False, input_text=None, quiet=False):
 
 # ---------- 围栏闸门 ----------
 
-def _resolve(p):
+def _resolve(p: Path | str) -> Optional[Path]:
     try:
         return p.resolve(strict=True)
     except OSError:
         return None
 
 
-def _fenced(child, root):
+def _fenced(child: Path, root: Path) -> bool:
     if child.is_symlink() or root.is_symlink():
         return False
     c, r = _resolve(child), _resolve(root)
@@ -177,7 +181,7 @@ def _fenced(child, root):
     return True
 
 
-def fence_clear(root, exclude=None):
+def fence_clear(root: Path, exclude: Optional[Set[Any]] = None) -> None:
     """清空 root 的内容（目录本身保留）。本地删除的唯一原语。"""
     if root.is_symlink():
         warn(t(f"跳过符号链接 {tilde(root)}", f"skip symlinked {tilde(root)}"))
@@ -189,7 +193,7 @@ def fence_clear(root, exclude=None):
     except OSError as exc:
         warn(f"{tilde(root)}: {exc}")
         return
-    if DRY:
+    if _STATE.dry:
         count = len([e for e in entries if not (exclude and (e.name in exclude or Path(e.path) in exclude))])
         print(t(f"  [干跑] 将清空 {tilde(root)}（{count} 项）",
                 f"  [dry-run] would clear {tilde(root)} ({count} items)"))
@@ -211,14 +215,14 @@ def fence_clear(root, exclude=None):
                 p.unlink()
         except OSError as exc:
             warn(f"{p}: {exc}")
-    if not DRY and root == _home() / ".cache":
+    if not _STATE.dry and root == _home() / ".cache":
         try:
             (root / "nv").mkdir(parents=True, exist_ok=True)
         except OSError:
             pass
 
 
-def flatpak_cache_roots():
+def flatpak_cache_roots() -> list[Path]:
     base = _home() / ".var" / "app"
     if base.is_symlink() or not base.is_dir():
         return []
@@ -242,7 +246,7 @@ def flatpak_cache_roots():
 
 # ---------- 计量 ----------
 
-def du(path):
+def du(path: Path) -> Optional[int]:
     if path.is_symlink() or not path.is_dir():
         return None
     r = probe(["du", "-sb", "--", str(path)])
@@ -254,7 +258,7 @@ def du(path):
         return None
 
 
-def measured_roots(flat_roots):
+def measured_roots(flat_roots: list[Path]) -> list[Path]:
     home = _home()
     roots = [home / r for r in (
         ".cache", ".cache/nv", ".thumbnails", ".npm",
@@ -272,129 +276,85 @@ def measured_roots(flat_roots):
 
 # ---------- 任务构建 ----------
 
-def build_tasks(sizes, flat_roots):
-    tasks = []
+def _append_system_tasks(tasks: list[dict[str, Any]], sizes: dict[Path, Any], home: Path, add: Callable[..., None]) -> None:
+    orphans: list[str] = []
+    if shutil.which("pacman"):
+        r = probe(["pacman", "-Qdtq"])
+        if r and r.returncode == 0:
+            orphans = r.stdout.split()
+
+        def _scc() -> None:
+            pkg_cache = Path("/var/cache/pacman/pkg")
+            if pkg_cache.is_dir() and not pkg_cache.is_symlink() and not Path("/var/lib/pacman/db.lck").exists():
+                act(["find", str(pkg_cache), "-mindepth", "1", "-maxdepth", "1", "-type", "d", "-name", "download-*", "-exec", "rm", "-rf", "--", "{}", "+"], sudo=True)
+            act(["pacman", "-Scc"], sudo=True, input_text="y\ny\n")
+
+        add("scc", t("清空 pacman 包缓存", "Wipe pacman package cache"), "/var/cache/pacman/pkg (-Scc)", sizes.get(Path("/var/cache/pacman/pkg")), True, _scc)
+    if orphans:
+        names = " ".join(orphans[:6]) + (" …" if len(orphans) > 6 else "")
+        add("orphans", t(f"移除 {len(orphans)} 个孤立包", f"Remove {len(orphans)} orphan package(s)"), names, None, True, lambda o=orphans: act(["pacman", "-Rns", "--noconfirm", *o], sudo=True))
+    if shutil.which("journalctl"):
+        add("journal", t("日志压缩至 3 天 / 100M", "Vacuum journal to 3 days / 100M"), "/var/log/journal", sizes.get(Path("/var/log/journal")), True, lambda: act(["journalctl", "--vacuum-time=3d", "--vacuum-size=100M", "--rotate"], sudo=True))
+    if Path("/var/lib/systemd/coredump").is_dir():
+        add("coredump", t("清空崩溃转储", "Wipe core dumps"), "/var/lib/systemd/coredump", sizes.get(Path("/var/lib/systemd/coredump")), True, lambda: act(["find", "/var/lib/systemd/coredump", "-mindepth", "1", "-maxdepth", "1", "-exec", "rm", "-rf", "--", "{}", "+"], sudo=True))
+    if Path("/var/tmp").is_dir():
+        add("var-tmp", t("清理 /var/tmp 旧文件", "Clean /var/tmp files older than 7 days"), "/var/tmp (>7d)", sizes.get(Path("/var/tmp")), True, lambda: act(["find", "/var/tmp", "-mindepth", "1", "-maxdepth", "1", "-mtime", "+7", "-exec", "rm", "-rf", "--", "{}", "+"], sudo=True))
+    if shutil.which("flatpak") and ((home / ".local/share/flatpak").is_dir() or Path("/var/lib/flatpak").is_dir()):
+        def _flatpak() -> None:
+            if (home / ".local/share/flatpak").is_dir():
+                act(["flatpak", "uninstall", "--unused", "--delete-data", "-y", "--user"])
+            if Path("/var/lib/flatpak").is_dir():
+                act(["flatpak", "uninstall", "--unused", "--delete-data", "-y", "--system"])
+
+        add("flatpak", t("移除未用 Flatpak 运行时与数据", "Remove unused Flatpak runtimes and data"), "flatpak --unused --delete-data", sizes.get(home / ".local/share/flatpak"), False, _flatpak)
+    add("drop-caches", t("释放内存页缓存", "Drop memory page caches"), "/proc/sys/vm/drop_caches", None, True, lambda: (act(["sync"]), act(["tee", "/proc/sys/vm/drop_caches"], sudo=True, input_text="3\n", quiet=True)))
+    if shutil.which("fstrim"):
+        def _fstrim() -> None:
+            if not _STATE.dry:
+                print(t("  TRIM 正在逐盘归还空闲块，期间没有进度输出，属正常…", "  TRIM is walking your disks; silence means it is working..."))
+            act(["fstrim", "-av"], sudo=True)
+
+        add("trim", t("TRIM 回收 SSD 空间", "TRIM to reclaim SSD space"), "fstrim -av", None, True, _fstrim)
+
+
+def build_tasks(sizes: dict[Path, Any], flat_roots: list[Path]) -> list[dict[str, Any]]:
+    tasks: list[dict[str, Any]] = []
     home = _home()
 
-    def add(key, label, target, size, sudo, fn):
-        tasks.append({"key": key, "label": label, "target": target, "size": size,
-                      "sudo": sudo, "run": fn})
-
-    def group_size(roots):
-        return sum(sizes.get(r) or 0 for r in roots) or None
+    def add(key: str, label: str, target: str, size: Any, sudo: bool, fn: Callable[[], Any]) -> None:
+        tasks.append({"key": key, "label": label, "target": target, "size": size, "sudo": sudo, "run": fn})
 
     groups = [
         ("cache", t("清空用户缓存", "Clear user cache"), "~/.cache", [home / ".cache"]),
-        ("nv", t("清空 NVIDIA 着色器缓存", "Clear NVIDIA shader cache"),
-         "~/.cache/nv", [home / ".cache/nv"]),
-        ("flatpak-cache", t("清空 Flatpak 应用缓存", "Clear Flatpak app caches"),
-         "~/.var/app/*/cache", flat_roots),
-        ("steam", t("清空 Steam 着色器缓存", "Clear Steam shader caches"),
-         "~/.local/share/Steam/steamapps",
-         [home / ".local/share/Steam/steamapps/shadercache",
-          home / ".local/share/Steam/steamapps/htmlcache"]),
-        ("thumbnails", t("清空旧版缩略图", "Clear legacy thumbnails"),
-         "~/.thumbnails", [home / ".thumbnails"]),
+        ("nv", t("清空 NVIDIA 着色器缓存", "Clear NVIDIA shader cache"), "~/.cache/nv", [home / ".cache/nv"]),
+        ("flatpak-cache", t("清空 Flatpak 应用缓存", "Clear Flatpak app caches"), "~/.var/app/*/cache", flat_roots),
+        ("steam", t("清空 Steam 着色器缓存", "Clear Steam shader caches"), "~/.local/share/Steam/steamapps", [home / ".local/share/Steam/steamapps/shadercache", home / ".local/share/Steam/steamapps/htmlcache"]),
+        ("thumbnails", t("清空旧版缩略图", "Clear legacy thumbnails"), "~/.thumbnails", [home / ".thumbnails"]),
         ("npm", t("清空 npm 缓存", "Clear npm cache"), "~/.npm", [home / ".npm"]),
-        ("cargo", t("清空 Cargo 缓存", "Clear Cargo caches"), "~/.cargo/{registry,git}",
-         [home / ".cargo/registry/cache", home / ".cargo/registry/src",
-          home / ".cargo/git/db"]),
-        ("trash", t("清空回收站（不可恢复）", "Empty trash (unrecoverable)"),
-         "~/.local/share/Trash", [home / ".local/share/Trash"]),
+        ("cargo", t("清空 Cargo 缓存", "Clear Cargo caches"), "~/.cargo/{registry,git}", [home / ".cargo/registry/cache", home / ".cargo/registry/src", home / ".cargo/git/db"]),
+        ("trash", t("清空回收站（不可恢复）", "Empty trash (unrecoverable)"), "~/.local/share/Trash", [home / ".local/share/Trash"]),
     ]
     for key, label, target, roots in groups:
         for r in roots:
             if r.is_symlink():
                 warn(t(f"跳过符号链接 {tilde(r)}", f"skip symlinked {tilde(r)}"))
         live = [r for r in roots if not r.is_symlink() and r.is_dir()]
-        if not live:
-            continue
-        if key == "cache":
-            fn = lambda live=live: [fence_clear(r, exclude={"nv", CLI_CMD}) for r in live]
-        else:
-            fn = lambda live=live: [fence_clear(r) for r in live]
-        add(key, label, target, group_size(live), False, fn)
-
-    orphans = []
-    if shutil.which("pacman"):
-        r = probe(["pacman", "-Qdtq"])
-        if r and r.returncode == 0:
-            orphans = r.stdout.split()
-
-    if shutil.which("pacman"):
-        # --noconfirm 会按默认值答 N，包缓存反而清不掉；两问都必须显式喂 y。
-        def _scc():
-            pkg_cache = Path("/var/cache/pacman/pkg")
-            db_lock = Path("/var/lib/pacman/db.lck")
-            if pkg_cache.is_dir() and not pkg_cache.is_symlink() and not db_lock.exists():
-                act(["find", str(pkg_cache), "-mindepth", "1", "-maxdepth", "1",
-                     "-type", "d", "-name", "download-*", "-exec", "rm", "-rf", "--", "{}", "+"],
-                    sudo=True)
-            act(["pacman", "-Scc"], sudo=True, input_text="y\ny\n")
-
-        add("scc", t("清空 pacman 包缓存", "Wipe pacman package cache"),
-            "/var/cache/pacman/pkg (-Scc)", sizes.get(Path("/var/cache/pacman/pkg")),
-            True, _scc)
-    if orphans:
-        names = " ".join(orphans[:6]) + (" …" if len(orphans) > 6 else "")
-        add("orphans", t(f"移除 {len(orphans)} 个孤立包", f"Remove {len(orphans)} orphan package(s)"),
-            names, None, True,
-            lambda orphans=orphans: act(["pacman", "-Rns", "--noconfirm", *orphans],
-                                        sudo=True))
-    if shutil.which("journalctl"):
-        add("journal", t("日志压缩至 3 天 / 100M", "Vacuum journal to 3 days / 100M"),
-            "/var/log/journal", sizes.get(Path("/var/log/journal")), True,
-            lambda: act(["journalctl", "--vacuum-time=3d", "--vacuum-size=100M",
-                         "--rotate"], sudo=True))
-    if Path("/var/lib/systemd/coredump").is_dir():
-        add("coredump", t("清空崩溃转储", "Wipe core dumps"), "/var/lib/systemd/coredump",
-            sizes.get(Path("/var/lib/systemd/coredump")), True,
-            lambda: act(["find", "/var/lib/systemd/coredump", "-mindepth", "1",
-                         "-maxdepth", "1", "-exec", "rm", "-rf", "--", "{}", "+"],
-                        sudo=True))
-    if Path("/var/tmp").is_dir():
-        add("var-tmp", t("清理 /var/tmp 旧文件", "Clean /var/tmp files older than 7 days"),
-            "/var/tmp (>7d)", sizes.get(Path("/var/tmp")), True,
-            lambda: act(["find", "/var/tmp", "-mindepth", "1", "-maxdepth", "1",
-                         "-mtime", "+7", "-exec", "rm", "-rf", "--", "{}", "+"],
-                        sudo=True))
-    if shutil.which("flatpak") and ((home / ".local/share/flatpak").is_dir()
-                                    or Path("/var/lib/flatpak").is_dir()):
-        def _flatpak():
-            if (home / ".local/share/flatpak").is_dir():
-                act(["flatpak", "uninstall", "--unused", "--delete-data", "-y", "--user"])
-            if Path("/var/lib/flatpak").is_dir():
-                act(["flatpak", "uninstall", "--unused", "--delete-data", "-y", "--system"])
-        add("flatpak", t("移除未用 Flatpak 运行时与数据", "Remove unused Flatpak runtimes and data"),
-            "flatpak --unused --delete-data",
-            sizes.get(home / ".local/share/flatpak"), False, _flatpak)
-
-    def _drop_caches():
-        act(["sync"])
-        act(["tee", "/proc/sys/vm/drop_caches"], sudo=True, input_text="3\n", quiet=True)
-
-    add("drop-caches", t("释放内存页缓存", "Drop memory page caches"), "/proc/sys/vm/drop_caches",
-        None, True, _drop_caches)
-    if shutil.which("fstrim"):
-        def _fstrim():
-            if not DRY:
-                print(t("  TRIM 正在逐盘归还空闲块，期间没有进度输出，属正常…",
-                        "  TRIM is walking your disks; silence means it is working..."))
-            act(["fstrim", "-av"], sudo=True)
-        add("trim", t("TRIM 回收 SSD 空间", "TRIM to reclaim SSD space"), "fstrim -av", None, True,
-            _fstrim)
+        if live:
+            fn = (lambda lr=live: [fence_clear(r, exclude={"nv", CLI_CMD}) for r in lr]) if key == "cache" else (lambda lr=live: [fence_clear(r) for r in lr])
+            add(key, label, target, sum(sizes.get(r) or 0 for r in live) or None, False, fn)
+    _append_system_tasks(tasks, sizes, home, add)
     return tasks
 
 
 # ---------- 呈现 ----------
 
-def _print_title():
+def _print_title() -> None:
     print()
     print("  " + _c("1;35", f"{PROJECT_NAME} · Cache Cleaner"))
     print("  " + _c("2", t("把磁盘还给你。", "Giving your disk back.")))
 
 
-def _print_plan(tasks):
+def _print_plan(tasks: list[dict[str, Any]]) -> None:
     header = (t("清理项", "Task"), t("目标", "Target"), t("体积", "Size"))
     rows = [header] + [
         (x["label"], x["target"], human(x["size"]) if x["size"] else "—") for x in tasks
@@ -408,7 +368,7 @@ def _print_plan(tasks):
     print("  " + "─" * (w1 + w2 + 14))
 
 
-def _pacnew_hint():
+def _pacnew_hint() -> None:
     if not shutil.which("pacdiff"):
         return
     r = probe(["pacdiff", "-o"])
@@ -421,7 +381,7 @@ def _pacnew_hint():
             print(f"    {f}")
 
 
-def _big_folders():
+def _big_folders() -> None:
     home = _home()
     r = probe(["du", "-x", "-b", "--max-depth=1", "--", str(home)], timeout=900)
     print()
@@ -455,7 +415,7 @@ def _big_folders():
 
 # ---------- 勾选 UI（tui.CheckboxList 原语，KM3.5 接管） ----------
 
-def _checkbox(tasks):
+def _checkbox(tasks: list[dict[str, Any]]) -> Optional[list[str]]:
     """交互勾选。返回选中 key 列表；Esc/q 取消返回 None。"""
     if not interactive():
         return None  # no usable tty: never guess consent
@@ -477,8 +437,8 @@ def _checkbox(tasks):
 
 # ---------- 执行 ----------
 
-def _elevate(sudo_tasks):
-    if DRY or not sudo_tasks:
+def _elevate(sudo_tasks: list[dict[str, Any]]) -> bool:
+    if _STATE.dry or not sudo_tasks:
         return True
     if not shutil.which("sudo"):
         warn(t("sudo 不可用，系统级任务将跳过", "sudo unavailable; system tasks skipped"))
@@ -501,33 +461,31 @@ def _elevate(sudo_tasks):
     return True
 
 
-def _run_task(x):
-    global ACT_WARNED
-    ACT_WARNED = False
+def _run_task(x: dict[str, Any]) -> None:
+    _STATE.act_warned = False
     try:
         x["run"]()
     except Exception as exc:
         warn(f"{x['label']}: {exc}")
-        ACT_WARNED = True
-    if DRY:
+        _STATE.act_warned = True
+    if _STATE.dry:
         return
-    mark = _c("33", "!") if ACT_WARNED else _c("32", "✓")
+    mark = _c("33", "!") if _STATE.act_warned else _c("32", "✓")
     print("  " + mark + " " + x["label"])
 
 
-def _pause():
+def _pause() -> None:
     pause(t("\n按回车退出…", "\nPress Enter to exit..."))
 
 
-def _set_only(spec):
-    global ONLY_KEYS
-    keys = []
+def _set_only(spec: str) -> None:
+    keys: list[str] = []
     for part in spec.split(","):
         k = part.strip()
         if not k:
             continue
         if k == "all":
-            ONLY_KEYS = set(TASK_KEYS)
+            _STATE.only_keys = set(TASK_KEYS)
             return
         if k not in TASK_KEYS:
             print(t(f"未知任务: {k}", f"unknown task: {k}"), file=sys.stderr)
@@ -535,11 +493,10 @@ def _set_only(spec):
             sys.exit(1)
         if k not in keys:
             keys.append(k)
-    ONLY_KEYS = set(keys)
+    _STATE.only_keys = set(keys)
 
 
-def _parse_args(argv):
-    global DRY
+def _parse_args(argv: list[str]) -> None:
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -547,7 +504,7 @@ def _parse_args(argv):
             print(_help_text())
             sys.exit(0)
         if a in ("-n", "--dry-run"):
-            DRY = True
+            _STATE.dry = True
         elif a == "--only":
             i += 1
             if i >= len(argv):
@@ -563,7 +520,30 @@ def _parse_args(argv):
         i += 1
 
 
-def main(argv):
+def _select_clean_tasks(tasks: list[dict[str, Any]]) -> Optional[list[dict[str, Any]]]:
+    if _STATE.only_keys is not None:
+        chosen = [x for x in tasks if x["key"] in _STATE.only_keys]
+        if not chosen:
+            print(t("  没有匹配的任务。", "  No matching tasks."))
+            return []
+        _print_plan(chosen)
+        return chosen
+    if sys.stdin.isatty():
+        keys = _checkbox(tasks)
+        if keys is None:
+            print(t("\n已取消，未做任何改动。", "\nCancelled. Nothing was changed."))
+            return None
+        chosen = [x for x in tasks if x["key"] in keys]
+        if not chosen:
+            print(t("  未选择任何项目，未做任何改动。", "  Nothing selected. Nothing was changed."))
+        return chosen
+    _print_plan(tasks)
+    print()
+    print(t("  非交互环境：用 --only <任务> 执行指定项，或 -n 只看计划。", "  Non-interactive: use --only <tasks> to run, or -n to preview."))
+    return None
+
+
+def main(argv: list[str]) -> int:
     try:
         _home()
     except (RuntimeError, OSError):
@@ -575,74 +555,45 @@ def main(argv):
         print(t("请勿以 root 运行。", "Do not run as root."), file=sys.stderr)
         return 1
     _print_title()
-
     flat_roots = flatpak_cache_roots()
     measured = measured_roots(flat_roots)
     sizes = {p: du(p) for p in measured}
     before = sum(v or 0 for v in sizes.values())
-
     tasks = build_tasks(sizes, flat_roots)
     if not tasks:
         print(t("  没有可清理的项目。", "  Nothing to clean."))
         return 0
     _pacnew_hint()
-
-    if DRY:
+    if _STATE.dry:
         _print_plan(tasks)
         for x in tasks:
             _run_task(x)
         _big_folders()
-        print()
-        print("  " + "─" * 44)
-        print("  " + t("干跑模式：未删除任何文件，未提权。",
-                      "Dry-run: nothing deleted, no elevation."))
+        print("\n  " + "─" * 44)
+        print("  " + t("干跑模式：未删除任何文件，未提权。", "Dry-run: nothing deleted, no elevation."))
         _pause()
         return 0
-
-    if ONLY_KEYS is not None:
-        chosen = [x for x in tasks if x["key"] in ONLY_KEYS]
-        if not chosen:
-            print(t("  没有匹配的任务。", "  No matching tasks."))
-            return 0
-        _print_plan(chosen)
-    elif sys.stdin.isatty():
-        keys = _checkbox(tasks)
-        if keys is None:
-            print(t("\n已取消，未做任何改动。", "\nCancelled. Nothing was changed."))
-            return 1
-        chosen = [x for x in tasks if x["key"] in keys]
-        if not chosen:
-            print(t("  未选择任何项目，未做任何改动。", "  Nothing selected. Nothing was changed."))
-            return 0
-    else:
-        _print_plan(tasks)
-        print()
-        print(t("  非交互环境：用 --only <任务> 执行指定项，或 -n 只看计划。",
-                "  Non-interactive: use --only <tasks> to run, or -n to preview."))
+    chosen = _select_clean_tasks(tasks)
+    if chosen is None:
         return 1
-
+    if not chosen:
+        return 0
     print()
-    user = [x for x in chosen if not x["sudo"]]
-    sys_tasks = [x for x in chosen if x["sudo"]]
-    for x in user:
+    for x in (t_item for t_item in chosen if not t_item["sudo"]):
         _run_task(x)
+    sys_tasks = [x for x in chosen if x["sudo"]]
     if _elevate(sys_tasks):
         for x in sys_tasks:
             _run_task(x)
     else:
         for x in sys_tasks:
             print("  " + _c("2", "- " + x["label"]))
-
     _big_folders()
-
-    print()
-    print("  " + "─" * 44)
-    after = sum(du(p) or 0 for p in measured)
-    freed = max(0, before - after)
+    print("\n  " + "─" * 44)
+    freed = max(0, before - sum(du(p) or 0 for p in measured))
     print("  " + _c("1;32", t(f"共回收 {human(freed)}", f"Recovered {human(freed)}")))
-    if WARN_COUNT:
-        print("  " + _c("33", t(f"（{WARN_COUNT} 处警告，见上方）",
-                               f"({WARN_COUNT} warning(s), see above)")))
+    if _STATE.warn_count:
+        print("  " + _c("33", t(f"（{_STATE.warn_count} 处警告，见上方）", f"({_STATE.warn_count} warning(s), see above)")))
     _pause()
     return 0
 

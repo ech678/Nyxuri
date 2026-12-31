@@ -3,7 +3,7 @@ import io
 import os
 import sys
 from contextlib import redirect_stderr, redirect_stdout
-from typing import Callable, List, Optional, Sequence
+from typing import Any, Callable, List, Optional, Sequence
 
 from nyxuri.system.i18n import msg
 from nyxuri.tui.screens import (
@@ -26,13 +26,13 @@ class LoadingAborted(Exception):
     """Esc in LoadingScreen: abort only the current probe and stay in the TUI."""
 
 
-def quiet_call(fn, *args):
+def quiet_call(fn: Callable[..., Any], *args: Any) -> Any:
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         return fn(*args)
 
 
-def _captured(fn, *args) -> tuple[int, List[str], List[str]]:
+def _captured(fn: Callable[..., Any], *args: Any) -> tuple[int, List[str], List[str]]:
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         rc = fn(*args)
@@ -43,7 +43,7 @@ def _captured(fn, *args) -> tuple[int, List[str], List[str]]:
 class _TaskStream:
     """Line-buffered stdout/stderr stand-in streaming into an active TaskScreen."""
 
-    def __init__(self, task: TaskScreen):
+    def __init__(self, task: TaskScreen) -> None:
         self.task = task
         self._pending = ""
 
@@ -66,7 +66,7 @@ class _TaskStream:
 
 
 class Session:
-    def __init__(self, app: "NyxuriApp", record: Optional[Record] = None):
+    def __init__(self, app: Any, record: Optional[Record] = None) -> None:
         from nyxuri.system.env import PENDING_UPGRADE_ENV
 
         self.app = app
@@ -80,7 +80,7 @@ class Session:
         if clear_details:
             self.workshop_cache.pop("details", None)
 
-    def ask(self, screen_factory):
+    def ask(self, screen_factory: Callable[[], Any]) -> Any:
         answer = self.app.push_and_wait(screen_factory)
         if answer == CANCEL:
             raise Cancelled
@@ -109,7 +109,7 @@ class Session:
         answer = self.ask(lambda: TextPromptScreen(prompt, value, allow_empty=allow_empty))
         return answer.strip() if isinstance(answer, str) else None
 
-    def loading(self, title: str, work_fn: Callable[[], object]):
+    def loading(self, title: str, work_fn: Callable[[], object]) -> Any:
         status, payload = self.ask(lambda: LoadingScreen(title, work_fn))
         if status == "cancel":
             raise Cancelled
@@ -125,7 +125,7 @@ class Session:
         fn: Callable[[TaskScreen], object],
         *,
         hold_on_output: bool = True,
-    ):
+    ) -> Any:
         res = self.app.push_and_wait(lambda: TaskScreen(title, fn, hold_on_output=hold_on_output))
         if res == CANCEL or self.backend.cancelled:
             self.backend.cancelled = False
@@ -142,7 +142,7 @@ class Session:
 
         self.run_task(title, _fail, hold_on_output=True)
 
-    def _run_in_task(self, task: TaskScreen, fn: Callable, *args, **kwargs):
+    def _run_in_task(self, task: TaskScreen, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
         from nyxuri.system import ask
 
         ask.set_backend(self.backend)
@@ -167,7 +167,7 @@ class Session:
 class _TaskReporter:
     """Adapter passed to pure-stdlib workflows for structured TaskScreen output."""
 
-    def __init__(self, task: TaskScreen):
+    def __init__(self, task: TaskScreen) -> None:
         self.task = task
 
     def phase(self, title: str, meta: str = "") -> None:
@@ -185,7 +185,7 @@ class _TaskReporter:
     def step_finish(self, key: str, status: str, summary: str = "", *, tag: Optional[str] = None) -> None:
         self.task.post_step_finish(key, status, summary, tag=tag)
 
-    def summary(self, ok: bool, headline: str, rows=(), sections=()) -> None:
+    def summary(self, ok: bool, headline: str, rows: Any = (), sections: Any = ()) -> None:
         self.task.post_summary(ok, headline, rows, sections)
 
 
@@ -214,16 +214,16 @@ def _unit_meta(uid: str) -> tuple:
     return m, msg("tui_type_config"), where, ""
 
 
-def _call_with_hold(s: Session, task: TaskScreen, fn: Callable, *args, **kwargs):
+def _call_with_hold(s: Session, task: TaskScreen, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     res = s._run_in_task(task, fn, *args, **kwargs)
     task.hold_open = True
     return res
 
 
-def run_outcome_task(s: Session, title: str, fn: Callable, *args, **kwargs):
+def run_outcome_task(s: Session, title: str, fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     s.backend.dismissed = False
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         ok = s._run_in_task(task, fn, *args, **kwargs)
         good = is_ok(ok)
         if s.backend.dismissed:

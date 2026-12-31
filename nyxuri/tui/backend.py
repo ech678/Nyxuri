@@ -10,7 +10,7 @@ import contextlib
 import re
 import subprocess
 import time
-from typing import List, Optional, Sequence
+from typing import Any, List, Optional, Sequence
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import ANSI_ESCAPE_RE
@@ -80,7 +80,7 @@ def _label(text: str) -> str:
 
 
 class TuiBackend:
-    def __init__(self, record: Optional[Record] = None, app=None):
+    def __init__(self, record: Optional[Record] = None, app: Any = None) -> None:
         self.app = app
         self.record = record or Record()
         self.active_task = None
@@ -91,7 +91,7 @@ class TuiBackend:
         self._cmd_seq = 0
         self._last_output: List[str] = []
 
-    def answer(self, screen_factory):
+    def answer(self, screen_factory: Any) -> Any:
         self.dismissed = False
         if self.app is None:
             return None
@@ -108,7 +108,7 @@ class TuiBackend:
     def owns_tty(self) -> bool:
         return False
 
-    def suspend(self):
+    def suspend(self) -> Any:
         if self.app is None:
             return contextlib.nullcontext()
         return self.app.suspend_from_worker()
@@ -151,13 +151,13 @@ class TuiBackend:
         self._log_result(None, choices[answer] if isinstance(answer, int) else msg("tui_cancelled"))
         return agreed
 
-    def select(self, menu, initial_focus: int) -> int:
+    def select(self, menu: Any, initial_focus: int) -> int:
         items = [(_label(i.label), None) for i in menu.items]
         answer = self.answer(lambda: ChooseScreen(plain(msg(menu.title_key)), items, initial_focus))
         last = len(menu.items) - 1
         return answer if isinstance(answer, int) else last
 
-    def checklist(self, chk) -> Optional[List[str]]:
+    def checklist(self, chk: Any) -> Optional[List[str]]:
         if not any(not e.is_separator for e in chk.entries):
             return []
         answer = self.answer(lambda: ChecklistScreen(plain(msg(chk.title_key)), chk.entries))
@@ -174,7 +174,7 @@ class TuiBackend:
     def banner(self) -> None:
         pass
 
-    def next_steps(self, render_body) -> None:
+    def next_steps(self, render_body: Any) -> None:
         if self.active_task is not None:
             self.active_task.hold_open = True
         render_body()

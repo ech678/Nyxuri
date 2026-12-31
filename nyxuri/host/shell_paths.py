@@ -62,112 +62,85 @@ def find_pids(pattern: str) -> list[int]:
     return pids
 
 
+def _known_shell_dirs(resolve_bin: Callable[[], str]) -> "set[Path]":
+    dirs: "set[Path]" = set()
+    for raw in (resolve_bin(), str(Path(__file__).resolve().parent.parent.parent / "shell")):
+        if not raw:
+            continue
+        for probe in (Path(raw), Path(raw).parent):
+            try:
+                resolved = probe.resolve()
+            except OSError:
+                continue
+            if resolved.is_dir():
+                dirs.add(resolved)
+    return dirs
+
+
+def _qs_profile_arg(args: "list[str]") -> "str | None":
+    for index, arg in enumerate(args):
+        if arg == "-p" and index + 1 < len(args):
+            return args[index + 1]
+        if arg.startswith("-p") and len(arg) > 2:
+            return arg[2:]
+        if arg.startswith("--path="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def _is_nyxuri_shell_env(pid: int) -> bool:
+    try:
+        raw = Path(f"/proc/{pid}/environ").read_bytes()
+    except (PermissionError, ProcessLookupError, FileNotFoundError):
+        return False
+    return all(m in raw for m in (b"NYXURI_ORIGINAL_CACHE_HOME=", b"NYXURI_SHELL_GENERATED_HOME="))
+
+
+def _classify_shell_pid(pid: int, args: "list[str]", known_dirs: "set[Path]") -> "str | None":
+    prog = Path(args[0]).name
+    cmd = " ".join(args)
+    if any(bad in cmd for bad in ("nyxuri shell", "test_shell", "pytest", "shell_switcher")):
+        return None
+    if prog in ("qs", "quickshell", "nyxuri-shell"):
+        if any(sub in args for sub in ("ipc", "kill", "--stop", "--check-ready", "--status", "--stage")):
+            return None
+        if prog == "nyxuri-shell":
+            return "nyxuri-shell"
+        profile = _qs_profile_arg(args)
+        if profile:
+            try:
+                return "nyxuri-shell" if Path(profile).resolve() in known_dirs else None
+            except OSError:
+                return None
+        return "nyxuri-shell" if _is_nyxuri_shell_env(pid) else None
+    if (prog == "noctalia" or args[0].endswith("/noctalia")) and "python" not in prog and "greeter" not in cmd:
+        return "noctalia"
+    return None
+
+
 def probe_running_shells(
     *,
     resolve_bin: Optional[Callable[[], str]] = None,
     find_pids_fn: Optional[Callable[[str], list[int]]] = None,
 ) -> "list[Tuple[str, int]]":
-    """Inventory every running shell instance of both kinds.
-
-    probe_running_shell() answers "what is running"; this answers "what is
-    ALL running". A crashed switch can leave both shells alive, and a switch
-    may only declare a clean field after removing every non-target instance.
-    """
-    resolve_bin = resolve_bin or resolve_custom_bin
-    find_pids_fn = find_pids_fn or find_pids
-    instances: "list[Tuple[str, int]]" = []
-    # Exclude only this process — never the parent. When the RUNNING shell
-    # dispatches a plugin switch (PluginControlService), this CLI's parent IS
-    # the qs instance the bridge must notify; excluding getppid() turned
-    # every shell-originated plugin-changed delivery into a silent no-op
-    # (2026-10-17 acceptance regression: toggles landed the state store but the
-    # desktop never re-projected). The wrapper exec's into qs, so a parent
-    # is never a lingering wrapper script, and non-shell parents (terminals,
-    # test runners) are filtered by classify() anyway.
-    my_pids = {os.getpid()}
-
-    def nyxuri_shell_dirs() -> "set[Path]":
-        dirs: "set[Path]" = set()
-        for raw in (resolve_bin(), str(Path(__file__).resolve().parent.parent.parent / "shell")):
-            if not raw:
-                continue
-            path = Path(raw)
-            for probe in (path, path.parent):
-                try:
-                    resolved = probe.resolve()
-                except OSError:
-                    continue
-                if resolved.is_dir():
-                    dirs.add(resolved)
-        return dirs
-
-    known_shell_dirs = nyxuri_shell_dirs()
-
-    def qs_profile(args: "list[str]") -> "str | None":
-        for index, arg in enumerate(args):
-            if arg == "-p" and index + 1 < len(args):
-                return args[index + 1]
-            if arg.startswith("-p") and len(arg) > 2:
-                return arg[2:]
-            if arg.startswith("--path="):
-                return arg.split("=", 1)[1]
-        return None
-
-    def is_nyxuri_shell_env(pid: int) -> bool:
-        """Identify a shell whose argv lost its `-p <dir>` flag.
-
-        Quickshell can end up as a bare `/usr/bin/quickshell` (crash-recovery
-        child, process-title rewrite), and argv is then useless for
-        classification. The wrapper always exports both markers, so exactly
-        those two are required to avoid mistaking an unrelated quickshell for
-        ours. Reading another same-user process's environ is allowed.
-        """
-        try:
-            raw = Path(f"/proc/{pid}/environ").read_bytes()
-        except (PermissionError, ProcessLookupError, FileNotFoundError):
-            return False
-        markers = (b"NYXURI_ORIGINAL_CACHE_HOME=", b"NYXURI_SHELL_GENERATED_HOME=")
-        return all(marker in raw for marker in markers)
-
-    def classify(pid: int, args: "list[str]") -> "str | None":
-        prog = Path(args[0]).name
-        cmd = " ".join(args)
-        if any(bad in cmd for bad in ["nyxuri shell", "test_shell", "pytest", "shell_switcher"]):
-            return None
-        if prog in ("qs", "quickshell", "nyxuri-shell"):
-            if any(sub in args for sub in ["ipc", "kill", "--stop", "--check-ready", "--status", "--stage"]):
-                return None
-            if prog == "nyxuri-shell":
-                return "nyxuri-shell"
-            profile = qs_profile(args)
-            if profile:
-                try:
-                    if Path(profile).resolve() in known_shell_dirs:
-                        return "nyxuri-shell"
-                except OSError:
-                    pass
-                return None
-            # Argv fallback: the running shell may have no `-p` left to read.
-            if is_nyxuri_shell_env(pid):
-                return "nyxuri-shell"
-            return None
-        if (prog == "noctalia" or args[0].endswith("/noctalia")) and "python" not in prog:
-            if "greeter" not in cmd:
-                return "noctalia"
-        return None
-
+    """Inventory every running shell instance of both kinds."""
+    resolve_fn = resolve_bin or resolve_custom_bin
+    find_fn = find_pids_fn or find_pids
+    my_pid = os.getpid()
+    known_dirs = _known_shell_dirs(resolve_fn)
     candidate_pids = sorted(set(
-        find_pids_fn("qs") + find_pids_fn("quickshell") + find_pids_fn("nyxuri-shell") + find_pids_fn("noctalia")
+        find_fn("qs") + find_fn("quickshell") + find_fn("nyxuri-shell") + find_fn("noctalia")
     ))
+    instances: "list[Tuple[str, int]]" = []
     for pid in candidate_pids:
-        if pid in my_pids:
+        if pid == my_pid:
             continue
         try:
             raw = Path(f"/proc/{pid}/cmdline").read_bytes()
             args = [a.decode("utf-8", errors="ignore") for a in raw.split(b"\x00") if a]
             if not args:
                 continue
-            kind = classify(pid, args)
+            kind = _classify_shell_pid(pid, args, known_dirs)
             if kind:
                 instances.append((kind, pid))
         except Exception:

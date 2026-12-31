@@ -44,13 +44,13 @@ class SystemPane(Vertical):
 
     def __init__(
         self,
-        session,
+        session: Any,
         *,
         on_status: Optional[Callable[[str, str], None]] = None,
         on_changed: Optional[Callable[[], None]] = None,
         on_sub_change: Optional[Callable[[str], None]] = None,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self.session = session
         self.on_status = on_status
@@ -299,7 +299,7 @@ class SystemPane(Vertical):
         self._sync_focus_styles()
         self.query_one("#sys-nav", SpineList).focus()
 
-    def on_descendant_focus(self, event) -> None:
+    def on_descendant_focus(self, event: Any) -> None:
         if event.widget.id == "sys-nav":
             self._pane_focus = "rail"
         elif event.widget.id in (
@@ -705,7 +705,7 @@ class SystemPane(Vertical):
             else:
                 self._search_pkgs(event.value)
 
-    def on_click(self, event) -> None:
+    def on_click(self, event: Any) -> None:
         wid = getattr(event.widget, "id", "") or ""
         if wid == "pkg-tab-search" and self._pkg_mode != "search":
             self.toggle_pkg_mode()

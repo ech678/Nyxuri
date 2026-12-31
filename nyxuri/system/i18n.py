@@ -21,27 +21,37 @@ def _lang_from_locale(source: str) -> str:
     return "zh" if "zh" in source.lower() else "en"
 
 
-_LOCALE_SOURCE: str = _locale_source()
-_CURRENT_LANG: str = _lang_from_locale(_LOCALE_SOURCE)
+from dataclasses import dataclass, field
+
+
+@dataclass
+class _I18nState:
+    locale_source: str = field(default_factory=_locale_source)
+    current_lang: str = ""
+    msg_cache: Dict[str, str] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.current_lang = _lang_from_locale(self.locale_source)
+
+
+_STATE = _I18nState()
 
 
 def get_lang() -> str:
     """Get currently selected language mode ('zh' or 'en')."""
-    return _CURRENT_LANG
+    return _STATE.current_lang
 
 
 def set_lang(lang: str) -> None:
     """Set language mode ('zh' or 'en')."""
-    global _CURRENT_LANG
-    _CURRENT_LANG = "zh" if lang.startswith("zh") else "en"
-    _MSG_CACHE.clear()
+    _STATE.current_lang = "zh" if lang.startswith("zh") else "en"
+    _STATE.msg_cache.clear()
 
 
 def reset_language() -> None:
-    global _LOCALE_SOURCE, _CURRENT_LANG
-    _LOCALE_SOURCE = _locale_source()
-    _CURRENT_LANG = _lang_from_locale(_LOCALE_SOURCE)
-    _MSG_CACHE.clear()
+    _STATE.locale_source = _locale_source()
+    _STATE.current_lang = _lang_from_locale(_STATE.locale_source)
+    _STATE.msg_cache.clear()
 
 
 def text(zh: str, en: str) -> str:
@@ -72,12 +82,11 @@ def _load_translations() -> Dict[str, Dict[str, str]]:
 
 
 TRANSLATIONS = _load_translations()
-_MSG_CACHE: Dict[str, str] = {}
 
 
 def msg(key: str, *args: Any) -> str:
     if not args:
-        cached = _MSG_CACHE.get(key)
+        cached = _STATE.msg_cache.get(key)
         if cached is not None:
             return cached
     lang = get_lang()
@@ -85,7 +94,7 @@ def msg(key: str, *args: Any) -> str:
     if not entry:
         result = key if not args else f"{key} ({', '.join(str(a) for a in args)})"
         if not args:
-            _MSG_CACHE[key] = result
+            _STATE.msg_cache[key] = result
         return result
     template = entry.get(lang) or entry.get("en") or key
     if args:
@@ -93,5 +102,5 @@ def msg(key: str, *args: Any) -> str:
             return template.format(*args)
         except Exception:
             return template
-    _MSG_CACHE[key] = template
+    _STATE.msg_cache[key] = template
     return template

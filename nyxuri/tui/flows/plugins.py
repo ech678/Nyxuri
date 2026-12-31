@@ -1,6 +1,6 @@
 """Plugin workshop and third-party plugin lifecycle TUI flows."""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import describe_steps, steps_succeeded
@@ -11,7 +11,7 @@ from nyxuri.tui.flows.core import Session, _needs_root, _unit_meta
 def _render_unit_steps(
     task: TaskScreen,
     uid: str,
-    steps,
+    steps: Any,
     *,
     action: str,
 ) -> bool:
@@ -67,7 +67,7 @@ def _switch_on(s: Session, uid: str) -> None:
     if _needs_root(incoming) and not s.backend.ensure_sudo():
         return
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         _, _, _, short_tag = _unit_meta(uid)
         if missing:
             task.post_phase(msg("tui_phase_packages"))
@@ -115,7 +115,7 @@ def _switch_off(s: Session, uid: str) -> None:
     if _needs_root(affected) and not s.backend.ensure_sudo():
         return
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         _, _, _, short_tag = _unit_meta(uid)
         task.post_step_start(f"unit:{uid}", uid, tag=short_tag)
         steps = s._run_in_task(task, engine.plugin_off, uid, cascade=bool(dependents))
@@ -129,7 +129,7 @@ def _plugin_doctor(s: Session, uid: str) -> None:
     from nyxuri.deploy import catalog, engine
     from nyxuri.state import store
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         m, type_label, target_disp, short_tag = _unit_meta(uid)
         key = f"info:{uid}"
         task.post_step_start(key, uid, tag=short_tag)
@@ -202,19 +202,16 @@ def _pick_third_party(s: Session, title: str) -> Optional[str]:
     return None if index is None else ids[index]
 
 
-def add_plugin(
+def _resolve_add_spec(
     s: Session,
-    source: Optional[str] = None,
-    *,
-    subpath: str = "",
-    ref: str = "",
-    repo_label: str = "",
-) -> Optional[str]:
-    from nyxuri.deploy import engine, repos as repo_mgr, sources as lifecycle
-    from nyxuri.host.plugin_packages import plugin_package_installer
+    source: Optional[str],
+    subpath: str,
+    ref: str,
+    repo_label: str,
+) -> Optional[tuple[str, str, str, str, str]]:
+    from nyxuri.deploy import repos as repo_mgr
 
-    manual = source is None
-    if manual:
+    if source is None:
         raw_source = s.text(msg("tui_add_prompt"), allow_empty=False)
         if not raw_source:
             return None
@@ -227,46 +224,49 @@ def add_plugin(
     source_str = str(source or "").strip()
     if not source_str:
         return None
-    resolved_url = source_str
-    resolved_subpath = str(subpath or "").strip()
-    resolved_ref = str(ref or "").strip()
+    resolved_url, resolved_subpath, resolved_ref = source_str, str(subpath or "").strip(), str(ref or "").strip()
     if not resolved_subpath:
         try:
             resolved = repo_mgr.resolve_install_spec(source_str)
         except ValueError as exc:
-            s.failure_task(
-                msg("tui_step_add", source_str),
-                "add",
-                source_str,
-                msg("cli_add_refused", source_str, str(exc)),
-            )
+            s.failure_task(msg("tui_step_add", source_str), "add", source_str, msg("cli_add_refused", source_str, str(exc)))
             return None
         if resolved is not None:
             resolved_url = resolved["url"]
             resolved_subpath = resolved["subpath"]
             resolved_ref = resolved_ref or resolved["ref"]
             repo_label = repo_label or resolved.get("repo_slug", "")
+    return source_str, resolved_url, resolved_subpath, resolved_ref, repo_label
 
+
+def add_plugin(
+    s: Session,
+    source: Optional[str] = None,
+    *,
+    subpath: str = "",
+    ref: str = "",
+    repo_label: str = "",
+) -> Optional[str]:
+    from nyxuri.deploy import engine, sources as lifecycle
+    from nyxuri.host.plugin_packages import plugin_package_installer
+
+    spec = _resolve_add_spec(s, source, subpath, ref, repo_label)
+    if spec is None:
+        return None
+    source_str, resolved_url, resolved_subpath, resolved_ref, repo_label = spec
     enable_choice = s.confirm([msg("tui_add_enable")], [msg("tui_choice_yes"), msg("tui_choice_no")])
     if enable_choice is None:
         return None
     enable = enable_choice == 0
-
     display_src = f"{resolved_url}#{resolved_subpath}" if resolved_subpath else resolved_url
     if repo_label:
         display_src = f"{repo_label} ({display_src})"
     installed_id: List[Optional[str]] = [None]
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> bool:
         task.post_step_start("add", display_src)
         try:
-            res = s._run_in_task(
-                task,
-                lifecycle.add,
-                resolved_url,
-                subpath=resolved_subpath,
-                ref=resolved_ref,
-            )
+            res = s._run_in_task(task, lifecycle.add, resolved_url, subpath=resolved_subpath, ref=resolved_ref)
         except ValueError as exc:
             task.post_step_finish("add", "fail", msg("cli_add_refused", source_str, str(exc)))
             task.has_summary = True
@@ -284,8 +284,7 @@ def add_plugin(
                 task.hold_open = True
                 return False
             task.post_step_start(f"unit:{pid}", pid)
-            steps = s._run_in_task(task, engine.plugin_on, pid, install_packages=plugin_package_installer)
-            ok = _render_unit_steps(task, pid, steps, action="on")
+            ok = _render_unit_steps(task, pid, s._run_in_task(task, engine.plugin_on, pid, install_packages=plugin_package_installer), action="on")
         else:
             task.post_step_kv("add", msg("tui_kv_next"), msg("tui_add_off_hint"))
         task.has_summary = True
@@ -308,7 +307,7 @@ def remove_plugin(s: Session, uid: Optional[str] = None) -> None:
     if s.confirm([msg("tui_remove_confirm", uid)], [msg("tui_choice_cancel"), msg("tui_choice_delete")], default=0) != 1:
         return
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         task.post_step_start("remove", uid)
         res = s._run_in_task(task, lifecycle.remove, uid)
         if res.get("off_failed"):
@@ -368,7 +367,7 @@ def update_plugin(s: Session, uid: Optional[str] = None) -> None:
                 "ref": preview.get("ref", ""),
             }
 
-        def _uptodate(task: TaskScreen):
+        def _uptodate(task: TaskScreen) -> bool:
             task.post_step_start("upd", uid, tag=preview.get("ref", ""))
             task.post_step_finish("upd", "skip", msg("tui_update_uptodate", uid))
             task.has_summary = True
@@ -383,7 +382,7 @@ def update_plugin(s: Session, uid: Optional[str] = None) -> None:
         _cleanup_staged_preview(preview)
         return
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         task.post_step_start("upd", uid, tag=preview.get("ref", ""))
         try:
             applied = s._run_in_task(task, lifecycle.update_apply, uid, preview)
@@ -423,7 +422,7 @@ def update_all_plugins(s: Session) -> None:
     if s.confirm([msg("tui_update_all_confirm")], [msg("tui_choice_apply"), msg("tui_choice_cancel")], default=0) != 0:
         return
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         results = s._run_in_task(task, lifecycle.update_all)
         all_ok = True
         for row in results:

@@ -1,6 +1,6 @@
 """Install preflight, overview probe, and quick-action TUI flows."""
 
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.steps import steps_succeeded
@@ -196,7 +196,7 @@ def _ensure_nyxuri_shell_deps_tui(s: Session) -> bool:
 def _run_install_with_plan(s: Session, mode: str, plan: dict) -> bool:
     from nyxuri.host.workflows import install_configs_workflow
 
-    def _work(task: TaskScreen):
+    def _work(task: TaskScreen) -> Any:
         kwargs = {
             "selection": plan["selection"],
             "reporter": _TaskReporter(task),
@@ -340,7 +340,7 @@ def quick_slot_apply(app: str, slot: str, variant: str) -> bool:
         return False
 
 
-def welcome_action(s: Session, action: str):
+def welcome_action(s: Session, action: str) -> Any:
     """Handle WelcomeScreen choice ('express' / 'custom' / 'skip')."""
     from nyxuri.state import store
 
@@ -389,7 +389,7 @@ def install(s: Session) -> None:
     mode = ("full", "config")[index]
 
     if mode == "full" and not shutil.which("pacman"):
-        def _unsupported(task: TaskScreen):
+        def _unsupported(task: TaskScreen) -> bool:
             task.post_step_start("distro", msg("tui_install_title"))
             task.post_step_line("distro", msg("distro_unsupported_hint"))
             task.post_step_finish("distro", "fail", msg("distro_unsupported"))

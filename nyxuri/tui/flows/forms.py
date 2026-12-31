@@ -1,6 +1,6 @@
 """Form and slot switching TUI flows."""
 
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from nyxuri.system.i18n import msg
 from nyxuri.tui.screens import TaskScreen
@@ -8,8 +8,8 @@ from nyxuri.tui.flows.core import Session, run_outcome_task, _unit_meta
 from nyxuri.tui.record import is_ok
 
 
-def _run_form_step(s: Session, title: str, app: str, detail_kv: tuple[str, str], fn: Callable, *args):
-    def _work(task: TaskScreen):
+def _run_form_step(s: Session, title: str, app: str, detail_kv: tuple[str, str], fn: Callable[..., Any], *args: Any) -> Any:
+    def _work(task: TaskScreen) -> Any:
         _, _, target_disp, _ = _unit_meta(app)
         key = f"form:{app}"
         task.post_step_start(key, app)

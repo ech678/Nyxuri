@@ -144,8 +144,8 @@ class PluginsPane(Vertical):
         on_busy: Optional[Callable[[str], None]] = None,
         on_clear_busy: Optional[Callable[[], None]] = None,
         on_hint: Optional[Callable[[str], None]] = None,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
         self.cache = cache if cache is not None else {}
         self.on_action = on_action
@@ -712,6 +712,30 @@ class PluginsPane(Vertical):
         compact_w.update(f"{slug}   {sync_text}   {count_text}")
         self._emit_hint()
 
+    def _render_detail_status(self, uid: str, info: DetailInfo) -> None:
+        upd = self._updates.get(uid) or {}
+        if upd:
+            if upd.get("error"):
+                u_val: Any = Content.styled(f"! {upd['error']}", "$warning")
+            elif upd.get("local_only"):
+                u_val = Content.styled(msg("tui_repo_local_only"), "$nyx-dim")
+            elif upd.get("has_update"):
+                u_val = Content.styled(msg("tui_update_available_short", len(upd.get("diff_files") or [])), "$accent")
+            else:
+                u_val = Content.styled(msg("tui_update_status_ok"), "$nyx-dim")
+            self._set_insp_row("insp-row-extra", "insp-extra", u_val, True, key_id="insp-key-extra", key_text=msg("tui_insp_update"))
+        state_val: Any = ""
+        show_state = False
+        if self._warn_text:
+            state_val, show_state = Content.styled(self._warn_text, "$warning"), True
+        elif info.audit == "Drifted":
+            state_val, show_state = Content.styled(f"! {msg('tui_ws_detail_drifted')}", "$warning"), True
+        elif info.audit == "Ghost":
+            state_val, show_state = Content.styled(f"! {msg('tui_ws_detail_ghost')}", "$warning"), True
+        elif info.privilege:
+            state_val, show_state = Content.styled(msg("tui_detail_privilege"), "$nyx-dim"), True
+        self._set_insp_row("insp-row-state", "insp-state", state_val, show_state, key_id="insp-key-state", key_text=msg("tui_insp_state"))
+
     def _update_detail(self, uid: Optional[str]) -> None:
         title_w = self.query_one("#insp-title", Static)
         badge_w = self.query_one("#insp-badge", Static)
@@ -726,89 +750,39 @@ class PluginsPane(Vertical):
             compact_w.update("")
             self._emit_hint()
             return
-
-        # Restore installed inspector labels (Browse/Repos reuse these rows)
-        self.query_one("#insp-row-path Static.insp-key", Static).update(msg("tui_insp_path"))
-        self.query_one("#insp-row-form Static.insp-key", Static).update(msg("tui_insp_form"))
-        self.query_one("#insp-row-pkg Static.insp-key", Static).update(msg("tui_insp_pkg"))
-        self.query_one("#insp-row-dep Static.insp-key", Static).update(msg("tui_insp_dep"))
-
+        for sel, key in (("#insp-row-path Static.insp-key", "tui_insp_path"), ("#insp-row-form Static.insp-key", "tui_insp_form"), ("#insp-row-pkg Static.insp-key", "tui_insp_pkg"), ("#insp-row-dep Static.insp-key", "tui_insp_dep")):
+            self.query_one(sel, Static).update(msg(key))
         info = self._get_detail_info(uid)
         rec = self.recs.get(uid) or {}
         on = rec.get("state") == "enabled"
         form = rec.get("form") or "default"
-
         title_w.update(uid)
-        badge_parts: List[Any] = []
-        if info.origin == "third-party":
-            badge_parts.extend([(msg("tui_ws_origin_third_party"), "$accent"), "  "])
-        badge_parts.append(("◉ ", "$success") if on else ("◯ ", "$nyx-dim"))
-        badge_parts.append((msg("tui_ws_act_on" if on else "tui_ws_act_off"), "$foreground" if on else "$nyx-dim"))
+        badge_parts: List[Any] = [(msg("tui_ws_origin_third_party"), "$accent"), "  "] if info.origin == "third-party" else []
+        badge_parts.extend([("◉ ", "$success") if on else ("◯ ", "$nyx-dim"), (msg("tui_ws_act_on" if on else "tui_ws_act_off"), "$foreground" if on else "$nyx-dim")])
         badge_w.update(Content.assemble(*badge_parts))
         summary_w.update(info.summary)
         summary_w.display = bool(info.summary)
-
         self._set_insp_row("insp-row-path", "insp-path", info.path, bool(info.path))
         show_form_row = info.form_count > 1 or (on and form != "default")
+        f_parts: List[Any] = []
         if show_form_row:
-            names = info.forms if info.forms else (form,)
-            f_parts: List[Any] = []
-            for i, fname in enumerate(names):
+            for i, fname in enumerate(info.forms if info.forms else (form,)):
                 if i:
                     f_parts.append("  ")
-                if fname == form:
-                    f_parts.append((fname, "$foreground bold" if on else "$foreground"))
-                else:
-                    f_parts.append((fname, "$nyx-dim"))
-            form_val: Any = Content.assemble(*f_parts)
-        else:
-            form_val = ""
-        self._set_insp_row("insp-row-form", "insp-form", form_val, show_form_row)
+                f_parts.append((fname, ("$foreground bold" if on else "$foreground") if fname == form else "$nyx-dim"))
+        self._set_insp_row("insp-row-form", "insp-form", Content.assemble(*f_parts) if show_form_row else "", show_form_row)
         self._set_insp_row("insp-row-pkg", "insp-pkg", info.packages, bool(info.packages))
         self._set_insp_row("insp-row-dep", "insp-dep", info.depends, bool(info.depends))
-
         origin_text = format_origin_text(self._sources.get(uid) or {}) if info.origin == "third-party" else ""
         self._set_insp_row("insp-row-origin", "insp-origin", origin_text, bool(origin_text), key_id="insp-key-origin", key_text=msg("tui_insp_origin"))
-
-        upd = self._updates.get(uid) or {}
-        if upd:
-            if upd.get("error"):
-                u_val: Any = Content.styled(f"! {upd['error']}", "$warning")
-            elif upd.get("local_only"):
-                u_val = Content.styled(msg("tui_repo_local_only"), "$nyx-dim")
-            elif upd.get("has_update"):
-                u_val = Content.styled(msg("tui_update_available_short", len(upd.get("diff_files") or [])), "$accent")
-            else:
-                u_val = Content.styled(msg("tui_update_status_ok"), "$nyx-dim")
-            self._set_insp_row("insp-row-extra", "insp-extra", u_val, True, key_id="insp-key-extra", key_text=msg("tui_insp_update"))
-
-        state_val: Any = ""
-        show_state = False
-        if self._warn_text:
-            state_val = Content.styled(self._warn_text, "$warning")
-            show_state = True
-        elif info.audit == "Drifted":
-            state_val = Content.styled(f"! {msg('tui_ws_detail_drifted')}", "$warning")
-            show_state = True
-        elif info.audit == "Ghost":
-            state_val = Content.styled(f"! {msg('tui_ws_detail_ghost')}", "$warning")
-            show_state = True
-        elif info.privilege:
-            state_val = Content.styled(msg("tui_detail_privilege"), "$nyx-dim")
-            show_state = True
-        self._set_insp_row("insp-row-state", "insp-state", state_val, show_state, key_id="insp-key-state", key_text=msg("tui_insp_state"))
-
+        self._render_detail_status(uid, info)
         compact_bits = [info.path or uid]
-        if origin_text:
-            compact_bits.append(origin_text)
-        elif info.packages:
-            compact_bits.append(info.packages)
+        if origin_text or info.packages:
+            compact_bits.append(origin_text or info.packages)
         if self._warn_text:
             compact_bits.insert(0, self._warn_text)
-        elif info.audit == "Drifted":
-            compact_bits.insert(0, f"! {msg('tui_ws_audit_drifted')}")
-        elif info.audit == "Ghost":
-            compact_bits.insert(0, f"! {msg('tui_ws_audit_ghost')}")
+        elif info.audit in ("Drifted", "Ghost"):
+            compact_bits.insert(0, f"! {msg('tui_ws_audit_drifted' if info.audit == 'Drifted' else 'tui_ws_audit_ghost')}")
         compact_w.update("   ".join(b for b in compact_bits if b))
         self._emit_hint()
 

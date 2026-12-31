@@ -1,6 +1,7 @@
 """Arch/AUR and Flatpak package backends, dependency detection, and package CLI."""
 
 import json
+from typing import Any, Callable, Iterable, List, Optional, Sequence, Tuple
 import os
 import re
 import shutil
@@ -20,7 +21,7 @@ INSTALL_TIMEOUT = 1800
 FLATHUB_REMOTE_URL = "https://dl.flathub.org/repo/flathub.remote"
 
 
-def run(argv: list[str], *, capture: bool = False, timeout: int = INSTALL_TIMEOUT):
+def run(argv: list[str], *, capture: bool = False, timeout: int = INSTALL_TIMEOUT) -> Any:
     """Keep external failures and timeouts visible as ordinary exit codes."""
     try:
         if capture:
@@ -65,7 +66,7 @@ class FlatpakBackend(Protocol):
     def installed_apps(self) -> set[str]: ...
 
 
-def _probe(argv: list[str], timeout: int):
+def _probe(argv: list[str], timeout: int) -> Any:
     if not shutil.which(argv[0]):
         return None
     return timed_run(argv, timeout, capture_output=True, text=True, check=False,
@@ -81,7 +82,7 @@ class ArchPackageBackend:
     def preferred_manager(self) -> str:
         return aur_helper() or "pacman"
 
-    def command(self, action: str, packages=(), *, source: str = "repo", automatic: bool = False,
+    def command(self, action: str, packages: Iterable[str] = (), *, source: str = "repo", automatic: bool = False,
                 manager: str | None = None) -> list[str]:
         if isinstance(packages, str):
             packages = [packages]
@@ -124,7 +125,7 @@ class ArchPackageBackend:
             return [pkg for pkg, q in targets if q in missing]
         return packages
 
-    def install(self, packages, *, source="repo", automatic=True, manager=None) -> bool:
+    def install(self, packages: Iterable[str], *, source: str = "repo", automatic: bool = True, manager: Optional[str] = None) -> bool:
         if isinstance(packages, str):
             packages = [packages]
         packages = list(dict.fromkeys(packages))
@@ -215,7 +216,7 @@ def preferred_manager(*, backend: PackageBackend | None = None) -> str:
     return (backend or _default_system_backend()).preferred_manager()
 
 
-def command(action: str, packages=(), *, source: str = "repo", automatic: bool = False,
+def command(action: str, packages: Iterable[str] = (), *, source: str = "repo", automatic: bool = False,
             manager: str | None = None, backend: PackageBackend | None = None) -> list[str]:
     """Build backend arguments; no process or filesystem changes occur here."""
     return (backend or _default_system_backend()).command(
@@ -228,7 +229,7 @@ def filter_missing_packages(packages: list[str], *,
     return (backend or _default_system_backend()).filter_missing(packages)
 
 
-def install(packages, *, source="repo", manager=None, automatic=True,
+def install(packages: Iterable[str], *, source: str = "repo", manager: Optional[str] = None, automatic: bool = True,
             backend: PackageBackend | None = None) -> bool:
     if isinstance(packages, str):
         packages = [packages]
@@ -239,7 +240,7 @@ def install(packages, *, source="repo", manager=None, automatic=True,
         packages, source=source, automatic=automatic, manager=manager)
 
 
-def install_flatpaks(app_ids, *, backend: FlatpakBackend | None = None) -> bool:
+def install_flatpaks(app_ids: Iterable[str], *, backend: FlatpakBackend | None = None) -> bool:
     if not app_ids:
         return True
     return (backend or _default_flatpak_backend()).install(list(dict.fromkeys(app_ids)))
@@ -249,7 +250,7 @@ def install_flatpaks(app_ids, *, backend: FlatpakBackend | None = None) -> bool:
 
 class DependencyProbe:
     def __init__(self, *, system_backend: Optional[PackageBackend] = None,
-                 flatpak_backend: Optional[FlatpakBackend] = None):
+                 flatpak_backend: Optional[FlatpakBackend] = None) -> None:
         self._system_backend = system_backend
         self._flatpak_backend = flatpak_backend
 
@@ -259,20 +260,20 @@ class DependencyProbe:
     def _flatpak(self) -> FlatpakBackend:
         return self._flatpak_backend if self._flatpak_backend is not None else _default_flatpak_backend()
 
-    def _query(self, executable, args, timeout):
+    def _query(self, executable: str, args: list[str], timeout: int) -> Optional[str]:
         result = _probe([executable, *args], timeout)
         return result.stdout if result is not None and result.returncode == 0 else ""
 
     @cached_property
-    def packages(self):
+    def packages(self) -> set[str]:
         return set(self._system().installed_packages())
 
     @cached_property
-    def fonts(self):
+    def fonts(self) -> set[str]:
         return self._query("fc-list", [":", "family"], 15).lower()
 
     @cached_property
-    def flatpaks(self):
+    def flatpaks(self) -> set[str]:
         return set(self._flatpak().installed_apps())
 
     def _pacman_satisfied(self, name: str) -> bool:
@@ -357,7 +358,7 @@ def _parse_major_minor(version: str) -> Optional[tuple[int, int]]:
     return major, minor
 
 
-def _mpvpaper_state(backend: PackageBackend | None = None):
+def _mpvpaper_state(backend: PackageBackend | None = None) -> str:
     system = backend or _default_system_backend()
     if not system.available():
         return None
@@ -512,7 +513,7 @@ def run_dep_menu_loop() -> bool:
 
 # --- CLI / FZF Search Adapter ---
 
-def _print_result(result) -> int:
+def _print_result(result: Any) -> int:
     if result.stdout:
         print(result.stdout, end="" if result.stdout.endswith("\n") else "\n")
     if result.stderr:
@@ -520,7 +521,7 @@ def _print_result(result) -> int:
     return result.returncode
 
 
-def _group_operands(operands, available):
+def _group_operands(operands: Sequence[str], available: Sequence[str]) -> dict[str, list[str]]:
     groups = {"repo": [], "aur": []}
     for operand in operands:
         if operand.startswith(("aur/", "repo/")):
@@ -534,7 +535,7 @@ def _group_operands(operands, available):
     return groups
 
 
-def _run_groups(action, groups, manager) -> int:
+def _run_groups(action: str, groups: dict[str, list[str]], manager: Optional[str]) -> int:
     for source, packages in groups.items():
         if not packages:
             continue

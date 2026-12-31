@@ -482,6 +482,55 @@ def probe_nyxuri_shell_diagnostics(pid: Optional[int] = None, timeout: float = 1
     return parsed if isinstance(parsed, dict) else None
 
 
+def _assess_diagnostics(
+    diagnostics: dict,
+    runtime: Optional[dict],
+    runtime_failed: bool,
+    add: object,
+) -> None:
+    services = diagnostics.get("services") or []
+    if isinstance(services, list):
+        for service in services:
+            if not isinstance(service, dict):
+                continue
+            state = str(service.get("state") or "").strip()
+            if state in ("restarting", "tripped"):
+                unit_id = str(service.get("id") or "service")
+                add("warning", f"service_{state}", f"Service {unit_id} is {state} (restarts {service.get('restarts')}/{service.get('maxRestarts')})", "check the unit health or run nyxuri bug")  # type: ignore[operator]
+    failed_plugins: list[str] = []
+    errors = diagnostics.get("errors") or []
+    if isinstance(errors, list):
+        for entry in errors:
+            if not isinstance(entry, dict):
+                continue
+            source = str(entry.get("source") or "").strip()
+            message = str(entry.get("message") or "").strip()
+            if not message:
+                continue
+            if source.startswith("plugin:"):
+                failed_plugins.append(f"{source.split(':', 1)[1]}: {message}")
+            elif source == "startup":
+                if not runtime_failed:
+                    add("error", "runtime_failed", f"Nyxuri Shell startup failed: {message}", "nyxuri shell restart; nyxuri bug")  # type: ignore[operator]
+            elif source.startswith("unit:"):
+                if not isinstance(runtime, dict):
+                    add("warning", "tripped_units", f"{source}: {message}", "toggle the unit or run nyxuri bug")  # type: ignore[operator]
+            elif source in ("theme", "theme-generation"):
+                add("warning", "theme_error", f"Theme: {message}", "check the theme settings or run nyxuri bug")  # type: ignore[operator]
+            elif source == "plugin-scan":
+                add("error", "plugin_scan_failed", f"Plugin scan failed: {message}", "run nyxuri bug and inspect the shell log")  # type: ignore[operator]
+            elif source in ("compositor", "system-monitor"):
+                add("warning", f"{source}_error", f"{source}: {message}", "check the settings page or run nyxuri bug")  # type: ignore[operator]
+            elif source.startswith("template:"):
+                add("warning", "template_error", f"Template {source.split(':', 1)[1]}: {message}", "check the theme templates")  # type: ignore[operator]
+            elif source in ("template-palette", "template-mirror"):
+                add("warning", "template_error", f"{source}: {message}", "check the theme templates")  # type: ignore[operator]
+            else:
+                add("warning", "diagnostics_error", f"{source or 'shell'}: {message}", "run nyxuri bug")  # type: ignore[operator]
+    if failed_plugins:
+        add("warning", "failed_plugins", "Rejected plugins: " + "; ".join(failed_plugins), "fix the plugin manifest or run nyxuri bug")  # type: ignore[operator]
+
+
 def assess_shell_state(
     active: str,
     running_name: str,
@@ -507,117 +556,32 @@ def assess_shell_state(
         failure_reason = str(runtime.get("failure_reason") or "").strip()
         if stage == "FAILED" or failure_reason:
             runtime_failed = True
-            add(
-                "error",
-                "runtime_failed",
-                f"Nyxuri Shell startup failed (stage {stage}): {failure_reason or 'no failure reason reported'}",
-                "nyxuri shell restart; nyxuri bug",
-            )
-        tripped_units = runtime.get("tripped_units") or []
-        if isinstance(tripped_units, list) and tripped_units:
-            summary = ", ".join(
-                f"{entry.get('unit', '?')} ({entry.get('reason', '?')})"
-                for entry in tripped_units
-                if isinstance(entry, dict)
-            )
-            if summary:
-                add("warning", "tripped_units", f"Tripped units: {summary}", "toggle the unit or run nyxuri bug")
-
-    if running_norm == "nyxuri-shell" and running_pid:
-        if runtime is None:
-            if ipc_resolved is True:
-                add(
-                    "error",
-                    "ipc_unresponsive",
-                    "Nyxuri Shell process is running but its IPC status did not respond",
-                    "nyxuri shell restart; inspect the session log",
-                )
-            elif ipc_resolved is False:
-                add(
-                    "warning",
-                    "ipc_unresolved",
-                    "Nyxuri Shell is running but its IPC endpoint could not be resolved",
-                    "nyxuri shell restart",
-                )
-
+            add("error", "runtime_failed", f"Nyxuri Shell startup failed (stage {stage}): {failure_reason or 'no failure reason reported'}", "nyxuri shell restart; nyxuri bug")
+        tripped = [f"{e.get('unit', '?')} ({e.get('reason', '?')})" for e in (runtime.get("tripped_units") or []) if isinstance(e, dict)] if isinstance(runtime.get("tripped_units"), list) else []
+        if tripped:
+            add("warning", "tripped_units", f"Tripped units: {', '.join(tripped)}", "toggle the unit or run nyxuri bug")
+    if running_norm == "nyxuri-shell" and running_pid and runtime is None:
+        if ipc_resolved is True:
+            add("error", "ipc_unresponsive", "Nyxuri Shell process is running but its IPC status did not respond", "nyxuri shell restart; inspect the session log")
+        elif ipc_resolved is False:
+            add("warning", "ipc_unresolved", "Nyxuri Shell is running but its IPC endpoint could not be resolved", "nyxuri shell restart")
     startup_issue = startup_record_issue(startup_record, active=active_norm, running_name=running_norm)
     if startup_issue is not None:
         issues.append(startup_issue)
-
-    diagnostics_unavailable = isinstance(diagnostics, dict) and diagnostics.get("status") == "unavailable"
-    diagnostics_ready = isinstance(diagnostics, dict) and not diagnostics_unavailable
-    if running_norm == "nyxuri-shell" and runtime is not None and diagnostics is None:
+    if isinstance(diagnostics, dict) and diagnostics.get("status") == "unavailable":
+        add("warning", "diagnostics_unavailable", f"Nyxuri Shell diagnostics unavailable: {diagnostics.get('reason') or 'diagnostics unavailable'}", "run nyxuri bug")
+    elif isinstance(diagnostics, dict):
+        _assess_diagnostics(diagnostics, runtime, runtime_failed, add)
+    elif running_norm == "nyxuri-shell" and runtime is not None:
         add("warning", "diagnostics_unavailable", "Nyxuri Shell diagnostics did not respond", "run nyxuri bug")
-    elif diagnostics_unavailable:
-        reason = str(diagnostics.get("reason") or "diagnostics unavailable")
-        add("warning", "diagnostics_unavailable", f"Nyxuri Shell diagnostics unavailable: {reason}", "run nyxuri bug")
-    elif diagnostics_ready:
-        services = diagnostics.get("services") or []
-        if isinstance(services, list):
-            for service in services:
-                if not isinstance(service, dict):
-                    continue
-                state = str(service.get("state") or "").strip()
-                if state not in ("restarting", "tripped"):
-                    continue
-                unit_id = str(service.get("id") or "service")
-                restarts = service.get("restarts")
-                max_restarts = service.get("maxRestarts")
-                add(
-                    "warning",
-                    f"service_{state}",
-                    f"Service {unit_id} is {state} (restarts {restarts}/{max_restarts})",
-                    "check the unit health or run nyxuri bug",
-                )
-        failed_plugins: "list[str]" = []
-        errors = diagnostics.get("errors") or []
-        if isinstance(errors, list):
-            for entry in errors:
-                if not isinstance(entry, dict):
-                    continue
-                source = str(entry.get("source") or "").strip()
-                message = str(entry.get("message") or "").strip()
-                if not message:
-                    continue
-                if source.startswith("plugin:"):
-                    failed_plugins.append(f"{source.split(':', 1)[1]}: {message}")
-                elif source == "startup":
-                    if not runtime_failed:
-                        add("error", "runtime_failed", f"Nyxuri Shell startup failed: {message}", "nyxuri shell restart; nyxuri bug")
-                elif source.startswith("unit:"):
-                    if not isinstance(runtime, dict):
-                        add("warning", "tripped_units", f"{source}: {message}", "toggle the unit or run nyxuri bug")
-                elif source == "theme" or source == "theme-generation":
-                    add("warning", "theme_error", f"Theme: {message}", "check the theme settings or run nyxuri bug")
-                elif source == "plugin-scan":
-                    add("error", "plugin_scan_failed", f"Plugin scan failed: {message}", "run nyxuri bug and inspect the shell log")
-                elif source in ("compositor", "system-monitor"):
-                    add("warning", f"{source}_error", f"{source}: {message}", "check the settings page or run nyxuri bug")
-                elif source.startswith("template:"):
-                    add("warning", "template_error", f"Template {source.split(':', 1)[1]}: {message}", "check the theme templates")
-                elif source in ("template-palette", "template-mirror"):
-                    add("warning", "template_error", f"{source}: {message}", "check the theme templates")
-                else:
-                    add("warning", "diagnostics_error", f"{source or 'shell'}: {message}", "run nyxuri bug")
-        if failed_plugins:
-            add("warning", "failed_plugins", "Rejected plugins: " + "; ".join(failed_plugins), "fix the plugin manifest or run nyxuri bug")
-
     startup_error = startup_issue is not None and startup_issue.get("severity") == "error"
     headless_idle = not graphical_session and running_norm == "none" and not runtime_failed and not startup_error
     if active_norm in ("nyxuri-shell", "noctalia") and running_norm != active_norm and not headless_idle:
         pid_note = f" (PID {running_pid})" if running_pid else ""
-        hint = f"nyxuri shell switch {active_norm}" if active_norm in ("nyxuri-shell", "noctalia") else "nyxuri shell status"
-        add(
-            "error",
-            "active_running_mismatch",
-            f"Active shell is {active_norm} but running instance is {running_norm}{pid_note}",
-            hint,
-        )
-
+        add("error", "active_running_mismatch", f"Active shell is {active_norm} but running instance is {running_norm}{pid_note}", f"nyxuri shell switch {active_norm}")
     ordered = sorted(issues, key=lambda item: 0 if item.get("severity") == "error" else 1)
     has_error = any(item.get("severity") == "error" for item in ordered)
-    has_warning = any(item.get("severity") == "warning" for item in ordered)
-    status = "error" if has_error else ("degraded" if has_warning else "ok")
+    status = "error" if has_error else ("degraded" if any(item.get("severity") == "warning" for item in ordered) else "ok")
     return {"status": status, "exit_code": 1 if has_error else 0, "issues": ordered}
 
 
@@ -847,7 +811,7 @@ def handoff_theme_state(target: str, mode: Optional[str], wallpaper: Optional[st
         pass
 
 
-def _terminate_spawned_proc(proc) -> None:
+def _terminate_spawned_proc(proc: subprocess.Popen) -> None:
     try:
         proc.terminate()
         time.sleep(0.2)
@@ -858,103 +822,100 @@ def _terminate_spawned_proc(proc) -> None:
         pass
 
 
-def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> Tuple[bool, str]:
-    """Execute end-to-end atomic hot-switch state machine between shells.
+def _commit_running_bin(target: str, target_bin: str) -> None:
+    if target != "nyxuri-shell":
+        set_shell(target, None)
+    else:
+        set_shell(target, custom_shell_bin() or target_bin)
 
-    Returns:
-        (success, message)
-    """
+
+def _rollback_failed_switch(
+    target: str,
+    current_name: str,
+    old_bin: str,
+    new_proc: subprocess.Popen,
+    captured_mode: str,
+    captured_wallpaper: str,
+    started: float,
+) -> Tuple[bool, str]:
+    _terminate_spawned_proc(new_proc)
+    stop_all_shell_instances("nyxuri-shell", "", timeout=1.5)
+    stop_all_shell_instances("noctalia", timeout=1.5)
+    restored = False
+    if current_name != "none" and old_bin:
+        try:
+            restore_proc = spawn_shell(current_name, old_bin)
+            restored = wait_shell_ready(current_name, restore_proc, old_bin, timeout=READY_TIMEOUT_WARM)
+        except Exception:
+            pass
+    fail_msg = f"Target shell {target} failed readiness probe within {READY_TIMEOUT_COLD:.1f}s."
+    log_path = shell_log_path(target)
+    tail = read_shell_log_tail(target, max_lines=5)
+    if tail:
+        fail_msg += f" Last log ({log_path}): {' | '.join(tail)}"
+    elif log_path.is_file():
+        fail_msg += f" See {log_path}."
+    if restored:
+        handoff_theme_state(current_name, captured_mode, captured_wallpaper)
+        fail_msg += f" Successfully recovered and rolled back to {current_name}."
+    else:
+        fail_msg += f" Critical: Failed to restore previous shell {current_name}!"
+    write_startup_record(
+        intended=target, actual=current_name if restored else "none",
+        result="failed", stage="READY_TIMEOUT",
+        reason=f"{target} failed readiness probe within {READY_TIMEOUT_COLD:.1f}s" + ("" if restored else "; previous shell restore failed"),
+        log_path=str(log_path), source="hot-switch", elapsed_ms=int((time.monotonic() - started) * 1000),
+    )
+    return False, fail_msg
+
+
+def _resolve_switch_current(target: str, target_bin: str, instances: list[Tuple[str, int]]) -> tuple[Optional[Tuple[bool, str]], str, Optional[int]]:
+    target_pids = [pid for name, pid in instances if name == target]
+    other_instances = [(name, pid) for name, pid in instances if name != target]
+    if target_pids and not other_instances:
+        _commit_running_bin(target, target_bin)
+        return (True, f"{target} is already the active running shell (PID: {target_pids[0]})"), "", None
+    if target_pids and other_instances:
+        removed = [f"{name}({pid})" for name, pid in other_instances if stop_shell_process(name, pid, shutil.which(name) or "", timeout=2.5)]
+        if not [(n, p) for n, p in probe_running_shells() if n != target]:
+            _commit_running_bin(target, target_bin)
+            return (True, f"{target} is the active running shell (PID: {target_pids[0]}); cleaned lingering residue: {', '.join(removed)}"), "", None
+        instances = probe_running_shells()
+    current_name, current_pid = (instances[0] if instances else ("none", None))
+    return None, current_name, current_pid
+
+
+def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> Tuple[bool, str]:
+    """Execute end-to-end atomic hot-switch state machine between shells."""
     started = time.monotonic()
-    in_wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
     target = normalize_shell_name(target)
     ok, target_bin, err = preflight_shell(target, custom_bin_override)
     if not ok:
-        current_actual = probe_running_shell()[0]
         write_startup_record(
-            intended=target, actual=current_actual, result="failed", stage="PREFLIGHT",
+            intended=target, actual=probe_running_shell()[0], result="failed", stage="PREFLIGHT",
             reason=err, log_path=str(shell_log_path(target)), source="hot-switch",
             elapsed_ms=int((time.monotonic() - started) * 1000),
         )
         return False, f"Preflight failed: {err}"
-
     ensure_compositor_gateway_scripts()
-
-    # If no graphical session is present, record target preference and exit cleanly
-    if not in_wayland:
+    if not os.environ.get("WAYLAND_DISPLAY"):
         set_shell(target, target_bin if target == "nyxuri-shell" else None)
         return True, f"Recorded preference for {target} (no graphical Wayland session active)"
-
-    # Inventory every running instance of both shells.
-    instances = probe_running_shells()
-    target_pids = [pid for name, pid in instances if name == target]
-    other_instances = [(name, pid) for name, pid in instances if name != target]
-
-    def commit_running_bin() -> None:
-        if target != "nyxuri-shell":
-            set_shell(target, None)
-            return
-        set_shell(target, custom_shell_bin() or target_bin)
-
-    # "Already active" requires a clean field: the target running AND zero
-    # instances of the other shell. A target-up-but-side-lingering state is
-    # crashed-switch residue, not success.
-    if target_pids and not other_instances:
-        commit_running_bin()
-        return True, f"{target} is already the active running shell (PID: {target_pids[0]})"
-
-    if target_pids and other_instances:
-        removed = []
-        for name, pid in other_instances:
-            if stop_shell_process(name, pid, shutil.which(name) or "", timeout=2.5):
-                removed.append(f"{name}({pid})")
-        leftover = [(name, pid) for name, pid in probe_running_shells() if name != target]
-        if not leftover:
-            commit_running_bin()
-            return True, (f"{target} is the active running shell (PID: {target_pids[0]}); "
-                          f"cleaned lingering residue: {', '.join(removed)}")
-        # Residue survived the sweep: fall through to a full switch with a
-        # fresh view instead of pretending the field is clean.
-        instances = probe_running_shells()
-        target_pids = [pid for name, pid in instances if name == target]
-        current_name, current_pid = (instances[0] if instances else ("none", None))
-        other_instances = [(name, pid) for name, pid in instances if name != target]
-    else:
-        current_name, current_pid = (instances[0] if instances else ("none", None))
-
-    # Stop current running shell
-    old_bin = ""
-    if current_name == "nyxuri-shell":
-        old_bin = resolve_custom_bin()
-    elif current_name == "noctalia":
-        old_bin = shutil.which("noctalia") or ""
-
-    # 2. Lock safety check: refuse switching while locked
+    early, current_name, current_pid = _resolve_switch_current(target, target_bin, probe_running_shells())
+    if early is not None:
+        return early
+    old_bin = resolve_custom_bin() if current_name == "nyxuri-shell" else (shutil.which("noctalia") or "" if current_name == "noctalia" else "")
     if is_shell_locked(current_name, old_bin):
         return False, "Cannot switch shell while screen is locked (security invariant violated)"
-
-    # Capture active theme mode and wallpaper before terminating current shell
     captured_mode, captured_wallpaper = capture_active_theme_state(current_name)
-
     if current_pid:
         stop_shell_process(current_name, current_pid, old_bin, timeout=2.5)
-
-    # Field sweep: neither kind may keep a surviving instance before the
-    # target spawns. A target-side survivor would double the panels; a
-    # current-side survivor would rot into a zombie shell.
     stop_all_shell_instances("nyxuri-shell", target_bin if target == "nyxuri-shell" else old_bin, timeout=1.5)
     stop_all_shell_instances("noctalia", timeout=1.5)
-
-    # Launch target shell
     try:
         new_proc = spawn_shell(target, target_bin)
     except Exception as e:
-        write_startup_record(
-            intended=target, actual=current_name, result="failed", stage="SPAWN",
-            reason=str(e), log_path=str(shell_log_path(target)), source="hot-switch",
-            elapsed_ms=int((time.monotonic() - started) * 1000),
-        )
-        # Restore old shell immediately; sweep first so the revival is the
-        # only instance on the field.
+        write_startup_record(intended=target, actual=current_name, result="failed", stage="SPAWN", reason=str(e), log_path=str(shell_log_path(target)), source="hot-switch", elapsed_ms=int((time.monotonic() - started) * 1000))
         stop_all_shell_instances("nyxuri-shell", "", timeout=1.5)
         stop_all_shell_instances("noctalia", timeout=1.5)
         if current_name != "none" and old_bin:
@@ -963,56 +924,11 @@ def hot_switch_shell(target: str, custom_bin_override: Optional[str] = None) -> 
             except Exception as restore_error:
                 return False, f"Failed to spawn target shell: {e}; restore of {current_name} also failed: {restore_error}"
         return False, f"Failed to spawn target shell: {e}"
-
-    # Bounded readiness probe
-    is_ready = wait_shell_ready(target, new_proc, target_bin, timeout=READY_TIMEOUT_COLD)
-    if not is_ready:
-        # Target failed to report ready or crashed: cleanup the whole field —
-        # this spawn AND any residue from earlier switches — so the rollback
-        # revives into a clean single-shell state.
-        _terminate_spawned_proc(new_proc)
-        stop_all_shell_instances("nyxuri-shell", "", timeout=1.5)
-        stop_all_shell_instances("noctalia", timeout=1.5)
-
-        # Rollback: revive old shell
-        restored = False
-        if current_name != "none" and old_bin:
-            try:
-                restore_proc = spawn_shell(current_name, old_bin)
-                restored = wait_shell_ready(current_name, restore_proc, old_bin, timeout=READY_TIMEOUT_WARM)
-            except Exception:
-                pass
-
-        fail_msg = f"Target shell {target} failed readiness probe within {READY_TIMEOUT_COLD:.1f}s."
-        log_path = shell_log_path(target)
-        tail = read_shell_log_tail(target, max_lines=5)
-        if tail:
-            fail_msg += f" Last log ({log_path}): {' | '.join(tail)}"
-        elif log_path.is_file():
-            fail_msg += f" See {log_path}."
-        if restored:
-            handoff_theme_state(current_name, captured_mode, captured_wallpaper)
-            fail_msg += f" Successfully recovered and rolled back to {current_name}."
-        else:
-            fail_msg += f" Critical: Failed to restore previous shell {current_name}!"
-        write_startup_record(
-            intended=target, actual=current_name if restored else "none",
-            result="failed", stage="READY_TIMEOUT",
-            reason=f"{target} failed readiness probe within {READY_TIMEOUT_COLD:.1f}s"
-                   + ("" if restored else "; previous shell restore failed"),
-            log_path=str(shell_log_path(target)), source="hot-switch",
-            elapsed_ms=int((time.monotonic() - started) * 1000),
-        )
-        return False, fail_msg
-
-    # Successfully verified: commit state and hand off theme state
+    if not wait_shell_ready(target, new_proc, target_bin, timeout=READY_TIMEOUT_COLD):
+        return _rollback_failed_switch(target, current_name, old_bin, new_proc, captured_mode, captured_wallpaper, started)
     set_shell(target, target_bin if target == "nyxuri-shell" else None)
     handoff_theme_state(target, captured_mode, captured_wallpaper)
-    write_startup_record(
-        intended=target, actual=target, result="ready", stage="READY", exit_code=0,
-        log_path=str(shell_log_path(target)), source="hot-switch",
-        elapsed_ms=int((time.monotonic() - started) * 1000),
-    )
+    write_startup_record(intended=target, actual=target, result="ready", stage="READY", exit_code=0, log_path=str(shell_log_path(target)), source="hot-switch", elapsed_ms=int((time.monotonic() - started) * 1000))
     return True, f"Successfully switched to {target} (PID: {new_proc.pid})"
 
 
@@ -1075,85 +991,45 @@ def restart_shell(timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
         _release_restart_lock(lock_fd)
 
 
+def _handle_restart_failure(target: str, target_bin: str, new_proc: subprocess.Popen, timeout: float, started: float) -> Tuple[bool, str]:
+    exit_code = new_proc.poll()
+    stage = "EARLY_EXIT" if exit_code is not None else "READY_TIMEOUT"
+    reason = f"{target} exited prematurely with code {exit_code}" if exit_code is not None else f"{target} failed the {timeout:.1f}s readiness probe"
+    write_startup_record(intended=target, actual="none", result="failed", stage=stage, reason=reason, exit_code=exit_code, log_path=str(shell_log_path(target)), source="restart", elapsed_ms=int((time.monotonic() - started) * 1000))
+    _terminate_spawned_proc(new_proc)
+    stop_all_shell_instances(target, target_bin, timeout=1.5)
+    log_path = shell_log_path(target)
+    tail = read_shell_log_tail(target, max_lines=5)
+    tail_note = f" Last log: {' | '.join(tail)}" if tail else ""
+    if exit_code is not None:
+        return False, f"{target} exited prematurely with code {exit_code}. See {log_path}.{tail_note}"
+    return False, f"{target} failed the {timeout:.1f}s readiness probe and was stopped again. See {log_path}.{tail_note}"
+
+
 def _restart_shell_unlocked(started: float, *, timeout: float = READY_TIMEOUT_COLD) -> Tuple[bool, str]:
-    instances = probe_running_shells()
-    kinds = sorted({name for name, _pid in instances})
+    kinds = sorted({name for name, _pid in probe_running_shells()})
     if not kinds:
         return False, "No running shell instance found (see `nyxuri shell status`)"
     if len(kinds) > 1:
-        return False, (
-            f"Cannot restart an ambiguous field ({', '.join(kinds)} both running); "
-            "resolve it with `nyxuri shell switch <target>` first"
-        )
-
+        return False, f"Cannot restart an ambiguous field ({', '.join(kinds)} both running); resolve it with `nyxuri shell switch <target>` first"
     target = kinds[0]
     ok, target_bin, err = preflight_shell(target)
     if not ok:
-        write_startup_record(
-            intended=target, actual=target, result="failed", stage="PREFLIGHT",
-            reason=err, log_path=str(shell_log_path(target)), source="restart",
-            elapsed_ms=int((time.monotonic() - started) * 1000),
-        )
+        write_startup_record(intended=target, actual=target, result="failed", stage="PREFLIGHT", reason=err, log_path=str(shell_log_path(target)), source="restart", elapsed_ms=int((time.monotonic() - started) * 1000))
         return False, f"Preflight failed: {err}"
-
     if is_shell_locked(target, target_bin):
         return False, "Cannot restart the shell while screen is locked (security invariant violated)"
-
     if not stop_all_shell_instances(target, target_bin, timeout=2.5):
-        write_startup_record(
-            intended=target, actual=target, result="failed", stage="STOP",
-            reason=f"Failed to stop every running {target} instance",
-            log_path=str(shell_log_path(target)), source="restart",
-            elapsed_ms=int((time.monotonic() - started) * 1000),
-        )
+        write_startup_record(intended=target, actual=target, result="failed", stage="STOP", reason=f"Failed to stop every running {target} instance", log_path=str(shell_log_path(target)), source="restart", elapsed_ms=int((time.monotonic() - started) * 1000))
         return False, f"Failed to stop every running {target} instance; restart aborted"
-
     try:
         new_proc = spawn_shell(target, target_bin)
     except Exception as exc:
-        write_startup_record(
-            intended=target, actual="none", result="failed", stage="SPAWN",
-            reason=str(exc), log_path=str(shell_log_path(target)), source="restart",
-            elapsed_ms=int((time.monotonic() - started) * 1000),
-        )
+        write_startup_record(intended=target, actual="none", result="failed", stage="SPAWN", reason=str(exc), log_path=str(shell_log_path(target)), source="restart", elapsed_ms=int((time.monotonic() - started) * 1000))
         return False, f"Failed to spawn {target}: {exc}"
-
     if not wait_shell_ready(target, new_proc, target_bin, timeout=timeout):
-        exit_code = new_proc.poll()
-        stage = "EARLY_EXIT" if exit_code is not None else "READY_TIMEOUT"
-        reason = (
-            f"{target} exited prematurely with code {exit_code}"
-            if exit_code is not None
-            else f"{target} failed the {timeout:.1f}s readiness probe"
-        )
-        write_startup_record(
-            intended=target, actual="none", result="failed", stage=stage,
-            reason=reason, exit_code=exit_code,
-            log_path=str(shell_log_path(target)), source="restart",
-            elapsed_ms=int((time.monotonic() - started) * 1000),
-        )
-        # A shell that never reported ready did not restart. Sweep the field so
-        # the next attempt does not inherit a half-dead instance.
-        _terminate_spawned_proc(new_proc)
-        stop_all_shell_instances(target, target_bin, timeout=1.5)
-        log_path = shell_log_path(target)
-        tail = read_shell_log_tail(target, max_lines=5)
-        tail_note = f" Last log: {' | '.join(tail)}" if tail else ""
-        if exit_code is not None:
-            return False, (
-                f"{target} exited prematurely with code {exit_code}. "
-                f"See {log_path}.{tail_note}"
-            )
-        return False, (
-            f"{target} failed the {timeout:.1f}s readiness probe and was stopped again. "
-            f"See {log_path}.{tail_note}"
-        )
-
-    write_startup_record(
-        intended=target, actual=target, result="ready", stage="READY", exit_code=0,
-        log_path=str(shell_log_path(target)), source="restart",
-        elapsed_ms=int((time.monotonic() - started) * 1000),
-    )
+        return _handle_restart_failure(target, target_bin, new_proc, timeout, started)
+    write_startup_record(intended=target, actual=target, result="ready", stage="READY", exit_code=0, log_path=str(shell_log_path(target)), source="restart", elapsed_ms=int((time.monotonic() - started) * 1000))
     return True, f"{target} restarted (PID: {new_proc.pid})"
 
 

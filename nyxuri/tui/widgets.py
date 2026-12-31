@@ -1,7 +1,7 @@
 """Shared TUI widgets: vertical-spine lists, nav/filter strips, toast footer, and live step tree."""
 
 import time
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
 from rich.text import Text
 from textual import events
@@ -88,8 +88,8 @@ class SpineList(OptionList):
         click_toggles: bool = False,
         inspect_on_click: bool = False,
         on_click_toggle: Optional[object] = None,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         self._rows = list(rows)
         self._headers = set(headers)
         self._spacers = set(spacers)
@@ -213,7 +213,7 @@ class NavStrip(Horizontal):
     """Centered minimalist 4-word navigation with a short ▔ underline under the active word."""
 
     class Changed(Message):
-        def __init__(self, key: str, strip: "Optional[NavStrip]" = None):
+        def __init__(self, key: str, strip: "Optional[NavStrip]" = None) -> None:
             super().__init__()
             self.key = key
             self.strip = strip
@@ -222,7 +222,7 @@ class NavStrip(Horizontal):
         def control(self) -> "Optional[NavStrip]":
             return self.strip
 
-    def __init__(self, items: Sequence[Tuple[str, str]], active: str, **kwargs):
+    def __init__(self, items: Sequence[Tuple[str, str]], active: str, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._items = list(items)
         self._active = active
@@ -253,7 +253,7 @@ class NavStrip(Horizontal):
         self._items = list(items)
         self.set_active(self._active)
 
-    def on_click(self, event) -> None:
+    def on_click(self, event: Any) -> None:
         wid = getattr(event.widget, "id", "") or ""
         if wid.startswith("nav-"):
             key = wid[4:]
@@ -265,7 +265,7 @@ class FilterStrip(Horizontal):
     """Quiet borderless text filter strip (`全部 28   启用 4   偏离 2`)."""
 
     class Changed(Message):
-        def __init__(self, key: str, strip: "Optional[FilterStrip]" = None):
+        def __init__(self, key: str, strip: "Optional[FilterStrip]" = None) -> None:
             super().__init__()
             self.key = key
             self.strip = strip
@@ -274,7 +274,7 @@ class FilterStrip(Horizontal):
         def control(self) -> "Optional[FilterStrip]":
             return self.strip
 
-    def __init__(self, items: Sequence[Tuple[str, str, int]], active: str, **kwargs):
+    def __init__(self, items: Sequence[Tuple[str, str, int]], active: str, **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._items = list(items)
         self._active = active
@@ -306,7 +306,7 @@ class FilterStrip(Horizontal):
             w.set_class(is_act, "is-active")
             w.update(self._render_item(label, count, is_act))
 
-    def on_click(self, event) -> None:
+    def on_click(self, event: Any) -> None:
         wid = getattr(event.widget, "id", "") or ""
         if wid.startswith("flt-"):
             key = wid[4:]
@@ -317,7 +317,7 @@ class FilterStrip(Horizontal):
 class ToastFooter(Horizontal):
     """Quiet bottom bar: 180ms-gated spinner + 2.5s auto-fading toast left, faint hint right."""
 
-    def __init__(self, hint: str = "?", **kwargs):
+    def __init__(self, hint: str = "?", **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self._hint = hint
         self._clear_timer = None
@@ -403,7 +403,7 @@ class ToastFooter(Horizontal):
 class KvRow(Horizontal):
     """Aligned key-value row with wrapping value column."""
 
-    def __init__(self, key: str, value: str, *, kind: Optional[str] = None, **kwargs):
+    def __init__(self, key: str, value: str, *, kind: Optional[str] = None, **kwargs: Any) -> None:
         super().__init__(classes="kv-row", **kwargs)
         self._key = key
         self._value = value
@@ -422,7 +422,7 @@ class KvRow(Horizontal):
 class StepBlock(Vertical):
     """Live-updating vertical-spine task step: spinner -> semantic mark + ⎿ hanging-indent log."""
 
-    def __init__(self, title: str, tag: str = "", status: str = "running", **kwargs):
+    def __init__(self, title: str, tag: str = "", status: str = "running", **kwargs: Any) -> None:
         classes = "step-block is-running" if status == "running" else "step-block"
         super().__init__(classes=classes, **kwargs)
         self.title_text = title
@@ -594,7 +594,7 @@ class StepBlock(Vertical):
 class PhaseBlock(Vertical):
     """Named phase section with ● bullet, elapsed timer, and nested StepBlocks."""
 
-    def __init__(self, title: str, meta: str = "", *, first: bool = False, **kwargs):
+    def __init__(self, title: str, meta: str = "", *, first: bool = False, **kwargs: Any) -> None:
         classes = "phase-block first-phase" if first else "phase-block"
         super().__init__(classes=classes, **kwargs)
         self.title_text = title
@@ -653,8 +653,8 @@ class SummaryBlock(Vertical):
         headline: str,
         rows: Sequence[Tuple[str, str, Optional[str]]] = (),
         sections: Sequence[Tuple[str, Sequence[str]]] = (),
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(classes="summary-block", **kwargs)
         self.ok = ok
         self.headline = headline

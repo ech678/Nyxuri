@@ -29,6 +29,41 @@ class Compositor:
     capabilities: tuple[str, ...] = ()
 
 
+def _load_compositor_entry(entry: Path, data: dict) -> Compositor:
+    cid = data.get("id", entry.name)
+    forms_section = data.get("forms", {})
+    if not isinstance(forms_section, dict):
+        forms_section = {}
+    reload_val = forms_section.get("reload", [])
+    reload_argv = tuple(str(x) for x in reload_val) if isinstance(reload_val, list) else ()
+    config_relpath = next(
+        (f"{cid}/{c}" for c in ("config.kdl", "config.toml", "config.conf", f"{cid}.conf") if (entry / c).is_file()),
+        None,
+    )
+    scripts_dir = entry / "scripts"
+    scripts_subpath = f"{cid}/scripts" if scripts_dir.is_dir() else None
+    essential_scripts = tuple(sorted(f.name for f in scripts_dir.iterdir() if f.is_file() and not f.name.startswith("."))) if scripts_dir.is_dir() else ()
+    compositor_decl = data.get("compositor") if isinstance(data.get("compositor"), dict) else {}
+    raw_outputs = compositor_decl.get("outputs_cmd")
+    outputs_cmd = tuple(raw_outputs) if (isinstance(raw_outputs, list) and raw_outputs and all(isinstance(p, str) and p.strip() for p in raw_outputs)) else None
+    raw_start = compositor_decl.get("start_cmd")
+    raw_caps = compositor_decl.get("capabilities")
+    return Compositor(
+        id=cid,
+        display_name=data.get("label", cid.capitalize()),
+        reload_argv=reload_argv,
+        portal_conf=f"{cid}-portals.conf",
+        config_relpath=config_relpath,
+        scripts_subpath=scripts_subpath,
+        has_glow_support=bool("glow" in forms_section or (entry / "glow").is_dir()),
+        outputs_cmd=outputs_cmd,
+        essential_scripts=essential_scripts,
+        main=compositor_decl.get("main") is True,
+        start_cmd=raw_start if isinstance(raw_start, str) and raw_start.strip() else cid,
+        capabilities=tuple(c for c in raw_caps if isinstance(c, str)) if isinstance(raw_caps, list) else (),
+    )
+
+
 def discover_compositors(root: Path | None = None) -> dict[str, Compositor]:
     """Dynamically discover compositors from plugins/ blueprints."""
     import tomllib
@@ -38,101 +73,28 @@ def discover_compositors(root: Path | None = None) -> dict[str, Compositor]:
         plugins_dir = Path(root)
     else:
         try:
-            env = get_env()
-            plugins_dir = env.plugins_src
+            plugins_dir = get_env().plugins_src
         except Exception:
             plugins_dir = Path(__file__).resolve().parents[2] / "plugins"
-
         if not plugins_dir.is_dir():
             repo_plugins = Path(__file__).resolve().parents[2] / "plugins"
             if repo_plugins.is_dir():
                 plugins_dir = repo_plugins
-
     compositors: dict[str, Compositor] = {}
     if not plugins_dir.is_dir():
         return compositors
-
     for entry in sorted(plugins_dir.iterdir(), key=lambda p: p.name):
-        if not entry.is_dir():
-            continue
         manifest_file = entry / "manifest.toml"
-        if not manifest_file.is_file():
+        if not entry.is_dir() or not manifest_file.is_file():
             continue
-
         try:
             with manifest_file.open("rb") as f:
                 data = tomllib.load(f)
         except Exception:
             continue
-
-        category = data.get("category", "")
-        if category != "compositor":
-            continue
-
-        cid = data.get("id", entry.name)
-        label = data.get("label", cid.capitalize())
-
-        forms_section = data.get("forms", {})
-        if not isinstance(forms_section, dict):
-            forms_section = {}
-        reload_val = forms_section.get("reload", [])
-        if isinstance(reload_val, list):
-            reload_argv = tuple(str(x) for x in reload_val)
-        else:
-            reload_argv = ()
-
-        portal_conf = f"{cid}-portals.conf"
-
-        config_relpath = None
-        for candidate in ("config.kdl", "config.toml", "config.conf", f"{cid}.conf"):
-            if (entry / candidate).is_file():
-                config_relpath = f"{cid}/{candidate}"
-                break
-
-        scripts_subpath = None
-        essential_scripts: tuple[str, ...] = ()
-        scripts_dir = entry / "scripts"
-        if scripts_dir.is_dir():
-            scripts_subpath = f"{cid}/scripts"
-            essential_scripts = tuple(sorted(
-                f.name for f in scripts_dir.iterdir()
-                if f.is_file() and not f.name.startswith(".")
-            ))
-
-        has_glow_support = bool("glow" in forms_section or (entry / "glow").is_dir())
-
-        compositor_decl = data.get("compositor")
-        if not isinstance(compositor_decl, dict):
-            compositor_decl = {}
-        raw_outputs = compositor_decl.get("outputs_cmd")
-        outputs_cmd = None
-        if (isinstance(raw_outputs, list) and raw_outputs
-                and all(isinstance(part, str) and part.strip() for part in raw_outputs)):
-            outputs_cmd = tuple(raw_outputs)
-        raw_start = compositor_decl.get("start_cmd")
-        start_cmd = raw_start if isinstance(raw_start, str) and raw_start.strip() else cid
-        is_main = compositor_decl.get("main") is True
-        raw_caps = compositor_decl.get("capabilities")
-        capabilities = (
-            tuple(cap for cap in raw_caps if isinstance(cap, str))
-            if isinstance(raw_caps, list) else ()
-        )
-
-        compositors[cid] = Compositor(
-            id=cid,
-            display_name=label,
-            reload_argv=reload_argv,
-            portal_conf=portal_conf,
-            config_relpath=config_relpath,
-            scripts_subpath=scripts_subpath,
-            has_glow_support=has_glow_support,
-            outputs_cmd=outputs_cmd,
-            essential_scripts=essential_scripts,
-            main=is_main,
-            start_cmd=start_cmd,
-            capabilities=capabilities,
-        )
-
+        if data.get("category", "") == "compositor":
+            comp = _load_compositor_entry(entry, data)
+            compositors[comp.id] = comp
     _single_main(compositors.values())
     return compositors
 
@@ -161,7 +123,7 @@ class _CompositorsDict(dict):
         self._refresh()
         return super().__getitem__(key)
 
-    def get(self, key: str, default=None):
+    def get(self, key: str, default: object = None) -> object:
         self._refresh()
         return super().get(key, default)
 
@@ -169,7 +131,7 @@ class _CompositorsDict(dict):
         self._refresh()
         return super().__contains__(key)
 
-    def __iter__(self):
+    def __iter__(self) -> object:
         self._refresh()
         return super().__iter__()
 
@@ -177,15 +139,15 @@ class _CompositorsDict(dict):
         self._refresh()
         return super().__len__()
 
-    def keys(self):
+    def keys(self) -> object:
         self._refresh()
         return super().keys()
 
-    def values(self):
+    def values(self) -> object:
         self._refresh()
         return super().values()
 
-    def items(self):
+    def items(self) -> object:
         self._refresh()
         return super().items()
 

@@ -57,7 +57,14 @@ STATE_GHOST = "Ghost"
 _DRIFT_DIRNAME = ".drift"
 
 EventSink = Callable[[str, str], None]
-_event_sink: Optional[EventSink] = None
+
+
+@dataclass
+class _EngineState:
+    event_sink: Optional[EventSink] = None
+
+
+_STATE = _EngineState()
 
 
 @dataclass(frozen=True)
@@ -74,12 +81,11 @@ class Step:
 
 def set_event_sink(sink: Optional[EventSink]) -> None:
     """Inject the plugin-changed delivery (outer layer's job, e.g. Shell IPC)."""
-    global _event_sink
-    _event_sink = sink
+    _STATE.event_sink = sink
 
 
 def get_event_sink() -> Optional[EventSink]:
-    return _event_sink
+    return _STATE.event_sink
 
 
 def reset_event_sink() -> None:
@@ -88,10 +94,10 @@ def reset_event_sink() -> None:
 
 def _emit(plugin_id: str, state: str) -> None:
     """Deliver one plugin-changed event; a failing sink never fails the plugin."""
-    if _event_sink is None:
+    if _STATE.event_sink is None:
         return
     try:
-        _event_sink(plugin_id, state)
+        _STATE.event_sink(plugin_id, state)
     except Exception as exc:
         log_msg("WARN", f"plugin-changed sink failed for {plugin_id}: {exc}")
 
@@ -484,86 +490,59 @@ def _archive_drift(plugin_id: str, dest: Path, rel: str) -> None:
         log_msg("WARN", f"cannot archive drifted file {rel} for {plugin_id}: {exc}")
 
 
-def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
-               manifest: ModuleManifest,
-               drifted_out: Optional[List[str]] = None) -> List[str]:
-    """Remove the plugin's managed files; return foreign survivors, if any.
-
-    White-paper rule (plugin-model.md §1.2): a disabled plugin leaves nothing
-    managed behind. Foreign files the user dropped in are never eaten —
-    they survive and are reported (doctor flags the plugin Ghost).
-
-    Merge plugins (shared living areas) never remove the directory itself:
-    ownership = exactly the files the engine deployed (the state
-    snapshot). Without a snapshot, ownership falls back to blueprint names:
-    engine payload files are withdrawn, everything else survives and is
-    reported — an untracked dest never loses personal files to an
-    ``off`` (#139).
-    """
-    if not (dest.exists() or dest.is_symlink()):
+def _wipe_single_file(
+    plugin_id: str,
+    dest: Path,
+    rec: Optional[dict],
+    drifted_out: Optional[List[str]],
+) -> List[str]:
+    baselines = (rec or {}).get("files") or {}
+    expected = baselines.get(dest.name)
+    if not expected:
+        return [dest.name]
+    if dest.is_file() and hash_file(dest) != expected:
+        _archive_drift(plugin_id, dest.parent, dest.name)
+        if drifted_out is not None:
+            drifted_out.append(dest.name)
         return []
-    if dest.is_file() or dest.is_symlink():
-        # Single-file plugin (target=): the file is the whole living area.
-        # A file outside the managed snapshot is user-owned (carried at
-        # deploy, or dropped in) — never eaten (#139).
-        baselines = (rec or {}).get("files") or {}
-        expected = baselines.get(dest.name)
-        if not expected:
-            return [dest.name]
-        if dest.is_file() and hash_file(dest) != expected:
-            _archive_drift(plugin_id, dest.parent, dest.name)
-            if drifted_out is not None:
-                drifted_out.append(dest.name)
-            return []
-        remove_path(dest)
-        return []
-    if manifest.merge:
-        managed = set((rec or {}).get("files") or {})
-        for rel in sorted(managed):
-            p = dest / rel
-            if p.is_symlink() or p.is_file():
-                p.unlink(missing_ok=True)
-            elif p.is_dir():
-                shutil.rmtree(p, ignore_errors=True)
-        _prune_empty_dirs(dest)
+    remove_path(dest)
+    return []
+
+
+def _wipe_untracked_dir(dest: Path, manifest: ModuleManifest) -> List[str]:
+    blueprint = set(_blueprint_rels(manifest))
+    withdrawn: set[str] = set()
+    for p in list(dest.rglob("*")):
+        if not (p.is_file() or p.is_symlink()):
+            continue
+        rel = p.relative_to(dest).as_posix()
+        if rel in blueprint:
+            p.unlink(missing_ok=True)
+            withdrawn.add(rel)
+    _prune_empty_dirs(dest)
+    remaining: set[str] = set()
+    if dest.is_dir():
         if not any(dest.iterdir()):
-            remove_path(dest)  # ours was the only content: dissolve the shell
-        remaining = _remaining_rels(dest)
-        return sorted(remaining - managed)
-    if rec is None or not (rec.get("files") or {}):
-        # No managed snapshot (never switched through the engine, or
-        # already-off): ownership falls back to blueprint names — engine-laid
-        # payload files are withdrawn, anything else is the user's and
-        # survives, reported as foreign (#139: a v3-era dest must not lose
-        # personal files to an `off`).
-        blueprint = set(_blueprint_rels(manifest))
-        withdrawn: set = set()
-        for p in list(dest.rglob("*")):
-            if not (p.is_file() or p.is_symlink()):
-                continue
-            rel = p.relative_to(dest).as_posix()
-            if rel in blueprint:
-                p.unlink(missing_ok=True)
-                withdrawn.add(rel)
-        _prune_empty_dirs(dest)
-        remaining: set = set()
-        if dest.is_dir():
-            if not any(dest.iterdir()):
-                remove_path(dest)
-            else:
-                remaining = _remaining_rels(dest)
-        return sorted(remaining - withdrawn)
-    managed = set(rec["files"])
+            remove_path(dest)
+        else:
+            remaining = _remaining_rels(dest)
+    return sorted(remaining - withdrawn)
+
+
+def _wipe_managed_dir(
+    plugin_id: str,
+    dest: Path,
+    managed: set[str],
+    baselines: dict,
+    drifted_out: Optional[List[str]],
+) -> List[str]:
     remaining = _remaining_rels(dest)
-    baselines = rec["files"] if isinstance(rec.get("files"), dict) else {}
-    drifted: List[str] = []
     for rel in sorted(managed):
         p = dest / rel
         if p.is_symlink() or p.is_file():
             expected = baselines.get(rel)
             if expected and p.is_file() and hash_file(p) != expected:
                 _archive_drift(plugin_id, dest, rel)
-                drifted.append(rel)
                 if drifted_out is not None:
                     drifted_out.append(rel)
                 continue
@@ -572,14 +551,35 @@ def _wipe_plugin(plugin_id: str, dest: Path, rec: Optional[dict],
             shutil.rmtree(p, ignore_errors=True)
     _prune_empty_dirs(dest)
     if dest.is_dir() and not any(dest.iterdir()):
-        remove_path(dest)  # white paper: no empty skeleton left behind
+        remove_path(dest)
     return sorted(remaining - managed)
+
+
+def _wipe_plugin(
+    plugin_id: str,
+    dest: Path,
+    rec: Optional[dict],
+    manifest: ModuleManifest,
+    drifted_out: Optional[List[str]] = None,
+) -> List[str]:
+    """Remove the plugin's managed files; return foreign survivors, if any."""
+    if not (dest.exists() or dest.is_symlink()):
+        return []
+    if dest.is_file() or dest.is_symlink():
+        return _wipe_single_file(plugin_id, dest, rec, drifted_out)
+    if manifest.merge:
+        managed = set((rec or {}).get("files") or {})
+        return _wipe_managed_dir(plugin_id, dest, managed, {}, None)
+    if rec is None or not (rec.get("files") or {}):
+        return _wipe_untracked_dir(dest, manifest)
+    baselines = rec["files"] if isinstance(rec.get("files"), dict) else {}
+    return _wipe_managed_dir(plugin_id, dest, set(rec["files"]), baselines, drifted_out)
 
 
 # --- plugin lifecycle hooks (declared side effects, plugin-owned) -----------------
 
 
-def _hook_script(plugin_id: str, spec: str):
+def _hook_script(plugin_id: str, spec: str) -> Optional[Path]:
     """Resolve ``<blueprint>/<plugin>/hooks/<spec>``; None when absent/malformed."""
     root = catalog.plugin_dir(plugin_id)
     if root is None or not spec:
@@ -667,21 +667,77 @@ def _ensure_packages(
     return installed and not missing_packages(manifest)
 
 
+def _deploy_one_plugin(
+    uid: str,
+    plugin_id: str,
+    manifest: ModuleManifest,
+    dest: Path,
+    form: Optional[str],
+) -> tuple[Optional[Step], Dict[str, str], List[str]]:
+    if manifest.is_runtime or manifest.is_hook_only:
+        return None, {}, []
+    if form is not None and uid == plugin_id and not manifest.merge:
+        if _find_form_src(uid, form) is None:
+            return Step(uid, False, "form-not-found: " + str(form)), {}, []
+    if not is_single_file_target(manifest, catalog.plugin_dir(uid)) and not manifest.merge:
+        _vault_restore(uid, dest)
+    if form is not None and uid == plugin_id and not manifest.merge:
+        write_active_form(uid, form)
+    if manifest.merge:
+        laid = merge_deploy_plugin(uid, manifest)
+        if laid is None:
+            return Step(uid, False, "deploy-failed"), {}, []
+        render_templates(only_app=uid)
+        previous = (store.get_plugin(uid) or {}).get("files")
+        files = dict(previous) if isinstance(previous, dict) else {}
+        files.update({rel: hash_file(dest / rel) for rel in laid})
+        return None, files, []
+    rec = store.get_plugin(uid)
+    baseline = (
+        dict(rec["files"])
+        if rec and rec.get("state") == "enabled" and isinstance(rec.get("files"), dict)
+        else None
+    )
+    policy = CarryPolicy(baselines={uid: baseline}, unknown=False, carried={uid: {}})
+    if uid in phase_atomic_deployment([uid], carry_policy=policy):
+        return Step(uid, False, "deploy-failed"), {}, []
+    render_templates(only_app=uid)
+    return None, snapshot_files(dest, manifest), list(policy.carried.get(uid, {}))
+
+
+def _enable_one_plugin(
+    uid: str,
+    plugin_id: str,
+    form: Optional[str],
+    install_packages: Optional[Callable[[str, List[str]], bool]],
+) -> Step:
+    manifest = catalog.load_plugin(uid)
+    missing = missing_packages(manifest)
+    if missing and not _ensure_packages(uid, manifest, missing, install_packages):
+        return Step(uid, False, "missing-packages: " + ", ".join(missing))
+    dest = _plugin_dest(uid, manifest)
+    err, files, carried_rels = _deploy_one_plugin(uid, plugin_id, manifest, dest, form)
+    if err is not None:
+        return err
+    hook_note = ""
+    if manifest.post_install and not run_plugin_hook(uid, manifest, manifest.post_install):
+        hook_note = f"; hook-failed: {manifest.post_install}"
+    if not manifest.is_runtime and not manifest.is_hook_only and not manifest.merge:
+        files = snapshot_files(dest, manifest)
+        for rel in carried_rels:
+            files.pop(rel, None)
+    store.set_plugin(uid, state="enabled", form=_active_form_name(uid), files=files, vault=None)
+    _emit(uid, "enabled")
+    return Step(uid, True, "enabled" + hook_note)
+
+
 def plugin_on(
     plugin_id: str,
     *,
     form: Optional[str] = None,
     install_packages: Optional[Callable[[str, List[str]], bool]] = None,
 ) -> List[Step]:
-    """Enable a plugin: resolve → preflight → vault out → swap → store → event.
-
-    The dependency closure is enabled in resolver order; a plugin missing
-    declared packages aborts the deployment with the missing list disclosed
-    (nothing has been touched beyond earlier closure members). Installation
-    itself is injected as ``installer(plugin_id, missing)`` — the outer layer
-    owns the package-manager call (it also owns the manifest context needed
-    to split repo / AUR / Flatpak names); the engine never shells out.
-    """
+    """Enable a plugin: resolve -> preflight -> vault out -> swap -> store -> event."""
     plan = _enable_closure(plugin_id)
     enabled = _enabled_set()
     if plugin_id in enabled and form is None:
@@ -692,107 +748,18 @@ def plugin_on(
             return [Step(plugin_id, False, "missing-packages: " + ", ".join(missing))]
         if manifest.post_install:
             replayed = run_plugin_hook(plugin_id, manifest, manifest.post_install)
-            results.append(
-                Step(
-                    plugin_id,
-                    replayed,
-                    "hook-replayed" if replayed else f"hook-failed: {manifest.post_install}",
-                )
-            )
+            results.append(Step(plugin_id, replayed, "hook-replayed" if replayed else f"hook-failed: {manifest.post_install}"))
         return results
-    if form is not None:
-        if not is_safe_leaf_name(form):
-            return [Step(plugin_id, False, "invalid-form: " + str(form))]
-    results: List[Step] = []
+    if form is not None and not is_safe_leaf_name(form):
+        return [Step(plugin_id, False, "invalid-form: " + str(form))]
+    results = []
     for uid in plan:
         if uid in enabled and uid != plugin_id:
             continue
-        manifest = catalog.load_plugin(uid)
-        missing = missing_packages(manifest)
-        if missing and not _ensure_packages(uid, manifest, missing, install_packages):
-            results.append(Step(uid, False, "missing-packages: " + ", ".join(missing)))
+        step = _enable_one_plugin(uid, plugin_id, form, install_packages)
+        results.append(step)
+        if not step.ok:
             return results
-        dest = _plugin_dest(uid, manifest)
-        runtime = manifest.is_runtime
-        declaration_only = manifest.is_hook_only
-        files: Dict[str, str] = {}
-        carried_rels: List[str] = []
-        if runtime or declaration_only:
-            # Runtime (§6) and declaration-only units: no living area, no
-            # vault, no deploy. The state record plus the event below is
-            # the whole activation.
-            pass
-        else:
-            if form is not None and uid == plugin_id and not manifest.merge and not declaration_only:
-                if _find_form_src(uid, form) is None:
-                    results.append(Step(uid, False, "form-not-found: " + str(form)))
-                    return results
-            if not is_single_file_target(manifest, catalog.plugin_dir(uid)) and not manifest.merge:
-                # Vault in/out is a directory-plugin affordance; a single-file
-                # plugin's living area is one blueprint-managed file with no
-                # user-owned layer to archive or restore, and a merge plugin's
-                # shared area preserves user content in place (no-clobber).
-                _vault_restore(uid, dest)
-            if form is not None and uid == plugin_id and not manifest.merge and not declaration_only:
-                write_active_form(uid, form)
-            if manifest.merge:
-                laid = merge_deploy_plugin(uid, manifest)
-                if laid is None:
-                    results.append(Step(uid, False, "deploy-failed"))
-                    return results
-                render_templates(only_app=uid)
-                previous = (store.get_plugin(uid) or {}).get("files")
-                files = dict(previous) if isinstance(previous, dict) else {}
-                files.update({rel: hash_file(dest / rel) for rel in laid})
-            else:
-                # `on` is adoption: the engine claims its payload names
-                # (carry_unknown=False), user-placed extras are carried and
-                # stay user-owned (#139). A previously-enabled record acts as
-                # the drift baseline so a form switch never eats edits.
-                rec = store.get_plugin(uid)
-                baseline = None
-                if rec and rec.get("state") == "enabled" and isinstance(rec.get("files"), dict):
-                    baseline = dict(rec["files"])
-                policy = CarryPolicy(
-                    baselines={uid: baseline}, unknown=False, carried={uid: {}}
-                )
-                if uid in phase_atomic_deployment([uid], carry_policy=policy):
-                    results.append(Step(uid, False, "deploy-failed"))
-                    return results
-                render_templates(only_app=uid)
-                files = snapshot_files(dest, manifest)
-                # Carried files stay user-owned: they must never enter the
-                # snapshot, or the next deploy would mistake them for
-                # engine-laid content and clobber them. (Re-applied after the
-                # hook below, which may lay further engine-owned products.)
-                carried_rels = list(policy.carried.get(uid, {}))
-        hook_note = ""
-        if manifest.post_install:
-            # Runs BEFORE the state snapshot: a hook that lands files inside
-            # the plugin's own living area makes them engine-managed, so
-            # ``off`` wipes them through the normal white-paper path (KM3).
-            if not run_plugin_hook(uid, manifest, manifest.post_install):
-                hook_note = f"; hook-failed: {manifest.post_install}"
-        if not runtime and not declaration_only and not manifest.merge:
-            # Post-hook snapshot (hook products are engine-laid), minus the
-            # files the swap carried as user-owned (#139).
-            files = snapshot_files(dest, manifest)
-            for rel in carried_rels:
-                files.pop(rel, None)
-        store.set_plugin(
-            uid,
-            state="enabled",
-            form=_active_form_name(uid),
-            # Merge plugins snapshot at deploy time (laid files only — the
-            # shared area's other content is never ours); atomic plugins use
-            # the post-hook snapshot minus carried user files (#139); runtime
-            # and declaration-only units keep the empty map (nothing on disk
-            # is theirs).
-            files=files,
-            vault=None,
-        )
-        _emit(uid, "enabled")
-        results.append(Step(uid, True, "enabled" + hook_note))
     return results
 
 

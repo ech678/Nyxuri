@@ -1,5 +1,5 @@
 import sys
-from typing import List
+from typing import Any, List
 
 from nyxuri import ops
 from nyxuri.host import doctor as host_doctor
@@ -38,7 +38,7 @@ def _shell_status_task() -> int:
     return 0
 
 
-def _shell_switch_task(target: str, bin_path=None) -> int:
+def _shell_switch_task(target: str, bin_path: Any = None) -> int:
     if target == "nyxuri-shell":
         print(_shell_exp_note())
     ok, message = ops.shell_switch(target, bin_path)
