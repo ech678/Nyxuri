@@ -249,6 +249,13 @@ class TestNavPaneComposition(unittest.TestCase):
                       "category starts drive the extra gap plus connected rounding")
         self.assertIn("NexusNavMath.buildNavModel(root.routes, root.showActiveIndicator ? root.currentIndex : -1)",
                       source, "an active pill only breaks its group when the indicator is shown")
+        # Repeater must bind to the stable `root.routes` array so changing
+        # `currentIndex` reuses delegates instead of tearing them down and
+        # triggering ensureRowVisible() on orphaned items with parent === null.
+        self.assertIn("id: navRepeater\n\n                model: root.routes", source)
+        self.assertIn("_isDescendantOf(row, navList.contentItem)", source)
+        self.assertIn("const minY = navList.originY - navList.topMargin;", source)
+        self.assertIn("const maxY = Math.max(minY, navList.originY + navList.contentHeight - navList.height + navList.bottomMargin);", source)
 
     def _nav_model(self, routes, active_index):
         source = (SETTINGS / "NexusNavMath.js").read_text(encoding="utf-8")

@@ -84,7 +84,7 @@ ColumnLayout {
 
     onSearchQueryChanged: {
         root._searchSelectedIndex = 0;
-        navList.contentY = 0;
+        navList.contentY = navList.originY - navList.topMargin;
     }
 
     function focusSearch(): void {
@@ -128,15 +128,29 @@ ColumnLayout {
         }
     }
 
+    function _isDescendantOf(item, ancestor): bool {
+        let curr = item ? item.parent : null;
+        while (curr) {
+            if (curr === ancestor)
+                return true;
+            curr = curr.parent;
+        }
+        return false;
+    }
+
     function ensureRowVisible(row): void {
-        if (!row)
+        if (!row || !navList.contentItem || row.height <= 0 || navList.height <= 0)
+            return;
+        if (!root._isDescendantOf(row, navList.contentItem))
             return;
         const top = row.mapToItem(navList.contentItem, 0, 0).y;
         const bottom = top + row.height;
-        if (top < navList.contentY)
-            navList.contentY = top;
-        else if (bottom > navList.contentY + navList.height)
-            navList.contentY = bottom - navList.height;
+        const minY = navList.originY - navList.topMargin;
+        const maxY = Math.max(minY, navList.originY + navList.contentHeight - navList.height + navList.bottomMargin);
+        if (top < navList.contentY + navList.topMargin)
+            navList.contentY = Math.max(minY, Math.min(maxY, top - navList.topMargin));
+        else if (bottom > navList.contentY + navList.height - navList.bottomMargin)
+            navList.contentY = Math.max(minY, Math.min(maxY, bottom - navList.height + navList.bottomMargin));
     }
 
     function ensureSearchRowVisible(index): void {
@@ -184,7 +198,7 @@ ColumnLayout {
             Repeater {
                 id: navRepeater
 
-                model: root.navModel
+                model: root.routes
 
                 NexusNavRow {
                     id: navRow
@@ -192,18 +206,21 @@ ColumnLayout {
                     required property int index
                     required property var modelData
 
+                    readonly property var rowMeta: navRow.index >= 0 && navRow.index < root.navModel.length ? root.navModel[navRow.index] : null
+                    readonly property int routeIndex: navRow.rowMeta ? navRow.rowMeta.routeIndex : navRow.index
+
                     Layout.fillWidth: true
-                    Layout.topMargin: navRow.index !== 0 && navRow.modelData.groupStart === true ? M3Tokens.spacing.medium : 0
-                    active: root.showActiveIndicator && root.currentIndex === navRow.modelData.routeIndex
-                    highlighted: root._keyboardNavIndex === navRow.modelData.routeIndex
-                    title: navRow.modelData.route.title
-                    description: navRow.modelData.route.description
-                    icon: navRow.modelData.route.icon
-                    first: navRow.modelData.first
-                    last: navRow.modelData.last
+                    Layout.topMargin: navRow.index !== 0 && navRow.rowMeta && navRow.rowMeta.groupStart === true ? M3Tokens.spacing.medium : 0
+                    active: root.showActiveIndicator && root.currentIndex === navRow.routeIndex
+                    highlighted: root._keyboardNavIndex === navRow.routeIndex
+                    title: navRow.modelData.title
+                    description: navRow.modelData.description
+                    icon: navRow.modelData.icon
+                    first: navRow.rowMeta ? navRow.rowMeta.first === true : navRow.index === 0
+                    last: navRow.rowMeta ? navRow.rowMeta.last === true : navRow.index === root.routes.length - 1
                     onActivated: {
                         root._keyboardNavIndex = -1;
-                        root.routeActivated(navRow.modelData.routeIndex);
+                        root.routeActivated(navRow.routeIndex);
                     }
                     onActiveChanged: {
                         if (active)
