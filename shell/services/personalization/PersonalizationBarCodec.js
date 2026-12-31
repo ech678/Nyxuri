@@ -74,6 +74,9 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
                 "matugenScheme": root.matugenScheme,
                 "matugenTemplates": root.normalizedMatugenTemplates(root.matugenTemplates),
                 "mode": root.themeMode,
+                "shellMode": root.shellMode,
+                "pureBlackDark": root.pureBlackDark,
+                "terminalColors": root.terminalColors,
                 "lockScreenStyle": root.lockScreenStyle,
                 "settingsPanelStyle": root.settingsPanelStyle,
                 "lyricSource": root.lyricSource,
@@ -346,6 +349,9 @@ function bind(host, barDefaults, barWidgetDefaults, configService, fontService, 
         root.islandShowLyrics = theme.islandShowLyrics !== false;
         root.lyricMediaFaceEnabled = theme.lyricMediaFaceEnabled === true;
         root.themeMode = theme.mode === "light" ? "light" : "dark";
+        root.shellMode = (theme.shellMode === "dark" || theme.shellMode === "light") ? theme.shellMode : "follow";
+        root.pureBlackDark = theme.pureBlackDark === true;
+        root.terminalColors = theme.terminalColors === "standard" ? "standard" : "harmonized";
         root.cursorTheme = root.normalizedCursorTheme(theme.cursorTheme);
         root.cursorSize = root.normalizedBoundedInt(theme.cursorSize, 24, 12, 128);
         root.cursorHideWhenTyping = typeof theme.cursorHideWhenTyping === "boolean" ? theme.cursorHideWhenTyping : false;

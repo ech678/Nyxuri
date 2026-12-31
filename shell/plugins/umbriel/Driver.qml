@@ -86,7 +86,7 @@ Scope {
     readonly property bool screencastFollowing: root.screencastState.following === true
     readonly property bool supportsOverview: true
     readonly property bool supportsSpreadOverview: true
-    readonly property bool supportsMinimize: false
+    readonly property bool supportsMinimize: true
     readonly property bool supportsMinimizeAnimation: false
     readonly property var minimizeEffects: []
     // Umbriel applies blur via [[layer_rule]] rather than ext-background-effect-v1.
@@ -901,7 +901,12 @@ Scope {
         });
     }
 
-    function minimizeWindow(windowId) { return false; }
+    function minimizeWindow(windowId) {
+        const key = UmbrielModel.windowKey(root._umbrielIds, windowId);
+        if (!key)
+            return false;
+        return root._umbrielSend([{ cmd: "action", action: "window-minimize", window: key }]);
+    }
     function restoreWindow(windowId, output) { return false; }
     function setFloatingParallaxOffsets(offsets) { return false; }
     function setWindowAnimationTargets(screenName, targets) { return false; }

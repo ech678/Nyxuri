@@ -151,13 +151,37 @@ Singleton {
         id: inhibitorSurfaceLoader
         active: root.isInhibited && !CompositorDriver.fullscreenActive
         sourceComponent: Item {
+            id: inhibitorHost
+            property var _inhibitor: null
+
             IdleInhibitorSurface {
                 id: inhibitorSurface
             }
 
-            IdleInhibitor {
-                window: inhibitorSurface
-                enabled: root.isInhibited
+            // Dynamic creation keeps the singleton loadable on qs-rs runtimes
+            // where Wayland IdleInhibitor type support is still landing.
+            Component.onCompleted: {
+                try {
+                    const obj = Qt.createQmlObject(
+                        'import QtQuick; import Quickshell.Wayland; IdleInhibitor {}',
+                        inhibitorHost,
+                        "IdleInhibitorDynamic"
+                    );
+                    if (obj) {
+                        obj.window = inhibitorSurface;
+                        obj.enabled = Qt.binding(() => root.isInhibited);
+                        inhibitorHost._inhibitor = obj;
+                    }
+                } catch (e) {
+                    console.warn("IdleInhibitorService: native IdleInhibitor unavailable:", e);
+                }
+            }
+
+            Component.onDestruction: {
+                if (inhibitorHost._inhibitor) {
+                    inhibitorHost._inhibitor.destroy();
+                    inhibitorHost._inhibitor = null;
+                }
             }
         }
     }

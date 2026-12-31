@@ -49,13 +49,18 @@ reduce range(0; $lines | length) as $i (
             else .catalog[.catalogId][$field.key] = $value end
         end
     elif .context == "template" then
-        (try ($s | [capture("^(?<key>input_path|output_path|post_hook)\\s*=\\s*(?<value>\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\bfnrt]|\\\\u[0-9A-Fa-f]{4})*\")\\s*(?:#.*)?$")] | .[0]) catch null) as $field |
-        if $field == null then issue("Unsupported template field or string syntax")
-        elif (.sections[.current].fields | has($field.key)) then issue("Duplicate field: " + $field.key)
-        else (try ($field.value | fromjson) catch null) as $value |
-            if $value == null then issue("Invalid string")
-            else .sections[.current].fields[$field.key] = $value end
-        end
+        (try ($s | [capture("^(?<key>input_path|output_path|post_hook|requires_path)\\s*=\\s*(?<value>\"(?:[^\"\\\\\\x00-\\x1f]|\\\\[\"\\\\bfnrt]|\\\\u[0-9A-Fa-f]{4})*\")\\s*(?:#.*)?$")] | .[0]) catch null) as $field |
+        (try ($s | [capture("^(?<key>hook_async)\\s*=\\s*(?<value>true|false)\\s*(?:#.*)?$")] | .[0]) catch null) as $bfield |
+        if $field != null then
+            if (.sections[.current].fields | has($field.key)) then issue("Duplicate field: " + $field.key)
+            else (try ($field.value | fromjson) catch null) as $value |
+                if $value == null then issue("Invalid string")
+                else .sections[.current].fields[$field.key] = $value end
+            end
+        elif $bfield != null then
+            if (.sections[.current].fields | has($bfield.key)) then issue("Duplicate field: " + $bfield.key)
+            else .sections[.current].fields[$bfield.key] = ($bfield.value == "true") end
+        else issue("Unsupported template field or string syntax") end
     else issue("Unsupported registry syntax") end
 ) |
 .sections as $all |
@@ -74,6 +79,8 @@ reduce range(0; $lines | length) as $i (
     .outputPath = ((.fields.output_path // "") | path("")) |
     .postHook = (.fields.post_hook // "") |
     .hasPostHook = (.postHook != "") |
+    .requiresPath = ((.fields.requires_path // "") | if . == "" then "" else path("") end) |
+    .hookAsync = (.fields.hook_async // false) |
     if ([$all[] | select(.id == $entry.id)] | length) > 1 then .errors += ["Duplicate template ID"] else . end |
     if .inputPath == "" then .errors += ["Invalid input path"] else . end |
     if .outputPath == "" or (.outputPath | endswith("/")) then .errors += ["Use an absolute output file path, ~/ or $HOME/"] else . end |

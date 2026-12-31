@@ -135,6 +135,21 @@ class TestUmbrielModelBehavior(unittest.TestCase):
         self.assertEqual(data["wsReqs"], [{"cmd": "action", "action": "workspace-switch", "workspace": 1, "output": "DP-1"}])
         self.assertEqual(data["dpmsReqs"], [{"cmd": "action", "action": "dpms-off"}])
 
+    def test_umbriel_supports_minimize(self):
+        driver = (SHELL_DIR / "plugins" / "umbriel" / "Driver.qml").read_text(encoding="utf-8")
+        self.assertIn("readonly property bool supportsMinimize: true", driver)
+        self.assertIn('action: "window-minimize"', driver)
+        data = _run_node_eval(
+            [SHELL_DIR / "plugins" / "umbriel" / "UmbrielModel.js"],
+            """
+            const ids = newIds();
+            windows(ids, [{ id: "win-m", title: "Term", app_id: "kitty" }], 1);
+            const reqs = actionRequests(ids, { Action: { MinimizeWindow: { id: 1 } } }, { rin: true });
+            console.log(JSON.stringify({ reqs }));
+            """,
+        )
+        self.assertEqual(data["reqs"], [{"cmd": "action", "action": "window-minimize", "window": "win-m"}])
+
     def test_umbriel_toml_and_shortcut_entries(self):
         data = _run_node_eval(
             [

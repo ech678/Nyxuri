@@ -107,6 +107,9 @@ Singleton {
     property int parallaxTiledColumnSpan: 6
     property string matugenScheme: "scheme-content"
     property var matugenTemplates: ({})
+    property string shellMode: "follow"
+    property bool pureBlackDark: false
+    property string terminalColors: "harmonized"
     readonly property var lockScreenStyles: PersonalizationOptions.lockScreenStyles
     property string lockScreenStyle: "default"
     readonly property var settingsPanelStyles: [
@@ -645,6 +648,19 @@ Singleton {
 
     function setMatugenScheme(value) {
         setValue("matugenScheme", normalizedOption(root.matugenSchemes, value, "scheme-tonal-spot"));
+    }
+
+    function setShellMode(value) {
+        const v = value === "dark" || value === "light" ? value : "follow";
+        setValue("shellMode", v);
+    }
+
+    function setPureBlackDark(value) {
+        setValue("pureBlackDark", value === true);
+    }
+
+    function setTerminalColors(value) {
+        setValue("terminalColors", value === "standard" ? "standard" : "harmonized");
     }
 
     function isMatugenTemplateEnabled(id) {

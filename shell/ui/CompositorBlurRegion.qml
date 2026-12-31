@@ -203,11 +203,20 @@ Item {
     onSubtractedBackgroundItemsChanged: rebuildRegions()
     onPostSubtractionBackgroundItemsChanged: rebuildRegions()
     onPostSubtractionClipItemChanged: publish()
-    onClipItemChanged: rebuildRegions()
+    onClipItemChanged: {
+        if (root.clipTransformWatcher)
+            root.clipTransformWatcher.b = root.clipItem;
+        rebuildRegions();
+    }
     onSubmittedRegionChanged: publish()
 
     Component.onCompleted: {
         root.surfaceReady = !!root.targetWindow && root.targetWindow.visible;
+        root.clipTransformWatcher = root._createTransformWatcher(
+            root,
+            root.targetWindow ? root.targetWindow.contentItem : null,
+            root.clipItem
+        );
         root.rebuildRegions();
     }
 
@@ -249,11 +258,28 @@ Item {
         }
     }
 
-    TransformWatcher {
-        id: clipTransformWatcher
-        a: root.targetWindow ? root.targetWindow.contentItem : null
-        b: root.clipItem
-        onTransformChanged: root.publish()
+    function _createTransformWatcher(parent, itemA, itemB) {
+        try {
+            const w = Qt.createQmlObject(
+                'import QtQuick; import Quickshell; TransformWatcher {}',
+                parent,
+                "TransformWatcherDynamic"
+            );
+            if (!w)
+                return null;
+            w.a = itemA;
+            w.b = itemB;
+            w.transformChanged.connect(() => root.publish());
+            return w;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    property var clipTransformWatcher: null
+    onTargetWindowChanged: {
+        if (root.clipTransformWatcher)
+            root.clipTransformWatcher.a = root.targetWindow ? root.targetWindow.contentItem : null;
     }
 
     Region {
@@ -270,12 +296,17 @@ Item {
     Component {
         id: itemRegionComponent
         Region {
+            id: itemReg
             required property Item sourceItem
-            property TransformWatcher geometryWatcher: TransformWatcher {
-                a: root.targetWindow ? root.targetWindow.contentItem : null
-                b: sourceItem
-                onTransformChanged: root.publish()
+            property var geometryWatcher: null
+            Component.onCompleted: {
+                geometryWatcher = root._createTransformWatcher(
+                    itemReg,
+                    root.targetWindow ? root.targetWindow.contentItem : null,
+                    sourceItem
+                );
             }
+            onSourceItemChanged: if (geometryWatcher) geometryWatcher.b = sourceItem
             onChanged: root.publish()
             item: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0 && sourceItem.height > 0 ? sourceItem : null
             radius: sourceItem && sourceItem.radius !== undefined ? Math.max(0, Math.round(sourceItem.radius)) : Math.max(0, Math.round(root.radius))
@@ -286,12 +317,17 @@ Item {
     Component {
         id: subtractionRegionComponent
         Region {
+            id: subReg
             required property Item sourceItem
-            property TransformWatcher geometryWatcher: TransformWatcher {
-                a: root.targetWindow ? root.targetWindow.contentItem : null
-                b: sourceItem
-                onTransformChanged: root.publish()
+            property var geometryWatcher: null
+            Component.onCompleted: {
+                geometryWatcher = root._createTransformWatcher(
+                    subReg,
+                    root.targetWindow ? root.targetWindow.contentItem : null,
+                    sourceItem
+                );
             }
+            onSourceItemChanged: if (geometryWatcher) geometryWatcher.b = sourceItem
             onChanged: root.publish()
             item: sourceItem && sourceItem.visible && sourceItem.width > 0 && sourceItem.height > 0 ? sourceItem : null
             radius: sourceItem && sourceItem.radius !== undefined ? Math.max(0, Math.round(sourceItem.radius)) : Math.max(0, Math.round(root.radius))
@@ -302,19 +338,18 @@ Item {
     Component {
         id: clippedItemRegionComponent
         Region {
+            id: clippedReg
             required property Item sourceItem
             intersection: Intersection.Combine
             onChanged: root.publish()
-            property TransformWatcher sourceWatcher: TransformWatcher {
-                a: root.targetWindow ? root.targetWindow.contentItem : null
-                b: sourceItem
-                onTransformChanged: root.publish()
+            property var sourceWatcher: null
+            property var viewportWatcher: null
+            Component.onCompleted: {
+                const winItem = root.targetWindow ? root.targetWindow.contentItem : null;
+                sourceWatcher = root._createTransformWatcher(clippedReg, winItem, sourceItem);
+                viewportWatcher = root._createTransformWatcher(clippedReg, winItem, root.postSubtractionClipItem);
             }
-            property TransformWatcher viewportWatcher: TransformWatcher {
-                a: root.targetWindow ? root.targetWindow.contentItem : null
-                b: root.postSubtractionClipItem
-                onTransformChanged: root.publish()
-            }
+            onSourceItemChanged: if (sourceWatcher) sourceWatcher.b = sourceItem
             Region {
                 item: sourceItem && sourceItem.visible && sourceItem.opacity > 0 && sourceItem.width > 0 && sourceItem.height > 0 ? sourceItem : null
                 radius: sourceItem && sourceItem.radius !== undefined ? sourceItem.radius : root.radius

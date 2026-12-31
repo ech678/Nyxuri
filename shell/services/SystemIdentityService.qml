@@ -16,6 +16,7 @@ Singleton {
     property string errorMessage: ""
     property var _uptimeConsumers: ({})
     property real _baseUptimeSeconds: 0
+    property double _uptimeAnchorMs: 0
     property real uptimeSeconds: 0
     property bool _uptimeBaseReady: false
     readonly property bool uptimeActive: Object.keys(_uptimeConsumers).length > 0
@@ -73,12 +74,12 @@ Singleton {
         root._baseUptimeSeconds = value;
         root.uptimeSeconds = value;
         root._uptimeBaseReady = true;
-        monotonicTimer.restartMs();
+        root._uptimeAnchorMs = Date.now();
     }
 
     function _updateUptime() {
         if (root._uptimeBaseReady)
-            root.uptimeSeconds = root._baseUptimeSeconds + monotonicTimer.elapsedMs() / 1000;
+            root.uptimeSeconds = root._baseUptimeSeconds + Math.max(0, (Date.now() - root._uptimeAnchorMs) / 1000);
     }
 
     property var _identityHandle: null
@@ -189,10 +190,6 @@ Singleton {
         }
     }
     Component.onCompleted: root.initialize()
-
-    ElapsedTimer {
-        id: monotonicTimer
-    }
 
     Timer {
         interval: 1000

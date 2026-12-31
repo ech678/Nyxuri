@@ -99,7 +99,8 @@ Singleton {
         if (!light || typeof light !== "object" || Array.isArray(light)) {
             throw new Error("Missing light palette");
         }
-        const signature = JSON.stringify(dark) + "\n" + JSON.stringify(light);
+        const optsKey = PersonalizationConfig.terminalColors + "|" + String(PersonalizationConfig.pureBlackDark);
+        const signature = JSON.stringify(dark) + "\n" + JSON.stringify(light) + "\n" + optsKey;
         const unchanged = Object.keys(root.tokenColors).length > 0 && signature === root._paletteSignature;
         root._paletteSignature = signature;
         if (!unchanged) {
@@ -107,9 +108,13 @@ Singleton {
                 "dark": dark,
                 "light": light
             };
+            const termOptions = {
+                "terminalColors": PersonalizationConfig.terminalColors,
+                "pureBlackDark": PersonalizationConfig.pureBlackDark
+            };
             const colors = {};
             for (const mode in modes) {
-                const withTerminals = ThemePalette.paletteWithTerminals(modes[mode], mode);
+                const withTerminals = ThemePalette.paletteWithTerminals(modes[mode], mode, termOptions);
                 for (const token in withTerminals) {
                     if (!colors[token]) {
                         colors[token] = {};
@@ -232,6 +237,10 @@ Singleton {
     property string renderingId: ""
     property string renderingOutput: ""
     property string renderingHook: ""
+    property bool renderingHookAsync: false
+    property var _asyncHookQueues: ({})
+    property var _asyncHookRunning: ({})
+    property var _requiresProbeHandle: null
     // The current hook's Process, created per hook from hookProcessComponent.
     property var hookProcess: null
     // Diagnostic surface for the render queue: hookRunning distinguishes a
@@ -417,7 +426,28 @@ Singleton {
         root.renderingId = id;
         root.renderingOutput = template.outputPath;
         root.renderingHook = template.postHook || "";
+        root.renderingHookAsync = template.hookAsync === true;
         root.pendingRendered = "";
+        const reqPath = String(template.requiresPath || "").trim();
+        if (reqPath !== "") {
+            root.watchStep("Requires check");
+            root._requiresProbeHandle = CommandRunner.run(["test", "-e", reqPath], { timeoutMs: 3000 }, result => {
+                if (root.renderingId !== id)
+                    return;
+                root._requiresProbeHandle = null;
+                if (result.exitCode !== 0) {
+                    LogService.info("template", "skipped " + id + " (missing requires_path: " + reqPath + ")");
+                    root.renderDone();
+                    return;
+                }
+                root._beginTemplateRead(template);
+            });
+            return;
+        }
+        root._beginTemplateRead(template);
+    }
+
+    function _beginTemplateRead(template) {
         root.watchStep("Template read");
         // Rebinding to the same path (repeat render of one template) starts no
         // new load, so the settle wait only applies to a real rebind.
@@ -545,10 +575,7 @@ Singleton {
         // exit would freeze the queue exactly like the setText no-op. The
         // watchdog keeps that class of failure bounded either way.
         const inputDir = templateInput.path.substring(0, templateInput.path.lastIndexOf("/"));
-        const process = hookProcessComponent.createObject(root);
-        root.hookProcess = process;
-        process.command = ["bash", "-c", hook];
-        process.environment = {
+        const hookEnv = {
             "TEMPLATE_DIR": inputDir,
             "SCRIPTS_DIR": Paths.scriptsDir,
             "NYXURI_ORIGINAL_CACHE_HOME": Paths.xdgCacheHome,
@@ -556,9 +583,54 @@ Singleton {
             "XDG_CONFIG_HOME": Paths.xdgConfigHome,
             "XDG_CACHE_HOME": Paths.xdgCacheHome
         };
+        if (root.renderingHookAsync) {
+            root._enqueueAsyncHook(id, hook, hookEnv);
+            root.renderDone();
+            return;
+        }
+        const process = hookProcessComponent.createObject(root);
+        root.hookProcess = process;
+        process.command = ["bash", "-c", hook];
+        process.environment = hookEnv;
         root.watchStep("Hook");
         LogService.info("template", "hook: " + hook.substring(0, 80));
         process.running = true;
+    }
+
+    function _enqueueAsyncHook(id, hook, hookEnv) {
+        const nextQueues = Object.assign({}, root._asyncHookQueues);
+        const list = Array.isArray(nextQueues[id]) ? nextQueues[id].slice() : [];
+        list.push({ hook: hook, env: hookEnv });
+        nextQueues[id] = list;
+        root._asyncHookQueues = nextQueues;
+        root._drainAsyncHook(id);
+    }
+
+    function _drainAsyncHook(id) {
+        if (root._asyncHookRunning[id])
+            return;
+        const list = root._asyncHookQueues[id];
+        if (!Array.isArray(list) || list.length === 0)
+            return;
+        const item = list[0];
+        const nextQueues = Object.assign({}, root._asyncHookQueues);
+        nextQueues[id] = list.slice(1);
+        root._asyncHookQueues = nextQueues;
+        const nextRunning = Object.assign({}, root._asyncHookRunning);
+        nextRunning[id] = true;
+        root._asyncHookRunning = nextRunning;
+        LogService.info("template", "async hook: " + item.hook.substring(0, 80));
+        CommandRunner.run(["bash", "-c", item.hook], { environment: item.env, timeoutMs: 15000 }, result => {
+            if (result.exitCode !== 0) {
+                const errText = String(result.stderr || "").trim();
+                const msg = errText !== "" ? ("Async hook failed (exit " + result.exitCode + "): " + errText) : ("Async hook failed with exit code " + result.exitCode);
+                LogService.error("template", msg + " (" + id + ")");
+            }
+            const doneRunning = Object.assign({}, root._asyncHookRunning);
+            delete doneRunning[id];
+            root._asyncHookRunning = doneRunning;
+            root._drainAsyncHook(id);
+        });
     }
 
     function finishHook(failed, message) {
@@ -634,6 +706,7 @@ Singleton {
         root.renderingId = "";
         root.renderingOutput = "";
         root.renderingHook = "";
+        root.renderingHookAsync = false;
         root.renderingForceHook = false;
         Qt.callLater(root.renderNext);
     }
@@ -647,6 +720,12 @@ Singleton {
         function onThemeModeChanged() {
             root.activeMode = PersonalizationConfig.themeMode === "light" ? "light" : "dark";
             root.renderAll();
+        }
+        function onTerminalColorsChanged() {
+            modesFile.reload();
+        }
+        function onPureBlackDarkChanged() {
+            modesFile.reload();
         }
     }
 

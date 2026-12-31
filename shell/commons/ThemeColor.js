@@ -681,3 +681,52 @@ function hueChromaOf(hex) {
 function hexFromHueChromaTone(hue, chroma, tone) {
     return hexFromArgb(hctToInt(hue, chroma, tone));
 }
+
+/** WCAG 2.1 relative luminance in [0, 1], or -1 when unparsable. */
+function relativeLuminance(hex) {
+    const argb = argbFromHex(hex);
+    if (argb === 0)
+        return -1;
+    function channel(c) {
+        const s = c / 255.0;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    }
+    return 0.2126 * channel(redFromArgb(argb)) + 0.7152 * channel(greenFromArgb(argb)) + 0.0722 * channel(blueFromArgb(argb));
+}
+
+/** WCAG 2.1 contrast ratio in [1, 21], or 0 when either hex is invalid. */
+function contrastRatio(hexA, hexB) {
+    const la = relativeLuminance(hexA);
+    const lb = relativeLuminance(hexB);
+    if (la < 0 || lb < 0)
+        return 0;
+    const lighter = Math.max(la, lb);
+    const darker = Math.min(la, lb);
+    return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Adjusts fgHex HCT tone away from bgHex luminance until contrastRatio >= minRatio.
+ * Leaves fgHex untouched when already compliant or invalid.
+ */
+function ensureContrast(fgHex, bgHex, minRatio) {
+    const target = Number(minRatio) > 0 ? Number(minRatio) : 4.5;
+    if (contrastRatio(fgHex, bgHex) >= target)
+        return fgHex;
+    const bgLum = relativeLuminance(bgHex);
+    const fgHct = hueChromaOf(fgHex);
+    if (bgLum < 0 || !fgHct)
+        return fgHex;
+    const step = bgLum < 0.5 ? 2 : -2;
+    let tone = toneOf(fgHex);
+    let candidate = fgHex;
+    for (let i = 0; i < 52; i += 1) {
+        tone = Math.max(0, Math.min(100, tone + step));
+        candidate = hexFromHueChromaTone(fgHct.hue, fgHct.chroma, tone);
+        if (contrastRatio(candidate, bgHex) >= target)
+            return candidate;
+        if (tone === 0 || tone === 100)
+            break;
+    }
+    return candidate;
+}

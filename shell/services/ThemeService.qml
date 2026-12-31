@@ -62,6 +62,10 @@ Singleton {
         value: IconThemeService.iconThemeRevision
     }
 
+    readonly property string shellMode: PersonalizationConfig.shellMode
+    readonly property string effectiveShellMode: shellMode === "follow" ? PersonalizationConfig.themeMode : shellMode
+    readonly property bool pureBlackDark: PersonalizationConfig.pureBlackDark
+
     function applyConfigToAppearance() {
         Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
         Appearance.matugenMode = PersonalizationConfig.themeMode;
