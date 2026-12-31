@@ -12,6 +12,7 @@ from tests.utils import SHELL_DIR, shell_language_codes, shell_source_language, 
 
 PLUGINS_DIR = SHELL_DIR / "plugins"
 PLUGIN_MANIFEST_JS = SHELL_DIR / "services" / "PluginManifest.js"
+PROTOCOL_SPEC_JS = SHELL_DIR / "services" / "ProtocolSpec.js"
 ACTION_GATEWAY = SHELL_DIR / "services" / "ActionGateway.qml"
 PLUGIN_REGISTRY = SHELL_DIR / "services" / "PluginRegistry.qml"
 SHELL_QML = SHELL_DIR / "shell.qml"
@@ -25,12 +26,16 @@ def _node_eval(js_files, tail):
     node = shutil.which("node")
     if not node:
         raise unittest.SkipTest("node is required for JS contract checks")
-    chunks = []
+    spec_source = "\n".join(
+        line for line in PROTOCOL_SPEC_JS.read_text(encoding="utf-8").splitlines()
+        if not line.strip().startswith(".pragma")
+    )
+    chunks = ["const ProtocolSpec = (function() {\n" + spec_source + "\nreturn { SPEC: SPEC };\n})();"]
     for path in js_files:
         text = Path(path).read_text(encoding="utf-8")
         chunks.append("\n".join(
             line for line in text.splitlines()
-            if not line.strip().startswith(".pragma")
+            if not line.strip().startswith((".pragma", ".import"))
         ))
     res = subprocess.run(
         [node, "-"],
@@ -994,6 +999,11 @@ class TestHostExtensibilityContracts(unittest.TestCase):
             return "const %s = (() => {\n%s\nreturn { %s };\n})();" % (name, "\n".join(lines), exports)
 
         script = "\n".join([
+            module(
+                "ProtocolSpec",
+                PROTOCOL_SPEC_JS,
+                "SPEC",
+            ),
             module(
                 "HostContract",
                 SHELL_DIR / "services" / "PluginHostContract.js",

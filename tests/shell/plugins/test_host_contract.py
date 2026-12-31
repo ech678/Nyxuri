@@ -8,20 +8,26 @@ from pathlib import Path
 from tests.utils import REPO_ROOT, SHELL_DIR
 
 CONTRACT = SHELL_DIR / "services" / "PluginHostContract.js"
+PROTOCOL_SPEC = SHELL_DIR / "services" / "ProtocolSpec.js"
 
 
 def _node_eval(script):
     node = shutil.which("node")
     if not node:
         raise unittest.SkipTest("node is unavailable")
+    spec_source = "\n".join(
+        line for line in PROTOCOL_SPEC.read_text(encoding="utf-8").splitlines()
+        if not line.strip().startswith(".pragma")
+    )
     source = CONTRACT.read_text(encoding="utf-8")
     source = "\n".join(
         line for line in source.splitlines()
-        if not line.strip().startswith(".pragma")
+        if not line.strip().startswith((".pragma", ".import"))
     )
+    preamble = "const ProtocolSpec = (function() {\n" + spec_source + "\nreturn { SPEC: SPEC };\n})();\n"
     res = subprocess.run(
         [node, "-"],
-        input=source + "\n" + script,
+        input=preamble + source + "\n" + script,
         capture_output=True,
         text=True,
         check=True,

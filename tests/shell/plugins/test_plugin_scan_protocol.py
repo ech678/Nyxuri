@@ -29,7 +29,8 @@ const shellDir = payload.shellDir;
 const roots = payload.roots || {};
 const mode = payload.mode || 'run';
 const IMPORT_NAMES = {
-  'commons/i18n/Languages.js': ['SOURCE_LANGUAGE', 'LANGUAGES', 'supportedLanguages', 'translationLanguages', 'isTranslationLanguage', 'normalizeLanguage', 'preferredLanguage', 'matchLanguage']
+  'commons/i18n/Languages.js': ['SOURCE_LANGUAGE', 'LANGUAGES', 'supportedLanguages', 'translationLanguages', 'isTranslationLanguage', 'normalizeLanguage', 'preferredLanguage', 'matchLanguage'],
+  'services/ProtocolSpec.js': ['SPEC']
 };
 function load(rel, names) {
   let code = fs.readFileSync(path.join(shellDir, rel), 'utf-8');

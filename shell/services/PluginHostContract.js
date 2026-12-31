@@ -1,82 +1,44 @@
 .pragma library
 
+.import "ProtocolSpec.js" as ProtocolSpec
 
-var FIRST_PARTY_DOMAINS = [
-    "bar",
-    "clipboard",
-    "desktopcards",
-    "dock",
-    "launcher",
-    "lock",
-    "niri",
-    "notifications",
-    "power",
-    "regionselector",
-    "settings",
-    "sidebars",
-    "umbriel",
-    "wallpaper"
+// PluginHostContract — table-driven interpreter over ProtocolSpec.js (generated
+// from nyxuri/deploy/protocol_spec.json). Mirrors nyxuri/deploy/host_contract.py.
+
+var _SPEC = ProtocolSpec.SPEC;
+var _HC = _SPEC.hostContract;
+
+var FIRST_PARTY_DOMAINS = _HC.firstPartyDomains.slice();
+var RESERVED_PLUGIN_PREFIXES = _HC.reservedPluginPrefixes.slice();
+var RESERVED_BAR_WIDGET_IDS = _HC.reservedBarWidgetIds.slice();
+var RESERVED_SIDEBAR_VOCABULARY = _SPEC.shared.sidebarBuiltinVocabulary.slice();
+var RESERVED_ACTION_TARGETS = _HC.reservedActionTargets.slice();
+
+var _CLAIM_KEYS = _HC.claimKeys;
+var _RECORD_KEYS = _HC.recordKeys;
+var _INVALID_HANDLER_TARGETS = _HC.invalidHandlerTargets;
+var _ID_CLAIM_RULES = [
+    ["settingsIds", "settings id"],
+    ["actionIds", "action id"],
+    ["aliases", "alias"]
 ];
 
-var RESERVED_PLUGIN_PREFIXES = ["shell.", "nyxuri."];
-
-var RESERVED_BAR_WIDGET_IDS = ["capsuleGroup", "island"];
-
-var RESERVED_SIDEBAR_VOCABULARY = [
-    "audio",
-    "bluetooth",
-    "controlcenter",
-    "dashboard",
-    "drawer",
-    "idle",
-    "info",
-    "left",
-    "microphone",
-    "network",
-    "night",
-    "quicksettings",
-    "right",
-    "settings",
-    "weather"
-];
-
-var RESERVED_ACTION_TARGETS = [
-    "bar",
-    "bluetoothPairing",
-    "clipboard",
-    "control-center",
-    "desktopcards",
-    "dock",
-    "dockToPanel",
-    "idle",
-    "island",
-    "launcher",
-    "lock",
-    "lyrics",
-    "niri",
-    "notifications",
-    "plugin",
-    "power",
-    "power-menu",
-    "recording",
-    "regionselector",
-    "settings",
-    "shell",
-    "shortcut-map",
-    "sidebar",
-    "sidebars",
-    "spotlight",
-    "super-key",
-    "theme",
-    "timer",
-    "umbriel",
-    "unit",
-    "updates",
-    "wallpaper"
-];
+function _text(value) {
+    if (value === undefined || value === null)
+        return "";
+    if (typeof value === "boolean")
+        return value ? "true" : "";
+    if (typeof value === "number" && (value === 0 || isNaN(value)))
+        return "";
+    return String(value);
+}
 
 function isReservedTarget(target) {
-    return RESERVED_ACTION_TARGETS.indexOf(String(target || "")) !== -1;
+    return RESERVED_ACTION_TARGETS.indexOf(_text(target)) !== -1;
+}
+
+function _isObj(value) {
+    return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 function _toRecordList(input) {
@@ -85,14 +47,10 @@ function _toRecordList(input) {
     if (Array.isArray(input))
         return input;
     if (typeof input === "object") {
-        if (input.id !== undefined || input.settingsRoutes !== undefined
-                || input.settingsAnchors !== undefined || input.settings !== undefined
-                || input.actions !== undefined || input.tools !== undefined
-                || input.domain !== undefined || input.barWidgets !== undefined
-                || input.barWidget !== undefined || input.sidebar !== undefined
-                || input.sidebars !== undefined
-                || input.dependencies !== undefined)
-            return [input];
+        for (var k = 0; k < _RECORD_KEYS.length; k++) {
+            if (input[_RECORD_KEYS[k]] !== undefined)
+                return [input];
+        }
         var out = [];
         for (var key in input) {
             if (Object.prototype.hasOwnProperty.call(input, key) && input[key] && typeof input[key] === "object")
@@ -104,30 +62,27 @@ function _toRecordList(input) {
 }
 
 function _isClaims(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value))
+    if (!_isObj(value))
         return false;
-    return value.pluginIds !== undefined || value.domains !== undefined
-        || value.settingsIds !== undefined || value.aliases !== undefined
-        || value.actionIds !== undefined || value.targets !== undefined
-        || value.toolActions !== undefined || value.barWidgetIds !== undefined
-        || value.sidebarIds !== undefined || value.sidebarAliases !== undefined
-        || value.dependencies !== undefined;
+    for (var i = 0; i < _CLAIM_KEYS.length; i++) {
+        if (value[_CLAIM_KEYS[i]] !== undefined)
+            return true;
+    }
+    return false;
 }
 
 function _recordId(record) {
-    return String(record && record.id !== undefined && record.id !== null ? record.id : "");
+    return _isObj(record) && record.id !== undefined && record.id !== null ? String(record.id) : "";
 }
 
 function _recordDomain(record, id) {
-    if (record && typeof record.domain === "string" && record.domain !== "")
+    if (_isObj(record) && typeof record.domain === "string" && record.domain !== "")
         return record.domain;
-    if (id.indexOf("shell.") === 0)
-        return id.slice("shell.".length);
-    return id;
+    return id.indexOf("shell.") === 0 ? id.slice("shell.".length) : id;
 }
 
 function _settingsEntries(record) {
-    if (!record || typeof record !== "object")
+    if (!_isObj(record))
         return [];
     if (Array.isArray(record.settingsRoutes) || Array.isArray(record.settingsAnchors)) {
         var out = [];
@@ -140,12 +95,8 @@ function _settingsEntries(record) {
     return Array.isArray(record.settings) ? record.settings : [];
 }
 
-function _actions(record) {
-    return record && Array.isArray(record.actions) ? record.actions : [];
-}
-
-function _tools(record) {
-    return record && Array.isArray(record.tools) ? record.tools : [];
+function _listField(record, key) {
+    return _isObj(record) && Array.isArray(record[key]) ? record[key] : [];
 }
 
 function _strList(value) {
@@ -161,51 +112,37 @@ function _strList(value) {
     return out;
 }
 
-function _dependencies(record) {
-    return record && typeof record === "object" ? _strList(record.dependencies) : [];
-}
-
 function _barWidgetIds(record) {
-    var out = [];
-    if (!record || typeof record !== "object")
-        return out;
+    if (!_isObj(record))
+        return [];
     var recordId = _recordId(record);
     if (Array.isArray(record.barWidgets)) {
-        for (var i = 0; i < record.barWidgets.length; i++) {
-            var item = record.barWidgets[i];
-            var widgetId = "";
-            if (item && typeof item === "object" && item.id !== undefined && item.id !== null)
-                widgetId = String(item.id);
-            out.push(widgetId || recordId);
-        }
-        return out;
+        return record.barWidgets.map(function (item) {
+            return (_isObj(item) ? _text(item.id) : "") || recordId;
+        });
     }
-    if (record.barWidget && typeof record.barWidget === "object" && !Array.isArray(record.barWidget)) {
-        var legacyId = record.barWidget.id !== undefined && record.barWidget.id !== null
-            ? String(record.barWidget.id) : "";
-        out.push(legacyId || recordId);
-    }
-    return out;
+    if (_isObj(record.barWidget))
+        return [_text(record.barWidget.id) || recordId];
+    return [];
 }
 
 function _sidebarEntries(record) {
-    var out = [];
-    if (!record || typeof record !== "object")
-        return out;
+    if (!_isObj(record))
+        return [];
     var recordId = _recordId(record);
     var entries = [];
     if (Array.isArray(record.sidebars))
         entries = record.sidebars;
-    else if (record.sidebar && typeof record.sidebar === "object" && !Array.isArray(record.sidebar))
+    else if (_isObj(record.sidebar))
         entries = [record.sidebar];
     else if (Array.isArray(record.sidebarPanels))
         entries = record.sidebarPanels;
+    var out = [];
     for (var i = 0; i < entries.length; i++) {
         var entry = entries[i];
-        if (!entry || typeof entry !== "object" || Array.isArray(entry))
+        if (!_isObj(entry))
             continue;
-        var sidebarId = entry.id !== undefined && entry.id !== null ? String(entry.id) : "";
-        out.push([sidebarId || recordId, _strList(entry.aliases)]);
+        out.push([_text(entry.id) || recordId, _strList(entry.aliases)]);
     }
     return out;
 }
@@ -217,10 +154,8 @@ function _dependencyCycle(graph, start) {
     var done = Object.create(null);
     var stack = [];
     function visit(node) {
-        if (visiting[node]) {
-            var index = stack.indexOf(node);
-            return stack.slice(index).concat([node]);
-        }
+        if (visiting[node])
+            return stack.slice(stack.indexOf(node)).concat([node]);
         if (done[node])
             return [];
         visiting[node] = true;
@@ -244,110 +179,73 @@ function _dependencyCycle(graph, start) {
 function _claim(map, key, owner) {
     if (!key || Object.prototype.hasOwnProperty.call(map, key))
         return;
-    Object.defineProperty(map, key, {
-        value: owner,
-        enumerable: true,
-        writable: true,
-        configurable: true
-    });
+    Object.defineProperty(map, key, {value: owner, enumerable: true, writable: true, configurable: true});
+}
+
+function _recordClaims(claims, record) {
+    var id = _recordId(record);
+    if (!id)
+        return;
+    var domain = _recordDomain(record, id);
+    _claim(claims.pluginIds, id, id);
+    _claim(claims.domains, domain, id);
+    _claim(claims.targets, id, id);
+    _claim(claims.targets, domain, id);
+    var settings = _settingsEntries(record);
+    for (var s = 0; s < settings.length; s++) {
+        var entry = settings[s];
+        if (!_isObj(entry))
+            continue;
+        _claim(claims.settingsIds, _text(entry.id), id);
+        var aliases = _strList(entry.aliases);
+        for (var a = 0; a < aliases.length; a++)
+            _claim(claims.aliases, aliases[a], id);
+    }
+    var actions = _listField(record, "actions");
+    for (var j = 0; j < actions.length; j++) {
+        if (_isObj(actions[j])) {
+            _claim(claims.actionIds, _text(actions[j].id), id);
+            _claim(claims.targets, _text(actions[j].target), id);
+        }
+    }
+    var tools = _listField(record, "tools");
+    for (var t = 0; t < tools.length; t++) {
+        if (_isObj(tools[t]))
+            _claim(claims.toolActions, _text(tools[t].action), id);
+    }
+    if (_isObj(record.handlers)) {
+        if (_isObj(record.handlers.ipc)) {
+            for (var ipcTarget in record.handlers.ipc) {
+                if (Object.prototype.hasOwnProperty.call(record.handlers.ipc, ipcTarget))
+                    _claim(claims.targets, String(ipcTarget), id);
+            }
+        }
+        var intents = _strList(record.handlers.intents);
+        for (var hi = 0; hi < intents.length; hi++)
+            _claim(claims.targets, intents[hi], id);
+    }
+    var widgetIds = _barWidgetIds(record);
+    for (var wi = 0; wi < widgetIds.length; wi++)
+        _claim(claims.barWidgetIds, widgetIds[wi], id);
+    var sidebarEntries = _sidebarEntries(record);
+    for (var se = 0; se < sidebarEntries.length; se++) {
+        _claim(claims.sidebarIds, sidebarEntries[se][0], id);
+        for (var sa = 0; sa < sidebarEntries[se][1].length; sa++)
+            _claim(claims.sidebarAliases, sidebarEntries[se][1][sa], id);
+    }
+    var deps = _strList(record.dependencies);
+    if (deps.length && !Object.prototype.hasOwnProperty.call(claims.dependencies, id))
+        Object.defineProperty(claims.dependencies, id, {value: deps, enumerable: true, writable: true, configurable: true});
 }
 
 function claimsFromRecords(records) {
+    var claims = {};
+    for (var k = 0; k < _CLAIM_KEYS.length; k++)
+        claims[_CLAIM_KEYS[k]] = {};
     var list = _toRecordList(records);
-    var claims = {
-        pluginIds: {},
-        domains: {},
-        settingsIds: {},
-        aliases: {},
-        actionIds: {},
-        targets: {},
-        toolActions: {},
-        barWidgetIds: {},
-        sidebarIds: {},
-        sidebarAliases: {},
-        dependencies: {}
-    };
     for (var i = 0; i < list.length; i++) {
-        var record = list[i];
-        if (!record || typeof record !== "object")
-            continue;
-        var id = _recordId(record);
-        if (!id)
-            continue;
-        var domain = _recordDomain(record, id);
-        _claim(claims.pluginIds, id, id);
-        _claim(claims.domains, domain, id);
-        _claim(claims.targets, id, id);
-        _claim(claims.targets, domain, id);
-        var settings = _settingsEntries(record);
-        for (var s = 0; s < settings.length; s++) {
-            var entry = settings[s];
-            if (!entry || typeof entry !== "object")
-                continue;
-            var sid = String(entry.id || "");
-            if (sid)
-                _claim(claims.settingsIds, sid, id);
-            var aliases = _strList(entry.aliases);
-            for (var a = 0; a < aliases.length; a++)
-                _claim(claims.aliases, aliases[a], id);
-        }
-        var actions = _actions(record);
-        for (var j = 0; j < actions.length; j++) {
-            var action = actions[j];
-            if (!action || typeof action !== "object")
-                continue;
-            var aid = String(action.id || "");
-            if (aid)
-                _claim(claims.actionIds, aid, id);
-            var target = String(action.target || "");
-            if (target)
-                _claim(claims.targets, target, id);
-        }
-        var tools = _tools(record);
-        for (var t = 0; t < tools.length; t++) {
-            var tool = tools[t];
-            if (!tool || typeof tool !== "object")
-                continue;
-            var toolAction = String(tool.action || "");
-            if (toolAction)
-                _claim(claims.toolActions, toolAction, id);
-        }
-        var handlers = record.handlers;
-        if (handlers && typeof handlers === "object" && !Array.isArray(handlers)) {
-            var ipc = handlers.ipc;
-            if (ipc && typeof ipc === "object" && !Array.isArray(ipc)) {
-                for (var ipcTarget in ipc) {
-                    if (Object.prototype.hasOwnProperty.call(ipc, ipcTarget))
-                        _claim(claims.targets, String(ipcTarget), id);
-                }
-            }
-            var intents = _strList(handlers.intents);
-            for (var hi = 0; hi < intents.length; hi++)
-                _claim(claims.targets, intents[hi], id);
-        }
-        var widgetIds = _barWidgetIds(record);
-        for (var wi = 0; wi < widgetIds.length; wi++) {
-            if (widgetIds[wi])
-                _claim(claims.barWidgetIds, widgetIds[wi], id);
-        }
-        var sidebarEntries = _sidebarEntries(record);
-        for (var se = 0; se < sidebarEntries.length; se++) {
-            var sidebarId = sidebarEntries[se][0];
-            if (sidebarId)
-                _claim(claims.sidebarIds, sidebarId, id);
-            var sidebarAliases = sidebarEntries[se][1];
-            for (var sa = 0; sa < sidebarAliases.length; sa++)
-                _claim(claims.sidebarAliases, sidebarAliases[sa], id);
-        }
-        var dependencies = _dependencies(record);
-        if (dependencies.length && !Object.prototype.hasOwnProperty.call(claims.dependencies, id)) {
-            Object.defineProperty(claims.dependencies, id, {
-                value: dependencies,
-                enumerable: true,
-                writable: true,
-                configurable: true
-            });
-        }
+        if (_isObj(list[i]))
+            _recordClaims(claims, list[i]);
     }
     return claims;
 }
@@ -371,7 +269,7 @@ function isThirdPartyRecord(record) {
 }
 
 function _hasReservedPrefix(value) {
-    var key = String(value || "");
+    var key = _text(value);
     for (var i = 0; i < RESERVED_PLUGIN_PREFIXES.length; i++) {
         if (key.indexOf(RESERVED_PLUGIN_PREFIXES[i]) === 0)
             return true;
@@ -380,13 +278,21 @@ function _hasReservedPrefix(value) {
 }
 
 function _owner(map, key, excludeOwner) {
-    if (!map || key === undefined || key === null
-            || !Object.prototype.hasOwnProperty.call(map, key))
+    if (!map || key === undefined || key === null || !Object.prototype.hasOwnProperty.call(map, key))
         return "";
     var owner = map[key];
-    if (excludeOwner && owner === excludeOwner)
+    if (owner === undefined || owner === null || (excludeOwner && owner === excludeOwner))
         return "";
     return owner;
+}
+
+function _firstOwner(claims, names, key, excludeOwner) {
+    for (var i = 0; i < names.length; i++) {
+        var owner = _owner(claims[names[i]] || {}, key, excludeOwner);
+        if (owner)
+            return owner;
+    }
+    return "";
 }
 
 function _claimsFor(existing, candidate, excludeOwner) {
@@ -405,277 +311,263 @@ function _claimsFor(existing, candidate, excludeOwner) {
     return claimsFromRecords(filtered);
 }
 
-function validateCandidate(candidate, existing, options) {
+function _makeConflictSink() {
     var conflicts = [];
-    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
-        return conflicts;
-    if (!isThirdPartyRecord(candidate))
-        return conflicts;
-    options = options || {};
-    var excludeOwner = options.excludeOwner !== undefined && options.excludeOwner !== null
-        ? String(options.excludeOwner) : "";
-    var claims = _claimsFor(existing, candidate, excludeOwner);
-    var seen = {};
-    function conflict(message) {
-        if (!seen[message]) {
-            seen[message] = true;
-            conflicts.push(message);
+    var seen = Object.create(null);
+    return {
+        list: conflicts,
+        add: function (message) {
+            if (!seen[message]) {
+                seen[message] = true;
+                conflicts.push(message);
+            }
         }
-    }
-    function identityConflict(label, key) {
-        if (FIRST_PARTY_DOMAINS.indexOf(key) !== -1)
-            return label + " '" + key + "' collides with a first-party domain";
-        var owner = _owner(claims.pluginIds, key, excludeOwner);
-        if (owner)
-            return label + " '" + key + "' conflicts with existing plugin '" + owner + "'";
-        owner = _owner(claims.domains, key, excludeOwner);
-        if (owner)
-            return label + " '" + key + "' conflicts with existing domain of '" + owner + "'";
-        return "";
-    }
-    function idConflict(label, key) {
-        var owner = _owner(claims.settingsIds, key, excludeOwner);
-        if (owner)
-            conflict(label + " '" + key + "' conflicts with existing settings id owned by '" + owner + "'");
-        owner = _owner(claims.actionIds, key, excludeOwner);
-        if (owner)
-            conflict(label + " '" + key + "' conflicts with existing action id owned by '" + owner + "'");
-        owner = _owner(claims.aliases, key, excludeOwner);
-        if (owner)
-            conflict(label + " '" + key + "' conflicts with existing alias owned by '" + owner + "'");
-    }
+    };
+}
 
-    var candidateId = _recordId(candidate);
-    var candidateDomain = _recordDomain(candidate, candidateId);
-    if (candidateId) {
-        if (_hasReservedPrefix(candidateId))
-            conflict("plugin id '" + candidateId + "' uses a reserved namespace");
-        else {
-            var idMessage = identityConflict("plugin id", candidateId);
-            if (idMessage)
-                conflict(idMessage);
-            else if (isReservedTarget(candidateId))
-                conflict("plugin id '" + candidateId + "' collides with a reserved action target");
-        }
+function _checkIdentityKey(label, key, claims, excludeOwner, addConflict) {
+    if (_hasReservedPrefix(key)) {
+        addConflict(label + " '" + key + "' uses a reserved namespace");
+        return;
     }
-    if (candidateDomain && candidateDomain !== candidateId) {
-        if (_hasReservedPrefix(candidateDomain))
-            conflict("plugin domain '" + candidateDomain + "' uses a reserved namespace");
-        else {
-            var domainMessage = identityConflict("plugin domain", candidateDomain);
-            if (domainMessage)
-                conflict(domainMessage);
-            else if (isReservedTarget(candidateDomain))
-                conflict("plugin domain '" + candidateDomain + "' collides with a reserved action target");
-        }
+    if (FIRST_PARTY_DOMAINS.indexOf(key) !== -1) {
+        addConflict(label + " '" + key + "' collides with a first-party domain");
+        return;
     }
+    var owner = _owner(claims.pluginIds, key, excludeOwner);
+    if (owner) {
+        addConflict(label + " '" + key + "' conflicts with existing plugin '" + owner + "'");
+        return;
+    }
+    owner = _owner(claims.domains, key, excludeOwner);
+    if (owner) {
+        addConflict(label + " '" + key + "' conflicts with existing domain of '" + owner + "'");
+        return;
+    }
+    if (isReservedTarget(key))
+        addConflict(label + " '" + key + "' collides with a reserved action target");
+}
 
+function _checkIdClaims(label, key, claims, excludeOwner, addConflict) {
+    for (var i = 0; i < _ID_CLAIM_RULES.length; i++) {
+        var rule = _ID_CLAIM_RULES[i];
+        var owner = _owner(claims[rule[0]], key, excludeOwner);
+        if (owner)
+            addConflict(label + " '" + key + "' conflicts with existing " + rule[1] + " owned by '" + owner + "'");
+    }
+}
+
+function _checkSettingsAndActions(candidate, claims, excludeOwner, addConflict) {
     var candidateSettings = _settingsEntries(candidate);
-    var candidateActions = _actions(candidate);
-    var candidateIds = {};
+    var candidateActions = _listField(candidate, "actions");
+    var candidateIds = Object.create(null);
     var settingsIds = [];
     var actionIds = [];
     for (var s = 0; s < candidateSettings.length; s++) {
-        var entry = candidateSettings[s];
-        if (!entry || typeof entry !== "object")
-            continue;
-        var sid = String(entry.id || "");
+        var sid = _isObj(candidateSettings[s]) ? _text(candidateSettings[s].id) : "";
         if (sid) {
             settingsIds.push(sid);
             candidateIds[sid] = true;
         }
     }
     for (var a = 0; a < candidateActions.length; a++) {
-        var action = candidateActions[a];
-        if (!action || typeof action !== "object")
-            continue;
-        var aid = String(action.id || "");
+        var aid = _isObj(candidateActions[a]) ? _text(candidateActions[a].id) : "";
         if (aid) {
             actionIds.push(aid);
             candidateIds[aid] = true;
         }
     }
     for (var si = 0; si < settingsIds.length; si++)
-        idConflict("settings id", settingsIds[si]);
+        _checkIdClaims("settings id", settingsIds[si], claims, excludeOwner, addConflict);
     for (var ai = 0; ai < actionIds.length; ai++)
-        idConflict("action id", actionIds[ai]);
-
-    var aliasesSeen = {};
+        _checkIdClaims("action id", actionIds[ai], claims, excludeOwner, addConflict);
+    var aliasesSeen = Object.create(null);
     for (var s2 = 0; s2 < candidateSettings.length; s2++) {
-        var aliasEntry = candidateSettings[s2];
-        if (!aliasEntry || typeof aliasEntry !== "object")
+        if (!_isObj(candidateSettings[s2]))
             continue;
-        var aliases = _strList(aliasEntry.aliases);
+        var aliases = _strList(candidateSettings[s2].aliases);
         for (var al = 0; al < aliases.length; al++) {
             var alias = aliases[al];
             if (candidateIds[alias])
-                conflict("alias '" + alias + "' conflicts with candidate id");
+                addConflict("alias '" + alias + "' conflicts with candidate id");
             if (aliasesSeen[alias])
-                conflict("duplicate alias '" + alias + "' in candidate");
+                addConflict("duplicate alias '" + alias + "' in candidate");
             aliasesSeen[alias] = true;
-            var aliasOwner = _owner(claims.settingsIds, alias, excludeOwner);
-            if (aliasOwner)
-                conflict("alias '" + alias + "' conflicts with existing settings id owned by '" + aliasOwner + "'");
-            aliasOwner = _owner(claims.actionIds, alias, excludeOwner);
-            if (aliasOwner)
-                conflict("alias '" + alias + "' conflicts with existing action id owned by '" + aliasOwner + "'");
-            aliasOwner = _owner(claims.aliases, alias, excludeOwner);
-            if (aliasOwner)
-                conflict("alias '" + alias + "' conflicts with existing alias owned by '" + aliasOwner + "'");
+            _checkIdClaims("alias", alias, claims, excludeOwner, addConflict);
         }
     }
-
     for (var a2 = 0; a2 < candidateActions.length; a2++) {
-        var candidateAction = candidateActions[a2];
-        if (!candidateAction || typeof candidateAction !== "object")
+        var action = candidateActions[a2];
+        if (!_isObj(action))
             continue;
-        var actionId = String(candidateAction.id || "");
-        var target = String(candidateAction.target || "");
-        var method = String(candidateAction.method || "");
+        var actionId = _text(action.id);
+        var target = _text(action.target);
+        var method = _text(action.method);
         if (actionId && target && method) {
             var prefix = "nyxuri:" + target + ":" + method;
             if (actionId !== prefix && actionId.indexOf(prefix + ":") !== 0)
-                conflict("action id '" + actionId + "' must start with '" + prefix + "'");
+                addConflict("action id '" + actionId + "' must start with '" + prefix + "'");
         }
         if (!target)
             continue;
         if (isReservedTarget(target)) {
-            conflict("action '" + actionId + "' target '" + target + "' is reserved for first-party plugins");
+            addConflict("action '" + actionId + "' target '" + target + "' is reserved for first-party plugins");
             continue;
         }
-        var targetOwner = _owner(claims.targets, target, excludeOwner);
-        if (!targetOwner)
-            targetOwner = _owner(claims.pluginIds, target, excludeOwner);
-        if (!targetOwner)
-            targetOwner = _owner(claims.domains, target, excludeOwner);
+        var targetOwner = _firstOwner(claims, ["targets", "pluginIds", "domains"], target, excludeOwner);
         if (targetOwner)
-            conflict("action '" + actionId + "' target '" + target + "' conflicts with existing owner '" + targetOwner + "'");
+            addConflict("action '" + actionId + "' target '" + target + "' conflicts with existing owner '" + targetOwner + "'");
     }
-    var candidateTools = _tools(candidate);
-    for (var t2 = 0; t2 < candidateTools.length; t2++) {
-        var candidateTool = candidateTools[t2];
-        if (!candidateTool || typeof candidateTool !== "object")
+}
+
+function _checkToolsAndDeps(candidate, candidateId, claims, excludeOwner, addConflict) {
+    var tools = _listField(candidate, "tools");
+    for (var t = 0; t < tools.length; t++) {
+        if (!_isObj(tools[t]))
             continue;
-        var toolAction = String(candidateTool.action || "");
-        if (!toolAction)
-            continue;
-        var toolOwner = _owner(claims.toolActions, toolAction, excludeOwner);
+        var toolAction = _text(tools[t].action);
+        var toolOwner = toolAction ? _owner(claims.toolActions, toolAction, excludeOwner) : "";
         if (toolOwner)
-            conflict("tool action '" + toolAction + "' conflicts with existing tool owner '" + toolOwner + "'");
+            addConflict("tool action '" + toolAction + "' conflicts with existing tool owner '" + toolOwner + "'");
     }
-    var candidateDependencies = _dependencies(candidate);
-    var selfDependency = false;
-    for (var d = 0; d < candidateDependencies.length; d += 1) {
-        var dependency = candidateDependencies[d];
-        if (candidateId && dependency === candidateId) {
-            conflict("dependency '" + dependency + "' is a self-dependency");
-            selfDependency = true;
-            continue;
+    var deps = _strList(candidate.dependencies);
+    var selfDep = false;
+    for (var d = 0; d < deps.length; d += 1) {
+        var dep = deps[d];
+        if (candidateId && dep === candidateId) {
+            addConflict("dependency '" + dep + "' is a self-dependency");
+            selfDep = true;
+        } else if (!_owner(claims.pluginIds || {}, dep, excludeOwner)) {
+            addConflict("dependency '" + dep + "' is not installed");
         }
-        if (!_owner(claims.pluginIds || {}, dependency, excludeOwner))
-            conflict("dependency '" + dependency + "' is not installed");
     }
-    if (candidateId && candidateDependencies.length > 0 && !selfDependency) {
-        var dependencyGraph = Object.create(null);
-        var existingDependencies = claims.dependencies && typeof claims.dependencies === "object"
-            ? claims.dependencies : {};
-        for (var ownerId in existingDependencies) {
-            if (!Object.prototype.hasOwnProperty.call(existingDependencies, ownerId))
+    if (candidateId && deps.length > 0 && !selfDep) {
+        var graph = Object.create(null);
+        var existingDeps = _isObj(claims.dependencies) ? claims.dependencies : {};
+        for (var ownerId in existingDeps) {
+            if (!Object.prototype.hasOwnProperty.call(existingDeps, ownerId))
                 continue;
-            var ownerText = String(ownerId || "");
-            if (!ownerText || (excludeOwner && ownerText === excludeOwner))
-                continue;
-            dependencyGraph[ownerText] = _strList(existingDependencies[ownerId]);
+            var ownerText = _text(ownerId);
+            if (ownerText && (!excludeOwner || ownerText !== excludeOwner))
+                graph[ownerText] = _strList(existingDeps[ownerId]);
         }
-        dependencyGraph[candidateId] = candidateDependencies.slice();
-        var dependencyCycle = _dependencyCycle(dependencyGraph, candidateId);
-        if (dependencyCycle.length)
-            conflict("dependency cycle detected: " + dependencyCycle.join(" -> "));
+        graph[candidateId] = deps.slice();
+        var cycle = _dependencyCycle(graph, candidateId);
+        if (cycle.length)
+            addConflict("dependency cycle detected: " + cycle.join(" -> "));
     }
+}
+
+function _checkWidgetsAndSidebars(candidate, candidateId, claims, excludeOwner, addConflict) {
     var seenWidgets = Object.create(null);
-    var candidateWidgets = _barWidgetIds(candidate);
-    for (var w = 0; w < candidateWidgets.length; w += 1) {
-        var widgetId = candidateWidgets[w];
+    var widgets = _barWidgetIds(candidate);
+    for (var w = 0; w < widgets.length; w += 1) {
+        var widgetId = widgets[w];
         if (!widgetId)
             continue;
         if (RESERVED_BAR_WIDGET_IDS.indexOf(widgetId) !== -1 || widgetId.indexOf(".") === -1) {
-            conflict("bar widget id '" + widgetId + "' is reserved for built-in widgets");
+            addConflict("bar widget id '" + widgetId + "' is reserved for built-in widgets");
             continue;
         }
-        if (candidateId && widgetId !== candidateId
-                && widgetId.indexOf(candidateId + ".") !== 0)
-            conflict("bar widget id '" + widgetId + "' must be namespaced under plugin '" + candidateId + "'");
+        if (candidateId && widgetId !== candidateId && widgetId.indexOf(candidateId + ".") !== 0)
+            addConflict("bar widget id '" + widgetId + "' must be namespaced under plugin '" + candidateId + "'");
         if (seenWidgets[widgetId])
-            conflict("duplicate bar widget id '" + widgetId + "' in candidate");
+            addConflict("duplicate bar widget id '" + widgetId + "' in candidate");
         seenWidgets[widgetId] = true;
         var widgetOwner = _owner(claims.barWidgetIds || {}, widgetId, excludeOwner);
         if (widgetOwner)
-            conflict("bar widget id '" + widgetId + "' conflicts with existing widget owned by '" + widgetOwner + "'");
+            addConflict("bar widget id '" + widgetId + "' conflicts with existing widget owned by '" + widgetOwner + "'");
     }
     var sidebarEntries = _sidebarEntries(candidate);
-    var candidateSidebarIds = Object.create(null);
+    var sidebarIds = Object.create(null);
     for (var sbi = 0; sbi < sidebarEntries.length; sbi += 1) {
         if (sidebarEntries[sbi][0])
-            candidateSidebarIds[sidebarEntries[sbi][0]] = true;
+            sidebarIds[sidebarEntries[sbi][0]] = true;
     }
     var seenSidebars = Object.create(null);
+    var sbRules = [
+        ["sidebarIds", "conflicts with existing sidebar owned by"],
+        ["pluginIds", "conflicts with existing plugin"],
+        ["domains", "conflicts with existing domain of"],
+        ["sidebarAliases", "conflicts with existing sidebar alias owned by"]
+    ];
     for (var sb = 0; sb < sidebarEntries.length; sb += 1) {
-        var sidebarId = sidebarEntries[sb][0];
-        if (!sidebarId) {
-            conflict("sidebar id must be a non-empty string");
+        var sid = sidebarEntries[sb][0];
+        if (!sid) {
+            addConflict("sidebar id must be a non-empty string");
             continue;
         }
-        if (RESERVED_SIDEBAR_VOCABULARY.indexOf(sidebarId) !== -1)
-            conflict("sidebar id '" + sidebarId + "' collides with a built-in sidebar role");
-        else if (sidebarId.indexOf(".") === -1)
-            conflict("sidebar id '" + sidebarId + "' must be namespaced (contain '.')");
-        if (seenSidebars[sidebarId])
-            conflict("duplicate sidebar id '" + sidebarId + "' in candidate");
-        seenSidebars[sidebarId] = true;
-        var sidebarOwner = _owner(claims.sidebarIds || {}, sidebarId, excludeOwner);
-        if (sidebarOwner)
-            conflict("sidebar id '" + sidebarId + "' conflicts with existing sidebar owned by '" + sidebarOwner + "'");
-        sidebarOwner = _owner(claims.pluginIds || {}, sidebarId, excludeOwner);
-        if (sidebarOwner)
-            conflict("sidebar id '" + sidebarId + "' conflicts with existing plugin '" + sidebarOwner + "'");
-        sidebarOwner = _owner(claims.domains || {}, sidebarId, excludeOwner);
-        if (sidebarOwner)
-            conflict("sidebar id '" + sidebarId + "' conflicts with existing domain of '" + sidebarOwner + "'");
-        sidebarOwner = _owner(claims.sidebarAliases || {}, sidebarId, excludeOwner);
-        if (sidebarOwner)
-            conflict("sidebar id '" + sidebarId + "' conflicts with existing sidebar alias owned by '" + sidebarOwner + "'");
-    }
-    var seenSidebarAliases = Object.create(null);
-    for (var sba = 0; sba < sidebarEntries.length; sba += 1) {
-        var sidebarAliasList = sidebarEntries[sba][1];
-        for (var sai = 0; sai < sidebarAliasList.length; sai += 1) {
-            var sidebarAlias = sidebarAliasList[sai];
-            if (RESERVED_SIDEBAR_VOCABULARY.indexOf(sidebarAlias) !== -1)
-                conflict("sidebar alias '" + sidebarAlias + "' collides with a built-in sidebar role");
-            if (sidebarAlias !== sidebarAlias.toLowerCase())
-                conflict("sidebar alias '" + sidebarAlias + "' must be lowercase");
-            if (candidateSidebarIds[sidebarAlias])
-                conflict("sidebar alias '" + sidebarAlias + "' conflicts with candidate sidebar id");
-            if (seenSidebarAliases[sidebarAlias])
-                conflict("duplicate sidebar alias '" + sidebarAlias + "' in candidate");
-            seenSidebarAliases[sidebarAlias] = true;
-            var aliasOwner = _owner(claims.sidebarAliases || {}, sidebarAlias, excludeOwner);
-            if (aliasOwner)
-                conflict("sidebar alias '" + sidebarAlias + "' conflicts with existing sidebar alias owned by '" + aliasOwner + "'");
-            aliasOwner = _owner(claims.sidebarIds || {}, sidebarAlias, excludeOwner);
-            if (aliasOwner)
-                conflict("sidebar alias '" + sidebarAlias + "' conflicts with existing sidebar id owned by '" + aliasOwner + "'");
+        if (RESERVED_SIDEBAR_VOCABULARY.indexOf(sid) !== -1)
+            addConflict("sidebar id '" + sid + "' collides with a built-in sidebar role");
+        else if (sid.indexOf(".") === -1)
+            addConflict("sidebar id '" + sid + "' must be namespaced (contain '.')");
+        if (seenSidebars[sid])
+            addConflict("duplicate sidebar id '" + sid + "' in candidate");
+        seenSidebars[sid] = true;
+        for (var r = 0; r < sbRules.length; r += 1) {
+            var owner = _owner(claims[sbRules[r][0]] || {}, sid, excludeOwner);
+            if (owner)
+                addConflict("sidebar id '" + sid + "' " + sbRules[r][1] + " '" + owner + "'");
         }
     }
-    return conflicts;
+    var seenAliases = Object.create(null);
+    for (var sba = 0; sba < sidebarEntries.length; sba += 1) {
+        var aliasList = sidebarEntries[sba][1];
+        for (var sai = 0; sai < aliasList.length; sai += 1) {
+            var alias = aliasList[sai];
+            if (RESERVED_SIDEBAR_VOCABULARY.indexOf(alias) !== -1)
+                addConflict("sidebar alias '" + alias + "' collides with a built-in sidebar role");
+            if (alias !== alias.toLowerCase())
+                addConflict("sidebar alias '" + alias + "' must be lowercase");
+            if (sidebarIds[alias])
+                addConflict("sidebar alias '" + alias + "' conflicts with candidate sidebar id");
+            if (seenAliases[alias])
+                addConflict("duplicate sidebar alias '" + alias + "' in candidate");
+            seenAliases[alias] = true;
+            var aOwner = _owner(claims.sidebarAliases || {}, alias, excludeOwner);
+            if (aOwner)
+                addConflict("sidebar alias '" + alias + "' conflicts with existing sidebar alias owned by '" + aOwner + "'");
+            aOwner = _owner(claims.sidebarIds || {}, alias, excludeOwner);
+            if (aOwner)
+                addConflict("sidebar alias '" + alias + "' conflicts with existing sidebar id owned by '" + aOwner + "'");
+        }
+    }
+}
+
+function validateCandidate(candidate, existing, options) {
+    var sink = _makeConflictSink();
+    if (!_isObj(candidate) || !isThirdPartyRecord(candidate))
+        return sink.list;
+    options = options || {};
+    var excludeOwner = options.excludeOwner !== undefined && options.excludeOwner !== null
+        ? String(options.excludeOwner) : "";
+    var claims = _claimsFor(existing, candidate, excludeOwner);
+    var candidateId = _recordId(candidate);
+    var candidateDomain = _recordDomain(candidate, candidateId);
+    if (candidateId)
+        _checkIdentityKey("plugin id", candidateId, claims, excludeOwner, sink.add);
+    if (candidateDomain && candidateDomain !== candidateId)
+        _checkIdentityKey("plugin domain", candidateDomain, claims, excludeOwner, sink.add);
+    _checkSettingsAndActions(candidate, claims, excludeOwner, sink.add);
+    _checkToolsAndDeps(candidate, candidateId, claims, excludeOwner, sink.add);
+    _checkWidgetsAndSidebars(candidate, candidateId, claims, excludeOwner, sink.add);
+    return sink.list;
+}
+
+function _checkHandlerOwner(label, target, claims, candidateId, candidateDomain, excludeOwner, addConflict) {
+    if (isReservedTarget(target)) {
+        addConflict(label + " target '" + target + "' is reserved for first-party plugins");
+        return;
+    }
+    var owner = _firstOwner(claims, ["targets", "pluginIds", "domains"], target, excludeOwner);
+    if (owner && owner !== candidateId && owner !== candidateDomain)
+        addConflict(label + " target '" + target + "' conflicts with existing owner '" + owner + "'");
 }
 
 function validateHandlers(declarations, candidate, existing, options) {
-    var conflicts = [];
-    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
-        return conflicts;
-    if (!isThirdPartyRecord(candidate))
-        return conflicts;
+    var sink = _makeConflictSink();
+    if (!_isObj(candidate) || !isThirdPartyRecord(candidate))
+        return sink.list;
     options = options || {};
     var excludeOwner = options.excludeOwner !== undefined && options.excludeOwner !== null
         ? String(options.excludeOwner) : "";
@@ -684,94 +576,64 @@ function validateHandlers(declarations, candidate, existing, options) {
     var candidateDomain = _recordDomain(candidate, candidateId);
     var ipc = declarations && Array.isArray(declarations.ipc) ? declarations.ipc : [];
     var intents = declarations && Array.isArray(declarations.intents) ? declarations.intents : [];
-    var seen = {};
-    function conflict(message) {
-        if (!Object.prototype.hasOwnProperty.call(seen, message)) {
-            seen[message] = true;
-            conflicts.push(message);
-        }
-    }
-    function invalidTarget(target) {
-        return target === "__proto__" || target === "constructor" || target === "prototype";
-    }
-    function ownerConflict(label, target) {
-        if (isReservedTarget(target)) {
-            conflict(label + " target '" + target + "' is reserved for first-party plugins");
-            return;
-        }
-        var owner = _owner(claims.targets, target, excludeOwner);
-        if (!owner)
-            owner = _owner(claims.pluginIds, target, excludeOwner);
-        if (!owner)
-            owner = _owner(claims.domains, target, excludeOwner);
-        if (owner && owner !== candidateId && owner !== candidateDomain)
-            conflict(label + " target '" + target + "' conflicts with existing owner '" + owner + "'");
-    }
-    var ipcSeen = {};
-    var ipcByTarget = {};
-    var intentSeen = {};
+    var ipcSeen = Object.create(null);
+    var ipcByTarget = Object.create(null);
+    var intentSeen = Object.create(null);
     for (var i = 0; i < ipc.length; i += 1) {
-        var declaration = ipc[i] || {};
-        var target = String(declaration.target || "");
+        var target = _isObj(ipc[i]) ? _text(ipc[i].target) : "";
         if (!target)
             continue;
-        if (invalidTarget(target)) {
-            conflict("invalid IpcHandler target '" + target + "'");
+        if (_INVALID_HANDLER_TARGETS.indexOf(target) !== -1) {
+            sink.add("invalid IpcHandler target '" + target + "'");
             continue;
         }
-        if (Object.prototype.hasOwnProperty.call(ipcSeen, target))
-            conflict("duplicate IpcHandler target '" + target + "'");
+        if (ipcSeen[target])
+            sink.add("duplicate IpcHandler target '" + target + "'");
         ipcSeen[target] = true;
-        if (!Object.prototype.hasOwnProperty.call(ipcByTarget, target))
+        if (!ipcByTarget[target])
             ipcByTarget[target] = [];
-        var methods = Array.isArray(declaration.methods) ? declaration.methods : [];
-        var methodSeen = {};
+        var methods = Array.isArray(ipc[i].methods) ? ipc[i].methods : [];
+        var methodSeen = Object.create(null);
         for (var m = 0; m < methods.length; m += 1) {
-            var method = String(methods[m] || "");
+            var method = _text(methods[m]);
             if (!method)
                 continue;
-            if (Object.prototype.hasOwnProperty.call(methodSeen, method))
-                conflict("duplicate IpcHandler method '" + target + "." + method + "'");
+            if (methodSeen[method])
+                sink.add("duplicate IpcHandler method '" + target + "." + method + "'");
             methodSeen[method] = true;
             if (ipcByTarget[target].indexOf(method) === -1)
                 ipcByTarget[target].push(method);
         }
-        ownerConflict("IpcHandler", target);
+        _checkHandlerOwner("IpcHandler", target, claims, candidateId, candidateDomain, excludeOwner, sink.add);
     }
     for (var j = 0; j < intents.length; j += 1) {
-        var intent = intents[j] || {};
-        var intentTarget = String(intent.target || "");
+        var intentTarget = _isObj(intents[j]) ? _text(intents[j].target) : "";
         if (!intentTarget)
             continue;
-        if (invalidTarget(intentTarget)) {
-            conflict("invalid registerIntentHandler target '" + intentTarget + "'");
+        if (_INVALID_HANDLER_TARGETS.indexOf(intentTarget) !== -1) {
+            sink.add("invalid registerIntentHandler target '" + intentTarget + "'");
             continue;
         }
-        if (Object.prototype.hasOwnProperty.call(intentSeen, intentTarget))
-            conflict("duplicate registerIntentHandler target '" + intentTarget + "'");
+        if (intentSeen[intentTarget])
+            sink.add("duplicate registerIntentHandler target '" + intentTarget + "'");
         intentSeen[intentTarget] = true;
-        if (Object.prototype.hasOwnProperty.call(ipcSeen, intentTarget))
-            conflict("target '" + intentTarget + "' is declared as both IpcHandler and registerIntentHandler");
-        ownerConflict("registerIntentHandler", intentTarget);
+        if (ipcSeen[intentTarget])
+            sink.add("target '" + intentTarget + "' is declared as both IpcHandler and registerIntentHandler");
+        _checkHandlerOwner("registerIntentHandler", intentTarget, claims, candidateId, candidateDomain, excludeOwner, sink.add);
     }
-    var actions = _actions(candidate);
+    var actions = _listField(candidate, "actions");
     for (var a = 0; a < actions.length; a += 1) {
-        var action = actions[a];
-        if (!action || typeof action !== "object")
+        if (!_isObj(actions[a]))
             continue;
-        var actionId = String(action.id || "");
-        var actionTarget = String(action.target || "");
-        var actionMethod = String(action.method || "");
-        if (Object.prototype.hasOwnProperty.call(ipcByTarget, actionTarget)) {
+        var actionId = _text(actions[a].id);
+        var actionTarget = _text(actions[a].target);
+        var actionMethod = _text(actions[a].method);
+        if (ipcByTarget[actionTarget]) {
             if (ipcByTarget[actionTarget].indexOf(actionMethod) === -1)
-                conflict("action '" + actionId + "' target '" + actionTarget
-                         + "' has no IpcHandler method '" + actionMethod + "'");
-        } else if (Object.prototype.hasOwnProperty.call(intentSeen, actionTarget)) {
-            continue;
-        } else {
-            conflict("action '" + actionId + "' target '" + actionTarget
-                     + "' has no IpcHandler or registerIntentHandler in the plugin");
+                sink.add("action '" + actionId + "' target '" + actionTarget + "' has no IpcHandler method '" + actionMethod + "'");
+        } else if (!intentSeen[actionTarget]) {
+            sink.add("action '" + actionId + "' target '" + actionTarget + "' has no IpcHandler or registerIntentHandler in the plugin");
         }
     }
-    return conflicts;
+    return sink.list;
 }

@@ -180,8 +180,8 @@ def plan_commands(paths: Iterable[str], *, fast: bool = False) -> list[list[str]
             )
             if path == "nyxuri/deploy/forms.py":
                 add_unit("tests/deploy/test_forms.py")
-            if path in ("nyxuri/deploy/manifest.py", "nyxuri/deploy/roots.py"):
-                add_unit("tests/deploy/test_manifest.py", "tests/deploy/test_sources.py")
+            if path in ("nyxuri/deploy/manifest.py", "nyxuri/deploy/roots.py", "nyxuri/deploy/protocol_spec.py", "nyxuri/deploy/protocol_spec.json"):
+                add_unit("tests/deploy/test_manifest.py", "tests/deploy/test_sources.py", "tests/deploy/test_protocol_parity.py")
             if path == "nyxuri/deploy/host_contract.py":
                 add_unit(
                     "tests/deploy/test_host_contract.py",

@@ -550,21 +550,38 @@ class TestIslandMergeContracts(unittest.TestCase):
 
 class TestBarWidgetHostExtension(unittest.TestCase):
     def test_bar_widget_vocabulary_parity_with_engine(self):
-        manifest_js = read("services", "PluginManifest.js")
-        for name in ("BAR_WIDGET_KEYS", "BAR_WIDGET_ITEM_KEYS",
-                     "BAR_WIDGET_ORIENTATIONS", "BAR_WIDGET_VERTICAL_MODES",
-                     "BAR_WIDGET_PALETTES"):
-            self.assertIn(f"var {name} =", manifest_js)
-        match = re.search(r"var BAR_WIDGET_PALETTES = \[(.*?)\];", manifest_js, re.S)
-        self.assertIsNotNone(match)
-        self.assertEqual(re.findall(r'"([^"]+)"', match.group(1)),
-                         list(engine_manifest._BAR_WIDGET_PALETTES))
-        match = re.search(r"var BAR_WIDGET_KEYS = \[(.*?)\];", manifest_js, re.S)
-        self.assertIsNotNone(match)
-        self.assertEqual(
-            sorted(re.findall(r'"([^"]+)"', match.group(1))),
-            sorted(engine_manifest._BAR_WIDGET_KEYS),
+        node = shutil.which("node")
+        if not node:
+            raise unittest.SkipTest("node is required for JS contract checks")
+        spec_src = "\n".join(
+            line for line in read("services", "ProtocolSpec.js").splitlines()
+            if not line.strip().startswith(".pragma")
         )
+        manifest_src = "\n".join(
+            line for line in read("services", "PluginManifest.js").splitlines()
+            if not line.strip().startswith((".pragma", ".import"))
+        )
+        tail = """
+console.log(JSON.stringify({
+  keys: BAR_WIDGET_KEYS,
+  itemKeys: BAR_WIDGET_ITEM_KEYS,
+  orientations: BAR_WIDGET_ORIENTATIONS,
+  verticalModes: BAR_WIDGET_VERTICAL_MODES,
+  palettes: BAR_WIDGET_PALETTES
+}));
+"""
+        preamble = "const ProtocolSpec = (function() {\n" + spec_src + "\nreturn { SPEC: SPEC };\n})();\n"
+        res = subprocess.run(
+            [node, "-"],
+            input=preamble + manifest_src + "\n" + tail,
+            capture_output=True, text=True, check=True,
+        )
+        js = json.loads(res.stdout)
+        self.assertEqual(js["palettes"], list(engine_manifest._BAR_WIDGET_PALETTES))
+        self.assertEqual(sorted(js["keys"]), sorted(engine_manifest._BAR_WIDGET_KEYS))
+        self.assertEqual(sorted(js["itemKeys"]), sorted(engine_manifest._BAR_WIDGET_ITEM_KEYS))
+        self.assertEqual(js["orientations"], list(engine_manifest._BAR_WIDGET_ORIENTATIONS))
+        self.assertEqual(js["verticalModes"], list(engine_manifest._BAR_WIDGET_VERTICAL_MODES))
 
     def test_registry_rows_and_consumers_carry_pill_metadata(self):
         plugin_registry = read("services", "PluginRegistry.qml")
