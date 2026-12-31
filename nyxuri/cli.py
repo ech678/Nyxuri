@@ -122,50 +122,6 @@ def _load_plugin_packages() -> None:
     _LOAD_STATE.plugin_packages = True
 
 
-def run_doctor(*args: Any, **kwargs: Any) -> Any:
-    _load_doctor()
-    return doctor.run_doctor(*args, **kwargs)
-
-
-def backup_configs(*args: Any, **kwargs: Any) -> Any:
-    _load_backup_modules()
-    return backup.backup_configs(*args, **kwargs)
-
-
-def list_backups(*args: Any, **kwargs: Any) -> Any:
-    _load_backup_modules()
-    return backup.list_backups(*args, **kwargs)
-
-
-def delete_backup(*args: Any, **kwargs: Any) -> Any:
-    _load_backup_modules()
-    return backup.delete_backup(*args, **kwargs)
-
-
-def rollback_configs(*args: Any, **kwargs: Any) -> Any:
-    _load_backup_modules()
-    return backup.rollback_configs(*args, **kwargs)
-
-
-def uninstall_nyxuri(*args: Any, **kwargs: Any) -> Any:
-    _load_backup_modules()
-    return uninstall.uninstall_nyxuri(*args, **kwargs)
-
-
-def offer_overwrite_upgrade(*args: Any, **kwargs: Any) -> Any:
-    _load_workflows()
-    return workflows.offer_overwrite_upgrade(*args, **kwargs)
-
-
-def install_configs_workflow(*args: Any, **kwargs: Any) -> Any:
-    _load_workflows()
-    return workflows.install_configs_workflow(*args, **kwargs)
-
-
-def check_new_deps_post_update(*args: Any, **kwargs: Any) -> Any:
-    _load_workflows()
-    return workflows.check_new_deps_post_update(*args, **kwargs)
-
 def print_help(file: Any = None) -> None:
     """Print standard CLI help and commands overview."""
     if file is None:
@@ -496,7 +452,7 @@ def _cmd_install(sub_args: List[str]) -> int:
     mode = sub_args[0] if sub_args else "full"
     if len(sub_args) > 1 or mode not in ("full", "config"):
         exit_usage(f"{CLI_CMD} install [full|config]")
-    return 0 if install_configs_workflow(mode) else 1
+    return 0 if workflows.install_configs_workflow(mode) else 1
 
 
 def _cmd_snapshot(sub_args: List[str]) -> int:
@@ -504,15 +460,15 @@ def _cmd_snapshot(sub_args: List[str]) -> int:
     if sub_args and sub_args[0] == "list":
         if len(sub_args) > 1:
             exit_usage(f"{CLI_CMD} snapshot list")
-        list_backups()
+        backup.list_backups()
         return 0
     if sub_args and sub_args[0] == "delete":
         if len(sub_args) > 2:
             exit_usage(f"{CLI_CMD} snapshot delete [index]")
         target = sub_args[1] if len(sub_args) > 1 else ""
-        return 0 if delete_backup(target) else 1
+        return 0 if backup.delete_backup(target) else 1
     note = " ".join(sub_args)
-    return 0 if backup_configs(note=note, interactive=False) else 1
+    return 0 if backup.backup_configs(note=note, interactive=False) else 1
 
 
 def _cmd_rollback(sub_args: List[str]) -> int:
@@ -527,7 +483,7 @@ def _cmd_rollback(sub_args: List[str]) -> int:
             target = arg
         else:
             exit_usage(usage)
-    return 0 if rollback_configs(target, keep_custom=keep_custom) else 1
+    return 0 if backup.rollback_configs(target, keep_custom=keep_custom) else 1
 
 
 def _cmd_uninstall(sub_args: List[str]) -> int:
@@ -536,7 +492,7 @@ def _cmd_uninstall(sub_args: List[str]) -> int:
     valid = ("", "--all", "all")
     if len(sub_args) > 1 or target not in valid:
         exit_usage(f"{CLI_CMD} uninstall [--all]")
-    return 0 if uninstall_nyxuri(target) else 1
+    return 0 if uninstall.uninstall_nyxuri(target) else 1
 
 
 def _cmd_deps(sub_args: List[str]) -> int:
@@ -1186,11 +1142,11 @@ def _cmd_doctor(sub_args: List[str]) -> int:
         _print_audit(report, color=color)
         return plugin_code
     if json_mode:
-        payload, code = _doctor_json_payload(generated_at, report, run_doctor(json_output=True, color=False, strict=strict), audit_ghosts, audit_drifted, audit_code, strict)
+        payload, code = _doctor_json_payload(generated_at, report, doctor.run_doctor(json_output=True, color=False, strict=strict), audit_ghosts, audit_drifted, audit_code, strict)
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return code
     _print_audit(report, color=color)
-    result = run_doctor(json_output=False, color=color, strict=strict)
+    result = doctor.run_doctor(json_output=False, color=color, strict=strict)
     system_code = int(result.get("exit_code", 0)) if isinstance(result, dict) else (1 if result is False else 0)
     return max(system_code, audit_code)
 
@@ -1422,13 +1378,15 @@ def main() -> None:
     if args:
         sys.exit(COMMANDS[args[0].lower()][0](args[1:]))
     if pending_flag is not None:
-        deploy_ok = offer_overwrite_upgrade(pending_flag)
-        check_new_deps_post_update()
+        _load_workflows()
+        deploy_ok = workflows.offer_overwrite_upgrade(pending_flag)
+        workflows.check_new_deps_post_update()
         print(msg("updating_done"))
         if not sys.stdin.isatty() or not pending_from_menu:
             sys.exit(0 if deploy_ok else 1)
     if not sys.stdin.isatty():
-        sys.exit(0 if install_configs_workflow("full") else 1)
+        _load_workflows()
+        sys.exit(0 if workflows.install_configs_workflow("full") else 1)
     sys.exit(launch_tui())
 
 

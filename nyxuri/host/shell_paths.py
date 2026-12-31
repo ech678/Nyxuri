@@ -161,7 +161,7 @@ def _shell_dir_from_bin(bin_path: str) -> Optional[Path]:
     return None
 
 
-def _shell_ipc_dir(
+def shell_ipc_dir(
     pid: Optional[int] = None,
     *,
     resolve_bin: Optional[Callable[[], str]] = None,
@@ -186,6 +186,9 @@ def _shell_ipc_dir(
     return (dir_from_bin or _shell_dir_from_bin)(bin_path)
 
 
+_shell_ipc_dir = shell_ipc_dir
+
+
 def running_shell_dir(
     *,
     probe: Optional[Callable[[], "list[Tuple[str, int]]"]] = None,
@@ -195,7 +198,7 @@ def running_shell_dir(
     for name, pid in (probe or probe_running_shells)():
         if name != "nyxuri-shell":
             continue
-        found = (ipc_dir or _shell_ipc_dir)(pid)
+        found = (ipc_dir or shell_ipc_dir)(pid)
         if found is not None:
             return found
     return None

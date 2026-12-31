@@ -594,14 +594,14 @@ class TestDoctorContract(unittest.TestCase):
             self.assertEqual(code, expected, out.getvalue())
         out = io.StringIO()
         with patch("nyxuri.ops.audit_report", return_value=({"fish": "Ghost"}, None)), \
-             patch("nyxuri.cli.run_doctor", return_value=True), \
+             patch("nyxuri.host.doctor.run_doctor", return_value=True), \
              contextlib.redirect_stdout(out):
             code = _cmd_doctor([])
         self.assertEqual(code, 1)
         self.assertIn("Ghost", out.getvalue())
         out = io.StringIO()
         with patch("nyxuri.ops.audit_report", return_value=({"fish": "Ghost"}, None)), \
-             patch("nyxuri.cli.run_doctor", return_value={"exit_code": 0, "ok": True}), \
+             patch("nyxuri.host.doctor.run_doctor", return_value={"exit_code": 0, "ok": True}), \
              contextlib.redirect_stdout(out):
             code = _cmd_doctor(["--json"])
         self.assertEqual(code, 1)

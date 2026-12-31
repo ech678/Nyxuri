@@ -42,7 +42,8 @@ class TestShellSwitcherClassification(unittest.TestCase):
                 if str(self) == "/proc/4242/environ":
                     return b"LANG=C.UTF-8"
                 return real_read(self)
-            with patch.object(shell_switcher, "find_pids",
+            from nyxuri.host import shell_paths
+            with patch.object(shell_paths, "find_pids",
                               side_effect=lambda pat: [4242] if pat in ("qs", "quickshell") else []), \
                  patch.object(Path, "read_bytes", fake_read):
                 self.assertEqual(shell_switcher.probe_running_shells(), [])

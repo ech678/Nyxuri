@@ -29,7 +29,15 @@ from nyxuri.system.shell_config import load_shell_config
 from nyxuri.deploy import engine
 from nyxuri.host import shell_paths
 from nyxuri.host import qsipc
-from nyxuri.host.shell_paths import find_default_custom_bin, find_pids, resolve_custom_bin
+from nyxuri.host.shell_paths import (
+    _shell_dir_from_bin,
+    find_default_custom_bin,
+    find_pids,
+    probe_running_shells,
+    resolve_custom_bin,
+    running_shell_dir,
+    shell_ipc_dir,
+)
 
 READY_TIMEOUT_COLD = 60.0
 READY_TIMEOUT_WARM = 20.0
@@ -100,12 +108,6 @@ def preflight_shell(target: str, bin_path: Optional[str] = None) -> Tuple[bool, 
         return False, resolved, "Executable 'qs' (quickshell) not found in PATH; install quickshell or set QS_BIN"
 
     return True, resolved, ""
-
-
-def probe_running_shells() -> "list[Tuple[str, int]]":
-    return shell_paths.probe_running_shells(
-        resolve_bin=resolve_custom_bin, find_pids_fn=find_pids
-    )
 
 
 def probe_running_shell() -> Tuple[str, Optional[int]]:
@@ -455,7 +457,7 @@ def _ipc_call_direct(shell_dir: Path, args: "list[str]", timeout: float) -> Opti
 
 
 def probe_nyxuri_shell_diagnostics(pid: Optional[int] = None, timeout: float = 1.5) -> Optional[dict]:
-    shell_dir = shell_ipc_dir(pid) if pid is not None else running_shell_dir()
+    shell_dir = shell_ipc_dir(pid) if pid is not None else running_shell_dir(probe=probe_running_shells, ipc_dir=shell_ipc_dir)
     if shell_dir is None:
         return None
     raw = _ipc_call_direct(shell_dir, ["shell", "diagnostics"], timeout)
@@ -1022,25 +1024,9 @@ def _restart_shell_unlocked(started: float, *, timeout: float = READY_TIMEOUT_CO
 
 # --- Shell Event Bridge ---
 
-def _shell_dir_from_bin(bin_path: str) -> Optional[Path]:
-    return shell_paths._shell_dir_from_bin(bin_path)
-
-
-def shell_ipc_dir(pid: Optional[int] = None) -> Optional[Path]:
-    return shell_paths._shell_ipc_dir(
-        pid, resolve_bin=resolve_custom_bin, dir_from_bin=_shell_dir_from_bin
-    )
-
-
-def running_shell_dir() -> Optional[Path]:
-    return shell_paths.running_shell_dir(
-        probe=probe_running_shells, ipc_dir=shell_ipc_dir
-    )
-
-
 def probe_nyxuri_shell_runtime(pid: Optional[int] = None, timeout: float = 1.5) -> Optional[dict]:
     """Query live nyxuri-shell startup stage, unit counts, and circuit-breaker state via IPC."""
-    shell_dir = shell_ipc_dir(pid) if pid is not None else running_shell_dir()
+    shell_dir = shell_ipc_dir(pid) if pid is not None else running_shell_dir(probe=probe_running_shells, ipc_dir=shell_ipc_dir)
     if shell_dir is None:
         return None
     raw = _ipc_call_direct(shell_dir, ["shell", "status"], timeout=timeout)
@@ -1067,7 +1053,7 @@ def notify_plugin_changed(plugin_id: str, state: str) -> None:
     running = [pid for name, pid in probe_running_shells() if name == "nyxuri-shell"]
     if not running:
         return
-    shell_dir = running_shell_dir()
+    shell_dir = running_shell_dir(probe=probe_running_shells, ipc_dir=shell_ipc_dir)
     if shell_dir is None:
         shell_dir = shell_ipc_dir()
     if shell_dir is None:

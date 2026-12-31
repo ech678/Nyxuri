@@ -312,7 +312,7 @@ class TestCliLinkOwnershipCallChains(unittest.TestCase):
         with patch("sys.argv", ["nyxuri", "install", "config"]), \
              patch("nyxuri.cli.acquire_lock"), \
              patch("nyxuri.cli.init_logger"), \
-             patch("nyxuri.cli.install_configs_workflow", return_value=True):
+             patch("nyxuri.host.workflows.install_configs_workflow", return_value=True):
             with self.assertRaises(SystemExit) as ctx:
                 main()
 
@@ -377,8 +377,8 @@ class TestPendingUpgradeBranch(unittest.TestCase):
              patch("nyxuri.cli.acquire_lock"), \
              patch("nyxuri.cli.init_logger"), \
              patch("nyxuri.cli.ensure_nyxuri_symlink"), \
-             patch("nyxuri.cli.offer_overwrite_upgrade", return_value=offer_result) as mock_offer, \
-             patch("nyxuri.cli.check_new_deps_post_update") as mock_check, \
+             patch("nyxuri.host.workflows.offer_overwrite_upgrade", return_value=offer_result) as mock_offer, \
+             patch("nyxuri.host.workflows.check_new_deps_post_update") as mock_check, \
              patch("nyxuri.cli.launch_tui", return_value=0) as mock_tui, \
              patch("builtins.print"):
             if tty:
@@ -738,7 +738,7 @@ class TestCoreVerbs(unittest.TestCase):
     def test_doctor_bare_prints_audit_then_checkup(self):
         with patch("nyxuri.deploy.engine.audit_plugins",
                    return_value={"kitty": "Synced", "fish": "Ghost"}) as audit, \
-             patch("nyxuri.cli.run_doctor", return_value=True) as checkup:
+             patch("nyxuri.host.doctor.run_doctor", return_value=True) as checkup:
             code, out, _ = self._run("doctor")
         audit.assert_called_once_with(None)
         checkup.assert_called_once()
@@ -748,7 +748,7 @@ class TestCoreVerbs(unittest.TestCase):
 
     def test_doctor_unit_arg_skips_system_checkup(self):
         with patch("nyxuri.deploy.engine.audit_plugins", return_value={}) as audit, \
-             patch("nyxuri.cli.run_doctor", return_value=True) as checkup:
+             patch("nyxuri.host.doctor.run_doctor", return_value=True) as checkup:
             code, _, _ = self._run("doctor", "kitty")
         audit.assert_called_once_with("kitty")
         checkup.assert_not_called()
@@ -763,7 +763,7 @@ class TestCoreVerbs(unittest.TestCase):
         self.assertTrue("未知命令" in err or "nknown command" in err, err)
 
     def test_snapshot_list_delegates_to_backup_listing(self):
-        with patch("nyxuri.cli.list_backups") as listing:
+        with patch("nyxuri.host.backup.list_backups") as listing:
             code, _, _ = self._run("snapshot", "list")
         listing.assert_called_once()
         self.assertEqual(code, 0)
@@ -912,7 +912,7 @@ class TestSharedRenderLines(unittest.TestCase):
             if is_tty:
                 out.isatty = lambda: True
             with patch("nyxuri.deploy.engine.audit_plugins", return_value=report), \
-                 patch("nyxuri.cli.run_doctor"), \
+                 patch("nyxuri.host.doctor.run_doctor"), \
                  patch("nyxuri.system.ask.owns_tty", return_value=owns), \
                  contextlib.redirect_stdout(out):
                 code = _cmd_doctor([])

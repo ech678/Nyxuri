@@ -225,9 +225,10 @@ class TestEventBridge(unittest.TestCase):
             bin_link = shell_dir / "nyxuri-shell"
             bin_link.write_text("#!/bin/sh\n", encoding="utf-8")
             instances = [("nyxuri-shell", 4242)]
+            from nyxuri.host import shell_paths
             with mock.patch.object(bridge, "probe_running_shells",
                                    return_value=instances), \
-                 mock.patch.object(bridge, "resolve_custom_bin",
+                 mock.patch.object(shell_paths, "resolve_custom_bin",
                                    return_value=str(bin_link)), \
                  mock.patch.object(bridge, "_ipc_call_direct") as ipc:
                 bridge.notify_plugin_changed("shell.bar", "disabled")
@@ -238,9 +239,10 @@ class TestEventBridge(unittest.TestCase):
 
     def test_unresolvable_shell_dir_degrades_to_warn_without_raise(self):
         with TempEnv() as ctx:
+            from nyxuri.host import shell_paths
             with mock.patch.object(bridge, "probe_running_shells",
                                    return_value=[("nyxuri-shell", 1)]), \
-                 mock.patch.object(bridge, "resolve_custom_bin", return_value=""), \
+                 mock.patch.object(shell_paths, "resolve_custom_bin", return_value=""), \
                  mock.patch.object(bridge, "_ipc_call_direct") as ipc:
                 bridge.notify_plugin_changed("shell.bar", "enabled")  # must not raise
             ipc.assert_not_called()
