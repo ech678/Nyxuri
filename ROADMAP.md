@@ -1,27 +1,26 @@
 # Nyxuri Roadmap
 
 > 全库唯一推进面（硬上限 120 行，进行中 ≤3 项，测试门禁）。
-> 分区即状态；复杂持久契约进 [llms-wiki](llms-wiki/llms.txt)，完成即移除（历史见 Git/CHANGELOG）。
+> 分区即状态；复杂持久契约与不做什么的边界见 [llms-wiki](llms-wiki/llms.txt) 与 [shell-scope](llms-wiki/shell/scope.md)，完成即移除（历史见 Git/CHANGELOG）。
 
 ## 进行中
 
-### D5 跨表面统一 / M3 Expressive（[design-system](llms-wiki/shell/design-system.md)）
-- 红线：新代码只消费 `M3Tokens` / `M3Motion` / `M3.*`，禁止向 `shell/ui/legacy/` 新增引用；每清零一表面即下压棘轮并删除归零旧件
-- [x] Phase 0–3：引入官方 M3E 规范与棘轮、`M3Tokens`/`M3Motion` 双 Scheme、L3 控件套件（Button/ButtonGroup/Switch/Slider/Loading）、动效与出生律大改
-- [x] Phase 4（Settings 首站）+ Phase 5：响应式主从壳、实时搜索、原子换血、密度/动效旋钮
-- [x] D5-Pre 底座重整：`shell/ui/` 分区（`m3/`、`preferences/`、`legacy/`）+ 18 单域归位 + 退役 3 单例 + 根治 `M3.Label`/Elevation/FocusIndicator/真缺口 `TextField`/滑块气泡 + 棘轮封顶
-- [x] D5-1：修复 `M3.StateLayer` 两段式涟漪（对标 `QmlMaterial`）与复位 bug + 全库 `qs.ui*` 导入完备门禁
-- [x] D5-2：Settings(12) + Wallpaper(5) + Power(2) + `ui/preferences/` 收净（0 legacy / 0 `NexusStyle` / 0 `Metrics`），`SplitMenuButton` 晋升出 `legacy/`，首批物理删除 `ButtonLabel`/`InlineBusyIndicator`/`MaterialFilledTextField`（`legacy/` 14→10）
-- [ ] D5-3（收尾中）：左侧 `dashboard` M3E 一体化侧板 + 右侧 6 个 M3E 分段子菜单已落；控制中心主面板已按 Android 16 QPR1 重做并精修（统一侧板、默认 `auto` 高度与 `440dp` 宽度、Header 操作按钮、分体磁贴 `4dp` 内角连通、末行等分拉满、滑块静止态去多余刻度、编辑模式防裁切），Settings 导航激活行圆角已修、`zh_CN.toml` 遗键与缺译已清零；物理删除 `QuickMaterialSlider`/`FloatingCardSurface`/`SettingsActionRow`/`QuickSettingsFooter`（`plugins/sidebars` 归零，`legacy/` 5→4）；仅剩 `WeatherHeader` 白天图标对比度待清
-- [ ] D5-4：Launcher(6) + Clipboard(8) + Lock(3) 已清零（锁屏 `Metrics` 常量下沉 `LockMetrics.qml`，物理删除 `ActionButton`/`MaterialLoadingIndicator`/`StyledButtonGroup`，`legacy/` 8→5）；待续 Dock(2) 换血
-- [ ] D5-5：Bar(17) + FilePicker + `ui/` 共享件收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
+### D5 跨表面统一 + 减法剪枝（[design-system](llms-wiki/shell/design-system.md) / [scope](llms-wiki/shell/scope.md)）
+- 红线：新代码只消费 `M3Tokens` / `M3Motion` / `M3.*`，禁向 `shell/ui/legacy/` 新增引用；先减法再迁旧件，每清零一表面下压棘轮并删旧件
+- [x] Phase 0–3、4–5、D5-Pre、D5-1、D5-2 已落（Settings/Wallpaper/Power/ui-preferences 清零，`legacy/` 14→10）
+- [ ] D5-3（收尾）：控制中心主面板与侧板已完成，物理删 4 旧件（`legacy/` 5→4）；仅剩 `WeatherHeader` 白天图标对比度（随天气极简重构一并清）
+- [ ] 减法剪枝（Wave 1）：删 `PreferenceVisualPicker`、合并 `TimeService→DateTime`、`BezierCurve*`、`ZenPalette*` + 4 个多余壁纸 shader、头像/横幅栈、剪贴板瀑布流、`DocktoPanel`、`CaelestiaLock`、`launcher/edge`、`FilePicker*`（换系统 `FileDialog`/portal+`zenity`，仅改 3 处调用）；天气保留美观与核心温度趋势/氛围，仅砍冗余二级图表（AQI/风向/通用趋势下钻与过细子卡，8k→~5kL）；轻砍 `cookieclock`/`SystemClockCard`/`SystemBatteryTank`/`SystemLiquidMetricCard`/`ToolCircularProgress` 并合并 `TimerService→TimerState`；对账 `PARKED.md`
+- [ ] D5-4 / D5-5：Dock(2) 换血 → Bar + `ui/` 收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）
 - [x] 实机隔离跑通（bar/wallpaper/dock/IPC）
-- [ ] 补齐 5 项缺口（IdleInhibitor / parentWindow / TransformWatcher / ElapsedTimer / startSystemMove）
+- [ ] 补齐缺口（IdleInhibitor / parentWindow / TransformWatcher / ElapsedTimer / startSystemMove；剪枝后 `parentWindow` 站位 5→2）
+- [ ] 同步 `shell/plugins/umbriel/Driver.qml` 的 `supportsMinimize`（Umbriel 1.1.0 已支持）
 - [ ] 全量 Shell 探针回归后切换默认运行时
 
-### A6/A8 性能收尾（[performance-plan](llms-wiki/shell/performance-plan.md)）
+### A6/A8 性能与 ServiceRef 收尾（[performance-plan](llms-wiki/shell/performance-plan.md)）
+- [ ] 引入 `ServiceRef` 引用计数生命周期，停掉无消费者时的监控/Cava/网速 `Timer` 与 `Process`
+- [ ] 评估引入 `MemoryPressureService`（V4 `(deleted)` memfd 泄漏监测）与 `LyricsService` 二分 `boundaryTimer`（若保留歌词）
 - [ ] 完成剩余资源治理收尾并补齐容器基线
 
 ## 待验收（实机过目，勾完归档）
@@ -36,15 +35,23 @@
 
 | 项 | 域 | 范围 |
 | --- | --- | --- |
-| Settings 优化 | Shell | Settings 界面继续优化 |
-| 桌面表面 | Shell | Launcher、桌面小部件（Dock 已落地） |
-| M3 审查 | Shell | Material Design（M3）标准符合性审查 |
-| 硬件测试 | 全局 | 涉及硬件功能的实机测试 |
-| README | 文档 | 丰富说明与视觉素材（保留原意） |
-| P6 整体验收 | Shell | D 卷收官后验收离线、缺设备、锁屏、崩溃恢复与多合成器 |
+| **独立 M3E OSD** | Shell | 脱离 `DynamicIsland`，替代现行 `DiOsd.qml`（细节开工前定） |
+| **M3E 控件补齐** | Shell | 先上 `M3.Snackbar`、`Linear/CircularIndicator`（收拢 8 个旧进度条）；后补 Chips / CheckBox / RadioButton / Badge / RangeSlider / RichToolTip / Menu |
+| **Polkit 与系统守卫** | Shell | 鉴权叠层（Fork `iNiR`）、登出前包管理器守卫、电池预警 + 5s 自动休眠兜底 |
+| **音频与蓝牙细节** | Shell | 输出端口切换 + 蓝牙编码切换（纯 `pactl`/`wpexec`） |
+| **定时 DND / 防休眠** | Shell | 快捷时长预设 + 倒计时；补齐 Hover/热键仲裁防误重开 |
+| **主题管线三件套** | Shell | `terminal_colors = "standard"`、`shell_mode` 解耦 + `pure_black_dark`、模板跳过未变写入/`requires_path`/`hook_async` |
+| **日常抛光（Wave 4）** | Shell | Launcher `=` 计算 / `:` Emoji / `dmenu`、录屏列表、Privacy 指示器、`RestWindow`、电池历史图/充电阈值、壁纸收藏预设、通知键盘导航、Workspaces 归并 |
+| **Settings 优化 / 硬件测试 / README** | 全局 | 持续优化与补全视觉素材；D 卷收官后跑 P6 整体验收 |
 
 ## 归档与挂起
 
 - **已交付**：历史阶段记录见 Git 历史与 CHANGELOG。
-- **暂缓**：D3 撑大岛试点（[delayed-decisions](llms-wiki/delayed-decisions.md)）· 设置内搜索直通 · `legacy/ubuntu-support` 分支（PR #148）
+- **暂缓（带触发条件）**：
+  - 截图工具增强（工具条 / 批注 / OCR / QR）：作者重启截图需求时再开（届时评估 `iNiR/AnnotationEditor` vs `satty`）
+  - 桌面小组件与 `infotools` 架构重做：后续单独排期
+  - `LivePins` 实时窗口画中画：`qs-rs` 迁移完成后（依赖 `screencopy-source-rect`）
+  - `Lume` 壁纸亮度对比度求解：桌面小卡可读性确有问题时再引入
+  - Tailscale / VPN 快捷面：按需走第三方可选插件，不进宿主核
+  - Alt-Tab 窗口预览缓存、D3 撑大岛试点（[delayed-decisions](llms-wiki/delayed-decisions.md)）、设置内搜索直通、`legacy/ubuntu-support`（PR #148）
 - **储备（不承诺）**：第三方目录站与签名 · 安全 Downdate 体系

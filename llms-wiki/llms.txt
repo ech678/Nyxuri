@@ -23,6 +23,7 @@
 ## Nyxuri Shell
 
 - [shell-rules](../shell/AGENTS.md): 开发契约、五层架构红线与 Shell 按需路由
+- [shell-scope](shell/scope.md): Nyxuri Shell 范围边界与硬拒绝清单（减法闸门）
 - [shell-runtime-contracts](shell/runtime-contracts.md): 微内核宿主、五大几何插槽、槽仲裁、单一开关真相与 Quickshell 0.3.2 平台约束
 - [shell-performance-plan](shell/performance-plan.md): Nyxuri Shell 性能、资源治理与容器验收清单
 - [shell-startup-resource-map](shell/startup-resource-map.md): Shell 启动路径、按需资源 owner 与创建回收条件
