@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 ACTION_TOOLS_HELPER_DIR=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || true)
 
 action_tools_find_root() {

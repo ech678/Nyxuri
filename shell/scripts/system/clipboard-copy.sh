@@ -45,7 +45,7 @@ if [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
 else
     state_dir="${TMPDIR:-/tmp}/nyxuri-clipboard-$(id -u)"
 fi
-mkdir -p -m 700 -- "$state_dir" || exit 1
+mkdir -p -- "$state_dir" || exit 1
 if [[ -L "$state_dir" || ! -d "$state_dir" || "$(stat -c%u -- "$state_dir" 2>/dev/null || echo x)" != "$(id -u)" ]]; then
     echo "unsafe clipboard runtime directory: $state_dir" >&2
     exit 1

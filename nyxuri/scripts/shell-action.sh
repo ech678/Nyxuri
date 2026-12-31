@@ -11,6 +11,7 @@ export PATH="$HOME/.local/bin:$PATH"
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 ACTION_TOOLS_LIB="${NYXURI_ACTION_TOOLS_LIB:-${SCRIPT_DIR}/action-tools.sh}"
 if [ -r "${ACTION_TOOLS_LIB}" ]; then
+    # shellcheck disable=SC1090
     . "${ACTION_TOOLS_LIB}"
 fi
 

@@ -882,7 +882,7 @@ class TestThemeStatusContract(unittest.TestCase):
 
 class TestQmlTransparencyContracts(unittest.TestCase):
     def test_shell_page_surfaces_service_health_and_palette_failures(self):
-        source = (REPO_ROOT / "shell" / "plugins" / "settings" / "ShellPage.qml").read_text(encoding="utf-8")
+        source = (REPO_ROOT / "shell" / "plugins" / "settings" / "pages" / "ShellPage.qml").read_text(encoding="utf-8")
         for token in (
             "ShellStartupService.serviceReportList()",
             "entry.state === \"restarting\" || entry.state === \"tripped\"",

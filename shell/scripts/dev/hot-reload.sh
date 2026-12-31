@@ -3,7 +3,6 @@ set -uo pipefail
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 shell_dir=$(CDPATH='' cd -- "${script_dir}/../.." && pwd)
-root_dir=$(CDPATH='' cd -- "${shell_dir}/.." && pwd)
 interval="0.5"
 plugins_only=0
 dry_run=0

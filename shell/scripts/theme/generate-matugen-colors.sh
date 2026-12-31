@@ -137,6 +137,7 @@ if [[ "$from_modes" == true ]]; then
     stored_source=""
     IFS= read -r -d '' stored_source < "$source_file" 2>/dev/null || true
     [[ "$stored_source" == "$(source_signature)" ]] || exit 3
+    # shellcheck disable=SC2016
     modes_valid='
         .schemaVersion == 1 and .scheme == $scheme and
         (.dark | type == "object" and (keys | length) == 50) and
@@ -150,6 +151,7 @@ if [[ "$from_modes" == true ]]; then
     mkdir -p -- "$target_dir"
     colors_tmp=$(mktemp "$target_dir/.colors.XXXXXX")
     modes_tmp=$(mktemp "$target_dir/.palette-modes.XXXXXX")
+    # shellcheck disable=SC2329
     cleanup_staged() {
         [[ -z "$colors_tmp" ]] || rm -f -- "$colors_tmp"
         [[ -z "$modes_tmp" ]] || rm -f -- "$modes_tmp"
@@ -352,6 +354,7 @@ mkdir -p -- "$cache_dir"
 cache_tmp=$(mktemp "$target_dir/.palette-cache.XXXXXX")
 if cp -- "$target_dir/palette-modes.json" "$cache_tmp" 2>/dev/null && mv -f -- "$cache_tmp" "$cache_path" 2>/dev/null; then
     cache_tmp=""
+    # shellcheck disable=SC2012
     ls -1t -- "$cache_dir"/*.json 2>/dev/null | tail -n +33 | xargs -r rm -f -- 2>/dev/null || true
 else
     rm -f -- "$cache_tmp" "$cache_path" 2>/dev/null || true

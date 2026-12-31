@@ -4,6 +4,7 @@ script_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 repo_root=$(CDPATH='' cd -- "${script_dir}/../.." && pwd)
 cd "${repo_root}"
 # shellcheck source=scripts/dev/files.sh
+# shellcheck disable=SC1091
 source "${script_dir}/files.sh"
 
 scope=changed
@@ -87,23 +88,22 @@ if (( ${#python_files[@]} )); then
 fi
 # Existing black-box script tests need no CMake/native build.
 tests_dir="${repo_root}/../tests/shell"
-for test_name in matugen_registry; do
-    run_test=false
-    [[ ${scope} != all ]] || run_test=true
-    for file in "${files[@]}"; do
-        case "${test_name}:${file}" in
-            matugen_registry:scripts/theme/*|matugen_registry:scripts/lib/matugen-registry.sh|matugen_registry:../tests/shell/runtime/test_matugen_registry.sh|\
-            *:../tests/shell/fixtures/mock-niri) run_test=true ;;
-        esac
-    done
-    if ${run_test}; then
-        if [[ ${test_name} == matugen_registry ]]; then
-            require matugen matugen
-            require jq jq
-        fi
-        step "${test_name}" bash "${tests_dir}/runtime/test_${test_name}.sh"
-    fi
+test_name=matugen_registry
+run_test=false
+[[ ${scope} != all ]] || run_test=true
+for file in "${files[@]}"; do
+    case "${test_name}:${file}" in
+        matugen_registry:scripts/theme/*|matugen_registry:scripts/lib/matugen-registry.sh|matugen_registry:../tests/shell/runtime/test_matugen_registry.sh|\
+        *:../tests/shell/fixtures/mock-niri) run_test=true ;;
+    esac
 done
+if ${run_test}; then
+    if [[ ${test_name} == matugen_registry ]]; then
+        require matugen matugen
+        require jq jq
+    fi
+    step "${test_name}" bash "${tests_dir}/runtime/test_${test_name}.sh"
+fi
 if ${catalog}; then
     step settings-schema python3 "${tests_dir}/plugins/test_search_catalog.py"
 fi

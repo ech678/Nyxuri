@@ -5,6 +5,7 @@ matugen_registry_init() {
     local library_dir
     library_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
     # shellcheck source=scripts/lib/nyxuri-paths.sh
+# shellcheck disable=SC1091
     source "$library_dir/nyxuri-paths.sh"
     nyxuri_paths_init
     matugen_builtin_dir=$(cd -- "$library_dir/../.." && pwd)/commons/assets/templates

@@ -33,6 +33,7 @@ if [ -z "${ACTION_TOOLS_LIB}" ]; then
     done
 fi
 if [ -r "${ACTION_TOOLS_LIB}" ]; then
+    # shellcheck disable=SC1090
     . "${ACTION_TOOLS_LIB}"
 fi
 

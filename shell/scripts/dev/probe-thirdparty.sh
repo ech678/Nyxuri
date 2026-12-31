@@ -145,6 +145,7 @@ fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/nyxuri-thirdparty-probe.XXXXXX")
 
+# shellcheck disable=SC2329
 cleanup() {
     [ -n "$shell_pid" ] && kill "$shell_pid" 2>/dev/null || true
     [ -n "$bus_pid" ] && kill "$bus_pid" 2>/dev/null || true
@@ -235,7 +236,8 @@ for _ in $(seq 1 100); do
     [ -S "$XDG_RUNTIME_DIR/wayland-1" ] && break
     sleep 0.1
 done
-export SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$(id -u).$sway_pid.sock"
+SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$(id -u).$sway_pid.sock"
+export SWAYSOCK
 for _ in $(seq 1 100); do
     swaymsg -t get_version >/dev/null 2>&1 && break
     sleep 0.1
@@ -290,7 +292,7 @@ module_entry() {
 module_has_error() {
     local id="$1" diag
     diag=$(diagnostics_flat)
-    printf '%s' "$diag" | grep -qF "\"source\":\"plugin:$id\"" && return 0
+    grep -qF "\"source\":\"plugin:$id\"" <<< "$diag" && return 0
     return 1
 }
 
@@ -320,7 +322,7 @@ if [ "$fixture_mode" = "0" ]; then
         if [ -z "$entry" ]; then
             echo "FAIL: external plugin $id not registered by PluginRegistry" >&2
             fail=1
-        elif ! printf '%s' "$entry" | grep -q '"enabled":false'; then
+        elif ! grep -q '"enabled":false' <<< "$entry"; then
             echo "FAIL: external plugin $id enabled by default: $entry" >&2
             fail=1
         elif module_has_error "$id"; then
@@ -337,12 +339,12 @@ if [ "$fixture_mode" = "0" ]; then
         entry=""
         for _ in $(seq 1 80); do
             entry=$(module_entry "$id")
-            if printf '%s' "$entry" | grep -qE '"enabled":true,"state":"(loaded|inactive)"'; then
+            if grep -qE '"enabled":true,"state":"(loaded|inactive)"' <<< "$entry"; then
                 break
             fi
             sleep 0.25
         done
-        if printf '%s' "$entry" | grep -qE '"enabled":true,"state":"(loaded|inactive)"' && ! module_has_error "$id"; then
+        if grep -qE '"enabled":true,"state":"(loaded|inactive)"' <<< "$entry" && ! module_has_error "$id"; then
             echo "PASS: external plugin $id enabled without runtime errors"
         else
             echo "FAIL: external plugin $id did not enable cleanly: ${entry:-<missing>}" >&2
@@ -361,8 +363,8 @@ if [ "$fixture_mode" = "0" ]; then
         if [ "$open_result" = "OK" ]; then
             for _ in $(seq 1 80); do
                 state=$(qs -p "$shell_root" ipc call control-center state 2>/dev/null | tr -d ' \n\t' || true)
-                if printf '%s' "$state" | grep -qF '"visible":true' \
-                    && printf '%s' "$state" | grep -qF "\"route\":\"$page_route\""; then
+                if grep -qF '"visible":true' <<< "$state" \
+                    && grep -qF "\"route\":\"$page_route\"" <<< "$state"; then
                     page_ok=1
                     break
                 fi
@@ -385,12 +387,12 @@ if [ "$fixture_mode" = "0" ]; then
         entry=""
         for _ in $(seq 1 80); do
             entry=$(module_entry "$id")
-            if printf '%s' "$entry" | grep -q '"enabled":false'; then
+            if grep -q '"enabled":false' <<< "$entry"; then
                 break
             fi
             sleep 0.25
         done
-        if printf '%s' "$entry" | grep -q '"enabled":false'; then
+        if grep -q '"enabled":false' <<< "$entry"; then
             echo "PASS: external plugin $id disabled again"
         else
             echo "FAIL: external plugin $id stayed enabled after disable: ${entry:-<missing>}" >&2
@@ -584,14 +586,14 @@ else
     action_ids=""
     for _ in $(seq 1 40); do
         action_ids=$(qs -p "$shell_root" ipc call probe-thirdparty actions 2>/dev/null | tail -1 || true)
-        if printf '%s' "$action_ids" | grep -qF '"nyxuri:probe-thirdparty:mark"'; then
+        if grep -qF '"nyxuri:probe-thirdparty:mark"' <<< "$action_ids"; then
             break
         fi
         sleep 0.25
     done
     execute_result=""
     action_ok=0
-    if printf '%s' "$action_ids" | grep -qF '"nyxuri:probe-thirdparty:mark"'; then
+    if grep -qF '"nyxuri:probe-thirdparty:mark"' <<< "$action_ids"; then
         execute_result=$(qs -p "$shell_root" ipc call probe-thirdparty execute "nyxuri:probe-thirdparty:mark" 2>/dev/null | tail -1 || true)
         if [ "$execute_result" = "ACCEPTED" ]; then
             for _ in $(seq 1 80); do
@@ -611,8 +613,8 @@ else
     fi
 
     bar_options=$(qs -p "$shell_root" ipc call probe-thirdparty barOptions 2>/dev/null | tail -1 || true)
-    if printf '%s' "$bar_options" | grep -qF '[true,"file://' \
-        && printf '%s' "$bar_options" | grep -qF 'ProbeBarOptions.qml"]'; then
+    if grep -qF '[true,"file://' <<< "$bar_options" \
+        && grep -qF 'ProbeBarOptions.qml"]' <<< "$bar_options"; then
         echo "PASS: third-party bar widget options registered in BarWidgetRegistry"
     else
         echo "FAIL: third-party bar widget options returned '${bar_options:-<empty>}'" >&2
@@ -638,14 +640,14 @@ else
     anchors_out=""
     for _ in $(seq 1 40); do
         anchors_out=$(qs -p "$shell_root" ipc call probe-thirdparty anchors 2>/dev/null | tail -1 || true)
-        if printf '%s' "$anchors_out" | grep -qF '"probe-thirdparty.section.overlay"'; then
+        if grep -qF '"probe-thirdparty.section.overlay"' <<< "$anchors_out"; then
             break
         fi
         sleep 0.25
     done
     search_index=$(qs -p "$shell_root" ipc call probe-thirdparty searchIndex 2>/dev/null | tail -1 || true)
-    if printf '%s' "$anchors_out" | grep -qF '"probe-thirdparty.section.overlay"' \
-        && printf '%s' "$search_index" | grep -qF '{"id":"probe-thirdparty.section.overlay","anchor":true}'; then
+    if grep -qF '"probe-thirdparty.section.overlay"' <<< "$anchors_out" \
+        && grep -qF '{"id":"probe-thirdparty.section.overlay","anchor":true}' <<< "$search_index"; then
         echo "PASS: third-party manifest anchor registered in SettingsSearch"
     else
         echo "FAIL: third-party manifest anchor not registered/indexed (anchors='${anchors_out:-}', index='${search_index:-}')" >&2
@@ -655,8 +657,8 @@ else
     if grep -aqF "anchor 'shell.section.log' is owned by 'shell.settings', not 'probe-thirdparty'" "$work/shell.log"; then
         owner_warn=1
     fi
-    if printf '%s' "$anchors_out" | grep -qF '"shell.section.log"' \
-        || printf '%s' "$anchors_out" | grep -qF '"probe-thirdparty.section.undeclared"' \
+    if grep -qF '"shell.section.log"' <<< "$anchors_out" \
+        || grep -qF '"probe-thirdparty.section.undeclared"' <<< "$anchors_out" \
         || [ "$owner_warn" != "1" ]; then
         echo "FAIL: third-party foreign/undeclared anchor was not refused by owner policy (anchors='${anchors_out:-}', owner_warn='$owner_warn')" >&2
         fail=1
@@ -669,13 +671,13 @@ else
     search_state=""
     for _ in $(seq 1 80); do
         search_state=$(qs -p "$shell_root" ipc call probe-thirdparty searchState 2>/dev/null | tail -1 || true)
-        if printf '%s' "$search_state" | grep -qF '"revealed":true' \
-            && printf '%s' "$search_state" | grep -qF '"error":""' \
-            && printf '%s' "$search_state" | grep -qF '"target":""'; then
+        if grep -qF '"revealed":true' <<< "$search_state" \
+            && grep -qF '"error":""' <<< "$search_state" \
+            && grep -qF '"target":""' <<< "$search_state"; then
             search_ok=1
             break
         fi
-        if [ -n "$search_state" ] && ! printf '%s' "$search_state" | grep -qF '"error":""'; then
+        if grep -qF '"error":""' < <([ -n "$search_state" ] && ! printf '%s' "$search_state"); then
             break
         fi
         sleep 0.25

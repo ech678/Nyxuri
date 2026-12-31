@@ -2,9 +2,10 @@
 set -euo pipefail
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-# shellcheck source=scripts/lib/matugen-registry.sh
+# shellcheck disable=SC1091
 source "$script_dir/../lib/matugen-registry.sh"
 matugen_registry_init
+: "${matugen_user_dir:=}" "${matugen_parser:=}"
 
 fail() {
     jq -nc --arg error "$1" '{schemaVersion: 1, ok: false, error: ($error | gsub("\u001b\\[[0-9;]*[A-Za-z]"; ""))}'

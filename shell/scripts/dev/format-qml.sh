@@ -33,6 +33,7 @@ fi
 
 cd "${repo_root}"
 # shellcheck source=scripts/dev/files.sh
+# shellcheck disable=SC1091
 source "${script_dir}/files.sh"
 mapfile -d '' -t qml_files < <(nyxuri_qml_files "${scope}")
 if [[ ${#qml_files[@]} -eq 0 ]]; then

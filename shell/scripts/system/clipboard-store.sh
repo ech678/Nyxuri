@@ -35,7 +35,7 @@ case "${CLIPBOARD_STATE:-}" in
 esac
 
 if command -v wl-paste >/dev/null 2>&1; then
-    if timeout 1s wl-paste --list-types 2>/dev/null | grep -qx 'x-kde-passwordManagerHint'; then
+    if grep -qx 'x-kde-passwordManagerHint' < <(timeout 1s wl-paste --list-types 2>/dev/null); then
         cat > /dev/null
         exit 0
     fi
@@ -49,7 +49,7 @@ if [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
 else
     state_dir="${TMPDIR:-/tmp}/nyxuri-clipboard-$(id -u)"
 fi
-mkdir -p -m 700 -- "$state_dir" || exit 1
+mkdir -p -- "$state_dir" || exit 1
 if [[ -L "$state_dir" || ! -d "$state_dir" || "$(stat -c%u -- "$state_dir" 2>/dev/null || echo x)" != "$(id -u)" ]]; then
     echo "unsafe clipboard runtime directory: $state_dir" >&2
     exit 1

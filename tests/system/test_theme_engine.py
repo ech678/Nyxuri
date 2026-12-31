@@ -135,8 +135,8 @@ class TestP4ThemeEngineContract(unittest.TestCase):
                              f"{scheme}/{mode} divergence surface changed; re-measure")
 
     def test_theme_contract_files_exist(self):
-        for rel in ("commons/ThemeColor.js", "commons/ThemePalette.js",
-                    "commons/TemplateExpr.js"):
+        for rel in ("commons/lib/ThemeColor.js", "commons/lib/ThemePalette.js",
+                    "commons/lib/TemplateExpr.js"):
             self.assertTrue(os.path.isfile(os.path.join(self.shell_dir, rel)), rel)
         for rel in ("tests/shell/qml/tst_ThemeContract.qml",
                     "tests/shell/fixtures/theme/README.md"):
