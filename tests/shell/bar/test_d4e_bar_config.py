@@ -220,7 +220,7 @@ class SettingsSurfaceE4Test(unittest.TestCase):
         prefs_dir = os.path.join(self.ui_dir, "preferences")
         for name in ("PreferenceGroup.qml", "PreferenceCollapsibleGroup.qml"):
             self.assertTrue(os.path.isfile(os.path.join(prefs_dir, name)), f"missing {name}")
-        self.assertTrue(os.path.isfile(os.path.join(self.bar_dir, "components", "PreferenceVisualPicker.qml")))
+        self.assertFalse(os.path.isfile(os.path.join(self.bar_dir, "components", "PreferenceVisualPicker.qml")))
         with open(os.path.join(prefs_dir, "PreferenceHeader.qml"), encoding="utf-8") as f:
             hdr = f.read()
         self.assertIn("signal resetRequested", hdr)
@@ -269,7 +269,7 @@ class IslandFoldingE5Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.bar_dir = os.path.join(SHELL, "plugins", "bar")
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        cls.defaults = read(os.path.join(SERVICES_DIR, "bar", "BarWidgetDefaults.js"))
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
     def test_island_defaults(self):
@@ -341,8 +341,8 @@ class DensityAndPerBarLeafE6Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.bar_dir = os.path.join(SHELL, "plugins", "bar")
-        cls.density = read(os.path.join(SERVICES_DIR, "DensityPresets.js"))
-        cls.bar_defaults = read(os.path.join(SERVICES_DIR, "BarDefaults.js"))
+        cls.density = read(os.path.join(SERVICES_DIR, "bar", "DensityPresets.js"))
+        cls.bar_defaults = read(os.path.join(SERVICES_DIR, "bar", "BarDefaults.js"))
         cls.scale = read(bar_file("BarScale.qml"))
         cls.pc = read(os.path.join(SERVICES_DIR, "PersonalizationConfig.qml"))
 
@@ -359,7 +359,7 @@ class DensityAndPerBarLeafE6Test(unittest.TestCase):
 
     def test_per_bar_leaves_drop_global_bar_style_reads(self):
         for name in ("Media.qml", "BatteryIndicator.qml", "SysTray.qml",
-                     "ClockWidget.qml", "UpdatesCount.qml", "DocktoPanel.qml",
+                     "ClockWidget.qml", "UpdatesCount.qml",
                      "Separator.qml", "Spacer.qml"):
             content = read(bar_file(name))
             self.assertIn("widgetBar", content, f"{name} missing widgetBar")

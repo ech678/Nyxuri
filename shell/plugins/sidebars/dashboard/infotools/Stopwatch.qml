@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import qs.commons
 import qs.services
+import qs.services.shell
 import qs.services.theme
 import qs.ui
 import qs.ui.m3 as M3
@@ -40,7 +41,7 @@ Item {
 
             states: State {
                 name: "hasLaps"
-                when: TimerService.stopwatchLaps.length > 0
+                when: TimerState.stopwatchLaps.length > 0
 
                 AnchorChanges {
                     target: elapsedIndicator
@@ -61,7 +62,7 @@ Item {
             M3.Label {
                 role: "displaySmall"
                 fontKind: "numeric"
-                text: root.mainTime(TimerService.stopwatchTime)
+                text: root.mainTime(TimerState.stopwatchTime)
                 color: M3Tokens.color.m3onSurface
             }
 
@@ -70,7 +71,7 @@ Item {
                 Layout.bottomMargin: M3Tokens.dp(7)
                 role: "titleLarge"
                 fontKind: "numeric"
-                text: `:${root.centiseconds(TimerService.stopwatchTime)}`
+                text: `:${root.centiseconds(TimerState.stopwatchTime)}`
                 color: M3Tokens.color.m3onSurfaceVariant
             }
         }
@@ -86,7 +87,7 @@ Item {
             spacing: M3Tokens.spacing.extraSmall
             popin: true
             animateMovement: true
-            opacity: TimerService.stopwatchLaps.length > 0 ? 1 : 0
+            opacity: TimerState.stopwatchLaps.length > 0 ? 1 : 0
 
             Behavior on opacity {
                 M3.EffectsAnim {
@@ -95,7 +96,7 @@ Item {
             }
 
             model: ScriptModel {
-                values: TimerService.stopwatchLaps.map((value, index, values) => values[values.length - 1 - index])
+                values: TimerState.stopwatchLaps.map((value, index, values) => values[values.length - 1 - index])
             }
 
             delegate: Rectangle {
@@ -105,8 +106,8 @@ Item {
 
                 readonly property int horizontalPadding: M3Tokens.dp(10)
                 readonly property int verticalPadding: M3Tokens.dp(6)
-                readonly property int originalIndex: TimerService.stopwatchLaps.length - index - 1
-                readonly property real previousLap: originalIndex > 0 ? TimerService.stopwatchLaps[originalIndex - 1] : 0
+                readonly property int originalIndex: TimerState.stopwatchLaps.length - index - 1
+                readonly property real previousLap: originalIndex > 0 ? TimerState.stopwatchLaps[originalIndex - 1] : 0
 
                 width: ListView.view.width
                 implicitHeight: lapRow.implicitHeight + verticalPadding * 2
@@ -124,7 +125,7 @@ Item {
                     M3.Label {
                         role: "bodySmall"
                         fontKind: "numeric"
-                        text: `${TimerService.stopwatchLaps.length - lapItem.index}.`
+                        text: `${TimerState.stopwatchLaps.length - lapItem.index}.`
                         color: M3Tokens.color.m3onSurfaceVariant
                     }
 
@@ -164,25 +165,25 @@ Item {
             M3.Button {
                 size: "s"
                 minWidth: M3Tokens.dp(92)
-                variant: TimerService.stopwatchRunning ? "tonal" : "filled"
-                text: TimerService.stopwatchRunning ? I18n.tr("Pause") : TimerService.stopwatchTime === 0 ? I18n.tr("Start") : I18n.tr("Resume")
-                accessibleName: TimerService.stopwatchRunning ? I18n.tr("Pause stopwatch") : I18n.tr("Start stopwatch")
-                onClicked: TimerService.toggleStopwatch()
+                variant: TimerState.stopwatchRunning ? "tonal" : "filled"
+                text: TimerState.stopwatchRunning ? I18n.tr("Pause") : TimerState.stopwatchTime === 0 ? I18n.tr("Start") : I18n.tr("Resume")
+                accessibleName: TimerState.stopwatchRunning ? I18n.tr("Pause stopwatch") : I18n.tr("Start stopwatch")
+                onClicked: TimerState.toggleStopwatch()
             }
 
             M3.Button {
                 size: "s"
                 minWidth: M3Tokens.dp(92)
                 variant: "tonal"
-                tone: TimerService.stopwatchRunning ? "default" : "error"
-                enabled: TimerService.stopwatchTime > 0 || TimerService.stopwatchLaps.length > 0
-                text: TimerService.stopwatchRunning ? I18n.tr("Lap") : I18n.tr("Reset")
-                accessibleName: TimerService.stopwatchRunning ? I18n.tr("Record lap") : I18n.tr("Reset stopwatch")
+                tone: TimerState.stopwatchRunning ? "default" : "error"
+                enabled: TimerState.stopwatchTime > 0 || TimerState.stopwatchLaps.length > 0
+                text: TimerState.stopwatchRunning ? I18n.tr("Lap") : I18n.tr("Reset")
+                accessibleName: TimerState.stopwatchRunning ? I18n.tr("Record lap") : I18n.tr("Reset stopwatch")
                 onClicked: {
-                    if (TimerService.stopwatchRunning)
-                        TimerService.stopwatchRecordLap();
+                    if (TimerState.stopwatchRunning)
+                        TimerState.stopwatchRecordLap();
                     else
-                        TimerService.stopwatchReset();
+                        TimerState.stopwatchReset();
                 }
             }
         }

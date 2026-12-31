@@ -63,12 +63,10 @@ Item {
         visible: root.sourceIsColor
     }
 
-    Loader {
+    // ZenPaletteRenderer retired in Pillar 14 (Wave 1); palette sources render transparent.
+    Item {
         anchors.fill: parent
-        active: root.paletteState !== null
-        sourceComponent: ZenPaletteRenderer {
-            paletteState: root.paletteState
-        }
+        visible: root.paletteState !== null
     }
 
     Item {

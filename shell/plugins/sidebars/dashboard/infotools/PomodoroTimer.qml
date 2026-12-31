@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.commons
 import qs.services
+import qs.services.shell
 import qs.services.theme
 import qs.ui
 import qs.ui.m3 as M3
@@ -14,12 +15,36 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        ToolCircularProgress {
+        Item {
             Layout.alignment: Qt.AlignHCenter
-            implicitSize: M3Tokens.dp(200)
-            lineWidth: M3Tokens.dp(8)
-            value: TimerService.pomodoroLapDuration > 0 ? TimerService.pomodoroSecondsLeft / TimerService.pomodoroLapDuration : 0
-            enableAnimation: true
+            implicitWidth: M3Tokens.dp(200)
+            implicitHeight: M3Tokens.dp(200)
+            readonly property real value: TimerState.pomodoroLapDuration > 0 ? TimerState.pomodoroSecondsLeft / TimerState.pomodoroLapDuration : 0
+            readonly property real lineWidth: M3Tokens.dp(8)
+            onValueChanged: ringCanvas.requestPaint()
+
+            Canvas {
+                id: ringCanvas
+                anchors.fill: parent
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    const lw = parent.lineWidth;
+                    const r = Math.min(width, height) / 2 - lw / 2;
+                    const cx = width / 2;
+                    const cy = height / 2;
+                    ctx.lineWidth = lw;
+                    ctx.lineCap = "round";
+                    ctx.strokeStyle = M3Tokens.color.m3secondaryContainer;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.strokeStyle = M3Tokens.color.m3primary;
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, parent.value)));
+                    ctx.stroke();
+                }
+            }
 
             ColumnLayout {
                 anchors.centerIn: parent
@@ -30,8 +55,8 @@ Item {
                     role: "displaySmall"
                     fontKind: "numeric"
                     text: {
-                        const minutes = Math.floor(TimerService.pomodoroSecondsLeft / 60).toString().padStart(2, "0");
-                        const seconds = Math.floor(TimerService.pomodoroSecondsLeft % 60).toString().padStart(2, "0");
+                        const minutes = Math.floor(TimerState.pomodoroSecondsLeft / 60).toString().padStart(2, "0");
+                        const seconds = Math.floor(TimerState.pomodoroSecondsLeft % 60).toString().padStart(2, "0");
                         return `${minutes}:${seconds}`;
                     }
                     color: M3Tokens.color.m3onSurface
@@ -40,7 +65,7 @@ Item {
                 M3.Label {
                     Layout.alignment: Qt.AlignHCenter
                     role: "bodyMedium"
-                    text: TimerService.pomodoroLongBreak ? I18n.tr("Long break") : TimerService.pomodoroBreak ? I18n.tr("Break") : I18n.tr("Focus")
+                    text: TimerState.pomodoroLongBreak ? I18n.tr("Long break") : TimerState.pomodoroBreak ? I18n.tr("Break") : I18n.tr("Focus")
                     color: M3Tokens.color.m3onSurfaceVariant
                 }
             }
@@ -57,7 +82,7 @@ Item {
                     anchors.centerIn: parent
                     role: "bodyMedium"
                     fontKind: "numeric"
-                    text: String(TimerService.pomodoroCycle + 1)
+                    text: String(TimerState.pomodoroCycle + 1)
                     color: M3Tokens.color.m3onSurface
                 }
             }
@@ -70,10 +95,10 @@ Item {
             M3.Button {
                 size: "s"
                 minWidth: M3Tokens.dp(92)
-                variant: TimerService.pomodoroRunning ? "tonal" : "filled"
-                text: TimerService.pomodoroRunning ? I18n.tr("Pause") : TimerService.pomodoroSecondsLeft === TimerService.pomodoroLapDuration ? I18n.tr("Start") : I18n.tr("Resume")
-                accessibleName: TimerService.pomodoroRunning ? I18n.tr("Pause Pomodoro") : I18n.tr("Start Pomodoro")
-                onClicked: TimerService.togglePomodoro()
+                variant: TimerState.pomodoroRunning ? "tonal" : "filled"
+                text: TimerState.pomodoroRunning ? I18n.tr("Pause") : TimerState.pomodoroSecondsLeft === TimerState.pomodoroLapDuration ? I18n.tr("Start") : I18n.tr("Resume")
+                accessibleName: TimerState.pomodoroRunning ? I18n.tr("Pause Pomodoro") : I18n.tr("Start Pomodoro")
+                onClicked: TimerState.togglePomodoro()
             }
 
             M3.Button {
@@ -81,10 +106,10 @@ Item {
                 minWidth: M3Tokens.dp(92)
                 variant: "tonal"
                 tone: "error"
-                enabled: TimerService.pomodoroSecondsLeft < TimerService.pomodoroLapDuration || TimerService.pomodoroCycle > 0 || TimerService.pomodoroBreak
+                enabled: TimerState.pomodoroSecondsLeft < TimerState.pomodoroLapDuration || TimerState.pomodoroCycle > 0 || TimerState.pomodoroBreak
                 text: I18n.tr("Reset")
                 accessibleName: I18n.tr("Reset Pomodoro")
-                onClicked: TimerService.resetPomodoro()
+                onClicked: TimerState.resetPomodoro()
             }
         }
     }

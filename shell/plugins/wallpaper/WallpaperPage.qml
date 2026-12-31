@@ -359,52 +359,13 @@ NexusPageBase {
                 parentModal: root.parentModal
             }
 
+            // BezierCurveLayerEditor retired in Pillar 14 (Wave 1).
             Item {
                 id: bezierCurveLayerEditor
-
                 property bool _requested: false
                 property var _pendingCurve: null
-
-                function openWithCurve(curve) {
-                    _pendingCurve = curve;
-                    _requested = true;
-                    if (bezierLoader.item) {
-                        const targetCurve = _pendingCurve;
-                        _pendingCurve = null;
-                        bezierLoader.item.openWithCurve(targetCurve);
-                    }
-                }
-
-                function dismiss() {
-                    _pendingCurve = null;
-                    if (bezierLoader.item)
-                        bezierLoader.item.dismiss();
-                    _requested = false;
-                }
-
-                LazyLoader {
-                    id: bezierLoader
-
-                    active: bezierCurveLayerEditor._requested
-                    onItemChanged: {
-                        if (item && bezierCurveLayerEditor._requested) {
-                            const targetCurve = bezierCurveLayerEditor._pendingCurve;
-                            bezierCurveLayerEditor._pendingCurve = null;
-                            item.openWithCurve(targetCurve);
-                        }
-                    }
-
-                    BezierCurveLayerEditor {
-                        parentModal: root.parentModal
-                        onCurveEdited: nextCurve => WallpaperService.setTransitionBezierCurve(nextCurve)
-                        onVisibleChanged: {
-                            if (!visible)
-                                Qt.callLater(() => {
-                                    bezierCurveLayerEditor._requested = false;
-                                });
-                        }
-                    }
-                }
+                function openWithCurve(curve) {}
+                function dismiss() {}
             }
         }
     }

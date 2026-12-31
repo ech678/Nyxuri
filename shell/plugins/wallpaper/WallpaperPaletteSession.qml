@@ -5,7 +5,6 @@ import Quickshell
 import qs.services
 import qs.services.theme
 import "../../commons/lib/WallpaperSource.js" as Source
-import "../../commons/lib/ZenPalette.js" as Zen
 import "../../commons/lib/WallpaperPaletteScope.js" as Scope
 import qs.commons.i18n
 
@@ -49,9 +48,6 @@ Singleton {
         root.token += 1;
         root.error = "";
         var state = Source.decode(root.originalSource);
-        if (!state) {
-            state = Zen.fromHex(Source.primary(root.originalSource), Zen.initial()) || Zen.initial();
-        }
         root.update(root.token, state);
         return root.token;
     }

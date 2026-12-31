@@ -24,7 +24,6 @@ ColumnLayout {
     readonly property bool hasCustomBanner: PersonalizationConfig.bannerSource !== ""
 
     function closeChildWindows(): void {
-        bannerEditor.close();
         avatarPicker.dismiss();
     }
 
@@ -79,22 +78,6 @@ ColumnLayout {
                             maskSource: bannerMask
                             maskThresholdMin: 0.5
                             maskSpreadAtMin: 1
-                        }
-
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: bannerEditor.source !== "" && bannerEditor.source.startsWith("#")
-                            color: bannerEditor.source.startsWith("#") ? bannerEditor.source : M3Tokens.color.m3surfaceContainerHigh
-                        }
-
-                        Image {
-                            anchors.fill: parent
-                            visible: bannerEditor.source !== "" && !bannerEditor.source.startsWith("#")
-                            source: visible ? Paths.fileUrl(bannerEditor.source) : ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: false
-                            sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                         }
 
                         Rectangle {
@@ -208,31 +191,6 @@ ColumnLayout {
                         text: I18n.tr("Change avatar")
                         onClicked: avatarPicker.openAt(Paths.homeDir)
                     }
-
-                    M3.Button {
-                        size: "s"
-                        variant: "tonal"
-                        icon: "wallpaper"
-                        text: I18n.tr("Banner image")
-                        onClicked: bannerEditor.chooseFile()
-                    }
-
-                    M3.Button {
-                        size: "s"
-                        variant: "tonal"
-                        icon: "colorize"
-                        text: I18n.tr("Banner color")
-                        onClicked: bannerEditor.chooseColor()
-                    }
-
-                    M3.Button {
-                        visible: root.hasCustomBanner
-                        size: "s"
-                        variant: "text"
-                        icon: "restart_alt"
-                        text: I18n.tr("Use wallpaper")
-                        onClicked: bannerEditor.clear()
-                    }
                 }
             }
         }
@@ -240,11 +198,6 @@ ColumnLayout {
 
     Item {
         visible: false
-
-        ProfileBannerEditor {
-            id: bannerEditor
-            parentModal: root.parentModal
-        }
 
         Item {
             id: avatarPicker

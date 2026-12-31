@@ -360,7 +360,7 @@ class VerticalAndMarginContractTest(unittest.TestCase):
     def test_config_exposes_the_edge_as_the_single_truth(self):
         self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
         for name in ("Bar.qml", "BarContent.qml", "BarCapsule.qml", "BatteryIndicator.qml",
-                     "DocktoPanel.qml", "Media.qml", "SysTray.qml"):
+                     "Media.qml", "SysTray.qml"):
             self.assertNotIn("Config.options", read_bar_file(name), f"{name} still reads the legacy bridge")
         for name in ("KeyboardIndicators.qml", "ScreenBarLayout.qml"):
             self.assertNotIn("Config.options", read_services_file(name), f"{name} still reads the legacy bridge")
@@ -604,10 +604,7 @@ class BarB9_7SettingsSweepTest(unittest.TestCase):
         self.assertIn("Math.max(20, root.warningThreshold)", battery)
         media = read_bar_file("Media.qml")
         self.assertIn("interval: 1000", media)
-        dock = read_bar_file("DocktoPanel.qml")
-        self.assertNotIn("monochromeIcons", dock)
-        self.assertNotIn("Desaturate", dock)
-        self.assertNotIn("ColorOverlay", dock)
+        self.assertFalse(os.path.exists(bar_file("DocktoPanel.qml")))
         layout = read_services_file("ScreenBarLayout.qml")
         self.assertIn("BarDefaults.deriveStyle(axes)", layout)
         self.assertNotIn("gapsOut", layout)

@@ -43,8 +43,7 @@ var IDS = [
     "networkSpeed",
     "leftSidebarButton",
     "rightSidebarButton",
-    "updatesCount",
-    "dockToPanel"
+    "updatesCount"
 ];
 
 // First-class container entries allowed in lanes (1-level nesting max).
@@ -446,14 +445,6 @@ var DEFAULTS = {
         clickCommand: []
     },
     updatesCount: {
-        displayMode: "always",
-        iconName: "",
-        clickAction: "default",
-        middleClickAction: "none",
-        rightClickAction: "none",
-        clickCommand: []
-    },
-    dockToPanel: {
         displayMode: "always",
         iconName: "",
         clickAction: "default",

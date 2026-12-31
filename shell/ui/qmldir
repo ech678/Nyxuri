@@ -1,5 +1,4 @@
 module qs.ui
-AccountProfileHeader 1.0 AccountProfileHeader.qml
 BarWidgetCatalog 1.0 BarWidgetCatalog.qml
 BluetoothDeviceIcon 1.0 BluetoothDeviceIcon.qml
 CompositorSetupPrompt 1.0 CompositorSetupPrompt.qml

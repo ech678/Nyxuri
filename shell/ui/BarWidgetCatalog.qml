@@ -330,13 +330,6 @@ QtObject {
             orientations: ["horizontal", "vertical"],
             verticalMode: "stack"
         },
-        {
-            id: "dockToPanel",
-            label: "Dock to panel",
-            icon: "dock_to_bottom",
-            orientations: ["horizontal", "vertical"],
-            verticalMode: "stack"
-        },
     ]
 
     function displayName(entry) {
@@ -385,8 +378,7 @@ QtObject {
             networkSpeed: "AtomicPillOptions.qml",
             leftSidebarButton: "AtomicPillOptions.qml",
             rightSidebarButton: "AtomicPillOptions.qml",
-            updatesCount: "AtomicPillOptions.qml",
-            dockToPanel: "AtomicPillOptions.qml"
+            updatesCount: "AtomicPillOptions.qml"
         })
 
     function optionsFile(id) {

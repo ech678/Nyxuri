@@ -21,11 +21,7 @@ var transitionTypes = [
     { value: "none", label: "None" },
     { value: "fade", label: "Crossfade" },
     { value: "wipe", label: "Wipe" },
-    { value: "disc", label: "Disc" },
-    { value: "stripes", label: "Stripes" },
-    { value: "iris bloom", label: "Iris bloom" },
-    { value: "pixelate", label: "Pixelate" },
-    { value: "portal", label: "Portal" }
+    { value: "disc", label: "Disc" }
 ];
 
 var transitionEasingModes = [
@@ -40,7 +36,7 @@ var transitionEasingModes = [
     { value: "customBezier", label: "Custom Bézier" }
 ];
 
-var baseTransitions = ["fade", "wipe", "disc", "stripes", "iris bloom", "pixelate", "portal"];
+var baseTransitions = ["fade", "wipe", "disc"];
 
 var matugenSchemes = [
     { value: "scheme-tonal-spot", label: "Tonal spot" },

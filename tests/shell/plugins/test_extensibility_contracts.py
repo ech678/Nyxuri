@@ -1094,10 +1094,7 @@ console.log(JSON.stringify(out));
         self.assertFalse((PLUGINS_DIR / "settings" / "ShortcutMap.qml").exists())
         self.assertIn('Qt.resolvedUrl("services/surfaces/ShortcutMap.qml")', _read("shell.qml"))
         self.assertTrue((SHELL_DIR / "services" / "surfaces" / "WallpaperImageViewport.qml").is_file())
-        self.assertTrue((SHELL_DIR / "services" / "surfaces" / "ZenPaletteRenderer.qml").is_file())
-        self.assertTrue((SHELL_DIR / "services" / "shaders" / "qsb" / "zen-palette.frag.qsb").is_file())
         self.assertTrue((PLUGINS_DIR / "wallpaper" / "components" / "WallpaperColorPicker.qml").is_file())
-        self.assertIn("ActionGateway.wallpaperHost.openColorPicker", _read("plugins", "settings", "sections", "ProfileBannerEditor.qml"))
         self.assertIn('Paths.fileUrl(Quickshell.shellDir + "/services/surfaces/WallpaperImageViewport.qml")', _read("plugins", "lock", "components", "DefaultLock.qml"))
 
     def test_no_dynamic_cross_plugin_loads(self):

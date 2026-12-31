@@ -1,22 +1,10 @@
-.import "ZenPalette.js" as Zen
-
+// ZenPalette retired in Pillar 14 (Wave 1); legacy palette URLs decode as null.
 var prefix = "nyxuri-palette:v1:";
 function finiteRange(value, min, max) {
     return typeof value === "number" && isFinite(value) && value >= min && value <= max;
 }
 function normalizePalette(value) {
-    if (!value || value.version !== 1 || !Number.isInteger(value.count)
-            || value.count < 1 || value.count > 3
-            || Zen.algorithms(value.count).indexOf(value.algorithm) < 0
-            || ["position", "explicit-lightness", "explicit-black-white"].indexOf(value.type) < 0
-            || !finiteRange(value.x, -0.05, 1.05) || !finiteRange(value.y, -0.05, 1.05)
-            || !finiteRange(value.lightness, 0, 100) || !finiteRange(value.opacity, 0.25, 0.8)
-            || !finiteRange(value.grain, 0, 15/16)) return null;
-    // Older v1 mode fields are ignored: the base follows the global theme.
-    // Primary position is authoritative; secondary positions/RGB are derived.
-    return {version: 1, count: value.count, algorithm: value.algorithm,
-        x: value.x, y: value.y, lightness: value.lightness, type: value.type,
-        opacity: value.opacity, grain: Math.round(value.grain*16)/16};
+    return null;
 }
 function encode(value) {
     var normalized = normalizePalette(value);
@@ -49,7 +37,6 @@ function isImage(source) { return kind(source) === "image"; }
 function isSolid(source) { return kind(source) === "solid"; }
 function primary(source) {
     var type = kind(source);
-    if (type === "palette") return Zen.primary(decode(source));
     if (type === "solid") return source.length === 9 ? "#"+source.slice(3) : source;
     return "";
 }

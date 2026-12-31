@@ -47,20 +47,6 @@ def item_block(source, id_marker):
 
 
 class ClipboardViewportMaskTest(unittest.TestCase):
-    def test_masonry_flickable_rounds_both_ends_and_scrolls_clear(self):
-        source = read("ClipboardMasonryView.qml")
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
-        self.assertRegex(source, r"viewportMaskRadius:\s*M3Tokens\.shape\.largeIncreased")
-        self.assertRegex(source, r"bottomSpacer:\s*M3Tokens\.shape\.largeIncreased\s*\+\s*M3Tokens\.spacing\.small")
-        flick = block(source, "Flickable {")
-        self.assertRegex(flick, r"clip:\s*true")
-        self.assertRegex(flick, r"layer\.effect:\s*OpacityMask\s*\{")
-        self.assertRegex(flick, r"width:\s*flickable\.width")
-        self.assertRegex(flick, r"height:\s*flickable\.height")
-        for corner in ("topLeftRadius", "topRightRadius", "bottomLeftRadius", "bottomRightRadius"):
-            self.assertRegex(flick, corner + r":\s*flickable\.maskRadius")
-        self.assertRegex(flick, r"contentHeight:[\s\S]*?root\.bottomSpacer")
-
     def test_entry_list_viewport_rounds_rows_and_adds_footer_space(self):
         source = read("ClipboardEntryList.qml")
         self.assertIn("import Qt5Compat.GraphicalEffects", source)

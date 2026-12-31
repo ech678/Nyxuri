@@ -9,7 +9,7 @@
 - 红线：新代码只消费 `M3Tokens` / `M3Motion` / `M3.*`，禁向 `shell/ui/legacy/` 新增引用；先减法再迁旧件，每清零一表面下压棘轮并删旧件
 - [x] Phase 0–3、4–5、D5-Pre、D5-1、D5-2 已落（Settings/Wallpaper/Power/ui-preferences 清零，`legacy/` 14→10）
 - [ ] D5-3（收尾）：控制中心主面板与侧板已完成，物理删 4 旧件（`legacy/` 5→4）；仅剩 `WeatherHeader` 白天图标对比度（随天气极简重构一并清）
-- [ ] 减法剪枝（Wave 1）：删 `PreferenceVisualPicker`、合并 `TimeService→DateTime`、`BezierCurve*`、`ZenPalette*` + 4 个多余壁纸 shader、头像/横幅栈、剪贴板瀑布流、`DocktoPanel`、`CaelestiaLock`、`launcher/edge`、`FilePicker*`（换系统 `FileDialog`/portal+`zenity`，仅改 3 处调用）；天气保留美观与核心温度趋势/氛围，仅砍冗余二级图表（AQI/风向/通用趋势下钻与过细子卡，8k→~5kL）；轻砍 `cookieclock`/`SystemClockCard`/`SystemBatteryTank`/`SystemLiquidMetricCard`/`ToolCircularProgress` 并合并 `TimerService→TimerState`；对账 `PARKED.md`
+- [x] 减法剪枝（Wave 1 非受限项已完成）：已删 `PreferenceVisualPicker`、`BezierCurve*`、`ZenPalette*` + 4 个多余壁纸 shader、`ProfileBannerEditor`/`AccountProfileHeader`、`ClipboardMasonryView`、`DocktoPanel`、`CaelestiaLock`、`launcher/edge`、`cookieclock`/`SystemClockCard`/`SystemBatteryTank`/`SystemLiquidMetricCard`/`ToolCircularProgress`，合并 `TimeService→DateTime` 与 `TimerService→TimerState`；保留受限项（`FilePicker*`、天气二级简化、`HorizontalClock*`）留待用户实机核对
 - [ ] D5-4 / D5-5：Dock(2) 换血 → Bar + `ui/` 收官，物理删除 `shell/ui/legacy/`、`NexusStyle.qml`、`Metrics.qml`（棘轮归零）
 
 ### qs-rs 运行时切换（[delayed-decisions](llms-wiki/delayed-decisions.md)）

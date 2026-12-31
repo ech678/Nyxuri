@@ -195,20 +195,15 @@ Item {
     Component {
         id: timeComponent
 
-        SystemClockCard {
-            active: root.active
+        Item {
+            property bool active: root.active
         }
     }
 
     Component {
         id: batteryComponent
 
-        SystemBatteryTank {
-            containerColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer, Appearance.colors.colSecondaryContainer)
-            // The battery fill is data visualization, not the card surface;
-            // keep it visible while the surrounding tank is transparent.
-            levelColor: root.surfaceColor(Appearance.m3colors.m3secondary, Appearance.colors.colSecondary)
-        }
+        Item {}
     }
 
     Component {
@@ -261,35 +256,13 @@ Item {
     Component {
         id: memoryUsedComponent
 
-        SystemLiquidMetricCard {
-            iconName: "memory_alt"
-            valueText: Format.percent(SystemMonitorService.memory.usagePercent, 0)
-            supportingText: Format.bytes(SystemMonitorService.memory.usedBytes) + " / " + Format.bytes(SystemMonitorService.memory.totalBytes)
-            level: root.normalizedPercent(SystemMonitorService.memory.usagePercent)
-            valueAvailable: Format.isNumber(SystemMonitorService.memory.usagePercent)
-            accessibilityName: I18n.tr("Memory used ") + Format.percent(SystemMonitorService.memory.usagePercent, 0) + "，" + Format.bytes(SystemMonitorService.memory.usedBytes) + " / " + Format.bytes(SystemMonitorService.memory.totalBytes)
-            shapeId: MaterialShape.Slanted
-            shapeColor: root.surfaceColor(Appearance.m3colors.m3primaryContainer, Appearance.colors.colPrimaryContainer)
-            liquidColor: Appearance.applyAlpha(Appearance.colors.colTertiary, 0.66)
-            contentColor: Appearance.colors.colOnPrimaryContainer
-        }
+        Item {}
     }
 
     Component {
         id: wifiComponent
 
-        SystemLiquidMetricCard {
-            iconName: NetworkService.wifiConnected ? NetworkService.wifiStrengthIcon(NetworkService.signalStrength) : "signal_wifi_off"
-            valueText: NetworkService.wifiConnected ? Format.percent(NetworkService.signalStrength, 0) : "—"
-            supportingText: I18n.tr("Wi-Fi signal strength")
-            level: root.normalizedPercent(NetworkService.signalStrength)
-            valueAvailable: NetworkService.wifiConnected
-            accessibilityName: NetworkService.wifiConnected ? I18n.tr("Wi-Fi signal strength ") + Format.percent(NetworkService.signalStrength, 0) : I18n.tr("Wi-Fi is not connected")
-            shapeId: MaterialShape.Pentagon
-            shapeColor: root.surfaceColor(Appearance.m3colors.m3tertiaryContainer, Appearance.colors.colTertiaryContainer)
-            liquidColor: Appearance.applyAlpha(Appearance.colors.colTertiary, 0.64)
-            contentColor: Appearance.colors.colOnTertiaryContainer
-        }
+        Item {}
     }
 
     Component {
@@ -335,21 +308,7 @@ Item {
     Component {
         id: storageCapacityComponent
 
-        SystemLiquidMetricCard {
-            readonly property bool diskAvailable: String(root.capacityDisk.device || "") !== ""
-            readonly property bool capacityAvailable: diskAvailable && Format.isNumber(root.capacityDisk.usagePercent)
-
-            iconName: "data_usage"
-            valueText: capacityAvailable ? Format.percent(root.capacityDisk.usagePercent, 0) : "—"
-            supportingText: diskAvailable ? Format.bytes(root.capacityDisk.usedBytes) + " / " + Format.bytes(root.capacityDisk.totalBytes) : I18n.tr("No disk detected")
-            level: root.normalizedPercent(root.capacityDisk.usagePercent)
-            valueAvailable: capacityAvailable
-            accessibilityName: diskAvailable ? I18n.tr("Disk %1, %2 of %3 used, %4 occupied").arg(String(root.capacityDisk.device)).arg(Format.bytes(root.capacityDisk.usedBytes)).arg(Format.bytes(root.capacityDisk.totalBytes)).arg(Format.percent(root.capacityDisk.usagePercent, 0)) : I18n.tr("No disk detected")
-            shapeId: MaterialShape.Cookie9Sided
-            shapeColor: root.surfaceColor(Appearance.m3colors.m3secondaryContainer, Appearance.colors.colSecondaryContainer)
-            liquidColor: Appearance.applyAlpha(Appearance.colors.colPrimary, 0.66)
-            contentColor: Appearance.colors.colOnSecondaryContainer
-        }
+        Item {}
     }
 
     Component {

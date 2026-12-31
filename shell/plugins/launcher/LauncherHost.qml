@@ -3,7 +3,6 @@ import Quickshell
 import Quickshell.Io
 import qs.commons
 import qs.services
-import "./edge"
 
 Scope {
     id: root
@@ -19,7 +18,8 @@ Scope {
         ActionGateway.unregisterHost("launcherHost", root, "shell.launcher");
     }
 
-    readonly property var launcherItem: UiPreferences.launcherStyle === "edge" ? edgeLoader.item : spotlightLoader.item
+    // Edge launcher retired in Pillar 14; Spotlight is the single launcher host.
+    readonly property var launcherItem: spotlightLoader.item
     readonly property string windowPhase: launcherItem ? launcherItem.windowPhase : "hidden"
 
     function toggleWindow(): void {
@@ -177,27 +177,6 @@ Scope {
                     root.initialMode = "";
                 } else {
                     window.openSpotlight();
-                }
-            }
-        }
-    }
-
-    LazyLoader {
-        id: edgeLoader
-        active: root.active && UiPreferences.launcherStyle === "edge"
-
-        EdgeLauncherWindow {
-            id: edgeWindow
-
-            Component.onCompleted: {
-                if (root.initialCommand !== "") {
-                    edgeWindow.runCommand(root.initialCommand);
-                    root.initialCommand = "";
-                } else if (root.initialMode !== "") {
-                    edgeWindow.openSpotlight(root.initialMode);
-                    root.initialMode = "";
-                } else {
-                    edgeWindow.openSpotlight();
                 }
             }
         }

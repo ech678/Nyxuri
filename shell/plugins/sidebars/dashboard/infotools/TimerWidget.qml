@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.services
+import qs.services.shell
 
 // Pure QtQuick M3 Expressive Timer view & keyboard shortcut host.
 // Mode selection (Pomodoro | Stopwatch) is owned by ToolsPane's Secondary Tabs.
@@ -17,16 +18,16 @@ Item {
 
     function toggleCurrentTimer() {
         if (root.currentTab === 0)
-            TimerService.togglePomodoro();
+            TimerState.togglePomodoro();
         else
-            TimerService.toggleStopwatch();
+            TimerState.toggleStopwatch();
     }
 
     function resetCurrentTimer() {
         if (root.currentTab === 0)
-            TimerService.resetPomodoro();
+            TimerState.resetPomodoro();
         else
-            TimerService.stopwatchReset();
+            TimerState.stopwatchReset();
     }
 
     Shortcut {
@@ -58,7 +59,7 @@ Item {
         sequence: "L"
         context: Qt.WindowShortcut
         autoRepeat: false
-        onActivated: TimerService.stopwatchRecordLap()
+        onActivated: TimerState.stopwatchRecordLap()
     }
 
     Shortcut {

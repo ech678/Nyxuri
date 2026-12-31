@@ -14,7 +14,6 @@ import Quickshell.Wayland
 
 import qs.commons
 import qs.commons.cards
-import qs.commons.cards.cookieclock
 import qs.commons.i18n
 import qs.services
 import qs.services.bar

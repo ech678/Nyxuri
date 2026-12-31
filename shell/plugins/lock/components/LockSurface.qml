@@ -12,7 +12,7 @@ WlSessionLockSurface {
     property var snapshotProvider: null
     // Freeze the selection for this lock session.
     property string style: "default"
-    color: root.style === "caelestia" ? M3Tokens.color.m3surface : "#15191D"
+    color: "#15191D"
 
     function forceFieldFocus() {
         if (loader.item && typeof loader.item.forceAuthFocus === "function") {
@@ -43,19 +43,9 @@ WlSessionLockSurface {
     Loader {
         id: loader
         anchors.fill: parent
-        sourceComponent: root.style === "caelestia" ? caelestia : defaultStyle
+        sourceComponent: defaultStyle
         onLoaded: {
             Qt.callLater(root.forceFieldFocus);
-        }
-    }
-
-    Component {
-        id: caelestia
-        CaelestiaLock {
-            lock: root.lock
-            context: root.context
-            snapshotProvider: root.snapshotProvider
-            screen: root.screen
         }
     }
 

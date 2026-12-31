@@ -21,22 +21,6 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertIn("height: root.viewportRadius", text)
         self.assertIn("y: editorHost.contentNaturalHeight", text)
 
-    def test_zen_palette_canvas_clips_rounded_pad_before_grid(self):
-        text = self._read("plugins/wallpaper/ZenPaletteEditor.qml")
-        self.assertIn("const radius = Math.min(pad.radius, width / 2, height / 2)", text)
-        self.assertIn("ctx.quadraticCurveTo(width, 0, width, radius)", text)
-        clip_at = text.index("ctx.clip();")
-        dots_at = text.index('ctx.fillStyle = "#22888888"')
-        self.assertLess(clip_at, dots_at)
-        self.assertIn("id: wheel", text)
-
-    def test_visual_picker_masks_preview_box_for_bar_style_only(self):
-        text = self._read("plugins/bar/components/PreferenceVisualPicker.qml")
-        self.assertIn('layer.enabled: root.previewMode === "barStyle"', text)
-        self.assertIn("radius: previewBox.radius", text)
-        self.assertIn('visible: root.previewMode === "edge"', text)
-        self.assertIn("radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)", text)
-
     def test_media_popup_single_surface_and_thumb_mask(self):
         popup = self._read("plugins/bar/widgets/media/BarMediaPopup.qml")
         self.assertIn('color: "transparent"', popup)

@@ -20,7 +20,7 @@
 运行代码严格保持 5 层（`shell.qml` 宿主根、`commons/`、`ui/`、`services/`、`plugins/`）：
 
 - **`shell.qml`**：**微内核宿主**骨架。托管数据驱动 `SlotHost`（`Repeater` + `Loader`）、环境感知、核心 IPC 端点、全局快捷键意图与生命周期协调；业务执行归明确 backend。
-- **`services/`**：单例（`ActionGateway`、`Paths`、`WidgetState`）、域服务与配置存储（`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`HotCorners`、`FilePickerWindow`、`IdleInhibitorSurface`、`ShortcutMap`、`WallpaperImageViewport`、`ZenPaletteRenderer`）与跨插件渲染边。
+- **`services/`**：单例（`ActionGateway`、`Paths`、`WidgetState`）、域服务与配置存储（`ThemeService`、`NotificationService`、`PersonalizationConfig`、`UiPreferences` 等）、宿主能力面（`HotCorners`、`FilePickerWindow`、`IdleInhibitorSurface`、`ShortcutMap`、`WallpaperImageViewport`）与跨插件渲染边。
 - **`plugins/`**：功能域自治，一插件一目录（`manifest.toml` + 视图/模型/专属 backend）；可读共享域服务与 `qs.commons`/`qs.ui`，禁止跨插件静态 import 或动态装载（`Qt.resolvedUrl`/`Loader.source` 指向他域），跨域动作走 `ActionGateway`（`[[actions]]` 或 `registerIntentHandler`），跨域能力经 `ActionGateway.<role>Host` 自注册。
 - **`commons/` & `ui/`**：纯展示层。`ui/` 放平面原子控件与区域几何；`commons/` 放设计 Token、纯算法 JS、`assets/`、`i18n/`、`cards/`。**不得读配置/环境、写文件、发请求、起进程或持业务连接**。
 

@@ -39,8 +39,7 @@ var FILES = {
     networkSpeed: "widgets/system/NetworkSpeed.qml",
     leftSidebarButton: "widgets/controls/SidebarButton.qml",
     rightSidebarButton: "widgets/controls/SidebarButton.qml",
-    updatesCount: "widgets/system/UpdatesCount.qml",
-    dockToPanel: "widgets/compositor/DocktoPanel.qml"
+    updatesCount: "widgets/system/UpdatesCount.qml"
 };
 
 function fileFor(id) {

@@ -208,17 +208,10 @@ ColumnLayout {
                     readonly property real controlsWidth: M3Tokens.dp(176)
                     readonly property real chartSide: Math.min(M3Tokens.dp(400), Math.max(M3Tokens.dp(220), root.cappedWidth - M3Tokens.padding.largeIncreased * 2 - controlsWidth - spacing))
 
-                    BezierCurveEditor {
-                        id: easingCurveEditor
-
-                        Layout.preferredWidth: parent.chartSide
-                        Layout.preferredHeight: implicitHeight
-                        chartSize: parent.chartSide
-                        curve: PersonalizationConfig.transitionBezierCurve
-                        easingMode: PersonalizationConfig.transitionEasingMode
-                        playDurationMs: Math.max(200, PersonalizationConfig.transitionDurationMs)
-                        onControlsEdited: nextCurve => WallpaperService.setTransitionBezierCurve(nextCurve)
-                        onEditRequested: root.bezierEditorRequested(PersonalizationConfig.transitionBezierCurve)
+                    // BezierCurveEditor retired in Pillar 14 (Wave 1).
+                    Item {
+                        Layout.preferredWidth: 0
+                        Layout.preferredHeight: 0
                     }
 
                     ColumnLayout {

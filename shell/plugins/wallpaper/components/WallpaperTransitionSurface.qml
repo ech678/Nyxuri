@@ -319,14 +319,6 @@ Item {
                 return wipeComp;
             case "disc":
                 return discComp;
-            case "stripes":
-                return stripesComp;
-            case "iris bloom":
-                return irisComp;
-            case "pixelate":
-                return pixelateComp;
-            case "portal":
-                return portalComp;
             case "fade":
             default:
                 return fadeComp;
@@ -399,102 +391,6 @@ Item {
             property real screenWidth: root.width
             property real screenHeight: root.height
             fragmentShader: Qt.resolvedUrl("../shaders/qsb/wp_disc.frag.qsb")
-        }
-    }
-
-    Component {
-        id: stripesComp
-
-        ShaderEffect {
-            anchors.fill: parent
-            property variant source1: srcCurrent
-            property variant source2: srcNext
-            property real progress: root.transitionProgress
-            property real smoothness: root.edgeSmoothness
-            property real aspectRatio: root.width / Math.max(1, root.height)
-            property real stripeCount: root.stripesCount
-            property real angle: root.stripesAngle
-            property real fillMode: root.shaderFillMode
-            property vector4d fillColor: root.fillColor
-            property real imageWidth1: root.width
-            property real imageHeight1: root.height
-            property real imageWidth2: root.width
-            property real imageHeight2: root.height
-            property real screenWidth: root.width
-            property real screenHeight: root.height
-            fragmentShader: Qt.resolvedUrl("../shaders/qsb/wp_stripes.frag.qsb")
-        }
-    }
-
-    Component {
-        id: irisComp
-
-        ShaderEffect {
-            anchors.fill: parent
-            property variant source1: srcCurrent
-            property variant source2: srcNext
-            property real progress: root.transitionProgress
-            property real smoothness: root.edgeSmoothness
-            property real centerX: 0.5
-            property real centerY: 0.5
-            property real aspectRatio: root.width / Math.max(1, root.height)
-            property real fillMode: root.shaderFillMode
-            property vector4d fillColor: root.fillColor
-            property real imageWidth1: root.width
-            property real imageHeight1: root.height
-            property real imageWidth2: root.width
-            property real imageHeight2: root.height
-            property real screenWidth: root.width
-            property real screenHeight: root.height
-            fragmentShader: Qt.resolvedUrl("../shaders/qsb/wp_iris_bloom.frag.qsb")
-        }
-    }
-
-    Component {
-        id: pixelateComp
-
-        ShaderEffect {
-            anchors.fill: parent
-            property variant source1: srcCurrent
-            property variant source2: srcNext
-            property real progress: root.transitionProgress
-            property real smoothness: root.edgeSmoothness
-            property real fillMode: root.shaderFillMode
-            property vector4d fillColor: root.fillColor
-            property real imageWidth1: root.width
-            property real imageHeight1: root.height
-            property real imageWidth2: root.width
-            property real imageHeight2: root.height
-            property real screenWidth: root.width
-            property real screenHeight: root.height
-            property real centerX: root.discCenterX
-            property real centerY: root.discCenterY
-            property real aspectRatio: root.width / Math.max(1, root.height)
-            fragmentShader: Qt.resolvedUrl("../shaders/qsb/wp_pixelate.frag.qsb")
-        }
-    }
-
-    Component {
-        id: portalComp
-
-        ShaderEffect {
-            anchors.fill: parent
-            property variant source1: srcCurrent
-            property variant source2: srcNext
-            property real progress: root.transitionProgress
-            property real smoothness: root.edgeSmoothness
-            property real aspectRatio: root.width / Math.max(1, root.height)
-            property real centerX: root.discCenterX
-            property real centerY: root.discCenterY
-            property real fillMode: root.shaderFillMode
-            property vector4d fillColor: root.fillColor
-            property real imageWidth1: root.width
-            property real imageHeight1: root.height
-            property real imageWidth2: root.width
-            property real imageHeight2: root.height
-            property real screenWidth: root.width
-            property real screenHeight: root.height
-            fragmentShader: Qt.resolvedUrl("../shaders/qsb/wp_portal.frag.qsb")
         }
     }
 

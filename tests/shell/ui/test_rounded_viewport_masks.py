@@ -184,39 +184,8 @@ class SharedControlRoundingTest(unittest.TestCase):
 
 
 class LockMorphContentMaskTest(unittest.TestCase):
-    def test_morph_transition_masks_content_without_touching_shadow_layer(self):
-        source = read(SHELL_DIR / "plugins" / "lock" / "CaelestiaLock.qml")
-        self.assertIn("import QtQuick.Effects", source)
-        self.assertIn("import Qt5Compat.GraphicalEffects", source)
-        self.assertIn(
-            "readonly property bool contentMaskActive: root.contentOpacity > 0 && (root.isExiting || root.morphProgress < 0.999 || root.contentScale < 0.999)",
-            source,
-        )
-        container = item_block(source, "id: morphContainer")
-        self.assertIn("clip: true", container)
-        self.assertIn("layer.enabled: true", container)
-        self.assertRegex(container, r"layer\.effect:\s*MultiEffect\s*\{[\s\S]*?shadowEnabled:\s*true")
-        self.assertIn("shadowBlur: 0.8", container)
-        self.assertIn("shadowVerticalOffset: 8", container)
-        self.assertNotIn("maskEnabled", container)
-        clip = item_block(source, "id: contentClip")
-        self.assertIn("anchors.fill: parent", clip)
-        self.assertIn("clip: true", clip)
-        self.assertIn("layer.enabled: root.contentMaskActive", clip)
-        self.assertRegex(clip, r"layer\.effect:\s*OpacityMask\s*\{")
-        mask = block(clip, "maskSource: Rectangle")
-        self.assertIn("width: contentClip.width", mask)
-        self.assertIn("height: contentClip.height", mask)
-        self.assertIn("radius: morphContainer.radius", mask)
-        self.assertIn("color: \"white\"", mask)
-        self.assertIn("antialiasing: true", mask)
-        self.assertIn("LockContent {", clip)
-        self.assertIn("id: lockContent", clip)
-        self.assertIn("opacity: root.contentOpacity", clip)
-        self.assertIn("scale: root.contentScale", clip)
-        self.assertIn("visible: opacity > 0 || root.morphProgress > 0.96", clip)
-        self.assertIn("id: safetyFallbackTimer", source)
-        self.assertIn("root.morphProgress = 1;", source)
+    def test_caelestia_lock_retired(self):
+        self.assertFalse((SHELL_DIR / "plugins" / "lock" / "CaelestiaLock.qml").exists())
 
 
 class AuthPillClippingTest(unittest.TestCase):

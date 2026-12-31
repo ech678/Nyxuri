@@ -1217,9 +1217,7 @@ class TestShellManagement(unittest.TestCase):
         # 5. NotificationContent is in services/
         notif_content = os.path.join(shell_dir, "services", "surfaces", "NotificationContent.qml")
         self.assertTrue(os.path.isfile(notif_content), "NotificationContent must exist in services/")
-        for name in ("SystemCardContent.qml", "SystemWeatherCard.qml",
-                     "SystemBatteryTank.qml", "SystemClockCard.qml",
-                     "SidebarCookieClock.qml"):
+        for name in ("SystemCardContent.qml", "SystemWeatherCard.qml"):
             self.assertTrue(os.path.isfile(os.path.join(shell_dir, "services", "cards", name)),
                             f"{name} must live in services/cards/")
             self.assertFalse(os.path.exists(os.path.join(shell_dir, "services", name)),
@@ -1392,7 +1390,7 @@ class TestShellManagement(unittest.TestCase):
             "plugins/desktopcards/DesktopPresentationService.qml",
             "services/shell/SystemCardDragSession.qml",
             "commons/cards/SystemCardDragState.js",
-            "plugins/sidebars/dashboard/infotools/TimerService.qml",
+            "services/shell/TimerState.qml",
             "plugins/sidebars/dashboard/infotools/InfoDrawerState.qml",
         ]
         for rel in migrated_services:
@@ -1658,20 +1656,9 @@ class TestShellManagement(unittest.TestCase):
         repo_root = str(REPO_ROOT)
         shell_dir = os.path.join(repo_root, "shell")
 
-        # 1. Shader QSB integrity & ZenPaletteRenderer fix
-        zen_qsb = os.path.join(shell_dir, "services", "shaders", "qsb", "zen-palette.frag.qsb")
-        self.assertTrue(os.path.isfile(zen_qsb), "zen-palette.frag.qsb must be precompiled")
-        self.assertGreater(os.path.getsize(zen_qsb), 0)
-
-        zen_renderer = os.path.join(shell_dir, "services", "surfaces", "ZenPaletteRenderer.qml")
-        with open(zen_renderer, "r", encoding="utf-8") as f:
-            zr_code = f.read()
-        self.assertNotIn("qrc:/", zr_code, "ZenPaletteRenderer must not use deleted qrc: paths")
-        # KM4.6: the precompiled qsb is unit-owned and loaded as a real file URL —
-        # a unit-relative Qt.resolvedUrl resolves to file: just like Paths.fileUrl;
-        # a bare relative string (compiler-dependent) would not.
-        self.assertIn('Qt.resolvedUrl("../shaders/qsb/zen-palette.frag.qsb")', zr_code)
-        self.assertIn("zen-palette.frag.qsb", zr_code)
+        # 1. ZenPaletteRenderer and zen-palette.frag retired in Pillar 14 (Wave 1).
+        self.assertFalse(os.path.exists(os.path.join(shell_dir, "services", "surfaces", "ZenPaletteRenderer.qml")))
+        self.assertFalse(os.path.exists(os.path.join(shell_dir, "services", "shaders", "qsb", "zen-palette.frag.qsb")))
 
         # 2. Dead icons and orphaned SvgIcon.qml eliminated
         for dead_icon in ["play.svg", "pause.svg", "previous.svg", "next.svg"]:
@@ -2163,13 +2150,8 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("function forceFieldFocus()", surface_content)
         self.assertIn("onShouldReFocus", surface_content)
 
-        # 6. CaelestiaLock & DefaultLock have 500ms safety fallback timer and uninhibited focusAuth
-        caelestia_path = os.path.join(shell_dir, "plugins", "lock", "CaelestiaLock.qml")
-        with open(caelestia_path, "r", encoding="utf-8") as f:
-            caelestia_content = f.read()
-        self.assertIn("layer.enabled: visible && status === Image.Ready && root.backgroundBlur > 0", caelestia_content)
-        self.assertIn("id: safetyFallbackTimer", caelestia_content)
-        self.assertIn("function focusAuth() {\n        lockContent.forceAuthFocus();", caelestia_content)
+        # 6. CaelestiaLock retired in Pillar 14; DefaultLock has 500ms safety fallback timer and uninhibited focusAuth
+        self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "lock", "CaelestiaLock.qml")))
 
         default_lock_path = os.path.join(shell_dir, "plugins", "lock", "components", "DefaultLock.qml")
         with open(default_lock_path, "r", encoding="utf-8") as f:

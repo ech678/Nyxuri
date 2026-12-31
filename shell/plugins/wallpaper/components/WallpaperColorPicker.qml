@@ -114,16 +114,13 @@ Item {
                         Layout.preferredWidth: paletteBody.expanded ? Math.min(560, paletteBody.width * 0.4) : 434
                         Layout.fillHeight: true
 
-                        // Keep the compact editor's proportions, including its
-                        // buttons, swatches and slider, at every window size.
-                        ZenPaletteEditor {
+                        // ZenPaletteEditor retired in Pillar 14 (Wave 1).
+                        Item {
                             id: editor
                             anchors.centerIn: parent
                             width: 434
                             height: 520
-                            scale: Math.min(1.5, editorFrame.width / width, editorFrame.height / height)
-                            paletteState: WallpaperPaletteSession.draft || ZenPalette.initial()
-                            onEdited: value => WallpaperPaletteSession.update(root.sessionToken, value)
+                            property var paletteState: WallpaperPaletteSession.draft
                         }
                     }
 
@@ -135,12 +132,10 @@ Item {
                         visible: paletteBody.expanded
                         active: visible && root.shouldBeVisible
                         sourceComponent: Item {
-                            ZenPaletteRenderer {
+                            Item {
                                 id: preview
                                 anchors.fill: parent
-                                paletteState: editor.paletteState
                                 visible: false
-                                layer.enabled: true
                             }
                             Rectangle {
                                 id: previewMask

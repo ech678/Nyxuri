@@ -105,7 +105,7 @@ class DefaultsAxesTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        cls.defaults = read(os.path.join(SERVICES_DIR, "bar", "BarWidgetDefaults.js"))
 
     def axes(self, widget: str) -> dict:
         body = js_var_body(self.defaults, "DEFAULTS")
@@ -176,8 +176,8 @@ class DefaultsAxesTest(unittest.TestCase):
             self.assertNotIn(stale, self.defaults)
         files = read(bar_file("BarWidgetFiles.js"))
         self.assertNotIn("UtilButtons.qml", files)
-        self.assertIn('cpuUsage: "widgets/CpuUsageWidget.qml"', files)
-        self.assertIn('memoryUsage: "widgets/MemoryUsageWidget.qml"', files)
+        self.assertIn('cpuUsage: "widgets/system/CpuUsageWidget.qml"', files)
+        self.assertIn('memoryUsage: "widgets/system/MemoryUsageWidget.qml"', files)
 
     def test_number_map_helper_moved(self):
         self.assertIn("function workspaceNumberMap(style)", self.defaults)
@@ -235,7 +235,6 @@ class WidgetConsumptionTest(unittest.TestCase):
         for relative in (
             "plugins/bar/Bar.qml",
             "plugins/bar/widgets/system/BatteryIndicator.qml",
-            "plugins/bar/widgets/compositor/DocktoPanel.qml",
             "plugins/bar/widgets/media/Media.qml",
             "services/input/KeyboardIndicators.qml",
             "services/bar/ScreenBarLayout.qml",
@@ -253,7 +252,7 @@ class ClickActionsTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.actions = read(os.path.join(SERVICES_DIR, "BarClickActions.qml"))
+        cls.actions = read(os.path.join(SERVICES_DIR, "bar", "BarClickActions.qml"))
         cls.facade = read(bar_file("BarWidgetActions.qml"))
         cls.qmldir = read(bar_file("common/qmldir"))
 
@@ -318,11 +317,11 @@ class OptionsPagesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.catalog = read(os.path.join(UI_DIR, "BarWidgetCatalog.qml"))
-        defaults = read(os.path.join(SERVICES_DIR, "BarWidgetDefaults.js"))
+        defaults = read(os.path.join(SERVICES_DIR, "bar", "BarWidgetDefaults.js"))
         cls.ids = js_ids(defaults, "IDS")
         match = re.search(r"property var optionsFiles: \(\{(.*?)\}\)", cls.catalog, re.S)
         assert match, "optionsFiles map not found"
-        cls.files = dict(re.findall(r'([a-zA-Z_][a-zA-Z0-9_]*):\s*"([A-Za-z]+\.qml)"', match.group(1)))
+        cls.files = dict(re.findall(r'([a-zA-Z_][a-zA-Z0-9_]*):\s*"([A-Za-z0-9_/]+\.qml)"', match.group(1)))
 
     def test_every_options_id_is_canonical(self):
         self.assertTrue(self.files)
@@ -337,12 +336,12 @@ class OptionsPagesTest(unittest.TestCase):
     def test_retired_options_cleaned_out_and_sysmon_registered(self):
         self.assertNotIn("quickSettings", self.files)
         self.assertNotIn("utilButtons", self.files)
-        self.assertEqual(self.files["cpuUsage"], "SysmonMetricOptions.qml")
-        self.assertEqual(self.files["memoryUsage"], "SysmonMetricOptions.qml")
+        self.assertEqual(self.files["cpuUsage"], "system/SysmonMetricOptions.qml")
+        self.assertEqual(self.files["memoryUsage"], "system/SysmonMetricOptions.qml")
 
     def test_pages_are_storage_blind(self):
         for widget, file in self.files.items():
-            content = read(os.path.join(OPTIONS_DIR, file))
+            content = read(bar_file(file.split("/")[-1]))
             self.assertIn("property var page: null", content, f"{file}")
             self.assertNotIn("PersonalizationConfig.setBarEntryOverride", content,
                              f"{file} must write through the page facade")
@@ -350,7 +349,7 @@ class OptionsPagesTest(unittest.TestCase):
     def test_click_rows_are_the_single_canonical_section(self):
         for file in ("ClockOptions.qml", "BatteryOptions.qml", "ActiveWindowOptions.qml",
                      "LauncherButtonOptions.qml", "PowerButtonOptions.qml", "WeatherOptions.qml"):
-            content = read(os.path.join(OPTIONS_DIR, file))
+            content = read(bar_file(file.split("/")[-1]))
             self.assertIn("WidgetClickRows {", content, file)
             # No hand-rolled duplicates.
             self.assertNotIn('"clickAction"', content, f"{file} re-declares click rows")
