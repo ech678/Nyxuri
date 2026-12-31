@@ -14,7 +14,7 @@ def read(relative):
 class BarWidgetWiring567Contracts(unittest.TestCase):
     def test_ids_files_catalog_are_in_sync(self):
         ids = read("services/bar/BarWidgetDefaults.js")
-        files = read("plugins/bar/common/BarWidgetFiles.js")
+        files = read("plugins/bar/common/lib/BarWidgetFiles.js")
         catalog = read("ui/BarWidgetCatalog.qml")
         for widget_id in ("networkSpeed", "leftSidebarButton", "rightSidebarButton", "updatesCount"):
             self.assertIn('"' + widget_id + '"', ids, "IDS missing " + widget_id)
@@ -22,7 +22,7 @@ class BarWidgetWiring567Contracts(unittest.TestCase):
             self.assertIn('id: "' + widget_id + '"', catalog, "catalog missing " + widget_id)
 
     def test_network_speed_uses_live_services(self):
-        widget = read("plugins/bar/widgets/NetworkSpeed.qml")
+        widget = read("plugins/bar/widgets/system/NetworkSpeed.qml")
         for token in (
             "SystemMonitorService.network",
             "setConsumerModules(\"bar-network-speed\", [\"network\"])",
@@ -30,7 +30,7 @@ class BarWidgetWiring567Contracts(unittest.TestCase):
             "NetworkSpeedPopup",
         ):
             self.assertIn(token, widget, "NetworkSpeed missing " + token)
-        popup = read("plugins/bar/widgets/NetworkSpeedPopup.qml")
+        popup = read("plugins/bar/widgets/system/NetworkSpeedPopup.qml")
         self.assertIn("NetworkService.activeNetwork", popup)
         self.assertIn("NetworkService.wifiConnected", popup)
         self.assertIn("NetworkService.signalStrength", popup)
@@ -39,7 +39,7 @@ class BarWidgetWiring567Contracts(unittest.TestCase):
         self.assertIn("import qs.commons.i18n", popup)
 
     def test_sidebar_buttons_route_through_gateway(self):
-        button = read("plugins/bar/widgets/SidebarButton.qml")
+        button = read("plugins/bar/widgets/controls/SidebarButton.qml")
         self.assertIn("WidgetState.isSidebarOpen(root.sidebarId)", button)
         self.assertNotIn("WidgetState.dashboardSidebarOpen", button)
         self.assertNotIn("WidgetState.quickSettingsOpen", button)
@@ -64,7 +64,7 @@ class BarWidgetWiring567Contracts(unittest.TestCase):
             "NYXURI_UPDATES_OFFICIAL_CMD",
         ):
             self.assertIn(token, service, "UpdatesService missing " + token)
-        widget = read("plugins/bar/widgets/UpdatesCount.qml")
+        widget = read("plugins/bar/widgets/system/UpdatesCount.qml")
         self.assertIn("UpdatesService.count", widget)
         self.assertIn("UpdatesService.refresh(", widget)
         self.assertIn("UpdatesService.updateStronglyAdvised", widget)

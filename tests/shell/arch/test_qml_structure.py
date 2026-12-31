@@ -97,14 +97,14 @@ class TestDesktopCardHostStructure(unittest.TestCase):
 class TestTrayMenuScreenContract(unittest.TestCase):
 
     def test_tray_menu_does_not_shadow_the_window_screen(self):
-        source = (SHELL_DIR / "plugins" / "bar" / "widgets"
+        source = (SHELL_DIR / "plugins" / "bar" / "widgets" / "tray"
                   / "SysTrayMenu.qml").read_text(encoding="utf-8")
         self.assertNotIn("property var screen", source)
 
 class TestShellPageSingletonImports(unittest.TestCase):
 
     def _page(self):
-        return (SHELL_DIR / "plugins" / "settings"
+        return (SHELL_DIR / "plugins" / "settings" / "pages"
                 / "ShellPage.qml").read_text(encoding="utf-8")
 
     def test_the_control_page_imports_the_singletons_it_binds_to(self):

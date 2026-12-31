@@ -1,7 +1,7 @@
 import QtQuick
 import qs.commons
 import qs.ui
-import "./ShortcutKeySymbols.js" as KeySymbols
+import "ShortcutKeySymbols.js" as KeySymbols
 
 Rectangle {
     id: root

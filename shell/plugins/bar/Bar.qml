@@ -11,8 +11,8 @@ import "common"
 import "host"
 import "../../commons/BarGeometry.js" as BarGeometry
 import "../../services/bar/BarDefaults.js" as BarDefaults
-import "common/BarStyle.js" as BarStyle
-import "common/BarModel.js" as BarModel
+import "common/lib/BarStyle.js" as BarStyle
+import "common/lib/BarModel.js" as BarModel
 import qs.ui.m3 as M3
 
 Scope {

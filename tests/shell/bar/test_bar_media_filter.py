@@ -45,7 +45,7 @@ class TestBarMediaFilterContracts(unittest.TestCase):
 
     def test_media_service_keeps_active_unfiltered_and_filters_bar_active(self):
         ms = _read("services/media/MediaService.qml")
-        self.assertIn('import "../commons/MediaPlayerFilter.js" as MediaPlayerFilter', ms)
+        self.assertIn('import "../../commons/MediaPlayerFilter.js" as MediaPlayerFilter', ms)
         self.assertIn("readonly property MprisPlayer active:", ms)
         self.assertIn("readonly property var barList:", ms)
         self.assertIn("readonly property MprisPlayer barActive:", ms)
@@ -56,12 +56,12 @@ class TestBarMediaFilterContracts(unittest.TestCase):
         self.assertIn("readonly property var barPlayers: MediaService.barList", mc)
 
     def test_bar_and_island_consumers_use_filtered_player_while_sidebar_and_lock_stay_unfiltered(self):
-        media = _read("plugins/bar/widgets/Media.qml")
+        media = _read("plugins/bar/widgets/media/Media.qml")
         self.assertIn("readonly property MprisPlayer activePlayer: MprisController.barActivePlayer", media)
         self.assertNotIn("MprisController.filteredPlayers", media)
         self.assertIn("player: root.activePlayer", media)
 
-        popup = _read("plugins/bar/widgets/BarMediaPopup.qml")
+        popup = _read("plugins/bar/widgets/media/BarMediaPopup.qml")
         self.assertIn("property var player: MprisController.barActivePlayer", popup)
 
         island = _read("plugins/bar/island/DynamicIsland.qml")
@@ -70,7 +70,7 @@ class TestBarMediaFilterContracts(unittest.TestCase):
         di_lyrics = _read("plugins/bar/island/DiLyrics.qml")
         self.assertIn("di.activePlayer?.trackArtUrl", di_lyrics)
 
-        visualizer = _read("plugins/bar/widgets/Visualizer.qml")
+        visualizer = _read("plugins/bar/widgets/media/Visualizer.qml")
         self.assertIn("readonly property MprisPlayer activePlayer: MprisController.barActivePlayer", visualizer)
 
         island_vis = _read("services/media/IslandVisualizerService.qml")
@@ -103,7 +103,7 @@ class TestMediaClickSurfaceContracts(unittest.TestCase):
     """Left-click opens a rendered surface in both configured popup modes."""
 
     def test_dock_mode_opens_the_sidebar_media_controls(self):
-        media = _read("plugins/bar/widgets/Media.qml")
+        media = _read("plugins/bar/widgets/media/Media.qml")
         self.assertIn('readonly property string popupMode: String(BarWidgetDefaults.option("media", root.widgetEntry, "popupMode") || "dock")', media)
         self.assertIn("function toggleMediaSurface(): void", media)
         self.assertIn("ActionGateway.requestSidebarToggleOnScreen(\"quicksettings\", screenName)", media)
@@ -116,7 +116,7 @@ class TestMediaClickSurfaceContracts(unittest.TestCase):
         self.assertIn("MediaPlayerCard {", _read("plugins/sidebars/quicksettings/QuickSettings.qml"))
 
     def test_bar_mode_keeps_the_anchored_popup(self):
-        media = _read("plugins/bar/widgets/Media.qml")
+        media = _read("plugins/bar/widgets/media/Media.qml")
         self.assertIn('if (root.popupMode === "bar") {', media)
         self.assertIn("root.barMediaPopupVisible = !root.barMediaPopupVisible", media)
         self.assertIn("pinnedOpen: root.barMediaPopupVisible", media)

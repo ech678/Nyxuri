@@ -14,7 +14,7 @@ from unittest.mock import patch
 from tests.utils import SHELL_DIR, TempEnv
 
 ROOT = SHELL_DIR
-PROVIDER = ROOT / "plugins/launcher/SpotlightSearchProvider.qml"
+PROVIDER = ROOT / "plugins/launcher/providers/SpotlightSearchProvider.qml"
 
 
 def function(source, name):
@@ -41,7 +41,7 @@ class TestSpotlightSearchProvider(unittest.TestCase):
         target = re.search(r"target:\s*([^\n]+)", wallpaper_connection).group(1)
         # Execute the real local-search algorithms; only unrelated domain data
         # and the Qt binding/signal scheduler are test doubles.
-        local_search = (ROOT / "plugins/launcher/SpotlightLocalSearch.js").read_text()
+        local_search = (ROOT / "plugins/launcher/providers/SpotlightLocalSearch.js").read_text()
         local_search = re.sub(r"^\.(?:pragma|import).*\n", "", local_search, flags=re.M)
         script = """
 const assert = require('node:assert/strict');

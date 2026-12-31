@@ -557,7 +557,7 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
             "pillPalette: root.capsulePaint(modelData).palette",
         ):
             self.assertIn(token, content)
-        engine = _read("plugins", "bar", "common", "BarLayoutEngine.js")
+        engine = _read("plugins", "bar", "common", "lib", "BarLayoutEngine.js")
         for token in (
             'import "BarCapsulePaintPolicy.js" as CapsulePaint',
             "CapsulePaint.resolve(entry, {",
@@ -574,7 +574,7 @@ class TestBarHostClickAndPillContracts(unittest.TestCase):
             self.assertIn(token, capsule)
         self.assertNotIn("groupTintBucket", capsule)
         self.assertNotIn("pluginPalette", capsule)
-        policy = _read("plugins", "bar", "common", "BarCapsulePaintPolicy.js")
+        policy = _read("plugins", "bar", "common", "lib", "BarCapsulePaintPolicy.js")
         for token in (
             'var GROUP_ID = "capsuleGroup"',
             "function builtinBucket(memberIds)",
@@ -1096,9 +1096,9 @@ console.log(JSON.stringify(out));
         self.assertTrue((SHELL_DIR / "services" / "surfaces" / "WallpaperImageViewport.qml").is_file())
         self.assertTrue((SHELL_DIR / "services" / "surfaces" / "ZenPaletteRenderer.qml").is_file())
         self.assertTrue((SHELL_DIR / "services" / "shaders" / "qsb" / "zen-palette.frag.qsb").is_file())
-        self.assertTrue((PLUGINS_DIR / "wallpaper" / "WallpaperColorPicker.qml").is_file())
-        self.assertIn("ActionGateway.wallpaperHost.openColorPicker", _read("plugins", "settings", "ProfileBannerEditor.qml"))
-        self.assertIn('Qt.resolvedUrl("../../services/surfaces/WallpaperImageViewport.qml")', _read("plugins", "lock", "DefaultLock.qml"))
+        self.assertTrue((PLUGINS_DIR / "wallpaper" / "components" / "WallpaperColorPicker.qml").is_file())
+        self.assertIn("ActionGateway.wallpaperHost.openColorPicker", _read("plugins", "settings", "sections", "ProfileBannerEditor.qml"))
+        self.assertIn('Qt.resolvedUrl("../../../services/surfaces/WallpaperImageViewport.qml")', _read("plugins", "lock", "components", "DefaultLock.qml"))
 
     def test_no_dynamic_cross_plugin_loads(self):
         pattern = re.compile(r'Qt\.resolvedUrl\(\s*"([^"]+\.(?:qml|js))"\s*\)|Qt\.createComponent\(\s*"([^"]+\.(?:qml|js))"\s*\)')

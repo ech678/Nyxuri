@@ -6,9 +6,9 @@ import qs.services.bar
 import qs.commons
 import qs.ui
 import "../../../services/bar/BarDefaults.js" as BarDefaults
-import "../common/BarWidgetFiles.js" as BarWidgetFiles
-import "../common/BarStyle.js" as BarStyle
-import "./BarPalette.js" as BarPalette
+import "../common/lib/BarWidgetFiles.js" as BarWidgetFiles
+import "../common/lib/BarStyle.js" as BarStyle
+import "BarPalette.js" as BarPalette
 import qs.ui.legacy
 
 // Unified capsule container host for every bar lane item:

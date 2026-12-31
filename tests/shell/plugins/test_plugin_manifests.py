@@ -544,7 +544,7 @@ class TestIslandMergeContracts(unittest.TestCase):
     def test_bar_root_hosts_the_island_loader(self):
         # D4a: the id->file registry lives in BarWidgetFiles.js; the inline
         # url maps in BarContent/VerticalBarContent retired.
-        bar_files = read("plugins", "bar", "common", "BarWidgetFiles.js")
+        bar_files = read("plugins", "bar", "common", "lib", "BarWidgetFiles.js")
         self.assertIn('island: "island/DynamicIsland.qml"', bar_files)
 
 
@@ -605,14 +605,14 @@ console.log(JSON.stringify({
                       "BarPalette.pillContainer(root.capsulePaint(entryOrName).palette, M3Tokens.color)",
                       "pillPalette: root.capsulePaint(modelData).palette"):
             self.assertIn(token, content)
-        engine = read("plugins", "bar", "common", "BarLayoutEngine.js")
+        engine = read("plugins", "bar", "common", "lib", "BarLayoutEngine.js")
         self.assertIn('import "BarCapsulePaintPolicy.js" as CapsulePaint', engine)
         self.assertIn("function capsulePaint(entryOrName, root)", engine)
         capsule = read("plugins", "bar", "host", "BarCapsule.qml")
         self.assertIn("BarPalette.pillInk(root.pillPalette, M3Tokens.color, ColorUtils)", capsule)
         self.assertNotIn("groupTintBucket", capsule)
         self.assertIn("function resolve(entryOrName, context)",
-                      read("plugins", "bar", "common", "BarCapsulePaintPolicy.js"))
+                      read("plugins", "bar", "common", "lib", "BarCapsulePaintPolicy.js"))
 
     def test_probe_bar_widget_declares_palette_and_uses_host_click_service(self):
         fixture = Path(SHELL_DIR, "scripts", "dev", "probe-thirdparty", "probe.thirdparty")

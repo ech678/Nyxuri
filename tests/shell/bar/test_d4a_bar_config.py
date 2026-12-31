@@ -78,7 +78,7 @@ class RegistryAlignmentTest(unittest.TestCase):
         self.assertEqual(self.ids, self.catalog_ids,
                          "ui/BarWidgetCatalog.qml ids diverge from BarWidgetDefaults.IDS")
         self.assertEqual(self.ids, self.files_keys,
-                         "plugins/bar/common/BarWidgetFiles.js ids diverge from BarWidgetDefaults.IDS")
+                         "plugins/bar/common/lib/BarWidgetFiles.js ids diverge from BarWidgetDefaults.IDS")
 
     def test_defaults_cover_every_widget(self):
         # CONTAINER_IDS ("capsuleGroup") also has a DEFAULTS table alongside every active widget ID.

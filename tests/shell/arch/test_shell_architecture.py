@@ -183,7 +183,7 @@ class TestShellManagement(unittest.TestCase):
                             f"shell/LICENSE cites missing path: {ref_path}")
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "Components")))
         self.assertTrue(os.path.isfile(os.path.join(shell_dir, "ui", "ThemeIcon.qml")))
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "launcher", "FileThemeIcon.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "launcher", "components", "FileThemeIcon.qml")))
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "ui", "SvgIcon.qml")))
 
         # Legacy mother directories and upstream artifacts eliminated
@@ -639,7 +639,7 @@ class TestShellManagement(unittest.TestCase):
             self.assertNotIn("inputMethodHints", content, f"IME hints in {qml_path}")
 
         # 2. PasswordCapture accumulates key events without any text-input control.
-        capture_path = os.path.join(lock_dir, "PasswordCapture.qml")
+        capture_path = os.path.join(lock_dir, "components", "PasswordCapture.qml")
         self.assertTrue(os.path.isfile(capture_path))
         with open(capture_path, "r", encoding="utf-8") as f:
             capture_content = f.read()
@@ -648,7 +648,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("currentText", capture_content)
 
         # 3. Both lock styles drive the shared capture component.
-        with open(os.path.join(lock_dir, "DefaultLockContent.qml"), "r", encoding="utf-8") as f:
+        with open(os.path.join(lock_dir, "components", "DefaultLockContent.qml"), "r", encoding="utf-8") as f:
             default_content = f.read()
         with open(os.path.join(lock_dir, "cards", "AuthCard.qml"), "r", encoding="utf-8") as f:
             auth_content = f.read()
@@ -1545,8 +1545,8 @@ class TestShellManagement(unittest.TestCase):
         consumer_samples = [
             ("shell.qml", "CompositorDriver"),
             ("plugins/dock/DockService.qml", "CompositorDriver"),
-            ("plugins/bar/widgets/Workspaces.qml", "CompositorDriver"),
-            ("plugins/bar/widgets/ActiveWindow.qml", "CompositorDriver"),
+            ("plugins/bar/widgets/compositor/Workspaces.qml", "CompositorDriver"),
+            ("plugins/bar/widgets/compositor/ActiveWindow.qml", "CompositorDriver"),
             ("plugins/dock/DockSurface.qml", "CompositorDriver"),
             ("services/surfaces/HotCorners.qml", "CompositorDriver"),
             ("plugins/wallpaper/WallpaperSceneService.qml", "CompositorDriver"),
@@ -1670,7 +1670,7 @@ class TestShellManagement(unittest.TestCase):
         # KM4.6: the precompiled qsb is unit-owned and loaded as a real file URL —
         # a unit-relative Qt.resolvedUrl resolves to file: just like Paths.fileUrl;
         # a bare relative string (compiler-dependent) would not.
-        self.assertIn('Qt.resolvedUrl("shaders/qsb/zen-palette.frag.qsb")', zr_code)
+        self.assertIn('Qt.resolvedUrl("../shaders/qsb/zen-palette.frag.qsb")', zr_code)
         self.assertIn("zen-palette.frag.qsb", zr_code)
 
         # 2. Dead icons and orphaned SvgIcon.qml eliminated
@@ -1952,7 +1952,7 @@ class TestShellManagement(unittest.TestCase):
         # 6. LIFE008 registered with allowlist; auditor stays green.
         audit_src = read("scripts/dev/audit-lifecycle.py")
         self.assertIn("LIFE008", audit_src)
-        for allowlisted in ("plugins/lock/Lock.qml", "plugins/lock/PreLockCapture.qml"):
+        for allowlisted in ("plugins/lock/Lock.qml", "plugins/lock/components/PreLockCapture.qml"):
             self.assertIn(allowlisted, audit_src)
 
         # 7. Dock context menu stays free of direct Process execution.
@@ -1961,9 +1961,9 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn("property Process", popup)
 
         # 8. Color picker and screenshot actions route via GlobalActions / ActionGateway.
-        color_code = read("plugins/bar/widgets/ColorPickerWidget.qml")
+        color_code = read("plugins/bar/widgets/controls/ColorPickerWidget.qml")
         self.assertIn('GlobalActions.runById("color-picker"', color_code)
-        snip_code = read("plugins/bar/widgets/ScreenSnipWidget.qml")
+        snip_code = read("plugins/bar/widgets/controls/ScreenSnipWidget.qml")
         self.assertIn('GlobalActions.runById("screenshot"', snip_code)
         # 9. The deleted map stub stays deleted.
         self.assertFalse(os.path.exists(os.path.join(shell_dir, "plugins", "settings", "WeatherMapBridge.qml")))
@@ -1998,13 +1998,13 @@ class TestShellManagement(unittest.TestCase):
         shell_routes = [e for e in manifest["settings"]
                         if e["id"] == "shell" and "route" not in e]
         self.assertEqual(len(shell_routes), 1)
-        self.assertEqual(shell_routes[0]["source"], "ShellPage.qml")
+        self.assertEqual(shell_routes[0]["source"], "pages/ShellPage.qml")
         self.assertIn("control-plane", shell_routes[0]["aliases"])
-        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "settings", "ShellPage.qml")))
+        self.assertTrue(os.path.isfile(os.path.join(shell_dir, "plugins", "settings", "pages", "ShellPage.qml")))
 
         # 2. The page is a pure view: mounting arms the sampler, unmounting
         # disarms it; no I/O primitives in the view (LIFE008 spirit).
-        page = read("plugins/settings/ShellPage.qml")
+        page = read("plugins/settings/pages/ShellPage.qml")
         self.assertIn("ShellControlService.setPageMounted(true)", page)
         self.assertIn("Component.onDestruction: ShellControlService.setPageMounted(false)", page)
         self.assertNotIn("FileView", page)
@@ -2014,8 +2014,8 @@ class TestShellManagement(unittest.TestCase):
 
         # 3. The service owns the only sampler and the only export writer.
         service = read("plugins/settings/ShellControlService.qml")
-        self.assertIn("import \"ShellDiagnostics.js\" as ShellDiagnostics", service)
-        self.assertIn("import \"ShellSamplerMath.js\" as SamplerMath", service)
+        self.assertIn("import \"pages/ShellDiagnostics.js\" as ShellDiagnostics", service)
+        self.assertIn("import \"pages/ShellSamplerMath.js\" as SamplerMath", service)
         self.assertIn("readonly property bool samplingActive: pageMounted && UiPreferences.controlPlaneResourceSampling",
                       service)
         self.assertIn("interval: root.sampleIntervalMs", service)
@@ -2031,11 +2031,11 @@ class TestShellManagement(unittest.TestCase):
         self.assertNotIn('"bash"', service)
 
         # 4. Sampling math and diagnostics sanitization are pure JS seams.
-        sampler_math = read("plugins/settings/ShellSamplerMath.js")
+        sampler_math = read("plugins/settings/pages/ShellSamplerMath.js")
         self.assertIn(".pragma library", sampler_math)
         self.assertNotIn("Quickshell", sampler_math)
         self.assertNotIn("XMLHttpRequest", sampler_math)
-        diagnostics_js = read("plugins/settings/ShellDiagnostics.js")
+        diagnostics_js = read("plugins/settings/pages/ShellDiagnostics.js")
         self.assertIn(".pragma library", diagnostics_js)
         self.assertNotIn("Quickshell", diagnostics_js)
         self.assertNotIn("XMLHttpRequest", diagnostics_js)
@@ -2156,7 +2156,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("onScreensChanged", lock_content)
 
         # 5. LockSurface does NOT gate loader on locked state (unconditional load) and has global focus re-grab
-        surface_path = os.path.join(shell_dir, "plugins", "lock", "LockSurface.qml")
+        surface_path = os.path.join(shell_dir, "plugins", "lock", "components", "LockSurface.qml")
         with open(surface_path, "r", encoding="utf-8") as f:
             surface_content = f.read()
         self.assertNotIn("active: root.lock && root.lock.locked", surface_content)
@@ -2171,7 +2171,7 @@ class TestShellManagement(unittest.TestCase):
         self.assertIn("id: safetyFallbackTimer", caelestia_content)
         self.assertIn("function focusAuth() {\n        lockContent.forceAuthFocus();", caelestia_content)
 
-        default_lock_path = os.path.join(shell_dir, "plugins", "lock", "DefaultLock.qml")
+        default_lock_path = os.path.join(shell_dir, "plugins", "lock", "components", "DefaultLock.qml")
         with open(default_lock_path, "r", encoding="utf-8") as f:
             default_lock_content = f.read()
         self.assertIn("id: safetyFallbackTimer", default_lock_content)

@@ -61,7 +61,7 @@ class BluetoothPairingContracts(unittest.TestCase):
             self.assertIn(function, ipc)
 
     def test_settings_page_prompt(self):
-        page = read("plugins/settings/BluetoothPairingPage.qml")
+        page = read("plugins/settings/pages/BluetoothPairingPage.qml")
         self.assertIn("BluetoothPairingAgent.promptActive", page)
         self.assertIn("BluetoothPairingAgent.submitPasskey", page)
         self.assertIn("onOperationStarted(operation)", page)

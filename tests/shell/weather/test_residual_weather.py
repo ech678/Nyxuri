@@ -48,14 +48,14 @@ class ResidualWeatherContracts(unittest.TestCase):
     def test_weather_lease_owners_are_unique(self):
         for relative, prefix in (
             ("plugins/sidebars/dashboard/weather/WeatherView.qml", "weather-view"),
-            ("plugins/settings/LocationPicker.qml", "location-picker"),
+            ("plugins/settings/sections/LocationPicker.qml", "location-picker"),
             ("plugins/lock/cards/WeatherCard.qml", "lock-weather-card"),
         ):
             source = read(relative)
             self.assertIn('allocateLeaseId("%s")' % prefix, source, relative)
             self.assertIn('if (weatherLeaseId !== "")', source, relative)
         self.assertNotIn('"weather-view:" + root', read("plugins/sidebars/dashboard/weather/WeatherView.qml"))
-        self.assertNotIn('"location-picker:" + root', read("plugins/settings/LocationPicker.qml"))
+        self.assertNotIn('"location-picker:" + root', read("plugins/settings/sections/LocationPicker.qml"))
 
 
 if __name__ == "__main__":

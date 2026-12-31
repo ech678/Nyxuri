@@ -121,7 +121,7 @@ class RuntimeExtensionWiringTest(unittest.TestCase):
             "function serviceReportList()",
         ):
             self.assertIn(token, startup)
-        diagnostics = _read(SHELL_DIR / "plugins" / "settings" / "ShellDiagnostics.js")
+        diagnostics = _read(SHELL_DIR / "plugins" / "settings" / "pages" / "ShellDiagnostics.js")
         self.assertIn('"services": []', diagnostics)
         control = _read(SHELL_DIR / "plugins" / "settings" / "ShellControlService.qml")
         self.assertIn('"services": ShellStartupService.serviceReportList()', control)
@@ -341,7 +341,7 @@ class DiagnosticsServicesSanitizeTest(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("node required")
-        code = _read(SHELL_DIR / "plugins" / "settings" / "ShellDiagnostics.js").replace(
+        code = _read(SHELL_DIR / "plugins" / "settings" / "pages" / "ShellDiagnostics.js").replace(
             ".pragma library", "")
         script = code + """
 const payload = buildDiagnostics({

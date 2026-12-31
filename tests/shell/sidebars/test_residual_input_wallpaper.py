@@ -42,7 +42,7 @@ class ResidualInputWallpaperContracts(unittest.TestCase):
         self.assertIn("root.setWallpaper(root.wallpapers[nextIndex], target)", service)
         self.assertIn("pendingCycleScreen", service)
         page = read("plugins/wallpaper/WallpaperPage.qml")
-        desktop = read("plugins/wallpaper/WallpaperDesktopSection.qml")
+        desktop = read("plugins/wallpaper/components/WallpaperDesktopSection.qml")
         self.assertIn("selectedOutput: root.selectedDesktopOutput", page)
         self.assertIn("WallpaperService.cyclePrevious(root.selectedOutput)", desktop)
         self.assertIn("WallpaperService.cycleRandom(root.selectedOutput)", desktop)

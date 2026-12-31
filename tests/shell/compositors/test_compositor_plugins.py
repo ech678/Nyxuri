@@ -52,9 +52,9 @@ class TestCompositorPluginArchitecture(unittest.TestCase):
             SHELL_DIR / "plugins" / "sidebars" / "SidebarHostWindow.qml",
             SHELL_DIR / "plugins" / "wallpaper" / "WallpaperService.qml",
             SHELL_DIR / "plugins" / "wallpaper" / "WallpaperPage.qml",
-            SHELL_DIR / "plugins" / "settings" / "ThemePage.qml",
+            SHELL_DIR / "plugins" / "settings" / "pages" / "ThemePage.qml",
             SHELL_DIR / "services" / "surfaces" / "ShortcutMap.qml",
-            SHELL_DIR / "plugins" / "settings" / "ShellPage.qml",
+            SHELL_DIR / "plugins" / "settings" / "pages" / "ShellPage.qml",
         ]
         for path in files:
             content = path.read_text(encoding="utf-8")

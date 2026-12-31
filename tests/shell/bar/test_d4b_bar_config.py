@@ -234,9 +234,9 @@ class WidgetConsumptionTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(SERVICES_DIR, "Config.qml")))
         for relative in (
             "plugins/bar/Bar.qml",
-            "plugins/bar/widgets/BatteryIndicator.qml",
-            "plugins/bar/widgets/DocktoPanel.qml",
-            "plugins/bar/widgets/Media.qml",
+            "plugins/bar/widgets/system/BatteryIndicator.qml",
+            "plugins/bar/widgets/compositor/DocktoPanel.qml",
+            "plugins/bar/widgets/media/Media.qml",
             "services/input/KeyboardIndicators.qml",
             "services/bar/ScreenBarLayout.qml",
         ):

@@ -12,7 +12,7 @@ import qs.ui
 import qs.ui.m3 as M3
 import qs.ui.preferences
 import "../../../services/bar/BarDefaults.js" as BarDefaults
-import "../common/BarColorHelper.js" as BarColorHelper
+import "../common/lib/BarColorHelper.js" as BarColorHelper
 
 // Style tab for Bar settings (pure M3 Expressive):
 // - Primary Bar canvas & Widget capsules groups stay concise and scannable

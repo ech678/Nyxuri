@@ -9,6 +9,8 @@ import qs.ui
 import "../../commons/SpotlightCommands.js" as Commands
 import qs.commons.i18n
 import qs.ui.m3 as M3
+import "components"
+import "providers"
 
 PanelWindow {
     id: root

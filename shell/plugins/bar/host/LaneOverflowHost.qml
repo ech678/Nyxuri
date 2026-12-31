@@ -19,7 +19,7 @@ import qs.services
 import qs.ui
 import qs.commons.i18n
 import "../common"
-import "../common/OverflowLayout.js" as OverflowLayout
+import "../common/lib/OverflowLayout.js" as OverflowLayout
 import qs.ui.m3 as M3
 
 Item {

@@ -49,7 +49,7 @@ class UptimeSingleSource(unittest.TestCase):
         self.assertIn("_uptimeConsumers", content)
 
     def test_clock_popup_leases_uptime(self):
-        content = read("plugins/bar/widgets/ClockWidgetPopup.qml")
+        content = read("plugins/bar/widgets/system/ClockWidgetPopup.qml")
         self.assertIn('SystemIdentityService.setUptimeConsumer("bar.clock-popup"', content)
         self.assertIn("SystemIdentityService.uptimeCompactText", content)
         self.assertNotIn("DateTime.uptime", content)

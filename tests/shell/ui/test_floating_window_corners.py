@@ -50,7 +50,7 @@ class FloatingWindowCompositorCornersTest(unittest.TestCase):
     WINDOWS = {
         "services/FilePickerWindow.qml": ("outerBackground", "outerBackground"),
         "plugins/settings/ControlCenterWindow.qml": ("outerBackground", "outerBackground"),
-        "plugins/wallpaper/WallpaperColorPicker.qml": ("background", "background"),
+        "plugins/wallpaper/components/WallpaperColorPicker.qml": ("background", "background"),
         "plugins/wallpaper/BezierCurveLayerEditor.qml": ("dialogBackground", "dialogBackground"),
     }
 
@@ -71,7 +71,7 @@ class FloatingWindowCompositorCornersTest(unittest.TestCase):
             ("plugins/settings/ControlCenterWindow.qml", "targetWindow: root"),
             ("services/FilePickerWindow.qml", "targetWindow: root"),
             ("plugins/wallpaper/BezierCurveLayerEditor.qml", "targetWindow: root"),
-            ("plugins/wallpaper/WallpaperColorPicker.qml", "targetWindow: window"),
+            ("plugins/wallpaper/components/WallpaperColorPicker.qml", "targetWindow: window"),
         ):
             source = read(SHELL / relative)
             self.assertIn(target, block(source, "CompositorBlurRegion {"), relative)

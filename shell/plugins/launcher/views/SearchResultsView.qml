@@ -5,6 +5,7 @@ import qs.commons
 import qs.ui
 import ".."
 import qs.ui.m3 as M3
+import "../components"
 
 // Unified elegant Caelestia vertical list for Spotlight search results.
 Item {

@@ -33,14 +33,14 @@ import qs.commons.i18n
 import qs.ui
 import "../common"
 import "../settings"
-import "../common/BarWidgetFiles.js" as BarWidgetFiles
-import "../common/SegmentRoles.js" as SegmentRoles
-import "../common/OverflowLayout.js" as OverflowLayout
-import "../common/BarStyle.js" as BarStyle
-import "../common/BarLayoutEngine.js" as BarLayoutEngine
-import "../common/BarOverflow.js" as BarOverflow
+import "../common/lib/BarWidgetFiles.js" as BarWidgetFiles
+import "../common/lib/SegmentRoles.js" as SegmentRoles
+import "../common/lib/OverflowLayout.js" as OverflowLayout
+import "../common/lib/BarStyle.js" as BarStyle
+import "../common/lib/BarLayoutEngine.js" as BarLayoutEngine
+import "../common/lib/BarOverflow.js" as BarOverflow
 import "../components"
-import "./BarPalette.js" as BarPalette
+import "BarPalette.js" as BarPalette
 
 Item {
     id: root

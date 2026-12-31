@@ -27,12 +27,12 @@ class DockPanelContracts(unittest.TestCase):
 
     def test_config_bridge_removed_for_dock(self):
         self.assertFalse(os.path.exists(os.path.join(SHELL, "services", "Config.qml")))
-        widget = read("plugins/bar/widgets/DocktoPanel.qml")
+        widget = read("plugins/bar/widgets/compositor/DocktoPanel.qml")
         self.assertNotIn("monochromeIcons", widget)
         self.assertNotIn("Desaturate", widget)
 
     def test_widget_uses_live_services(self):
-        widget = read("plugins/bar/widgets/DocktoPanel.qml")
+        widget = read("plugins/bar/widgets/compositor/DocktoPanel.qml")
         for token in (
             "CompositorDriver.available",
             "CompositorDriver.focusWindow(",
@@ -51,7 +51,7 @@ class DockPanelContracts(unittest.TestCase):
 
     def test_registry_and_ipc(self):
         self.assertIn('"dockToPanel"', read("services/bar/BarWidgetDefaults.js"))
-        self.assertIn("dockToPanel", read("plugins/bar/common/BarWidgetFiles.js"))
+        self.assertIn("dockToPanel", read("plugins/bar/common/lib/BarWidgetFiles.js"))
         self.assertIn('id: "dockToPanel"', read("ui/BarWidgetCatalog.qml"))
         bar = read("plugins/bar/host/BarIpc.qml")
         self.assertIn('target: "dockToPanel"', bar)

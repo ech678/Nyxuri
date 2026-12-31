@@ -131,7 +131,7 @@ class TestFirefoxM3Sync(unittest.TestCase):
     def test_architecture_boundaries_preserved(self) -> None:
         template_service = (SHELL_DIR / "services/theme/TemplateService.qml").read_text(encoding="utf-8")
         theme_service = (SHELL_DIR / "services/ThemeService.qml").read_text(encoding="utf-8")
-        theme_page = (SHELL_DIR / "plugins/settings/ThemePage.qml").read_text(encoding="utf-8")
+        theme_page = (SHELL_DIR / "plugins/settings/pages/ThemePage.qml").read_text(encoding="utf-8")
         self.assertIn('"SCRIPTS_DIR": Paths.scriptsDir', template_service)
         self.assertIn('"NYXURI_ORIGINAL_CACHE_HOME": Paths.xdgCacheHome', template_service)
         self.assertNotIn("Process {", theme_service)

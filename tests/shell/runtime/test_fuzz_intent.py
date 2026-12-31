@@ -24,7 +24,7 @@ class IntentRoutingRegressionTest(unittest.TestCase):
         self.assertIn("Array.isArray(action.args)", gateway)
         self.assertIn('action.method', gateway)
         self.assertIn("function requestSidebarOpen(", gateway)
-        brightness = self.read("plugins/bar/widgets/BrightnessWidget.qml")
+        brightness = self.read("plugins/bar/widgets/controls/BrightnessWidget.qml")
         self.assertIn('requestSidebarOpenOnScreen("quicksettings", "settings", screenName)', brightness)
         self.assertNotIn('"display"', brightness)
         sidebar = self.read("plugins/sidebars/SidebarHostWindow.qml")
@@ -53,9 +53,9 @@ class IntentRoutingRegressionTest(unittest.TestCase):
         self.assertIn("singleton LauncherState 1.0 LauncherState.qml", self.read("plugins/launcher/qmldir"))
         for rel in (
             "plugins/launcher/LauncherWindow.qml",
-            "plugins/launcher/SpotlightAppDrag.qml",
-            "plugins/launcher/SpotlightAppProvider.qml",
-            "plugins/launcher/SpotlightSearchProvider.qml",
+            "plugins/launcher/components/SpotlightAppDrag.qml",
+            "plugins/launcher/providers/SpotlightAppProvider.qml",
+            "plugins/launcher/providers/SpotlightSearchProvider.qml",
             "plugins/launcher/views/AppGridView.qml",
             "plugins/launcher/views/CaelestiaResultList.qml",
         ):
@@ -63,8 +63,8 @@ class IntentRoutingRegressionTest(unittest.TestCase):
             self.assertNotIn("ActionGateway.externalDragActive", text, rel)
             self.assertIn("LauncherState.externalDragActive", text, rel)
         self.assertIn("target: LauncherState", self.read("plugins/launcher/LauncherWindow.qml"))
-        self.assertIn("target: LauncherState", self.read("plugins/launcher/SpotlightAppProvider.qml"))
-        self.assertIn("target: LauncherState", self.read("plugins/launcher/SpotlightSearchProvider.qml"))
+        self.assertIn("target: LauncherState", self.read("plugins/launcher/providers/SpotlightAppProvider.qml"))
+        self.assertIn("target: LauncherState", self.read("plugins/launcher/providers/SpotlightSearchProvider.qml"))
         self.assertIn('import ".."', self.read("plugins/launcher/views/CaelestiaResultList.qml"))
 
     def test_power_settings_route_is_host_capability(self):

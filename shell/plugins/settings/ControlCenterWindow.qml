@@ -11,6 +11,8 @@ import qs.services.surfaces
 import qs.services.theme
 import qs.ui
 import qs.ui.m3 as M3
+import "nav"
+import "pages"
 
 // Translucent M3 Expressive adaptive List-Detail shell (Caelestia Nexus aesthetic
 // + official M3 layout.md breakpoints):
@@ -204,7 +206,7 @@ FloatingWindow {
 
     function pageSource(index) {
         if (index < 0 || index >= pages.length)
-            return Qt.resolvedUrl("ThemePage.qml");
+            return Qt.resolvedUrl("pages/ThemePage.qml");
 
         if (pages[index].sourceUrl !== undefined)
             return pages[index].sourceUrl;

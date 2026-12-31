@@ -4,10 +4,10 @@ from tests.utils import SHELL_DIR
 
 LAUNCHER = SHELL_DIR / "nyxuri-shell"
 CLOCK = SHELL_DIR / "plugins" / "bar" / "island" / "clock" / "ClockContent.qml"
-LOCK = SHELL_DIR / "plugins" / "lock" / "DefaultLockContent.qml"
+LOCK = SHELL_DIR / "plugins" / "lock" / "components" / "DefaultLockContent.qml"
 THEME = SHELL_DIR / "services" / "ThemeService.qml"
-LOCK_STATUS = SHELL_DIR / "plugins" / "lock" / "DefaultLockStatus.qml"
-LOCK_ROOT = SHELL_DIR / "plugins" / "lock" / "DefaultLock.qml"
+LOCK_STATUS = SHELL_DIR / "plugins" / "lock" / "components" / "DefaultLockStatus.qml"
+LOCK_ROOT = SHELL_DIR / "plugins" / "lock" / "components" / "DefaultLock.qml"
 DI_IDLE = SHELL_DIR / "plugins" / "bar" / "island" / "DiIdle.qml"
 STARTUP = SHELL_DIR / "services" / "ShellStartupService.qml"
 SIDEBAR_HOST = SHELL_DIR / "plugins" / "sidebars" / "SidebarHostWindow.qml"
@@ -133,12 +133,12 @@ class PerformanceContractTest(unittest.TestCase):
 
     def test_large_banner_avatar_and_preview_images_are_decode_bounded(self):
         for path in (
-            SHELL_DIR / "plugins" / "settings" / "ThemeProfileSection.qml",
+            SHELL_DIR / "plugins" / "settings" / "sections" / "ThemeProfileSection.qml",
             SHELL_DIR / "ui" / "AccountProfileHeader.qml",
-            SHELL_DIR / "plugins" / "lock" / "DefaultLockContent.qml",
-            SHELL_DIR / "plugins" / "clipboard" / "ClipboardPreviewPane.qml",
+            SHELL_DIR / "plugins" / "lock" / "components" / "DefaultLockContent.qml",
+            SHELL_DIR / "plugins" / "clipboard" / "components" / "ClipboardPreviewPane.qml",
             SHELL_DIR / "ui" / "NotificationVisual.qml",
-            SHELL_DIR / "plugins" / "bar" / "widgets" / "BarMediaPopup.qml",
+            SHELL_DIR / "plugins" / "bar" / "widgets" / "media" / "BarMediaPopup.qml",
         ):
             source = path.read_text(encoding="utf-8")
             self.assertIn("sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))", source, str(path))

@@ -90,7 +90,7 @@ UI_IO_ALLOWLIST = {
     # lock domain root: owns its own session marker file (single FileView)
     "plugins/lock/Lock.qml",
     # pre-lock screen capture session inside the lock domain
-    "plugins/lock/PreLockCapture.qml",
+    "plugins/lock/components/PreLockCapture.qml",
 }
 
 

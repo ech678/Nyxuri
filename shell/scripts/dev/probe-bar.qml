@@ -28,8 +28,8 @@ import "commons/BarGeometry.js" as BarGeometry
 import "services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
 import "services/bar/BarDefaults.js" as BarDefaults
 import "plugins/bar/common" as BarCommon
-import "plugins/bar/common/SegmentRoles.js" as SegmentRoles
-import "plugins/bar/common/OverflowLayout.js" as OverflowLayout
+import "plugins/bar/common/lib/SegmentRoles.js" as SegmentRoles
+import "plugins/bar/common/lib/OverflowLayout.js" as OverflowLayout
 
 ShellRoot {
     id: probeRoot

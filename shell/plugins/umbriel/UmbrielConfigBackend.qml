@@ -6,7 +6,7 @@ import qs.commons
 import qs.services
 import qs.services.theme
 import qs.commons.i18n
-import "./UmbrielConfigModel.js" as ConfigModel
+import "UmbrielConfigModel.js" as ConfigModel
 
 // Native-IPC configuration backend for Umbriel (post-1.1.0).
 // Speaks config-dump, config-overrides, and output-preview/confirm/revert over

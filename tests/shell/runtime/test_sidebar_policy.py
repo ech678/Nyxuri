@@ -673,7 +673,7 @@ console.log(JSON.stringify({
         self.assertIn('case "quicksettings":', actions)
         facade = (SHELL_DIR / "plugins" / "bar" / "common" / "BarWidgetActions.qml").read_text(encoding="utf-8")
         self.assertIn("return BarClickActions.dispatch(action, command, owner);", facade)
-        button = (SHELL_DIR / "plugins" / "bar" / "widgets" / "SidebarButton.qml").read_text(encoding="utf-8")
+        button = (SHELL_DIR / "plugins" / "bar" / "widgets" / "controls" / "SidebarButton.qml").read_text(encoding="utf-8")
         self.assertIn("WidgetState.isSidebarOpen(root.sidebarId)", button)
         self.assertNotIn("WidgetState.dashboardSidebarOpen", button)
         self.assertNotIn("WidgetState.quickSettingsOpen", button)

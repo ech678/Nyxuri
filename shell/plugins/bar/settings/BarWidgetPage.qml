@@ -214,7 +214,7 @@ Item {
                     Layout.fillWidth: true
                     readonly property string pluginOptionsUrl: BarWidgetRegistry.optionsUrl(root.widgetId)
                     active: root.entryAlive && BarWidgetRegistry.hasOptions(root.widgetId)
-                    source: active ? (pluginOptionsUrl !== "" ? pluginOptionsUrl : Qt.resolvedUrl("../options/") + BarWidgetRegistry.optionsFile(root.widgetId)) : ""
+                    source: active ? (pluginOptionsUrl !== "" ? pluginOptionsUrl : Qt.resolvedUrl("../options") + BarWidgetRegistry.optionsFile(root.widgetId)) : ""
                     onLoaded: {
                         if (item)
                             item.page = root;

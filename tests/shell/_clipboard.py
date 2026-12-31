@@ -10,14 +10,14 @@ CLIPBOARD_SERVICE_MODULES = (
 )
 
 CLIPBOARD_WINDOW_MODULES = (
-    "ClipboardHeaderBar.qml",
-    "ClipboardCategoryBar.qml",
-    "ClipboardEntryList.qml",
-    "ClipboardEmptyState.qml",
-    "ClipboardQuickPreview.qml",
-    "ClipboardActionMenu.qml",
-    "ClipboardActionToast.qml",
-    "ClipboardUndoSnackbar.qml",
+    "components/ClipboardHeaderBar.qml",
+    "components/ClipboardCategoryBar.qml",
+    "components/ClipboardEntryList.qml",
+    "components/ClipboardEmptyState.qml",
+    "components/ClipboardQuickPreview.qml",
+    "components/ClipboardActionMenu.qml",
+    "components/ClipboardActionToast.qml",
+    "components/ClipboardUndoSnackbar.qml",
 )
 
 

@@ -74,7 +74,7 @@ class IslandMediaPerfContracts(unittest.TestCase):
 
 class BarMediaPerfContracts(unittest.TestCase):
     def test_media_progress_work_gates_on_visible_rings(self):
-        source = read_media("plugins/bar/widgets/Media.qml")
+        source = read_media("plugins/bar/widgets/media/Media.qml")
         self.assertIn("running: root.isPlaying && (root.showProgressRing || root.vertical)", source)
         self.assertIn("interval: 1000", source)
         self.assertEqual(source.count("CircularProgress {"), 2)
@@ -83,12 +83,12 @@ class BarMediaPerfContracts(unittest.TestCase):
         self.assertNotIn("visible: root.showProgressRing", source)
 
     def test_media_skips_hidden_idle_avatar_and_album_art_loads(self):
-        source = read_media("plugins/bar/widgets/Media.qml")
+        source = read_media("plugins/bar/widgets/media/Media.qml")
         self.assertIn('source: root.idleMode === "avatar" ? AvatarService.avatarUrl : ""', source)
         self.assertIn('source: root.showAlbumArt ? root.displayedArtFilePath : ""', source)
 
     def test_visualizer_instantiates_only_the_active_orientation(self):
-        source = read_media("plugins/bar/widgets/Visualizer.qml")
+        source = read_media("plugins/bar/widgets/media/Visualizer.qml")
         self.assertIn("model: root.vertical ? 0 : root.barCount", source)
         self.assertIn("model: root.vertical ? root.barCount : 0", source)
         self.assertIn("height: root.height", source)

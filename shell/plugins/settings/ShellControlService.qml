@@ -8,8 +8,8 @@ import qs.services.net
 import qs.services.system
 import qs.services.theme
 import qs.commons.i18n
-import "ShellDiagnostics.js" as ShellDiagnostics
-import "ShellSamplerMath.js" as SamplerMath
+import "pages/ShellDiagnostics.js" as ShellDiagnostics
+import "pages/ShellSamplerMath.js" as SamplerMath
 
 // Shell control-plane backend (R11). Owns exactly the I/O the Shell page
 // cannot do as a view, nothing else:

@@ -99,7 +99,7 @@ class ClipboardContractTests(unittest.TestCase):
         self.assertIn("if (state.notesMode)\n            return {action: \"\", accepted: true};", keys_src)
         self.assertIn("ClipboardService.triggerPasteKeystroke(pendingPasteId, pendingPasteShortcut)", win_src)
 
-        masonry_src = (SHELL_DIR / "plugins" / "clipboard" / "ClipboardMasonryView.qml").read_text(encoding="utf-8")
+        masonry_src = (SHELL_DIR / "plugins" / "clipboard" / "components" / "ClipboardMasonryView.qml").read_text(encoding="utf-8")
         self.assertIn("signal pasteRequested(int idx)", masonry_src)
         self.assertIn("root.pasteRequested(index)", masonry_src)
 

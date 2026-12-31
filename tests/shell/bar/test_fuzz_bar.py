@@ -15,13 +15,13 @@ class BarRegressionTest(unittest.TestCase):
         return full.read_text(encoding="utf-8")
 
     def test_active_window_uses_valid_colorizer_properties(self):
-        source = (SHELL / "plugins" / "bar" / "widgets" / "ActiveWindow.qml").read_text(encoding="utf-8")
+        source = (SHELL / "plugins" / "bar" / "widgets" / "compositor" / "ActiveWindow.qml").read_text(encoding="utf-8")
         self.assertNotIn("sourceVisible", source)
         self.assertIn("source: vertAppIcon", source)
         self.assertIn("source: horizAppIcon", source)
 
     def test_custom_button_uses_supported_pointer_handlers(self):
-        source = (SHELL / "plugins" / "bar" / "widgets" / "CustomButton.qml").read_text(encoding="utf-8")
+        source = (SHELL / "plugins" / "bar" / "widgets" / "controls" / "CustomButton.qml").read_text(encoding="utf-8")
         self.assertNotIn("onWheeled", source)
         self.assertNotIn("onClicked:", source)
         self.assertIn("TapHandler {", source)

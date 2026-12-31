@@ -7,7 +7,7 @@ import qs.commons
 import qs.services
 import qs.services.theme
 import qs.commons.i18n
-import "./NiriActionNames.js" as ActionNames
+import "NiriActionNames.js" as ActionNames
 
 // Niri KDL configuration backend scoped to shell.niri.
 // Owns niri_config.py invocations, niri-actions.json catalog, and binds projection.

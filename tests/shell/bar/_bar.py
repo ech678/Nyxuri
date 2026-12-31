@@ -101,6 +101,15 @@ def bar_rel(name: str) -> str:
     return f"{package}/{name}" if package else name
 
 
+# Refresh PACKAGE_BY_FILE from the live tree so subpackages (common/lib,
+# widgets/{tray,media,compositor,system,controls}, options/{system,compositor})
+# always resolve without manual table drift.
+for _p in sorted(BAR_DIR.rglob("*")):
+    if _p.is_file() and "__pycache__" not in _p.parts:
+        _rel_parent = _p.parent.relative_to(BAR_DIR).as_posix()
+        PACKAGE_BY_FILE[_p.name] = "" if _rel_parent == "." else _rel_parent
+
+
 def bar_file(name: str) -> str:
     return os.path.join(str(BAR_DIR), bar_rel(name))
 

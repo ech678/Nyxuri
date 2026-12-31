@@ -9,7 +9,7 @@ import qs.services.cards
 import qs.ui
 import qs.commons.cards
 import "../../commons/WallpaperSource.js" as WallpaperSource
-import "./DesktopCardLayout.js" as DesktopCardLayout
+import "DesktopCardLayout.js" as DesktopCardLayout
 import "../../commons/cards/SystemCardPlacement.js" as Placement
 
 Variants {

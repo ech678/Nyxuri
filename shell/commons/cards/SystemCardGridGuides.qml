@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import qs.commons
-import "./SystemCardGrid.js" as Grid
+import "SystemCardGrid.js" as Grid
 
 Shape {
     id: root

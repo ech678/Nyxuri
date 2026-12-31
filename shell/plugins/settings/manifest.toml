@@ -19,7 +19,7 @@ overlay = "SettingsHost.qml"
 
 [[settings]]
 id = "theme"
-source = "ThemePage.qml"
+source = "pages/ThemePage.qml"
 title = "Theme"
 description = "Colors, surfaces, desktop, and templates"
 context = "ControlCenterWindow"
@@ -30,7 +30,7 @@ aliases = ["advanced", "matugen", "effects", "general.effects", "transparency", 
 
 [[settings]]
 id = "network"
-source = "NetworkPage.qml"
+source = "pages/NetworkPage.qml"
 title = "Network"
 description = "Wi-Fi and wired connections"
 context = "ControlCenterWindow"
@@ -41,7 +41,7 @@ aliases = ["general.network"]
 
 [[settings]]
 id = "connected-devices"
-source = "ConnectedDevicesPage.qml"
+source = "pages/ConnectedDevicesPage.qml"
 title = "Connected devices"
 description = "Bluetooth devices and pairing"
 context = "ControlCenterWindow"
@@ -52,7 +52,7 @@ aliases = ["general.connected-devices", "bluetooth"]
 
 [[settings]]
 id = "connected-devices.bluetooth-pairing"
-source = "BluetoothPairingPage.qml"
+source = "pages/BluetoothPairingPage.qml"
 title = "Pair new device"
 description = "Scan and pair nearby devices"
 context = "ConnectedDevicesPage"
@@ -63,7 +63,7 @@ aliases = ["general.bluetooth-pairing"]
 
 [[settings]]
 id = "language-region"
-source = "LanguageAndRegionPage.qml"
+source = "pages/LanguageAndRegionPage.qml"
 title = "Language & region"
 description = "Language, temperature, and clock"
 context = "ControlCenterWindow"
@@ -85,7 +85,7 @@ aliases = ["manage-plugins", "marketplace"]
 
 [[settings]]
 id = "shell"
-source = "ShellPage.qml"
+source = "pages/ShellPage.qml"
 title = "System Status & Diagnostics"
 description = "Session log, resource sampling, and compositor connection"
 context = "ControlCenterWindow"
@@ -96,7 +96,7 @@ aliases = ["control-plane", "diagnostics", "system-status"]
 
 [[settings]]
 id = "about"
-source = "AboutPage.qml"
+source = "pages/AboutPage.qml"
 title = "About"
 description = "System information and versions"
 context = "ControlCenterWindow"

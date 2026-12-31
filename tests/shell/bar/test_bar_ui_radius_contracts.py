@@ -38,12 +38,12 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertIn("radius: M3Tokens.resolvedRadius(M3Tokens.shape.full, width, height)", text)
 
     def test_media_popup_single_surface_and_thumb_mask(self):
-        popup = self._read("plugins/bar/widgets/BarMediaPopup.qml")
+        popup = self._read("plugins/bar/widgets/media/BarMediaPopup.qml")
         self.assertIn('color: "transparent"', popup)
         self.assertIn("layer.effect: OpacityMask", popup)
         self.assertIn("thumbImage.status !== Image.Ready", popup)
         self.assertNotIn("border.width: 1", popup)
-        media = self._read("plugins/bar/widgets/Media.qml")
+        media = self._read("plugins/bar/widgets/media/Media.qml")
         self.assertIn("implicitWidth: popupCard.implicitWidth", media)
         self.assertNotIn("popupCard.implicitWidth + 16", media)
         styled = self._read("plugins/bar/common/StyledPopup.qml")
@@ -51,7 +51,7 @@ class BarUiRadiusContractsTest(unittest.TestCase):
         self.assertIn("radius: Appearance.rounding.large + 5", styled)
 
     def test_systray_menu_stack_masks_to_inner_radius(self):
-        text = self._read("plugins/bar/widgets/SysTrayMenu.qml")
+        text = self._read("plugins/bar/widgets/tray/SysTrayMenu.qml")
         self.assertIn("layer.effect: OpacityMask", text)
         self.assertIn("radius: Math.max(0, popupBackground.radius - popupBackground.padding)", text)
         self.assertIn("margins: popupBackground.padding", text)

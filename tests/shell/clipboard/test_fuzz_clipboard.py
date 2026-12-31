@@ -265,11 +265,11 @@ class ClipboardRegressionTest(unittest.TestCase):
         view = self.read("plugins/clipboard/ClipboardView.js")
         self.assertIn('activeCategory !== "all" && (counts[activeCategory] || 0) === 0', view)
         self.assertIn("ClipboardView.filterEntries(source, effectiveCategory, needle, root.entryCategory)", window)
-        masonry = self.read("plugins/clipboard/ClipboardMasonryView.qml")
+        masonry = self.read("plugins/clipboard/components/ClipboardMasonryView.qml")
         self.assertIn("function resetView()", masonry)
         self.assertIn("function ensureIndexAvailable(idx: int)", masonry)
         self.assertIn("onVisibleEntriesChanged: recomputeLayout()", masonry)
-        preview = self.read("plugins/clipboard/ClipboardPreviewPane.qml")
+        preview = self.read("plugins/clipboard/components/ClipboardPreviewPane.qml")
         self.assertIn("signal copyTextRequested(string value)", preview)
         self.assertIn("enabled: root.modalSheet", preview)
 

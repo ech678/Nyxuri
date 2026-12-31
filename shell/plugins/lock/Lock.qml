@@ -7,6 +7,7 @@ import qs.commons
 import qs.services
 
 import qs.services.system
+import "components"
 Scope {
     id: root
 

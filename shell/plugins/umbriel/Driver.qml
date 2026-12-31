@@ -15,8 +15,8 @@ import qs.services
 import qs.services.shell
 import "../../commons/CompositorModel.js" as CompositorModel
 import "../../commons/DesktopEnv.js" as DesktopEnv
-import "./UmbrielModel.js" as UmbrielModel
-import "./UmbrielPermissionsModel.js" as UmbrielPermissionsModel
+import "UmbrielModel.js" as UmbrielModel
+import "UmbrielPermissionsModel.js" as UmbrielPermissionsModel
 import "../../commons/Toml.js" as Toml
 
 Scope {

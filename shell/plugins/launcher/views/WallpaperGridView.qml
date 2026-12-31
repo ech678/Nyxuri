@@ -8,6 +8,7 @@ import qs.services
 import qs.ui
 import ".."
 import qs.ui.m3 as M3
+import "../components"
 
 GridView {
     id: root

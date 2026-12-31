@@ -10,6 +10,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import "components"
 
 // Wallpaper page (M3 Expressive × Noctalia density): thin host over 3
 // orthogonal sub-tabs: Desktop | Motion & Parallax | Overview.

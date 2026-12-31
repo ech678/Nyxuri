@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.commons
 import qs.services
+import "components"
 
 Variants {
     model: PersonalizationConfig.overviewEnabled ? Quickshell.screens : []

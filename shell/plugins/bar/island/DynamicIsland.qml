@@ -19,7 +19,7 @@ import M3Shapes
 
 import "../common"
 import "../../../services/bar/BarWidgetDefaults.js" as BarWidgetDefaults
-import "../common/BarStyle.js" as BarStyle
+import "../common/lib/BarStyle.js" as BarStyle
 import "IslandModel.js" as IslandModel
 import qs.ui.m3 as M3
 import "../components"

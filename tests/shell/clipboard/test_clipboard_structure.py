@@ -49,7 +49,7 @@ class ClipboardSplitStructureTest(unittest.TestCase):
             "headerBar.focusSearch()",
         ):
             self.assertIn(token, window, f"window root lost contract token: {token}")
-        self.assertIn("focusSearch", (PLUGIN / "ClipboardHeaderBar.qml").read_text(encoding="utf-8"))
+        self.assertIn("focusSearch", (PLUGIN / "components" / "ClipboardHeaderBar.qml").read_text(encoding="utf-8"))
 
     def test_service_keeps_orchestration_and_delegates_process_owner(self):
         service = SERVICE.read_text(encoding="utf-8")
