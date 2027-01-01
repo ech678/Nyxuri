@@ -251,6 +251,7 @@ Item {
                     anchors.rightMargin: M3Tokens.padding.large
                     anchors.bottomMargin: M3Tokens.padding.large
                     active: root.contentRetained && root.isInfoView
+                    asynchronous: true
                     sourceComponent: notificationListComponent
                 }
             }
@@ -274,6 +275,7 @@ Item {
                     id: toolsLoader
                     anchors.fill: parent
                     active: root.contentRetained && root.isToolsView
+                    asynchronous: true
                     sourceComponent: toolsPaneComponent
                 }
             }

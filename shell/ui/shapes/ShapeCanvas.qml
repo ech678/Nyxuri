@@ -43,15 +43,21 @@ Canvas {
         animation: root.animation
     }
 
-    onProgressChanged: requestPaint()
-    onColorChanged: requestPaint()
-    onBorderWidthChanged: requestPaint()
-    onBorderColorChanged: requestPaint()
-    onDebugChanged: requestPaint()
-    onXOffsetChanged: requestPaint()
-    onYOffsetChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    function _requestRepaint() {
+        if (root.visible && root.width > 0 && root.height > 0)
+            root.requestPaint();
+    }
+
+    onProgressChanged: root._requestRepaint()
+    onColorChanged: root._requestRepaint()
+    onBorderWidthChanged: root._requestRepaint()
+    onBorderColorChanged: root._requestRepaint()
+    onDebugChanged: root._requestRepaint()
+    onXOffsetChanged: root._requestRepaint()
+    onYOffsetChanged: root._requestRepaint()
+    onWidthChanged: root._requestRepaint()
+    onHeightChanged: root._requestRepaint()
+    onVisibleChanged: root._requestRepaint()
 
     onPaint: {
         var ctx = getContext("2d");

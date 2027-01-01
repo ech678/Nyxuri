@@ -76,14 +76,17 @@ Item {
     Component.onCompleted: Qt.callLater(startReveal)
 
     // Captured before acquiring the session lock. Decode synchronously so the
-    // first surface frame already has a desktop underneath the reveal.
+    // first surface frame already has a desktop underneath the reveal, but drop
+    // both the QPixmapCache entry and the image source once the reveal settles.
     Image {
         id: snapshot
         anchors.fill: parent
-        source: root.snapshotResult ? root.snapshotResult.url : ""
+        source: (root.snapshotResult && root.reveal < 0.999) ? root.snapshotResult.url : ""
+        sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
         fillMode: Image.Stretch
         asynchronous: false
-        cache: true
+        cache: false
+        visible: root.useSnapshot && root.reveal < 0.999
         onStatusChanged: Qt.callLater(root.startReveal)
     }
 
@@ -91,7 +94,7 @@ Item {
         id: discMask
         anchors.fill: parent
         visible: false
-        layer.enabled: true
+        layer.enabled: root.useSnapshot && root.reveal < 0.999
 
         Rectangle {
             readonly property real discRadius: Math.hypot(root.width, root.height) * root.reveal
@@ -108,7 +111,7 @@ Item {
         id: scene
         anchors.fill: parent
         opacity: root.started ? (root.useSnapshot ? root.sceneOpacity : 1) : 0
-        layer.enabled: true
+        layer.enabled: root.useSnapshot && root.reveal < 0.999
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: discMask
@@ -146,6 +149,7 @@ Item {
                 }
             }
             layer.enabled: true
+            layer.textureSize: Qt.size(Math.max(1, Math.round(width * 0.25)), Math.max(1, Math.round(height * 0.25)))
             layer.effect: MultiEffect {
                 autoPaddingEnabled: false
                 blurEnabled: true

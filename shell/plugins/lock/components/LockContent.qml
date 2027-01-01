@@ -158,6 +158,7 @@ Item {
                     source: Paths.fileUrl(Paths.defaultAvatar)
                     sourceSize: Qt.size(width, height)
                     fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
                     visible: false
                     cache: true
                 }
@@ -169,6 +170,7 @@ Item {
                     source: AvatarService.avatarUrl
                     sourceSize: Qt.size(width, height)
                     fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
                     visible: false
                     cache: false
                 }

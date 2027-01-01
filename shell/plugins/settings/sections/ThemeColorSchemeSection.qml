@@ -10,6 +10,7 @@ import qs.ui
 import qs.commons.i18n
 import qs.ui.m3 as M3
 import qs.ui.preferences
+import "../components"
 
 // Color scheme section (Noctalia ColorsSubTab density on M3Tokens):
 // - Live 4-dot generated palette preview + Extract action in top card
@@ -156,98 +157,117 @@ ColumnLayout {
             id: schemeCard
 
             Layout.fillWidth: true
-            implicitHeight: schemeGrid.implicitHeight + M3Tokens.padding.medium * 2
+            implicitHeight: schemeGridDeferred.implicitHeight + M3Tokens.padding.medium * 2
 
             SettingsSearchAnchor {
                 target: schemeCard
                 anchorId: "theme.section.matugen-color-scheme"
             }
 
-            // Responsive 2-column scheme picker grid (fits all schemes cleanly).
-            GridLayout {
-                id: schemeGrid
+            Connections {
+                target: SettingsSearch
+                function onSearchTargetChanged() {
+                    if (SettingsSearch.searchTarget && String(SettingsSearch.searchTarget.id || "") === "theme.section.matugen-color-scheme")
+                        schemeGridDeferred.forceBuild();
+                }
+            }
+
+            // Defer the 9-scheme card grid off frame 1 while preserving height.
+            SettingsDeferred {
+                id: schemeGridDeferred
 
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: M3Tokens.padding.largeIncreased
                 anchors.rightMargin: M3Tokens.padding.largeIncreased
-                columns: width < M3Tokens.dp(460) ? 1 : 2
-                columnSpacing: M3Tokens.spacing.small
-                rowSpacing: M3Tokens.spacing.small
+                estimatedHeight: M3Tokens.dp(56) * 5 + M3Tokens.spacing.small * 4
+                Component.onCompleted: Qt.callLater(() => schemeGridDeferred.build())
 
-                Repeater {
-                    model: PersonalizationConfig.matugenSchemes
+                sourceComponent: Component {
+                    // Responsive 2-column scheme picker grid (fits all schemes cleanly).
+                    GridLayout {
+                        id: schemeGrid
 
-                    delegate: M3.Surface {
-                        id: schemeTile
+                        width: schemeGridDeferred.width
+                        columns: width < M3Tokens.dp(460) ? 1 : 2
+                        columnSpacing: M3Tokens.spacing.small
+                        rowSpacing: M3Tokens.spacing.small
 
-                        required property var modelData
-                        readonly property bool active: PersonalizationConfig.matugenScheme === modelData.value
-                        readonly property string desc: root.schemeDescriptions[modelData.value] || ""
+                        Repeater {
+                            model: PersonalizationConfig.matugenSchemes
 
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: M3Tokens.dp(56)
-                        surfaceColor: active ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHigh
-                        radius: M3Tokens.shape.large
-                        border.width: active ? M3Tokens.dp(1.5) : 0
-                        border.color: active ? M3Tokens.color.m3primary : "transparent"
+                            delegate: M3.Surface {
+                                id: schemeTile
 
-                        M3.StateLayer {
-                            id: tileState
-                            anchors.fill: parent
-                            color: schemeTile.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
-                            hovered: tileMouse.containsMouse
-                            pressed: tileMouse.pressed
-                        }
+                                required property var modelData
+                                readonly property bool active: PersonalizationConfig.matugenScheme === modelData.value
+                                readonly property string desc: root.schemeDescriptions[modelData.value] || ""
 
-                        MouseArea {
-                            id: tileMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onPressed: mouse => tileState.startRipple(mouse.x, mouse.y)
-                            onReleased: tileState.finishRipple()
-                            onCanceled: tileState.clearRipple()
-                            onClicked: ThemeService.setMatugenScheme(schemeTile.modelData.value)
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: M3Tokens.padding.large
-                            anchors.rightMargin: M3Tokens.padding.medium
-                            spacing: M3Tokens.spacing.small
-
-                            ColumnLayout {
                                 Layout.fillWidth: true
-                                spacing: 0
+                                Layout.preferredHeight: M3Tokens.dp(56)
+                                surfaceColor: active ? M3Tokens.color.m3secondaryContainer : M3Tokens.color.m3surfaceContainerHigh
+                                radius: M3Tokens.shape.large
+                                border.width: active ? M3Tokens.dp(1.5) : 0
+                                border.color: active ? M3Tokens.color.m3primary : "transparent"
 
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: schemeTile.modelData.label
+                                M3.StateLayer {
+                                    id: tileState
+                                    anchors.fill: parent
                                     color: schemeTile.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
-                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
-                                    font.weight: schemeTile.active ? M3Tokens.type.emphasized.bodyMedium.weight : M3Tokens.type.baseline.bodyMedium.weight
-                                    elide: Text.ElideRight
+                                    hovered: tileMouse.containsMouse
+                                    pressed: tileMouse.pressed
                                 }
 
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    visible: schemeTile.desc.length > 0
-                                    text: schemeTile.desc
-                                    color: schemeTile.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurfaceVariant
-                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
-                                    opacity: schemeTile.active ? 0.85 : 1
-                                    elide: Text.ElideRight
+                                MouseArea {
+                                    id: tileMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onPressed: mouse => tileState.startRipple(mouse.x, mouse.y)
+                                    onReleased: tileState.finishRipple()
+                                    onCanceled: tileState.clearRipple()
+                                    onClicked: ThemeService.setMatugenScheme(schemeTile.modelData.value)
                                 }
-                            }
 
-                            MaterialSymbol {
-                                visible: schemeTile.active
-                                text: "check_circle"
-                                iconSize: M3Tokens.size.iconS
-                                fill: 1
-                                color: M3Tokens.color.m3primary
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: M3Tokens.padding.large
+                                    anchors.rightMargin: M3Tokens.padding.medium
+                                    spacing: M3Tokens.spacing.small
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 0
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: schemeTile.modelData.label
+                                            color: schemeTile.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurface
+                                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                                            font.weight: schemeTile.active ? M3Tokens.type.emphasized.bodyMedium.weight : M3Tokens.type.baseline.bodyMedium.weight
+                                            elide: Text.ElideRight
+                                        }
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            visible: schemeTile.desc.length > 0
+                                            text: schemeTile.desc
+                                            color: schemeTile.active ? M3Tokens.color.m3onSecondaryContainer : M3Tokens.color.m3onSurfaceVariant
+                                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                                            opacity: schemeTile.active ? 0.85 : 1
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    MaterialSymbol {
+                                        visible: schemeTile.active
+                                        text: "check_circle"
+                                        iconSize: M3Tokens.size.iconS
+                                        fill: 1
+                                        color: M3Tokens.color.m3primary
+                                    }
+                                }
                             }
                         }
                     }

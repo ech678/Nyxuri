@@ -137,7 +137,7 @@ class PerformanceContractTest(unittest.TestCase):
         for token in (
             "prepare_memory_env() {",
             'if [ -z "${MALLOC_CONF:-}" ]; then',
-            'export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:4,tcache_max:4096,oversize_threshold:1048576,thp:never"',
+            'export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:2,tcache_max:4096,oversize_threshold:1048576,thp:never"',
         ):
             self.assertIn(token, launcher)
         self.assertGreaterEqual(launcher.count("prepare_memory_env"), 3)

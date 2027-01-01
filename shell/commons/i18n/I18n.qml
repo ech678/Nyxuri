@@ -32,14 +32,29 @@ Singleton {
         root.revision++;
     }
 
+    // Batch-load base + all plugin dicts with a single revision bump (avoids
+    // N+2 full-shell I18n.tr() retranslation storms during startup).
+    function applyTranslationBatch(lang, baseDict, pluginDicts) {
+        if (baseDict !== null && baseDict !== undefined)
+            Trans.loadTranslations(lang, baseDict);
+        if (Array.isArray(pluginDicts)) {
+            for (let i = 0; i < pluginDicts.length; ++i) {
+                if (pluginDicts[i])
+                    Trans.mergeTranslations(lang, pluginDicts[i]);
+            }
+        }
+        root.revision++;
+    }
+
     function setLanguage(lang) {
         const normalized = root.normalizeLanguage(lang);
-        root.language = normalized;
-        Trans.setLanguage(normalized);
-        root.revision++;
-        if (Qt.uiLanguage === normalized)
-            Qt.uiLanguage = normalized + "_refresh";
-        Qt.uiLanguage = normalized;
+        if (root.language !== normalized) {
+            root.language = normalized;
+        } else {
+            Trans.setLanguage(normalized);
+        }
+        if (Qt.uiLanguage !== normalized)
+            Qt.uiLanguage = normalized;
         return true;
     }
 

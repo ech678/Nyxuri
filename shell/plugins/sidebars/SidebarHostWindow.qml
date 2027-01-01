@@ -452,7 +452,11 @@ Scope {
                         required property var modelData
                         readonly property string roleId: modelData.id
                         anchors.fill: parent
-                        active: root.rolesMounted
+                        active: WidgetState.isSidebarOpen(sidebarLoader.roleId)
+                            || root.rolePanelPresented(sidebarLoader.roleId)
+                            || (PersonalizationConfig.keepSidebarsLoaded && root._postFrameReady)
+                            || (CompositorDriver.inOverview && PersonalizationConfig.overviewEnabled)
+                        asynchronous: true
                         sourceComponent: root.roleComponents[modelData.component] || null
                         onLoaded: {
                             if (!item)

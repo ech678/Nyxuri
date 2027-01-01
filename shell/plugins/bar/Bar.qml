@@ -29,6 +29,32 @@ Scope {
     }
 
     readonly property string layoutState: PersonalizationConfig.barLayoutStateJson()
+    property string _lastLayoutState: ""
+    property string _lastLayoutCanonical: ""
+    property var _parsedLayoutState: []
+    onLayoutStateChanged: bar.syncLayoutState()
+    Component.onCompleted: bar.syncLayoutState()
+
+    function syncLayoutState(): void {
+        const raw = bar.layoutState;
+        if (raw === bar._lastLayoutState)
+            return;
+        bar._lastLayoutState = raw;
+        try {
+            const parsed = JSON.parse(raw);
+            const next = Array.isArray(parsed) ? parsed : [];
+            const canonical = JSON.stringify(next);
+            if (canonical !== bar._lastLayoutCanonical) {
+                bar._lastLayoutCanonical = canonical;
+                bar._parsedLayoutState = next;
+            }
+        } catch (err) {
+            if (bar._lastLayoutCanonical !== "[]") {
+                bar._lastLayoutCanonical = "[]";
+                bar._parsedLayoutState = [];
+            }
+        }
+    }
     readonly property int horizontalWanted: BarModel.horizontalWanted(bar.layoutState)
     property int horizontalReady: 0
     onHorizontalWantedChanged: bar.syncHorizontalReady()
@@ -71,7 +97,7 @@ Scope {
         Repeater {
             id: hostRepeater
 
-            model: JSON.parse(bar.layoutState)
+            model: bar._parsedLayoutState
 
             delegate: Item {
                 id: barHost

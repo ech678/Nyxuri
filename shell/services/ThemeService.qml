@@ -67,7 +67,26 @@ Singleton {
     readonly property string effectiveShellMode: shellMode === "follow" ? PersonalizationConfig.themeMode : shellMode
     readonly property bool pureBlackDark: PersonalizationConfig.pureBlackDark
 
+    property bool _themeTransitioning: false
+
+    Timer {
+        id: themeTransitionTimer
+        interval: 80
+        repeat: false
+        onTriggered: {
+            root._themeTransitioning = false;
+            M3Motion.colorAnimationsSuppressed = false;
+        }
+    }
+
+    function suppressColorAnimationsBriefly() {
+        root._themeTransitioning = true;
+        M3Motion.colorAnimationsSuppressed = true;
+        themeTransitionTimer.restart();
+    }
+
     function applyConfigToAppearance() {
+        root.suppressColorAnimationsBriefly();
         Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
         Appearance.matugenMode = PersonalizationConfig.themeMode;
     }
@@ -103,7 +122,14 @@ Singleton {
     }
 
     Component.onCompleted: {
-        root.applyConfigToAppearance();
+        Appearance.matugenScheme = PersonalizationConfig.matugenScheme;
+        Appearance.matugenMode = PersonalizationConfig.themeMode;
+    }
+
+    Component.onDestruction: {
+        themeTransitionTimer.stop();
+        if (root._themeTransitioning)
+            M3Motion.colorAnimationsSuppressed = false;
     }
 
     Connections {

@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
@@ -63,6 +65,30 @@ FloatingWindow {
 
     readonly property string currentRouteId: pages && pages[currentPage] ? pages[currentPage].id : ""
     readonly property var currentPageItem: pageLoader.item
+    readonly property var hostBanners: {
+        const list = [];
+        if (SettingsSearch.searchError !== "")
+            list.push({ tone: "error", message: SettingsSearch.searchError, tooltip: "" });
+        if (ConfigService.degraded)
+            list.push({ tone: "error", message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved"), tooltip: ConfigService.lastError });
+        else if (ConfigService.diagnostics.length > 0) {
+            const first = ConfigService.diagnostics[0];
+            list.push({ tone: "warning", message: (first.source ? first.source + ": " : "") + first.path + " — " + first.message, tooltip: "" });
+        }
+        if (ConfigService.writeFailed)
+            list.push({ tone: "error", message: I18n.tr("The configuration file could not be written; changes will be lost on restart"), tooltip: ConfigService.writeError });
+        if (NotificationService.historyDegraded)
+            list.push({ tone: "error", message: I18n.tr("Notification history could not be read; it will be replaced on the next save"), tooltip: "" });
+        if (NotificationService.historySaveFailed)
+            list.push({ tone: "error", message: I18n.tr("Notification history could not be written; it will be lost on restart"), tooltip: "" });
+        const tripped = ShellStartupService.trippedUnitList();
+        if (tripped.length > 0)
+            list.push({ tone: "error", message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(tripped.map(entry => entry.unit + " (" + entry.reason + ")").join(", ")), tooltip: "" });
+        const failed = PluginRegistry.failedPlugins || [];
+        if (failed.length > 0)
+            list.push({ tone: "warning", message: I18n.tr("Plugin manifest rejected: %1").arg(failed.map(entry => entry.id).join(", ")), tooltip: "" });
+        return list;
+    }
     // A loaded page that renders its own NexusPageBase title owns the header;
     // the interim route-title shim hides.
     readonly property bool pageRendersTitle: pageLoader.item && pageLoader.item.rendersPageTitle === true
@@ -299,6 +325,11 @@ FloatingWindow {
             page.closeChildWindows();
     }
 
+    function flushPageCache() {
+        root.closeChildWindows();
+        pageLoader.flushCache();
+    }
+
     visible: false
     // Focused by name through ToplevelManager — SettingsBackend.focusWindow()
     // matches this exact title; keep it stable.
@@ -327,12 +358,21 @@ FloatingWindow {
         if (root.visible && root._wasShown) {
             fadeOutAnim.stop();
             switchAnim.stop();
-            // M3 transitions.md: subtle non-bouncy directional settle, parallel async load.
+            // M3 transitions.md: subtle non-bouncy directional settle. LRU hits
+            // swap immediately; uncached pages incubate in parallel with fade-out.
+            const target = root.pageSource(root.currentPage);
             root._animOffset = M3Tokens.spacing.large * (root.currentPage > root._lastPage ? 1 : -1);
             root._switchingPage = true;
-            pageLoader.holdPresentation = true;
-            root.updatePageSource();
-            fadeOutAnim.restart();
+            if (pageLoader.isCached(target)) {
+                pageLoader.holdPresentation = false;
+                root.updatePageSource();
+                pageContainer.opacity = 0.65;
+                root._maybeStartFadeIn();
+            } else {
+                pageLoader.holdPresentation = true;
+                root.updatePageSource();
+                fadeOutAnim.restart();
+            }
         } else {
             root.updatePageSource();
         }
@@ -446,6 +486,7 @@ FloatingWindow {
                     if (root.isSinglePane)
                         root._setCompactDetail(true, true);
                 }
+                onRoutePrewarmRequested: index => pageLoader.prewarm(root.pageSource(index))
                 onSearchEntryActivated: entry => root.handleSearchActivation(entry)
             }
         }
@@ -490,80 +531,34 @@ FloatingWindow {
                     anchors.bottom: parent.bottom
                     anchors.margins: M3Tokens.spacing.medium
                     spacing: M3Tokens.spacing.small
+                    visible: root.hostBanners.length > 0
 
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: SettingsSearch.searchError !== ""
-                        tone: "error"
-                        message: SettingsSearch.searchError
-                    }
+                    Repeater {
+                        model: root.hostBanners
 
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: ConfigService.degraded
-                        tone: "error"
-                        message: I18n.tr("The configuration file could not be read; settings are running on defaults and changes are not being saved")
-                        PopupToolTip {
-                            extraVisibleCondition: configErrorHover.hovered
-                            text: ConfigService.lastError
+                        delegate: InlineStatusBanner {
+                            id: hostBanner
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            tone: hostBanner.modelData.tone
+                            message: hostBanner.modelData.message
+
+                            Loader {
+                                anchors.fill: parent
+                                active: hostBanner.modelData.tooltip !== ""
+                                sourceComponent: Item {
+                                    anchors.fill: parent
+                                    HoverHandler {
+                                        id: bannerHover
+                                    }
+                                    PopupToolTip {
+                                        extraVisibleCondition: bannerHover.hovered
+                                        text: hostBanner.modelData.tooltip
+                                    }
+                                }
+                            }
                         }
-                        HoverHandler {
-                            id: configErrorHover
-                        }
-                    }
-
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: !ConfigService.degraded && ConfigService.diagnostics.length > 0
-                        tone: "warning"
-                        message: {
-                            if (ConfigService.diagnostics.length === 0)
-                                return "";
-                            const first = ConfigService.diagnostics[0];
-                            return (first.source ? first.source + ": " : "") + first.path + " — " + first.message;
-                        }
-                    }
-
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: ConfigService.writeFailed
-                        tone: "error"
-                        message: I18n.tr("The configuration file could not be written; changes will be lost on restart")
-                        PopupToolTip {
-                            extraVisibleCondition: configWriteErrorHover.hovered
-                            text: ConfigService.writeError
-                        }
-                        HoverHandler {
-                            id: configWriteErrorHover
-                        }
-                    }
-
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: NotificationService.historyDegraded
-                        tone: "error"
-                        message: I18n.tr("Notification history could not be read; it will be replaced on the next save")
-                    }
-
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: NotificationService.historySaveFailed
-                        tone: "error"
-                        message: I18n.tr("Notification history could not be written; it will be lost on restart")
-                    }
-
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: ShellStartupService.trippedUnitList().length > 0
-                        tone: "error"
-                        message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", "))
-                    }
-
-                    InlineStatusBanner {
-                        Layout.fillWidth: true
-                        visible: (PluginRegistry.failedPlugins || []).length > 0
-                        tone: "warning"
-                        message: I18n.tr("Plugin manifest rejected: %1").arg((PluginRegistry.failedPlugins || []).map(entry => entry.id).join(", "))
                     }
                 }
 

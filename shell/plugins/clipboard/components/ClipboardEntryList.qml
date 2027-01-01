@@ -66,7 +66,7 @@ RowLayout {
             anchors.fill: parent
             clip: true
             readonly property real maskRadius: Math.min(root.viewportMaskRadius, width / 2, height / 2)
-            layer.enabled: true
+            layer.enabled: root.visible && listView.maskRadius > 0
             layer.effect: OpacityMask {
                 maskSource: Rectangle {
                     width: listView.width

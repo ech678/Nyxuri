@@ -265,10 +265,10 @@ Item {
             color: root._contentColor
             fill: root.iconFill
             glyphWeight: root.iconWeight
-            animateFill: M3Motion.enabled
+            animateFill: root.toggleable && M3Motion.enabled
 
             Behavior on color {
-                enabled: root._ready && M3Motion.enabled
+                enabled: root._ready && M3Motion.enabled && !M3Motion.colorAnimationsSuppressed
                 ColorAnim {
                     speed: M3Motion.fast
                 }

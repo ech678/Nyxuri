@@ -238,143 +238,149 @@ ColumnLayout {
         icon: "space_dashboard"
         expanded: false
 
-        PreferenceSlider {
-            icon: "space_dashboard"
-            label: I18n.tr("Content padding")
-            from: 0
-            to: 80
-            stepSize: 1
-            value: root.axes.padding
-            valueLabel: root.axes.padding + " px"
-            modified: root.isMod("padding")
-            onMoved: value => PersonalizationConfig.setBarPadding(Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("padding")
-        }
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-        PreferenceSlider {
-            icon: "view_week"
-            label: I18n.tr("Widget spacing")
-            from: 0
-            to: 32
-            stepSize: 1
-            value: root.axes.widgetSpacing
-            valueLabel: root.axes.widgetSpacing + " px"
-            modified: root.isMod("widgetSpacing")
-            onMoved: value => PersonalizationConfig.setBarWidgetSpacing(Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("widgetSpacing")
-        }
+                PreferenceSlider {
+                    icon: "space_dashboard"
+                    label: I18n.tr("Content padding")
+                    from: 0
+                    to: 80
+                    stepSize: 1
+                    value: root.axes.padding
+                    valueLabel: root.axes.padding + " px"
+                    modified: root.isMod("padding")
+                    onMoved: value => PersonalizationConfig.setBarPadding(Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("padding")
+                }
 
-        PreferenceSlider {
-            icon: "expand"
-            label: I18n.tr("Opposite edge margin")
-            subtext: I18n.tr("Extra reserved space on the inward side of the bar")
-            from: 0
-            to: 64
-            stepSize: 1
-            value: root.axes.marginOppositeEdge
-            valueLabel: root.axes.marginOppositeEdge + " px"
-            modified: root.isMod("marginOppositeEdge")
-            onMoved: value => PersonalizationConfig.setBarMarginOppositeEdge(Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("marginOppositeEdge")
-        }
+                PreferenceSlider {
+                    icon: "view_week"
+                    label: I18n.tr("Widget spacing")
+                    from: 0
+                    to: 32
+                    stepSize: 1
+                    value: root.axes.widgetSpacing
+                    valueLabel: root.axes.widgetSpacing + " px"
+                    modified: root.isMod("widgetSpacing")
+                    onMoved: value => PersonalizationConfig.setBarWidgetSpacing(Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("widgetSpacing")
+                }
 
-        PreferenceSlider {
-            icon: "border_top"
-            label: I18n.tr("Top-left radius")
-            from: 0
-            to: 80
-            stepSize: 1
-            value: root.axes.radiusTopLeft
-            valueLabel: root.axes.radiusTopLeft + " px"
-            modified: root.isMod("radiusTopLeft")
-            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusTopLeft", Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("radiusTopLeft")
-        }
+                PreferenceSlider {
+                    icon: "expand"
+                    label: I18n.tr("Opposite edge margin")
+                    subtext: I18n.tr("Extra reserved space on the inward side of the bar")
+                    from: 0
+                    to: 64
+                    stepSize: 1
+                    value: root.axes.marginOppositeEdge
+                    valueLabel: root.axes.marginOppositeEdge + " px"
+                    modified: root.isMod("marginOppositeEdge")
+                    onMoved: value => PersonalizationConfig.setBarMarginOppositeEdge(Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("marginOppositeEdge")
+                }
 
-        PreferenceSlider {
-            icon: "border_top"
-            label: I18n.tr("Top-right radius")
-            from: 0
-            to: 80
-            stepSize: 1
-            value: root.axes.radiusTopRight
-            valueLabel: root.axes.radiusTopRight + " px"
-            modified: root.isMod("radiusTopRight")
-            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusTopRight", Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("radiusTopRight")
-        }
+                PreferenceSlider {
+                    icon: "border_top"
+                    label: I18n.tr("Top-left radius")
+                    from: 0
+                    to: 80
+                    stepSize: 1
+                    value: root.axes.radiusTopLeft
+                    valueLabel: root.axes.radiusTopLeft + " px"
+                    modified: root.isMod("radiusTopLeft")
+                    onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusTopLeft", Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("radiusTopLeft")
+                }
 
-        PreferenceSlider {
-            icon: "border_bottom"
-            label: I18n.tr("Bottom-left radius")
-            from: 0
-            to: 80
-            stepSize: 1
-            value: root.axes.radiusBottomLeft
-            valueLabel: root.axes.radiusBottomLeft + " px"
-            modified: root.isMod("radiusBottomLeft")
-            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusBottomLeft", Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("radiusBottomLeft")
-        }
+                PreferenceSlider {
+                    icon: "border_top"
+                    label: I18n.tr("Top-right radius")
+                    from: 0
+                    to: 80
+                    stepSize: 1
+                    value: root.axes.radiusTopRight
+                    valueLabel: root.axes.radiusTopRight + " px"
+                    modified: root.isMod("radiusTopRight")
+                    onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusTopRight", Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("radiusTopRight")
+                }
 
-        PreferenceSlider {
-            icon: "border_bottom"
-            label: I18n.tr("Bottom-right radius")
-            from: 0
-            to: 80
-            stepSize: 1
-            value: root.axes.radiusBottomRight
-            valueLabel: root.axes.radiusBottomRight + " px"
-            modified: root.isMod("radiusBottomRight")
-            onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusBottomRight", Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("radiusBottomRight")
-        }
+                PreferenceSlider {
+                    icon: "border_bottom"
+                    label: I18n.tr("Bottom-left radius")
+                    from: 0
+                    to: 80
+                    stepSize: 1
+                    value: root.axes.radiusBottomLeft
+                    valueLabel: root.axes.radiusBottomLeft + " px"
+                    modified: root.isMod("radiusBottomLeft")
+                    onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusBottomLeft", Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("radiusBottomLeft")
+                }
 
-        PreferenceToggle {
-            icon: "border_outer"
-            text: I18n.tr("Wrap all 4 screen edges")
-            checked: root.axes.screenFrame === true
-            modified: root.isMod("screenFrame")
-            onToggled: checked => PersonalizationConfig.setBarScreenFrame(checked)
-            onResetRequested: PersonalizationConfig.resetBarAxis("screenFrame")
-        }
+                PreferenceSlider {
+                    icon: "border_bottom"
+                    label: I18n.tr("Bottom-right radius")
+                    from: 0
+                    to: 80
+                    stepSize: 1
+                    value: root.axes.radiusBottomRight
+                    valueLabel: root.axes.radiusBottomRight + " px"
+                    modified: root.isMod("radiusBottomRight")
+                    onMoved: value => PersonalizationConfig.setBarCornerRadius("radiusBottomRight", Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("radiusBottomRight")
+                }
 
-        PreferenceSlider {
-            visible: root.axes.screenFrame === true
-            icon: "line_weight"
-            label: I18n.tr("Frame thickness")
-            from: 4
-            to: 32
-            stepSize: 1
-            value: root.axes.frameThickness
-            valueLabel: root.axes.frameThickness + " px"
-            modified: root.isMod("frameThickness")
-            onMoved: value => PersonalizationConfig.setBarFrameThickness(Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("frameThickness")
-        }
+                PreferenceToggle {
+                    icon: "border_outer"
+                    text: I18n.tr("Wrap all 4 screen edges")
+                    checked: root.axes.screenFrame === true
+                    modified: root.isMod("screenFrame")
+                    onToggled: checked => PersonalizationConfig.setBarScreenFrame(checked)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("screenFrame")
+                }
 
-        PreferenceSlider {
-            visible: root.axes.screenFrame === true
-            icon: "rounded_corner"
-            label: I18n.tr("Frame inner radius")
-            from: 0
-            to: 32
-            stepSize: 1
-            value: root.axes.frameRadius
-            valueLabel: root.axes.frameRadius + " px"
-            modified: root.isMod("frameRadius")
-            onMoved: value => PersonalizationConfig.setBarFrameRadius(Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("frameRadius")
-        }
+                PreferenceSlider {
+                    visible: root.axes.screenFrame === true
+                    icon: "line_weight"
+                    label: I18n.tr("Frame thickness")
+                    from: 4
+                    to: 32
+                    stepSize: 1
+                    value: root.axes.frameThickness
+                    valueLabel: root.axes.frameThickness + " px"
+                    modified: root.isMod("frameThickness")
+                    onMoved: value => PersonalizationConfig.setBarFrameThickness(Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("frameThickness")
+                }
 
-        PreferenceToggle {
-            icon: "compress"
-            text: I18n.tr("1px bleed inset")
-            subtext: I18n.tr("Prevent fractional-scaling hairline seam between bar and windows")
-            checked: root.axes.bleedInset === true
-            modified: root.isMod("bleedInset")
-            onToggled: checked => PersonalizationConfig.setBarBleedInset(checked)
-            onResetRequested: PersonalizationConfig.resetBarAxis("bleedInset")
+                PreferenceSlider {
+                    visible: root.axes.screenFrame === true
+                    icon: "rounded_corner"
+                    label: I18n.tr("Frame inner radius")
+                    from: 0
+                    to: 32
+                    stepSize: 1
+                    value: root.axes.frameRadius
+                    valueLabel: root.axes.frameRadius + " px"
+                    modified: root.isMod("frameRadius")
+                    onMoved: value => PersonalizationConfig.setBarFrameRadius(Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("frameRadius")
+                }
+
+                PreferenceToggle {
+                    icon: "compress"
+                    text: I18n.tr("1px bleed inset")
+                    subtext: I18n.tr("Prevent fractional-scaling hairline seam between bar and windows")
+                    checked: root.axes.bleedInset === true
+                    modified: root.isMod("bleedInset")
+                    onToggled: checked => PersonalizationConfig.setBarBleedInset(checked)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("bleedInset")
+                }
+            }
         }
     }
 }

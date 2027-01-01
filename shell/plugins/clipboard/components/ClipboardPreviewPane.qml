@@ -589,7 +589,7 @@ Rectangle {
                 clip: true
                 readonly property real maskRadius: Math.min(M3Tokens.shape.medium, width / 2, height / 2)
                 readonly property real bottomSpacer: M3Tokens.shape.medium + M3Tokens.spacing.medium
-                layer.enabled: true
+                layer.enabled: textScroll.visible && textScroll.maskRadius > 0
                 layer.effect: OpacityMask {
                     maskSource: Rectangle {
                         width: textScroll.width

@@ -285,7 +285,7 @@ ButtonMouseArea {
             id: occupiedIndicators
             anchors.centerIn: parent
 
-            layer.enabled: true
+            layer.enabled: root.visible && !root.altStyle
             visible: false
 
             Repeater {
@@ -375,7 +375,7 @@ ButtonMouseArea {
         WorkspaceLayout {
             id: numbersGrid
             z: 4
-            layer.enabled: true // For the masking
+            layer.enabled: root.visible && !root.altStyle // For the masking
 
             Repeater {
                 model: root.shownCount
@@ -435,16 +435,19 @@ ButtonMouseArea {
                         }
                     }
 
+                    readonly property bool showAppSlotIcon: root.visible && !root.altStyle && root.showAppIcons && Boolean(wsApp.biggestWindow)
+
                     Circle {
                         id: iconMask
                         visible: false
-                        layer.enabled: true
+                        layer.enabled: wsApp.showAppSlotIcon
                         diameter: appIcon.implicitSize
                     }
 
                     Loader { // Somehow putting this multieffect in a loader prevents it from not showing up
                         id: colorizer
                         anchors.fill: appIcon
+                        active: wsApp.showAppSlotIcon
                         sourceComponent: Colorizer {
                             implicitWidth: appIcon.implicitWidth
                             implicitHeight: appIcon.implicitHeight

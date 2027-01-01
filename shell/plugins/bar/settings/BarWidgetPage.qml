@@ -234,42 +234,48 @@ Item {
                     icon: "label"
                     expanded: false
 
-                    PreferenceInput {
-                        label: I18n.tr("Custom label")
-                        placeholderText: I18n.tr("Widget default")
-                        value: String(root.value("customLabel") || "")
-                        modified: root.isModified("customLabel")
-                        onEditingFinished: val => root.set("customLabel", String(val || "").trim() || undefined)
-                        onResetRequested: root.reset("customLabel")
-                    }
+                    bodyComponent: Component {
+                        PreferenceGroup {
+                            connectTop: false
 
-                    PreferenceToggle {
-                        icon: "emoji_symbols"
-                        text: I18n.tr("Show icon / glyph")
-                        checked: root.value("showGlyph") !== false
-                        modified: root.isModified("showGlyph")
-                        onToggled: checked => root.set("showGlyph", checked ? undefined : false)
-                        onResetRequested: root.reset("showGlyph")
-                    }
+                            PreferenceInput {
+                                label: I18n.tr("Custom label")
+                                placeholderText: I18n.tr("Widget default")
+                                value: String(root.value("customLabel") || "")
+                                modified: root.isModified("customLabel")
+                                onEditingFinished: val => root.set("customLabel", String(val || "").trim() || undefined)
+                                onResetRequested: root.reset("customLabel")
+                            }
 
-                    PreferenceInput {
-                        visible: ["launcherButton", "powerButton", "customButton"].indexOf(root.widgetId) !== -1
-                        label: I18n.tr("Custom image path")
-                        placeholderText: "~/.config/nyxuri/logo.svg"
-                        value: String(root.value("customImage") || "")
-                        modified: root.isModified("customImage")
-                        onEditingFinished: val => root.set("customImage", String(val || "").trim() || undefined)
-                        onResetRequested: root.reset("customImage")
-                    }
+                            PreferenceToggle {
+                                icon: "emoji_symbols"
+                                text: I18n.tr("Show icon / glyph")
+                                checked: root.value("showGlyph") !== false
+                                modified: root.isModified("showGlyph")
+                                onToggled: checked => root.set("showGlyph", checked ? undefined : false)
+                                onResetRequested: root.reset("showGlyph")
+                            }
 
-                    PreferenceToggle {
-                        visible: ["launcherButton", "powerButton", "customButton"].indexOf(root.widgetId) !== -1 && String(root.value("customImage") || "") !== ""
-                        icon: "invert_colors"
-                        text: I18n.tr("Tint custom image")
-                        checked: root.value("customImageColorize") === true
-                        modified: root.isModified("customImageColorize")
-                        onToggled: checked => root.set("customImageColorize", checked ? true : undefined)
-                        onResetRequested: root.reset("customImageColorize")
+                            PreferenceInput {
+                                visible: ["launcherButton", "powerButton", "customButton"].indexOf(root.widgetId) !== -1
+                                label: I18n.tr("Custom image path")
+                                placeholderText: "~/.config/nyxuri/logo.svg"
+                                value: String(root.value("customImage") || "")
+                                modified: root.isModified("customImage")
+                                onEditingFinished: val => root.set("customImage", String(val || "").trim() || undefined)
+                                onResetRequested: root.reset("customImage")
+                            }
+
+                            PreferenceToggle {
+                                visible: ["launcherButton", "powerButton", "customButton"].indexOf(root.widgetId) !== -1 && String(root.value("customImage") || "") !== ""
+                                icon: "invert_colors"
+                                text: I18n.tr("Tint custom image")
+                                checked: root.value("customImageColorize") === true
+                                modified: root.isModified("customImageColorize")
+                                onToggled: checked => root.set("customImageColorize", checked ? true : undefined)
+                                onResetRequested: root.reset("customImageColorize")
+                            }
+                        }
                     }
                 }
 
@@ -281,62 +287,68 @@ Item {
                     icon: "touch_app"
                     expanded: false
 
-                    PreferenceToggle {
-                        icon: "touch_app"
-                        text: I18n.tr("Interactive")
-                        subtext: I18n.tr("Off lets clicks pass straight through to the bar dead zone")
-                        checked: root.value("interactive") !== false
-                        modified: root.isModified("interactive")
-                        onToggled: checked => root.set("interactive", checked ? undefined : false)
-                        onResetRequested: root.reset("interactive")
-                    }
+                    bodyComponent: Component {
+                        PreferenceGroup {
+                            connectTop: false
 
-                    PreferenceSelect {
-                        icon: "tooltip"
-                        label: I18n.tr("Show tooltip")
-                        model: [
-                            { value: "inherit", label: I18n.tr("Inherit bar default") },
-                            { value: "on", label: I18n.tr("Always on") },
-                            { value: "off", label: I18n.tr("Off") }
-                        ]
-                        currentValue: {
-                            const v = root.entry?.overrides?.showTooltip;
-                            if (v === true) return "on";
-                            if (v === false) return "off";
-                            return "inherit";
-                        }
-                        inputRegionService: PopupInputRegionService
-                        modified: root.entry?.overrides?.showTooltip !== undefined
-                        onSelected: val => {
-                            const s = String(val);
-                            root.set("showTooltip", s === "inherit" ? undefined : (s === "on"));
-                        }
-                        onResetRequested: root.reset("showTooltip")
-                    }
+                            PreferenceToggle {
+                                icon: "touch_app"
+                                text: I18n.tr("Interactive")
+                                subtext: I18n.tr("Off lets clicks pass straight through to the bar dead zone")
+                                checked: root.value("interactive") !== false
+                                modified: root.isModified("interactive")
+                                onToggled: checked => root.set("interactive", checked ? undefined : false)
+                                onResetRequested: root.reset("interactive")
+                            }
 
-                    PreferenceSelect {
-                        icon: "repeat"
-                        label: I18n.tr("Scroll repeat mode")
-                        model: [
-                            { value: "auto", label: I18n.tr("Auto") },
-                            { value: "gesture", label: I18n.tr("Once per gesture") },
-                            { value: "steps", label: I18n.tr("Every wheel step") }
-                        ]
-                        currentValue: String(root.value("scrollRepeat") || "auto")
-                        inputRegionService: PopupInputRegionService
-                        modified: root.isModified("scrollRepeat")
-                        onSelected: val => root.set("scrollRepeat", String(val) === "auto" ? undefined : String(val))
-                        onResetRequested: root.reset("scrollRepeat")
-                    }
+                            PreferenceSelect {
+                                icon: "tooltip"
+                                label: I18n.tr("Show tooltip")
+                                model: [
+                                    { value: "inherit", label: I18n.tr("Inherit bar default") },
+                                    { value: "on", label: I18n.tr("Always on") },
+                                    { value: "off", label: I18n.tr("Off") }
+                                ]
+                                currentValue: {
+                                    const v = root.entry?.overrides?.showTooltip;
+                                    if (v === true) return "on";
+                                    if (v === false) return "off";
+                                    return "inherit";
+                                }
+                                inputRegionService: PopupInputRegionService
+                                modified: root.entry?.overrides?.showTooltip !== undefined
+                                onSelected: val => {
+                                    const s = String(val);
+                                    root.set("showTooltip", s === "inherit" ? undefined : (s === "on"));
+                                }
+                                onResetRequested: root.reset("showTooltip")
+                            }
 
-                    Repeater {
-                        model: root.value("interactive") !== false ? BarClickActions.gestures : []
-                        delegate: BarGestureActionRow {
-                            required property string modelData
-                            gesture: modelData
-                            configuredSpec: root.entry && root.entry.overrides && root.entry.overrides.actions ? root.entry.overrides.actions[modelData] : undefined
-                            defaultSpec: BarClickActions.inheritedActionFor(root.widgetId, modelData, root.barAxes ? root.barAxes.actions : null)
-                            onChanged: spec => root.setGestureAction(modelData, spec)
+                            PreferenceSelect {
+                                icon: "repeat"
+                                label: I18n.tr("Scroll repeat mode")
+                                model: [
+                                    { value: "auto", label: I18n.tr("Auto") },
+                                    { value: "gesture", label: I18n.tr("Once per gesture") },
+                                    { value: "steps", label: I18n.tr("Every wheel step") }
+                                ]
+                                currentValue: String(root.value("scrollRepeat") || "auto")
+                                inputRegionService: PopupInputRegionService
+                                modified: root.isModified("scrollRepeat")
+                                onSelected: val => root.set("scrollRepeat", String(val) === "auto" ? undefined : String(val))
+                                onResetRequested: root.reset("scrollRepeat")
+                            }
+
+                            Repeater {
+                                model: root.value("interactive") !== false ? BarClickActions.gestures : []
+                                delegate: BarGestureActionRow {
+                                    required property string modelData
+                                    gesture: modelData
+                                    configuredSpec: root.entry && root.entry.overrides && root.entry.overrides.actions ? root.entry.overrides.actions[modelData] : undefined
+                                    defaultSpec: BarClickActions.inheritedActionFor(root.widgetId, modelData, root.barAxes ? root.barAxes.actions : null)
+                                    onChanged: spec => root.setGestureAction(modelData, spec)
+                                }
+                            }
                         }
                     }
                 }

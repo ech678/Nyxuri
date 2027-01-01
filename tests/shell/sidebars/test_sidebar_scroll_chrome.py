@@ -65,7 +65,7 @@ class SidebarScrollChromeTest(unittest.TestCase):
         text = (DASHBOARD / "notifications" / "NotificationList.qml").read_text(encoding="utf-8")
         self.assertIn("footer: Item {", text)
         self.assertIn("height: listView.popup ? 0 : 16", text)
-        self.assertIn("layer.enabled: true", text)
+        self.assertIn("layer.enabled: listView.visible && listView.count > 0 && !listView.popup", text)
         self.assertIn("layer.effect: OpacityMask", text)
         self.assertIn("topLeftRadius: 20", text)
         self.assertIn("bottomRightRadius: 20", text)

@@ -283,10 +283,10 @@ Item {
                 color: root._contentColor
                 fill: root.effectiveToggleable ? (root.checked ? 1 : 0) : (root.iconFilled ? 1 : 0)
                 glyphWeight: (root.effectiveToggleable && root.checked) ? Font.DemiBold : Font.Normal
-                animateFill: M3Motion.enabled
+                animateFill: root.effectiveToggleable && M3Motion.enabled
 
                 Behavior on color {
-                    enabled: root._ready && M3Motion.enabled
+                    enabled: root._ready && M3Motion.enabled && !M3Motion.colorAnimationsSuppressed
                     ColorAnim {
                         speed: M3Motion.fast
                     }

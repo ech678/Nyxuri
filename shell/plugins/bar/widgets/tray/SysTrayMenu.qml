@@ -185,7 +185,7 @@ PopupWindow {
                         fill: parent
                         margins: popupBackground.padding
                     }
-                    layer.enabled: true
+                    layer.enabled: visible && width > 0 && height > 0
                     layer.effect: OpacityMask {
                         maskSource: Rectangle {
                             width: stackView.width

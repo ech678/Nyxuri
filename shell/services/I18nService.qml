@@ -19,35 +19,34 @@ Singleton {
 
     readonly property string systemLanguage: Languages.normalizeLanguage(Quickshell.env("LANG") || Quickshell.env("LC_ALL") || "")
 
-    function _applyBaseAndPlugins(lang, parsed) {
-        root._baseLang = lang;
-        root._baseDict = parsed || {};
-        I18n.loadTranslations(lang, root._baseDict);
-        root._mergePluginTranslations(lang);
-    }
-
-    function _mergePluginTranslations(lang) {
+    function _parsePluginTranslations(lang) {
+        const dicts = [];
         if (!Languages.isTranslationLanguage(lang))
-            return;
+            return dicts;
         const rawList = (PluginRegistry.pluginI18n || {})[lang];
         if (!Array.isArray(rawList) || rawList.length === 0)
-            return;
+            return dicts;
         for (let i = 0; i < rawList.length; i++) {
             try {
-                const parsed = Toml.parse(rawList[i]);
-                I18n.mergeTranslations(lang, parsed);
+                dicts.push(Toml.parse(rawList[i]));
             } catch (e) {
                 console.warn("[I18nService] Failed to parse plugin TOML translations for", lang, e);
             }
         }
+        return dicts;
+    }
+
+    function _applyBaseAndPlugins(lang, parsed) {
+        root._baseLang = lang;
+        root._baseDict = parsed || {};
+        I18n.applyTranslationBatch(lang, root._baseDict, root._parsePluginTranslations(lang));
     }
 
     function _replayTranslations(lang) {
         if (!Languages.isTranslationLanguage(lang))
             return;
-        if (root._baseLang === lang && root._baseDict !== null)
-            I18n.loadTranslations(lang, root._baseDict);
-        root._mergePluginTranslations(lang);
+        const base = (root._baseLang === lang && root._baseDict !== null) ? root._baseDict : null;
+        I18n.applyTranslationBatch(lang, base, root._parsePluginTranslations(lang));
     }
 
     FileView {
@@ -113,9 +112,8 @@ Singleton {
                 }
             }
         }
-        if (Qt.uiLanguage === lang)
-            Qt.uiLanguage = lang + "_refresh";
-        Qt.uiLanguage = lang;
+        if (Qt.uiLanguage !== lang)
+            Qt.uiLanguage = lang;
         return true;
     }
 

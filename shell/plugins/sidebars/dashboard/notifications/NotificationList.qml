@@ -86,7 +86,7 @@ Item {
                     width: 1
                     height: listView.popup ? 0 : 16
                 }
-                layer.enabled: true
+                layer.enabled: listView.visible && listView.count > 0 && !listView.popup
                 layer.effect: OpacityMask {
                     maskSource: Rectangle {
                         width: listView.width

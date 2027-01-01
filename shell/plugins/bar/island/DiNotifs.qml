@@ -50,9 +50,11 @@ Item {
                 id: railNotifIcon
                 anchors.fill: parent
                 source: IconThemeService.resolveIcon(diNotifsRoot.notif?.appIcon ?? "")
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 visible: (diNotifsRoot.notif?.appIcon ?? "") !== "" && status !== Image.Error
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
+                cache: false
             }
 
             MaterialShapeWrappedMaterialSymbol {
@@ -97,9 +99,11 @@ Item {
             id: notifIcon
             anchors.fill: parent
             source: IconThemeService.resolveIcon(diNotifsRoot.notif?.appIcon ?? "")
+            sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
             visible: (diNotifsRoot.notif?.appIcon ?? "") !== "" && status !== Image.Error
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+            cache: false
         }
 
         MaterialShapeWrappedMaterialSymbol {

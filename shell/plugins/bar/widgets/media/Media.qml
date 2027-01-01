@@ -258,7 +258,7 @@ Item {
                 radius: height / 2
                 color: M3Tokens.color.m3primaryContainer
                 Layout.alignment: Qt.AlignVCenter
-                layer.enabled: true
+                layer.enabled: root.idleMode === "avatar" && avatarImg.status === Image.Ready
                 layer.effect: OpacityMask {
                     maskSource: Rectangle {
                         width: avatarRect.width
@@ -271,8 +271,10 @@ Item {
                     id: avatarImg
                     anchors.fill: parent
                     source: root.idleMode === "avatar" ? AvatarService.avatarUrl : ""
-                    sourceSize.width: avatarRect.width * 2
-                    sourceSize.height: avatarRect.height * 2
+                    sourceSize.width: Math.max(1, Math.ceil(avatarRect.width * Screen.devicePixelRatio))
+                    sourceSize.height: Math.max(1, Math.ceil(avatarRect.height * Screen.devicePixelRatio))
+                    asynchronous: true
+                    cache: false
                     fillMode: Image.PreserveAspectCrop
                     onStatusChanged: {
                         if (status === Image.Error)
@@ -370,7 +372,7 @@ Item {
                     radius: width / 2
                     color: ColorUtils.transparentize(root.mediaContainer, 0.5)
                     visible: root.showAlbumArt
-                    layer.enabled: true
+                    layer.enabled: root.showAlbumArt && root.visible
                     layer.effect: OpacityMask {
                         maskSource: Rectangle {
                             width: artRect.width

@@ -125,6 +125,8 @@ Singleton {
         workerProcess.running = true;
     }
 
+    // Batch-insert an entire worker response in one shallow copy so delegates
+    // only re-evaluate once per batch instead of 24x per batch.
     function _handleResult(text) {
         let parsed = null;
         try {
@@ -135,21 +137,57 @@ Singleton {
         const items = parsed && parsed.items && typeof parsed.items === "object" ? parsed.items : null;
         if (!items)
             return;
-        let changed = false;
         const keys = Object.keys(items);
+        if (keys.length === 0)
+            return;
+        let next = null;
+        let order = null;
+        let changed = false;
         for (let i = 0; i < keys.length; i += 1) {
             const src = keys[i];
             const out = String(items[src] || "");
             if (out === "")
                 continue;
             const k = root._key(src, root._activeWidth, root._activeHeight);
-            if (root._cache[k] !== out) {
-                root._remember(k, out);
+            if ((next ? next[k] : root._cache[k]) !== out) {
+                if (next === null) {
+                    next = Object.assign({}, root._cache);
+                    order = root._cacheOrder.slice();
+                }
+                next[k] = out;
+                const prevIdx = order.indexOf(k);
+                if (prevIdx >= 0)
+                    order.splice(prevIdx, 1);
+                order.push(k);
                 changed = true;
             }
         }
-        if (changed)
+        if (changed && next !== null && order !== null) {
+            while (order.length > root.maxEntries) {
+                const oldest = order.shift();
+                delete next[oldest];
+            }
+            root._cache = next;
+            root._cacheOrder = order;
             root.revision += 1;
+        }
+    }
+
+    // One-shot low-priority eviction of thumbnail files untouched for >15 days.
+    Process {
+        id: pruneProcess
+        command: ["find", root.cacheDir, "-type", "f", "-name", "*.png", "-mtime", "+15", "-delete"]
+    }
+
+    Timer {
+        id: pruneTimer
+        interval: 45000
+        repeat: false
+        running: true
+        onTriggered: {
+            if (!root._destroying && !pruneProcess.running)
+                pruneProcess.running = true;
+        }
     }
 
     Timer {
@@ -189,8 +227,11 @@ Singleton {
     Component.onDestruction: {
         root._destroying = true;
         dispatchTimer.stop();
+        pruneTimer.stop();
         if (workerProcess.running)
             workerProcess.running = false;
+        if (pruneProcess.running)
+            pruneProcess.running = false;
         root._queue = [];
         root._queued = ({});
         root._activeKeys = ({});

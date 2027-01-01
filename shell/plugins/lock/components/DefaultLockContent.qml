@@ -202,9 +202,10 @@ Item {
                 source: AvatarService.avatarUrl
                 sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 fillMode: Image.PreserveAspectCrop
+                asynchronous: true
                 cache: false
                 visible: status === Image.Ready
-                layer.enabled: true
+                layer.enabled: status === Image.Ready
                 layer.effect: MultiEffect {
                     maskEnabled: true
                     maskSource: avatarMask

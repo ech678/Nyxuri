@@ -52,6 +52,7 @@ NexusPageBase {
                 required property int index
 
                 Layout.fillWidth: true
+                asynchronous: true
 
                 sourceComponent: {
                     switch (controlLoader.modelData.type) {

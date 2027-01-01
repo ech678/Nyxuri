@@ -122,16 +122,40 @@ NexusPageBase {
                 onItemClicked: idx => root.showTab(String(root.tabOptions[idx].value))
             }
 
-            SidebarAppearanceSection {
-                visible: root.activeTab === "sidebars"
+            Loader {
+                id: sidebarsTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "sidebars"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: SidebarAppearanceSection {
+                    width: sidebarsTabLoader.width
+                }
             }
 
-            SidebarDesktopCardsSection {
-                visible: root.activeTab === "cards"
+            Loader {
+                id: cardsTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "cards"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: SidebarDesktopCardsSection {
+                    width: cardsTabLoader.width
+                }
             }
 
-            SidebarClockMonitorSection {
-                visible: root.activeTab === "clock"
+            Loader {
+                id: clockTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "clock"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: SidebarClockMonitorSection {
+                    width: clockTabLoader.width
+                }
             }
         }
     }

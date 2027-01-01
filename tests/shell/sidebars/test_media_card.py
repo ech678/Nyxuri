@@ -100,7 +100,6 @@ class TestMediaCardContracts(unittest.TestCase):
         self.assertIn("MediaSeekBar {", card)
         self.assertIn("property real cardRadius:", card)
         self.assertIn("fill: 1", card)
-        self.assertIn("layer.samples: 4", card)
         self.assertIn("layer.smooth: true", card)
         self.assertIn("antialiasing: true", card)
         self.assertIn("Canvas {", squiggly)

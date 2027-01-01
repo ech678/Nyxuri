@@ -702,80 +702,86 @@ ColumnLayout {
         icon: "visibility_off"
         expanded: false
 
-        Repeater {
-            model: root.unavailableEntries
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-            delegate: ConnectedRect {
-                id: unavailRow
-                required property var modelData
+                Repeater {
+                    model: root.unavailableEntries
 
-                Layout.fillWidth: true
-                implicitHeight: unavailContent.implicitHeight + M3Tokens.padding.medium * 2
+                    delegate: ConnectedRect {
+                        id: unavailRow
+                        required property var modelData
 
-                PopupToolTip {
-                    extraVisibleCondition: unavailRowHover.hovered
-                    text: root.entryTooltip(unavailRow.modelData)
-                }
-
-                HoverHandler {
-                    id: unavailRowHover
-                }
-
-                RowLayout {
-                    id: unavailContent
-                    opacity: 0.72
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: M3Tokens.padding.largeIncreased
-                    anchors.rightMargin: M3Tokens.padding.largeIncreased
-                    spacing: M3Tokens.spacing.small
-
-                    MaterialSymbol {
-                        text: unavailRow.modelData.valid ? unavailRow.modelData.icon : "error_outline"
-                        iconSize: M3Tokens.size.iconS
-                        color: unavailRow.modelData.valid ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3error
-                    }
-
-                    ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 0
+                        implicitHeight: unavailContent.implicitHeight + M3Tokens.padding.medium * 2
 
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: unavailRow.modelData.title
-                            color: M3Tokens.color.m3onSurface
-                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
-                            elide: Text.ElideRight
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: !unavailRow.modelData.valid
-                                ? (unavailRow.modelData.error || I18n.tr("Missing file"))
-                                : I18n.tr("Only used on %1").arg(unavailRow.modelData.compositor)
-                            color: unavailRow.modelData.valid ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3error
-                            font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    M3.IconButton {
-                        id: unavailDeleteBtn
-
-                        visible: unavailRow.modelData.origin === "user"
-                        size: "xs"
-                        variant: "standard"
-                        icon: "delete"
-                        accessibleName: I18n.tr("Delete template")
-                        enabled: !TemplateService.busy && PersonalizationConfig.ready
-                        onClicked: {
-                            if (unavailRow.modelData.members.length > 0)
-                                root.deleteRequested(unavailRow.modelData.members[0]);
-                        }
                         PopupToolTip {
-                            extraVisibleCondition: unavailDeleteBtn.hovered
-                            text: unavailDeleteBtn.accessibleName
+                            extraVisibleCondition: unavailRowHover.hovered
+                            text: root.entryTooltip(unavailRow.modelData)
+                        }
+
+                        HoverHandler {
+                            id: unavailRowHover
+                        }
+
+                        RowLayout {
+                            id: unavailContent
+                            opacity: 0.72
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: M3Tokens.padding.largeIncreased
+                            anchors.rightMargin: M3Tokens.padding.largeIncreased
+                            spacing: M3Tokens.spacing.small
+
+                            MaterialSymbol {
+                                text: unavailRow.modelData.valid ? unavailRow.modelData.icon : "error_outline"
+                                iconSize: M3Tokens.size.iconS
+                                color: unavailRow.modelData.valid ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3error
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 0
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: unavailRow.modelData.title
+                                    color: M3Tokens.color.m3onSurface
+                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodyMedium.size)
+                                    elide: Text.ElideRight
+                                }
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: !unavailRow.modelData.valid
+                                        ? (unavailRow.modelData.error || I18n.tr("Missing file"))
+                                        : I18n.tr("Only used on %1").arg(unavailRow.modelData.compositor)
+                                    color: unavailRow.modelData.valid ? M3Tokens.color.m3onSurfaceVariant : M3Tokens.color.m3error
+                                    font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            M3.IconButton {
+                                id: unavailDeleteBtn
+
+                                visible: unavailRow.modelData.origin === "user"
+                                size: "xs"
+                                variant: "standard"
+                                icon: "delete"
+                                accessibleName: I18n.tr("Delete template")
+                                enabled: !TemplateService.busy && PersonalizationConfig.ready
+                                onClicked: {
+                                    if (unavailRow.modelData.members.length > 0)
+                                        root.deleteRequested(unavailRow.modelData.members[0]);
+                                }
+                                PopupToolTip {
+                                    extraVisibleCondition: unavailDeleteBtn.hovered
+                                    text: unavailDeleteBtn.accessibleName
+                                }
+                            }
                         }
                     }
                 }

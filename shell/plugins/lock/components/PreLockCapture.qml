@@ -184,13 +184,14 @@ Scope {
                 }
             }
 
-            // Hold the decoded pixmap before requesting WlSessionLock. The lock
-            // Images use the same local URL and cache settings, not data: URLs.
+            // Hold the decoded pixmap before requesting WlSessionLock without
+            // polluting Qt's global pixmap cache with unique temp paths.
             Image {
                 id: preload
                 source: worker.snapshotUrl
+                sourceSize: Qt.size(Math.max(1, Math.ceil((worker.modelData ? worker.modelData.width : 1920) * (worker.modelData ? Number(worker.modelData.devicePixelRatio || 1) : 1))), Math.max(1, Math.ceil((worker.modelData ? worker.modelData.height : 1080) * (worker.modelData ? Number(worker.modelData.devicePixelRatio || 1) : 1))))
                 asynchronous: false
-                cache: true
+                cache: false
                 visible: false
                 onStatusChanged: Qt.callLater(worker.publish)
             }

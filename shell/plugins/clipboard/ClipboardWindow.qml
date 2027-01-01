@@ -254,30 +254,32 @@ PanelWindow {
             root.setCurrentIndex(-1);
         } else if (root._pendingViewReset) {
             root._pendingViewReset = false;
-            if (root.notesMode)
-                masonryView.resetView();
+            if (root.notesMode && masonryLoader.item)
+                masonryLoader.item.resetView();
             root.setCurrentIndex(0);
             Qt.callLater(() => {
-                if (root.notesMode)
-                    masonryView.resetScroll();
-                else
-                    entryList.positionViewAtBeginning();
+                if (root.notesMode) {
+                    if (masonryLoader.item)
+                        masonryLoader.item.resetScroll();
+                } else if (entryListLoader.item) {
+                    entryListLoader.item.positionViewAtBeginning();
+                }
             });
         } else {
             const restored = ClipboardView.findRestoredIndex(next, previousId);
-            if (root.notesMode && restored >= 0)
-                masonryView.ensureIndexAvailable(restored);
+            if (root.notesMode && restored >= 0 && masonryLoader.item)
+                masonryLoader.item.ensureIndexAvailable(restored);
             root.setCurrentIndex(restored >= 0 ? restored : 0);
         }
     }
 
     function setCurrentIndex(idx: int): void {
         const clamped = ClipboardView.clampIndex(root.filteredEntries.length, idx);
-        if (root.notesMode && clamped >= 0)
-            masonryView.ensureIndexAvailable(clamped);
+        if (root.notesMode && clamped >= 0 && masonryLoader.item)
+            masonryLoader.item.ensureIndexAvailable(clamped);
         root.currentIndex = clamped;
-        if (!root.notesMode)
-            entryList.setCurrentIndex(clamped);
+        if (!root.notesMode && entryListLoader.item)
+            entryListLoader.item.setCurrentIndex(clamped);
     }
 
     function cycleCategory(delta: int): void {
@@ -367,7 +369,7 @@ PanelWindow {
             return;
         root.keyboardNavActive = true;
         if (root.notesMode) {
-            const next = masonryView.moveVertical(delta);
+            const next = masonryLoader.item ? masonryLoader.item.moveVertical(delta) : -1;
             if (next >= 0)
                 root.setCurrentIndex(next);
         } else {
@@ -380,7 +382,7 @@ PanelWindow {
         if (!root.notesMode || root.filteredEntries.length === 0)
             return;
         root.keyboardNavActive = true;
-        const next = masonryView.moveHorizontal(delta);
+        const next = masonryLoader.item ? masonryLoader.item.moveHorizontal(delta) : -1;
         if (next >= 0)
             root.setCurrentIndex(next);
     }
@@ -470,14 +472,28 @@ PanelWindow {
         }
     }
 
-    onSearchTextChanged: {
-        rebuildFiltered();
-        if (searchText.trim() !== "") {
-            const source = ClipboardService.entries || [];
-            for (let i = 0; i < Math.min(source.length, 30); i++) {
-                if (source[i].payloadKind !== "image")
-                    ClipboardService.inspect(String(source[i].id || ""));
+    Timer {
+        id: searchDebounceTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            root.rebuildFiltered();
+            if (root.searchText.trim() !== "") {
+                const source = ClipboardService.entries || [];
+                for (let i = 0; i < Math.min(source.length, 8); i++) {
+                    if (source[i].payloadKind !== "image")
+                        ClipboardService.inspect(String(source[i].id || ""));
+                }
             }
+        }
+    }
+
+    onSearchTextChanged: {
+        if (searchText.trim() === "") {
+            searchDebounceTimer.stop();
+            rebuildFiltered();
+        } else {
+            searchDebounceTimer.restart();
         }
     }
 
@@ -690,60 +706,80 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
-                    // 1. Staggered Masonry Notes View
-                    ClipboardMasonryView {
-                        id: masonryView
+                    // 1. Staggered Masonry Notes View (lazy-loaded only in notes mode)
+                    Loader {
+                        id: masonryLoader
                         anchors.fill: parent
-                        visible: root.notesMode && root.available && root.filteredEntries.length > 0
-                        entries: root.filteredEntries
-                        currentIndex: root.currentIndex
-                        hoverEnabled: !root.keyboardNavActive
-                        altHeld: root.altHeld
-                        actionRunning: root._actionBusy
-                        actionEntryId: root.actionEntryId
-                        actionState: root.actionState
-                        canPaste: ClipboardService.canPaste
-                        onCurrentIndexChangedRequested: idx => root.setCurrentIndex(idx)
-                        onPasteRequested: idx => root.activateAt(idx, false, false, true)
-                        onCopyRequested: idx => root.activateAt(idx, false, false, false)
-                        onPinRequested: idx => root.pinAt(idx)
-                        onDeleteRequested: idx => root.deleteAt(idx)
-                        onPreviewRequested: idx => {
-                            root.setCurrentIndex(idx);
-                            root.quickPreviewOpen = true;
+                        active: root.notesMode && root.available && root.filteredEntries.length > 0
+                        visible: active
+                        asynchronous: true
+                        onLoaded: {
+                            if (item && root.currentIndex >= 0)
+                                item.ensureIndexAvailable(root.currentIndex);
                         }
-                        onContextMenuRequested: (idx, sx, sy) => root.openContextMenu(idx, sx, sy)
-                        onPointerMoved: root.keyboardNavActive = false
+                        sourceComponent: ClipboardMasonryView {
+                            id: masonryView
+                            entries: root.filteredEntries
+                            currentIndex: root.currentIndex
+                            hoverEnabled: !root.keyboardNavActive
+                            altHeld: root.altHeld
+                            actionRunning: root._actionBusy
+                            actionEntryId: root.actionEntryId
+                            actionState: root.actionState
+                            canPaste: ClipboardService.canPaste
+                            onCurrentIndexChangedRequested: idx => root.setCurrentIndex(idx)
+                            onPasteRequested: idx => root.activateAt(idx, false, false, true)
+                            onCopyRequested: idx => root.activateAt(idx, false, false, false)
+                            onPinRequested: idx => root.pinAt(idx)
+                            onDeleteRequested: idx => root.deleteAt(idx)
+                            onPreviewRequested: idx => {
+                                root.setCurrentIndex(idx);
+                                root.quickPreviewOpen = true;
+                            }
+                            onContextMenuRequested: (idx, sx, sy) => root.openContextMenu(idx, sx, sy)
+                            onPointerMoved: root.keyboardNavActive = false
+                        }
                     }
 
-                    ClipboardEntryList {
-                        id: entryList
-                        entries: root.filteredEntries
-                        currentIndex: root.currentIndex
-                        notesMode: root.notesMode
-                        detailsMode: root.detailsMode
-                        available: root.available
-                        selectedEntryId: root.selectedEntryId
-                        keyboardNavActive: root.keyboardNavActive
-                        altHeld: root.altHeld
-                        actionRunning: root._actionBusy
-                        actionEntryId: root.actionEntryId
-                        actionState: root.actionState
-                        canPaste: ClipboardService.canPaste
-                        canRestore: ClipboardService.canRestore
-                        actionError: root.actionError
-                        onSelectRequested: idx => root.setCurrentIndex(idx)
-                        onActivateRequested: (idx, keepOpen, plainText, autoPaste) => root.activateAt(idx, keepOpen, plainText, autoPaste)
-                        onPinRequested: idx => root.pinAt(idx)
-                        onDeleteRequested: idx => root.deleteAt(idx)
-                        onContextMenuRequested: (idx, sx, sy) => root.openContextMenu(idx, sx, sy)
-                        onHoverIndexRequested: idx => {
-                            root.keyboardNavActive = false;
-                            root.setCurrentIndex(idx);
+                    // 2. Entry list view (lazy-loaded only outside notes mode)
+                    Loader {
+                        id: entryListLoader
+                        anchors.fill: parent
+                        active: !root.notesMode
+                        visible: active
+                        onLoaded: {
+                            if (item && root.currentIndex >= 0)
+                                item.setCurrentIndex(root.currentIndex);
                         }
-                        onPointerMoved: root.keyboardNavActive = false
-                        onCopyTextRequested: value => root.copyTextFromPreview(value)
-                        onRoutedKey: event => root.handleOverlayKey(event)
+                        sourceComponent: ClipboardEntryList {
+                            id: entryList
+                            entries: root.filteredEntries
+                            currentIndex: root.currentIndex
+                            notesMode: root.notesMode
+                            detailsMode: root.detailsMode
+                            available: root.available
+                            selectedEntryId: root.selectedEntryId
+                            keyboardNavActive: root.keyboardNavActive
+                            altHeld: root.altHeld
+                            actionRunning: root._actionBusy
+                            actionEntryId: root.actionEntryId
+                            actionState: root.actionState
+                            canPaste: ClipboardService.canPaste
+                            canRestore: ClipboardService.canRestore
+                            actionError: root.actionError
+                            onSelectRequested: idx => root.setCurrentIndex(idx)
+                            onActivateRequested: (idx, keepOpen, plainText, autoPaste) => root.activateAt(idx, keepOpen, plainText, autoPaste)
+                            onPinRequested: idx => root.pinAt(idx)
+                            onDeleteRequested: idx => root.deleteAt(idx)
+                            onContextMenuRequested: (idx, sx, sy) => root.openContextMenu(idx, sx, sy)
+                            onHoverIndexRequested: idx => {
+                                root.keyboardNavActive = false;
+                                root.setCurrentIndex(idx);
+                            }
+                            onPointerMoved: root.keyboardNavActive = false
+                            onCopyTextRequested: value => root.copyTextFromPreview(value)
+                            onRoutedKey: event => root.handleOverlayKey(event)
+                        }
                     }
 
                     ClipboardEmptyState {
@@ -754,19 +790,24 @@ PanelWindow {
                         windowWidth: root.width
                     }
 
-                    ClipboardQuickPreview {
-                        open: root.notesMode && root.quickPreviewOpen
-                        entryId: root.selectedEntryId
-                        currentIndex: root.currentIndex
-                        canRestore: ClipboardService.canRestore
-                        canPaste: ClipboardService.canPaste
-                        actionRunning: root._actionBusy
-                        actionError: root.actionError
-                        onCloseRequested: root.quickPreviewOpen = false
-                        onActivateRequested: (idx, keepOpen, plainText, autoPaste) => root.activateAt(idx, keepOpen, plainText, autoPaste)
-                        onPinRequested: idx => root.pinAt(idx)
-                        onCopyTextRequested: value => root.copyTextFromPreview(value)
-                        onRoutedKey: event => root.handleOverlayKey(event)
+                    Loader {
+                        anchors.fill: parent
+                        active: root.notesMode && root.quickPreviewOpen
+                        visible: active
+                        sourceComponent: ClipboardQuickPreview {
+                            open: root.notesMode && root.quickPreviewOpen
+                            entryId: root.selectedEntryId
+                            currentIndex: root.currentIndex
+                            canRestore: ClipboardService.canRestore
+                            canPaste: ClipboardService.canPaste
+                            actionRunning: root._actionBusy
+                            actionError: root.actionError
+                            onCloseRequested: root.quickPreviewOpen = false
+                            onActivateRequested: (idx, keepOpen, plainText, autoPaste) => root.activateAt(idx, keepOpen, plainText, autoPaste)
+                            onPinRequested: idx => root.pinAt(idx)
+                            onCopyTextRequested: value => root.copyTextFromPreview(value)
+                            onRoutedKey: event => root.handleOverlayKey(event)
+                        }
                     }
                 }
             }

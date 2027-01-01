@@ -21,6 +21,8 @@ Singleton {
     property var searchWindow: null
 
     property var searchAnchors: ({})
+    property var _anchorMap: ({})
+    property bool _anchorPublishQueued: false
     property bool applyingSearch: false
     property int searchSerial: 0
     property var searchTarget: null
@@ -29,8 +31,19 @@ Singleton {
     property bool _retryQueued: false
     property var _pendingAnchors: []
 
+    function _scheduleAnchorPublish() {
+        if (root._anchorPublishQueued)
+            return;
+        root._anchorPublishQueued = true;
+        Qt.callLater(() => {
+            root._anchorPublishQueued = false;
+            root.searchAnchors = Object.assign({}, root._anchorMap);
+            root.retrySearch();
+        });
+    }
+
     function registerSearchAnchor(anchor) {
-        const decision = SearchPolicy.canRegister(PluginRegistry.settingsAnchors, searchAnchors, anchor);
+        const decision = SearchPolicy.canRegister(PluginRegistry.settingsAnchors, root._anchorMap, anchor);
         if (!decision.ok) {
             if (!PluginRegistry.ready && decision.reason.indexOf("not declared") >= 0) {
                 if (root._pendingAnchors.indexOf(anchor) < 0)
@@ -42,10 +55,8 @@ Singleton {
         }
         if (root._pendingAnchors.indexOf(anchor) >= 0)
             root._pendingAnchors = root._pendingAnchors.filter(item => item !== anchor);
-        const next = Object.assign({}, searchAnchors);
-        next[anchor.anchorId] = anchor;
-        searchAnchors = next;
-        retrySearch();
+        root._anchorMap[anchor.anchorId] = anchor;
+        root._scheduleAnchorPublish();
         return true;
     }
 
@@ -61,11 +72,10 @@ Singleton {
     function unregisterSearchAnchor(anchor) {
         if (root._pendingAnchors.indexOf(anchor) >= 0)
             root._pendingAnchors = root._pendingAnchors.filter(item => item !== anchor);
-        if (searchAnchors[anchor.anchorId] !== anchor)
+        if (root._anchorMap[anchor.anchorId] !== anchor)
             return;
-        const next = Object.assign({}, searchAnchors);
-        delete next[anchor.anchorId];
-        searchAnchors = next;
+        delete root._anchorMap[anchor.anchorId];
+        root._scheduleAnchorPublish();
     }
 
     function cancelSearch() {

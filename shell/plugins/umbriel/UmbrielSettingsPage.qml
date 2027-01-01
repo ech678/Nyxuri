@@ -115,7 +115,12 @@ NexusPageBase {
 
     function openSearchPath(path, serial) {
         const id = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
-        root.showTab(root.tabForAnchor(id));
+        const targetTab = root.tabForAnchor(id);
+        root.showTab(targetTab);
+        const loader = targetTab === "integration" ? integrationTabLoader
+            : (targetTab === "permissions" ? permissionsTabLoader : displaysTabLoader);
+        if (loader && !loader.item)
+            return "loading";
         return "ready";
     }
 
@@ -187,10 +192,18 @@ NexusPageBase {
             }
 
             // Tab 1: Displays
-            ColumnLayout {
-                visible: root.activeTab === "displays"
+            Loader {
+                id: displaysTabLoader
+
                 Layout.fillWidth: true
-                spacing: M3Tokens.dp(2)
+                active: root.activeTab === "displays"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: Component {
+                    ColumnLayout {
+                        width: displaysTabLoader.width
+                        spacing: M3Tokens.dp(2)
 
                 InlineStatusBanner {
                     Layout.fillWidth: true
@@ -360,13 +373,23 @@ NexusPageBase {
                         }
                     }
                 }
+                }
+                }
             }
 
             // Tab 2: Integration & Shortcuts
-            ColumnLayout {
-                visible: root.activeTab === "integration"
+            Loader {
+                id: integrationTabLoader
+
                 Layout.fillWidth: true
-                spacing: M3Tokens.dp(2)
+                active: root.activeTab === "integration"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: Component {
+                    ColumnLayout {
+                        width: integrationTabLoader.width
+                        spacing: M3Tokens.dp(2)
 
                 InlineStatusBanner {
                     Layout.fillWidth: true
@@ -519,13 +542,23 @@ NexusPageBase {
                         onClicked: ShortcutMapService.open()
                     }
                 }
+                }
+                }
             }
 
             // Tab 3: Permissions & Config
-            ColumnLayout {
-                visible: root.activeTab === "permissions"
+            Loader {
+                id: permissionsTabLoader
+
                 Layout.fillWidth: true
-                spacing: M3Tokens.dp(2)
+                active: root.activeTab === "permissions"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: Component {
+                    ColumnLayout {
+                        width: permissionsTabLoader.width
+                        spacing: M3Tokens.dp(2)
 
                 InlineStatusBanner {
                     Layout.fillWidth: true
@@ -793,6 +826,8 @@ NexusPageBase {
                         icon: "tune"
                         label: I18n.tr("Overrides file")
                         subtext: root.driver ? String(root.driver.configOverridesPath || "") : ""
+                    }
+                }
                     }
                 }
             }

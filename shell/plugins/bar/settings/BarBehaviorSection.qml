@@ -239,104 +239,110 @@ ColumnLayout {
         icon: "tune"
         expanded: false
 
-        PreferenceToggle {
-            visible: root.anyAutoHide
-            icon: "straighten"
-            text: I18n.tr("Strict hide (popups don't pin)")
-            checked: root.axes.autoHideStrict === true
-            modified: root.isMod("autoHideStrict")
-            onToggled: checked => PersonalizationConfig.setBarAutoHideStrict(checked)
-            onResetRequested: PersonalizationConfig.resetBarAxis("autoHideStrict")
-        }
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-        PreferenceSlider {
-            visible: root.axes.hoverPopouts !== false
-            icon: "timer"
-            label: I18n.tr("Popout delay")
-            from: 0
-            to: 1000
-            stepSize: 25
-            value: root.axes.hoverPopoutDelay
-            valueLabel: root.axes.hoverPopoutDelay + " ms"
-            modified: root.isMod("hoverPopoutDelay")
-            onMoved: value => PersonalizationConfig.setBarHoverPopoutDelay(Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("hoverPopoutDelay")
-        }
+                PreferenceToggle {
+                    visible: root.anyAutoHide
+                    icon: "straighten"
+                    text: I18n.tr("Strict hide (popups don't pin)")
+                    checked: root.axes.autoHideStrict === true
+                    modified: root.isMod("autoHideStrict")
+                    onToggled: checked => PersonalizationConfig.setBarAutoHideStrict(checked)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("autoHideStrict")
+                }
 
-        PreferenceToggle {
-            visible: !root.anyAutoHide
-            icon: "ads_click"
-            text: I18n.tr("Click-through empty bar")
-            subtext: I18n.tr("Pass pointer events in blank bar areas to windows behind")
-            checked: root.deadZone.clickThrough === true
-            modified: root.isDeadZoneMod("clickThrough")
-            onToggled: checked => PersonalizationConfig.setBarDeadZoneField("clickThrough", checked)
-            onResetRequested: PersonalizationConfig.setBarDeadZoneField("clickThrough", BarDefaults.defaultDeadZone.clickThrough)
-        }
+                PreferenceSlider {
+                    visible: root.axes.hoverPopouts !== false
+                    icon: "timer"
+                    label: I18n.tr("Popout delay")
+                    from: 0
+                    to: 1000
+                    stepSize: 25
+                    value: root.axes.hoverPopoutDelay
+                    valueLabel: root.axes.hoverPopoutDelay + " ms"
+                    modified: root.isMod("hoverPopoutDelay")
+                    onMoved: value => PersonalizationConfig.setBarHoverPopoutDelay(Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("hoverPopoutDelay")
+                }
 
-        BarSegmentedRow {
-            visible: !root.anyAutoHide && !root.deadZone.clickThrough
-            icon: "swap_vert"
-            label: I18n.tr("Wheel scroll mode")
-            model: root.scrollModeOptions
-            selectedIndex: root.deadZone.scrollMode === "unified" ? 1 : 0
-            modified: root.isDeadZoneMod("scrollMode")
-            onItemClicked: idx => PersonalizationConfig.setBarDeadZoneField("scrollMode", String(root.scrollModeOptions[idx].value))
-            onResetRequested: PersonalizationConfig.setBarDeadZoneField("scrollMode", BarDefaults.defaultDeadZone.scrollMode)
-        }
+                PreferenceToggle {
+                    visible: !root.anyAutoHide
+                    icon: "ads_click"
+                    text: I18n.tr("Click-through empty bar")
+                    subtext: I18n.tr("Pass pointer events in blank bar areas to windows behind")
+                    checked: root.deadZone.clickThrough === true
+                    modified: root.isDeadZoneMod("clickThrough")
+                    onToggled: checked => PersonalizationConfig.setBarDeadZoneField("clickThrough", checked)
+                    onResetRequested: PersonalizationConfig.setBarDeadZoneField("clickThrough", BarDefaults.defaultDeadZone.clickThrough)
+                }
 
-        PreferenceSelect {
-            visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
-            icon: "swipe_left"
-            label: I18n.tr("Leading edge wheel")
-            model: root.scrollActionOptions
-            currentValue: root.deadZone.leftScrollAction
-            inputRegionService: PopupInputRegionService
-            modified: root.isDeadZoneMod("leftScrollAction")
-            onSelected: val => PersonalizationConfig.setBarDeadZoneField("leftScrollAction", String(val))
-            onResetRequested: PersonalizationConfig.setBarDeadZoneField("leftScrollAction", BarDefaults.defaultDeadZone.leftScrollAction)
-        }
+                BarSegmentedRow {
+                    visible: !root.anyAutoHide && !root.deadZone.clickThrough
+                    icon: "swap_vert"
+                    label: I18n.tr("Wheel scroll mode")
+                    model: root.scrollModeOptions
+                    selectedIndex: root.deadZone.scrollMode === "unified" ? 1 : 0
+                    modified: root.isDeadZoneMod("scrollMode")
+                    onItemClicked: idx => PersonalizationConfig.setBarDeadZoneField("scrollMode", String(root.scrollModeOptions[idx].value))
+                    onResetRequested: PersonalizationConfig.setBarDeadZoneField("scrollMode", BarDefaults.defaultDeadZone.scrollMode)
+                }
 
-        PreferenceSelect {
-            visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
-            icon: "swipe_right"
-            label: I18n.tr("Trailing edge wheel")
-            model: root.scrollActionOptions
-            currentValue: root.deadZone.rightScrollAction
-            inputRegionService: PopupInputRegionService
-            modified: root.isDeadZoneMod("rightScrollAction")
-            onSelected: val => PersonalizationConfig.setBarDeadZoneField("rightScrollAction", String(val))
-            onResetRequested: PersonalizationConfig.setBarDeadZoneField("rightScrollAction", BarDefaults.defaultDeadZone.rightScrollAction)
-        }
+                PreferenceSelect {
+                    visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
+                    icon: "swipe_left"
+                    label: I18n.tr("Leading edge wheel")
+                    model: root.scrollActionOptions
+                    currentValue: root.deadZone.leftScrollAction
+                    inputRegionService: PopupInputRegionService
+                    modified: root.isDeadZoneMod("leftScrollAction")
+                    onSelected: val => PersonalizationConfig.setBarDeadZoneField("leftScrollAction", String(val))
+                    onResetRequested: PersonalizationConfig.setBarDeadZoneField("leftScrollAction", BarDefaults.defaultDeadZone.leftScrollAction)
+                }
 
-        PreferenceToggle {
-            visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
-            icon: "info"
-            text: I18n.tr("Show scroll hints")
-            checked: root.deadZone.showScrollHints !== false
-            modified: root.isDeadZoneMod("showScrollHints")
-            onToggled: checked => PersonalizationConfig.setBarDeadZoneField("showScrollHints", checked)
-            onResetRequested: PersonalizationConfig.setBarDeadZoneField("showScrollHints", BarDefaults.defaultDeadZone.showScrollHints)
-        }
+                PreferenceSelect {
+                    visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
+                    icon: "swipe_right"
+                    label: I18n.tr("Trailing edge wheel")
+                    model: root.scrollActionOptions
+                    currentValue: root.deadZone.rightScrollAction
+                    inputRegionService: PopupInputRegionService
+                    modified: root.isDeadZoneMod("rightScrollAction")
+                    onSelected: val => PersonalizationConfig.setBarDeadZoneField("rightScrollAction", String(val))
+                    onResetRequested: PersonalizationConfig.setBarDeadZoneField("rightScrollAction", BarDefaults.defaultDeadZone.rightScrollAction)
+                }
 
-        PreferenceToggle {
-            visible: !root.anyAutoHide && !root.deadZone.clickThrough
-            icon: "sync_alt"
-            text: I18n.tr("Reverse wheel direction")
-            checked: root.deadZone.reverseScroll === true
-            modified: root.isDeadZoneMod("reverseScroll")
-            onToggled: checked => PersonalizationConfig.setBarDeadZoneField("reverseScroll", checked)
-            onResetRequested: PersonalizationConfig.setBarDeadZoneField("reverseScroll", BarDefaults.defaultDeadZone.reverseScroll)
-        }
+                PreferenceToggle {
+                    visible: !root.anyAutoHide && !root.deadZone.clickThrough && root.deadZone.scrollMode !== "unified"
+                    icon: "info"
+                    text: I18n.tr("Show scroll hints")
+                    checked: root.deadZone.showScrollHints !== false
+                    modified: root.isDeadZoneMod("showScrollHints")
+                    onToggled: checked => PersonalizationConfig.setBarDeadZoneField("showScrollHints", checked)
+                    onResetRequested: PersonalizationConfig.setBarDeadZoneField("showScrollHints", BarDefaults.defaultDeadZone.showScrollHints)
+                }
 
-        Repeater {
-            model: (!root.anyAutoHide && !root.deadZone.clickThrough) ? BarClickActions.gestures : []
-            delegate: BarGestureActionRow {
-                required property string modelData
-                gesture: modelData
-                configuredSpec: root.deadZone.actions ? root.deadZone.actions[modelData] : undefined
-                defaultSpec: BarClickActions.deadZoneDefaults[modelData] || "none"
-                onChanged: spec => PersonalizationConfig.setBarDeadZoneAction(modelData, spec)
+                PreferenceToggle {
+                    visible: !root.anyAutoHide && !root.deadZone.clickThrough
+                    icon: "sync_alt"
+                    text: I18n.tr("Reverse wheel direction")
+                    checked: root.deadZone.reverseScroll === true
+                    modified: root.isDeadZoneMod("reverseScroll")
+                    onToggled: checked => PersonalizationConfig.setBarDeadZoneField("reverseScroll", checked)
+                    onResetRequested: PersonalizationConfig.setBarDeadZoneField("reverseScroll", BarDefaults.defaultDeadZone.reverseScroll)
+                }
+
+                Repeater {
+                    model: (!root.anyAutoHide && !root.deadZone.clickThrough) ? BarClickActions.gestures : []
+                    delegate: BarGestureActionRow {
+                        required property string modelData
+                        gesture: modelData
+                        configuredSpec: root.deadZone.actions ? root.deadZone.actions[modelData] : undefined
+                        defaultSpec: BarClickActions.deadZoneDefaults[modelData] || "none"
+                        onChanged: spec => PersonalizationConfig.setBarDeadZoneAction(modelData, spec)
+                    }
+                }
             }
         }
     }
@@ -348,14 +354,20 @@ ColumnLayout {
         icon: "touch_app"
         expanded: false
 
-        Repeater {
-            model: BarClickActions.gestures
-            delegate: BarGestureActionRow {
-                required property string modelData
-                gesture: modelData
-                configuredSpec: root.axes.actions ? root.axes.actions[modelData] : undefined
-                defaultSpec: BarClickActions.builtinDefaults[modelData] || "none"
-                onChanged: spec => PersonalizationConfig.setBarGlobalAction(modelData, spec)
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
+
+                Repeater {
+                    model: BarClickActions.gestures
+                    delegate: BarGestureActionRow {
+                        required property string modelData
+                        gesture: modelData
+                        configuredSpec: root.axes.actions ? root.axes.actions[modelData] : undefined
+                        defaultSpec: BarClickActions.builtinDefaults[modelData] || "none"
+                        onChanged: spec => PersonalizationConfig.setBarGlobalAction(modelData, spec)
+                    }
+                }
             }
         }
     }

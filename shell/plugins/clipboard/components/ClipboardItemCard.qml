@@ -222,6 +222,7 @@ Item {
                         anchors.fill: parent
                         source: root.isImage && root.previewUrl !== "" ? root.previewUrl : ""
                         asynchronous: true
+                        cache: false
                         fillMode: Image.PreserveAspectCrop
                         sourceSize.width: 104
                         sourceSize.height: 104

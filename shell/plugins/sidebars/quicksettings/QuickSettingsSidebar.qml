@@ -278,6 +278,7 @@ Item {
 
                 anchors.fill: parent
                 active: root.contentRetained && root.hasSubView
+                asynchronous: true
                 opacity: root.hasSubView ? 1 : 0
                 visible: opacity > 0.001
                 sourceComponent: root.hasSubView ? (root.subViewComponents[root.activeSubView] || null) : null
@@ -315,7 +316,7 @@ Item {
             id: mediaLoader
 
             anchors.fill: parent
-            active: root.contentRetained
+            active: root.contentRetained && MediaService.active !== null
             asynchronous: true
             sourceComponent: mediaCardComponent
         }

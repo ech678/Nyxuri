@@ -31,7 +31,6 @@ NexusPageBase {
     property bool presentationActive: false
     property var pendingDeleteTemplate: null
     property string activeTab: "colors"
-    property bool _templatesActivated: false
 
     readonly property var tabOptions: [
         {
@@ -68,8 +67,6 @@ NexusPageBase {
         const valid = tab === "surfaces" || tab === "desktop" || tab === "templates" ? tab : "colors";
         if (valid !== "templates" && templatesTabLoader.item)
             templatesTabLoader.item.dismissAddForm();
-        if (valid === "templates")
-            root._templatesActivated = true;
         if (root.activeTab === valid)
             return;
         root.activeTab = valid;
@@ -102,6 +99,12 @@ NexusPageBase {
         const targetId = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
         const nextTab = root.tabForAnchor(targetId);
         root.showTab(nextTab);
+        if (nextTab === "colors" && !colorsTabLoader.item)
+            return "loading";
+        if (nextTab === "surfaces" && !surfacesTabLoader.item)
+            return "loading";
+        if (nextTab === "desktop" && !desktopTabLoader.item)
+            return "loading";
         if (nextTab === "templates" && !templatesTabLoader.item)
             return "loading";
         return "ready";
@@ -109,14 +112,17 @@ NexusPageBase {
 
     function requestTemplateDeletion(template) {
         root.pendingDeleteTemplate = template;
-        templateDialog.open();
+        if (templateDialogLoader.item)
+            templateDialogLoader.item.open();
     }
 
     function closeChildWindows() {
-        profileSection.closeChildWindows();
-        if (templatesTabLoader.item)
+        if (desktopTabLoader.item && typeof desktopTabLoader.item.closeChildWindows === "function")
+            desktopTabLoader.item.closeChildWindows();
+        if (templatesTabLoader.item && typeof templatesTabLoader.item.closeChildWindows === "function")
             templatesTabLoader.item.closeChildWindows();
-        templateDialog.close();
+        if (templateDialogLoader.item)
+            templateDialogLoader.item.close();
     }
 
     Component.onCompleted: {
@@ -380,86 +386,108 @@ NexusPageBase {
                 onItemClicked: idx => root.showTab(String(root.tabOptions[idx].value))
             }
 
-            // Tab 1: Colors (Light/Dark + Wallpaper extraction + 2-col scheme grid)
-            ColumnLayout {
-                id: colorsTab
+            // Tab 1: Colors (lazy-loaded async)
+            Loader {
+                id: colorsTabLoader
 
-                visible: root.activeTab === "colors"
                 Layout.fillWidth: true
-                spacing: M3Tokens.dp(2)
+                active: root.activeTab === "colors"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: ColumnLayout {
+                    width: colorsTabLoader.width
+                    spacing: M3Tokens.dp(2)
 
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: UiPreferences.systemThemeLastError !== ""
-                    tone: "error"
-                    message: I18n.tr("Unable to sync the system color scheme")
-                    PopupToolTip {
-                        extraVisibleCondition: systemThemeErrorHover.hovered
-                        text: UiPreferences.systemThemeLastError
+                    InlineStatusBanner {
+                        Layout.fillWidth: true
+                        visible: UiPreferences.systemThemeLastError !== ""
+                        tone: "error"
+                        message: I18n.tr("Unable to sync the system color scheme")
+                        PopupToolTip {
+                            extraVisibleCondition: systemThemeErrorHover.hovered
+                            text: UiPreferences.systemThemeLastError
+                        }
+                        HoverHandler {
+                            id: systemThemeErrorHover
+                        }
                     }
-                    HoverHandler {
-                        id: systemThemeErrorHover
+
+                    RowLayout {
+                        Layout.topMargin: M3Tokens.padding.extraSmall
+                        Layout.bottomMargin: M3Tokens.padding.small
+                        Layout.fillWidth: true
+                        spacing: M3Tokens.spacing.medium
+
+                        ThemePreviewCard {
+                            title: I18n.tr("Light")
+                            mode: "light"
+                            darkPreview: false
+                            onClicked: ThemeService.setThemeMode("light")
+                        }
+
+                        ThemePreviewCard {
+                            title: I18n.tr("Dark")
+                            mode: "dark"
+                            darkPreview: true
+                            onClicked: ThemeService.setThemeMode("dark")
+                        }
                     }
+
+                    ThemeColorSchemeSection {}
                 }
-
-                RowLayout {
-                    Layout.topMargin: M3Tokens.padding.extraSmall
-                    Layout.bottomMargin: M3Tokens.padding.small
-                    Layout.fillWidth: true
-                    spacing: M3Tokens.spacing.medium
-
-                    ThemePreviewCard {
-                        title: I18n.tr("Light")
-                        mode: "light"
-                        darkPreview: false
-                        onClicked: ThemeService.setThemeMode("light")
-                    }
-
-                    ThemePreviewCard {
-                        title: I18n.tr("Dark")
-                        mode: "dark"
-                        darkPreview: true
-                        onClicked: ThemeService.setThemeMode("dark")
-                    }
-                }
-
-                ThemeColorSchemeSection {}
             }
 
-            // Tab 2: Surfaces & Motion
-            ColumnLayout {
-                id: surfacesTab
+            // Tab 2: Surfaces & Motion (lazy-loaded async)
+            Loader {
+                id: surfacesTabLoader
 
-                visible: root.activeTab === "surfaces"
                 Layout.fillWidth: true
-                spacing: M3Tokens.dp(2)
+                active: root.activeTab === "surfaces"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: ColumnLayout {
+                    width: surfacesTabLoader.width
+                    spacing: M3Tokens.dp(2)
 
-                ThemeMotionSection {}
+                    ThemeMotionSection {}
 
-                ThemeTransparencySection {}
+                    ThemeTransparencySection {}
 
-                ThemeSurfacesSection {}
-            }
-
-            // Tab 3: Desktop & Fonts (includes relocated Profile avatar/banner)
-            ColumnLayout {
-                id: desktopTab
-
-                visible: root.activeTab === "desktop"
-                Layout.fillWidth: true
-                spacing: M3Tokens.dp(2)
-
-                ThemeProfileSection {
-                    id: profileSection
-                    parentModal: root.parentModal
+                    ThemeSurfacesSection {}
                 }
-
-                ThemeSystemAppearanceSection {}
-
-                ThemeFontsSection {}
             }
 
-            // Tab 4: Templates (lazy-loaded)
+            // Tab 3: Desktop & Fonts (lazy-loaded async)
+            Loader {
+                id: desktopTabLoader
+
+                Layout.fillWidth: true
+                active: root.activeTab === "desktop"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: ColumnLayout {
+                    width: desktopTabLoader.width
+                    spacing: M3Tokens.dp(2)
+
+                    function closeChildWindows() {
+                        profileSection.closeChildWindows();
+                    }
+
+                    ThemeProfileSection {
+                        id: profileSection
+                        parentModal: root.parentModal
+                    }
+
+                    ThemeSystemAppearanceSection {}
+
+                    ThemeFontsSection {}
+                }
+            }
+
+            // Tab 4: Templates (lazy-loaded async, released when leaving tab)
             Item {
                 Layout.fillWidth: true
                 visible: root.activeTab === "templates"
@@ -473,8 +501,9 @@ NexusPageBase {
                 Loader {
                     id: templatesTabLoader
 
-                    active: root.activeTab === "templates" || root._templatesActivated
-                    visible: root.activeTab === "templates"
+                    active: root.activeTab === "templates"
+                    visible: active
+                    asynchronous: true
                     width: parent.width
                     onLoaded: SettingsSearch.retrySearch()
                     sourceComponent: ThemeTemplatesTab {
@@ -485,39 +514,48 @@ NexusPageBase {
             }
         }
 
-        MaterialDialog {
-            id: templateDialog
+        Loader {
+            id: templateDialogLoader
 
-            anchors.centerIn: Overlay.overlay
-            width: Math.min(M3Tokens.dp(480), root.width - M3Tokens.padding.extraLargeIncreased)
-            dialogTitle: root.pendingDeleteTemplate ? I18n.tr("Delete “%1”?").arg(root.pendingDeleteTemplate.title) : ""
-            messageText: I18n.tr("Delete the template and its registration. Keep generated output files.")
-            onClosed: root.pendingDeleteTemplate = null
-            actionsComponent: Component {
-                RowLayout {
-                    spacing: M3Tokens.spacing.small
+            active: root.pendingDeleteTemplate !== null
+            onLoaded: {
+                if (item && root.pendingDeleteTemplate)
+                    item.open();
+            }
+            sourceComponent: MaterialDialog {
+                id: templateDialog
 
-                    Item {
-                        Layout.fillWidth: true
-                    }
+                anchors.centerIn: Overlay.overlay
+                width: Math.min(M3Tokens.dp(480), root.width - M3Tokens.padding.extraLargeIncreased)
+                dialogTitle: root.pendingDeleteTemplate ? I18n.tr("Delete “%1”?").arg(root.pendingDeleteTemplate.title) : ""
+                messageText: I18n.tr("Delete the template and its registration. Keep generated output files.")
+                onClosed: root.pendingDeleteTemplate = null
+                actionsComponent: Component {
+                    RowLayout {
+                        spacing: M3Tokens.spacing.small
 
-                    M3.Button {
-                        size: "s"
-                        variant: "text"
-                        text: I18n.tr("Cancel")
-                        onClicked: templateDialog.close()
-                    }
+                        Item {
+                            Layout.fillWidth: true
+                        }
 
-                    M3.Button {
-                        size: "s"
-                        variant: "filled"
-                        tone: "error"
-                        text: I18n.tr("Delete")
-                        enabled: !TemplateService.busy && PersonalizationConfig.ready
-                        onClicked: {
-                            if (root.pendingDeleteTemplate)
-                                TemplateService.remove(root.pendingDeleteTemplate.id);
-                            templateDialog.close();
+                        M3.Button {
+                            size: "s"
+                            variant: "text"
+                            text: I18n.tr("Cancel")
+                            onClicked: templateDialog.close()
+                        }
+
+                        M3.Button {
+                            size: "s"
+                            variant: "filled"
+                            tone: "error"
+                            text: I18n.tr("Delete")
+                            enabled: !TemplateService.busy && PersonalizationConfig.ready
+                            onClicked: {
+                                if (root.pendingDeleteTemplate)
+                                    TemplateService.remove(root.pendingDeleteTemplate.id);
+                                templateDialog.close();
+                            }
                         }
                     }
                 }

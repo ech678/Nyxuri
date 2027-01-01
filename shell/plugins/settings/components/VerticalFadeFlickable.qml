@@ -59,6 +59,9 @@ StyledFlickable {
             width: root.width
             height: root.height
             visible: false
+            // Qt6 MultiEffect requires visible:false maskSource items to keep
+            // layer.enabled matching the effect; otherwise it samples an empty
+            // texture and hides the entire flickable content.
             layer.enabled: root.visible && (root.topFadeOpacity < 1 || root.bottomFadeOpacity < 1)
 
             gradient: Gradient {

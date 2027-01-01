@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -33,15 +35,19 @@ Item {
     property bool animationsEnabled: true
     property bool fileMenuActive: false
 
-    readonly property var searchCapacities: searchResults.capacities
-    readonly property bool searchHorizontalSelection: searchResults.horizontalSelection
+    readonly property var searchCapacities: searchResultsLoader.item ? searchResultsLoader.item.capacities : ({ apps: 6, wallpapers: 4 })
+    readonly property bool searchHorizontalSelection: searchResultsLoader.item ? searchResultsLoader.item.horizontalSelection : false
     readonly property bool commandList: ["commands", "settings", "actions", "slash"].includes(mode)
     readonly property bool fileMode: mode === "files"
     readonly property int fileHeaderHeight: fileMode && results.length > 0 ? 32 : 0
     readonly property bool appGridActive: mode === "apps" && appsLayout === "grid"
-    readonly property int wallpaperColumnCount: wallpaperGrid.columnCount
-    readonly property int appGridColumns: appGrid.columns
-    readonly property real wallpaperPreviewWidth: wallpaperGrid.previewWidth
+    readonly property int _computedAppGridColumns: {
+        const layoutWidth = Math.max(0, root.targetWidth - root.style.resultPadding * 2);
+        return Math.max(1, Math.min(PersonalizationConfig.spotlightGridColumns, Math.floor(layoutWidth / root.style.appGridCellWidth)));
+    }
+    readonly property int wallpaperColumnCount: wallpaperGridLoader.item ? wallpaperGridLoader.item.columnCount : root.style.wallpaperColumnsForWidth(Math.max(0, root.width - root.style.wallpaperPanelPadding * 2))
+    readonly property int appGridColumns: appGridLoader.item ? appGridLoader.item.columns : root._computedAppGridColumns
+    readonly property real wallpaperPreviewWidth: wallpaperGridLoader.item ? wallpaperGridLoader.item.previewWidth : 0
     readonly property Item blurRegionItem: panelBlurRegion
     readonly property bool modalActive: fileMenuActive
     readonly property real resultMaskRadius: M3Tokens.innerRadius(style.resultRadius, style.resultPadding)
@@ -52,11 +58,11 @@ Item {
         if (!expanded)
             return 0;
         if (mode === "search")
-            return Math.min(availableHeight, searchResults.rowsHeight + style.resultPadding * 2 + (results.length > 0 ? root.resultBottomSpacer : 0));
+            return Math.min(availableHeight, (searchResultsLoader.item ? searchResultsLoader.item.rowsHeight : 0) + style.resultPadding * 2 + (results.length > 0 ? root.resultBottomSpacer : 0));
         if (loading || !providerAvailable || results.length === 0)
             return Math.min(availableHeight, style.emptyHeight + fileHeaderHeight);
         if (root.appGridActive)
-            return Math.min(availableHeight, style.appGridMaxHeight, Math.ceil(results.length / appGrid.columns) * style.appGridCellHeight + style.resultPadding * 2 + root.resultBottomSpacer);
+            return Math.min(availableHeight, style.appGridMaxHeight, Math.ceil(results.length / Math.max(1, root.appGridColumns)) * style.appGridCellHeight + style.resultPadding * 2 + root.resultBottomSpacer);
         if (mode === "wallpapers")
             return Math.min(style.wallpaperGridHeight, Math.max(0, availableHeight));
         return Math.min(availableHeight, style.resultMaxHeight, results.length * (style.resultRowHeight + style.resultRowSpacing) - style.resultRowSpacing + style.resultPadding * 2 + fileHeaderHeight + root.resultBottomSpacer);
@@ -107,12 +113,12 @@ Item {
 
     function navigationStep(direction) {
         if (mode === "search")
-            return searchResults.navigationIndex(direction < 0 ? "up" : "down") - selectedIndex;
-        return mode === "wallpapers" ? direction * gridColumns() : (root.appGridActive ? direction * appGrid.columns : direction);
+            return searchResultsLoader.item ? (searchResultsLoader.item.navigationIndex(direction < 0 ? "up" : "down") - selectedIndex) : direction;
+        return mode === "wallpapers" ? direction * gridColumns() : (root.appGridActive ? direction * root.appGridColumns : direction);
     }
 
     function searchNavigationIndex(direction) {
-        return searchResults.navigationIndex(direction);
+        return searchResultsLoader.item ? searchResultsLoader.item.navigationIndex(direction) : selectedIndex;
     }
 
     M3.EffectsAnim {
@@ -131,105 +137,117 @@ Item {
         property real radius: Math.max(0, root.style.resultRadius - root.style.blurEdgeInset)
     }
 
+    RectangularShadow {
+        anchors.fill: parent
+        radius: root.style.resultRadius
+        blur: root.style.shadowBlur * 32
+        offset: Qt.vector2d(0, root.style.shadowVerticalOffset)
+        spread: 0
+        color: root.style.shadowColor
+        cached: true
+    }
+
+    // RectangularShadow paints only the shadow; keep the filled card surface
+    // painted on top (zero-FBO shadow + crisp translucent M3 surface).
     Rectangle {
         id: panelSurface
         anchors.fill: parent
         radius: root.style.resultRadius
         color: root.style.panelColor
-        visible: false
     }
 
-    MultiEffect {
-        anchors.fill: panelSurface
-        source: panelSurface
-        autoPaddingEnabled: true
-        shadowEnabled: true
-        shadowColor: root.style.shadowColor
-        shadowBlur: root.style.shadowBlur
-        shadowVerticalOffset: root.style.shadowVerticalOffset
-        shadowHorizontalOffset: 0
-    }
-
-    AppGridView {
-        id: appGrid
+    Loader {
+        id: appGridLoader
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.topMargin: root.style.resultPadding
         anchors.bottomMargin: root.style.resultPadding
-        opacity: root.contentOpacity
         readonly property real layoutWidth: Math.max(0, root.targetWidth - root.style.resultPadding * 2)
         width: Math.min(layoutWidth, Math.max(1, Math.floor(layoutWidth / root.style.appGridCellWidth)) * root.style.appGridCellWidth)
-        visible: root.appGridActive
-        style: root.style
-        results: root.appGridActive ? root.results : []
-        selectedIndex: root.selectedIndex
-        searchActive: root.query.trim().length > 0
-        viewportMaskRadius: root.resultMaskRadius
-        bottomSpacer: root.resultBottomSpacer
-        onSelectionRequested: index => root.selectionRequested(index)
-        onActivationRequested: index => root.activationRequested(index)
-    }
-
-    SearchResultsView {
-        id: searchResults
-        anchors.fill: parent
-        anchors.margins: root.style.resultPadding
-        visible: root.mode === "search"
-        layoutWidth: Math.max(0, root.targetWidth - root.style.resultPadding * 2)
-        style: root.style
-        results: root.mode === "search" ? root.results : []
-        selectedIndex: root.selectedIndex
-        query: root.query
-        error: root.searchError
-        viewportMaskRadius: root.resultMaskRadius
-        bottomSpacer: root.resultBottomSpacer
-        onSelectionRequested: index => root.selectionRequested(index)
-        onActivationRequested: id => root.searchActivationRequested(id)
-    }
-
-    CaelestiaResultList {
-        id: listResults
-        anchors.fill: parent
-        anchors.margins: root.style.resultPadding
-        anchors.topMargin: root.fileHeaderHeight + root.style.resultPadding
+        active: root.appGridActive
+        visible: active
         opacity: root.contentOpacity
-        visible: (root.mode === "apps" || root.fileMode || root.commandList) && !root.appGridActive && root.results.length > 0
-        results: visible ? root.results : []
-        selectedIndex: root.selectedIndex
-        query: root.query
-        fileMode: root.fileMode
-        commandList: root.commandList
-        controlHeld: root.controlHeld
-        viewportMaskRadius: root.resultMaskRadius
-        bottomSpacer: root.resultBottomSpacer
-        onSelectionRequested: index => root.selectionRequested(index)
-        onActivationRequested: index => root.activationRequested(index)
-        onRevealRequested: index => root.revealRequested(index)
-        onMenuOpened: root.fileMenuActive = true
-        onMenuClosed: {
-            root.fileMenuActive = false;
-            root.modalClosed();
+        sourceComponent: AppGridView {
+            style: root.style
+            results: root.appGridActive ? root.results : []
+            selectedIndex: root.selectedIndex
+            searchActive: root.query.trim().length > 0
+            viewportMaskRadius: root.resultMaskRadius
+            bottomSpacer: root.resultBottomSpacer
+            onSelectionRequested: index => root.selectionRequested(index)
+            onActivationRequested: index => root.activationRequested(index)
         }
     }
 
-    WallpaperGridView {
-        id: wallpaperGrid
+    Loader {
+        id: searchResultsLoader
+        anchors.fill: parent
+        anchors.margins: root.style.resultPadding
+        active: root.mode === "search"
+        visible: active
+        sourceComponent: SearchResultsView {
+            layoutWidth: Math.max(0, root.targetWidth - root.style.resultPadding * 2)
+            style: root.style
+            results: root.mode === "search" ? root.results : []
+            selectedIndex: root.selectedIndex
+            query: root.query
+            error: root.searchError
+            viewportMaskRadius: root.resultMaskRadius
+            bottomSpacer: root.resultBottomSpacer
+            onSelectionRequested: index => root.selectionRequested(index)
+            onActivationRequested: id => root.searchActivationRequested(id)
+        }
+    }
+
+    Loader {
+        id: listResultsLoader
+        anchors.fill: parent
+        anchors.margins: root.style.resultPadding
+        anchors.topMargin: root.fileHeaderHeight + root.style.resultPadding
+        active: (root.mode === "apps" || root.fileMode || root.commandList) && !root.appGridActive && root.results.length > 0
+        visible: active
+        opacity: root.contentOpacity
+        sourceComponent: CaelestiaResultList {
+            results: listResultsLoader.active ? root.results : []
+            selectedIndex: root.selectedIndex
+            query: root.query
+            fileMode: root.fileMode
+            commandList: root.commandList
+            controlHeld: root.controlHeld
+            viewportMaskRadius: root.resultMaskRadius
+            bottomSpacer: root.resultBottomSpacer
+            onSelectionRequested: index => root.selectionRequested(index)
+            onActivationRequested: index => root.activationRequested(index)
+            onRevealRequested: index => root.revealRequested(index)
+            onMenuOpened: root.fileMenuActive = true
+            onMenuClosed: {
+                root.fileMenuActive = false;
+                root.modalClosed();
+            }
+        }
+    }
+
+    Loader {
+        id: wallpaperGridLoader
         anchors.fill: parent
         anchors.margins: root.style.wallpaperPanelPadding
+        active: root.mode === "wallpapers" && root.results.length > 0
+        visible: active
         opacity: root.contentOpacity
-        visible: root.mode === "wallpapers" && root.results.length > 0
-        activeMode: root.mode === "wallpapers"
-        style: root.style
-        results: root.results
-        wallpaperModel: root.wallpaperModel
-        selectedIndex: root.selectedIndex
-        hasMore: root.wallpaperHasMore
-        viewportMaskRadius: root.wallpaperMaskRadius
-        bottomSpacer: root.resultBottomSpacer
-        onSelectionRequested: index => root.selectionRequested(index)
-        onActivationRequested: index => root.activationRequested(index)
-        onMoreRequested: minCount => root.wallpaperMoreRequested(minCount)
+        sourceComponent: WallpaperGridView {
+            activeMode: root.mode === "wallpapers"
+            style: root.style
+            results: root.results
+            wallpaperModel: root.wallpaperModel
+            selectedIndex: root.selectedIndex
+            hasMore: root.wallpaperHasMore
+            viewportMaskRadius: root.wallpaperMaskRadius
+            bottomSpacer: root.resultBottomSpacer
+            onSelectionRequested: index => root.selectionRequested(index)
+            onActivationRequested: index => root.activationRequested(index)
+            onMoreRequested: minCount => root.wallpaperMoreRequested(minCount)
+        }
     }
 
     M3.Label {

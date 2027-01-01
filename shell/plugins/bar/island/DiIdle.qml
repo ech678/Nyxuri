@@ -109,10 +109,12 @@ Item {
             id: avatarImage
             anchors.fill: parent
             source: diIdleRoot.showAvatar ? AvatarService.avatarUrl : ""
-            sourceSize.width: avatarImage.width * 2
-            sourceSize.height: avatarImage.height * 2
+            sourceSize.width: Math.max(1, Math.ceil(avatarImage.width * Screen.devicePixelRatio))
+            sourceSize.height: Math.max(1, Math.ceil(avatarImage.height * Screen.devicePixelRatio))
+            asynchronous: true
+            cache: false
             fillMode: Image.PreserveAspectCrop
-            layer.enabled: true
+            layer.enabled: diIdleRoot.showAvatar && status === Image.Ready
             layer.effect: OpacityMask {
                 maskSource: Rectangle {
                     width: avatarRect.width

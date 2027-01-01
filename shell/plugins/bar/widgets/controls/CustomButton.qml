@@ -133,6 +133,9 @@ Item {
             visible: root.showGlyph && root.resolvedImageSource !== ""
             anchors.fill: parent
             source: root.resolvedImageSource
+            sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
+            asynchronous: true
+            cache: false
             fillMode: Image.PreserveAspectFit
 
             Colorizer {

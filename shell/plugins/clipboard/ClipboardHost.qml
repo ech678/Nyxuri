@@ -9,6 +9,12 @@ Scope {
 
     property bool active: false
 
+    KeepWarm {
+        id: clipboardKeepWarm
+        active: root.active
+        keepMs: 30000
+    }
+
     Component.onCompleted: ActionGateway.registerHost("clipboardHost", root, "shell.clipboard")
     Component.onDestruction: {
         ActionGateway.unregisterHost("clipboardHost", root, "shell.clipboard");
@@ -23,6 +29,8 @@ Scope {
     function open(): string {
         if (!root.active) {
             root.active = true;
+            if (windowItem)
+                windowItem.openWindow();
             return "OPENING";
         }
         if (windowItem)
@@ -39,6 +47,8 @@ Scope {
     function toggle(): string {
         if (!root.active) {
             root.active = true;
+            if (windowItem)
+                windowItem.openWindow();
             return "OPENING";
         }
         if (windowItem)
@@ -80,12 +90,15 @@ Scope {
 
     LazyLoader {
         id: clipboardLoader
-        active: root.active
+        active: clipboardKeepWarm.retained
 
         ClipboardWindow {
             id: window
 
-            Component.onCompleted: window.openWindow()
+            Component.onCompleted: {
+                if (root.active)
+                    window.openWindow();
+            }
             onClosedAndHidden: root.active = false
         }
     }

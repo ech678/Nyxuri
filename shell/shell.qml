@@ -1,6 +1,7 @@
 //@ pragma UseQApplication
 //@ pragma Env QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
 //@ pragma Env QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+//@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
 
 // Pragmas must stay contiguous at the top of the file: a plain comment between
 // two //@ lines ends the block and silently drops the rest. The wheel pragma

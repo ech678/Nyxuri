@@ -24,12 +24,56 @@ ColumnLayout {
 
     property int _searchSelectedIndex: 0
     property int _keyboardNavIndex: -1
+    property int _hoverPrewarmIndex: -1
+    property string _debouncedQuery: ""
+    property bool _searchPending: false
 
     readonly property bool searchActive: searchBar.text.trim().length > 0
-    readonly property string searchQuery: searchBar.text.trim().toLowerCase()
+    readonly property string searchQuery: root._debouncedQuery
 
     signal routeActivated(int index)
+    signal routePrewarmRequested(int index)
     signal searchEntryActivated(var entry)
+
+    Timer {
+        id: searchDebounceTimer
+        interval: 80
+        repeat: false
+        onTriggered: {
+            root._searchPending = false;
+            root._debouncedQuery = searchBar.text.trim().toLowerCase();
+        }
+    }
+
+    Timer {
+        id: hoverPrewarmTimer
+        interval: 90
+        repeat: false
+        onTriggered: {
+            if (root._hoverPrewarmIndex >= 0 && root._hoverPrewarmIndex < root.routes.length)
+                root.routePrewarmRequested(root._hoverPrewarmIndex);
+        }
+    }
+
+    Component.onDestruction: {
+        searchDebounceTimer.stop();
+        hoverPrewarmTimer.stop();
+    }
+
+    Connections {
+        target: searchBar
+        function onTextChanged() {
+            const raw = searchBar.text.trim().toLowerCase();
+            if (raw.length === 0) {
+                searchDebounceTimer.stop();
+                root._searchPending = false;
+                root._debouncedQuery = "";
+            } else {
+                root._searchPending = true;
+                searchDebounceTimer.restart();
+            }
+        }
+    }
 
     readonly property var navModel: NexusNavMath.buildNavModel(root.routes, root.showActiveIndicator ? root.currentIndex : -1)
 
@@ -218,7 +262,12 @@ ColumnLayout {
                     icon: navRow.modelData.icon
                     first: navRow.rowMeta ? navRow.rowMeta.first === true : navRow.index === 0
                     last: navRow.rowMeta ? navRow.rowMeta.last === true : navRow.index === root.routes.length - 1
+                    onHoverEntered: {
+                        root._hoverPrewarmIndex = navRow.routeIndex;
+                        hoverPrewarmTimer.restart();
+                    }
                     onActivated: {
+                        hoverPrewarmTimer.stop();
                         root._keyboardNavIndex = -1;
                         root.routeActivated(navRow.routeIndex);
                     }
@@ -265,7 +314,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.topMargin: M3Tokens.spacing.extraLargeIncreased
                 spacing: M3Tokens.spacing.small
-                visible: root.searchActive && root.filteredSearchResults.length === 0
+                visible: root.searchActive && !root._searchPending && root.filteredSearchResults.length === 0
 
                 MaterialSymbol {
                     Layout.alignment: Qt.AlignHCenter

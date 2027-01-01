@@ -89,72 +89,78 @@ ColumnLayout {
         icon: "tune"
         expanded: false
 
-        PreferenceSelect {
-            icon: "display_settings"
-            label: I18n.tr("Text renderer")
-            subtext: I18n.tr("Rasterizer for UI text (changes apply immediately)")
-            model: [
-                {
-                    "value": "native",
-                    "label": I18n.tr("Native (FreeType)")
-                },
-                {
-                    "value": "curve",
-                    "label": I18n.tr("Curve (GPU Vector)")
-                },
-                {
-                    "value": "qt",
-                    "label": I18n.tr("Qt (Distance Field)")
-                }
-            ]
-            currentValue: PersonalizationConfig.fontRenderType
-            searchable: false
-            inputRegionService: PopupInputRegionService
-            onSelected: value => PersonalizationConfig.setFontRenderType(value)
-        }
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-        PreferenceSelect {
-            icon: "grid_on"
-            label: I18n.tr("Font hinting")
-            subtext: I18n.tr("Grid fitting for native text rendering")
-            model: [
-                {
-                    "value": "default",
-                    "label": I18n.tr("Default (Fontconfig)")
-                },
-                {
-                    "value": "vertical",
-                    "label": I18n.tr("Slight (Vertical)")
-                },
-                {
-                    "value": "none",
-                    "label": I18n.tr("None (Smooth)")
+                PreferenceSelect {
+                    icon: "display_settings"
+                    label: I18n.tr("Text renderer")
+                    subtext: I18n.tr("Rasterizer for UI text (changes apply immediately)")
+                    model: [
+                        {
+                            "value": "native",
+                            "label": I18n.tr("Native (FreeType)")
+                        },
+                        {
+                            "value": "curve",
+                            "label": I18n.tr("Curve (GPU Vector)")
+                        },
+                        {
+                            "value": "qt",
+                            "label": I18n.tr("Qt (Distance Field)")
+                        }
+                    ]
+                    currentValue: PersonalizationConfig.fontRenderType
+                    searchable: false
+                    inputRegionService: PopupInputRegionService
+                    onSelected: value => PersonalizationConfig.setFontRenderType(value)
                 }
-            ]
-            currentValue: PersonalizationConfig.fontHinting
-            searchable: false
-            inputRegionService: PopupInputRegionService
-            onSelected: value => PersonalizationConfig.setFontHinting(value)
-        }
 
-        PreferenceSelect {
-            icon: "format_bold"
-            label: I18n.tr("UI font weight")
-            subtext: I18n.tr("Adjust stroke thickness for regular interface text")
-            model: [
-                {
-                    "value": "regular",
-                    "label": I18n.tr("Regular (Default)")
-                },
-                {
-                    "value": "medium",
-                    "label": I18n.tr("Medium (Thicker)")
+                PreferenceSelect {
+                    icon: "grid_on"
+                    label: I18n.tr("Font hinting")
+                    subtext: I18n.tr("Grid fitting for native text rendering")
+                    model: [
+                        {
+                            "value": "default",
+                            "label": I18n.tr("Default (Fontconfig)")
+                        },
+                        {
+                            "value": "vertical",
+                            "label": I18n.tr("Slight (Vertical)")
+                        },
+                        {
+                            "value": "none",
+                            "label": I18n.tr("None (Smooth)")
+                        }
+                    ]
+                    currentValue: PersonalizationConfig.fontHinting
+                    searchable: false
+                    inputRegionService: PopupInputRegionService
+                    onSelected: value => PersonalizationConfig.setFontHinting(value)
                 }
-            ]
-            currentValue: PersonalizationConfig.fontUiWeight
-            searchable: false
-            inputRegionService: PopupInputRegionService
-            onSelected: value => PersonalizationConfig.setFontUiWeight(value)
+
+                PreferenceSelect {
+                    icon: "format_bold"
+                    label: I18n.tr("UI font weight")
+                    subtext: I18n.tr("Adjust stroke thickness for regular interface text")
+                    model: [
+                        {
+                            "value": "regular",
+                            "label": I18n.tr("Regular (Default)")
+                        },
+                        {
+                            "value": "medium",
+                            "label": I18n.tr("Medium (Thicker)")
+                        }
+                    ]
+                    currentValue: PersonalizationConfig.fontUiWeight
+                    searchable: false
+                    inputRegionService: PopupInputRegionService
+                    onSelected: value => PersonalizationConfig.setFontUiWeight(value)
+                }
+            }
         }
     }
 }

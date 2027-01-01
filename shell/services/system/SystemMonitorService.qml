@@ -77,7 +77,7 @@ Singleton {
     property string _autoGpuId: ""
     property string _effectiveGpuId: ""
 
-    readonly property bool active: effectiveModules.length > 0
+    readonly property bool active: effectiveModules.length > 0 && !ActionGateway.lockEngaged
     readonly property bool hasData: _hasData
     readonly property bool loading: state === "loading"
     readonly property bool ready: state === "ready"
@@ -546,6 +546,17 @@ Singleton {
     }
 
     onConfiguredIntervalMsChanged: root._applyConfiguredInterval()
+
+    Connections {
+        target: ActionGateway
+
+        function onLockEngagedChanged() {
+            if (!root.active)
+                root._stopStream();
+            else if (!root._streamProcess.running && root.reconnectAttempt < root.maximumReconnectAttempts && !root._fatalError)
+                root._startStream();
+        }
+    }
 
     Connections {
         id: gpuPreferenceConnection

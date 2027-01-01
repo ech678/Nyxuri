@@ -41,82 +41,88 @@ ColumnLayout {
             anchorId: "plugins.section.install"
         }
 
-        PreferenceInput {
-            id: urlInputField
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-            label: I18n.tr("Source")
-            placeholderText: "https://github.com/…#subpath or local path"
-            onEditingFinished: value => root.installSourceUrl = value
-        }
+                PreferenceInput {
+                    id: urlInputField
 
-        PreferenceInput {
-            id: subpathInputField
+                    label: I18n.tr("Source")
+                    placeholderText: "https://github.com/…#subpath or local path"
+                    onEditingFinished: value => root.installSourceUrl = value
+                }
 
-            label: I18n.tr("Subpath (optional)")
-            placeholderText: "e.g. desktopwidgets"
-            onEditingFinished: value => root.installSubpath = value
-        }
+                PreferenceInput {
+                    id: subpathInputField
 
-        PreferenceInput {
-            id: refInputField
+                    label: I18n.tr("Subpath (optional)")
+                    placeholderText: "e.g. desktopwidgets"
+                    onEditingFinished: value => root.installSubpath = value
+                }
 
-            label: I18n.tr("Branch / ref (optional)")
-            placeholderText: "e.g. main"
-            onEditingFinished: value => root.installRef = value
-        }
+                PreferenceInput {
+                    id: refInputField
 
-        ConnectedRect {
-            Layout.fillWidth: true
-            implicitHeight: installActions.implicitHeight + M3Tokens.padding.medium * 2
+                    label: I18n.tr("Branch / ref (optional)")
+                    placeholderText: "e.g. main"
+                    onEditingFinished: value => root.installRef = value
+                }
 
-            RowLayout {
-                id: installActions
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.leftMargin: M3Tokens.padding.largeIncreased
-                anchors.rightMargin: M3Tokens.padding.largeIncreased
-                spacing: M3Tokens.spacing.small
-
-                Item {
+                ConnectedRect {
                     Layout.fillWidth: true
-                }
+                    implicitHeight: installActions.implicitHeight + M3Tokens.padding.medium * 2
 
-                M3.Button {
-                    size: "s"
-                    variant: "text"
-                    text: I18n.tr("Cancel")
-                    onClicked: {
-                        installGroup.expanded = false;
-                        urlInputField.clear();
-                        subpathInputField.clear();
-                        refInputField.clear();
-                        root.installSourceUrl = "";
-                        root.installSubpath = "";
-                        root.installRef = "";
-                    }
-                }
+                    RowLayout {
+                        id: installActions
 
-                M3.Button {
-                    size: "s"
-                    variant: "filled"
-                    icon: "download"
-                    text: PluginManagerService.busy && PluginManagerService.activeOp === "install" ? I18n.tr("Installing…") : I18n.tr("Install")
-                    enabled: !PluginManagerService.busy && (urlInputField.field.text.trim().length > 0 || root.installSourceUrl.trim().length > 0)
-                    onClicked: {
-                        const src = (urlInputField.field.text || root.installSourceUrl).trim();
-                        const sub = (subpathInputField.field.text || root.installSubpath).trim();
-                        const ref = (refInputField.field.text || root.installRef).trim();
-                        if (src.length > 0) {
-                            PluginManagerService.installPlugin(src, root.enableOnInstall, sub, ref);
-                            urlInputField.clear();
-                            subpathInputField.clear();
-                            refInputField.clear();
-                            root.installSourceUrl = "";
-                            root.installSubpath = "";
-                            root.installRef = "";
-                            installGroup.expanded = false;
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.leftMargin: M3Tokens.padding.largeIncreased
+                        anchors.rightMargin: M3Tokens.padding.largeIncreased
+                        spacing: M3Tokens.spacing.small
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        M3.Button {
+                            size: "s"
+                            variant: "text"
+                            text: I18n.tr("Cancel")
+                            onClicked: {
+                                installGroup.expanded = false;
+                                urlInputField.clear();
+                                subpathInputField.clear();
+                                refInputField.clear();
+                                root.installSourceUrl = "";
+                                root.installSubpath = "";
+                                root.installRef = "";
+                            }
+                        }
+
+                        M3.Button {
+                            size: "s"
+                            variant: "filled"
+                            icon: "download"
+                            text: PluginManagerService.busy && PluginManagerService.activeOp === "install" ? I18n.tr("Installing…") : I18n.tr("Install")
+                            enabled: !PluginManagerService.busy && (urlInputField.field.text.trim().length > 0 || root.installSourceUrl.trim().length > 0)
+                            onClicked: {
+                                const src = (urlInputField.field.text || root.installSourceUrl).trim();
+                                const sub = (subpathInputField.field.text || root.installSubpath).trim();
+                                const ref = (refInputField.field.text || root.installRef).trim();
+                                if (src.length > 0) {
+                                    PluginManagerService.installPlugin(src, root.enableOnInstall, sub, ref);
+                                    urlInputField.clear();
+                                    subpathInputField.clear();
+                                    refInputField.clear();
+                                    root.installSourceUrl = "";
+                                    root.installSubpath = "";
+                                    root.installRef = "";
+                                    installGroup.expanded = false;
+                                }
+                            }
                         }
                     }
                 }

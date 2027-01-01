@@ -170,63 +170,69 @@ ColumnLayout {
         icon: "format_paint"
         expanded: false
 
-        BarColorSpecRow {
-            icon: "format_paint"
-            label: I18n.tr("Surface color")
-            colorRole: "surface"
-            value: root.axes.surfaceColor
-            inheritLabel: I18n.tr("Theme base")
-            modified: root.isMod("surfaceColor")
-            onSelected: val => PersonalizationConfig.setBarSurfaceColor(val || "default")
-            onResetRequested: PersonalizationConfig.resetBarAxis("surfaceColor")
-        }
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-        PreferenceToggle {
-            icon: "shadow"
-            text: I18n.tr("Drop shadow")
-            checked: root.axes.shadow === true
-            modified: root.isMod("shadow")
-            onToggled: checked => PersonalizationConfig.setBarShadow(checked)
-            onResetRequested: PersonalizationConfig.resetBarAxis("shadow")
-        }
+                BarColorSpecRow {
+                    icon: "format_paint"
+                    label: I18n.tr("Surface color")
+                    colorRole: "surface"
+                    value: root.axes.surfaceColor
+                    inheritLabel: I18n.tr("Theme base")
+                    modified: root.isMod("surfaceColor")
+                    onSelected: val => PersonalizationConfig.setBarSurfaceColor(val || "default")
+                    onResetRequested: PersonalizationConfig.resetBarAxis("surfaceColor")
+                }
 
-        PreferenceSlider {
-            visible: root.axes.shadow === true
-            icon: "blur_circular"
-            label: I18n.tr("Shadow opacity")
-            from: 0.05
-            to: 1.0
-            stepSize: 0.05
-            value: root.axes.shadowOpacity
-            valueLabel: Math.round(root.axes.shadowOpacity * 100) + "%"
-            modified: root.isMod("shadowOpacity")
-            onMoved: value => PersonalizationConfig.setBarShadowOpacity(value)
-            onResetRequested: PersonalizationConfig.resetBarAxis("shadowOpacity")
-        }
+                PreferenceToggle {
+                    icon: "shadow"
+                    text: I18n.tr("Drop shadow")
+                    checked: root.axes.shadow === true
+                    modified: root.isMod("shadow")
+                    onToggled: checked => PersonalizationConfig.setBarShadow(checked)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("shadow")
+                }
 
-        PreferenceSlider {
-            icon: "line_weight"
-            label: I18n.tr("Border width")
-            from: 0
-            to: 20
-            stepSize: 0.5
-            value: root.axes.borderWidth
-            valueLabel: root.axes.borderWidth === 0 ? I18n.tr("Off") : (root.axes.borderWidth + " px")
-            modified: root.isMod("borderWidth")
-            onMoved: value => PersonalizationConfig.setBarBorderWidth(value)
-            onResetRequested: PersonalizationConfig.resetBarAxis("borderWidth")
-        }
+                PreferenceSlider {
+                    visible: root.axes.shadow === true
+                    icon: "blur_circular"
+                    label: I18n.tr("Shadow opacity")
+                    from: 0.05
+                    to: 1.0
+                    stepSize: 0.05
+                    value: root.axes.shadowOpacity
+                    valueLabel: Math.round(root.axes.shadowOpacity * 100) + "%"
+                    modified: root.isMod("shadowOpacity")
+                    onMoved: value => PersonalizationConfig.setBarShadowOpacity(value)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("shadowOpacity")
+                }
 
-        BarColorSpecRow {
-            visible: root.axes.borderWidth > 0
-            icon: "border_style"
-            label: I18n.tr("Border color")
-            colorRole: "border"
-            value: root.axes.border
-            allowInherit: false
-            modified: root.isMod("border")
-            onSelected: val => PersonalizationConfig.setBarBorder(val)
-            onResetRequested: PersonalizationConfig.resetBarAxis("border")
+                PreferenceSlider {
+                    icon: "line_weight"
+                    label: I18n.tr("Border width")
+                    from: 0
+                    to: 20
+                    stepSize: 0.5
+                    value: root.axes.borderWidth
+                    valueLabel: root.axes.borderWidth === 0 ? I18n.tr("Off") : (root.axes.borderWidth + " px")
+                    modified: root.isMod("borderWidth")
+                    onMoved: value => PersonalizationConfig.setBarBorderWidth(value)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("borderWidth")
+                }
+
+                BarColorSpecRow {
+                    visible: root.axes.borderWidth > 0
+                    icon: "border_style"
+                    label: I18n.tr("Border color")
+                    colorRole: "border"
+                    value: root.axes.border
+                    allowInherit: false
+                    modified: root.isMod("border")
+                    onSelected: val => PersonalizationConfig.setBarBorder(val)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("border")
+                }
+            }
         }
     }
 
@@ -323,118 +329,124 @@ ColumnLayout {
         icon: "border_color"
         expanded: false
 
-        BarColorSpecRow {
-            visible: root.axes.capsule !== false
-            icon: "format_color_fill"
-            label: I18n.tr("Capsule fill")
-            colorRole: "surface"
-            value: root.axes.capsuleFill
-            allowInherit: false
-            modified: root.isMod("capsuleFill")
-            onSelected: val => PersonalizationConfig.setBarCapsuleFill(val)
-            onResetRequested: PersonalizationConfig.resetBarAxis("capsuleFill")
-        }
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-        BarColorSpecRow {
-            visible: root.axes.capsule !== false
-            icon: "format_color_text"
-            label: I18n.tr("Capsule foreground")
-            colorRole: "foreground"
-            value: root.axes.capsuleForeground
-            inheritLabel: I18n.tr("Auto contrast")
-            modified: root.isMod("capsuleForeground")
-            onSelected: val => PersonalizationConfig.setBarCapsuleForeground(val)
-            onResetRequested: PersonalizationConfig.resetBarAxis("capsuleForeground")
-        }
+                BarColorSpecRow {
+                    visible: root.axes.capsule !== false
+                    icon: "format_color_fill"
+                    label: I18n.tr("Capsule fill")
+                    colorRole: "surface"
+                    value: root.axes.capsuleFill
+                    allowInherit: false
+                    modified: root.isMod("capsuleFill")
+                    onSelected: val => PersonalizationConfig.setBarCapsuleFill(val)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("capsuleFill")
+                }
 
-        BarColorSpecRow {
-            visible: root.axes.capsule !== false
-            icon: "border_style"
-            label: I18n.tr("Capsule border")
-            colorRole: "border"
-            value: root.axes.capsuleBorder
-            inheritLabel: I18n.tr("None")
-            modified: root.isMod("capsuleBorder")
-            onSelected: val => PersonalizationConfig.setBarCapsuleBorder(val)
-            onResetRequested: PersonalizationConfig.resetBarAxis("capsuleBorder")
-        }
+                BarColorSpecRow {
+                    visible: root.axes.capsule !== false
+                    icon: "format_color_text"
+                    label: I18n.tr("Capsule foreground")
+                    colorRole: "foreground"
+                    value: root.axes.capsuleForeground
+                    inheritLabel: I18n.tr("Auto contrast")
+                    modified: root.isMod("capsuleForeground")
+                    onSelected: val => PersonalizationConfig.setBarCapsuleForeground(val)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("capsuleForeground")
+                }
 
-        PreferenceSlider {
-            visible: root.axes.capsule !== false && root.axes.capsuleBorder !== ""
-            icon: "line_weight"
-            label: I18n.tr("Capsule border width")
-            from: 0
-            to: 8
-            stepSize: 0.5
-            value: root.axes.capsuleBorderWidth
-            valueLabel: root.axes.capsuleBorderWidth + " px"
-            modified: root.isMod("capsuleBorderWidth")
-            onMoved: value => PersonalizationConfig.setBarCapsuleBorderWidth(value)
-            onResetRequested: PersonalizationConfig.resetBarAxis("capsuleBorderWidth")
-        }
+                BarColorSpecRow {
+                    visible: root.axes.capsule !== false
+                    icon: "border_style"
+                    label: I18n.tr("Capsule border")
+                    colorRole: "border"
+                    value: root.axes.capsuleBorder
+                    inheritLabel: I18n.tr("None")
+                    modified: root.isMod("capsuleBorder")
+                    onSelected: val => PersonalizationConfig.setBarCapsuleBorder(val)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("capsuleBorder")
+                }
 
-        PreferenceSlider {
-            visible: root.axes.capsule !== false
-            icon: "height"
-            label: I18n.tr("Capsule thickness")
-            from: 0.1
-            to: 1.0
-            stepSize: 0.02
-            value: root.axes.capsuleThickness
-            valueLabel: Math.round(root.axes.capsuleThickness * 100) + "%"
-            modified: root.isMod("capsuleThickness")
-            onMoved: value => PersonalizationConfig.setBarCapsuleThickness(value)
-            onResetRequested: PersonalizationConfig.resetBarAxis("capsuleThickness")
-        }
+                PreferenceSlider {
+                    visible: root.axes.capsule !== false && root.axes.capsuleBorder !== ""
+                    icon: "line_weight"
+                    label: I18n.tr("Capsule border width")
+                    from: 0
+                    to: 8
+                    stepSize: 0.5
+                    value: root.axes.capsuleBorderWidth
+                    valueLabel: root.axes.capsuleBorderWidth + " px"
+                    modified: root.isMod("capsuleBorderWidth")
+                    onMoved: value => PersonalizationConfig.setBarCapsuleBorderWidth(value)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("capsuleBorderWidth")
+                }
 
-        PreferenceSlider {
-            visible: root.axes.capsule !== false
-            icon: "rounded_corner"
-            label: I18n.tr("Capsule corner radius")
-            from: -1
-            to: 48
-            stepSize: 1
-            value: root.axes.capsuleRadius === null ? -1 : root.axes.capsuleRadius
-            valueLabel: root.axes.capsuleRadius === null ? I18n.tr("Auto pill") : (root.axes.capsuleRadius + " px")
-            modified: root.isMod("capsuleRadius")
-            onMoved: value => PersonalizationConfig.setBarCapsuleRadius(Math.round(value) < 0 ? null : Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("capsuleRadius")
-        }
+                PreferenceSlider {
+                    visible: root.axes.capsule !== false
+                    icon: "height"
+                    label: I18n.tr("Capsule thickness")
+                    from: 0.1
+                    to: 1.0
+                    stepSize: 0.02
+                    value: root.axes.capsuleThickness
+                    valueLabel: Math.round(root.axes.capsuleThickness * 100) + "%"
+                    modified: root.isMod("capsuleThickness")
+                    onMoved: value => PersonalizationConfig.setBarCapsuleThickness(value)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("capsuleThickness")
+                }
 
-        PreferenceSlider {
-            visible: root.axes.capsule !== false
-            icon: "padding"
-            label: I18n.tr("Capsule padding")
-            from: 0
-            to: 48
-            stepSize: 1
-            value: root.axes.capsulePadding
-            valueLabel: root.axes.capsulePadding + " px"
-            modified: root.isMod("capsulePadding")
-            onMoved: value => PersonalizationConfig.setBarCapsulePadding(Math.round(value))
-            onResetRequested: PersonalizationConfig.resetBarAxis("capsulePadding")
-        }
+                PreferenceSlider {
+                    visible: root.axes.capsule !== false
+                    icon: "rounded_corner"
+                    label: I18n.tr("Capsule corner radius")
+                    from: -1
+                    to: 48
+                    stepSize: 1
+                    value: root.axes.capsuleRadius === null ? -1 : root.axes.capsuleRadius
+                    valueLabel: root.axes.capsuleRadius === null ? I18n.tr("Auto pill") : (root.axes.capsuleRadius + " px")
+                    modified: root.isMod("capsuleRadius")
+                    onMoved: value => PersonalizationConfig.setBarCapsuleRadius(Math.round(value) < 0 ? null : Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("capsuleRadius")
+                }
 
-        BarColorSpecRow {
-            icon: "format_color_text"
-            label: I18n.tr("Global label color")
-            colorRole: "foreground"
-            value: root.axes.widgetColor
-            inheritLabel: I18n.tr("Auto contrast")
-            modified: root.isMod("widgetColor")
-            onSelected: val => PersonalizationConfig.setBarWidgetColor(val)
-            onResetRequested: PersonalizationConfig.resetBarAxis("widgetColor")
-        }
+                PreferenceSlider {
+                    visible: root.axes.capsule !== false
+                    icon: "padding"
+                    label: I18n.tr("Capsule padding")
+                    from: 0
+                    to: 48
+                    stepSize: 1
+                    value: root.axes.capsulePadding
+                    valueLabel: root.axes.capsulePadding + " px"
+                    modified: root.isMod("capsulePadding")
+                    onMoved: value => PersonalizationConfig.setBarCapsulePadding(Math.round(value))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("capsulePadding")
+                }
 
-        BarColorSpecRow {
-            icon: "palette"
-            label: I18n.tr("Global icon color")
-            colorRole: "foreground"
-            value: root.axes.widgetIconColor
-            inheritLabel: I18n.tr("Follow label")
-            modified: root.isMod("widgetIconColor")
-            onSelected: val => PersonalizationConfig.setBarWidgetIconColor(val)
-            onResetRequested: PersonalizationConfig.resetBarAxis("widgetIconColor")
+                BarColorSpecRow {
+                    icon: "format_color_text"
+                    label: I18n.tr("Global label color")
+                    colorRole: "foreground"
+                    value: root.axes.widgetColor
+                    inheritLabel: I18n.tr("Auto contrast")
+                    modified: root.isMod("widgetColor")
+                    onSelected: val => PersonalizationConfig.setBarWidgetColor(val)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("widgetColor")
+                }
+
+                BarColorSpecRow {
+                    icon: "palette"
+                    label: I18n.tr("Global icon color")
+                    colorRole: "foreground"
+                    value: root.axes.widgetIconColor
+                    inheritLabel: I18n.tr("Follow label")
+                    modified: root.isMod("widgetIconColor")
+                    onSelected: val => PersonalizationConfig.setBarWidgetIconColor(val)
+                    onResetRequested: PersonalizationConfig.resetBarAxis("widgetIconColor")
+                }
+            }
         }
     }
 
@@ -445,27 +457,33 @@ ColumnLayout {
         icon: "font_download"
         expanded: false
 
-        PreferenceSelect {
-            icon: "font_download"
-            label: I18n.tr("Font family")
-            model: root.barFontOptions
-            currentValue: String(root.axes.fontFamily || "")
-            searchable: true
-            inputRegionService: PopupInputRegionService
-            modified: root.isMod("fontFamily")
-            onSelected: val => PersonalizationConfig.setBarFontFamily(String(val))
-            onResetRequested: PersonalizationConfig.resetBarAxis("fontFamily")
-        }
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-        PreferenceSelect {
-            icon: "format_bold"
-            label: I18n.tr("Font weight")
-            model: root.barFontWeightOptions
-            currentValue: Number(root.axes.fontWeight ?? -1)
-            inputRegionService: PopupInputRegionService
-            modified: root.isMod("fontWeight")
-            onSelected: val => PersonalizationConfig.setBarFontWeight(Number(val))
-            onResetRequested: PersonalizationConfig.resetBarAxis("fontWeight")
+                PreferenceSelect {
+                    icon: "font_download"
+                    label: I18n.tr("Font family")
+                    model: root.barFontOptions
+                    currentValue: String(root.axes.fontFamily || "")
+                    searchable: true
+                    inputRegionService: PopupInputRegionService
+                    modified: root.isMod("fontFamily")
+                    onSelected: val => PersonalizationConfig.setBarFontFamily(String(val))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("fontFamily")
+                }
+
+                PreferenceSelect {
+                    icon: "format_bold"
+                    label: I18n.tr("Font weight")
+                    model: root.barFontWeightOptions
+                    currentValue: Number(root.axes.fontWeight ?? -1)
+                    inputRegionService: PopupInputRegionService
+                    modified: root.isMod("fontWeight")
+                    onSelected: val => PersonalizationConfig.setBarFontWeight(Number(val))
+                    onResetRequested: PersonalizationConfig.resetBarAxis("fontWeight")
+                }
+            }
         }
     }
 }

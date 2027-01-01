@@ -36,9 +36,21 @@ Text {
     renderType: Fonts.renderType !== undefined ? Fonts.renderType : Text.NativeRendering
     verticalAlignment: Text.AlignVCenter
 
+    function _isPureDigits(value) {
+        const s = String(value || "");
+        if (s.length === 0)
+            return false;
+        for (let i = 0; i < s.length; ++i) {
+            const c = s.charCodeAt(i);
+            if (c < 48 || c > 57)
+                return false;
+        }
+        return true;
+    }
+
     // Numeric strings get the numeric family so digits stay tabular; everything
     // else uses the UI family. Same rule as upstream.
-    readonly property bool shouldUseNumberFont: root.useNumericFont && /^\d+$/.test(root.text)
+    readonly property bool shouldUseNumberFont: root.useNumericFont && root._isPureDigits(root.text)
     readonly property string defaultFont: root.shouldUseNumberFont ? Fonts.numeric : Fonts.ui
 
     font {
@@ -50,69 +62,71 @@ Text {
     color: Appearance.m3colors.m3onBackground
     linkColor: Appearance.m3colors.m3primary
 
-    transform: Translate {
-        id: slideTransform
-        x: 0
-        y: 0
+    // Only instantiate the Translate + slide/fade animator on the handful of
+    // sites that opt into animateChange (static text stays animation-free).
+    Loader {
+        active: root.animateChange
+        sourceComponent: textAnimComp
     }
 
-    component Anim: M3.SpatialAnim {
-        speed: M3Motion.fast
-        target: slideTransform
-    }
+    Component {
+        id: textAnimComp
 
-    Behavior on text {
-        enabled: root.animateChange
+        QtObject {
+            id: animCtrl
 
-        SequentialAnimation {
-            alwaysRunToEnd: true
+            property Translate tx: Translate {
+                x: 0
+                y: 0
+            }
 
-            ParallelAnimation {
-                Anim {
+            property ParallelAnimation slideIn: ParallelAnimation {
+                M3.SpatialAnim {
+                    target: animCtrl.tx
                     property: "x"
-                    to: -root.animationDistanceX
-                    easing.type: Easing.InSine
+                    speed: M3Motion.fast
+                    to: 0
                 }
-                Anim {
+                M3.SpatialAnim {
+                    target: animCtrl.tx
                     property: "y"
-                    to: -root.animationDistanceY
-                    easing.type: Easing.InSine
+                    speed: M3Motion.fast
+                    to: 0
                 }
-                Anim {
+                M3.EffectsAnim {
                     target: root
                     property: "opacity"
-                    to: 0
-                    easing.type: Easing.InSine
-                }
-            }
-            PropertyAction {} // Tie the text update to this point (we don't want it to happen during the first slide+fade)
-            PropertyAction {
-                target: slideTransform
-                property: "x"
-                value: root.animationDistanceX
-            }
-            PropertyAction {
-                target: slideTransform
-                property: "y"
-                value: root.animationDistanceY
-            }
-            ParallelAnimation {
-                Anim {
-                    property: "x"
-                    to: 0
-                    easing.type: Easing.OutSine
-                }
-                Anim {
-                    property: "y"
-                    to: 0
-                    easing.type: Easing.OutSine
-                }
-                Anim {
-                    target: root
-                    property: "opacity"
+                    speed: M3Motion.fast
                     to: 1
-                    easing.type: Easing.OutSine
                 }
+            }
+
+            property Connections watcher: Connections {
+                target: root
+                function onTextChanged() {
+                    if (!M3Motion.activeFor(root)) {
+                        animCtrl.slideIn.stop();
+                        animCtrl.tx.x = 0;
+                        animCtrl.tx.y = 0;
+                        root.opacity = 1;
+                        return;
+                    }
+                    animCtrl.slideIn.stop();
+                    animCtrl.tx.x = root.animationDistanceX;
+                    animCtrl.tx.y = root.animationDistanceY;
+                    root.opacity = 0;
+                    animCtrl.slideIn.restart();
+                }
+            }
+
+            Component.onCompleted: {
+                root.transform = [animCtrl.tx];
+            }
+
+            Component.onDestruction: {
+                animCtrl.slideIn.stop();
+                root.transform = [];
+                root.opacity = 1;
             }
         }
     }

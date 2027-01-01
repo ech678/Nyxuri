@@ -96,9 +96,39 @@ NexusPageBase {
             root.showTab(root.tabForAnchor(id));
     }
 
+    property bool _initialRefreshDone: false
+
+    readonly property var statusBanners: {
+        const list = [];
+        if (PluginManagerService.lastError.length > 0)
+            list.push({ tone: "error", message: PluginManagerService.lastError });
+        if (PluginManagerService.queryError.length > 0)
+            list.push({ tone: "warning", message: PluginManagerService.queryError });
+        if (PluginManagerService.lastOutput.length > 0 && PluginManagerService.lastError.length === 0)
+            list.push({ tone: "info", message: PluginManagerService.lastOutput });
+        if (UnitControlService.lastError.length > 0)
+            list.push({ tone: "error", message: UnitControlService.lastError });
+        if (StateProjection.degraded)
+            list.push({ tone: "error", message: I18n.tr("The unit ledger is unreadable; every unit is shown as enabled.") });
+        const tripped = ShellStartupService.trippedUnitList();
+        if (tripped.length > 0)
+            list.push({ tone: "error", message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(tripped.map(entry => entry.unit + " (" + entry.reason + ")").join(", ")) });
+        const failed = PluginRegistry.failedPlugins || [];
+        if (failed.length > 0)
+            list.push({ tone: "warning", message: I18n.tr("Plugin manifest rejected: %1").arg(failed.map(entry => entry.id + ": " + entry.error).join("; ")) });
+        return list;
+    }
+
     function openSearchPath(path, serial) {
         const id = SettingsSearch.searchTarget ? String(SettingsSearch.searchTarget.id || "") : "";
-        root.showTab(root.tabForAnchor(id));
+        const nextTab = root.tabForAnchor(id);
+        root.showTab(nextTab);
+        if (nextTab === "installed" && !installedTabLoader.item)
+            return "loading";
+        if (nextTab === "browse" && !browseTabLoader.item)
+            return "loading";
+        if (nextTab === "repos" && !reposTabLoader.item)
+            return "loading";
         return "ready";
     }
 
@@ -110,12 +140,17 @@ NexusPageBase {
 
     Component.onCompleted: {
         root.syncTabFromSearch();
+        root._initialRefreshDone = true;
         root.refreshLocalState();
     }
 
     onPresentationActiveChanged: {
-        if (presentationActive)
-            root.refreshLocalState();
+        if (presentationActive) {
+            if (root._initialRefreshDone)
+                root._initialRefreshDone = false;
+            else
+                root.refreshLocalState();
+        }
     }
 
     Item {
@@ -152,95 +187,74 @@ NexusPageBase {
                 onItemClicked: idx => root.showTab(String(root.tabOptions[idx].value))
             }
 
-            // Status & feedback banners hoisted right beneath tabs so errors are never buried.
+            // Status & feedback banners (zero instances when healthy)
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: M3Tokens.spacing.extraSmall
-                visible: PluginManagerService.lastError.length > 0
-                    || PluginManagerService.queryError.length > 0
-                    || (PluginManagerService.lastOutput.length > 0 && PluginManagerService.lastError.length === 0)
-                    || UnitControlService.lastError.length > 0
-                    || StateProjection.degraded
-                    || ShellStartupService.trippedUnitList().length > 0
-                    || (PluginRegistry.failedPlugins || []).length > 0
+                visible: root.statusBanners.length > 0
 
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: PluginManagerService.lastError.length > 0
-                    tone: "error"
-                    message: PluginManagerService.lastError
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: PluginManagerService.queryError.length > 0
-                    tone: "warning"
-                    message: PluginManagerService.queryError
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: PluginManagerService.lastOutput.length > 0 && PluginManagerService.lastError.length === 0
-                    tone: "info"
-                    message: PluginManagerService.lastOutput
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: UnitControlService.lastError.length > 0
-                    tone: "error"
-                    message: UnitControlService.lastError
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: StateProjection.degraded
-                    tone: "error"
-                    message: I18n.tr("The unit ledger is unreadable; every unit is shown as enabled.")
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: ShellStartupService.trippedUnitList().length > 0
-                    tone: "error"
-                    message: I18n.tr("UI plugin circuit breaker tripped: %1").arg(ShellStartupService.trippedUnitList().map(entry => entry.unit + " (" + entry.reason + ")").join(", "))
-                }
-
-                InlineStatusBanner {
-                    Layout.fillWidth: true
-                    visible: (PluginRegistry.failedPlugins || []).length > 0
-                    tone: "warning"
-                    message: I18n.tr("Plugin manifest rejected: %1").arg((PluginRegistry.failedPlugins || []).map(entry => entry.id + ": " + entry.error).join("; "))
+                Repeater {
+                    model: root.statusBanners
+                    delegate: InlineStatusBanner {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        tone: modelData.tone
+                        message: modelData.message
+                    }
                 }
             }
 
-            PluginsInstalledSection {
-                visible: root.activeTab === "installed"
-                parentModal: root.parentModal
-                formatOriginSubtext: root.formatOriginSubtext
-                settingsRouteForPlugin: root.settingsRouteForPlugin
-                shortCommit: root.shortCommit
-                builtinPlugins: root.builtinPlugins
-                thirdPartyPlugins: root.thirdPartyPlugins
+            Loader {
+                id: installedTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "installed"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: PluginsInstalledSection {
+                    width: installedTabLoader.width
+                    parentModal: root.parentModal
+                    formatOriginSubtext: root.formatOriginSubtext
+                    settingsRouteForPlugin: root.settingsRouteForPlugin
+                    shortCommit: root.shortCommit
+                    builtinPlugins: root.builtinPlugins
+                    thirdPartyPlugins: root.thirdPartyPlugins
+                }
             }
 
-            PluginsBrowseSection {
-                visible: root.activeTab === "browse"
-                localizedText: root.localizedText
-                filteredCatalog: root.filteredCatalog
-                availableCategories: root.availableCategories
-                enabledRepos: root.enabledRepos
-                catalogFilter: root.catalogFilter
-                enableOnInstall: root.enableOnInstall
-                onCatalogQueryEdited: value => root.catalogQuery = value
-                onCatalogFilterEdited: value => root.catalogFilter = value
-                onEnableOnInstallEdited: value => root.enableOnInstall = value
-                onManageReposRequested: root.showTab("repos")
+            Loader {
+                id: browseTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "browse"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: PluginsBrowseSection {
+                    width: browseTabLoader.width
+                    localizedText: root.localizedText
+                    filteredCatalog: root.filteredCatalog
+                    availableCategories: root.availableCategories
+                    enabledRepos: root.enabledRepos
+                    catalogFilter: root.catalogFilter
+                    enableOnInstall: root.enableOnInstall
+                    onCatalogQueryEdited: value => root.catalogQuery = value
+                    onCatalogFilterEdited: value => root.catalogFilter = value
+                    onEnableOnInstallEdited: value => root.enableOnInstall = value
+                    onManageReposRequested: root.showTab("repos")
+                }
             }
 
-            PluginsReposSection {
-                visible: root.activeTab === "repos"
-                formatTimestamp: root.formatTimestamp
+            Loader {
+                id: reposTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "repos"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: PluginsReposSection {
+                    width: reposTabLoader.width
+                    formatTimestamp: root.formatTimestamp
+                }
             }
         }
     }

@@ -35,15 +35,24 @@ Rectangle {
     border.width: root.surfaceVariant === "outlined" ? M3Tokens.size.divider : 0
     border.color: M3Tokens.color.m3outlineVariant
 
-    Elevation {
+    Loader {
         z: -1
         anchors.fill: parent
-        level: root.elevation
-        radius: Math.max(root.radius, root.topLeftRadius, root.topRightRadius, root.bottomLeftRadius, root.bottomRightRadius)
+        active: root.elevation > 0
+        sourceComponent: elevationComp
+    }
+
+    Component {
+        id: elevationComp
+
+        Elevation {
+            level: root.elevation
+            radius: Math.max(root.radius, root.topLeftRadius, root.topRightRadius, root.bottomLeftRadius, root.bottomRightRadius)
+        }
     }
 
     Behavior on color {
-        enabled: root._ready && root.animateColor && M3Motion.enabled
+        enabled: root._ready && root.animateColor && M3Motion.enabled && !M3Motion.colorAnimationsSuppressed
         ColorAnim {
             speed: root.colorAnimSpeed
         }

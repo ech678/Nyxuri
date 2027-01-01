@@ -32,13 +32,14 @@ Item {
             anchors.fill: parent
             source: root.mediaVisible ? root.artUrl : ""
             fillMode: Image.PreserveAspectCrop
-            sourceSize.width: Math.max(32, artFrame.width * 2)
-            sourceSize.height: Math.max(32, artFrame.height * 2)
+            sourceSize.width: Math.max(32, Math.ceil(artFrame.width * Screen.devicePixelRatio))
+            sourceSize.height: Math.max(32, Math.ceil(artFrame.height * Screen.devicePixelRatio))
             asynchronous: true
+            cache: false
             visible: root.artUrl !== "" && status === Image.Ready
             opacity: root.isPlaying ? 1.0 : 0.58
 
-            layer.enabled: true
+            layer.enabled: root.mediaVisible && status === Image.Ready
             layer.effect: OpacityMask {
                 maskSource: Rectangle {
                     width: artFrame.width

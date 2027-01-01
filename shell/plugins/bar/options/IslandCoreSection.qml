@@ -192,132 +192,138 @@ ColumnLayout {
         icon: "tune"
         expanded: false
 
-        PreferenceToggle {
-            text: I18n.tr("Keep clock in lyrics face")
-            subtext: I18n.tr("Show a clickable time chip to return to the clock face")
-            checked: root.optValue("lyricsKeepClock") === true
-            modified: root.optModified("lyricsKeepClock")
-            onToggled: checked => root.optSet("lyricsKeepClock", checked)
-            onResetRequested: root.optReset("lyricsKeepClock")
-        }
+        bodyComponent: Component {
+            PreferenceGroup {
+                connectTop: false
 
-        PreferenceSelect {
-            visible: root.lyricsEnabled
-            label: I18n.tr("Lyrics source")
-            model: PersonalizationConfig.lyricSources
-            currentValue: PersonalizationConfig.lyricSource
-            inputRegionService: PopupInputRegionService
-            modified: PersonalizationConfig.lyricSource !== "kugou"
-            onSelected: value => PersonalizationConfig.setLyricSource(String(value))
-            onResetRequested: PersonalizationConfig.setLyricSource("kugou")
-        }
+                PreferenceToggle {
+                    text: I18n.tr("Keep clock in lyrics face")
+                    subtext: I18n.tr("Show a clickable time chip to return to the clock face")
+                    checked: root.optValue("lyricsKeepClock") === true
+                    modified: root.optModified("lyricsKeepClock")
+                    onToggled: checked => root.optSet("lyricsKeepClock", checked)
+                    onResetRequested: root.optReset("lyricsKeepClock")
+                }
 
-        PreferenceToggle {
-            visible: root.lyricsEnabled
-            text: I18n.tr("Show translation")
-            checked: PersonalizationConfig.lyricShowTranslation
-            modified: !PersonalizationConfig.lyricShowTranslation
-            onToggled: checked => PersonalizationConfig.setLyricShowTranslation(checked)
-            onResetRequested: PersonalizationConfig.setLyricShowTranslation(true)
-        }
+                PreferenceSelect {
+                    visible: root.lyricsEnabled
+                    label: I18n.tr("Lyrics source")
+                    model: PersonalizationConfig.lyricSources
+                    currentValue: PersonalizationConfig.lyricSource
+                    inputRegionService: PopupInputRegionService
+                    modified: PersonalizationConfig.lyricSource !== "kugou"
+                    onSelected: value => PersonalizationConfig.setLyricSource(String(value))
+                    onResetRequested: PersonalizationConfig.setLyricSource("kugou")
+                }
 
-        PreferenceSelect {
-            visible: root.lyricsEnabled
-            label: I18n.tr("Lyrics layout")
-            model: root.lyricsLayoutOptions
-            currentValue: String(root.optValue("lyricsLayout") || "inline")
-            inputRegionService: PopupInputRegionService
-            modified: root.optModified("lyricsLayout")
-            onSelected: value => root.optSet("lyricsLayout", String(value))
-            onResetRequested: root.optReset("lyricsLayout")
-        }
+                PreferenceToggle {
+                    visible: root.lyricsEnabled
+                    text: I18n.tr("Show translation")
+                    checked: PersonalizationConfig.lyricShowTranslation
+                    modified: !PersonalizationConfig.lyricShowTranslation
+                    onToggled: checked => PersonalizationConfig.setLyricShowTranslation(checked)
+                    onResetRequested: PersonalizationConfig.setLyricShowTranslation(true)
+                }
 
-        PreferenceSelect {
-            visible: root.lyricsEnabled && PersonalizationConfig.lyricShowTranslation
-            label: I18n.tr("Secondary line")
-            model: PersonalizationConfig.lyricSecondaryModes
-            currentValue: PersonalizationConfig.lyricSecondaryMode
-            inputRegionService: PopupInputRegionService
-            modified: PersonalizationConfig.lyricSecondaryMode !== "auto"
-            onSelected: value => PersonalizationConfig.setLyricSecondaryMode(String(value))
-            onResetRequested: PersonalizationConfig.setLyricSecondaryMode("auto")
-        }
+                PreferenceSelect {
+                    visible: root.lyricsEnabled
+                    label: I18n.tr("Lyrics layout")
+                    model: root.lyricsLayoutOptions
+                    currentValue: String(root.optValue("lyricsLayout") || "inline")
+                    inputRegionService: PopupInputRegionService
+                    modified: root.optModified("lyricsLayout")
+                    onSelected: value => root.optSet("lyricsLayout", String(value))
+                    onResetRequested: root.optReset("lyricsLayout")
+                }
 
-        PreferenceSlider {
-            visible: root.lyricsEnabled
-            label: I18n.tr("Maximum width")
-            value: Number(root.optValue("lyricsMaxWidth")) || 380
-            valueLabel: Math.round(Number(root.optValue("lyricsMaxWidth")) || 380) + " px"
-            from: 220
-            to: 600
-            stepSize: 20
-            modified: root.optModified("lyricsMaxWidth")
-            onMoved: value => root.optSet("lyricsMaxWidth", Math.round(value))
-            onResetRequested: root.optReset("lyricsMaxWidth")
-        }
+                PreferenceSelect {
+                    visible: root.lyricsEnabled && PersonalizationConfig.lyricShowTranslation
+                    label: I18n.tr("Secondary line")
+                    model: PersonalizationConfig.lyricSecondaryModes
+                    currentValue: PersonalizationConfig.lyricSecondaryMode
+                    inputRegionService: PopupInputRegionService
+                    modified: PersonalizationConfig.lyricSecondaryMode !== "auto"
+                    onSelected: value => PersonalizationConfig.setLyricSecondaryMode(String(value))
+                    onResetRequested: PersonalizationConfig.setLyricSecondaryMode("auto")
+                }
 
-        PreferenceSelect {
-            visible: root.lyricsEnabled
-            label: I18n.tr("Width behavior")
-            model: root.lyricsWidthModeOptions
-            currentValue: String(root.optValue("lyricsWidthMode") || "adaptive")
-            inputRegionService: PopupInputRegionService
-            modified: root.optModified("lyricsWidthMode")
-            onSelected: value => root.optSet("lyricsWidthMode", String(value))
-            onResetRequested: root.optReset("lyricsWidthMode")
-        }
+                PreferenceSlider {
+                    visible: root.lyricsEnabled
+                    label: I18n.tr("Maximum width")
+                    value: Number(root.optValue("lyricsMaxWidth")) || 380
+                    valueLabel: Math.round(Number(root.optValue("lyricsMaxWidth")) || 380) + " px"
+                    from: 220
+                    to: 600
+                    stepSize: 20
+                    modified: root.optModified("lyricsMaxWidth")
+                    onMoved: value => root.optSet("lyricsMaxWidth", Math.round(value))
+                    onResetRequested: root.optReset("lyricsMaxWidth")
+                }
 
-        PreferenceToggle {
-            visible: root.lyricsEnabled
-            text: I18n.tr("Karaoke word highlight")
-            checked: root.optValue("lyricsKaraoke") !== false
-            modified: root.optModified("lyricsKaraoke")
-            onToggled: checked => root.optSet("lyricsKaraoke", checked)
-            onResetRequested: root.optReset("lyricsKaraoke")
-        }
+                PreferenceSelect {
+                    visible: root.lyricsEnabled
+                    label: I18n.tr("Width behavior")
+                    model: root.lyricsWidthModeOptions
+                    currentValue: String(root.optValue("lyricsWidthMode") || "adaptive")
+                    inputRegionService: PopupInputRegionService
+                    modified: root.optModified("lyricsWidthMode")
+                    onSelected: value => root.optSet("lyricsWidthMode", String(value))
+                    onResetRequested: root.optReset("lyricsWidthMode")
+                }
 
-        PreferenceToggle {
-            visible: root.lyricsEnabled
-            text: I18n.tr("Mini audio spectrum")
-            checked: root.optValue("lyricsVisualizer") !== false
-            modified: root.optModified("lyricsVisualizer")
-            onToggled: checked => root.optSet("lyricsVisualizer", checked)
-            onResetRequested: root.optReset("lyricsVisualizer")
-        }
+                PreferenceToggle {
+                    visible: root.lyricsEnabled
+                    text: I18n.tr("Karaoke word highlight")
+                    checked: root.optValue("lyricsKaraoke") !== false
+                    modified: root.optModified("lyricsKaraoke")
+                    onToggled: checked => root.optSet("lyricsKaraoke", checked)
+                    onResetRequested: root.optReset("lyricsKaraoke")
+                }
 
-        PreferenceToggle {
-            visible: root.lyricsEnabled
-            text: I18n.tr("Tint lyrics with album art")
-            checked: PersonalizationConfig.lyricAlbumArtTint
-            modified: PersonalizationConfig.lyricAlbumArtTint
-            onToggled: checked => PersonalizationConfig.setLyricAlbumArtTint(checked)
-            onResetRequested: PersonalizationConfig.setLyricAlbumArtTint(false)
-        }
+                PreferenceToggle {
+                    visible: root.lyricsEnabled
+                    text: I18n.tr("Mini audio spectrum")
+                    checked: root.optValue("lyricsVisualizer") !== false
+                    modified: root.optModified("lyricsVisualizer")
+                    onToggled: checked => root.optSet("lyricsVisualizer", checked)
+                    onResetRequested: root.optReset("lyricsVisualizer")
+                }
 
-        PreferenceSlider {
-            visible: root.lyricsEnabled
-            label: I18n.tr("Lyrics offset")
-            value: PersonalizationConfig.lyricOffsetMs
-            valueLabel: Math.round(PersonalizationConfig.lyricOffsetMs) + " ms"
-            from: PersonalizationConfig.lyricOffsetMinMs
-            to: PersonalizationConfig.lyricOffsetMaxMs
-            stepSize: 100
-            modified: PersonalizationConfig.lyricOffsetMs !== 0
-            onMoved: value => PersonalizationConfig.setLyricOffsetMs(Math.round(value))
-            onResetRequested: PersonalizationConfig.setLyricOffsetMs(0)
-        }
+                PreferenceToggle {
+                    visible: root.lyricsEnabled
+                    text: I18n.tr("Tint lyrics with album art")
+                    checked: PersonalizationConfig.lyricAlbumArtTint
+                    modified: PersonalizationConfig.lyricAlbumArtTint
+                    onToggled: checked => PersonalizationConfig.setLyricAlbumArtTint(checked)
+                    onResetRequested: PersonalizationConfig.setLyricAlbumArtTint(false)
+                }
 
-        PreferenceSlider {
-            visible: root.lyricsEnabled
-            label: I18n.tr("Lyrics font size")
-            value: PersonalizationConfig.lyricFontSize
-            valueLabel: Math.round(PersonalizationConfig.lyricFontSize) + " px"
-            from: PersonalizationConfig.lyricFontSizeMin
-            to: PersonalizationConfig.lyricFontSizeMax
-            stepSize: 1
-            modified: PersonalizationConfig.lyricFontSize !== 26
-            onMoved: value => PersonalizationConfig.setLyricFontSize(Math.round(value))
-            onResetRequested: PersonalizationConfig.setLyricFontSize(26)
+                PreferenceSlider {
+                    visible: root.lyricsEnabled
+                    label: I18n.tr("Lyrics offset")
+                    value: PersonalizationConfig.lyricOffsetMs
+                    valueLabel: Math.round(PersonalizationConfig.lyricOffsetMs) + " ms"
+                    from: PersonalizationConfig.lyricOffsetMinMs
+                    to: PersonalizationConfig.lyricOffsetMaxMs
+                    stepSize: 100
+                    modified: PersonalizationConfig.lyricOffsetMs !== 0
+                    onMoved: value => PersonalizationConfig.setLyricOffsetMs(Math.round(value))
+                    onResetRequested: PersonalizationConfig.setLyricOffsetMs(0)
+                }
+
+                PreferenceSlider {
+                    visible: root.lyricsEnabled
+                    label: I18n.tr("Lyrics font size")
+                    value: PersonalizationConfig.lyricFontSize
+                    valueLabel: Math.round(PersonalizationConfig.lyricFontSize) + " px"
+                    from: PersonalizationConfig.lyricFontSizeMin
+                    to: PersonalizationConfig.lyricFontSizeMax
+                    stepSize: 1
+                    modified: PersonalizationConfig.lyricFontSize !== 26
+                    onMoved: value => PersonalizationConfig.setLyricFontSize(Math.round(value))
+                    onResetRequested: PersonalizationConfig.setLyricFontSize(26)
+                }
+            }
         }
     }
 

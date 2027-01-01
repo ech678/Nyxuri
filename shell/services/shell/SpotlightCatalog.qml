@@ -25,6 +25,17 @@ Singleton {
 
     // id -> {title, description, context}: the translated lookup surface.
     property var _index: ({})
+    property bool _rebuildQueued: false
+
+    function scheduleRebuild() {
+        if (root._rebuildQueued)
+            return;
+        root._rebuildQueued = true;
+        Qt.callLater(() => {
+            root._rebuildQueued = false;
+            root.rebuild();
+        });
+    }
 
     readonly property var commands: Commands.entries
     function commandTitle(entry) {
@@ -172,14 +183,14 @@ Singleton {
     Connections {
         target: PluginRegistry
         function onReadyChanged() {
-            root.rebuild();
+            root.scheduleRebuild();
         }
         // A third-party plugin landed, changed or left (inotify hot reload):
         // the views were re-derived, so the search index follows.
         function onPluginsChanged() {
-            root.rebuild();
+            root.scheduleRebuild();
         }
     }
-    onLanguageChanged: rebuild()
-    Component.onCompleted: rebuild()
+    onLanguageChanged: root.scheduleRebuild()
+    Component.onCompleted: root.rebuild()
 }

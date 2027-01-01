@@ -37,7 +37,7 @@ Item {
         anchors.fill: parent
         anchors.margins: M3Tokens.size.divider
         sourcePath: root.previewSource || root.sourcePath
-        layer.enabled: true
+        layer.enabled: Boolean(root.previewSource || root.sourcePath)
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: previewMask
@@ -54,7 +54,7 @@ Item {
         radius: M3Tokens.innerRadius(M3Tokens.shape.large, M3Tokens.size.divider)
         color: M3Tokens.color.m3scrim
         visible: false
-        layer.enabled: true
+        layer.enabled: Boolean(root.previewSource || root.sourcePath)
     }
 
     MaterialSymbol {

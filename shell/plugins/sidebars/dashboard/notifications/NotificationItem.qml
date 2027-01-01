@@ -224,7 +224,7 @@ Item {
                     implicitHeight: actionsFlickable.implicitHeight
                     opacity: root.expanded ? 1 : 0
                     visible: root.expanded || opacity > 0
-                    layer.enabled: true
+                    layer.enabled: root.expanded && opacity > 0 && opacity < 1
 
                     StyledFlickable {
                         id: actionsFlickable

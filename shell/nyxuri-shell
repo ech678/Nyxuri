@@ -107,7 +107,32 @@ EOF
 
 prepare_memory_env() {
     if [ -z "${MALLOC_CONF:-}" ]; then
-        export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:4,tcache_max:4096,oversize_threshold:1048576,thp:never"
+        export MALLOC_CONF="background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:2,tcache_max:4096,oversize_threshold:1048576,thp:never"
+    fi
+    if [ -z "${QS_DISABLE_CRASH_HANDLER:-}" ]; then
+        export QS_DISABLE_CRASH_HANDLER=1
+    fi
+    # Hybrid GPU isolation (iNiR pattern): keep Vulkan enumeration on the boot
+    # iGPU so it never dlopens libnvidia-* and wakes a discrete GPU for a shell.
+    if [ "${NYXURI_ALLOW_DGPU:-0}" != "1" ] && [ -z "${VK_LOADER_DRIVERS_DISABLE:-}" ] && [ -d /sys/class/drm ]; then
+        local igpu_count=0 dgpu_nvidia=0 card boot_vga vendor
+        for card in /sys/class/drm/card[0-9]*; do
+            [ -r "${card}/device/vendor" ] || continue
+            vendor="$(cat "${card}/device/vendor" 2>/dev/null || true)"
+            boot_vga="$(cat "${card}/device/boot_vga" 2>/dev/null || echo 0)"
+            if [ "${boot_vga}" = "1" ] && [ "${vendor}" != "0x10de" ]; then
+                igpu_count=1
+            fi
+            if [ "${vendor}" = "0x10de" ] && [ "${boot_vga}" != "1" ]; then
+                dgpu_nvidia=1
+            fi
+        done
+        if [ "${igpu_count}" = "1" ] && [ "${dgpu_nvidia}" = "1" ]; then
+            export VK_LOADER_DRIVERS_DISABLE="*nvidia*"
+            export __GLX_VENDOR_LIBRARY_NAME="${__GLX_VENDOR_LIBRARY_NAME:-mesa}"
+            export __VK_LAYER_NV_optimus="${__VK_LAYER_NV_optimus:-non_NVIDIA_only}"
+            export VDPAU_DRIVER="${VDPAU_DRIVER:-none}"
+        fi
     fi
 }
 

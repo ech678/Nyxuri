@@ -64,6 +64,8 @@ Item {
             source: root.resolvedImageSource
             sourceSize.width: root.glyphPx * 2
             sourceSize.height: root.glyphPx * 2
+            asynchronous: true
+            cache: false
             fillMode: Image.PreserveAspectFit
             anchors.verticalCenter: parent.verticalCenter
 

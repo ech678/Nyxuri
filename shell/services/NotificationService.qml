@@ -67,42 +67,45 @@ Singleton {
         property string filePath: ""
         property Timer timer: null
         property var urgency: NotificationUrgency.Normal
-        property Connections closeConnection: Connections {
-            target: wrapper.notification
+        property Loader closeConnectionLoader: Loader {
+            active: wrapper.notification !== null
+            sourceComponent: Connections {
+                target: wrapper.notification
 
-            function onClosed(reason) {
-                root.handleNativeClosed(wrapper.notificationId, reason);
-            }
+                function onClosed(reason) {
+                    root.handleNativeClosed(wrapper.notificationId, reason);
+                }
 
-            function onBodyChanged() {
-                wrapper.body = wrapper.notification.body || "";
-                root.saveNotifications();
-            }
+                function onBodyChanged() {
+                    wrapper.body = wrapper.notification.body || "";
+                    root.saveNotifications();
+                }
 
-            function onSummaryChanged() {
-                wrapper.summary = wrapper.notification.summary || wrapper.notification.appName || I18n.tr("Notification");
-                root.saveNotifications();
-            }
+                function onSummaryChanged() {
+                    wrapper.summary = wrapper.notification.summary || wrapper.notification.appName || I18n.tr("Notification");
+                    root.saveNotifications();
+                }
 
-            function onAppNameChanged() {
-                wrapper.appName = wrapper.notification.appName || wrapper.notification.desktopEntry || I18n.tr("System");
-                root.saveNotifications();
-            }
+                function onAppNameChanged() {
+                    wrapper.appName = wrapper.notification.appName || wrapper.notification.desktopEntry || I18n.tr("System");
+                    root.saveNotifications();
+                }
 
-            function onAppIconChanged() {
-                wrapper.appIcon = wrapper.notification.appIcon || "";
-            }
+                function onAppIconChanged() {
+                    wrapper.appIcon = wrapper.notification.appIcon || "";
+                }
 
-            function onDesktopEntryChanged() {
-                wrapper.desktopEntry = wrapper.notification.desktopEntry || "";
-            }
+                function onDesktopEntryChanged() {
+                    wrapper.desktopEntry = wrapper.notification.desktopEntry || "";
+                }
 
-            function onImageChanged() {
-                wrapper.image = wrapper.notification.image || "";
-            }
+                function onImageChanged() {
+                    wrapper.image = wrapper.notification.image || "";
+                }
 
-            function onUrgencyChanged() {
-                wrapper.urgency = wrapper.notification.urgency;
+                function onUrgencyChanged() {
+                    wrapper.urgency = wrapper.notification.urgency;
+                }
             }
         }
 
@@ -463,7 +466,7 @@ Singleton {
 
     Timer {
         id: saveDebounce
-        interval: 100
+        interval: 1000
         repeat: false
         onTriggered: {
             if (root.historyDegraded)

@@ -31,18 +31,6 @@ Item {
 
     property string currentSection: "overview"
     property string barTab: "layout"
-    property bool _styleActivated: false
-    property bool _modulesActivated: false
-    property bool _behaviorActivated: false
-
-    onBarTabChanged: {
-        if (root.barTab === "style")
-            root._styleActivated = true;
-        else if (root.barTab === "modules")
-            root._modulesActivated = true;
-        else if (root.barTab === "behavior")
-            root._behaviorActivated = true;
-    }
 
     property string widgetEditorUid: ""
     property string pendingIslandSection: ""
@@ -214,23 +202,29 @@ Item {
                             return modulesLoader.item ? modulesLoader.item.implicitHeight : 0;
                         if (root.barTab === "behavior")
                             return behaviorLoader.item ? behaviorLoader.item.implicitHeight : 0;
-                        return layoutSection.implicitHeight;
+                        return layoutLoader.item ? layoutLoader.item.implicitHeight : 0;
                     }
                     z: 1
 
-                    BarLayoutSection {
-                        id: layoutSection
+                    Loader {
+                        id: layoutLoader
                         anchors.top: parent.top
                         width: parent.width
-                        visible: root.barTab === "layout"
+                        active: root.barTab === "layout"
+                        visible: active
+                        asynchronous: true
+                        onLoaded: SettingsSearch.retrySearch()
+
+                        sourceComponent: BarLayoutSection {}
                     }
 
                     Loader {
                         id: styleLoader
                         anchors.top: parent.top
                         width: parent.width
-                        active: root.barTab === "style" || root._styleActivated
-                        visible: root.barTab === "style"
+                        active: root.barTab === "style"
+                        visible: active
+                        asynchronous: true
                         onLoaded: SettingsSearch.retrySearch()
 
                         sourceComponent: BarStyleSection {}
@@ -240,8 +234,9 @@ Item {
                         id: modulesLoader
                         anchors.top: parent.top
                         width: parent.width
-                        active: root.barTab === "modules" || root._modulesActivated
-                        visible: root.barTab === "modules"
+                        active: root.barTab === "modules"
+                        visible: active
+                        asynchronous: true
                         onLoaded: SettingsSearch.retrySearch()
 
                         sourceComponent: BarModulesSection {
@@ -255,8 +250,9 @@ Item {
                         id: behaviorLoader
                         anchors.top: parent.top
                         width: parent.width
-                        active: root.barTab === "behavior" || root._behaviorActivated
-                        visible: root.barTab === "behavior"
+                        active: root.barTab === "behavior"
+                        visible: active
+                        asynchronous: true
                         onLoaded: SettingsSearch.retrySearch()
 
                         sourceComponent: BarBehaviorSection {}
@@ -282,7 +278,8 @@ Item {
 
         anchors.fill: parent
         active: root.currentSection === "island"
-        visible: root.currentSection === "island"
+        visible: active
+        asynchronous: true
         source: {
             const route = SpotlightCatalog.route("bar.island");
             return root.currentSection === "island" && route && route.sourceUrl ? route.sourceUrl : "";
@@ -295,6 +292,7 @@ Item {
         anchors.fill: parent
         active: root.currentSection === "widget"
         visible: active
+        asynchronous: true
 
         sourceComponent: BarWidgetPage {
             widgetUid: root.widgetEditorUid

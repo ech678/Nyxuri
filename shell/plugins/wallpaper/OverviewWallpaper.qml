@@ -42,46 +42,143 @@ Variants {
             readonly property int blurOverflow: PersonalizationConfig.overviewBlurRadius > 0 ? 64 : 0
             readonly property string targetSource: serviceRevision >= 0 ? WallpaperService.overviewWallpaperForScreen(modelData.name) : ""
             readonly property string targetFillModeName: settingsRevision >= 0 ? WallpaperService.overviewFillModeForScreen(modelData.name) : "Fill"
+            readonly property bool needsEffect: PersonalizationConfig.overviewBlurRadius > 0 || PersonalizationConfig.overviewSaturation !== 1 || PersonalizationConfig.overviewContrast !== 1
+            readonly property size frozenTextureSize: {
+                const scale = PersonalizationConfig.overviewBlurRadius > 0 ? 0.25 : 1.0;
+                return Qt.size(Math.max(1, Math.round(root.width * scale)), Math.max(1, Math.round(root.height * scale)));
+            }
+            // Freeze blurred overview wallpaper into a 0.25x static texture after
+            // 3 frames settle, then unload the live MultiEffect + transition surface.
+            property bool _liveActive: true
+            property int _settleFrames: 0
 
-            function reportSurface() {
-                WallpaperService.reportOverviewSurface(modelData.name, !PersonalizationConfig.overviewEnabled || renderer.ready, renderer.lastError);
+            function _requestRefreeze() {
+                root._settleFrames = 0;
+                root._liveActive = true;
             }
 
-            onTargetSourceChanged: Qt.callLater(root.reportSurface)
+            function reportSurface() {
+                const item = liveRendererLoader.item;
+                if (item)
+                    WallpaperService.reportOverviewSurface(modelData.name, !PersonalizationConfig.overviewEnabled || item.ready, item.lastError);
+                else if (frozenSnapshot.sourceItem === null && root.targetSource !== "")
+                    WallpaperService.reportOverviewSurface(modelData.name, true, "");
+            }
+
+            onTargetSourceChanged: {
+                root._requestRefreeze();
+                Qt.callLater(root.reportSurface);
+            }
+            onTargetFillModeNameChanged: root._requestRefreeze()
+            onNeedsEffectChanged: root._requestRefreeze()
+            onWidthChanged: root._requestRefreeze()
+            onHeightChanged: root._requestRefreeze()
+            Connections {
+                target: PersonalizationConfig
+                function onOverviewBlurRadiusChanged() { root._requestRefreeze(); }
+                function onOverviewSaturationChanged() { root._requestRefreeze(); }
+                function onOverviewContrastChanged() { root._requestRefreeze(); }
+            }
             Component.onCompleted: Qt.callLater(root.reportSurface)
 
-            WallpaperTransitionSurface {
-                id: renderer
+            // Keep frozenSnapshot bound to a persistent liveContainer Item so
+            // unloading liveRendererLoader never nulls sourceItem and wipes the
+            // cached blurred texture (matches dux-shell BlurredWallpaperBackground).
+            Item {
+                id: liveContainer
+                anchors.fill: parent
+                visible: root._liveActive
 
+                Loader {
+                    id: liveRendererLoader
+                    anchors.fill: parent
+                    active: root._liveActive
+                    sourceComponent: Item {
+                        id: liveRoot
+                        anchors.fill: parent
+                        readonly property bool ready: renderer.ready
+                        readonly property string lastError: renderer.lastError
+
+                        WallpaperTransitionSurface {
+                            id: renderer
+
+                            anchors.fill: parent
+                            anchors.margins: -root.blurOverflow
+                            sourcePath: root.targetSource
+                            previewSource: WallpaperPaletteSession.previewForScreen("overview", modelData.name)
+                            imageFillMode: WallpaperService.qtFillMode(root.targetFillModeName)
+                            shaderFillMode: WallpaperService.shaderFillMode(root.targetFillModeName)
+                            transitionType: PersonalizationConfig.overviewTransitionType
+                            includedTransitions: PersonalizationConfig.includedTransitions
+                            transitionDurationMs: PersonalizationConfig.transitionDurationMs
+                            transitionEasingMode: PersonalizationConfig.transitionEasingMode
+                            transitionBezierCurve: PersonalizationConfig.transitionBezierCurve
+                            textureWidth: Math.min(Math.max(1, Math.round(root.width * (PersonalizationConfig.overviewBlurRadius > 0 ? 0.5 : Math.max(1, Number(modelData?.devicePixelRatio) || 1)))), 8192)
+                            textureHeight: Math.min(Math.max(1, Math.round(root.height * (PersonalizationConfig.overviewBlurRadius > 0 ? 0.5 : Math.max(1, Number(modelData?.devicePixelRatio) || 1)))), 8192)
+
+                            layer.enabled: root.needsEffect
+                            layer.textureSize: root.frozenTextureSize
+                            layer.effect: MultiEffect {
+                                blurEnabled: PersonalizationConfig.overviewBlurRadius > 0
+                                blur: PersonalizationConfig.overviewBlurRadius / 100
+                                blurMax: 64
+                                saturation: PersonalizationConfig.overviewSaturation - 1
+                                contrast: PersonalizationConfig.overviewContrast - 1
+                            }
+
+                            onReadyChanged: {
+                                root.reportSurface();
+                                if (renderer.ready && !renderer.effectActive)
+                                    freezeTimer.restart();
+                            }
+                            onEffectActiveChanged: {
+                                if (!renderer.effectActive && renderer.ready)
+                                    freezeTimer.restart();
+                            }
+                            onLastErrorChanged: root.reportSurface()
+                            onLoadFailed: (source, message) => {
+                                WallpaperService.reportOverviewSurface(modelData.name, false, message);
+                            }
+                        }
+
+                        Timer {
+                            id: freezeTimer
+                            interval: 64
+                            repeat: true
+                            running: liveRendererLoader.active && renderer.ready && !renderer.effectActive && WallpaperPaletteSession.previewForScreen("overview", modelData.name) === ""
+                            onTriggered: {
+                                if (!renderer.ready || renderer.effectActive) {
+                                    root._settleFrames = 0;
+                                    return;
+                                }
+                                if (WallpaperPaletteSession.previewForScreen("overview", modelData.name) !== "") {
+                                    root._settleFrames = 0;
+                                    return;
+                                }
+                                frozenSnapshot.scheduleUpdate();
+                                root._settleFrames += 1;
+                                if (root._settleFrames >= 3) {
+                                    stop();
+                                    root._liveActive = false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            ShaderEffectSource {
+                id: frozenSnapshot
                 anchors.fill: parent
                 anchors.margins: -root.blurOverflow
-                sourcePath: root.targetSource
-                previewSource: WallpaperPaletteSession.previewForScreen("overview", modelData.name)
-                imageFillMode: WallpaperService.qtFillMode(root.targetFillModeName)
-                shaderFillMode: WallpaperService.shaderFillMode(root.targetFillModeName)
-                transitionType: PersonalizationConfig.overviewTransitionType
-                includedTransitions: PersonalizationConfig.includedTransitions
-                transitionDurationMs: PersonalizationConfig.transitionDurationMs
-                transitionEasingMode: PersonalizationConfig.transitionEasingMode
-                transitionBezierCurve: PersonalizationConfig.transitionBezierCurve
-                textureWidth: Math.min(Math.max(1, Math.round(root.width * Math.max(1, Number(modelData?.devicePixelRatio) || 1))), 8192)
-                textureHeight: Math.min(Math.max(1, Math.round(root.height * Math.max(1, Number(modelData?.devicePixelRatio) || 1))), 8192)
-
-                layer.enabled: PersonalizationConfig.overviewBlurRadius > 0 || PersonalizationConfig.overviewSaturation !== 1 || PersonalizationConfig.overviewContrast !== 1
-                layer.textureSize: PersonalizationConfig.overviewBlurRadius > 0 ? Qt.size(Math.max(1, Math.round(renderer.width / 2)), Math.max(1, Math.round(renderer.height / 2))) : Qt.size(0, 0)
-                layer.effect: MultiEffect {
-                    blurEnabled: PersonalizationConfig.overviewBlurRadius > 0
-                    blur: PersonalizationConfig.overviewBlurRadius / 100
-                    blurMax: 64
-                    saturation: PersonalizationConfig.overviewSaturation - 1
-                    contrast: PersonalizationConfig.overviewContrast - 1
-                }
-
-                onReadyChanged: root.reportSurface()
-                onLastErrorChanged: root.reportSurface()
-                onLoadFailed: (source, message) => {
-                    WallpaperService.reportOverviewSurface(modelData.name, false, message);
-                }
+                sourceItem: liveContainer
+                live: false
+                hideSource: false
+                recursive: false
+                mipmap: false
+                smooth: true
+                textureSize: root.frozenTextureSize
+                visible: !root._liveActive
             }
 
             Rectangle {

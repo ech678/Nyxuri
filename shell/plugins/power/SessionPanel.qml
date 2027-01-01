@@ -244,7 +244,7 @@ PanelWindow {
                                     scale: actionMouse.pressed ? 50 / 54 : (actionButton.selected ? 1 : 44 / 54)
                                     transformOrigin: Item.Center
                                     smooth: true
-                                    layer.enabled: true
+                                    layer.enabled: visible && Math.abs(scale - 1) > 0.001
                                     layer.smooth: true
                                     layer.mipmap: true
 

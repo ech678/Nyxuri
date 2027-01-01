@@ -16,6 +16,12 @@ Scope {
     readonly property var activeWindow: controlCenterLoader.item
     property bool _inOpen: false
 
+    KeepWarm {
+        id: windowKeepWarm
+        active: root.active
+        keepMs: 60000
+    }
+
     function pageKnown(pageId) {
         const wanted = String(pageId || "");
         if (wanted === "")
@@ -35,12 +41,19 @@ Scope {
         root._inOpen = true;
         try {
             if (root.active && root.activeWindow) {
+                if (SettingsBackend.controlCenterWindow !== root.activeWindow)
+                    SettingsBackend.registerWindow(root.activeWindow);
                 const result = SettingsBackend.open(pageId || "");
                 return result !== false;
             }
             root.pendingPage = pageId || "";
             root.pendingSearchId = "";
             root.active = true;
+            if (root.activeWindow) {
+                SettingsBackend.registerWindow(root.activeWindow);
+                const result = SettingsBackend.open(pageId || "");
+                return result !== false;
+            }
             return true;
         } finally {
             root._inOpen = false;
@@ -50,8 +63,12 @@ Scope {
     function close() {
         if (!root.active)
             return false;
-        if (root.activeWindow && typeof root.activeWindow.closeChildWindows === "function")
-            root.activeWindow.closeChildWindows();
+        if (root.activeWindow) {
+            if (typeof root.activeWindow.closeChildWindows === "function")
+                root.activeWindow.closeChildWindows();
+            if (typeof root.activeWindow.flushPageCache === "function")
+                root.activeWindow.flushPageCache();
+        }
         SettingsBackend.close();
         root.active = false;
         root.pendingPage = "";
@@ -69,12 +86,19 @@ Scope {
 
     function openSearch(searchId) {
         if (root.active && root.activeWindow) {
+            if (SettingsBackend.controlCenterWindow !== root.activeWindow)
+                SettingsBackend.registerWindow(root.activeWindow);
             SettingsBackend.openSearch(searchId || "");
             return true;
         }
         root.pendingSearchId = searchId || "";
         root.pendingPage = "";
         root.active = true;
+        if (root.activeWindow) {
+            SettingsBackend.registerWindow(root.activeWindow);
+            SettingsBackend.openSearch(searchId || "");
+            root.pendingSearchId = "";
+        }
         return true;
     }
 
@@ -82,6 +106,8 @@ Scope {
         if (!item)
             return;
         SettingsBackend.registerWindow(item);
+        if (!root.active)
+            return;
         if (root.pendingSearchId !== "") {
             SettingsBackend.openSearch(root.pendingSearchId);
             root.pendingSearchId = "";
@@ -169,9 +195,11 @@ Scope {
         }
     }
 
+    // Flush every subpage immediately on close; keep only the lightweight window
+    // shell warm for 60s (and drop immediately on system memory pressure).
     LazyLoader {
         id: controlCenterLoader
-        active: root.active
+        active: windowKeepWarm.retained
 
         onItemChanged: {
             if (item)
@@ -182,7 +210,13 @@ Scope {
             id: controlCenterWindow
 
             onPopoutClosed: {
+                if (typeof controlCenterWindow.flushPageCache === "function")
+                    controlCenterWindow.flushPageCache();
+                SettingsSearch.cancelSearch();
                 root.active = false;
+            }
+
+            Component.onDestruction: {
                 SettingsBackend.windowClosed(controlCenterWindow);
             }
         }

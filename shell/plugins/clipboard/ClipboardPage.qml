@@ -227,44 +227,50 @@ NexusPageBase {
             icon: "keyboard"
             expanded: false
 
-            ConnectedRect {
-                Layout.fillWidth: true
-                implicitHeight: shortcutGrid.implicitHeight + M3Tokens.padding.medium * 2
+            bodyComponent: Component {
+                PreferenceGroup {
+                    connectTop: false
 
-                GridLayout {
-                    id: shortcutGrid
+                    ConnectedRect {
+                        Layout.fillWidth: true
+                        implicitHeight: shortcutGrid.implicitHeight + M3Tokens.padding.medium * 2
 
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: M3Tokens.padding.largeIncreased
-                    anchors.rightMargin: M3Tokens.padding.largeIncreased
-                    columns: width < M3Tokens.dp(460) ? 1 : 2
-                    columnSpacing: M3Tokens.spacing.large
-                    rowSpacing: M3Tokens.spacing.small
+                        GridLayout {
+                            id: shortcutGrid
 
-                    Repeater {
-                        model: root.shortcutItems
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.leftMargin: M3Tokens.padding.largeIncreased
+                            anchors.rightMargin: M3Tokens.padding.largeIncreased
+                            columns: width < M3Tokens.dp(460) ? 1 : 2
+                            columnSpacing: M3Tokens.spacing.large
+                            rowSpacing: M3Tokens.spacing.small
 
-                        delegate: RowLayout {
-                            required property var modelData
+                            Repeater {
+                                model: root.shortcutItems
 
-                            Layout.fillWidth: true
-                            spacing: M3Tokens.spacing.small
+                                delegate: RowLayout {
+                                    required property var modelData
 
-                            StyledText {
-                                Layout.fillWidth: true
-                                text: modelData.label
-                                color: M3Tokens.color.m3onSurface
-                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
-                                elide: Text.ElideRight
-                            }
+                                    Layout.fillWidth: true
+                                    spacing: M3Tokens.spacing.small
 
-                            StyledText {
-                                text: modelData.keys
-                                color: M3Tokens.color.m3onSurfaceVariant
-                                font.family: M3Tokens.font.mono
-                                font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: modelData.label
+                                        color: M3Tokens.color.m3onSurface
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.bodySmall.size)
+                                        elide: Text.ElideRight
+                                    }
+
+                                    StyledText {
+                                        text: modelData.keys
+                                        color: M3Tokens.color.m3onSurfaceVariant
+                                        font.family: M3Tokens.font.mono
+                                        font.pixelSize: M3Tokens.scaledSize(M3Tokens.type.baseline.labelSmall.size)
+                                    }
+                                }
                             }
                         }
                     }

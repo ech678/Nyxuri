@@ -49,6 +49,8 @@ Singleton {
     property string _lastWrittenText: ""
     property var _userParsed: ({})
     property var _userFileLayers: []
+    property var _cachedDefaults: null
+    property var _cachedUserBaseOrigins: ({})
     property var _dropInParsedByUrl: ({})
     property var _dropInErrors: ({})
     property var _overridesParsed: ({})
@@ -152,6 +154,7 @@ Singleton {
         const diags = [];
         const ctx = root.schemaContext();
         const defaultsTree = ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, ctx);
+        root._cachedDefaults = defaultsTree;
 
         const userFiles = [];
         const cleanUser = root._stripRuntimeKeys(root._userParsed);
@@ -182,6 +185,8 @@ Singleton {
 
         const layered = LayerEngine.buildLayeredConfig(defaultsTree, userFiles, overridesClean);
         root._userFileLayers = userFiles;
+        const baseLayered = LayerEngine.buildLayeredConfig(defaultsTree, userFiles, {});
+        root._cachedUserBaseOrigins = baseLayered.origins || {};
         const normalizedEffective = ConfigSchema.normalizeTree(layered.effective, SchemaDefs.SCHEMA, ctx, diags);
         const prunedOverrides = LayerEngine.diffAgainstBase(normalizedEffective, layered.userBase) || {};
 
@@ -234,6 +239,24 @@ Singleton {
         return root.originOf(path).layer === "override";
     }
 
+    function _markOverrideOrigins(origins, obj, prefix) {
+        if (!LayerEngine.isPlainObject(obj)) {
+            if (prefix)
+                origins[prefix] = { layer: "override", source: "overrides.toml" };
+            return;
+        }
+        const keys = Object.keys(obj);
+        if (keys.length === 0 && prefix) {
+            origins[prefix] = { layer: "override", source: "overrides.toml" };
+            return;
+        }
+        for (let i = 0; i < keys.length; ++i) {
+            const k = keys[i];
+            const path = prefix ? (prefix + "." + k) : k;
+            root._markOverrideOrigins(origins, obj[k], path);
+        }
+    }
+
     function _commitEffectiveCandidate(candidate, emitSections, prebuiltDefaults) {
         const diff = LayerEngine.diffAgainstBase(candidate, root.userBase) || {};
         const nextEffective = LayerEngine.deepMerge(root.userBase, diff);
@@ -243,14 +266,22 @@ Singleton {
         root.rawConfig = nextEffective;
         root.overrideCount = root._countLeafOverrides(diff);
 
-        // Refresh origins quickly from userBase + diff
-        const defaultsTree = prebuiltDefaults || ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, root.schemaContext());
-        const layers = Array.isArray(root._userFileLayers) && root._userFileLayers.length > 0 ? root._userFileLayers : [{
-            label: "config.toml",
-            data: root.userLayer
-        }];
-        const reLayered = LayerEngine.buildLayeredConfig(defaultsTree, layers, diff);
-        root.origins = reLayered.origins;
+        // Fast incremental origin refresh: clone cached user-base origins and
+        // overlay only override leaf paths instead of rebuilding defaults + layers.
+        if (root._cachedUserBaseOrigins && Object.keys(root._cachedUserBaseOrigins).length > 0) {
+            const nextOrigins = Object.assign({}, root._cachedUserBaseOrigins);
+            root._markOverrideOrigins(nextOrigins, diff, "");
+            root.origins = nextOrigins;
+        } else {
+            const defaultsTree = prebuiltDefaults || root._cachedDefaults || ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, root.schemaContext());
+            root._cachedDefaults = defaultsTree;
+            const layers = Array.isArray(root._userFileLayers) && root._userFileLayers.length > 0 ? root._userFileLayers : [{
+                label: "config.toml",
+                data: root.userLayer
+            }];
+            const reLayered = LayerEngine.buildLayeredConfig(defaultsTree, layers, diff);
+            root.origins = reLayered.origins;
+        }
 
         const changed = emitSections || LayerEngine.changedTopSections(prevEffective, nextEffective);
         for (let i = 0; i < changed.length; ++i) {
@@ -271,7 +302,8 @@ Singleton {
         if (!LayerEngine.isPlainObject(sections))
             return;
         const ctx = root.schemaContext();
-        const defaultsTree = ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, ctx);
+        const defaultsTree = root._cachedDefaults || ConfigSchema.buildDefaults(SchemaDefs.SCHEMA, ctx);
+        root._cachedDefaults = defaultsTree;
         const candidate = LayerEngine.cloneValue(root.rawConfig);
         const keys = Object.keys(sections);
         for (let i = 0; i < keys.length; ++i) {

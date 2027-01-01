@@ -302,29 +302,53 @@ NexusPageBase {
                 onItemClicked: idx => root.showTab(String(root.tabOptions[idx].value))
             }
 
-            WallpaperDesktopSection {
-                visible: root.activeTab === "desktop"
-                selectedOutput: root.selectedDesktopOutput
-                outputOptions: root.outputOptions
-                onOutputSelected: out => root.selectedDesktopOutput = out
-                onChooseFileRequested: root.chooseWallpaperFile()
-                onChooseColorRequested: root.chooseWallpaperColor()
+            Loader {
+                id: desktopTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "desktop"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: WallpaperDesktopSection {
+                    width: desktopTabLoader.width
+                    selectedOutput: root.selectedDesktopOutput
+                    outputOptions: root.outputOptions
+                    onOutputSelected: out => root.selectedDesktopOutput = out
+                    onChooseFileRequested: root.chooseWallpaperFile()
+                    onChooseColorRequested: root.chooseWallpaperColor()
+                }
             }
 
-            WallpaperMotionSection {
-                visible: root.activeTab === "motion"
-                cappedWidth: root.cappedWidth
-                panoramaSelected: root.panoramaSelected
-                onBezierEditorRequested: curve => bezierCurveLayerEditor.openWithCurve(curve)
+            Loader {
+                id: motionTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "motion"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: WallpaperMotionSection {
+                    width: motionTabLoader.width
+                    cappedWidth: root.cappedWidth
+                    panoramaSelected: root.panoramaSelected
+                    onBezierEditorRequested: curve => bezierCurveLayerEditor.openWithCurve(curve)
+                }
             }
 
-            WallpaperOverviewSection {
-                visible: root.activeTab === "overview"
-                selectedOutput: root.selectedOverviewOutput
-                outputOptions: root.outputOptions
-                onOutputSelected: out => root.selectedOverviewOutput = out
-                onChooseFileRequested: root.chooseOverviewFile()
-                onChooseColorRequested: root.chooseOverviewColor()
+            Loader {
+                id: overviewTabLoader
+                Layout.fillWidth: true
+                active: root.activeTab === "overview"
+                visible: active
+                asynchronous: true
+                onLoaded: SettingsSearch.retrySearch()
+                sourceComponent: WallpaperOverviewSection {
+                    width: overviewTabLoader.width
+                    selectedOutput: root.selectedOverviewOutput
+                    outputOptions: root.outputOptions
+                    onOutputSelected: out => root.selectedOverviewOutput = out
+                    onChooseFileRequested: root.chooseOverviewFile()
+                    onChooseColorRequested: root.chooseOverviewColor()
+                }
             }
         }
 

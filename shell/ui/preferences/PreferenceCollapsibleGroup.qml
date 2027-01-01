@@ -111,12 +111,15 @@ ColumnLayout {
     Item {
         id: bodyHost
 
+        readonly property real targetHeight: root.bodyComponent !== null ? (bodyLoader.item ? bodyLoader.item.implicitHeight : 0) : innerGroup.implicitHeight
         Layout.fillWidth: true
-        implicitHeight: root.expanded ? (root.bodyComponent !== null ? (bodyLoader.item ? bodyLoader.item.implicitHeight : 0) : innerGroup.implicitHeight) : 0
+        implicitHeight: root.expanded ? bodyHost.targetHeight : 0
         height: implicitHeight
         clip: true
         visible: height > 0 || root.expanded
-        layer.enabled: height > 0
+        // Only allocate an offscreen OpacityMask FBO during open/close transitions;
+        // fully expanded rows carry their own bottom extraLarge rounding.
+        layer.enabled: height > 0 && Math.abs(height - bodyHost.targetHeight) > 0.5
         layer.effect: OpacityMask {
             maskSource: Rectangle {
                 width: bodyHost.width
@@ -152,6 +155,7 @@ ColumnLayout {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
+            asynchronous: true
             active: root.bodyComponent !== null && (root.expanded || bodyHost.height > 0)
             sourceComponent: root.bodyComponent
         }

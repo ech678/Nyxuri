@@ -38,7 +38,7 @@ Rectangle {
                 id: thumbMaskBox
 
                 anchors.fill: parent
-                layer.enabled: true
+                layer.enabled: visible && width > 0 && height > 0 && thumbImage.visible
                 layer.effect: OpacityMask {
                     maskSource: Rectangle {
                         width: thumbMaskBox.width

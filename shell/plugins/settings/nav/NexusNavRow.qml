@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 import qs.commons
@@ -20,6 +22,7 @@ ConnectedRect {
     property string icon: ""
 
     signal activated
+    signal hoverEntered
 
     Layout.fillWidth: true
     implicitHeight: rowContent.implicitHeight + M3Tokens.padding.large * 2
@@ -43,6 +46,7 @@ ConnectedRect {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
+        onEntered: root.hoverEntered()
         onPressed: mouse => stateLayer.startRipple(mouse.x, mouse.y)
         onReleased: stateLayer.finishRipple()
         onCanceled: stateLayer.clearRipple()

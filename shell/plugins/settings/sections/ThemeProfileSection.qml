@@ -70,30 +70,10 @@ ColumnLayout {
                         color: M3Tokens.color.m3surfaceContainerHigh
                     }
 
-                    Item {
-                        anchors.fill: parent
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            maskEnabled: true
-                            maskSource: bannerMask
-                            maskThresholdMin: 0.5
-                            maskSpreadAtMin: 1
-                        }
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: Qt.alpha(M3Tokens.color.m3scrim, 0.28)
-                        }
-                    }
-
                     Rectangle {
-                        id: bannerMask
-
                         anchors.fill: parent
                         radius: M3Tokens.shape.large
-                        color: M3Tokens.color.m3scrim
-                        visible: false
-                        layer.enabled: true
+                        color: Qt.alpha(M3Tokens.color.m3scrim, 0.28)
                     }
 
                     RowLayout {

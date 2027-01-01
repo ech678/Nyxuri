@@ -80,7 +80,7 @@ Item {
     MouseArea {
         id: itemMouse
         anchors.fill: parent
-        anchors.rightMargin: revealButton.visible ? revealButton.width + M3Tokens.padding.small : 0
+        anchors.rightMargin: revealButtonLoader.visible && revealButtonLoader.item ? revealButtonLoader.item.width + M3Tokens.padding.small : 0
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: root.fileMode ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
@@ -105,10 +105,14 @@ Item {
             if (appDrag.dragged)
                 return;
             root.selectionRequested(root.index);
-            if (root.fileMode && mouse.button === Qt.RightButton)
-                fileMenu.popup();
-            else
+            if (root.fileMode && mouse.button === Qt.RightButton) {
+                if (fileMenuLoader.item)
+                    fileMenuLoader.item.popup();
+                else
+                    fileMenuLoader.active = true;
+            } else {
                 root.activationRequested(root.index);
+            }
         }
     }
 
@@ -173,6 +177,7 @@ Item {
                     sourceSize.width: 104
                     sourceSize.height: 64
                     asynchronous: true
+                    cache: false
                     fillMode: Image.PreserveAspectCrop
                 }
             }
@@ -182,11 +187,14 @@ Item {
                 anchors.fill: parent
                 visible: !fileIcon.visible && !appIcon.visible && !wallpaperThumb.visible
 
-                MaterialShapeCanvas {
+                Loader {
                     anchors.centerIn: parent
-                    implicitSize: root.iconSize
-                    shape: root.selected ? MaterialShapeCanvas.Shape.Cookie4Sided : MaterialShapeCanvas.Shape.Square
-                    color: root.selected ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
+                    active: symbolBadge.visible
+                    sourceComponent: MaterialShapeCanvas {
+                        implicitSize: root.iconSize
+                        shape: root.selected ? MaterialShapeCanvas.Shape.Cookie4Sided : MaterialShapeCanvas.Shape.Square
+                        color: root.selected ? M3Tokens.color.m3primaryContainer : M3Tokens.color.m3surfaceContainerHigh
+                    }
                 }
 
                 MaterialSymbol {
@@ -231,26 +239,30 @@ Item {
         // Subtle category badge for non-app unified search rows
         M3.Label {
             Layout.alignment: Qt.AlignVCenter
-            visible: root.categoryHint !== "" && !revealButton.visible
+            visible: root.categoryHint !== "" && !revealButtonLoader.visible
             text: root.categoryHint
             textFormat: Text.PlainText
             role: "labelSmall"
             color: M3Tokens.color.m3onSurfaceVariant
         }
 
-        // File reveal action button
-        M3.IconButton {
-            id: revealButton
-            visible: root.fileMode && (root.selected || itemMouse.containsMouse)
-            size: "xs"
-            variant: "standard"
-            icon: "folder_open"
-            accessibleName: I18n.tr("Show in file manager")
-            onClicked: root.revealRequested(root.index)
+        // File reveal action button (lazy-instantiated only when hovered/selected in file mode)
+        Loader {
+            id: revealButtonLoader
+            active: root.fileMode && (root.selected || itemMouse.containsMouse)
+            visible: active
+            sourceComponent: M3.IconButton {
+                id: revealButton
+                size: "xs"
+                variant: "standard"
+                icon: "folder_open"
+                accessibleName: I18n.tr("Show in file manager")
+                onClicked: root.revealRequested(root.index)
 
-            PopupToolTip {
-                extraVisibleCondition: revealButton.hovered
-                text: I18n.tr("Show in file manager")
+                PopupToolTip {
+                    extraVisibleCondition: revealButton.hovered
+                    text: I18n.tr("Show in file manager")
+                }
             }
         }
     }
@@ -261,20 +273,36 @@ Item {
         iconItem: root.modelData?.symbol ? symbolBadge : appIcon
     }
 
-    StyledMenu {
-        id: fileMenu
-        onOpened: root.menuOpened()
-        onClosed: root.menuClosed()
-
-        StyledMenuItem {
-            text: I18n.tr("Open")
-            iconName: "open_in_new"
-            onTriggered: root.activationRequested(root.index)
+    Loader {
+        id: fileMenuLoader
+        active: false
+        onLoaded: {
+            if (item && root.fileMode)
+                item.popup();
         }
-        StyledMenuItem {
-            text: I18n.tr("Show in file manager")
-            iconName: "folder_open"
-            onTriggered: root.revealRequested(root.index)
+        sourceComponent: Component {
+            StyledMenu {
+                id: fileMenu
+                onOpened: root.menuOpened()
+                onClosed: {
+                    root.menuClosed();
+                    Qt.callLater(() => {
+                        if (fileMenuLoader.item && !fileMenuLoader.item.visible)
+                            fileMenuLoader.active = false;
+                    });
+                }
+
+                StyledMenuItem {
+                    text: I18n.tr("Open")
+                    iconName: "open_in_new"
+                    onTriggered: root.activationRequested(root.index)
+                }
+                StyledMenuItem {
+                    text: I18n.tr("Show in file manager")
+                    iconName: "folder_open"
+                    onTriggered: root.revealRequested(root.index)
+                }
+            }
         }
     }
 }

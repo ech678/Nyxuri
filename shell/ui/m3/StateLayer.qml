@@ -52,6 +52,7 @@ Item {
     property real _endRadiusAtPress: 0
     property bool _rippleHeld: false
     property bool _rippleExplicit: false
+    property int _rippleReleaseSeq: 0
     property bool _ready: false
 
     readonly property bool _rippleActive: root.rippleEnabled && root.rippleOpacity > 0
@@ -65,7 +66,13 @@ Item {
         && Math.abs(root.width - root.height) <= 2
         && root.topLeftRadius >= Math.min(root.width, root.height) / 2 - 1
 
-    readonly property real endRadius: {
+    function _distSq(x, y) {
+        const dx = root.pressX - x;
+        const dy = root.pressY - y;
+        return dx * dx + dy * dy;
+    }
+
+    function _computeEndRadius() {
         if (root._isCircle)
             return Math.min(root.width, root.height) / 2;
         const d1 = _distSq(0, 0);
@@ -73,12 +80,6 @@ Item {
         const d3 = _distSq(0, root.height);
         const d4 = _distSq(root.width, root.height);
         return Math.sqrt(Math.max(d1, d2, d3, d4));
-    }
-
-    function _distSq(x, y) {
-        const dx = root.pressX - x;
-        const dy = root.pressY - y;
-        return dx * dx + dy * dy;
     }
 
     function _clampCorner(value) {
@@ -95,20 +96,19 @@ Item {
             root._rippleExplicit = true;
             root.pressX = cx;
             root.pressY = cy;
-            root._endRadiusAtPress = Math.max(1, root.endRadius * 1.15);
+            root._endRadiusAtPress = Math.max(1, root._computeEndRadius() * 1.15);
             return;
         }
         root._rippleExplicit = explicit;
         root.pressX = cx;
         root.pressY = cy;
         root._rippleHeld = true;
-        rippleHoldAnim.stop();
-        rippleReleaseAnim.stop();
-        root._endRadiusAtPress = Math.max(1, root.endRadius * 1.15);
+        root._endRadiusAtPress = Math.max(1, root._computeEndRadius() * 1.15);
         root.rippleOpacity = root.pressedOpacity;
         if (M3Motion.activeFor(root)) {
             root.rippleProgress = 0.08;
-            rippleHoldAnim.restart();
+            if (rippleLoader.item && typeof rippleLoader.item.restartHold === "function")
+                rippleLoader.item.restartHold();
         } else {
             root.rippleProgress = 1.0;
         }
@@ -119,24 +119,21 @@ Item {
     }
 
     function finishRipple() {
-        if (!root._rippleHeld && !rippleHoldAnim.running)
+        if (!root._rippleHeld)
             return;
         root._rippleHeld = false;
         root._rippleExplicit = false;
-        rippleHoldAnim.stop();
         if (!M3Motion.activeFor(root)) {
             root.rippleProgress = 0;
             root.rippleOpacity = 0;
             return;
         }
-        rippleReleaseAnim.restart();
+        root._rippleReleaseSeq += 1;
     }
 
     function clearRipple() {
         root._rippleHeld = false;
         root._rippleExplicit = false;
-        rippleHoldAnim.stop();
-        rippleReleaseAnim.stop();
         root.rippleProgress = 0;
         root.rippleOpacity = 0;
     }
@@ -154,54 +151,23 @@ Item {
         }
     }
 
-    NumberAnimation {
-        id: rippleHoldAnim
-        target: root
-        property: "rippleProgress"
-        to: 0.45
-        duration: M3Motion.scaledDuration(M3Motion.rippleHoldDuration)
-        easing.type: Easing.OutCubic
-    }
-
-    ParallelAnimation {
-        id: rippleReleaseAnim
-
-        NumberAnimation {
-            target: root
-            property: "rippleProgress"
-            to: 1.0
-            duration: M3Motion.scaledDuration(M3Motion.rippleReleaseDuration)
-            easing.type: Easing.OutCubic
-        }
-
-        SequentialAnimation {
-            PauseAnimation {
-                duration: M3Motion.scaledDuration(M3Motion.rippleFadeDelay)
-            }
-            NumberAnimation {
-                target: root
-                property: "rippleOpacity"
-                to: 0
-                duration: M3Motion.scaledDuration(M3Motion.rippleFadeDuration)
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        onFinished: {
-            if (!root._rippleHeld) {
-                root.rippleProgress = 0;
-                root.rippleOpacity = 0;
-            }
-        }
-    }
-
-    FocusIndicator {
+    Loader {
+        anchors.fill: parent
         active: root.showFocusRing && root.enabled && root.focused
-        inset: root.focusInset
-        topLeftRadius: root.topLeftRadius
-        topRightRadius: root.topRightRadius
-        bottomLeftRadius: root.bottomLeftRadius
-        bottomRightRadius: root.bottomRightRadius
+        sourceComponent: focusRingComp
+    }
+
+    Component {
+        id: focusRingComp
+
+        FocusIndicator {
+            active: true
+            inset: root.focusInset
+            topLeftRadius: root.topLeftRadius
+            topRightRadius: root.topRightRadius
+            bottomLeftRadius: root.bottomLeftRadius
+            bottomRightRadius: root.bottomRightRadius
+        }
     }
 
     Rectangle {
@@ -224,6 +190,7 @@ Item {
     }
 
     // Pure Qt6 Shape + RadialGradient rounded-rect ripple (zero FBO / zero Qt5Compat).
+    // Animations live inside the lazy component so idle StateLayers allocate zero animation QObjects.
     Loader {
         id: rippleLoader
         anchors.fill: parent
@@ -245,6 +212,70 @@ Item {
             readonly property real tr: root._clampCorner(root.topRightRadius)
             readonly property real br: root._clampCorner(root.bottomRightRadius)
             readonly property real bl: root._clampCorner(root.bottomLeftRadius)
+
+            function restartHold() {
+                rippleReleaseAnim.stop();
+                rippleHoldAnim.restart();
+            }
+
+            Component.onCompleted: {
+                if (root._rippleHeld && M3Motion.activeFor(root))
+                    rippleHoldAnim.restart();
+            }
+
+            Component.onDestruction: {
+                rippleHoldAnim.stop();
+                rippleReleaseAnim.stop();
+            }
+
+            Connections {
+                target: root
+                function on_RippleReleaseSeqChanged() {
+                    rippleHoldAnim.stop();
+                    rippleReleaseAnim.restart();
+                }
+            }
+
+            NumberAnimation {
+                id: rippleHoldAnim
+                target: root
+                property: "rippleProgress"
+                to: 0.45
+                duration: M3Motion.scaledDuration(M3Motion.rippleHoldDuration)
+                easing.type: Easing.OutCubic
+            }
+
+            ParallelAnimation {
+                id: rippleReleaseAnim
+
+                NumberAnimation {
+                    target: root
+                    property: "rippleProgress"
+                    to: 1.0
+                    duration: M3Motion.scaledDuration(M3Motion.rippleReleaseDuration)
+                    easing.type: Easing.OutCubic
+                }
+
+                SequentialAnimation {
+                    PauseAnimation {
+                        duration: M3Motion.scaledDuration(M3Motion.rippleFadeDelay)
+                    }
+                    NumberAnimation {
+                        target: root
+                        property: "rippleOpacity"
+                        to: 0
+                        duration: M3Motion.scaledDuration(M3Motion.rippleFadeDuration)
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                onFinished: {
+                    if (!root._rippleHeld) {
+                        root.rippleProgress = 0;
+                        root.rippleOpacity = 0;
+                    }
+                }
+            }
 
             ShapePath {
                 strokeWidth: 0

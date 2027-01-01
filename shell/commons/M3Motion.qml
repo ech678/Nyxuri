@@ -24,6 +24,9 @@ QtObject {
     readonly property bool isExpressive: root.scheme === "expressive"
     readonly property bool enabled: Appearance.animationsEnabled
     readonly property bool reducedMotion: Appearance.reducedMotion === true
+    // Set briefly during global theme/palette swaps so hundreds of surface
+    // color Behaviors snap atomically instead of launching concurrent fades.
+    property bool colorAnimationsSuppressed: false
     readonly property real speedScale: Math.max(0.25, Math.min(3.0, Appearance.motionSpeedScale))
     // Nyxuri Variant: step duration for slider/input boundary rejection shake.
     readonly property int shakeStepDuration: 45

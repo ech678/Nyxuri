@@ -45,7 +45,7 @@ GridView {
     }
 
     clip: true
-    layer.enabled: true
+    layer.enabled: root.visible && root.maskRadius > 0
     layer.effect: OpacityMask {
         maskSource: Rectangle {
             width: root.width
@@ -127,7 +127,7 @@ GridView {
                 anchors.top: parent.top
                 height: width / root.style.wallpaperPreviewAspectRatio
 
-                layer.enabled: true
+                layer.enabled: previewImage.status === Image.Ready
                 layer.effect: OpacityMask {
                     maskSource: Rectangle {
                         width: previewFrame.width
@@ -150,6 +150,7 @@ GridView {
                 }
 
                 Image {
+                    id: previewImage
                     anchors.fill: parent
                     source: WallpaperThumbnailService.revision >= 0 ? WallpaperThumbnailService.thumbnailUrl(wallpaperDelegate.entry.path || "", 480, 320) : ""
                     sourceSize: Qt.size(Math.max(1, Math.ceil(previewFrame.width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(previewFrame.height * Screen.devicePixelRatio)))

@@ -619,7 +619,7 @@ FloatingWindow {
                             anchors.fill: parent
                             anchors.margins: root.fileGridInset
                             clip: true
-                            layer.enabled: true
+                            layer.enabled: root.visible && root.fileGridRadius > 0
                             layer.effect: OpacityMask {
                                 maskSource: Rectangle {
                                     width: fileGrid.width
@@ -658,7 +658,7 @@ FloatingWindow {
                                 required property string filePath
                                 required property bool fileIsDir
 
-                                property bool appeared: false
+                                property bool appeared: fileItem.index >= 24
                                 readonly property bool selected: root.selectedPath === root.normalizePath(filePath)
                                 readonly property real initialX: ((index * 37) % 3 - 1) * 24
                                 readonly property real initialY: ((index * 53) % 5 - 2) * 10
@@ -674,26 +674,32 @@ FloatingWindow {
                                 }
 
                                 Behavior on opacity {
+                                    enabled: !fileItem.appeared
                                     M3.EffectsAnim {
                                         speed: M3Motion.fast
                                     }
                                 }
                                 Behavior on scale {
+                                    enabled: !fileItem.appeared
                                     M3.SpatialAnim {
                                         speed: M3Motion.normal
                                     }
                                 }
                                 Behavior on rotation {
+                                    enabled: !fileItem.appeared
                                     M3.SpatialAnim {
                                         speed: M3Motion.normal
                                     }
                                 }
 
-                                Timer {
-                                    interval: Math.min(260, fileItem.index * 18) + ((fileItem.index * 29) % 5) * 8
-                                    running: true
-                                    repeat: false
-                                    onTriggered: fileItem.appeared = true
+                                Loader {
+                                    active: !fileItem.appeared
+                                    sourceComponent: Timer {
+                                        interval: Math.min(260, fileItem.index * 18) + ((fileItem.index * 29) % 5) * 8
+                                        running: true
+                                        repeat: false
+                                        onTriggered: fileItem.appeared = true
+                                    }
                                 }
 
                                 Rectangle {
@@ -733,24 +739,32 @@ FloatingWindow {
                                             visible: false
                                         }
 
-                                        Rectangle {
-                                            id: previewMask
-
+                                        // Only allocate the mask + MultiEffect FBO for ready image tiles (not directories/docs).
+                                        Loader {
                                             anchors.fill: parent
-                                            radius: Appearance.rounding.normal
-                                            color: "black"
-                                            visible: false
-                                            layer.enabled: true
-                                        }
+                                            active: !fileItem.fileIsDir && previewImage.status === Image.Ready
+                                            sourceComponent: Item {
+                                                anchors.fill: parent
 
-                                        MultiEffect {
-                                            anchors.fill: parent
-                                            source: previewImage
-                                            maskEnabled: true
-                                            maskSource: previewMask
-                                            visible: !fileItem.fileIsDir && previewImage.status === Image.Ready
-                                            maskThresholdMin: 0.5
-                                            maskSpreadAtMin: 1
+                                                Rectangle {
+                                                    id: previewMask
+
+                                                    anchors.fill: parent
+                                                    radius: Appearance.rounding.normal
+                                                    color: "black"
+                                                    visible: false
+                                                    layer.enabled: true
+                                                }
+
+                                                MultiEffect {
+                                                    anchors.fill: parent
+                                                    source: previewImage
+                                                    maskEnabled: true
+                                                    maskSource: previewMask
+                                                    maskThresholdMin: 0.5
+                                                    maskSpreadAtMin: 1
+                                                }
+                                            }
                                         }
 
                                         Rectangle {

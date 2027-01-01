@@ -32,7 +32,7 @@ GridView {
     cellWidth: Math.min(width, root.style.appGridCellWidth)
     cellHeight: root.style.appGridCellHeight
     clip: true
-    layer.enabled: true
+    layer.enabled: root.visible && root.maskRadius > 0
     layer.effect: OpacityMask {
         maskSource: Rectangle {
             width: root.width

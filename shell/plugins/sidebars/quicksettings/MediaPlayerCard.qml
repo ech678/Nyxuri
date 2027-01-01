@@ -151,9 +151,8 @@ Item {
         radius: root.cardRadius
         antialiasing: true
         visible: false
-        layer.enabled: true
+        layer.enabled: artworkLayer.layer.enabled
         layer.smooth: true
-        layer.samples: 4
     }
 
     Item {
@@ -199,13 +198,14 @@ Item {
                 source: root.artUrl
                 asynchronous: true
                 retainWhileLoading: true
-                cache: true
+                cache: false
                 smooth: true
                 fillMode: Image.PreserveAspectCrop
-                sourceSize: Qt.size(768, 384)
+                sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))
                 opacity: root.hasReadyArt ? 1 : 0
                 visible: opacity > 0
-                layer.enabled: true
+                layer.enabled: opacity > 0
+                layer.textureSize: Qt.size(Math.max(1, Math.round(width * 0.25)), Math.max(1, Math.round(height * 0.25)))
                 layer.effect: MultiEffect {
                     autoPaddingEnabled: false
                     blurEnabled: true

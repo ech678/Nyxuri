@@ -7,10 +7,21 @@ import qs.services
 Scope {
     id: root
 
+    property bool _openRequested: false
     property bool active: false
     property int idleUnloadDelayMs: 30000
     property string initialMode: ""
     property string initialCommand: ""
+
+    KeepWarm {
+        id: launcherKeepWarm
+        active: root._openRequested
+        keepMs: root.idleUnloadDelayMs
+        onRetainedChanged: {
+            if (!retained && root.windowPhase === "hidden")
+                root.active = false;
+        }
+    }
 
     // Cross-domain handle for the gateway (bar launcher button): the unit
     // registers itself, the gateway only knows "ask the launcher to toggle".
@@ -36,6 +47,7 @@ Scope {
 
     function toggleWindow(): void {
         idleUnloadTimer.stop();
+        root._openRequested = true;
         if (!root.active) {
             root.initialMode = "";
             root.initialCommand = "";
@@ -47,6 +59,7 @@ Scope {
 
     function openSpotlight(mode: string): void {
         idleUnloadTimer.stop();
+        root._openRequested = true;
         root.initialMode = mode || "search";
         root.initialCommand = "";
         if (!root.active) {
@@ -58,6 +71,7 @@ Scope {
 
     function openWebMode(): void {
         idleUnloadTimer.stop();
+        root._openRequested = true;
         if (!root.active) {
             root.initialMode = "web";
             root.initialCommand = "";
@@ -78,6 +92,7 @@ Scope {
         if (typeof Commands !== "undefined" && (!commandEntry || commandEntry.kind === "override"))
             return "INVALID_COMMAND";
         idleUnloadTimer.stop();
+        root._openRequested = true;
         if (!root.active) {
             root.initialCommand = name;
             root.initialMode = "";
@@ -184,7 +199,10 @@ Scope {
         LauncherWindow {
             id: window
 
-            onClosedAndHidden: idleUnloadTimer.restart()
+            onClosedAndHidden: {
+                root._openRequested = false;
+                idleUnloadTimer.restart();
+            }
 
             Component.onCompleted: {
                 if (root.initialCommand !== "") {

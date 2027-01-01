@@ -479,7 +479,7 @@ ConnectedRect {
                     showVerticalScrollBar: root.menuPreferredHeight > colorPopup.height
 
                     readonly property real maskRadius: Math.min(root.menuListMaskRadius, width / 2, height / 2)
-                    layer.enabled: true
+                    layer.enabled: visible && width > 0 && height > 0
                     layer.effect: OpacityMask {
                         maskSource: Rectangle {
                             width: optionList.width

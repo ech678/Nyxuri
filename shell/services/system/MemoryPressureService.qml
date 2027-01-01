@@ -23,6 +23,11 @@ Singleton {
     property double pssKb: 0
     property double pssDirtyKb: 0
     property double anonHugePagesKb: 0
+    property double memTotalKb: 0
+    property double memAvailableKb: 0
+    readonly property bool systemPressureOver: root.memTotalKb > 0
+        && root.memAvailableKb > 0
+        && root.memAvailableKb < Math.max(768 * 1024, root.memTotalKb * 0.10)
     property int deletedMemfdCount: 0
     property double lastSampledAt: 0
     property bool warningHighRss: false
@@ -45,6 +50,8 @@ Singleton {
         smapsRollupFile.path = "/proc/self/smaps_rollup";
         mapsFile.path = "";
         mapsFile.path = "/proc/self/maps";
+        meminfoFile.path = "";
+        meminfoFile.path = "/proc/meminfo";
     }
 
     function _parseKbField(text, fieldName) {
@@ -97,6 +104,16 @@ Singleton {
             root.anonHugePagesKb = huge;
     }
 
+    function _parseMeminfo(text) {
+        const raw = String(text || "");
+        const total = root._parseKbField(raw, "MemTotal");
+        if (total > 0)
+            root.memTotalKb = total;
+        const avail = root._parseKbField(raw, "MemAvailable");
+        if (avail >= 0)
+            root.memAvailableKb = avail;
+    }
+
     function _parseMaps(text) {
         const lines = String(text || "").split("\n");
         let count = 0;
@@ -114,6 +131,28 @@ Singleton {
         repeat: true
         running: root.hasConsumers
         onTriggered: root.probe()
+    }
+
+    // Lightweight 15s system MemAvailable probe so KeepWarm surfaces evict
+    // immediately under host RAM pressure even without a diagnostics consumer.
+    Timer {
+        id: pressureTimer
+        interval: 15000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: {
+            meminfoFile.path = "";
+            meminfoFile.path = "/proc/meminfo";
+        }
+    }
+
+    FileView {
+        id: meminfoFile
+        path: ""
+        preload: false
+        printErrors: false
+        onLoaded: root._parseMeminfo(text())
     }
 
     FileView {
@@ -140,5 +179,8 @@ Singleton {
         onLoaded: root._parseMaps(text())
     }
 
-    Component.onDestruction: sampleTimer.stop()
+    Component.onDestruction: {
+        sampleTimer.stop();
+        pressureTimer.stop();
+    }
 }
