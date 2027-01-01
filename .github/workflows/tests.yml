@@ -98,6 +98,7 @@ jobs:
             tests.shell.arch.test_refactor_cleanup \
             tests.shell.arch.test_lifecycle_audit \
             tests.shell.arch.test_resource_integrity \
+            tests.shell.runtime.test_perf_contracts \
             tests.shell.runtime.test_i18n_catalog \
             tests.shell.runtime.test_extracted_js_modules \
             tests.shell.config.test_toml_parser \

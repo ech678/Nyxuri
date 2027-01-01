@@ -38,6 +38,9 @@ class DevToolingPathTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8", errors="ignore")
             self.assertNotIn("units/", text, f"{path.relative_to(REPO)} still points at retired units/")
 
+    def test_retired_dev_scripts_stay_removed(self):
+        self.assertFalse((SCRIPTS / "run-tests.py").exists(), "retired script crept back: run-tests.py")
+
 
 if __name__ == "__main__":
     unittest.main()

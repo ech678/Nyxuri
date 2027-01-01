@@ -2,7 +2,7 @@
 """Diff-based targeted test router and Antigravity lifecycle hook runner.
 
 Pure Python 3.11+ stdlib (zero pip dependencies). Run from repo root:
-    python3 -m tests.check [--staged | --base REF] [--dry-run] [--fast]
+    python3 -m tests.check [--staged | --base REF] [--dry-run] [--full]
     python3 -m tests.check --hook-session-start | --hook-pre-tool | --hook-stop
 """
 
@@ -31,7 +31,12 @@ _SHELL_FAST_TESTS = (
     "tests/shell/compositors/test_compositor_session_policy.py",
     "tests/shell/runtime/test_sidebar_policy.py",
     "tests/shell/arch/test_lifecycle_audit.py",
+    "tests/shell/arch/test_entropy_ratchets.py",
+    "tests/shell/arch/test_refactor_cleanup.py",
     "tests/shell/arch/test_qml_structure.py",
+    "tests/shell/runtime/test_perf_contracts.py",
+    "tests/shell/runtime/test_i18n_catalog.py",
+    "tests/shell/runtime/test_launcher_lifecycle.py",
     "tests/shell/ui/test_m3e_design_gates.py",
     "tests/shell/ui/test_m3e_controls.py",
     "tests/shell/ui/test_m3e_motion.py",
@@ -598,7 +603,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--staged", action="store_true", help="Check staged files")
     parser.add_argument("--base", help="Compare against git ref (<base>...HEAD)")
     parser.add_argument("--dry-run", action="store_true", help="Print planned commands only")
-    parser.add_argument("--fast", action="store_true", help="Use fast subset for shell/")
+    parser.add_argument("--fast", action="store_true", help="Use fast subset for shell/ (default)")
+    parser.add_argument("--full", action="store_true", help="Run full shell/ discover suite instead of fast subset")
     parser.add_argument("--files", nargs="*", help="Explicit repo-relative paths")
     parser.add_argument("--hook-session-start", action="store_true")
     parser.add_argument("--hook-pre-tool", action="store_true")
@@ -624,7 +630,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         paths = collect_changed_paths(REPO_ROOT, staged=args.staged, base=args.base)
 
-    commands = plan_commands(paths, fast=args.fast)
+    commands = plan_commands(paths, fast=not args.full)
     if not commands:
         print("No targeted checks needed for current changes.")
         return 0

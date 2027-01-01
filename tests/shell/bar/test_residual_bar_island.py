@@ -1,9 +1,6 @@
-import re
-import subprocess
 import unittest
-from pathlib import Path
 
-from tests.utils import REPO_ROOT, TempEnv
+from tests.utils import REPO_ROOT
 
 SHELL = REPO_ROOT / "shell"
 
@@ -13,13 +10,6 @@ def read(relative):
 
 
 class ResidualBarIslandContracts(unittest.TestCase):
-    def setUp(self):
-        self._env = TempEnv()
-        self._env.__enter__()
-
-    def tearDown(self):
-        self._env.__exit__(None, None, None)
-
     def test_dynamic_island_battery_uses_defined_axis(self):
         source = read("plugins/bar/island/DynamicIsland.qml")
         self.assertNotIn("di.vertical", source)
@@ -57,10 +47,6 @@ class ResidualBarIslandContracts(unittest.TestCase):
         self.assertIn("islandLyricsFace", script)
         self.assertIn('"islandLyrics": {', script)
         self.assertNotIn("islandMediaFace", script)
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 if __name__ == "__main__":

@@ -82,9 +82,9 @@ class ClipboardContractTests(unittest.TestCase):
         self.assertIn("cliphist_list_failed", qml_content)
 
     def test_qml_process_environment(self):
-        """Verify that ClipboardService.qml passes clean XDG_CACHE_HOME map to child processes."""
-        qml_path = SHELL_DIR / "services" / "input" / "ClipboardService.qml"
-        content = read_clipboard_service(str(qml_path))
+        """Verify that ClipboardProcesses.qml passes clean XDG_CACHE_HOME map to child processes."""
+        qml_path = SHELL_DIR / "services" / "input" / "ClipboardProcesses.qml"
+        content = qml_path.read_text(encoding="utf-8")
         self.assertIn('"XDG_CACHE_HOME": Paths.xdgCacheHome', content)
         self.assertGreaterEqual(content.count('"XDG_CACHE_HOME": Paths.xdgCacheHome'), 4)
 
@@ -104,8 +104,10 @@ class ClipboardContractTests(unittest.TestCase):
         self.assertIn("root.pasteRequested(index)", masonry_src)
 
         svc_src = read_clipboard_service(str(SHELL_DIR / "services" / "input" / "ClipboardService.qml"))
-        self.assertIn('const cmd = [copyScript, "--skip-history"]', svc_src)
+        self.assertIn("ClipboardActions.restorePlan(", svc_src)
         self.assertIn('UiPreferences.clipboardOrderOnUse !== "promote"', svc_src)
+        actions_src = (SHELL_DIR / "services" / "input" / "ClipboardActions.js").read_text(encoding="utf-8")
+        self.assertIn('"--skip-history"', actions_src)
 
 
 class ClipboardHelperScriptTests(unittest.TestCase):

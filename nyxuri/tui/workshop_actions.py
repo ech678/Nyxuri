@@ -1,6 +1,6 @@
 """Plugin workshop user-action and event-handler mixin."""
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict
 
 from textual.widgets import Input, OptionList
 

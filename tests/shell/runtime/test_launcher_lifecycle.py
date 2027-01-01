@@ -27,6 +27,7 @@ from tests.utils import REPO_ROOT, TempEnv
 REPO = REPO_ROOT
 WINDOW = REPO / "shell/plugins/launcher/LauncherWindow.qml"
 HOST = REPO / "shell/plugins/launcher/LauncherHost.qml"
+NAV_MATH = REPO / "shell/plugins/launcher/components/LauncherNavMath.js"
 
 
 def block(text, marker):
@@ -64,8 +65,17 @@ class TestLauncherLifecycle(unittest.TestCase):
         active = re.search(r"^\s*active:\s*(.+)$", loader, re.M).group(1)
         asynchronous = re.search(r"^\s*asynchronous:\s*(.+)$", loader, re.M).group(1)
         finished = block(self.window.split("id: windowAnimation", 1)[1], "onFinished:")
+        nav_lines = [
+            ln for ln in NAV_MATH.read_text(encoding="utf-8").splitlines()
+            if ln.strip() != ".pragma library" and not ln.strip().startswith(".import ")
+        ]
+        nav_js = "\n".join(nav_lines)
         script = """
 const assert = require('node:assert/strict');
+const NavMath = (() => {
+""" + nav_js + """
+return { normalizedMode, modeIndex, modeForIndex };
+})();
 const events = [], later = [];
 const Qt = {callLater: fn => later.push(fn)};
 function flush() { while (later.length) later.shift()(); }
@@ -241,7 +251,8 @@ assert.equal(win.windowPhase, 'open'); assert.ok(win.panel);
 
     def test_host_first_creation_grace_reuse_and_idle_unload(self):
         self.assertIn("property int idleUnloadDelayMs: 30000", self.host)
-        self.assertIn("onClosedAndHidden: idleUnloadTimer.restart()", self.host)
+        self.assertIn("idleUnloadTimer.restart();", self.host)
+        self.assertIn("onClosedAndHidden: {", self.host)
         self.assertIn("root.closedAndHidden();", self.window)
         self.run_steps("""
 for (const first of ['toggle', 'apps', 'web', 'command']) {

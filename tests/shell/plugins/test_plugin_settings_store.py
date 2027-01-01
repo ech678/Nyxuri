@@ -302,7 +302,7 @@ class SettingsSearchAnchorPolicyTest(unittest.TestCase):
         ):
             self.assertIn(token, host, token)
         create_index = host.index("pageComponent.createObject(")
-        load_index = host.index("next.load(source)")
+        load_index = host.index("next.load(source, prewarmed)")
         self.assertLess(create_index, load_index)
         self.assertLess(host.index("searchAnchorOwner: root.owner || root.contextOwner()"), load_index)
 
@@ -353,10 +353,10 @@ class SettingsSearchAnchorPolicyTest(unittest.TestCase):
         source = SETTINGS_SEARCH.read_text(encoding="utf-8")
         for token in (
             'import "SettingsSearchPolicy.js" as SearchPolicy',
-            "SearchPolicy.canRegister(PluginRegistry.settingsAnchors, searchAnchors, anchor)",
+            "SearchPolicy.canRegister(PluginRegistry.settingsAnchors, root._anchorMap, anchor)",
             "refused anchor registration",
             'decision.reason.indexOf("not declared") >= 0',
-            "searchAnchors[anchor.anchorId] !== anchor",
+            "root._anchorMap[anchor.anchorId] !== anchor",
             "flushPendingAnchors",
             "_pendingAnchors",
             "function onPluginsChanged()",

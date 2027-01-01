@@ -1,24 +1,20 @@
 """Shared TUI widgets: vertical-spine lists, nav/filter strips, toast footer, and live step tree."""
 
-import time
 from typing import Any, Iterable, List, Optional, Sequence, Tuple
 
-from rich.text import Text
 from textual import events
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal
 from textual.content import Content
 from textual.message import Message
-from textual.widgets import OptionList, RichLog, Static
+from textual.widgets import OptionList, Static
 from textual.widgets.option_list import Option
 
 from nyxuri.system.width import display_width
-from nyxuri.tui.record import sanitize_line
 
 
 from nyxuri.tui.progress_widgets import (
     SPINNER,
-    KvRow,
     PhaseBlock,
     StepBlock,
     SummaryBlock,

@@ -1,7 +1,6 @@
 """Self-update and pending-upgrade reconciliation TUI flows."""
 
 import os
-import subprocess
 from typing import Any, List, Optional
 
 from nyxuri.deploy.source_utils import git_output

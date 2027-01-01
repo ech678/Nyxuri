@@ -40,9 +40,10 @@ class TestPanelStyleAxisConvergence(unittest.TestCase):
     def test_legacy_styles_fold_to_default_on_load(self):
         source = self._config_source()
         self.assertNotIn("function setSettingsPanelStyle", source)
+        codec = (SHELL / "services" / "personalization" / "PersonalizationBarCodec.js").read_text(encoding="utf-8")
         self.assertIsNotNone(
-            re.search(r'root\.settingsPanelStyle = normalizedOption\('
-                      r'root\.settingsPanelStyles, theme\.settingsPanelStyle,\s*"default"\)', source),
+            re.search(r'root\.settingsPanelStyle = Normalize\.normalizedOption\('
+                      r'root\.settingsPanelStyles, theme\.settingsPanelStyle,\s*"default"\)', codec),
             "loader must keep folding stored legacy configs to default")
 
     def test_no_live_consumer_of_removed_panel_styles(self):

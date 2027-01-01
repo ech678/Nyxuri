@@ -37,7 +37,7 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
         self.assertIn("currentPage = Math.max(0, pages.length - 1)", source)
 
     def test_spotlight_catalog_gates_disabled_units(self):
-        source = (SERVICES / "SpotlightCatalog.qml").read_text(encoding="utf-8")
+        source = (SERVICES / "shell" / "SpotlightCatalog.qml").read_text(encoding="utf-8")
         self.assertIn("entry.pluginId && !StateProjection.isEnabledUnit(entry.pluginId)", source)
         self.assertIn("entry.pluginId && !PluginRegistry.dependenciesReady(entry.pluginId)", source)
         self.assertIn("SpotlightPolicy.entryGate(entry", source)
@@ -86,7 +86,7 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
             self.assertIn(token, source, f"missing token in PluginManagerService: {token}")
 
     def test_shell_page_purified_of_switches(self):
-        source = (SETTINGS / "ShellPage.qml").read_text(encoding="utf-8")
+        source = (SETTINGS / "pages" / "ShellPage.qml").read_text(encoding="utf-8")
         self.assertNotIn("PluginRegistry.toggles", source,
                          "ShellPage must not contain plugin switch toggles")
         self.assertIn("ShellControlService.setPageMounted(true)", source)
@@ -144,12 +144,12 @@ class TestPluginsControlPlaneContract(unittest.TestCase):
         registry = (SERVICES / "PluginRegistry.qml").read_text(encoding="utf-8")
         self.assertIn("property var failedPlugins: []", registry)
 
-        control = (SETTINGS / "ShellControlService.qml").read_text(encoding="utf-8")
+        control = (SERVICES / "shell" / "ShellDiagnosticsService.qml").read_text(encoding="utf-8")
         self.assertIn('state = "tripped"', control)
         self.assertIn("ShellStartupService.trippedUnitList()", control)
         self.assertIn("PluginRegistry.failedPlugins", control)
 
-        for ui_file in ("ControlCenterWindow.qml", "ShellPage.qml", "PluginsPage.qml"):
+        for ui_file in ("ControlCenterWindow.qml", "pages/ShellPage.qml", "PluginsPage.qml"):
             text = (SETTINGS / ui_file).read_text(encoding="utf-8")
             self.assertIn("UI plugin circuit breaker tripped:", text, ui_file)
             self.assertIn("Plugin manifest rejected:", text, ui_file)

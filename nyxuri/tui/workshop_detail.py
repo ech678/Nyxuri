@@ -1,12 +1,11 @@
 """Plugin workshop inspector/detail rendering mixin."""
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from textual.content import Content
 from textual.widgets import Static
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import display_width, truncate_display
 from nyxuri.tui.repos_ui import (
     format_origin_text,
     format_timestamp,

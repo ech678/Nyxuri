@@ -184,7 +184,7 @@ class LyricsServiceContracts(unittest.TestCase):
         defaults = read("services/bar/BarWidgetDefaults.js")
         for key in ("lyricsMaxWidth", "lyricsWidthMode", "lyricsLayout", "lyricsKaraoke", "lyricsVisualizer"):
             self.assertIn(key, defaults, "BarWidgetDefaults island missing " + key)
-        self.assertIn("capsuleVerticalInset", island)
+        self.assertIn("capsuleThickness", island)
         line_src = read("plugins/bar/island/DiLyricsLine.qml")
         self.assertIn("currentPageWidth", line_src)
         spec_src = read("plugins/bar/island/DiLyricsSpectrum.qml")
@@ -277,8 +277,9 @@ class LyricsServiceContracts(unittest.TestCase):
             "return root.levels[index] ?? 0;",
             "function syncLease(): void",
             "function onPointsChanged()",
-            "IslandVisualizerService.acquire()",
-            "IslandVisualizerService.release()",
+            "ServiceRef {",
+            "service: IslandVisualizerService",
+            "active: root.active",
         ):
             self.assertIn(token, spec)
         self.assertEqual(spec.count("function applyPoints(points): void"), 1)

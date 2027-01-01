@@ -41,7 +41,10 @@ ColumnLayout {
             if (old && nextBound.indexOf(old) < 0) {
                 try {
                     old.visibleChanged.disconnect(root._scheduleSync);
-                } catch (_err) {}
+                } catch (_err) {
+                    // Signal may already be disconnected during child teardown.
+                    void _err;
+                }
             }
         }
         root._boundRows = nextBound;
@@ -74,7 +77,10 @@ ColumnLayout {
             if (prev[i]) {
                 try {
                     prev[i].visibleChanged.disconnect(root._scheduleSync);
-                } catch (_err) {}
+                } catch (_err) {
+                    // Signal may already be disconnected during child teardown.
+                    void _err;
+                }
             }
         }
     }

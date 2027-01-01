@@ -3,7 +3,6 @@
 import re
 from typing import Any, List, Optional, Sequence
 
-from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingsMap
 from textual.containers import Vertical
@@ -11,9 +10,8 @@ from textual.content import Content
 from textual.widgets import OptionList, Static
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import pad_display, truncate_display
 from nyxuri.tui.modals import _ChecklistList, _ListModal
-from nyxuri.tui.theme import CANCEL, KeymapScreen, make_hint, plain
+from nyxuri.tui.theme import KeymapScreen, make_hint, plain
 from nyxuri.tui.widgets import SpineList
 
 _TAG_RE = re.compile(r"^(.*?)\s+\[([^\]]+)\]\s*$")

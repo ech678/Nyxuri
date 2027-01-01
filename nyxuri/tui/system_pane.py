@@ -1,7 +1,6 @@
 """System pane: quiet left rail + 6 live dual-spine views (no nested menu tunnels)."""
 
 from pathlib import Path
-import re
 from typing import Any, Callable, List, Optional, Tuple
 
 from textual.app import ComposeResult
@@ -10,11 +9,10 @@ from textual.content import Content
 from textual.widgets import ContentSwitcher, Input, OptionList, Static
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import display_width, truncate_display
 from nyxuri.tui.screens import CANCEL
 from nyxuri.tui.widgets import SpineList
 from nyxuri.tui.system_diag import SystemDiagMixin
-from nyxuri.tui.system_maint import SystemMaintMixin, _SNAP_TS_RE, _format_snap_row
+from nyxuri.tui.system_maint import SystemMaintMixin
 
 
 class SystemPane(SystemMaintMixin, SystemDiagMixin, Vertical):

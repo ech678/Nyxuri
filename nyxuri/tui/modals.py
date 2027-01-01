@@ -1,10 +1,8 @@
 """Centered modal screens: confirm, choose, text/password prompts, and loading."""
 
-import threading
 from typing import Any, Callable, List, Optional, Sequence
 
 from rich.text import Text
-from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingsMap
 from textual.containers import Horizontal, Vertical
@@ -13,7 +11,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, LoadingIndicator, OptionList, RichLog, Static
 
 from nyxuri.system.i18n import msg
-from nyxuri.tui.theme import CANCEL, KeymapScreen, make_hint, plain
+from nyxuri.tui.theme import CANCEL, KeymapScreen, make_hint
 from nyxuri.tui.widgets import SpineList
 
 class _ChecklistList(SpineList):

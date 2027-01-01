@@ -1,21 +1,19 @@
 """Main 4-workspace borderless TUI shell: Overview, Plugins, Forms, System."""
 
-from typing import Any, Callable, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
-from textual.content import Content
+from textual.containers import Vertical
 from textual.screen import Screen
-from textual.widgets import ContentSwitcher, Input, OptionList, Static
+from textual.widgets import ContentSwitcher, Input
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import pad_display, truncate_display
-from nyxuri.tui.screens import CANCEL, KeymapScreen, Wordmark
+from nyxuri.tui.screens import CANCEL, KeymapScreen
 from nyxuri.tui.overview_pane import OverviewPane
 from nyxuri.tui.forms import FormsPane
 from nyxuri.tui.system_pane import SystemPane
-from nyxuri.tui.widgets import NavStrip, SpineList, ToastFooter
+from nyxuri.tui.widgets import NavStrip, ToastFooter
 from nyxuri.tui.workshop import PluginsPane
 
 TABS = ("overview", "plugins", "forms", "system")

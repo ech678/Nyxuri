@@ -2,9 +2,9 @@ import unittest
 
 from tests.utils import SHELL_DIR
 
-UI = SHELL_DIR / "ui"
-CLIPBOARD = SHELL_DIR / "plugins" / "clipboard"
-SERVICES = SHELL_DIR / "services"
+UI = SHELL_DIR / "ui" / "containers"
+CLIPBOARD = SHELL_DIR / "plugins" / "clipboard" / "components"
+SERVICES = SHELL_DIR / "services" / "surfaces"
 
 
 def read(path):
@@ -75,15 +75,15 @@ class ClipboardCategoryBarOverflowTest(unittest.TestCase):
         self.assertEqual(source.count('value: "'), 7)
 
     def test_shared_button_group_exposes_segments_and_accessible_names(self):
-        group_src = read(UI / "m3" / "ButtonGroup.qml")
-        button_src = read(UI / "m3" / "Button.qml")
+        group_src = read(SHELL_DIR / "ui" / "m3" / "ButtonGroup.qml")
+        button_src = read(SHELL_DIR / "ui" / "m3" / "Button.qml")
         self.assertIn("function segmentItemAt(index)", group_src)
         self.assertIn("modelRepeater.itemAt(index)", group_src)
         self.assertIn("id: modelRepeater", group_src)
         self.assertIn("Accessible.role: Accessible.Button", button_src)
         self.assertIn("Accessible.name:", button_src)
         self.assertIn("hoverEnabled: true", button_src)
-        self.assertFalse((UI / "legacy" / "StyledButtonGroup.qml").exists())
+        self.assertFalse((SHELL_DIR / "ui" / "legacy" / "StyledButtonGroup.qml").exists())
 
 
 class NotificationActionRowOverflowTest(unittest.TestCase):

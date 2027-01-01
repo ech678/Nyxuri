@@ -1,19 +1,12 @@
 """Persistent Textual application and shared vertical-spine / modal primitives."""
 
-from nyxuri.tui.checklist_modal import (
-    ChecklistScreen,
-    _LIVE_TAGS,
-    _SUPP_RE,
-    _TAG_RE,
-)
+from nyxuri.tui.checklist_modal import ChecklistScreen
 from nyxuri.tui.modals import (
     ChooseScreen,
     ConfirmScreen,
     LoadingScreen,
     PasswordPromptScreen,
     TextPromptScreen,
-    _ChecklistList,
-    _ListModal,
 )
 from nyxuri.tui.task_screen import TaskScreen
 from nyxuri.tui.theme import (

@@ -145,7 +145,8 @@ class IconThemeServiceCacheContracts(unittest.TestCase):
         self.assertLess(files_block.index("root.iconThemeRevision"), files_block.index("root._cacheFor(revision)"))
         self.assertEqual(source.count("root._cacheFor(revision)"), 3)
         self.assertEqual(source.count("Timer {"), 0)
-        self.assertEqual(source.count("Process {"), 2)
+        self.assertEqual(source.count("Process {"), 0)
+        self.assertEqual(source.count("CommandRunner.run("), 2)
 
     def test_media_icon_cache_tracks_theme_and_desktop_entries(self):
         source = self.source
@@ -342,7 +343,14 @@ QtObject {
     for relative, content in files.items():
         _write(imports / relative, content)
     services = imports / "qs" / "services"
+    theme_dir = services / "theme"
+    theme_dir.mkdir(parents=True, exist_ok=True)
+    _write(
+        imports / "qs" / "services" / "theme" / "qmldir",
+        "module qs.services.theme\nsingleton IconThemeService 1.0 IconThemeService.qml\n",
+    )
     os.symlink(APPLICATION_SERVICE, services / "ApplicationService.qml")
+    os.symlink(ICON_THEME_SERVICE, theme_dir / "IconThemeService.qml")
     os.symlink(ICON_THEME_SERVICE, services / "IconThemeService.qml")
     return imports
 

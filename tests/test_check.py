@@ -91,7 +91,12 @@ class TestPlanCommands(unittest.TestCase):
                     "tests/shell/compositors/test_compositor_session_policy.py",
                     "tests/shell/runtime/test_sidebar_policy.py",
                     "tests/shell/arch/test_lifecycle_audit.py",
+                    "tests/shell/arch/test_entropy_ratchets.py",
+                    "tests/shell/arch/test_refactor_cleanup.py",
                     "tests/shell/arch/test_qml_structure.py",
+                    "tests/shell/runtime/test_perf_contracts.py",
+                    "tests/shell/runtime/test_i18n_catalog.py",
+                    "tests/shell/runtime/test_launcher_lifecycle.py",
                     "tests/shell/ui/test_m3e_design_gates.py",
                     "tests/shell/ui/test_m3e_controls.py",
                     "tests/shell/ui/test_m3e_motion.py",
@@ -119,6 +124,23 @@ class TestPlanCommands(unittest.TestCase):
         )
         fast_cmds = check.plan_commands(["tests/shell/bar/test_bar_model.py"], fast=True)
         self.assertEqual(fast_cmds, [["python3", "-m", "unittest", *check._SHELL_FAST_TESTS]])
+
+    def test_cli_defaults_to_fast_and_full_runs_discover(self):
+        import io
+        from contextlib import redirect_stdout
+
+        buf_fast = io.StringIO()
+        with redirect_stdout(buf_fast):
+            rc_fast = check.main(["--dry-run", "--files", "shell/shell.qml"])
+        self.assertEqual(rc_fast, 0)
+        self.assertIn("tests/shell/runtime/test_perf_contracts.py", buf_fast.getvalue())
+        self.assertNotIn("discover -s tests/shell", buf_fast.getvalue())
+
+        buf_full = io.StringIO()
+        with redirect_stdout(buf_full):
+            rc_full = check.main(["--dry-run", "--full", "--files", "shell/shell.qml"])
+        self.assertEqual(rc_full, 0)
+        self.assertIn("discover -s tests/shell", buf_full.getvalue())
 
     def test_live_docs_agents_and_packaging(self):
         cmds = check.plan_commands(

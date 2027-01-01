@@ -341,7 +341,6 @@ def remove_plugin(s: Session, uid: Optional[str] = None) -> None:
 
 def _cleanup_staged_preview(preview: Optional[dict]) -> None:
     from pathlib import Path
-    import shutil
 
     if not isinstance(preview, dict):
         return

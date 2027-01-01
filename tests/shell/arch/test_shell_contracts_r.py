@@ -880,11 +880,6 @@ class TestShellContractsR(unittest.TestCase):
         self.assertNotIn("cmake -S", dev_text)
         self.assertNotIn("ctest --test-dir", dev_text)
 
-        # 6. Categorized test runner exists
-        run_tests = os.path.join(shell_dir, "scripts", "dev", "run-tests.py")
-        self.assertTrue(os.path.isfile(run_tests))
-        self.assertTrue(os.access(run_tests, os.X_OK))
-
     def test_r6_performance_and_event_loop_governance(self):
         """R6 Contract: Weather icon subtraction, MPRIS DBus mitigation, and timer zero-interval prohibition."""
         repo_root = str(REPO_ROOT)
@@ -1011,9 +1006,10 @@ class TestShellContractsR(unittest.TestCase):
         hc_path = os.path.join(shell_dir, "services", "surfaces", "HotCorners.qml")
         with open(hc_path, "r", encoding="utf-8") as f:
             hc_code = f.read()
-        # Whitespace-stripped: qmlformat may re-wrap long expressions.
-        hc_compact = "".join(hc_code.split())
-        self.assertIn('model:PersonalizationConfig.hotCornerIds.filter(id=>(PersonalizationConfig.hotCornerActions[id]||"disabled")!=="disabled")', hc_compact)
+        self.assertIn("CompositorDriver.hotCornersReady && root.anyCornerEnabled", hc_code)
+        self.assertEqual(hc_code.count("PanelWindow {"), 1)
+        self.assertIn('root.cornerActive("top-left")', hc_code)
+        self.assertIn("active: !outputLoader.fullscreenHidden", hc_code)
 
         rs_path = os.path.join(shell_dir, "plugins", "regionselector", "RegionSelector.qml")
         with open(rs_path, "r", encoding="utf-8") as f:

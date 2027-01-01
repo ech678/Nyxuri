@@ -5,7 +5,7 @@ from pathlib import Path
 from tests.utils import REPO_ROOT
 
 REPO = REPO_ROOT
-SERVICES = REPO / "shell" / "services"
+SERVICES = REPO / "shell" / "services" / "input"
 PARSER = SERVICES / "ClipboardParser.js"
 HISTORY = SERVICES / "ClipboardHistory.js"
 PROBE = SERVICES / "ClipboardProbe.js"

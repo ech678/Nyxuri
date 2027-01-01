@@ -1,20 +1,16 @@
 """Plugin workshop: dual vertical-spine list + live inspector + inline filter."""
 
-from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.content import Content
-from textual.widgets import Input, OptionList, Static
+from textual.widgets import Input, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
-from nyxuri.tui.screens import CANCEL
 from nyxuri.tui.repos_ui import (
     browse_row_content,
-    format_origin_text,
-    format_timestamp,
     is_entry_installed,
     load_browse_snapshot,
     load_installed_sources,
@@ -26,13 +22,7 @@ from nyxuri.tui.widgets import FilterStrip, SpineList
 
 from nyxuri.tui.workshop_actions import PluginsActionsMixin
 from nyxuri.tui.workshop_detail import PluginsDetailMixin
-from nyxuri.tui.workshop_model import (
-    PLUGIN_TABS,
-    DetailInfo,
-    _origin_label,
-    detail_info,
-    snapshot,
-)
+from nyxuri.tui.workshop_model import PLUGIN_TABS, DetailInfo, detail_info, snapshot
 
 
 class PluginsPane(PluginsDetailMixin, PluginsActionsMixin, Vertical):

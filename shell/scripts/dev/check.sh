@@ -118,6 +118,6 @@ if [[ ${scope} == all ]] || [[ " ${python_files[*]:-} " =~ audit-lifecycle.py ]]
     step lifecycle-audit-tests env PYTHONPATH="${repo_root}/.." python3 -m unittest tests.shell.arch.test_lifecycle_audit
 fi
 if [[ ${scope} == all ]]; then
-    step categorized-tests python3 "${script_dir}/run-tests.py" --all
+    step shell-tests env PYTHONPATH="${repo_root}/.." python3 -m unittest discover -s "${repo_root}/../tests/shell" -t "${repo_root}/.." -q
 fi
 printf 'check: passed (%s scope)\n' "${scope}"

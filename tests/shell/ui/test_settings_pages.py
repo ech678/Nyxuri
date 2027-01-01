@@ -245,7 +245,6 @@ class TestThemePageRebuild(unittest.TestCase):
             "setShellMotionScheme",
             "setShellReducedMotion",
             "AvatarService.setAvatar",
-            "ProfileBannerEditor",
         ):
             self.assertIn(shape, source, f"sanctioned custom shape or knob dropped: {shape}")
         self.assertNotIn("superKeyStyle", source)
@@ -330,7 +329,6 @@ class TestWallpaperPageRebuild(unittest.TestCase):
             "WallpaperService.setWallpaperFillModeForScreen",
             "WallpaperService.setWallpaperTransitionType",
             "WallpaperService.setTransitionDurationMs",
-            "WallpaperService.setTransitionBezierCurve",
             "WallpaperService.setTransitionEasingMode",
             "WallpaperService.setOverviewFillModeForScreen",
             "WallpaperService.setOverviewWallpaper",

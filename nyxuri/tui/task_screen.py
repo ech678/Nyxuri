@@ -6,16 +6,14 @@ import time
 from typing import Any, Callable, List, Optional, Sequence
 
 from rich.text import Text
-from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingsMap
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.content import Content
 from textual.screen import Screen
 from textual.widgets import RichLog, Static
 
 from nyxuri.system.i18n import msg
-from nyxuri.system.width import ANSI_ESCAPE_RE, truncate_display
+from nyxuri.system.width import truncate_display
 from nyxuri.tui.record import is_ok
 from nyxuri.tui.theme import CANCEL, TAIL_LINES, hint_line, make_hint
 from nyxuri.tui.widgets import (

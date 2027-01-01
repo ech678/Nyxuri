@@ -12,7 +12,6 @@ from textual.screen import ModalScreen
 from textual.theme import BUILTIN_THEMES
 from textual.widgets import Static
 
-from nyxuri.system.i18n import msg
 from nyxuri.system.width import ANSI_ESCAPE_RE, pad_display
 
 

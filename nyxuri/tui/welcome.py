@@ -1,8 +1,7 @@
 """Onboarding welcome screen."""
 
-from typing import Any, Callable, List, Optional, Sequence
+from typing import Callable, List
 
-from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
@@ -11,7 +10,7 @@ from textual.screen import Screen
 from textual.widgets import OptionList, Static
 
 from nyxuri.system.i18n import msg
-from nyxuri.tui.theme import CANCEL, WORDMARK, KeymapScreen, Wordmark, hint_line, make_hint
+from nyxuri.tui.theme import CANCEL, KeymapScreen, Wordmark, hint_line
 from nyxuri.tui.widgets import SpineList
 
 def welcome_probe_line() -> str:

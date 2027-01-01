@@ -1,6 +1,67 @@
+import re
 import unittest
 
 from tests.utils import SHELL_DIR
+
+_EXCLUDED_PARTS = {"references", "vendor", "archive", "__pycache__"}
+
+
+def _live_qml_files():
+    out = []
+    for path in sorted(SHELL_DIR.rglob("*.qml")):
+        if not path.is_file():
+            continue
+        if _EXCLUDED_PARTS & set(path.relative_to(SHELL_DIR).parts):
+            continue
+        out.append(path)
+    return out
+
+
+def _find_matching_brace(text: str, open_pos: int) -> int:
+    depth = 0
+    in_string = False
+    quote_char = ""
+    i = open_pos
+    while i < len(text):
+        ch = text[i]
+        if in_string:
+            if ch == "\\" and i + 1 < len(text):
+                i += 2
+                continue
+            if ch == quote_char:
+                in_string = False
+        else:
+            if ch == "/" and i + 1 < len(text) and text[i + 1] == "/":
+                nl = text.find("\n", i + 2)
+                if nl == -1:
+                    return -1
+                i = nl + 1
+                continue
+            if ch == "/" and i + 1 < len(text) and text[i + 1] == "*":
+                end = text.find("*/", i + 2)
+                if end == -1:
+                    return -1
+                i = end + 2
+                continue
+            if ch in ("'", '"', "`"):
+                in_string = True
+                quote_char = ch
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return i
+        i += 1
+    return -1
+
+
+def _strip_comments(text: str) -> str:
+    return "\n".join(
+        line
+        for line in text.splitlines()
+        if not line.lstrip().startswith(("//", "/*", "*"))
+    )
 
 LAUNCHER = SHELL_DIR / "nyxuri-shell"
 CLOCK = SHELL_DIR / "plugins" / "bar" / "island" / "clock" / "ClockContent.qml"
@@ -172,7 +233,6 @@ class PerformanceContractTest(unittest.TestCase):
     def test_large_banner_avatar_and_preview_images_are_decode_bounded(self):
         for path in (
             SHELL_DIR / "plugins" / "settings" / "sections" / "ThemeProfileSection.qml",
-            SHELL_DIR / "ui" / "AccountProfileHeader.qml",
             SHELL_DIR / "plugins" / "lock" / "components" / "DefaultLockContent.qml",
             SHELL_DIR / "plugins" / "clipboard" / "components" / "ClipboardPreviewPane.qml",
             SHELL_DIR / "ui" / "NotificationVisual.qml",
@@ -180,6 +240,78 @@ class PerformanceContractTest(unittest.TestCase):
         ):
             source = path.read_text(encoding="utf-8")
             self.assertIn("sourceSize: Qt.size(Math.max(1, Math.ceil(width * Screen.devicePixelRatio)), Math.max(1, Math.ceil(height * Screen.devicePixelRatio)))", source, str(path))
+
+    def test_static_perf_ratchets(self):
+        layer_true = []
+        images_no_source_size = []
+        images_no_async = []
+        inline_collapsible = []
+        loaders_async = 0
+        component_behavior_bound = 0
+
+        for path in _live_qml_files():
+            rel = path.relative_to(SHELL_DIR).as_posix()
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            code = _strip_comments(text)
+
+            if "pragma ComponentBehavior: Bound" in code:
+                component_behavior_bound += 1
+
+            for idx, line in enumerate(text.splitlines(), 1):
+                if line.lstrip().startswith(("//", "/*", "*")):
+                    continue
+                if re.search(r"\blayer\.enabled\s*:\s*true\b", line):
+                    layer_true.append(f"{rel}:{idx}")
+
+            for match in re.finditer(r"\bImage\s*\{", text):
+                end = _find_matching_brace(text, match.end() - 1)
+                if end == -1:
+                    continue
+                block = _strip_comments(text[match.end() - 1 : end + 1])
+                line_no = text.count("\n", 0, match.start()) + 1
+                if "sourceSize" not in block:
+                    images_no_source_size.append(f"{rel}:{line_no}")
+                if "asynchronous" not in block:
+                    images_no_async.append(f"{rel}:{line_no}")
+
+            for match in re.finditer(r"\bLoader\s*\{", text):
+                end = _find_matching_brace(text, match.end() - 1)
+                if end == -1:
+                    continue
+                block = _strip_comments(text[match.end() - 1 : end + 1])
+                if re.search(r"\basynchronous\s*:\s*true\b", block):
+                    loaders_async += 1
+
+            if rel != "ui/preferences/PreferenceCollapsibleGroup.qml":
+                for match in re.finditer(r"\bPreferenceCollapsibleGroup\s*\{", text):
+                    end = _find_matching_brace(text, match.end() - 1)
+                    if end == -1:
+                        continue
+                    block = _strip_comments(text[match.end() - 1 : end + 1])
+                    if "bodyComponent" not in block:
+                        line_no = text.count("\n", 0, match.start()) + 1
+                        inline_collapsible.append(f"{rel}:{line_no}")
+
+        self.assertLessEqual(
+            len(layer_true), 15, f"Literal layer.enabled: true grew ({len(layer_true)} > 15): {layer_true}"
+        )
+        self.assertEqual(
+            images_no_source_size, [], f"Image missing sourceSize: {images_no_source_size}"
+        )
+        self.assertEqual(
+            images_no_async, [], f"Image missing asynchronous: {images_no_async}"
+        )
+        self.assertEqual(
+            inline_collapsible, [], f"PreferenceCollapsibleGroup missing bodyComponent: {inline_collapsible}"
+        )
+        self.assertGreaterEqual(
+            loaders_async, 35, f"Async Loader count regressed ({loaders_async} < 35)"
+        )
+        self.assertGreaterEqual(
+            component_behavior_bound,
+            139,
+            f"pragma ComponentBehavior: Bound count regressed ({component_behavior_bound} < 139)",
+        )
 
 
 if __name__ == "__main__":

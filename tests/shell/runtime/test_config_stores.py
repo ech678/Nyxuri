@@ -200,7 +200,8 @@ class TestSystemThemeProbeGuard(unittest.TestCase):
     def test_poller_does_not_infer_light_from_unrecognized_output(self):
         poller = self._poller()
         self.assertNotIn('systemThemeModeObserved(root.darkMode ? "dark" : "light")', poller)
-        self.assertIn('systemThemeModeObserved(prefersDark ? "dark" : "light")', poller)
+        self.assertIn('const observedMode = prefersDark ? "dark" : "light";', poller)
+        self.assertIn("root.systemThemeModeObserved(observedMode);", poller)
 
 class TestUiPreferencesDarkModeMirror(unittest.TestCase):
     """darkMode drives per-mode wallpaper selection, so it cannot start stale.

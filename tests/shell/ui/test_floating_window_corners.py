@@ -51,7 +51,6 @@ class FloatingWindowCompositorCornersTest(unittest.TestCase):
         "services/FilePickerWindow.qml": ("outerBackground", "outerBackground"),
         "plugins/settings/ControlCenterWindow.qml": ("outerBackground", "outerBackground"),
         "plugins/wallpaper/components/WallpaperColorPicker.qml": ("background", "background"),
-        "plugins/wallpaper/BezierCurveLayerEditor.qml": ("dialogBackground", "dialogBackground"),
     }
 
     def test_floating_windows_remain_full_bleed_toplevels_owned_by_the_compositor(self):
@@ -70,7 +69,6 @@ class FloatingWindowCompositorCornersTest(unittest.TestCase):
         for relative, target in (
             ("plugins/settings/ControlCenterWindow.qml", "targetWindow: root"),
             ("services/FilePickerWindow.qml", "targetWindow: root"),
-            ("plugins/wallpaper/BezierCurveLayerEditor.qml", "targetWindow: root"),
             ("plugins/wallpaper/components/WallpaperColorPicker.qml", "targetWindow: window"),
         ):
             source = read(SHELL / relative)

@@ -391,7 +391,7 @@ class TestAboutPage(unittest.TestCase):
         self.assertNotIn("Process {", _read("pages/AboutPage.qml"),
                          "views route I/O through services, not their own processes")
         service = (SHELL / "services" / "system" / "SystemIdentityService.qml").read_text(encoding="utf-8")
-        self.assertIn('command: ["quickshell", "--version"]', service)
+        self.assertIn('CommandRunner.run(["quickshell", "--version"],', service)
 
 
 if __name__ == "__main__":

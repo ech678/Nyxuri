@@ -50,7 +50,7 @@ Shell 向**五大几何插槽**（`edge`、`overlay`、`drawer`、`surface:deskt
 | 圆角裁剪/滚动视口/弹层嵌套/首尾圆角/按压 ripple | [design-system·圆角裁剪契约](../llms-wiki/shell/design-system.md) | `tests/shell/weather/test_weather_scroll_chrome.py` `tests/shell/sidebars/test_sidebar_scroll_chrome.py` `tests/shell/bar/test_bar_ui_radius_contracts.py` `tests/shell/ui/test_rounded_viewport_masks.py` `tests/shell/ui/test_file_picker_chrome.py` `tests/shell/clipboard/test_clipboard_viewport_masks.py` |
 | Bar / Island 配置、布局、迁移、样式 | [bar-config](../llms-wiki/shell/bar-config.md), [bar-island](../llms-wiki/shell/bar-island.md) | `shell/scripts/dev/probe-bar.sh` + `tests/shell/bar/test_bar_runtime.py` |
 | 分层 TOML 配置 / 主题管线 | [config-architecture](../llms-wiki/shell/config-architecture.md), [theme-pipeline](../llms-wiki/shell/theme-pipeline.md) | 对应 `tests/shell/` 单测 |
-| 性能、启动、资源回收 | [performance-plan](../llms-wiki/shell/performance-plan.md), [startup-resource-map](../llms-wiki/shell/startup-resource-map.md) | `shell/scripts/dev/audit-lifecycle.py` |
+| 性能、启动、资源回收 | [performance-contracts](../llms-wiki/shell/performance-contracts.md), [performance-plan](../llms-wiki/shell/performance-plan.md), [startup-resource-map](../llms-wiki/shell/startup-resource-map.md) | `tests/shell/runtime/test_perf_contracts.py` `tests/shell/arch/test_entropy_ratchets.py` `shell/scripts/dev/audit-lifecycle.py` |
 | 调试循环与上游参考树 | [development](../llms-wiki/shell/development.md), [references](../llms-wiki/shell/references.md) | `python3 -m tests.check` |
 
 ## 验证与完成定义

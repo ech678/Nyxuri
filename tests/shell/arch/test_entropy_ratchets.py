@@ -44,7 +44,8 @@ class TestShellEntropyRatchets(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_flat_directory_file_ceilings(self):
-        self.assertLessEqual(_flat_count(SHELL_DIR / "services"), 37)
+        # +1 for KeepWarm.qml (shared TTL retention helper used by Clipboard/Launcher/Settings hosts)
+        self.assertLessEqual(_flat_count(SHELL_DIR / "services"), 38)
         self.assertLessEqual(_flat_count(SHELL_DIR / "commons"), 18)
         self.assertLessEqual(_flat_count(SHELL_DIR / "ui"), 13)
         for plugin_dir in sorted((SHELL_DIR / "plugins").iterdir()):

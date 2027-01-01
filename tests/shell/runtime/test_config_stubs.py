@@ -27,7 +27,7 @@ class ConfigStubContracts(unittest.TestCase):
         self.assertIn("PersonalizationConfig.spotlightGridColumns", grid)
         self.assertIn("Math.floor(width / style.appGridCellWidth)", grid)
         panel = read("plugins/launcher/components/SpotlightResultsPanel.qml")
-        self.assertIn("readonly property int appGridColumns: appGrid.columns", panel)
+        self.assertIn("readonly property int appGridColumns: appGridLoader.item ? appGridLoader.item.columns : root._computedAppGridColumns", panel)
         page = read("plugins/launcher/SpotlightPage.qml")
         self.assertIn("setSpotlightGridColumns", page)
         self.assertIn('I18n.tr("Grid columns")', page)

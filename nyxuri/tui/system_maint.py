@@ -10,7 +10,6 @@ from textual.widgets import Input, Static
 
 from nyxuri.system.i18n import msg
 from nyxuri.system.width import display_width, truncate_display
-from nyxuri.tui.screens import CANCEL
 from nyxuri.tui.widgets import SpineList
 
 _SNAP_TS_RE = re.compile(r"(?:snapshot|pre_rollback)_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})")
